@@ -52,7 +52,6 @@ import {
   fetchFriends,
   postAccountPrivacy,
   putProfile,
-  postMyClipsGrouped,
   type BookingReminderCadence,
   type UserNotificationPrefs,
 } from "../../home/api/homeApi";
@@ -146,12 +145,15 @@ export function SettingsScreen() {
   });
   const walletBalance = walletQuery.data?.balances?.available ?? 0;
 
-  const clipsQuery = useQuery({
-    queryKey: queryKeys.locker.myClips,
-    queryFn: () => postMyClipsGrouped({}),
+  const pointsQuery = useQuery({
+    queryKey: queryKeys.points.balance,
+    queryFn: async () => {
+      const { fetchPointsBalance } = await import("../../points/api/pointsApi");
+      return fetchPointsBalance();
+    },
     staleTime: 60_000,
   });
-  const clipsCount = clipsQuery.data?.length ?? 0;
+  const pointsBalance = pointsQuery.data?.balance ?? 0;
 
   const [tzDraft, setTzDraft] = useState(defaultTz);
   const [tzOpen, setTzOpen] = useState(false);
@@ -717,39 +719,6 @@ export function SettingsScreen() {
               </View>
             </View>
           </View>
-
-          {/* Gold member / Saved row */}
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              backgroundColor: "#22222E",
-              borderRadius: radii.md,
-              paddingVertical: 10,
-              paddingHorizontal: 12,
-              marginTop: 14,
-            }}
-          >
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Ionicons name="ribbon" size={16} color="#D4AF37" />
-              <Text style={{ ...typography.caption, color: "#D4AF37", fontWeight: "700" }}>
-                {accountType === AccountType.TRAINER ? "Trainer Pro" : "Gold member"}
-              </Text>
-            </View>
-            <View
-              style={{
-                backgroundColor: "#2E2D3A",
-                borderRadius: radii.pill,
-                paddingHorizontal: 10,
-                paddingVertical: 4,
-              }}
-            >
-              <Text style={{ ...typography.caption, color: "#E0E0E0", fontWeight: "600", fontSize: 11 }}>
-                {t("settings.activeSubscription", { defaultValue: "Active subscriber" })}
-              </Text>
-            </View>
-          </View>
         </View>
       </Pressable>
 
@@ -794,9 +763,9 @@ export function SettingsScreen() {
           </View>
         </Pressable>
 
-        {/* My Clips Card */}
+        {/* My Locker Points Card */}
         <Pressable
-          onPress={() => openShell("clips")}
+          onPress={() => openShellSurface(navigation, { surfaceId: "wallet", walletScreen: "PointsActivity" })}
           style={({ pressed }) => [
             {
               flex: 1,
@@ -822,14 +791,14 @@ export function SettingsScreen() {
               justifyContent: "center",
             }}
           >
-            <Ionicons name="film-outline" size={18} color="#D4AF37" />
+            <Ionicons name="gift-outline" size={18} color="#D4AF37" />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ ...typography.caption, color: "#8E8E9F" }}>
-              {t("settings.myClips", { defaultValue: "My Locker Clips" })}
+              {t("settings.pointsCollected", { defaultValue: "Points Collected" })}
             </Text>
             <Text style={{ ...typography.bodyMd, color: "#FFFFFF", fontWeight: "700", marginTop: 2 }}>
-              {clipsCount} {clipsCount === 1 ? "Clip" : "Clips"}
+              {pointsBalance} {pointsBalance === 1 ? "Point" : "Points"}
             </Text>
           </View>
         </Pressable>

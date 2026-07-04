@@ -60,28 +60,30 @@ export function ProfileAvatar({
     setFailed(true);
   };
 
+  const avatarSize = onlineStatus ? size - 6 : size;
+
   const inner =
     !activeUrl || failed ? (
       <View
         style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
+          width: avatarSize,
+          height: avatarSize,
+          borderRadius: avatarSize / 2,
           backgroundColor: c.brandNavy,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <Text style={{ fontSize: size * 0.38, color: c.brandTextOn, fontWeight: "700" }}>
+        <Text style={{ fontSize: avatarSize * 0.38, color: c.brandTextOn, fontWeight: "700" }}>
           {(name ?? "?")[0]?.toUpperCase()}
         </Text>
       </View>
-    )     : (
+    ) : (
       <ImageWithSkeleton
         uri={activeUrl}
-        width={size}
-        height={size}
-        borderRadius={size / 2}
+        width={avatarSize}
+        height={avatarSize}
+        borderRadius={avatarSize / 2}
         resizeMode="cover"
         cachePolicy="disk"
         onLoadError={handleError}
@@ -92,29 +94,19 @@ export function ProfileAvatar({
   if (!onlineStatus) return inner;
 
   return (
-    <View style={{ width: size, height: size }}>
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        borderWidth: 2,
+        borderColor: onlineStatus === "online" ? "#43A047" : "#FF5A5F",
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: c.surface,
+      }}
+    >
       {inner}
-      <View
-        style={[
-          styles.dot,
-          {
-            width: Math.max(10, size * 0.22),
-            height: Math.max(10, size * 0.22),
-            borderRadius: Math.max(5, size * 0.11),
-            borderColor: c.surfaceElevated,
-            backgroundColor: onlineStatus === "online" ? "#43A047" : "#E57373",
-          },
-        ]}
-      />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  dot: {
-    position: "absolute",
-    bottom: 0,
-    right: 0,
-    borderWidth: 2,
-  },
-});

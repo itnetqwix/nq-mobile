@@ -540,14 +540,22 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
         /* fall through */
       }
     }
+    if (id === ("capture" as any)) {
+      try {
+        navigation.getParent()?.navigate("Capture" as never);
+        return;
+      } catch {
+        /* fall through */
+      }
+    }
     navigation.navigate("DashboardFeature", {
       featureId: id,
       ...extra,
     });
   };
 
-  const openShell = (id: ShellSurfaceRouteId) => {
-    navigation.navigate("ShellSurface", { surfaceId: id });
+  const openShell = (id: ShellSurfaceRouteId, extra?: any) => {
+    navigation.navigate("ShellSurface", { surfaceId: id, ...extra });
   };
 
   useLayoutEffect(() => {
@@ -706,7 +714,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
             }
           }}
           leadingContent={
-            <LockerHub accountType={accountType} onOpenSurface={openShell} />
+            <LockerHub accountType={accountType} onOpenFeature={openFeature} onOpenSurface={openShell} />
           }
           contentContainerStyle={[gutter, styles.content]}
           onScroll={onHomeScroll}
@@ -838,7 +846,6 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
         <ScrollView
           style={{ flex: 1, backgroundColor: themeColors.background }}
           contentContainerStyle={[
-            gutter,
             styles.content,
             { paddingBottom: marketplaceScrollBottom },
           ]}
@@ -865,47 +872,51 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
             showSearch={false}
             showAsOnline={showAsOnline}
             onAvailabilityToggle={handleAvailabilityToggle}
+            onPressHourlyRate={() => openShell("editProfile", { focusField: "hourly_rate" })}
           />
-          {showTrainerHomeSkeleton ? (
-            <TrainerHomeSkeleton />
-          ) : (
-            <>
-              <HomeHeroCarousel contentWidth={marketplaceContentWidth} />
-              <HomeOffersCarousel />
-            </>
-          )}
-          {!hasProfilePhoto && (
-            <ProfilePhotoRequiredBanner onAddPhoto={openEditProfile} />
-          )}
-          <TrainerDashboardHub
-            marketplaceHeader
-            name={name}
-            accountType={accountType ?? AccountType.TRAINER}
-            profilePicture={(user as any)?.profile_picture}
-            showAsOnline={showAsOnline}
-            user={user as Record<string, unknown> | undefined}
-            recentTrainees={recentTrainees}
-            friendRequests={friendRequests}
-            loadingFriendRequests={loadingFriends}
-            onAcceptFriend={handleAccept}
-            onRejectFriend={handleReject}
-            onSettings={() => openShell("settings")}
-            onAvailabilityToggle={handleAvailabilityToggle}
-            onOpenSchedule={() => openShell("trainerSchedule")}
-            onOpenSessions={() => openFeature("upcoming-sessions")}
-            onOpenClips={() => openShell("clips")}
-            onOpenStudents={() => openFeature("students")}
-            onSelectRecentTrainee={() => openFeature("students")}
-            onOpenSurface={openShell}
-            onOpenReviews={() => openShell("trainerReviews")}
-            onSessionPress={openSession}
-            onPressInvite={() =>
-              navigation.navigate("DashboardFeature", {
-                featureId: "friends",
-                friendsTab: "invite",
-              } as any)
-            }
-          />
+          <View style={gutter}>
+            {showTrainerHomeSkeleton ? (
+              <TrainerHomeSkeleton />
+            ) : (
+              <>
+                <HomeHeroCarousel contentWidth={marketplaceContentWidth} />
+                <HomeOffersCarousel />
+              </>
+            )}
+            {!hasProfilePhoto && (
+              <ProfilePhotoRequiredBanner onAddPhoto={openEditProfile} />
+            )}
+            <TrainerDashboardHub
+              marketplaceHeader
+              name={name}
+              accountType={accountType ?? AccountType.TRAINER}
+              profilePicture={(user as any)?.profile_picture}
+              showAsOnline={showAsOnline}
+              user={user as Record<string, unknown> | undefined}
+              recentTrainees={recentTrainees}
+              friendRequests={friendRequests}
+              loadingFriendRequests={loadingFriends}
+              onOpenFeature={openFeature}
+              onAcceptFriend={handleAccept}
+              onRejectFriend={handleReject}
+              onSettings={() => openShell("settings")}
+              onAvailabilityToggle={handleAvailabilityToggle}
+              onOpenSchedule={() => openShell("trainerSchedule")}
+              onOpenSessions={() => openFeature("upcoming-sessions")}
+              onOpenClips={() => openShell("clips")}
+              onOpenStudents={() => openFeature("students")}
+              onSelectRecentTrainee={() => openFeature("students")}
+              onOpenSurface={openShell}
+              onOpenReviews={() => openShell("trainerReviews")}
+              onSessionPress={openSession}
+              onPressInvite={() =>
+                navigation.navigate("DashboardFeature", {
+                  featureId: "friends",
+                  friendsTab: "invite",
+                } as any)
+              }
+            />
+          </View>
         </ScrollView>
       </TabScreenShell>
     )}

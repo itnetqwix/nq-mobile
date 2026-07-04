@@ -56,36 +56,49 @@ export function DashboardPersonTile({
     </View>
   );
 
+  const tileContent = (
+    <View style={styles.content}>
+      {avatarBlock}
+      <Text style={styles.name} numberOfLines={2}>
+        {name}
+      </Text>
+      {isLive ? (
+        <View style={styles.livePill}>
+          <View style={styles.liveDot} />
+          <Text style={styles.liveText}>{t("traineeDiscover.liveNow")}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const mainTile = (
+    <View
+      style={[
+        styles.tile,
+        isLive && { backgroundColor: "transparent", borderWidth: 0, shadowOpacity: 0, elevation: 0 },
+        style,
+      ]}
+    >
+      {tileContent}
+    </View>
+  );
+
   return (
     <Pressable
       style={({ pressed }) => [
-        styles.tile,
-        pulseLive && styles.tileLive,
-        style,
         pressed && styles.tilePressed,
       ]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={isLive ? `${name}, ${t("traineeDiscover.liveNow")}` : name}
     >
-      <View style={styles.content}>
-        {pulseLive ? (
-          <OnlinePulseBorder active borderRadius={PERSON_TILE_AVATAR / 2 + 6}>
-            {avatarBlock}
-          </OnlinePulseBorder>
-        ) : (
-          avatarBlock
-        )}
-        <Text style={styles.name} numberOfLines={2}>
-          {name}
-        </Text>
-        {isLive ? (
-          <View style={styles.livePill}>
-            <View style={styles.liveDot} />
-            <Text style={styles.liveText}>{t("traineeDiscover.liveNow")}</Text>
-          </View>
-        ) : null}
-      </View>
+      {isLive ? (
+        <OnlinePulseBorder active borderRadius={radii.lg}>
+          {mainTile}
+        </OnlinePulseBorder>
+      ) : (
+        mainTile
+      )}
     </Pressable>
   );
 }

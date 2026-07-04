@@ -347,15 +347,9 @@ export function TraineeDiscoverDashboard({
         <GuestSeededCoachesSection onSelectTrainer={handleViewTrainer} />
       ) : null}
 
-      {!isGuest && onOpenFriends ? (
-        <MiniFriendsSection onPressAll={onOpenFriends} />
-      ) : null}
-
       {!isGuest && onOpenClips ? (
         <DashboardClipsPreviewSection onViewMore={onOpenClips} />
       ) : null}
-
-      {!isGuest ? <TipsForYouSection onDeepLink={onDeepLink} /> : null}
 
       <View style={styles.listHeaderRow}>
         <View style={{ flex: 1 }}>
@@ -509,7 +503,7 @@ export function TraineeDiscoverDashboard({
   );
 
   const marketplaceScrollContent = (
-    <>
+    <View style={contentContainerStyle}>
       {leadingContent}
       {!isGuest ? (
         <>
@@ -523,17 +517,14 @@ export function TraineeDiscoverDashboard({
       ) : null}
       <View style={styles.root}>{discoverBody}</View>
       {footer ? <View style={styles.footerWrap}>{footer}</View> : null}
-    </>
+    </View>
   );
 
   return (
     <View style={{ flex: 1 }}>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[
-          contentContainerStyle,
-          { paddingBottom: marketplaceScrollBottom },
-        ]}
+        contentContainerStyle={{ paddingBottom: marketplaceScrollBottom }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         onScroll={onScrollProp ?? homeScroll.onScroll}
@@ -589,7 +580,7 @@ function useStyles() {
   const c = useThemeColors();
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      root: { gap: space.lg, paddingTop: space.sm },
+      root: { gap: space.sm, paddingTop: space.sm },
       sectionBlock: { gap: space.sm },
       footerWrap: { marginTop: space.md },
       walletCard: {

@@ -173,11 +173,13 @@ export function ClipUploadModal({
   const scrollRef = useRef<ScrollView>(null);
   const [emailPanelY, setEmailPanelY] = useState(0);
 
+  const [localPickedVideos, setLocalPickedVideos] = useState<ImagePicker.ImagePickerAsset[]>([]);
+
   const batchVideos = useMemo(() => {
     if (initialVideos.length > 0) return initialVideos;
     if (initialVideo?.uri) return [initialVideo];
-    return [];
-  }, [initialVideo, initialVideos]);
+    return localPickedVideos;
+  }, [initialVideo, initialVideos, localPickedVideos]);
 
   const isBatch = batchVideos.length > 1;
   const activeBatchVideo = batchVideos[activeBatchIndex] ?? null;
@@ -193,14 +195,11 @@ export function ClipUploadModal({
         name: uploadForFriend.name,
         defaultValue: `Upload to ${uploadForFriend.name}`,
       })
-    : t(shareTargetTitleKey(shareTargetKey), {
-        defaultValue:
-          shareTarget === SHARE_FRIENDS
-            ? "Share with friends"
-            : shareTarget === SHARE_EMAIL
-              ? "Share by email"
-              : "Upload to Videos",
-      });
+    : shareTarget === SHARE_FRIENDS
+      ? "Share with Friends"
+      : shareTarget === SHARE_EMAIL
+        ? "Share to New User Email"
+        : "Upload Video";
   const headerSub = uploadForFriend
     ? t("friends.uploadForFriend.subtitle", {
         name: uploadForFriend.name,
@@ -209,9 +208,9 @@ export function ClipUploadModal({
     : t(shareTargetSubtitleKey(shareTargetKey), {
         defaultValue:
           shareTarget === SHARE_FRIENDS
-            ? "Choose sport, subcategory, and friends for your clip(s)."
+            ? "Choose sport, subcategory, and friend for your clip(s)."
             : shareTarget === SHARE_EMAIL
-              ? "Invite new users by email — add multiple addresses separated by commas."
+              ? "Invite new user by email — enter a single address."
               : "Add title, sport, and subcategory to save in your locker.",
       });
 
@@ -422,29 +421,48 @@ export function ClipUploadModal({
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["videos"],
-      allowsMultipleSelection: false,
-      allowsEditing: Platform.OS === "ios",
+      allowsMultipleSelection: true,
+      allowsEditing: false,
       videoMaxDuration: 300,
       quality: 1,
     });
-    if (result.canceled || !result.assets?.[0]) return;
-    const asset = result.assets[0];
-    setVideoAsset(asset);
-    const base = (asset.fileName ?? "clip").replace(/\.[^/.]+$/, "");
-    setTitle(base || t("locker.clipDefault"));
-    setThumbUri(null);
+    if (result.canceled || !result.assets?.length) return;
+    const assets = result.assets;
+    setLocalPickedVideos(assets);
+
+    const newTitles: Record<string, string> = {};
+    for (const asset of assets) {
+      const base = (asset.fileName ?? "clip").replace(/\.[^/.]+$/, "");
+      newTitles[asset.uri] = base || t("locker.clipDefault");
+    }
+    setBatchTitles((prev) => ({ ...prev, ...newTitles }));
+
     setThumbBusy(true);
     try {
-      const durationSec = asset.duration ?? 2;
-      const timeMs = Math.min(
-        60_000,
-        Math.max(250, Math.floor((durationSec / 2) * 1000))
-      );
-      const { uri } = await VideoThumbnails.getThumbnailAsync(asset.uri, {
-        time: timeMs,
-        quality: 0.85,
-      });
-      setThumbUri(uri);
+      const newThumbs: Record<string, string> = {};
+      for (const asset of assets) {
+        const durationSec = asset.duration ?? 2;
+        const timeMs = Math.min(
+          60_000,
+          Math.max(250, Math.floor((durationSec / 2) * 1000))
+        );
+        try {
+          const { uri } = await VideoThumbnails.getThumbnailAsync(asset.uri, {
+            time: timeMs,
+            quality: 0.85,
+          });
+          newThumbs[asset.uri] = uri;
+        } catch (thumbErr) {
+          console.warn("Failed to generate thumbnail for", asset.uri, thumbErr);
+        }
+      }
+      setBatchThumbs((prev) => ({ ...prev, ...newThumbs }));
+
+      if (assets[0]) {
+        setVideoAsset(assets[0]);
+        setThumbUri(newThumbs[assets[0].uri] ?? null);
+        setTitle(newTitles[assets[0].uri] ?? "");
+      }
     } catch (e) {
       Alert.alert(
         t("locker.previewErrorTitle"),
@@ -458,12 +476,20 @@ export function ClipUploadModal({
   const toggleFriend = (friendId: string) => {
     haptics.select();
     setSelectedFriendIds((prev) =>
-      prev.includes(friendId) ? prev.filter((id) => id !== friendId) : [...prev, friendId]
+      prev.includes(friendId) ? [] : [friendId]
     );
   };
 
-  const parsedEmails = useMemo(() => parseShareEmails(shareEmail), [shareEmail]);
-  const emailValid = parsedEmails.length > 0;
+  const parsedEmails = useMemo(() => {
+    const trimmed = shareEmail.trim();
+    if (!trimmed) return [];
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (emailRegex.test(trimmed)) {
+      return [trimmed];
+    }
+    return [];
+  }, [shareEmail]);
+  const emailValid = parsedEmails.length === 1;
 
   const batchReady =
     !isBatch ||
@@ -967,7 +993,7 @@ export function ClipUploadModal({
                     onChangeText={(text) =>
                       setBatchTitles((prev) => ({ ...prev, [v.uri]: text }))
                     }
-                    placeholder={t("locker.titlePlaceholder")}
+                    placeholder=""
                     placeholderTextColor={c.textMuted}
                     editable={!uploadBusy}
                   />
@@ -981,7 +1007,7 @@ export function ClipUploadModal({
             style={styles.input}
             value={title}
             onChangeText={setTitle}
-            placeholder={t("locker.titlePlaceholder")}
+            placeholder=""
             placeholderTextColor={c.textMuted}
             editable={!uploadBusy}
           />
@@ -1119,7 +1145,7 @@ export function ClipUploadModal({
 
           {shareTarget === SHARE_FRIENDS && (
             <View style={styles.sharePanel}>
-              <Text style={styles.label}>{t("locker.selectFriends")}</Text>
+              <Text style={styles.label}>{t("locker.selectFriend", { defaultValue: "Select Friend" })}</Text>
               {friendsList.length === 0 ? (
                 <Text style={styles.muted}>{t("locker.noFriendsForShare")}</Text>
               ) : (
@@ -1146,7 +1172,7 @@ export function ClipUploadModal({
               {selectedFriendIds.length > 0 && (
                 <>
                   <Text style={styles.muted}>
-                    {t("locker.friendsSelected", { count: selectedFriendIds.length })}
+                    {t("locker.friendSelected", { count: selectedFriendIds.length, defaultValue: "Friend selected" })}
                   </Text>
                   <Text style={styles.muted}>{t("locker.uploadSharedHint")}</Text>
                 </>
@@ -1164,9 +1190,7 @@ export function ClipUploadModal({
                 style={[styles.input, styles.emailInput]}
                 value={shareEmail}
                 onChangeText={setShareEmail}
-                placeholder={t("capture.shareEmailsPlaceholder", {
-                  defaultValue: "email1@example.com, email2@example.com",
-                })}
+                placeholder=""
                 placeholderTextColor={c.textMuted}
                 keyboardType="email-address"
                 textContentType="emailAddress"
@@ -1191,9 +1215,9 @@ export function ClipUploadModal({
                 </View>
               ) : null}
               <Text style={styles.muted}>
-                {t("capture.shareEmailMultiHint", {
+                {t("capture.shareEmailSingleHint", {
                   defaultValue:
-                    "Add one or more email addresses, separated by commas, spaces, or new lines.",
+                    "Enter a single valid email address to share with.",
                 })}
               </Text>
             </View>

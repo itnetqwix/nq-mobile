@@ -25,7 +25,7 @@ export function useMarketplaceContentWidth(gutter: SpaceKey = "md") {
 export function useMarketplaceTopPadding(compactTop: boolean) {
   const insets = useSafeAreaInsets();
   return useMemo(
-    () => (compactTop ? space.sm : Math.max(insets.top, space.sm)),
+    () => (compactTop ? 0 : Math.max(insets.top, space.sm)),
     [compactTop, insets.top]
   );
 }

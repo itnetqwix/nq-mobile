@@ -1,28 +1,82 @@
+import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import type { UtilitySurfaceId } from "../../config/shellSurfaces";
-import { lockerTilesForRole } from "../home/lockerConfig";
-import { LockerGrid } from "../home/LockerGrid";
-import { DashboardSection } from "../shared/DashboardSection";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { radii, space, useThemeColors, useThemedStyles } from "../../../../theme";
 
 type Props = {
   accountType: string | null;
-  onOpenSurface: (id: UtilitySurfaceId) => void;
+  onOpenFeature: (id: string, extra?: any) => void;
+  onOpenSurface: (id: string) => void;
 };
 
-export function TrainerLockerSection({ accountType, onOpenSurface }: Props) {
-  const { t } = useAppTranslation();
-  const tiles = lockerTilesForRole(accountType);
-  if (!tiles.length) return null;
+export function TrainerLockerSection({ accountType, onOpenFeature, onOpenSurface }: Props) {
+  const c = useThemeColors();
+  const styles = useStyles();
 
   return (
-    <DashboardSection
-      embedded
-      title={t("trainerDashboard.lockerTitle")}
-      subtitle={t("trainerDashboard.lockerSubtitle")}
-      testID="home-locker-hub"
-    >
-      <LockerGrid accountType={accountType} onOpenSurface={onOpenSurface} />
-    </DashboardSection>
+    <View style={styles.container}>
+      <View style={styles.buttonRow}>
+        <Pressable
+          style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
+          onPress={() => onOpenFeature("friends", { friendsTab: "friends" })}
+          accessibilityRole="button"
+          accessibilityLabel="Open Friends"
+        >
+          <Ionicons name="person-add-outline" size={14} color={c.brandNavy} />
+          <Text style={styles.btnText}>Friends</Text>
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
+          onPress={() => onOpenSurface("clips", { triggerUpload: true })}
+          accessibilityRole="button"
+          accessibilityLabel="Open Video Upload"
+        >
+          <Ionicons name="cloud-upload-outline" size={14} color={c.brandNavy} />
+          <Text style={styles.btnText}>Upload</Text>
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
+          onPress={() => onOpenSurface("gamePlans")}
+          accessibilityRole="button"
+          accessibilityLabel="Open Game plans"
+        >
+          <Ionicons name="document-text-outline" size={14} color={c.brandNavy} />
+          <Text style={styles.btnText}>Game plans</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+function useStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      container: {
+        paddingVertical: space.xs,
+        width: "100%",
+      },
+      buttonRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-evenly",
+        paddingHorizontal: space.sm,
+      },
+      btn: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: radii.pill,
+        borderWidth: 1,
+        borderColor: palette.brandNavy,
+        backgroundColor: palette.brandSubtle,
+      },
+      btnText: {
+        fontSize: 13,
+        fontWeight: "700",
+        color: palette.brandNavy,
+      },
+    })
   );
 }

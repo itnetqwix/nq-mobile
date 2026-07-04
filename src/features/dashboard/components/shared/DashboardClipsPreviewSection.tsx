@@ -103,7 +103,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
     return (
       <DashboardSection
         embedded
-      title={t("dashboardHome.myClips", { defaultValue: "Clips" })}
+      title={t("dashboardHome.myClips", { defaultValue: "Videos" })}
       testID="home-clips-preview"
     >
       <Pressable style={styles.empty} onPress={onViewMore}>
@@ -125,7 +125,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
     <>
     <DashboardSection
       embedded
-      title={t("dashboardHome.myClips", { defaultValue: "Clips" })}
+      title={t("dashboardHome.myClips", { defaultValue: "Videos" })}
       action={
         <Pressable onPress={onViewMore} hitSlop={8}>
           <Text style={styles.link}>

@@ -70,7 +70,8 @@ function TrainerDashboardHubInner({
   onSessionPress,
   onPressInvite,
   marketplaceHeader = false,
-}: Props) {
+  onOpenFeature,
+}: Props & { onOpenFeature: (id: string, extra?: any) => void }) {
   const { t } = useAppTranslation();
   const theme = useThemedStyles((palette) => createTrainerDashboardStyles(palette));
   const { pendingSessions } = useDashboardSessions(accountType);
@@ -108,7 +109,7 @@ function TrainerDashboardHubInner({
 
       <PendingRequestsBanner count={pendingSessions.length} onPress={onOpenSessions} />
 
-      <TrainerLockerSection accountType={accountType} onOpenSurface={onOpenSurface} />
+      <TrainerLockerSection accountType={accountType} onOpenFeature={onOpenFeature} onOpenSurface={onOpenSurface} />
 
       <TrainerRecentTraineesSection
         trainees={recentTrainees}
@@ -133,15 +134,7 @@ function TrainerDashboardHubInner({
         />
       ) : null}
 
-      <MiniFriendsSection onPressAll={() => onOpenSurface("friends" as any)} />
-
       <DashboardClipsPreviewSection onViewMore={onOpenClips} />
-
-      <PerformanceTipsCard
-        pendingCount={pendingSessions.length}
-        showAsOnline={showAsOnline}
-        scheduleSlots={scheduleSlots}
-      />
 
       <ReferFriendsBanner onPressInvite={() => onPressInvite?.()} />
     </View>

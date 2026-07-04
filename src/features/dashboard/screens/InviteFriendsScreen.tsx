@@ -355,7 +355,7 @@ export function InviteFriendsScreen() {
           {/* Hero Card / Promo section */}
           <View style={styles.hero}>
             <View style={[styles.heroIconWrap, { backgroundColor: c.brandSubtle }]}>
-              <Ionicons name="gift-outline" size={32} color={c.brandNavy} />
+              <Ionicons name="gift-outline" size={22} color={c.brandNavy} />
             </View>
             <Text style={[styles.heroTitle, { color: c.text }]}>
               {t("invites.heroTitle", {
@@ -394,7 +394,6 @@ export function InviteFriendsScreen() {
               icon="star-outline"
               label={t("invites.statPoints", { defaultValue: "Points" })}
               value={stats.pointsBalance}
-              compact
             />
           </View>
 
@@ -817,7 +816,7 @@ function StatBlock({
       >
         {value}
       </Text>
-      <Text style={{ ...typography.caption, color: c.textMuted }}>{label}</Text>
+      <Text style={{ ...typography.caption, color: c.textMuted, fontWeight: "700" }}>{label}</Text>
     </View>
   );
 }
@@ -874,7 +873,7 @@ function useInviteStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       root: { flex: 1, backgroundColor: palette.background },
-      content: { padding: space.md, gap: space.md },
+      content: { padding: space.md, gap: space.sm },
       mainTabBar: {
         flexDirection: "row",
         padding: 4,
@@ -914,19 +913,19 @@ function useInviteStyles() {
         borderRadius: radii.lg,
         borderWidth: 1,
         borderColor: palette.borderSubtle,
-        padding: space.lg,
+        padding: space.md,
         alignItems: "center",
-        gap: 10,
+        gap: 8,
       },
       heroIconWrap: {
-        width: 64,
-        height: 64,
-        borderRadius: 32,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
         alignItems: "center",
         justifyContent: "center",
       },
       heroTitle: { ...typography.titleMd, textAlign: "center", fontWeight: "800" },
-      heroSub: { ...typography.bodySm, textAlign: "center", lineHeight: 20 },
+      heroSub: { ...typography.bodySm, textAlign: "center", lineHeight: 16 },
       codePill: {
         ...typography.caption,
         fontWeight: "700",
@@ -952,7 +951,7 @@ function useInviteStyles() {
         borderWidth: 1,
         borderColor: palette.border,
         padding: space.md,
-        gap: space.sm,
+        gap: space.xs,
       },
       cardTitle: { ...typography.titleSm, fontWeight: "700" },
       cardEyebrow: {
@@ -964,7 +963,7 @@ function useInviteStyles() {
       cardSub: { ...typography.caption, color: palette.textMuted },
       divider: {
         height: StyleSheet.hairlineWidth,
-        marginVertical: space.xs,
+        marginVertical: 4,
       },
       linkPill: {
         flexDirection: "row",

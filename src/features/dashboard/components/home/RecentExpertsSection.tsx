@@ -138,7 +138,7 @@ export function RecentExpertsSection({ onSelectTrainer }: Props) {
 function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      wrap: { marginBottom: space.sm },
+      wrap: { marginBottom: 4 },
       headerRow: {
         flexDirection: "row",
         alignItems: "center",

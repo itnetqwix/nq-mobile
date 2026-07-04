@@ -42,7 +42,7 @@ import { SharedClipInfoSheet } from "../../clips/components/SharedClipInfoSheet"
 import { useAuth } from "../../auth/context/AuthContext";
 import { AccountType } from "../../../constants/accountType";
 import { TrainerLockerTraineePanel } from "../components/trainer/TrainerLockerTraineePanel";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { HomeStackParamList } from "../../../navigation/types";
 import { openShellSurface } from "../../../navigation/openShellSurface";
@@ -233,6 +233,7 @@ function libraryStatusChip(status: string, t: (k: string) => string): string | n
 export function ClipsScreen() {
   const { t } = useAppTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
+  const route = useRoute<any>();
   const queryClient = useQueryClient();
   const dispatch = useAppDispatch();
   const c = useThemeColors();
@@ -241,6 +242,13 @@ export function ClipsScreen() {
   const [removingClipId, setRemovingClipId] = useState<string | null>(null);
   const [tab, setTab] = useState<ClipTab>("mine");
   const [uploadVisible, setUploadVisible] = useState(false);
+
+  useEffect(() => {
+    if (route.params?.triggerUpload) {
+      setUploadVisible(true);
+      navigation.setParams({ triggerUpload: undefined } as any);
+    }
+  }, [route.params?.triggerUpload]);
   const [shareMode, setShareMode] = useState(false);
   const [selectedClipIds, setSelectedClipIds] = useState<Record<string, boolean>>({});
   const [shareModalVisible, setShareModalVisible] = useState(false);

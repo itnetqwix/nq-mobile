@@ -33,7 +33,7 @@ export function FavoriteCoachesSection({ onSelectTrainer }: Props) {
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
         <Ionicons name="heart" size={15} color="#E57373" />
-        <Text style={styles.title}>{t("traineeDiscover.favoriteCoaches")}</Text>
+        <Text style={styles.title}>{t("traineeDiscover.favoriteCoaches", { defaultValue: "Favourite Experts" })}</Text>
       </View>
       <ScrollView
         horizontal
@@ -68,7 +68,7 @@ export function FavoriteCoachesSection({ onSelectTrainer }: Props) {
 function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      wrap: { marginBottom: space.sm },
+      wrap: { marginBottom: 4 },
       headerRow: {
         flexDirection: "row",
         alignItems: "center",

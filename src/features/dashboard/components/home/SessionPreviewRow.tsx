@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, Linking } from "react-native";
 import { Button, Pill } from "../../../../components/ui";
 import { AccountType } from "../../../../constants/accountType";
 import {
@@ -13,6 +13,8 @@ import {
   isInstantLesson,
   isPendingBooking,
   normalizeSessionStatus,
+  getSessionStart,
+  getSessionEnd,
 } from "../../../../lib/sessions/sessionUtils";
 import { InstantLessonDeadlineChip } from "../../../instant-lesson/components/InstantLessonDeadlineChip";
 import { InstantLessonSessionActions } from "../../../instant-lesson/components/InstantLessonSessionActions";
@@ -133,6 +135,32 @@ export function SessionPreviewRow({
     </View>
   ) : null;
 
+  const calendarBlock = !pending && status === "confirmed" && !instant ? (
+    <Button
+      label="Add to Google Calendar"
+      leftIcon="calendar-outline"
+      size="sm"
+      variant="outline"
+      fullWidth={scheduleVariant}
+      onPress={() => {
+        const start = getSessionStart(session);
+        const end = getSessionEnd(session) || (start ? new Date(start.getTime() + 60 * 60 * 1000) : null);
+        if (!start) return;
+        const toUtcString = (date: Date) => {
+          return date.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+        };
+        const title = encodeURIComponent(`NetQwix Session with ${name}`);
+        const dates = `${toUtcString(start)}/${toUtcString(end)}`;
+        const details = encodeURIComponent(
+          `NetQwix Video Session\nRoom Link: https://netqwix.com/meeting/${lessonId}`
+        );
+        const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dates}&details=${details}`;
+        Linking.openURL(url).catch((err) => console.warn("Failed to open calendar link:", err));
+      }}
+      style={{ marginTop: 6 }}
+    />
+  ) : null;
+
   const pendingLabel = pending
     ? instant
       ? isTrainer
@@ -189,12 +217,14 @@ export function SessionPreviewRow({
             </View>
           ) : null}
           {!scheduleVariant ? joinBlock : null}
+          {!scheduleVariant ? calendarBlock : null}
         </View>
         {onPress && !scheduleVariant ? (
           <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
         ) : null}
       </View>
       {scheduleVariant ? joinBlock : null}
+      {scheduleVariant ? calendarBlock : null}
     </>
   );
 

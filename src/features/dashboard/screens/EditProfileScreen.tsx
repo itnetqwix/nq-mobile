@@ -1,4 +1,4 @@
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -61,6 +61,7 @@ function ZomatoFormField({
   inputStyle,
   autoCapitalize,
   autoCorrect,
+  inputRef,
 }: {
   label: string;
   value: string;
@@ -73,6 +74,7 @@ function ZomatoFormField({
   inputStyle?: any;
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   autoCorrect?: boolean;
+  inputRef?: React.RefObject<TextInput>;
 }) {
   const c = useThemeColors();
   return (
@@ -108,6 +110,7 @@ function ZomatoFormField({
         ]}
       >
         <TextInput
+          ref={inputRef}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
@@ -200,6 +203,17 @@ export function EditProfileScreen() {
   const [enhancing, setEnhancing] = useState(false);
   // Local file URI shown immediately after picking — cleared once server refresh succeeds.
   const [localAvatar, setLocalAvatar] = useState<string | null>(null);
+  const route = useRoute<any>();
+  const focusField = route.params?.focusField;
+  const hourlyRateInputRef = React.useRef<TextInput>(null);
+
+  useEffect(() => {
+    if (focusField === "hourly_rate") {
+      setTimeout(() => {
+        hourlyRateInputRef.current?.focus();
+      }, 400);
+    }
+  }, [focusField]);
   const cacheBust = useAvatarCacheBust();
 
   const pickAndUploadAvatar = async () => {
@@ -491,6 +505,7 @@ export function EditProfileScreen() {
           <Card variant="outlined" padding="md" style={styles.sectionCard}>
             <View style={styles.fieldStack}>
               <ZomatoFormField
+                inputRef={hourlyRateInputRef}
                 label={t("profile.hourlyRateLabel")}
                 value={hourlyRate}
                 onChangeText={setHourlyRate}

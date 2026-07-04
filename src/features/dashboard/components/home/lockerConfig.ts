@@ -4,7 +4,7 @@ import type { LockerTileConfig } from "./types";
 export const LOCKER_TILES: readonly LockerTileConfig[] = [
   {
     id: "clips",
-    title: "Clips",
+    title: "Videos",
     subtitle: "Training videos by category",
     icon: "film-outline",
     accent: "navy",

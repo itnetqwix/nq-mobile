@@ -2,6 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { Pressable, StyleSheet, Text, View, Platform } from "react-native";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withSequence,
+  withTiming,
+  Easing,
+} from "react-native-reanimated";
 import { Skeleton } from "../../../components/ui";
 import { AccountType, type AccountTypeValue } from "../../../constants/accountType";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
@@ -40,8 +48,9 @@ type Props = {
   headline?: string;
   subline?: string;
   profilePicture?: string;
-  profileName: string;
+  profileName?: string;
   role?: AccountTypeValue | "trainer" | "trainee" | "guest";
+  onPressHourlyRate?: () => void;
   user?: Record<string, unknown> | null;
   onPressProfile?: () => void;
   onPressReviews?: () => void;
@@ -101,11 +110,13 @@ function TrainerProfileMeta({
   onPressReviews,
   showAsOnline,
   onAvailabilityToggle,
+  onPressHourlyRate,
 }: {
   user?: Record<string, unknown> | null;
   onPressReviews?: () => void;
   showAsOnline?: boolean;
   onAvailabilityToggle?: (next: boolean) => Promise<void>;
+  onPressHourlyRate?: () => void;
 }) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -171,18 +182,26 @@ function TrainerProfileMeta({
         <View style={[styles.pill, styles.ratingPill]}>{ratingBody}</View>
       )}
       {hourly ? (
-        <View style={[styles.pill, styles.ratePill, { borderColor: c.border }]}>
+        <Pressable
+          onPress={onPressHourlyRate}
+          style={({ pressed }) => [styles.pill, styles.ratePill, { borderColor: c.border }, pressed && { opacity: 0.82 }]}
+          accessibilityRole="button"
+        >
           <Ionicons name="cash-outline" size={14} color={c.brandNavy} />
           <Text style={[styles.rateValue, text.caption, { color: c.brandNavy }]}>
             {t("discoverHome.sessionRate", { rate: hourly, defaultValue: "${{rate}}/hr" })}
           </Text>
-        </View>
+        </Pressable>
       ) : (
-        <View style={[styles.pill, styles.ratePillMuted, { borderColor: c.border }]}>
+        <Pressable
+          onPress={onPressHourlyRate}
+          style={({ pressed }) => [styles.pill, styles.ratePillMuted, { borderColor: c.border }, pressed && { opacity: 0.82 }]}
+          accessibilityRole="button"
+        >
           <Text style={[styles.rateHint, text.caption, { color: c.textMuted }]}>
             {t("discoverHome.setHourlyRate", { defaultValue: "Set your hourly rate" })}
           </Text>
-        </View>
+        </Pressable>
       )}
       {onAvailabilityToggle != null ? (
         <TrainerOnlineToggle
@@ -299,8 +318,11 @@ function useChromeStyles() {
         paddingHorizontal: space.md,
         paddingVertical: space.sm,
         backgroundColor: palette.surfaceElevated,
+        borderBottomLeftRadius: 16,
+        borderBottomRightRadius: 16,
         borderBottomWidth: 1,
         borderBottomColor: palette.borderSubtle,
+        overflow: "hidden",
       },
       topRow: {
         flexDirection: "row",
@@ -390,6 +412,7 @@ export function DiscoverHomeChrome({
   onVoicePress,
   showAsOnline,
   onAvailabilityToggle,
+  onPressHourlyRate,
 }: Props) {
   const c = useThemeColors();
   const text = useScaledTypography();
@@ -413,14 +436,32 @@ export function DiscoverHomeChrome({
   const showStatusDot = isTrainer && onAvailabilityToggle != null;
   const statusColor = showAsOnline ? c.success : c.textMuted;
 
+  const glowOpacity = useSharedValue(0);
+
+  React.useEffect(() => {
+    if (showAsOnline) {
+      glowOpacity.value = withRepeat(
+        withSequence(
+          withTiming(0.45, { duration: 2000, easing: Easing.inOut(Easing.ease) }),
+          withTiming(0.15, { duration: 2000, easing: Easing.inOut(Easing.ease) })
+        ),
+        -1,
+        true
+      );
+    } else {
+      glowOpacity.value = withTiming(0, { duration: 300 });
+    }
+  }, [showAsOnline]);
+
+  const glowStyle = useAnimatedStyle(() => ({
+    opacity: glowOpacity.value,
+  }));
+
   const avatarNode = (
     <View style={styles.avatarWrap}>
-      <View style={styles.avatarRing}>
+      <View style={[styles.avatarRing, isTrainer && { borderColor: showAsOnline ? c.success : "#FF5A5F" }]}>
         <HomeUserAvatar uri={profilePicture} name={displayName} size={PROFILE_AVATAR_SIZE} />
       </View>
-      {showStatusDot ? (
-        <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-      ) : null}
     </View>
   );
 
@@ -441,26 +482,30 @@ export function DiscoverHomeChrome({
       style={[
         styles.band,
         {
-          backgroundColor: c.homeMarketplaceBand,
+          backgroundColor: c.background,
           paddingTop: topPadding,
         },
       ]}
     >
       <View style={styles.profileCard}>
+        {showAsOnline ? (
+          <Animated.View
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                backgroundColor: c.isDark ? "#12331b" : "#bbf7d0",
+              },
+              glowStyle,
+            ]}
+          />
+        ) : null}
         <View style={styles.topRow}>
           {avatar}
           <View style={styles.profileCol}>
-            <Text
-              style={[styles.greeting, text.caption, { color: c.textMuted }]}
-              numberOfLines={1}
-            >
-              {greeting}
-            </Text>
             <View style={styles.nameRow}>
               <Text style={[styles.name, text.titleLg, { color: c.text }]} numberOfLines={1}>
                 {displayName}
               </Text>
-              <RoleBadge label={roleLabel} />
               {trailing}
             </View>
             {isTrainer ? (
@@ -469,6 +514,7 @@ export function DiscoverHomeChrome({
                 onPressReviews={onPressReviews}
                 showAsOnline={showAsOnline}
                 onAvailabilityToggle={onAvailabilityToggle}
+                onPressHourlyRate={onPressHourlyRate}
               />
             ) : (
               <TraineeProfileMeta

@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { radii } from "../../theme";
+import { radii, useThemeColors } from "../../theme";
 
-const GREEN_LIGHT = "#86efac";
-const GREEN_DARK = "#15803d";
+const GREEN_LIGHT = "#4ade80";
+const GREEN_DARK = "#166534";
 
 type Props = {
   active: boolean;
@@ -12,7 +12,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Pulsing green outer ring for online trainers / coaches. */
+/** Pulsing green outer ring + soft background glow for online trainers / coaches. */
 export function OnlinePulseBorder({
   active,
   children,
@@ -20,6 +20,7 @@ export function OnlinePulseBorder({
   style,
 }: Props) {
   const pulse = useRef(new Animated.Value(0)).current;
+  const c = useThemeColors();
 
   useEffect(() => {
     if (!active) {
@@ -30,13 +31,13 @@ export function OnlinePulseBorder({
       Animated.sequence([
         Animated.timing(pulse, {
           toValue: 1,
-          duration: 1400,
+          duration: 2000,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: false,
         }),
         Animated.timing(pulse, {
           toValue: 0,
-          duration: 1400,
+          duration: 2000,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: false,
         }),
@@ -57,7 +58,12 @@ export function OnlinePulseBorder({
 
   const glowOpacity = pulse.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.2, 0.45],
+    outputRange: [0.15, 0.35],
+  });
+
+  const backgroundColor = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: c.isDark ? ["#0a2012", "#12331b"] : ["#dcfce7", "#bbf7d0"],
   });
 
   return (
@@ -68,6 +74,7 @@ export function OnlinePulseBorder({
         {
           borderRadius,
           borderColor,
+          backgroundColor,
           shadowOpacity: glowOpacity,
         },
       ]}
@@ -79,13 +86,14 @@ export function OnlinePulseBorder({
 
 const styles = StyleSheet.create({
   outer: {
-    borderWidth: 2.5,
+    borderWidth: 2,
     shadowColor: GREEN_DARK,
     shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 10,
-    elevation: 3,
+    shadowRadius: 8,
+    elevation: 2,
   },
   inner: {
     overflow: "hidden",
+    backgroundColor: "transparent",
   },
 });

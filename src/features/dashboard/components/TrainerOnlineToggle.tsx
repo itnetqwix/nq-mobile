@@ -326,14 +326,18 @@ const styles = StyleSheet.create({
   compactLabelWrap: {
     flexShrink: 1,
     marginRight: 2,
+    justifyContent: "center",
   },
   compactLabel: {
     ...typography.caption,
     fontWeight: "700",
     color: colors.text,
+    lineHeight: 12,
+    textAlignVertical: "center",
   },
   compactSwitch: {
     transform: Platform.OS === "ios" ? [{ scaleX: 0.82 }, { scaleY: 0.82 }] : [],
     marginLeft: "auto" as const,
   },
+
 });

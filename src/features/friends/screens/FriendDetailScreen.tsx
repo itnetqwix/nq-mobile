@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import {
@@ -54,6 +55,7 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
   const { t } = useAppTranslation();
   const navigation = useNavigation<any>();
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const { isOnline } = useOnlinePresence();
   const user = friendUser(friend);
   const friendId = String(user?._id ?? "");
@@ -137,7 +139,7 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(space.xl, insets.bottom + space.md) }]}>
         {summaryQ.isLoading ? (
           <Skeleton width="100%" height={120} radius={radii.lg} />
         ) : (

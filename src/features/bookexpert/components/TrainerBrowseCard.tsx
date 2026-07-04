@@ -66,7 +66,7 @@ export function TrainerBrowseCard({
 
   return (
     <OnlinePulseBorder active={showOnline && !compact} borderRadius={radii.lg}>
-    <View style={[styles.card, compact && styles.cardCompact, showOnline && styles.cardOnline]}>
+    <View style={[styles.card, compact && styles.cardCompact, showOnline && !compact && { backgroundColor: "transparent", borderWidth: 0 }, showOnline && compact && styles.cardOnline]}>
       {onToggleCompare && !compact ? (
         <Pressable
           onPress={() => onToggleCompare(trainer)}
@@ -132,6 +132,12 @@ export function TrainerBrowseCard({
                 <View style={styles.verifiedBadge}>
                   <VerifiedBadge size={12} tint={themeColors.success} />
                   <Text style={styles.verifiedText}>{t("traineeDiscover.verified")}</Text>
+                </View>
+              ) : null}
+              {rating >= 4.5 && reviewCount > 0 ? (
+                <View style={styles.mostLikedBadge}>
+                  <Ionicons name="heart" size={10} color="#FF5A5F" />
+                  <Text style={styles.mostLikedText}>Most Liked</Text>
                 </View>
               ) : null}
               <Ionicons name="chevron-forward" size={18} color={themeColors.textMuted} />
@@ -409,5 +415,23 @@ function makeCardStyles(colors: AppColors) {
     offlinePillText: { ...typography.caption, color: colors.textMuted, fontSize: 9 },
     avatarFallback: { backgroundColor: colors.brandNavy, alignItems: "center", justifyContent: "center" },
     avatarInitial: { color: colors.brandTextOn, fontWeight: "700" },
+    mostLikedBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 2,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: radii.pill,
+      backgroundColor: "#FFEBEB",
+      borderWidth: 1,
+      borderColor: "#FFC1C1",
+    },
+    mostLikedText: {
+      fontSize: 9,
+      fontWeight: "800",
+      color: "#FF5A5F",
+      textTransform: "uppercase",
+      letterSpacing: 0.3,
+    },
   });
 }
