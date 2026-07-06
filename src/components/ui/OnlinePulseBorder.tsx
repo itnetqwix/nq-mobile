@@ -95,5 +95,6 @@ const styles = StyleSheet.create({
   inner: {
     overflow: "hidden",
     backgroundColor: "transparent",
+    height: "100%",
   },
 });

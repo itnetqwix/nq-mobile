@@ -62,12 +62,10 @@ export function DashboardPersonTile({
       <Text style={styles.name} numberOfLines={2}>
         {name}
       </Text>
-      {isLive ? (
-        <View style={styles.livePill}>
-          <View style={styles.liveDot} />
-          <Text style={styles.liveText}>{t("traineeDiscover.liveNow")}</Text>
-        </View>
-      ) : null}
+      <View style={[styles.livePill, !isLive && { backgroundColor: "transparent" }]}>
+        <View style={[styles.liveDot, !isLive && { backgroundColor: "transparent" }]} />
+        <Text style={[styles.liveText, !isLive && { color: "transparent" }]}>{t("traineeDiscover.liveNow")}</Text>
+      </View>
     </View>
   );
 
@@ -75,7 +73,7 @@ export function DashboardPersonTile({
     <View
       style={[
         styles.tile,
-        isLive && { backgroundColor: "transparent", borderWidth: 0, shadowOpacity: 0, elevation: 0 },
+        isLive && { backgroundColor: "transparent", borderWidth: 0, shadowOpacity: 0, elevation: 0, height: "100%" },
         style,
       ]}
     >
@@ -93,7 +91,7 @@ export function DashboardPersonTile({
       accessibilityLabel={isLive ? `${name}, ${t("traineeDiscover.liveNow")}` : name}
     >
       {isLive ? (
-        <OnlinePulseBorder active borderRadius={radii.lg}>
+        <OnlinePulseBorder active borderRadius={radii.lg} style={{ height: 140 }}>
           {mainTile}
         </OnlinePulseBorder>
       ) : (
@@ -108,10 +106,11 @@ function useStyles() {
     StyleSheet.create({
       tile: {
         width: PERSON_TILE_WIDTH,
+        height: 140,
         alignItems: "center",
         paddingHorizontal: space.sm,
-        paddingTop: space.md,
-        paddingBottom: space.md,
+        paddingTop: 12,
+        paddingBottom: 12,
         borderRadius: radii.lg,
         backgroundColor: palette.surfaceElevated,
         borderWidth: 1,
@@ -124,7 +123,7 @@ function useStyles() {
       },
       content: {
         alignItems: "center",
-        gap: space.sm,
+        gap: 8,
         width: "100%",
       },
       tilePressed: {
@@ -135,12 +134,13 @@ function useStyles() {
         position: "relative",
         alignItems: "center",
         justifyContent: "center",
-      },
-      avatarWrapOnline: {
         borderWidth: 2,
-        borderColor: "#4CAF50",
+        borderColor: "transparent",
         borderRadius: PERSON_TILE_AVATAR / 2 + 4,
         padding: 2,
+      },
+      avatarWrapOnline: {
+        borderColor: "#4CAF50",
       },
       onlineDot: {
         position: "absolute",
