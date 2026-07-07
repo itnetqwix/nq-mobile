@@ -171,6 +171,7 @@ export function useSessionPresence({
       role?: string;
       status?: string;
       userId?: string;
+      leaveKind?: string;
     }) => {
       if (!matchesSession(payload)) return;
       const role = partnerRoleFromPayload(payload.role);
@@ -201,6 +202,7 @@ export function useSessionPresence({
         setPartnerReconnecting(false);
         clearStaleDebounce();
         setPartnerLeftKind(role);
+        const voluntaryLeave = payload.leaveKind === "voluntary";
         if (role === "trainer") {
           setTrainerConnected(false);
           setPresenceMessage(
@@ -209,7 +211,9 @@ export function useSessionPresence({
         } else {
           setTraineeConnected(false);
           setPresenceMessage(
-            `${peerDisplayName} left the session — timer is still running.`
+            voluntaryLeave
+              ? `${peerDisplayName} left the session — timer is still running.`
+              : `${peerDisplayName} lost connection — lesson timer paused. Waiting for them to rejoin…`
           );
         }
         setPresenceVariant("warning");
@@ -220,6 +224,7 @@ export function useSessionPresence({
       sessionId?: string;
       role?: string;
       userId?: string;
+      leaveKind?: string;
     }) => {
       if (!matchesSession(payload)) return;
       const role = partnerRoleFromPayload(payload.role);
@@ -229,6 +234,7 @@ export function useSessionPresence({
       clearStaleDebounce();
       setPartnerLeftKind(role);
       setPartnerReconnecting(false);
+      const voluntaryLeave = payload.leaveKind === "voluntary";
       if (role === "trainer") {
         setTrainerConnected(false);
         setPresenceMessage(
@@ -237,7 +243,9 @@ export function useSessionPresence({
       } else {
         setTraineeConnected(false);
         setPresenceMessage(
-          `${peerDisplayName} has left the session. The timer is still running.`
+          voluntaryLeave
+            ? `${peerDisplayName} has left the session. The timer is still running.`
+            : `${peerDisplayName} disconnected. The lesson timer has been paused. Waiting for them to rejoin…`
         );
       }
       setPresenceVariant("warning");

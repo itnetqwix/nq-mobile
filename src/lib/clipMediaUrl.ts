@@ -1,6 +1,6 @@
 // ponytail: commonService.ts and reportService.ts both point endpoint at CLOUDFLARE_R2, not S3
 /** R2 public bucket — all uploads (clips, thumbnails, screenshots) go here. */
-export const ASSET_R2_BASE = "https://pub-fffe76fa8765416caa3d396262faa16a.r2.dev/";
+export const ASSET_R2_BASE = "https://data.netqwix.com/";
 
 /** @deprecated Use ASSET_R2_BASE. */
 const CLIP_R2_BASE = ASSET_R2_BASE;

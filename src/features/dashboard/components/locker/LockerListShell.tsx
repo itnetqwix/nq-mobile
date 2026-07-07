@@ -62,13 +62,13 @@ export function LockerListShell({
         paddingBottom: space.sm,
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: palette.border,
-        backgroundColor: palette.surface,
+        backgroundColor: palette.surfaceElevated,
       },
       scroll: { flex: 1 },
       content: {
         paddingHorizontal: space.md,
-        paddingTop: space.md,
-        gap: space.md,
+        paddingTop: space.sm,
+        gap: space.sm,
       },
       skeletonWrap: {
         flex: 1,

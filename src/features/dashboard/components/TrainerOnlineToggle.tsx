@@ -212,7 +212,7 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
           </View>
           {displayOnline ? (
             <Animated.Text style={[styles.subtitle, { color: subtitleColor }]} numberOfLines={2}>
-              Reopen the app within 15 minutes to stay visible for instant lessons.
+              Stay available for 15 min while the app runs in the background. Reopen to extend.
             </Animated.Text>
           ) : null}
         </Pressable>

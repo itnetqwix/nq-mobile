@@ -1,7 +1,7 @@
 /**
  * Trainer online presence vs app lifecycle:
  * - Background (home button): server grace keeps trainer visible up to 15 minutes.
- * - Force-kill from app switcher: socket drops with no grace → offline immediately.
+ * - Force-kill from app switcher: server auto-starts the same grace on socket drop.
  * - Reopen within 15 min: clears grace and restores live presence via socket.
  */
 
@@ -9,18 +9,28 @@ import { useEffect, useRef } from "react";
 import { AppState, type AppStateStatus } from "react-native";
 import { useAuth } from "../auth/context/AuthContext";
 import { AccountType } from "../../constants/accountType";
+import { getCurrentUser } from "../auth/api/authApi";
 import {
   clearOnlineBackgroundGrace,
   setOnlineAvailability,
   setOnlineBackgroundGrace,
 } from "../home/api/homeApi";
 import { resolveShowAsOnline } from "../../lib/user/resolveShowAsOnline";
+import { useSocket } from "../socket/SocketContext";
+import {
+  cancelTrainerOnlineGraceNotifications,
+  scheduleTrainerOnlineGraceNotifications,
+} from "./trainerOnlineGraceNotifications";
+import {
+  TRAINER_ONLINE_GRACE_MS,
+  TRAINER_ONLINE_GRACE_WARNING_MS,
+} from "./trainerOnlineGraceConstants";
 
-/** Trainers must reopen the app within this window to stay visible for instant booking. */
-export const TRAINER_ONLINE_GRACE_MS = 15 * 60 * 1000;
+export { TRAINER_ONLINE_GRACE_MS, TRAINER_ONLINE_GRACE_WARNING_MS };
 
 export function TrainerOnlinePresenceBridge() {
   const { status, accountType, user, patchUser } = useAuth();
+  const { socket } = useSocket();
   const wantsOnlineRef = useRef(false);
   const graceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
@@ -39,6 +49,19 @@ export function TrainerOnlinePresenceBridge() {
     }
   };
 
+  const syncShowAsOnlineFromServer = async () => {
+    try {
+      const me = await getCurrentUser({ skipAuthSignOut: true });
+      if (!me) return;
+      const serverOnline = resolveShowAsOnline(me as Record<string, unknown>);
+      if (serverOnline !== resolveShowAsOnline(user)) {
+        patchUser({ showAsOnline: serverOnline });
+      }
+    } catch {
+      /* non-blocking */
+    }
+  };
+
   const markOffline = () => {
     if (!wantsOnlineRef.current) return;
     void (async () => {
@@ -46,7 +69,8 @@ export function TrainerOnlinePresenceBridge() {
         await setOnlineAvailability(false);
         patchUser({ showAsOnline: false });
       } catch {
-        /* best effort */
+        /* best effort — server cron may have already expired grace */
+        patchUser({ showAsOnline: false });
       }
     })();
   };
@@ -65,9 +89,11 @@ export function TrainerOnlinePresenceBridge() {
     graceSyncRef.current = true;
     try {
       await setOnlineBackgroundGrace(15);
+      await scheduleTrainerOnlineGraceNotifications();
       scheduleOfflineAfterGrace();
     } catch {
       scheduleOfflineAfterGrace();
+      await scheduleTrainerOnlineGraceNotifications().catch(() => undefined);
     } finally {
       graceSyncRef.current = false;
     }
@@ -75,16 +101,19 @@ export function TrainerOnlinePresenceBridge() {
 
   const syncForegroundGrace = async () => {
     clearGraceTimer();
+    await cancelTrainerOnlineGraceNotifications().catch(() => undefined);
     try {
       await clearOnlineBackgroundGrace();
     } catch {
       /* non-blocking */
     }
+    await syncShowAsOnlineFromServer();
   };
 
   useEffect(() => {
     if (!isTrainer) {
       clearGraceTimer();
+      void cancelTrainerOnlineGraceNotifications().catch(() => undefined);
       return;
     }
 
@@ -110,8 +139,26 @@ export function TrainerOnlinePresenceBridge() {
   }, [isTrainer]);
 
   useEffect(() => {
+    if (!socket || !isTrainer) return;
+
+    const onGraceExpired = () => {
+      if (!wantsOnlineRef.current) return;
+      clearGraceTimer();
+      void cancelTrainerOnlineGraceNotifications().catch(() => undefined);
+      patchUser({ showAsOnline: false });
+      wantsOnlineRef.current = false;
+    };
+
+    socket.on("trainerOnlineGraceExpired", onGraceExpired);
+    return () => {
+      socket.off("trainerOnlineGraceExpired", onGraceExpired);
+    };
+  }, [socket, isTrainer, patchUser]);
+
+  useEffect(() => {
     if (status !== "signedOut") return;
     clearGraceTimer();
+    void cancelTrainerOnlineGraceNotifications().catch(() => undefined);
     void clearOnlineBackgroundGrace().catch(() => undefined);
     if (wantsOnlineRef.current) {
       void setOnlineAvailability(false).catch(() => undefined);

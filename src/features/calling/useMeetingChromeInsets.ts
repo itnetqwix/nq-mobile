@@ -38,9 +38,9 @@ export function useMeetingChromeInsets(options?: {
   const floatingClipReserve = inClipMode && !inlineClipControls ? clipTimelineReserve : 0;
   /** Corner PIPs overlay the clip stage — no extra main-pane bottom reserve. */
   const videoStripReserve = 0;
-  /** Float over clip stage — do not shrink video when toolbar opens in clip mode. */
+  /** Float over clip stage — reserve space when toolbar opens. */
   const annotationReserve =
-    annotationToolbarOpen && !inClipMode
+    annotationToolbarOpen
       ? annotationToolbarHeight +
         8 +
         (dualInlineClipControls ? CLIP_TIMELINE_HEIGHT + 6 : 0)

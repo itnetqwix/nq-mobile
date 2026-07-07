@@ -119,8 +119,17 @@ export function useLiveLessonUxState(input: Args): LiveLessonUxState {
     if (lessonTimer.pauseReason === "trainer_left" || presence.partnerLeftKind === "trainer") {
       if (lessonTimer.status === "paused") return "Paused — coach disconnected";
     }
-    if (lessonTimer.pauseReason === "trainee_left" || presence.partnerLeftKind === "trainee") {
-      if (lessonTimer.status === "running") return "Trainee disconnected — timer running";
+    if (
+      lessonTimer.pauseReason === "trainee_disconnected" &&
+      lessonTimer.status === "paused"
+    ) {
+      return "Paused — trainee disconnected";
+    }
+    if (
+      (lessonTimer.pauseReason === "trainee_left" || presence.partnerLeftKind === "trainee") &&
+      lessonTimer.status === "running"
+    ) {
+      return "Trainee left — timer running";
     }
     if (presence.partnerReconnecting) return "Partner reconnecting…";
     if (lessonTimer.pauseReason === "network_outage" && lessonTimer.status === "paused") {

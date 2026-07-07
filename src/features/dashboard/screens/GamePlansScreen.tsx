@@ -11,7 +11,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { EmptyState, GamePlanCardSkeleton, ImageWithSkeleton } from "../../../components/ui";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { radii, shadows, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { isLikelyAudio, isLikelyPdf } from "../../../lib/clipMediaUrl";
 import { postReportsGetAll } from "../../home/api/homeApi";
@@ -77,20 +77,48 @@ function formatLessonDate(raw: unknown): string | null {
   }
 }
 
-function formatRelativeUpdated(raw: unknown): string | null {
+function formatRelativeUpdated(
+  raw: unknown,
+  t: (key: string, opts?: Record<string, unknown>) => string
+): string | null {
   if (!raw) return null;
   try {
     const d = new Date(String(raw));
     if (Number.isNaN(d.getTime())) return null;
     const diffMs = Date.now() - d.getTime();
     const mins = Math.floor(diffMs / 60_000);
-    if (mins < 1) return "Updated just now";
-    if (mins < 60) return `Updated ${mins}m ago`;
+    if (mins < 1) return t("gamePlans.updatedJustNow", { defaultValue: "Updated just now" });
+    if (mins < 60) {
+      return t("gamePlans.updatedMinutesAgo", {
+        count: mins,
+        defaultValue: "Updated {{count}}m ago",
+      });
+    }
     const hrs = Math.floor(mins / 60);
-    if (hrs < 48) return `Updated ${hrs}h ago`;
-    return `Updated ${d.toLocaleDateString()}`;
+    if (hrs < 48) {
+      return t("gamePlans.updatedHoursAgo", {
+        count: hrs,
+        defaultValue: "Updated {{count}}h ago",
+      });
+    }
+    return t("gamePlans.updatedOn", {
+      date: d.toLocaleDateString(),
+      defaultValue: "Updated {{date}}",
+    });
   } catch {
     return null;
+  }
+}
+
+function isRecentlyUpdated(raw: unknown): boolean {
+  if (!raw) return false;
+  try {
+    const d = new Date(String(raw));
+    if (Number.isNaN(d.getTime())) return false;
+    const hrs = (Date.now() - d.getTime()) / (60 * 60 * 1000);
+    return hrs < 48;
+  } catch {
+    return false;
   }
 }
 
@@ -234,12 +262,41 @@ export function GamePlansScreen() {
     });
   }, [flatPlans, debouncedSearch, isTrainer, planFilter]);
 
-  const filterChips: { id: PlanFilter; label: string }[] = isTrainer
+  const filterCounts = useMemo(() => {
+    let published = 0;
+    let draft = 0;
+    let pending = 0;
+    for (const { item } of flatPlans) {
+      const session = item.session as SessionPlanMeta | undefined;
+      if (item.publish_status === "draft") draft += 1;
+      else published += 1;
+      if (session?.game_plan_pdf_status === "pending") pending += 1;
+    }
+    return {
+      all: flatPlans.length,
+      published,
+      draft,
+      pending,
+    };
+  }, [flatPlans]);
+
+  const isFiltering =
+    debouncedSearch.trim().length > 0 || (isTrainer && planFilter !== "all");
+
+  const filterChips: { id: PlanFilter; label: string; count: number }[] = isTrainer
     ? [
-        { id: "all", label: t("gamePlans.filterAll", { defaultValue: "All" }) },
-        { id: "published", label: t("gamePlans.filterPublished", { defaultValue: "Published" }) },
-        { id: "draft", label: t("gamePlans.filterDraft", { defaultValue: "Drafts" }) },
-        { id: "pending", label: t("gamePlans.filterPending", { defaultValue: "Generating" }) },
+        { id: "all", label: t("gamePlans.filterAll", { defaultValue: "All" }), count: filterCounts.all },
+        {
+          id: "published",
+          label: t("gamePlans.filterPublished", { defaultValue: "Published" }),
+          count: filterCounts.published,
+        },
+        { id: "draft", label: t("gamePlans.filterDraft", { defaultValue: "Drafts" }), count: filterCounts.draft },
+        {
+          id: "pending",
+          label: t("gamePlans.filterPending", { defaultValue: "Generating" }),
+          count: filterCounts.pending,
+        },
       ]
     : [];
 
@@ -267,14 +324,26 @@ export function GamePlansScreen() {
             <View style={styles.listHeader}>
               <Ionicons name="folder-open-outline" size={18} color={c.brandNavy} />
               <Text style={styles.listHeaderText}>
-                {t("gamePlans.totalPlans", {
-                  defaultValue: "{{count}} game plans",
-                  count: filteredPlans.length,
-                })}
+                {isFiltering && filteredPlans.length !== totalPlans
+                  ? t("gamePlans.totalPlansFiltered", {
+                      defaultValue: "{{filtered}} of {{total}} game plans",
+                      filtered: filteredPlans.length,
+                      total: totalPlans,
+                    })
+                  : t("gamePlans.totalPlans", {
+                      defaultValue: "{{count}} game plans",
+                      count: filteredPlans.length,
+                    })}
               </Text>
             </View>
 
-            <View style={[styles.searchBar, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
+            <View
+              style={[
+                styles.searchBar,
+                searchQuery.length > 0 && styles.searchBarActive,
+                { borderColor: c.border, backgroundColor: c.surfaceElevated },
+              ]}
+            >
               <Ionicons name="search-outline" size={18} color={c.textMuted} />
               <TextInput
                 value={searchQuery}
@@ -287,7 +356,21 @@ export function GamePlansScreen() {
                 autoCorrect={false}
                 autoCapitalize="none"
                 clearButtonMode="while-editing"
+                returnKeyType="search"
+                accessibilityLabel={t("gamePlans.searchPlaceholder", {
+                  defaultValue: "Search by title…",
+                })}
               />
+              {searchQuery.length > 0 ? (
+                <Pressable
+                  onPress={() => setSearchQuery("")}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("gamePlans.clearSearchA11y", { defaultValue: "Clear search" })}
+                >
+                  <Ionicons name="close-circle" size={18} color={c.textMuted} />
+                </Pressable>
+              ) : null}
             </View>
 
             {isTrainer && filterChips.length > 0 ? (
@@ -298,13 +381,17 @@ export function GamePlansScreen() {
                     <Pressable
                       key={chip.id}
                       onPress={() => setPlanFilter(chip.id)}
-                      style={[
+                      style={({ pressed }) => [
                         styles.filterChip,
+                        active && styles.filterChipOn,
                         {
                           borderColor: active ? c.brandNavy : c.border,
-                          backgroundColor: active ? c.brandAccentSubtle : c.surface,
+                          backgroundColor: active ? c.brandAccentSubtle : c.surfaceElevated,
                         },
+                        pressed && { opacity: 0.88 },
                       ]}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
                     >
                       <Text
                         style={[
@@ -312,7 +399,7 @@ export function GamePlansScreen() {
                           { color: active ? c.brandNavy : c.textMuted },
                         ]}
                       >
-                        {chip.label}
+                        {chip.count > 0 ? `${chip.label} (${chip.count})` : chip.label}
                       </Text>
                     </Pressable>
                   );
@@ -321,11 +408,14 @@ export function GamePlansScreen() {
             ) : null}
 
             {filteredPlans.length === 0 ? (
-              <Text style={styles.emptyFilter}>
-                {t("gamePlans.noSearchResults", {
-                  defaultValue: "No game plans match your search.",
-                })}
-              </Text>
+              <View style={styles.emptyFilterBox}>
+                <Ionicons name="search-outline" size={22} color={c.textMuted} />
+                <Text style={styles.emptyFilter}>
+                  {t("gamePlans.noSearchResults", {
+                    defaultValue: "No game plans match your search.",
+                  })}
+                </Text>
+              </View>
             ) : (
               <View style={styles.planList}>
                 {filteredPlans.map(({ item, sectionDate }, index) => {
@@ -336,7 +426,7 @@ export function GamePlansScreen() {
                   const pdfPending = session?.game_plan_pdf_status === "pending";
                   const isDraft = item.publish_status === "draft";
                   const lessonDate = formatLessonDate(session?.start_time ?? item.updatedAt);
-                  const updatedLabel = formatRelativeUpdated(item.updatedAt);
+                  const updatedLabel = formatRelativeUpdated(item.updatedAt, t);
                   const traineeLabel = String(
                     (item.trainee as { fullname?: string; fullName?: string })?.fullname ??
                       (item.trainee as { fullName?: string })?.fullName ?? ""
@@ -354,13 +444,12 @@ export function GamePlansScreen() {
                   const trainerId = String((item.trainer as { _id?: string })?._id ?? item.trainer ?? "");
                   const traineeId = String((item.trainee as { _id?: string })?._id ?? item.trainee ?? "");
                   const canEdit = isTrainer && !!sessionId && !!trainerId && !!traineeId;
-                  const showUpdated =
-                    !isTrainer &&
-                    !isDraft &&
-                    !!updatedLabel &&
-                    (updatedLabel.includes("just now") ||
-                      updatedLabel.includes("m ago") ||
-                      updatedLabel.includes("h ago"));
+                  const showUpdated = !isTrainer && !isDraft && isRecentlyUpdated(item.updatedAt);
+
+                  const showPlayAffordance = kind === "video" || kind === "audio";
+                  const showPreviewAffordance = kind === "image";
+                  const previewIcon: keyof typeof Ionicons.glyphMap =
+                    kind === "pdf" ? "document-text-outline" : "expand-outline";
 
                   return (
                     <Pressable
@@ -368,11 +457,15 @@ export function GamePlansScreen() {
                       style={({ pressed }) => [
                         styles.planCard,
                         { width: cardWidth },
-                        pressed && { opacity: 0.94 },
+                        pressed && styles.planCardPressed,
                       ]}
                       onPress={() => openPlan(item)}
                       accessibilityRole="button"
-                      accessibilityLabel={title}
+                      accessibilityLabel={t("gamePlans.openPlanA11y", {
+                        title,
+                        defaultValue: "Open {{title}}",
+                      })}
+                      accessibilityHint={t("gamePlans.tapToPreview")}
                     >
                       <View style={styles.planHero}>
                         {uri ? (
@@ -405,6 +498,7 @@ export function GamePlansScreen() {
                           ) : null}
                           {pdfPending ? (
                             <View style={styles.badgePending}>
+                              <Ionicons name="hourglass-outline" size={11} color={c.brandNavy} />
                               <Text style={styles.badgePendingText}>
                                 {t("gamePlans.badgeGenerating", { defaultValue: "Generating PDF…" })}
                               </Text>
@@ -420,16 +514,18 @@ export function GamePlansScreen() {
                         </View>
                         {canEdit ? (
                           <Pressable
-                            style={styles.editFab}
-                            onPress={(e) => {
-                              e.stopPropagation?.();
+                            style={({ pressed }) => [
+                              styles.editFab,
+                              pressed && { opacity: 0.88, transform: [{ scale: 0.96 }] },
+                            ]}
+                            onPress={() =>
                               setEditPlan({
                                 sessionId,
                                 trainerId,
                                 traineeId,
                                 traineeName: traineeLabel || undefined,
-                              });
-                            }}
+                              })
+                            }
                             hitSlop={10}
                             accessibilityRole="button"
                             accessibilityLabel={t("gamePlans.editPlan", { defaultValue: "Edit game plan" })}
@@ -437,16 +533,27 @@ export function GamePlansScreen() {
                             <Ionicons name="create-outline" size={18} color={c.brandNavy} />
                           </Pressable>
                         ) : null}
-                        <View style={styles.playOverlay} pointerEvents="none">
-                          <View style={styles.playCircle}>
-                            <Ionicons name="play" size={22} color="#fff" />
+                        {showPlayAffordance ? (
+                          <View style={styles.playOverlay} pointerEvents="none">
+                            <View style={styles.playCircle}>
+                              <Ionicons name="play" size={22} color="#fff" />
+                            </View>
                           </View>
-                        </View>
+                        ) : showPreviewAffordance ? (
+                          <View style={styles.playOverlay} pointerEvents="none">
+                            <View style={styles.previewCircle}>
+                              <Ionicons name={previewIcon} size={22} color="#fff" />
+                            </View>
+                          </View>
+                        ) : null}
                       </View>
                       <View style={styles.planBody}>
-                        <Text style={styles.planTitle} numberOfLines={2}>
-                          {title}
-                        </Text>
+                        <View style={styles.planTitleRow}>
+                          <Text style={styles.planTitle} numberOfLines={2}>
+                            {title}
+                          </Text>
+                          <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+                        </View>
                         <Text style={styles.metaText} numberOfLines={1}>
                           {lessonDate ?? sectionDate}
                         </Text>
@@ -530,8 +637,13 @@ function useStyles() {
         borderWidth: 1,
         borderRadius: radii.md,
         paddingHorizontal: space.sm,
-        paddingVertical: 8,
+        paddingVertical: 10,
         marginBottom: space.sm,
+        minHeight: 44,
+      },
+      searchBarActive: {
+        borderColor: palette.brandNavy,
+        backgroundColor: palette.brandSubtle,
       },
       searchInput: {
         flex: 1,
@@ -549,19 +661,37 @@ function useStyles() {
         paddingVertical: 8,
         borderRadius: radii.pill,
         borderWidth: 1,
+        minHeight: 36,
+        justifyContent: "center",
+      },
+      filterChipOn: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.06,
+        shadowRadius: 2,
+        elevation: 1,
       },
       filterChipText: {
         ...typography.bodySm,
         fontWeight: "700",
       },
+      emptyFilterBox: {
+        alignItems: "center",
+        gap: space.sm,
+        paddingVertical: space.lg,
+        paddingHorizontal: space.md,
+        borderRadius: radii.md,
+        backgroundColor: palette.surfaceMuted,
+        borderWidth: 1,
+        borderColor: palette.border,
+      },
       emptyFilter: {
         ...typography.bodySm,
         color: palette.textMuted,
         textAlign: "center",
-        paddingVertical: space.lg,
       },
       planList: {
-        gap: space.md,
+        gap: space.sm,
       },
       planCard: {
         borderRadius: radii.lg,
@@ -569,6 +699,12 @@ function useStyles() {
         borderColor: palette.border,
         backgroundColor: palette.surfaceElevated,
         overflow: "hidden",
+        ...shadows.sm,
+      },
+      planCardPressed: {
+        opacity: 0.94,
+        transform: [{ scale: 0.995 }],
+        backgroundColor: palette.surfaceMuted,
       },
       planHero: {
         height: PLAN_HERO_HEIGHT,
@@ -605,6 +741,14 @@ function useStyles() {
         justifyContent: "center",
         paddingLeft: 3,
       },
+      previewCircle: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: "rgba(0,0,0,0.38)",
+        alignItems: "center",
+        justifyContent: "center",
+      },
       editFab: {
         position: "absolute",
         top: space.sm,
@@ -621,6 +765,11 @@ function useStyles() {
       planBody: {
         padding: space.md,
         gap: 4,
+      },
+      planTitleRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: space.xs,
       },
       badgeDraft: {
         backgroundColor: "#fff8e6",
@@ -645,6 +794,9 @@ function useStyles() {
         color: palette.brandNavy,
       },
       badgePending: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
         backgroundColor: palette.surfaceMuted,
         paddingHorizontal: 8,
         paddingVertical: 3,
@@ -676,6 +828,7 @@ function useStyles() {
         fontWeight: "700",
         color: palette.text,
         lineHeight: 22,
+        flex: 1,
       },
       updatedHint: {
         ...typography.caption,

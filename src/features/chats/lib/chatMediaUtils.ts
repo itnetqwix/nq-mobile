@@ -1,7 +1,7 @@
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { getClipPlaybackUrl } from "../../../lib/clipMediaUrl";
 
-const CLIP_R2_BASE = "https://pub-fffe76fa8765416caa3d396262faa16a.r2.dev/";
+const CLIP_R2_BASE = "https://data.netqwix.com/";
 const DATA_CDN_BASE = "https://data.netqwix.com/";
 
 export type ChatMediaKind = "image" | "video";

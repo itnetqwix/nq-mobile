@@ -36,6 +36,10 @@ export function buildNotificationRoute(item: {
       ""
   );
 
+  if (kind === "trainer_online_grace_expired" || kind === "trainer_online_grace_warning") {
+    return { kind: "tab", tab: "Home" };
+  }
+
   if (kind === "instant_lesson_request") {
     return { kind: "tab", tab: "Schedule" };
   }

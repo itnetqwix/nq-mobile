@@ -362,6 +362,7 @@ export function InstantLessonProvider({
             setTrainerIncoming(null);
             setTraineeBooking((prev) => {
               if (!prev || String(prev.lessonId) !== String(lessonId)) return prev;
+              if (prev.step === "accepted") return null;
               return { ...prev, step: "expired" as const };
             });
           });
@@ -421,6 +422,7 @@ export function InstantLessonProvider({
       });
       setTraineeBooking((prev) => {
         if (!prev || String(prev.lessonId) !== String(lessonId)) return prev;
+        if (prev.step === "accepted") return null;
         return { ...prev, step: "expired" as const };
       });
       invalidateSessionLists();
@@ -801,6 +803,7 @@ export function InstantLessonProvider({
       scheduleExpiry(joinMs, () => {
         setTraineeBooking((prev) => {
           if (!prev || String(prev.lessonId) !== lessonId) return prev;
+          if (prev.step === "accepted") return null;
           return { ...prev, step: "expired" as const };
         });
       });

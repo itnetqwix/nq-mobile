@@ -2392,7 +2392,7 @@ function MeetingSurface({
     !hasClipStage ||
     (measuredAnnotationRect != null && measuredAnnotationRect.width > 0);
   const canDraw =
-    isTrainer && annotationArmed && !screenshot.capturing && annotationLayoutReady;
+    isTrainer && annotationArmed && !screenshot.capturing;
   const bigVideoActive =
     inClipMode
       ? clipSync.clipFullscreen || clipFocusIndex != null
@@ -3111,6 +3111,7 @@ function MeetingSurface({
                 onLayout={(e) => {
                   const { x, y } = e.nativeEvent.layout;
                   paneOffsetRef.current[0] = { x, y };
+                  paneLayoutReadyRef.current[0] = true;
                   syncMeasuredAnnotationRect(0);
                 }}
               >
@@ -3546,7 +3547,7 @@ function MeetingSurface({
           clipPaneSwitcher={
             dualClip && annotationToolbarOpen
               ? {
-                  labels: clipScreenshotLabels,
+                  labels: ["Clip 1", "Clip 2"],
                   activeIndex: lockedDualClip
                     ? (lockedAnnotPane ?? activePaneIndex)
                     : (unlockedAnnotPane ?? activePaneIndex),

@@ -107,7 +107,8 @@ function CategorySection({
         alignItems: "center",
         justifyContent: "space-between",
         paddingHorizontal: space.md,
-        paddingVertical: 8,
+        paddingVertical: 10,
+        minHeight: 44,
         backgroundColor: palette.surfaceMuted,
       },
       sectionHeadLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
@@ -141,7 +142,12 @@ function CategorySection({
 
   return (
     <View style={styles.section}>
-      <Pressable style={styles.sectionHead} onPress={() => setOpen(!open)}>
+      <Pressable
+        style={({ pressed }) => [styles.sectionHead, pressed && { opacity: 0.88 }]}
+        onPress={() => setOpen(!open)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+      >
         <View style={styles.sectionHeadLeft}>
           <View style={styles.sectionIcon}>
             <Ionicons name="folder-outline" size={14} color={c.iconPrimary} />
@@ -284,7 +290,14 @@ export function ClipsScreen() {
         alignItems: "center",
         minWidth: 88,
       },
-      segBtnOn: { backgroundColor: palette.surfaceElevated },
+      segBtnOn: {
+        backgroundColor: palette.surfaceElevated,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.06,
+        shadowRadius: 2,
+        elevation: 1,
+      },
       segLabel: { ...typography.label, color: palette.textMuted, fontSize: 12 },
       segLabelOn: { color: palette.brandNavy, fontWeight: "700" },
       uploadFab: {
@@ -299,10 +312,18 @@ export function ClipsScreen() {
         flexDirection: "row",
         alignItems: "center",
         gap: space.md,
-        paddingVertical: 12,
-        paddingHorizontal: 0,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: palette.border,
+        paddingVertical: 10,
+        paddingHorizontal: space.sm,
+        marginBottom: space.xs,
+        borderRadius: radii.md,
+        backgroundColor: palette.surfaceElevated,
+        borderWidth: 1,
+        borderColor: palette.border,
+      },
+      clipCardPressed: { opacity: 0.92, backgroundColor: palette.surfaceMuted },
+      clipCardSelected: {
+        borderColor: palette.brandNavy,
+        backgroundColor: palette.brandSubtle,
       },
       thumbWrap: {
         width: 72,
@@ -317,6 +338,17 @@ export function ClipsScreen() {
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: "rgba(0,0,0,0.28)",
+      },
+      sharedBadge: {
+        position: "absolute",
+        top: 4,
+        left: 4,
+        width: 18,
+        height: 18,
+        borderRadius: 9,
+        backgroundColor: palette.brandNavy,
+        alignItems: "center",
+        justifyContent: "center",
       },
       thumbPh: {
         flex: 1,
@@ -353,6 +385,12 @@ export function ClipsScreen() {
         alignItems: "center",
         gap: space.sm,
         marginBottom: space.sm,
+        paddingHorizontal: space.sm,
+        paddingVertical: space.sm,
+        borderRadius: radii.md,
+        backgroundColor: palette.surfaceMuted,
+        borderWidth: 1,
+        borderColor: palette.border,
       },
       shareBarText: { flex: 1, ...typography.caption, color: palette.textMuted },
       shareBtn: {
@@ -377,6 +415,10 @@ export function ClipsScreen() {
         borderColor: palette.border,
         alignItems: "center",
         justifyContent: "center",
+      },
+      shareModeBtnOn: {
+        backgroundColor: palette.brandSubtle,
+        borderColor: palette.brandNavy,
       },
       sectionHeading: {
         ...typography.titleSm,
@@ -517,6 +559,25 @@ export function ClipsScreen() {
     });
   };
 
+  const myGroups = (myQ.data ?? []) as NestedCategoryGroup[];
+  const sharedGroups = (sharedQ.data ?? []) as SharedClipsGroup[];
+  const libraryGroups = (libraryQ.data ?? []) as NestedCategoryGroup[];
+
+  const sharedClipsFlat = useMemo(() => {
+    const all = sharedGroups.flatMap((grp) => dedupeClipsById(grp.clips));
+    return dedupeClipsById(all);
+  }, [sharedGroups]);
+
+  const myClipCount = useMemo(
+    () => sharedClipsFlat.length + flattenNestedGroups(myGroups).length,
+    [sharedClipsFlat, myGroups]
+  );
+
+  const libraryClipCount = useMemo(
+    () => flattenNestedGroups(libraryGroups).length,
+    [libraryGroups]
+  );
+
   const toolbar = useMemo(
     () => (
       <View style={styles.toolbarRow}>
@@ -529,17 +590,23 @@ export function ClipsScreen() {
           <Pressable
             style={[styles.segBtn, tab === "mine" && styles.segBtnOn]}
             onPress={() => setTab("mine")}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === "mine" }}
           >
             <Text style={[styles.segLabel, tab === "mine" && styles.segLabelOn]}>
-              {t("locker.myClips")}
+              {myClipCount > 0 ? `${t("locker.myClips")} (${myClipCount})` : t("locker.myClips")}
             </Text>
           </Pressable>
           <Pressable
             style={[styles.segBtn, tab === "library" && styles.segBtnOn]}
             onPress={() => setTab("library")}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === "library" }}
           >
             <Text style={[styles.segLabel, tab === "library" && styles.segLabelOn]}>
-              {t("locker.netqwixLibrary")}
+              {libraryClipCount > 0
+                ? `${t("locker.netqwixLibrary")} (${libraryClipCount})`
+                : t("locker.netqwixLibrary")}
             </Text>
           </Pressable>
         </ScrollView>
@@ -560,12 +627,17 @@ export function ClipsScreen() {
               </Pressable>
             ) : null}
             <Pressable
-              style={({ pressed }) => [styles.shareModeBtn, pressed && { opacity: 0.88 }]}
+              style={({ pressed }) => [
+                styles.shareModeBtn,
+                shareMode && styles.shareModeBtnOn,
+                pressed && { opacity: 0.88 },
+              ]}
               onPress={() => {
                 if (shareMode) exitShareMode();
                 else setShareMode(true);
               }}
               accessibilityRole="button"
+              accessibilityState={{ selected: shareMode }}
               accessibilityLabel={shareMode ? t("locker.shareModeDone") : t("locker.shareMode")}
             >
               <Ionicons
@@ -586,7 +658,7 @@ export function ClipsScreen() {
         ) : null}
       </View>
     ),
-    [tab, styles, c, t, shareMode, exitShareMode, isTrainer, navigation]
+    [tab, styles, c, t, shareMode, exitShareMode, isTrainer, navigation, myClipCount, libraryClipCount]
   );
 
   const renderClipRow = (
@@ -627,18 +699,15 @@ export function ClipsScreen() {
             <Ionicons name="film-outline" size={24} color={c.brandAccent} />
           </View>
         )}
+        {isSharedCopy ? (
+          <View style={styles.sharedBadge}>
+            <Ionicons name="people" size={10} color="#fff" />
+          </View>
+        ) : null}
         {!canSelectInShareMode ? (
-          <Pressable
-            style={styles.playOverlay}
-            onPress={() => openClip(clip)}
-            accessibilityRole="button"
-            accessibilityLabel={t("locker.playClipA11y", {
-              title: clipTitle,
-              defaultValue: "Play {{title}}",
-            })}
-          >
+          <View style={styles.playOverlay} pointerEvents="none">
             <Ionicons name="play-circle" size={34} color="#fff" />
-          </Pressable>
+          </View>
         ) : null}
       </View>
     );
@@ -718,12 +787,18 @@ export function ClipsScreen() {
       return (
         <Pressable
           key={key}
-          style={styles.clipCard}
+          style={({ pressed }) => [
+            styles.clipCard,
+            isSelected && styles.clipCardSelected,
+            pressed && styles.clipCardPressed,
+          ]}
           onPress={() => toggleClipSelect(clipId)}
           onLongPress={() => {
             if (!shareMode) setShareMode(true);
             toggleClipSelect(clipId);
           }}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: isSelected }}
         >
           {rowContent}
         </Pressable>
@@ -731,20 +806,20 @@ export function ClipsScreen() {
     }
 
     return (
-      <View key={key} style={styles.clipCard}>
+      <Pressable
+        key={key}
+        style={({ pressed }) => [styles.clipCard, pressed && styles.clipCardPressed]}
+        onPress={() => openClip(clip)}
+        accessibilityRole="button"
+        accessibilityLabel={t("locker.playClipA11y", {
+          title: clipTitle,
+          defaultValue: "Play {{title}}",
+        })}
+      >
         {rowContent}
-      </View>
+      </Pressable>
     );
   };
-
-  const myGroups = (myQ.data ?? []) as NestedCategoryGroup[];
-  const sharedGroups = (sharedQ.data ?? []) as SharedClipsGroup[];
-  const libraryGroups = (libraryQ.data ?? []) as NestedCategoryGroup[];
-
-  const sharedClipsFlat = useMemo(() => {
-    const all = sharedGroups.flatMap((grp) => dedupeClipsById(grp.clips));
-    return dedupeClipsById(all);
-  }, [sharedGroups]);
 
   const tabPlaylist = useMemo(() => {
     if (tab === "mine") {
@@ -780,7 +855,7 @@ export function ClipsScreen() {
           <View style={styles.shareBar}>
             <Text style={styles.shareBarText}>
               {selectedIds.length > 0
-                ? `${selectedIds.length} selected`
+                ? t("locker.shareSelectedCount", { count: selectedIds.length })
                 : t("locker.shareModeHint")}
             </Text>
             <Pressable
@@ -798,12 +873,12 @@ export function ClipsScreen() {
               disabled={selectedIds.length === 0}
               onPress={() => {
                 Alert.alert(
-                  "Delete Clips",
-                  `Delete ${selectedIds.length} clip${selectedIds.length === 1 ? "" : "s"}? This cannot be undone.`,
+                  t("locker.deleteClipsTitle"),
+                  t("locker.deleteClipsBody", { count: selectedIds.length }),
                   [
-                    { text: "Cancel", style: "cancel" },
+                    { text: t("common.cancel"), style: "cancel" },
                     {
-                      text: "Delete",
+                      text: t("locker.deleteClipsConfirm"),
                       style: "destructive",
                       onPress: async () => {
                         for (const id of selectedIds) {
@@ -820,7 +895,7 @@ export function ClipsScreen() {
               }}
             >
               <Ionicons name="trash-outline" size={14} color="#fff" />
-              <Text style={styles.shareBtnText}>Delete</Text>
+              <Text style={styles.shareBtnText}>{t("locker.deleteClipsConfirm")}</Text>
             </Pressable>
           </View>
         ) : null}

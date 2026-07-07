@@ -467,6 +467,11 @@
     "shareMode": "Share",
     "shareModeDone": "Done",
     "shareModeHint": "Select videos, then tap Share to copy them to friends' lockers.",
+    "shareSelectedCount": "{{count}} selected",
+    "deleteClipsTitle": "Delete videos?",
+    "deleteClipsBody": "Delete {{count}} video? This cannot be undone.",
+    "deleteClipsBody_other": "Delete {{count}} videos? This cannot be undone.",
+    "deleteClipsConfirm": "Delete",
     "shareToFriendsTitle": "Share with friends",
     "shareToFriendsLead": "{{count}} video(s) will be copied to your friends' lockers right away.",
     "shareToFriends": "Share with friends",
@@ -1589,7 +1594,14 @@
     "filterDraft": "Drafts",
     "filterPending": "Generating",
     "totalPlans": "{{count}} game plans",
-    "noSearchResults": "No game plans match your search."
+    "totalPlansFiltered": "{{filtered}} of {{total}} game plans",
+    "noSearchResults": "No game plans match your search.",
+    "updatedJustNow": "Updated just now",
+    "updatedMinutesAgo": "Updated {{count}}m ago",
+    "updatedHoursAgo": "Updated {{count}}h ago",
+    "updatedOn": "Updated {{date}}",
+    "openPlanA11y": "Open {{title}}",
+    "clearSearchA11y": "Clear search"
   },
   "savedLessons": {
     "emptyTitle": "No saved sessions",

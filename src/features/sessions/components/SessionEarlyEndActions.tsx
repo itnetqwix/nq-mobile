@@ -1,6 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useCallback, useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { Button } from "../../../components/ui";
@@ -11,8 +9,8 @@ import {
   canPromptEarlySessionEnd,
 } from "../../../lib/sessions/sessionUtils";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
-import type { RootStackParamList } from "../../../navigation/types";
 import { colors, radii, space, typography } from "../../../theme";
+import { navigationRef } from "../../../navigation/navigationRef";
 
 type Props = {
   session: any;
@@ -31,7 +29,6 @@ export function SessionEarlyEndActions({
 }: Props) {
   const { t } = useAppTranslation();
   const queryClient = useQueryClient();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [busy, setBusy] = useState(false);
 
   const sessionId = String(session?._id ?? session?.id ?? "");
@@ -95,8 +92,10 @@ export function SessionEarlyEndActions({
 
   const handleRejoin = useCallback(() => {
     if (!sessionId || !canRejoin) return;
-    navigation.navigate("Meeting", { lessonId: sessionId });
-  }, [sessionId, canRejoin, navigation]);
+    if (navigationRef.isReady()) {
+      navigationRef.navigate("Meeting", { lessonId: sessionId });
+    }
+  }, [sessionId, canRejoin]);
 
   if (!show) return null;
 

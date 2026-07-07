@@ -74,6 +74,24 @@ describe("useLiveLessonUxState", () => {
     expect(state.activeModal).toBe("extension_waiting_coach");
   });
 
+  it("maps trainee_disconnected pause to timer hint", () => {
+    const state = useLiveLessonUxState({
+      ...baseArgs,
+      isTrainer: true,
+      lessonTimer: {
+        status: "paused",
+        pauseReason: "trainee_disconnected",
+        remainingSeconds: 300,
+      },
+      presence: {
+        ...baseArgs.presence,
+        partnerLeftKind: "trainee",
+        traineeConnected: false,
+      },
+    });
+    expect(state.timerHint).toContain("trainee disconnected");
+  });
+
   it("maps trainer_left pause to timer hint", () => {
     const state = useLiveLessonUxState({
       ...baseArgs,

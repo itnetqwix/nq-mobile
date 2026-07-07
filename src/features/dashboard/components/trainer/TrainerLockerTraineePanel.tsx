@@ -9,7 +9,7 @@ import {
 } from "../../../../lib/clips/traineeClipGroups";
 import type { LockerClip } from "../../../clips/api/clipsApi";
 import { useAppTranslation } from "../../../../i18n/useAppTranslation";
-import { space, typography, useThemedStyles } from "../../../../theme";
+import { radii, space, typography, useThemedStyles } from "../../../../theme";
 import { TrainerRecentTraineesSection } from "./TrainerRecentTraineesSection";
 
 type Props = {
@@ -77,11 +77,13 @@ export function TrainerLockerTraineePanel({
           )}
         </View>
       ) : selectedTraineeId ? (
-        <Text style={styles.emptyHint}>
-          {t("locker.noTraineeClips", {
-            defaultValue: "No clips from this enthusiast yet.",
-          })}
-        </Text>
+        <View style={styles.emptyHintBox}>
+          <Text style={styles.emptyHint}>
+            {t("locker.noTraineeClips", {
+              defaultValue: "No clips from this enthusiast yet.",
+            })}
+          </Text>
+        </View>
       ) : null}
     </View>
   );
@@ -103,7 +105,16 @@ function useStyles() {
       emptyHint: {
         ...typography.bodySm,
         color: palette.textMuted,
+        textAlign: "center",
+      },
+      emptyHintBox: {
         marginBottom: space.md,
+        paddingVertical: space.md,
+        paddingHorizontal: space.md,
+        borderRadius: radii.md,
+        backgroundColor: palette.surfaceMuted,
+        borderWidth: 1,
+        borderColor: palette.border,
       },
     })
   );

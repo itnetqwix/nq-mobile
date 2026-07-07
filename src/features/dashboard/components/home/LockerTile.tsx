@@ -33,8 +33,8 @@ export function LockerTile({ tile, onPress, variant = "grid" }: Props) {
         gap: compact ? space.xxs : space.xs,
         ...shadows.sm,
         ...(compact
-          ? { width: 156, minHeight: 108 }
-          : { width: "48%", minHeight: 100 }),
+          ? { width: 156, minHeight: 112 }
+          : { width: "48%", minHeight: 108 }),
       },
       row: { flexDirection: "row", alignItems: "center", gap: space.sm },
       iconWrap: {
