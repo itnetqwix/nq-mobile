@@ -464,8 +464,19 @@ export function CallProvider({
       engine.setCameraEnabled(false);
       setCameraEnabled(false);
       setLocalCameraOffReason("network");
+      return;
     }
-  }, [cameraEnabled, userCameraOffIntent]);
+    /**
+     * When network improves, restore video if (and only if) we were paused by
+     * the adaptive network layer. This prevents "video keeps turning off" UX
+     * where the app never brings it back.
+     */
+    if (!paused && !cameraEnabled && localCameraOffReason === "network") {
+      engine.setCameraEnabled(true);
+      setCameraEnabled(true);
+      setLocalCameraOffReason(null);
+    }
+  }, [cameraEnabled, userCameraOffIntent, localCameraOffReason]);
 
   const setNetworkAdaptation = useCallback((tier: LessonNetworkTier) => {
     engineRef.current?.setNetworkAdaptation(tier);

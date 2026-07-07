@@ -146,5 +146,33 @@ export function clipsFromSelectPayload(payload: any): ClipRecord[] {
 }
 
 export function primaryClipFromList(clips: ClipRecord[]): ClipRecord | null {
-  return firstPlayableClip(clips) ?? clips[0] ?? null;
+  if (!clips.length) return null;
+
+  /**
+   * Deterministic "best clip" rule:
+   * - Prefer playable (non-PDF + has URL)
+   * - Prefer explicit URLs from the emitter (`playbackUrl` / `video_url`) over derived file keys
+   * - Prefer mp4 (most compatible with Expo AV) over other containers
+   */
+  const score = (c: ClipRecord): number => {
+    const url = getClipPlaybackUrl(c);
+    const hasUrl = !!url;
+    const playable = hasUrl && isPlayableVideoClip(c);
+    const explicitUrl = !!(
+      typeof c?.playbackUrl === "string" ||
+      typeof c?.video_url === "string" ||
+      typeof c?.videoUrl === "string" ||
+      typeof c?.stream_url === "string"
+    );
+    const name = String(c?.file_name ?? c?.filename ?? c?.name ?? url ?? "");
+    const isMp4 = /\.mp4(\?|$)/i.test(name) || /\.mp4(\?|$)/i.test(url);
+    return (
+      (playable ? 10_000 : 0) +
+      (explicitUrl ? 1_000 : 0) +
+      (isMp4 ? 100 : 0)
+    );
+  };
+
+  const sorted = [...clips].sort((a, b) => score(b) - score(a));
+  return sorted[0] ?? null;
 }

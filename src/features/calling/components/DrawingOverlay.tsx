@@ -530,7 +530,15 @@ export function DrawingOverlay({
     <>
       <GestureDetector gesture={pan}>
         <View
-          style={StyleSheet.absoluteFill}
+          style={[
+            StyleSheet.absoluteFill,
+            /**
+             * Ensure the annotation layer sits above video surfaces and
+             * draggable PIPs so trainer touches reliably hit the canvas.
+             * (Android needs `elevation` in addition to `zIndex`.)
+             */
+            { zIndex: 48, elevation: 48 },
+          ]}
           pointerEvents={enabled ? "auto" : "box-none"}
           onLayout={(e: LayoutChangeEvent) => {
             const { width, height } = e.nativeEvent.layout;

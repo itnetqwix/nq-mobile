@@ -457,6 +457,21 @@ export class NativeCallEngine {
 
       (track as any).onended = () => {
         this.remoteTrackIds.delete(track.id);
+        /**
+         * If the remote video track ends while we're still in the meeting UI,
+         * aggressively trigger the recovery path. Some Android devices signal
+         * track end without flipping ICE to failed.
+         */
+        try {
+          const remainingVideo = this.remoteStream?.getVideoTracks()?.filter((t) => t.readyState !== "ended") ?? [];
+          if (track.kind === "video" && remainingVideo.length === 0 && !this.disposed) {
+            this.events.onRemoteStream?.(this.remoteStream);
+            this.setStatus("reconnecting");
+            this.scheduleIceRecovery();
+          }
+        } catch {
+          /* noop */
+        }
       };
 
       log("ontrack", {

@@ -766,7 +766,28 @@ export function useClipSync({
     (clips: ClipRecord[], options?: { emitSocket?: boolean }) => {
       // Either side may drive clip selection (trainee shares booking clips to trainer on mobile).
       const shouldEmit = options?.emitSocket !== false && !!socket;
-      const normalized = normalizeClipsFromSocket(clips).slice(0, 2);
+      const normalized = normalizeClipsFromSocket(clips)
+        .filter(Boolean)
+        /**
+         * Ensure deterministic ordering so both devices agree on "best" clip(s)
+         * even when lists include mixed sources (enthusiast + expert libraries).
+         */
+        .sort((a, b) => {
+          const pa = isPlayableVideoClip(a) ? 1 : 0;
+          const pb = isPlayableVideoClip(b) ? 1 : 0;
+          if (pa !== pb) return pb - pa;
+          const ea =
+            typeof a?.playbackUrl === "string" || typeof a?.video_url === "string" ? 1 : 0;
+          const eb =
+            typeof b?.playbackUrl === "string" || typeof b?.video_url === "string" ? 1 : 0;
+          if (ea !== eb) return eb - ea;
+          const na = String(a?.file_name ?? a?.filename ?? a?.name ?? "");
+          const nb = String(b?.file_name ?? b?.filename ?? b?.name ?? "");
+          const ma = /\.mp4(\?|$)/i.test(na) ? 1 : 0;
+          const mb = /\.mp4(\?|$)/i.test(nb) ? 1 : 0;
+          return mb - ma;
+        })
+        .slice(0, 2);
       applyClipsToState(
         normalized,
         setSelectedClips,
