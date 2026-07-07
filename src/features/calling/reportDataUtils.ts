@@ -1,5 +1,5 @@
 import * as FileSystem from "expo-file-system/legacy";
-import { getS3ImageUrl } from "../../lib/imageUtils";
+import { ASSET_R2_BASE } from "../../lib/clipMediaUrl";
 
 /** Backend report item shape from `/report/add-image` and `/report/create`. */
 export type ReportScreenshotItem = {
@@ -90,13 +90,19 @@ async function remoteImageToDataUrl(url: string, attempt = 0): Promise<string | 
   }
 }
 
-/** Fetch S3 images; returns one entry per key (`null` when load fails after retries). */
+function reportScreenshotUrl(key: string): string {
+  if (!key?.trim()) return "";
+  if (key.startsWith("http://") || key.startsWith("https://")) return key;
+  return `${ASSET_R2_BASE}${key.replace(/^\//, "")}`;
+}
+
+/** Fetch R2 screenshots as base64; returns one entry per key (`null` when load fails after retries). */
 export async function resolveBase64DataUrlsForPdf(
   keys: string[]
 ): Promise<Array<string | null>> {
   return Promise.all(
     keys.map(async (key) => {
-      const url = getS3ImageUrl(key);
+      const url = reportScreenshotUrl(key);
       if (!url) return null;
       return remoteImageToDataUrl(url);
     })

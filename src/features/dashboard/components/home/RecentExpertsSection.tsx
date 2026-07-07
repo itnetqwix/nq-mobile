@@ -91,7 +91,7 @@ export function RecentExpertsSection({ onSelectTrainer }: Props) {
     const merged = mergeExperts(booked, viewed);
     return merged.map((row) => ({
       ...row,
-      is_online: row.is_online || isTrainerOnline(row.id),
+      is_online: isTrainerOnline(row.id),
     }));
   }, [booked, viewed, isTrainerOnline]);
 

@@ -10,6 +10,7 @@ type Props = {
   children: React.ReactNode;
   borderRadius?: number;
   style?: StyleProp<ViewStyle>;
+  innerStyle?: StyleProp<ViewStyle>;
 };
 
 /** Pulsing green outer ring + soft background glow for online trainers / coaches. */
@@ -18,6 +19,7 @@ export function OnlinePulseBorder({
   children,
   borderRadius = radii.lg,
   style,
+  innerStyle,
 }: Props) {
   const pulse = useRef(new Animated.Value(0)).current;
   const c = useThemeColors();
@@ -79,7 +81,7 @@ export function OnlinePulseBorder({
         },
       ]}
     >
-      <View style={[styles.inner, { borderRadius: Math.max(0, borderRadius - 2) }]}>{children}</View>
+      <View style={[styles.inner, innerStyle, { borderRadius: Math.max(0, borderRadius - 2) }]}>{children}</View>
     </Animated.View>
   );
 }
@@ -95,6 +97,5 @@ const styles = StyleSheet.create({
   inner: {
     overflow: "hidden",
     backgroundColor: "transparent",
-    height: "100%",
   },
 });

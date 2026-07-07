@@ -127,7 +127,7 @@ function CategorySection({
         borderRadius: radii.pill,
       },
       countPillText: { color: palette.brandTextOn, fontSize: 11, fontWeight: "700" },
-      sectionBody: { paddingHorizontal: space.sm, paddingBottom: space.sm },
+      sectionBody: { paddingHorizontal: space.sm, paddingTop: space.xs, paddingBottom: space.sm },
       nestedSection: {
         marginTop: space.xs,
         marginLeft: space.sm,

@@ -67,8 +67,8 @@ export function LockerListShell({
       scroll: { flex: 1 },
       content: {
         paddingHorizontal: space.md,
-        paddingTop: space.sm,
-        gap: space.sm,
+        paddingTop: space.md,
+        gap: space.md,
       },
       skeletonWrap: {
         flex: 1,

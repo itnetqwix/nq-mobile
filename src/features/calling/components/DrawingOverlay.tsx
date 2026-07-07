@@ -333,7 +333,6 @@ export function DrawingOverlay({
   commitToRemoteLayerRef.current = commitToRemoteLayer;
 
   const commitStroke = useCallback((stroke: Stroke) => {
-    if (commitToRemoteLayerRef.current) return;
     setStrokes((s) => [...s, stroke]);
     setCurrent(null);
   }, []);
@@ -367,12 +366,10 @@ export function DrawingOverlay({
     setCurrent(null);
     if (pts.length > 1) {
       const path = freehandPathFromPoints(pts);
-      if (!commitToRemoteLayerRef.current) {
-        setStrokes((s) => [
-          ...s,
-          { path, color: colorRef.current, width: strokeWidthRef.current },
-        ]);
-      }
+      setStrokes((s) => [
+        ...s,
+        { path, color: colorRef.current, width: strokeWidthRef.current },
+      ]);
       emitStroke({
         points: pts,
         color: colorRef.current,
@@ -400,9 +397,7 @@ export function DrawingOverlay({
       kind: "text",
       text: value,
     };
-    if (!commitToRemoteLayerRef.current) {
-      setTextLabels((s) => [...s, stroke]);
-    }
+    setTextLabels((s) => [...s, stroke]);
     emitStroke(stroke);
   }, [emitStroke, textAnchor, textDraft]);
 
@@ -503,7 +498,7 @@ export function DrawingOverlay({
           const stage = r.stage ?? "clip";
           return stage === annotationStage;
         }),
-        ...(commitToRemoteLayer ? [] : textLabels),
+        ...textLabels,
       ].map((t) => projectForDisplay(t)),
     [remoteStrokes, textLabels, projectForDisplay, annotationStage, commitToRemoteLayer]
   );

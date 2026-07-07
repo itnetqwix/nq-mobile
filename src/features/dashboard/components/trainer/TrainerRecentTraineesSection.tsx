@@ -81,7 +81,7 @@ function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       wrap: {
-        marginBottom: 0,
+        marginBottom: space.md,
       },
       headerRow: {
         flexDirection: "row",

@@ -5,6 +5,7 @@ import { CoachCarouselSkeleton } from "../../../../components/ui";
 import { getTrainerName } from "../../../bookexpert/lib/trainerUtils";
 import { trainerListItemKey } from "../../../../lib/lists/trainerListUtils";
 import { useFavoriteTrainers } from "../../hooks/useFavoriteTrainers";
+import { useTrainerOnlineLookup } from "../../hooks/useTrainerOnlineLookup";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "../../../../i18n/useAppTranslation";
 import { DashboardPersonTile } from "../shared/DashboardPersonTile";
@@ -18,6 +19,7 @@ export function FavoriteCoachesSection({ onSelectTrainer }: Props) {
   const c = useThemeColors();
   const styles = useStyles();
   const { favorites, isLoading } = useFavoriteTrainers(true);
+  const { isTrainerOnline } = useTrainerOnlineLookup();
 
   if (isLoading) {
     return (
@@ -43,7 +45,7 @@ export function FavoriteCoachesSection({ onSelectTrainer }: Props) {
       >
         {favorites.map((item, i) => {
           const name = getTrainerName(item);
-          const online = item.is_online === true;
+          const online = isTrainerOnline(String(item._id ?? ""));
           return (
             <DashboardPersonTile
               key={trainerListItemKey(item, i, "fav-")}

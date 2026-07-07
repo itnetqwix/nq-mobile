@@ -59,13 +59,10 @@ export function DashboardPersonTile({
   const tileContent = (
     <View style={styles.content}>
       {avatarBlock}
+      <View style={{ height: 6 }} />
       <Text style={styles.name} numberOfLines={2}>
         {name}
       </Text>
-      <View style={[styles.livePill, !isLive && { backgroundColor: "transparent" }]}>
-        <View style={[styles.liveDot, !isLive && { backgroundColor: "transparent" }]} />
-        <Text style={[styles.liveText, !isLive && { color: "transparent" }]}>{t("traineeDiscover.liveNow")}</Text>
-      </View>
     </View>
   );
 
@@ -91,7 +88,7 @@ export function DashboardPersonTile({
       accessibilityLabel={isLive ? `${name}, ${t("traineeDiscover.liveNow")}` : name}
     >
       {isLive ? (
-        <OnlinePulseBorder active borderRadius={radii.lg} style={{ height: 140 }}>
+        <OnlinePulseBorder active borderRadius={radii.lg} style={{ height: 132 }} innerStyle={{ height: "100%" }}>
           {mainTile}
         </OnlinePulseBorder>
       ) : (
@@ -106,24 +103,25 @@ function useStyles() {
     StyleSheet.create({
       tile: {
         width: PERSON_TILE_WIDTH,
-        height: 140,
+        height: 132,
         alignItems: "center",
         paddingHorizontal: space.sm,
-        paddingTop: 12,
-        paddingBottom: 12,
-        borderRadius: radii.lg,
+        paddingTop: 8,
+        paddingBottom: 8,
+        borderRadius: 16,
         backgroundColor: palette.surfaceElevated,
         borderWidth: 1,
-        borderColor: palette.border,
-        shadowColor: "#111827",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        elevation: 2,
+        borderColor: palette.borderSubtle,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.08,
+        shadowRadius: 8,
+        elevation: 3,
       },
       content: {
         alignItems: "center",
-        gap: 8,
+        justifyContent: "center",
+        flex: 1,
         width: "100%",
       },
       tilePressed: {
@@ -165,27 +163,6 @@ function useStyles() {
         minHeight: 28,
         lineHeight: 15,
         paddingHorizontal: 2,
-      },
-      livePill: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: radii.pill,
-        backgroundColor: "#DCFCE7",
-      },
-      liveDot: {
-        width: 6,
-        height: 6,
-        borderRadius: 3,
-        backgroundColor: "#16A34A",
-      },
-      liveText: {
-        fontSize: 10,
-        fontWeight: "800",
-        color: "#15803D",
-        letterSpacing: 0.2,
       },
     })
   );

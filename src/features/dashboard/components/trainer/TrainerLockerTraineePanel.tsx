@@ -91,20 +91,18 @@ function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       clipsBlock: {
-        marginTop: space.xs,
-        marginBottom: space.sm,
+        marginTop: space.sm,
+        marginBottom: space.md,
       },
       sectionTitle: {
         ...typography.titleSm,
         color: palette.text,
         fontWeight: "700",
-        marginHorizontal: space.md,
         marginBottom: space.sm,
       },
       emptyHint: {
         ...typography.bodySm,
         color: palette.textMuted,
-        marginHorizontal: space.md,
         marginBottom: space.md,
       },
     })

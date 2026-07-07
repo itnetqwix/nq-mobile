@@ -77,7 +77,7 @@ export function UserBox({
 
   const boxStyle = [styles.box, style];
 
-  const media = !isStreamOff && streamId ? (
+  const media = !isStreamOff && streamId && videoTrackCount > 0 ? (
     <RTCView
       key={rtcViewKey}
       streamURL={streamId}

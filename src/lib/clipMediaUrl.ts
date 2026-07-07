@@ -1,10 +1,9 @@
-import { getS3ImageUrl } from "./imageUtils";
+// ponytail: commonService.ts and reportService.ts both point endpoint at CLOUDFLARE_R2, not S3
+/** R2 public bucket — all uploads (clips, thumbnails, screenshots) go here. */
+export const ASSET_R2_BASE = "https://pub-fffe76fa8765416caa3d396262faa16a.r2.dev/";
 
-/** Same bucket as web `Utils.generateVideoURL` (portrait-calling / meeting). */
-const S3_PROD_BASE = "https://netqwix-prod.s3.us-east-2.amazonaws.com/";
-
-/** Share-email copies on R2 use the object key stored on the clip, not Mongo `_id`. */
-const CLIP_R2_BASE = "https://pub-fffe76fa8765416caa3d396262faa16a.r2.dev/";
+/** @deprecated Use ASSET_R2_BASE. */
+const CLIP_R2_BASE = ASSET_R2_BASE;
 
 function isHttpUrl(value: unknown): value is string {
   return (
@@ -18,8 +17,8 @@ function prodS3UrlFromFileKey(fileKey: string): string {
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
     return trimmed;
   }
-  const s3Key = trimmed.startsWith("/") ? trimmed.slice(1) : trimmed;
-  return `${S3_PROD_BASE}${s3Key}`;
+  const key = trimmed.startsWith("/") ? trimmed.slice(1) : trimmed;
+  return `${ASSET_R2_BASE}${key}`;
 }
 
 /**
@@ -43,9 +42,6 @@ export function getClipPlaybackUrl(clip: any): string {
   if (fileKey != null && String(fileKey).trim() !== "") {
     return prodS3UrlFromFileKey(String(fileKey));
   }
-
-  const fromHelper = getS3ImageUrl(fileKey);
-  if (fromHelper) return fromHelper;
 
   const r2Key =
     clip.r2_key ?? clip.r2Key ?? clip.storage_key ?? clip.object_key ?? null;
