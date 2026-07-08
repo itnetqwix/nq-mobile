@@ -1,10 +1,7 @@
 import { dataCdnUrl, s3ProdUrl } from "./imageUtils";
 
-/** Public CDN — used for clip playback keys and legacy assets. */
+/** Public CDN — used for legacy clip assets on the data host. */
 export const ASSET_R2_BASE = "https://data.netqwix.com/";
-
-/** @deprecated Use ASSET_R2_BASE. */
-const CLIP_R2_BASE = ASSET_R2_BASE;
 
 function isHttpUrl(value: unknown): value is string {
   return (
@@ -13,13 +10,31 @@ function isHttpUrl(value: unknown): value is string {
   );
 }
 
-function assetCdnUrlFromFileKey(fileKey: string): string {
+function normalizeObjectKey(fileKey: string): string {
+  const trimmed = fileKey.trim();
+  return trimmed.startsWith("/") ? trimmed.slice(1) : trimmed;
+}
+
+function playbackUrlFromFileKey(fileKey: string): string {
   const trimmed = fileKey.trim();
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
     return trimmed;
   }
-  const key = trimmed.startsWith("/") ? trimmed.slice(1) : trimmed;
-  return `${ASSET_R2_BASE}${key}`;
+  return s3ProdUrl(normalizeObjectKey(trimmed));
+}
+
+function pickClipFileKey(clip: any): string {
+  if (!clip) return "";
+  const raw =
+    clip.file_name ??
+    clip.filename ??
+    clip.file_id ??
+    clip.r2_key ??
+    clip.r2Key ??
+    clip.storage_key ??
+    clip.object_key;
+  if (raw == null || String(raw).trim() === "") return "";
+  return String(raw).trim();
 }
 
 function pickClipThumbnailKey(clip: any): string {
@@ -62,18 +77,34 @@ export function getClipPlaybackUrl(clip: any): string {
     clip.stream_url;
   if (isHttpUrl(direct)) return direct;
 
-  const fileKey = clip.file_name ?? clip.filename ?? clip.file_id;
-  if (fileKey != null && String(fileKey).trim() !== "") {
-    return assetCdnUrlFromFileKey(String(fileKey));
-  }
+  const fileKey = pickClipFileKey(clip);
+  if (fileKey) return playbackUrlFromFileKey(fileKey);
 
-  const r2Key =
-    clip.r2_key ?? clip.r2Key ?? clip.storage_key ?? clip.object_key ?? null;
-  if (r2Key && String(r2Key).trim()) {
-    const key = String(r2Key).replace(/^\//, "");
-    return `${CLIP_R2_BASE}${key}`;
-  }
+  return "";
+}
 
+/** Alternate CDN host when the S3 prod playback URL fails to load. */
+export function getClipPlaybackUrlFallback(clip: any): string {
+  const fileKey = pickClipFileKey(clip);
+  if (!fileKey || isHttpUrl(fileKey)) return "";
+  const primary = playbackUrlFromFileKey(fileKey);
+  const alt = dataCdnUrl(normalizeObjectKey(fileKey));
+  return alt !== primary ? alt : "";
+}
+
+/** Swap S3 prod ↔ data CDN when only a resolved URL is available (e.g. viewer playlist). */
+export function getAlternatePlaybackUrl(uri: string): string {
+  if (!uri) return "";
+  const s3Prefix = "https://netqwix-prod.s3.us-east-2.amazonaws.com/";
+  const cdnPrefix = ASSET_R2_BASE;
+  if (uri.startsWith(s3Prefix)) {
+    const alt = dataCdnUrl(uri.slice(s3Prefix.length));
+    return alt !== uri ? alt : "";
+  }
+  if (uri.startsWith(cdnPrefix)) {
+    const alt = s3ProdUrl(uri.slice(cdnPrefix.length));
+    return alt !== uri ? alt : "";
+  }
   return "";
 }
 

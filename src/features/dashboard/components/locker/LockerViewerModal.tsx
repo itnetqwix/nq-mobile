@@ -19,8 +19,9 @@ import {
   MediaLoadingOverlay,
   MediaViewerChrome,
   NativeMediaSurface,
+  type NativeMediaSurfaceProps,
 } from "../../../../components/media";
-import { isLikelyAudio, isLikelyPdf } from "../../../../lib/clipMediaUrl";
+import { getAlternatePlaybackUrl, isLikelyAudio, isLikelyPdf } from "../../../../lib/clipMediaUrl";
 import { downloadVideoToLibrary } from "../../../../lib/media/downloadVideoToLibrary";
 import { openPdfWithSystemFallback } from "../../../../lib/openPdfExternally";
 import { resolvePdfForViewing } from "../../../../lib/resolvePdfForViewing";
@@ -62,6 +63,37 @@ type Props = {
   /** Capture library: require explicit play tap instead of auto-playing on open. */
   videoStartPaused?: boolean;
 };
+
+type LockerVideoSurfaceProps = Omit<NativeMediaSurfaceProps, "mode" | "onError"> & {
+  onError?: () => void;
+};
+
+/** Video surface that retries the alternate S3/CDN host before surfacing an error. */
+function LockerVideoSurface({ uri, onError, ...rest }: LockerVideoSurfaceProps) {
+  const [activeUri, setActiveUri] = useState(uri);
+
+  useEffect(() => {
+    setActiveUri(uri);
+  }, [uri]);
+
+  const handleError = useCallback(() => {
+    const alt = getAlternatePlaybackUrl(activeUri);
+    if (alt && alt !== activeUri) {
+      setActiveUri(alt);
+      return;
+    }
+    onError?.();
+  }, [activeUri, onError]);
+
+  return (
+    <NativeMediaSurface
+      {...rest}
+      uri={activeUri}
+      mode="video"
+      onError={handleError}
+    />
+  );
+}
 
 export function LockerViewerModal({
   visible,
@@ -430,9 +462,8 @@ export function LockerViewerModal({
             >
               {items.map((item, pageIndex) => (
                 <View key={`${item.uri}-${pageIndex}`} style={styles.fill}>
-                  <NativeMediaSurface
+                  <LockerVideoSurface
                     uri={item.uri}
-                    mode="video"
                     width={screenWidth}
                     height={mediaHeight}
                     isActive={visible && activeIndex === pageIndex}
@@ -455,6 +486,24 @@ export function LockerViewerModal({
                 </View>
               ))}
             </PagerView>
+          ) : mediaHeight > 0 && nativeMode === "video" ? (
+            <LockerVideoSurface
+              uri={currentUri}
+              width={screenWidth}
+              height={mediaHeight}
+              isActive={visible}
+              startPaused={videoStartPaused}
+              loadingMode="parent"
+              loadingOverlayVariant="minimal"
+              onLoadingChange={setLoading}
+              useNativeVideoControls={false}
+              showCustomControls
+              onReady={() => setLoading(false)}
+              onError={() => {
+                setLoading(false);
+                setError(true);
+              }}
+            />
           ) : mediaHeight > 0 ? (
             <NativeMediaSurface
               uri={currentUri}
@@ -467,7 +516,7 @@ export function LockerViewerModal({
               loadingOverlayVariant="minimal"
               onLoadingChange={setLoading}
               useNativeVideoControls={false}
-              showCustomControls={nativeMode === "video"}
+              showCustomControls={false}
               onReady={() => setLoading(false)}
               onError={() => {
                 setLoading(false);
