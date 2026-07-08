@@ -9,7 +9,7 @@ import { getClientSessionHeaders } from "../features/auth/session/clientSessionH
 import { expoFetchForAxios } from "./expoFetchForAxios";
 import { logHttpErrorDebug, logHttpRequestDebug, logHttpResponseDebug } from "./httpDebug";
 import { recordApiCall } from "../lib/apiCallTelemetry";
-import { refreshAccessToken } from "./authRefresh";
+import { attachLogRocketSessionHeader } from "../lib/logrocket";
 import {
   bearerFromAuthHeader,
   getAuthAxiosMeta,
@@ -68,6 +68,9 @@ apiClient.interceptors.request.use(async (config) => {
     config.headers["X-NQ-Session-Id"] = sessionId;
   }
   Object.assign(config.headers, getClientSessionHeaders());
+  await attachLogRocketSessionHeader(
+    config.headers as Record<string, unknown>
+  );
   logHttpRequestDebug(config);
   if (__DEV__) {
     const method = (config.method ?? "get").toUpperCase();

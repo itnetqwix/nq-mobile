@@ -1,0 +1,121 @@
+import LogRocket from "@logrocket/react-native";
+
+export const LOGROCKET_SESSION_HEADER = "X-LogRocket-URL";
+const DEFAULT_APP_ID = "kzg9vc/netqwix";
+
+type LogRocketUser = {
+  _id?: string;
+  id?: string;
+  email?: string;
+  fullname?: string;
+  fullName?: string;
+  account_type?: string;
+  accountType?: string;
+};
+
+function readAppId(): string {
+  return (process.env.EXPO_PUBLIC_LOGROCKET_APP_ID ?? DEFAULT_APP_ID)
+    .replace(/^["']|["']$/g, "")
+    .trim();
+}
+
+function lr(): typeof LogRocket | null {
+  try {
+    return LogRocket;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Session replay via `@logrocket/react-native` (Expo plugin in app.json).
+ * Requires a dev/production build — not Expo Go.
+ */
+export function initMobileLogRocket(): void {
+  const appId = readAppId();
+  if (!appId) return;
+
+  try {
+    LogRocket.init(appId);
+  } catch (err) {
+    if (__DEV__) {
+      // eslint-disable-next-line no-console
+      console.warn("[LogRocket] init failed:", err);
+    }
+  }
+}
+
+/** Best-effort session URL for correlating API logs with a replay. */
+export function getLogRocketSessionUrlSync(): string | null {
+  const client = lr();
+  if (!client) return null;
+  const sync = (client as { sessionURL?: string | null }).sessionURL;
+  return typeof sync === "string" && sync.trim() ? sync.trim() : null;
+}
+
+export function resolveLogRocketSessionUrl(
+  timeoutMs = 120
+): Promise<string | null> {
+  const sync = getLogRocketSessionUrlSync();
+  if (sync) return Promise.resolve(sync);
+
+  const client = lr();
+  if (!client || typeof client.getSessionURL !== "function") {
+    return Promise.resolve(null);
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (url: string | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(url);
+    };
+    try {
+      client.getSessionURL((url: string) => {
+        finish(typeof url === "string" && url.trim() ? url.trim() : null);
+      });
+    } catch {
+      finish(null);
+      return;
+    }
+    setTimeout(() => finish(getLogRocketSessionUrlSync()), timeoutMs);
+  });
+}
+
+export function identifyLogRocketUser(user: LogRocketUser | null | undefined): void {
+  const client = lr();
+  if (!client || !user) return;
+
+  const userId = String(user._id ?? user.id ?? "").trim();
+  if (!userId) return;
+
+  try {
+    client.identify(userId, {
+      email: user.email ? String(user.email) : undefined,
+      name: String(user.fullname ?? user.fullName ?? "").trim() || undefined,
+      accountType: String(user.account_type ?? user.accountType ?? "").trim() || undefined,
+    });
+  } catch {
+    // SDK not ready yet on cold start.
+  }
+}
+
+export function clearLogRocketUser(): void {
+  const client = lr();
+  if (!client) return;
+  try {
+    client.identify(null as unknown as string);
+  } catch {
+    // ignore
+  }
+}
+
+export async function attachLogRocketSessionHeader(
+  headers: Record<string, unknown>
+): Promise<void> {
+  const sessionUrl = await resolveLogRocketSessionUrl();
+  if (sessionUrl) {
+    headers[LOGROCKET_SESSION_HEADER] = sessionUrl;
+  }
+}

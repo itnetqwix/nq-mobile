@@ -20,8 +20,8 @@
     "semantic_hash": "ed652d6a73e9da0b2391561fa0b191e4"
   },
   "src/api/client.ts": {
-    "mtime": 1781498437.6361706,
-    "ast_hash": "db19411bd1c5ccdc015bf9b425f1fa80",
+    "mtime": 1783492659.5446758,
+    "ast_hash": "2c0c64bfddf39cd615baf7fad7bf830e",
     "semantic_hash": ""
   },
   "src/api/expoFetchForAxios.ts": {
@@ -40,8 +40,8 @@
     "semantic_hash": "6d51d67e46e2ed85073ef89d33a3062c"
   },
   "src/app/AppRoot.tsx": {
-    "mtime": 1782456447.7786565,
-    "ast_hash": "d68ddec2d650a4e59d6d83e1f32361b5",
+    "mtime": 1783493092.9369588,
+    "ast_hash": "d86f75051085d6d02472d84d2cf2dd43",
     "semantic_hash": ""
   },
   "src/app/ThemedNavigationContainer.tsx": {
@@ -3335,9 +3335,9 @@
     "semantic_hash": "fb185ea99bbe2398403cd55a7fdf6d99"
   },
   "src/lib/sentry.ts": {
-    "mtime": 1779428746.9471228,
-    "ast_hash": "a9ef6096411b4ae82db38c13bd8a6f5c",
-    "semantic_hash": "a9ef6096411b4ae82db38c13bd8a6f5c"
+    "mtime": 1783492663.1119466,
+    "ast_hash": "2ece413d5a3e9c1818a1ad93df0d925e",
+    "semantic_hash": ""
   },
   "src/lib/sessions/__tests__/sessionUtils.test.ts": {
     "mtime": 1781445564.4764695,
@@ -3700,8 +3700,8 @@
     "semantic_hash": ""
   },
   "app.json": {
-    "mtime": 1782920379.4204364,
-    "ast_hash": "885e2ae8ddd0be7e18676387d5ca4d19",
+    "mtime": 1783493008.8235428,
+    "ast_hash": "abe482ba53252a9c119aba887290b032",
     "semantic_hash": ""
   },
   "babel.config.js": {
@@ -3780,8 +3780,8 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1782304770.578451,
-    "ast_hash": "f7342d566456f4d26faeeed89fde9899",
+    "mtime": 1783493098.6378798,
+    "ast_hash": "007d1ce63009506501d8679d84a46dd1",
     "semantic_hash": ""
   },
   "scripts/android-dev-env.sh": {
@@ -4832,6 +4832,16 @@
   "src/lib/notifications/notificationDeliveryGate.ts": {
     "mtime": 1783442869.836781,
     "ast_hash": "2dd7721e0dfe24bc25b15a289905ba63",
+    "semantic_hash": ""
+  },
+  "src/lib/logrocket.ts": {
+    "mtime": 1783493095.4785676,
+    "ast_hash": "bf85ca1f3b32bfd879f7ef61e8a51179",
+    "semantic_hash": ""
+  },
+  "src/app/LogRocketAuthBridge.tsx": {
+    "mtime": 1783492725.5085263,
+    "ast_hash": "9a8a63c60b18748582d6748c42f89f1c",
     "semantic_hash": ""
   }
 }

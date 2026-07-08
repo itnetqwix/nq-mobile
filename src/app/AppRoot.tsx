@@ -43,6 +43,7 @@ import { CoachMarkProvider } from "../features/onboarding";
 import i18n from "../i18n";
 import { normalizeAppLocale } from "../i18n/languages";
 import { loadPersistedAppLocale } from "../i18n/localeStorage";
+import { initMobileLogRocket } from "../lib/logrocket";
 import { initMobileSentry } from "../lib/sentry";
 import { queryKeys } from "../lib/queryKeys";
 import { StoreProvider } from "../store/StoreProvider";
@@ -50,6 +51,7 @@ import { AppErrorBoundary } from "../components/system/AppErrorBoundary";
 import { AppBootstrapGate } from "../components/splash";
 import { LazyStripeProvider } from "./LazyStripeProvider";
 import { DeferredNavigation } from "./DeferredNavigation";
+import { LogRocketAuthBridge } from "./LogRocketAuthBridge";
 import { PostBootBridges } from "./PostBootBridges";
 import { LegalReconsentGate } from "../features/content/LegalReconsentGate";
 import { isIntroOnboardingComplete } from "../features/intro-onboarding";
@@ -75,6 +77,10 @@ export function AppRoot() {
   const [fontsLoaded, fontError] = useFonts(poppinsFontMap);
   const fontsReady = fontsLoaded || !!fontError;
   const queryClient = useMemo(() => createPersistedQueryClient(), []);
+
+  useEffect(() => {
+    initMobileLogRocket();
+  }, []);
 
   useEffect(() => {
     setGlobalQueryClient(queryClient);
@@ -155,6 +161,7 @@ export function AppRoot() {
                               <LegalReconsentGate />
                               <DeferredNavigation />
                               <PostBootBridges />
+                              <LogRocketAuthBridge />
                             </CoachMarkProvider>
                           </InstantLessonProvider>
                         </SessionBookingProvider>

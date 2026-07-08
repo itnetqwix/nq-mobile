@@ -146,7 +146,19 @@
           "savePhotosPermission": "NetQwix saves downloaded clips to your photo library.",
           "isAccessMediaLocationEnabled": false
         }
-      ]
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 25,
+            "extraMavenRepos": [
+              "https://storage.googleapis.com/logrocket-maven/"
+            ]
+          }
+        }
+      ],
+      "@logrocket/react-native"
     ],
     "extra": {
       "eas": {

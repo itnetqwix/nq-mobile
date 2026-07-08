@@ -12,6 +12,21 @@ export function initMobileSentry(): void {
       dsn,
       environment: process.env.EXPO_PUBLIC_APP_ENV || "development",
       tracesSampleRate: 0.1,
+      beforeSend(event) {
+        try {
+          const LogRocket = require("@logrocket/react-native");
+          const sessionUrl =
+            typeof LogRocket?.sessionURL === "string"
+              ? LogRocket.sessionURL
+              : null;
+          if (sessionUrl) {
+            event.extra = { ...event.extra, LogRocket: sessionUrl };
+          }
+        } catch {
+          // LogRocket optional.
+        }
+        return event;
+      },
     });
   } catch {
     if (__DEV__) {
