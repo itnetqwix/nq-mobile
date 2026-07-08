@@ -45,7 +45,8 @@
         "ITSAppUsesNonExemptEncryption": false
       },
       "bitcode": false,
-      "bundleIdentifier": "com.netqwix.nqmobile"
+      "bundleIdentifier": "com.netqwix.nqmobile",
+      "appleTeamId": "ARB4LD5435"
     },
     "android": {
       "versionCode": 1,
@@ -75,7 +76,13 @@
         "android.permission.WAKE_LOCK",
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.INTERNET",
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO"
       ],
       "package": "com.netqwix.app"
     },
