@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FriendRowSkeleton, ImageWithSkeleton, SkeletonGroup } from "../../../components/ui";
+import { Button, FriendRowSkeleton, ImageWithSkeleton, SkeletonGroup } from "../../../components/ui";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -223,23 +223,22 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
 
           {/* Footer */}
           <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
-            <Pressable
-              style={[styles.primaryBtn, (busy || selectedIds.length === 0) && { opacity: 0.5 }]}
-              onPress={sendToFriends}
+            <Button
+              label={
+                busy
+                  ? t("locker.sharing", { defaultValue: "Sharing…" })
+                  : t("locker.shareToFriends", {
+                      defaultValue:
+                        selectedIds.length > 0
+                          ? `Send to ${selectedIds.length} friend${selectedIds.length > 1 ? "s" : ""}`
+                          : "Select friends",
+                    })
+              }
+              size="lg"
+              loading={busy}
               disabled={busy || selectedIds.length === 0}
-            >
-              {busy ? (
-                <ActivityIndicator color={c.brandTextOn} />
-              ) : (
-                <Text style={styles.primaryBtnText}>
-                  {t("locker.shareToFriends", {
-                    defaultValue: selectedIds.length > 0
-                      ? `Send to ${selectedIds.length} friend${selectedIds.length > 1 ? "s" : ""}`
-                      : "Select friends",
-                  })}
-                </Text>
-              )}
-            </Pressable>
+              onPress={sendToFriends}
+            />
           </View>
         </>
       )}

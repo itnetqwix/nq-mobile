@@ -18,9 +18,9 @@ export async function putFileToPresignedUrl(
   contentType: string,
   onProgress?: (p: PresignedPutProgress) => void
 ): Promise<void> {
+  /** Must match the signed headers on the presigned URL (Content-Type only). */
   const headers = {
     "Content-Type": contentType,
-    "Content-Disposition": "inline",
   };
 
   if (!onProgress) {

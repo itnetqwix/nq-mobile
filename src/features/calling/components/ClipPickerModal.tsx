@@ -13,10 +13,9 @@ import {
   Text,
   View,
 } from "react-native";
-import { ImageWithSkeleton } from "../../../components/ui";
+import { ClipThumbnailImage } from "../../../components/ui";
 import {
   getClipPlaybackUrl,
-  getClipThumbnailUrl,
   isLikelyPdf,
 } from "../../../lib/clipMediaUrl";
 import {
@@ -366,7 +365,6 @@ export function ClipPickerModal({
                   const id = String(clip._id);
                   const selected = picked.has(id);
                   const atMax = picked.size >= MAX_CLIPS && !selected;
-                  const thumb = getClipThumbnailUrl(clip);
                   const clipName = String(
                     clip.title ?? clip.name ?? (clip as { file_name?: string }).file_name ?? ""
                   );
@@ -383,19 +381,13 @@ export function ClipPickerModal({
                       disabled={atMax || isPdf}
                     >
                       <View style={styles.thumbWrap}>
-                        {thumb ? (
-                          <ImageWithSkeleton
-                            uri={thumb}
-                            width={160}
-                            height={100}
-                            borderRadius={8}
-                            resizeMode="cover"
-                          />
-                        ) : (
-                          <View style={[styles.thumb, styles.thumbFallback]}>
-                            <Ionicons name="film-outline" size={28} color="#888" />
-                          </View>
-                        )}
+                        <ClipThumbnailImage
+                          clip={clip}
+                          width={160}
+                          height={100}
+                          borderRadius={8}
+                          resizeMode="cover"
+                        />
                         <View style={styles.checkWrap}>
                           <Ionicons
                             name={selected ? "checkbox" : "square-outline"}

@@ -9,7 +9,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 
-import { EmptyState, ImageWithSkeleton } from "../../../components/ui";
+import { EmptyState, ClipThumbnailImage } from "../../../components/ui";
 import { AccountType } from "../../../constants/accountType";
 import {
   radii,
@@ -27,8 +27,6 @@ import {
   type LibrarySubmissionRow,
   type LibrarySubmissionStatus,
 } from "../api/clipsApi";
-import { getClipThumbnailUrl } from "../../../lib/clipMediaUrl";
-
 type FilterKey = "all" | "open" | "accepted" | "rejected";
 
 /**
@@ -215,7 +213,6 @@ function SubmissionRow({
     clip?.title ||
     clip?.file_name ||
     t("locker.clipDefault", { defaultValue: "Clip" });
-  const thumb = getClipThumbnailUrl(clip as Record<string, unknown> | null);
   const meta = statusMeta(row.status, c);
   const submittedAt = row.createdAt ? new Date(row.createdAt) : null;
   const reviewedAt = row.reviewed_at ? new Date(row.reviewed_at) : null;
@@ -223,20 +220,14 @@ function SubmissionRow({
   return (
     <View style={styles.card}>
       <View style={styles.thumbWrap}>
-        {thumb ? (
-          <ImageWithSkeleton
-            uri={thumb}
-            width={64}
-            height={64}
-            borderRadius={radii.sm}
-            resizeMode="cover"
-            accessibilityLabel={String(title)}
-          />
-        ) : (
-          <View style={styles.thumbPh}>
-            <Ionicons name="film-outline" size={26} color={c.brandAccent} />
-          </View>
-        )}
+        <ClipThumbnailImage
+          clip={clip}
+          width={64}
+          height={64}
+          borderRadius={radii.sm}
+          resizeMode="cover"
+          accessibilityLabel={String(title)}
+        />
       </View>
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={2}>

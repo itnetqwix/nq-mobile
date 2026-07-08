@@ -7,6 +7,7 @@ import { AppState, Platform } from "react-native";
 import * as Device from "expo-device";
 
 import { configureAndroidChannels } from "./pushTokens";
+import { shouldDeliverOnThisDevice } from "../../lib/notifications/notificationDeliveryGate";
 
 let channelsReady = false;
 

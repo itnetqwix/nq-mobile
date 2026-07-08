@@ -37,7 +37,11 @@ export async function scheduleTrainerOnlineGraceNotifications(): Promise<void> {
     content: {
       title: "Still online?",
       body: "Reopen NetQwix soon to stay available for instant lessons.",
-      data: { kind: "trainer_online_grace_warning", category: "trainer_availability" },
+      data: {
+        kind: "trainer_online_grace_warning",
+        category: "trainer_availability",
+        audience: "trainer",
+      },
       ...(Platform.OS === "android" ? { channelId: "trainer_availability" } : {}),
     },
     trigger: { seconds: warningDelaySec, type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL },
@@ -48,7 +52,11 @@ export async function scheduleTrainerOnlineGraceNotifications(): Promise<void> {
     content: {
       title: "You're now offline",
       body: "Turn Online back on to receive instant lesson requests.",
-      data: { kind: "trainer_online_grace_expired", category: "trainer_availability" },
+      data: {
+        kind: "trainer_online_grace_expired",
+        category: "trainer_availability",
+        audience: "trainer",
+      },
       ...(Platform.OS === "android" ? { channelId: "trainer_availability" } : {}),
     },
     trigger: { seconds: expiredDelaySec, type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL },

@@ -752,15 +752,22 @@ export async function uploadLockerClip(params: {
 }): Promise<{ clipId: string | null }> {
   const { putFileToPresignedUrl } = await import("../../../lib/presignedPut");
 
+  const presignMeta = {
+    targetUserId: params.targetUserId,
+    shareOptions: params.shareOptions,
+  };
+
   const videoPresign = await postClipPresignUpload({
     contentType: params.videoMime,
     sizeBytes: params.videoSizeBytes,
     purpose: "clip",
+    ...presignMeta,
   });
   const thumbPresign = await postClipPresignUpload({
     contentType: "image/jpeg",
     sizeBytes: 0,
     purpose: "thumbnail",
+    ...presignMeta,
   });
 
   await putFileToPresignedUrl(
@@ -800,6 +807,8 @@ export async function postClipPresignUpload(params: {
   filename?: string;
   sizeBytes?: number;
   purpose?: "clip" | "thumbnail";
+  targetUserId?: string;
+  shareOptions?: ClipConfirmPayload["shareOptions"];
 }): Promise<{ uploadUrl: string; key: string; mediaUrl: string; expiresIn: number }> {
   try {
     const res = await apiClient.post(API_ROUTES.storage.clipsPresign, {
@@ -808,6 +817,8 @@ export async function postClipPresignUpload(params: {
       sizeBytes: params.sizeBytes,
       fileSizeBytes: params.sizeBytes,
       purpose: params.purpose,
+      target_user_id: params.targetUserId,
+      shareOptions: params.shareOptions,
     });
     const body = (res.data ?? {}) as {
       success?: number;

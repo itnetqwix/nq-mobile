@@ -10,9 +10,9 @@ import {
 } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
-import { ClipSectionSkeleton, EmptyState, ImageWithSkeleton, Button } from "../../../components/ui";
+import { ClipSectionSkeleton, ClipThumbnailImage, EmptyState, Button } from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { getClipPlaybackUrl, getClipThumbnailUrl } from "../../../lib/clipMediaUrl";
+import { getClipPlaybackUrl } from "../../../lib/clipMediaUrl";
 import {
   postLibraryClipsGrouped,
   postMyClipsGrouped,
@@ -667,7 +667,6 @@ export function ClipsScreen() {
     opts?: { showLibraryActions?: boolean; showRemoveAction?: boolean }
   ) => {
     const isSharedCopy = isSharedClip(clip as Record<string, unknown>);
-    const thumb = getClipThumbnailUrl(clip);
     const sub = clip.librarySubmission;
     const statusText = sub?.status ? libraryStatusChip(sub.status, t) : null;
     const canRequestLibrary =
@@ -685,20 +684,14 @@ export function ClipsScreen() {
 
     const thumbBlock = (
       <View style={styles.thumbWrap}>
-        {thumb ? (
-          <ImageWithSkeleton
-            uri={thumb}
-            width={72}
-            height={72}
-            borderRadius={radii.md}
-            resizeMode="cover"
-            accessibilityLabel={clipTitle}
-          />
-        ) : (
-          <View style={[styles.thumbPh, { width: 72, height: 72 }]}>
-            <Ionicons name="film-outline" size={24} color={c.brandAccent} />
-          </View>
-        )}
+        <ClipThumbnailImage
+          clip={clip}
+          width={72}
+          height={72}
+          borderRadius={radii.md}
+          resizeMode="cover"
+          accessibilityLabel={clipTitle}
+        />
         {isSharedCopy ? (
           <View style={styles.sharedBadge}>
             <Ionicons name="people" size={10} color="#fff" />

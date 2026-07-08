@@ -1,9 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { ImageWithSkeleton } from "../../../components/ui";
+import { ClipThumbnailImage } from "../../../components/ui";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radii, typography } from "../../../theme";
-import { getClipThumbnailUrl } from "../../../lib/clipMediaUrl";
 import type { ClipRow } from "../instantLessonClipsApi";
 
 type Props = {
@@ -21,7 +20,6 @@ type Props = {
  * shows the locker thumbnail + title + category, with a checkbox indicator.
  */
 export function ClipPickerRow({ clip, selected, onToggle }: Props) {
-  const thumb = getClipThumbnailUrl(clip);
   const label = clip.title || clip.name || "Untitled clip";
 
   return (
@@ -30,20 +28,14 @@ export function ClipPickerRow({ clip, selected, onToggle }: Props) {
       onPress={() => onToggle(clip._id)}
     >
       <View style={styles.thumbBox}>
-        {thumb ? (
-          <ImageWithSkeleton
-            uri={thumb}
-            width={THUMB}
-            height={THUMB}
-            borderRadius={radii.sm}
-            resizeMode="cover"
-            accessibilityLabel={label}
-          />
-        ) : (
-          <View style={[styles.thumbImg, styles.thumbFallback]}>
-            <Ionicons name="film-outline" size={22} color={colors.textMuted} />
-          </View>
-        )}
+        <ClipThumbnailImage
+          clip={clip}
+          width={THUMB}
+          height={THUMB}
+          borderRadius={radii.sm}
+          resizeMode="cover"
+          accessibilityLabel={label}
+        />
         <View style={styles.playBadge}>
           <Ionicons name="play" size={11} color={colors.brandTextOn} />
         </View>

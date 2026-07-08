@@ -1,0 +1,44 @@
+import {
+  resolveNotificationAudience,
+  shouldDeliverNotification,
+} from "../notificationAudience";
+
+describe("notificationAudience", () => {
+  it("routes trainer online grace to trainers only", () => {
+    expect(
+      resolveNotificationAudience({
+        kind: "trainer_online_grace_warning",
+        category: "trainer_availability",
+      })
+    ).toBe("trainer");
+    expect(shouldDeliverNotification("Trainer", { kind: "trainer_online_grace_warning" })).toBe(
+      true
+    );
+    expect(shouldDeliverNotification("Trainee", { kind: "trainer_online_grace_warning" })).toBe(
+      false
+    );
+  });
+
+  it("routes instant lesson requests to trainers only", () => {
+    expect(
+      resolveNotificationAudience({ kind: "instant_lesson_request", category: "instant_lesson" })
+    ).toBe("trainer");
+    expect(shouldDeliverNotification("Trainee", { kind: "instant_lesson_request" })).toBe(false);
+  });
+
+  it("routes trainer nudges to trainees only", () => {
+    expect(shouldDeliverNotification("Trainer", { kind: "trainer_nudge" })).toBe(false);
+    expect(shouldDeliverNotification("Trainee", { kind: "trainer_nudge" })).toBe(true);
+  });
+
+  it("allows session reminders for both roles", () => {
+    expect(shouldDeliverNotification("Trainer", { kind: "session_reminder" })).toBe(true);
+    expect(shouldDeliverNotification("Trainee", { kind: "session_reminder" })).toBe(true);
+  });
+
+  it("honours explicit audience in payload", () => {
+    expect(
+      resolveNotificationAudience({ kind: "notification", audience: "trainee" })
+    ).toBe("trainee");
+  });
+});

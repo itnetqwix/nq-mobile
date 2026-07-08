@@ -37,18 +37,33 @@ import {
   requestPushPermissionForReason,
   unregisterDevicePushToken,
 } from "./pushTokens";
+import {
+  setActiveNotificationAccountType,
+  shouldDeliverOnThisDevice,
+} from "../../lib/notifications/notificationDeliveryGate";
+
+function notificationPresentationFlags(data: Record<string, unknown> | undefined) {
+  if (!shouldDeliverOnThisDevice(data)) {
+    return {
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+      shouldShowBanner: false,
+      shouldShowList: false,
+    };
+  }
+  const isInstantCall = String(data?.kind ?? "") === "instant_lesson_request";
+  return {
+    shouldPlaySound: !isInstantCall,
+    shouldSetBadge: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  };
+}
 
 Notifications.setNotificationHandler({
   handleNotification: async (notification) => {
     const data = notification.request.content.data as Record<string, unknown> | undefined;
-    const isInstantCall = String(data?.kind ?? "") === "instant_lesson_request";
-    return {
-      shouldShowAlert: true,
-      shouldPlaySound: !isInstantCall,
-      shouldSetBadge: true,
-      shouldShowBanner: true,
-      shouldShowList: true,
-    };
+    return notificationPresentationFlags(data);
   },
 });
 
@@ -88,7 +103,11 @@ async function handleInstantLessonNotificationAction(
 }
 
 export function PushNotificationBridge() {
-  const { status } = useAuth();
+  const { status, accountType } = useAuth();
+
+  useEffect(() => {
+    setActiveNotificationAccountType(status === "signedIn" ? accountType : null);
+  }, [status, accountType]);
 
   useEffect(() => {
     void configureAndroidChannels();
@@ -129,6 +148,7 @@ export function PushNotificationBridge() {
   useEffect(() => {
     const received = Notifications.addNotificationReceivedListener((notification) => {
       const data = notification.request.content.data as Record<string, unknown> | undefined;
+      if (!shouldDeliverOnThisDevice(data)) return;
       const payload = parseInstantLessonNotificationData(data);
       if (!payload) return;
       emitInstantLessonIncomingRequest(payload);
@@ -143,6 +163,7 @@ export function PushNotificationBridge() {
     const response = Notifications.addNotificationResponseReceivedListener((event) => {
       const content = event.notification.request.content;
       const data = (content.data ?? {}) as Record<string, unknown>;
+      if (!shouldDeliverOnThisDevice(data)) return;
       const actionId = event.actionIdentifier;
 
       if (
@@ -174,6 +195,7 @@ export function PushNotificationBridge() {
 }
 
 function handlePushTap(title: string, data: Record<string, unknown>) {
+  if (!shouldDeliverOnThisDevice(data)) return;
   const kind = String(data.kind ?? "").toLowerCase();
   if (kind === "instant_lesson_request") {
     const payload = parseInstantLessonNotificationData(data);

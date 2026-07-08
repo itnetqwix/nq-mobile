@@ -19,6 +19,7 @@ export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { FormField, type FormFieldProps } from "./FormField";
 export { PasswordVisibilityToggle } from "./PasswordVisibilityToggle";
 export { ImageWithSkeleton, type ImageWithSkeletonProps } from "./ImageWithSkeleton";
+export { ClipThumbnailImage, type ClipThumbnailImageProps } from "./ClipThumbnailImage";
 export { LanguagePickerModal } from "./LanguagePickerModal";
 export { Header, type HeaderAction, type HeaderProps } from "./Header";
 export { ListRow, type ListRowProps } from "./ListRow";

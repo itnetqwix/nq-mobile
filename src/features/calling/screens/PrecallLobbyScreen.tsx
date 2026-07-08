@@ -24,7 +24,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
-import { getClipThumbnailUrl } from "../../../lib/clipMediaUrl";
+import { ClipThumbnailImage } from "../../../components/ui";
 import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
 import {
@@ -498,23 +498,20 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
               {readiness.extension_preview.amount.toFixed(0)}
             </Text>
           ) : null}
-          {readiness.clips.slice(0, 3).map((clip) => {
-            const thumb = getClipThumbnailUrl(clip);
-            return (
-              <View key={clip._id} style={styles.clipRow}>
-                {thumb ? (
-                  <Image source={{ uri: thumb }} style={styles.clipThumb} />
-                ) : (
-                  <View style={[styles.clipThumb, styles.clipThumbFallback]}>
-                    <Ionicons name="film-outline" size={14} color={c.textMuted} />
-                  </View>
-                )}
-                <Text style={[styles.clipTitle, { color: c.text }]} numberOfLines={1}>
-                  {clip.title}
-                </Text>
-              </View>
-            );
-          })}
+          {readiness.clips.slice(0, 3).map((clip) => (
+            <View key={clip._id} style={styles.clipRow}>
+              <ClipThumbnailImage
+                clip={clip}
+                width={36}
+                height={36}
+                borderRadius={radii.sm}
+                resizeMode="cover"
+              />
+              <Text style={[styles.clipTitle, { color: c.text }]} numberOfLines={1}>
+                {clip.title}
+              </Text>
+            </View>
+          ))}
         </View>
       ) : null}
 

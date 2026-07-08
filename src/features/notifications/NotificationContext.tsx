@@ -28,6 +28,7 @@ import { useSocket } from "../socket/SocketContext";
 import { emitInstantLessonPhase } from "../instant-lesson/instantLessonBridge";
 import { navigationRef } from "../../navigation/navigationRef";
 import { presentInboxNotification } from "./inboxLocalNotification";
+import { shouldDeliverNotification } from "../../lib/notifications/notificationAudience";
 
 /**
  * Centralised in-app notification system. Web parity with
@@ -260,6 +261,23 @@ export function NotificationProvider({
     const onReceive = (payload: IncomingNotification) => {
       if (!payload || !payload.title) return;
 
+      const bookingInfo = (payload.bookingInfo ?? {}) as Record<string, unknown>;
+      const inboxData = {
+        ...bookingInfo,
+        kind: bookingInfo.kind,
+        category: bookingInfo.category,
+        audience: bookingInfo.audience,
+      };
+      if (!shouldDeliverNotification(accountType, inboxData)) {
+        if (__DEV__) {
+          console.log(
+            "[notifications] dropped socket receive — audience mismatch",
+            inboxData.kind ?? payload.title
+          );
+        }
+        return;
+      }
+
       let isNewInInbox = true;
       /** Mirror the web reducer: prepend to cache so the inbox stays sorted by recency. */
       queryClient.setQueryData<IncomingNotification[]>(
@@ -284,11 +302,12 @@ export function NotificationProvider({
           {
             kind: "inbox",
             notificationId: payload._id,
+            audience: inboxData.audience,
+            category: inboxData.category,
           }
         );
       }
 
-      const bookingInfo = (payload.bookingInfo ?? {}) as Record<string, unknown>;
       const kind = String(bookingInfo.kind ?? "").toLowerCase();
       const lessonId = String(
         bookingInfo.lessonId ?? bookingInfo.bookingId ?? bookingInfo.booking_id ?? ""

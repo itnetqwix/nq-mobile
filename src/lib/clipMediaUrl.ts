@@ -1,5 +1,6 @@
-// ponytail: commonService.ts and reportService.ts both point endpoint at CLOUDFLARE_R2, not S3
-/** R2 public bucket — all uploads (clips, thumbnails, screenshots) go here. */
+import { dataCdnUrl, s3ProdUrl } from "./imageUtils";
+
+/** Public CDN — used for clip playback keys and legacy assets. */
 export const ASSET_R2_BASE = "https://data.netqwix.com/";
 
 /** @deprecated Use ASSET_R2_BASE. */
@@ -12,13 +13,36 @@ function isHttpUrl(value: unknown): value is string {
   );
 }
 
-function prodS3UrlFromFileKey(fileKey: string): string {
+function assetCdnUrlFromFileKey(fileKey: string): string {
   const trimmed = fileKey.trim();
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
     return trimmed;
   }
   const key = trimmed.startsWith("/") ? trimmed.slice(1) : trimmed;
   return `${ASSET_R2_BASE}${key}`;
+}
+
+function pickClipThumbnailKey(clip: any): string {
+  if (!clip) return "";
+  const raw =
+    clip.thumbnail ??
+    clip.thumbnail_url ??
+    clip.thumbnailUrl ??
+    clip.poster ??
+    clip.poster_url;
+  if (raw == null || String(raw).trim() === "") return "";
+  return String(raw).trim();
+}
+
+function resolveClipThumbnailUrlFromKey(key: string): string {
+  if (!key) return "";
+  if (isHttpUrl(key)) return key;
+  if (key.startsWith("data.netqwix.com/")) {
+    return `https://${key}`;
+  }
+  const objectKey = key.startsWith("/") ? key.slice(1) : key;
+  // Thumbnails are uploaded to S3 prod (`clipPresignService`); web uses the same host.
+  return s3ProdUrl(objectKey);
 }
 
 /**
@@ -40,7 +64,7 @@ export function getClipPlaybackUrl(clip: any): string {
 
   const fileKey = clip.file_name ?? clip.filename ?? clip.file_id;
   if (fileKey != null && String(fileKey).trim() !== "") {
-    return prodS3UrlFromFileKey(String(fileKey));
+    return assetCdnUrlFromFileKey(String(fileKey));
   }
 
   const r2Key =
@@ -54,22 +78,21 @@ export function getClipPlaybackUrl(clip: any): string {
 }
 
 /**
- * Thumbnail URL — mirrors web `Utils.generateThumbnailURL` (always S3 prod bucket
- * for stored keys, not `data.netqwix.com`).
+ * Thumbnail URL — mirrors web `Utils.generateThumbnailURL` (S3 prod bucket for
+ * stored keys). Use {@link getClipThumbnailUrlFallback} when the primary host 404s.
  */
 export function getClipThumbnailUrl(clip: any): string {
-  if (!clip) return "";
+  return resolveClipThumbnailUrlFromKey(pickClipThumbnailKey(clip));
+}
 
-  const raw =
-    clip.thumbnail ??
-    clip.thumbnail_url ??
-    clip.thumbnailUrl ??
-    clip.poster ??
-    clip.poster_url;
-  if (raw == null || String(raw).trim() === "") return "";
-  const thumb = String(raw).trim();
-  if (isHttpUrl(thumb)) return thumb;
-  return prodS3UrlFromFileKey(thumb);
+/** Alternate CDN host when the S3 prod URL fails to load. */
+export function getClipThumbnailUrlFallback(clip: any): string {
+  const key = pickClipThumbnailKey(clip);
+  if (!key || isHttpUrl(key) || key.startsWith("data.netqwix.com/")) return "";
+  const objectKey = key.startsWith("/") ? key.slice(1) : key;
+  const primary = resolveClipThumbnailUrlFromKey(key);
+  const alt = dataCdnUrl(objectKey);
+  return alt !== primary ? alt : "";
 }
 
 export function isLikelyPdf(pathOrName?: string | null): boolean {

@@ -550,8 +550,9 @@ export function ClipUploadModal({
       return;
     }
 
-    const shareOptions =
-      shareTarget === SHARE_FRIENDS
+    const shareOptions = uploadForFriend
+      ? { type: SHARE_MY_CLIPS }
+      : shareTarget === SHARE_FRIENDS
         ? { type: SHARE_FRIENDS, friends: selectedFriendIds }
         : shareTarget === SHARE_EMAIL
           ? { type: SHARE_BACKEND_NEW_USERS, emails: parsedEmails }
@@ -581,7 +582,7 @@ export function ClipUploadModal({
         for (const v of batchVideos) {
           totalBytes += await resolveVideoSizeBytes(v.uri, v.fileSizeBytes);
         }
-        if (shareTarget === SHARE_MY_CLIPS && totalBytes > 0) {
+        if (shareTarget === SHARE_MY_CLIPS && !uploadForFriend && totalBytes > 0) {
           try {
             const storage = await fetchStorageInfo();
             if (storage.usedBytes + totalBytes > storage.quotaBytes) {
@@ -742,7 +743,7 @@ export function ClipUploadModal({
     }
 
     try {
-      if (shareTarget === SHARE_MY_CLIPS) {
+      if (shareTarget === SHARE_MY_CLIPS && !uploadForFriend) {
         const storage = await fetchStorageInfo();
         if (storage.usedBytes + fileBytes > storage.quotaBytes) {
           Alert.alert(

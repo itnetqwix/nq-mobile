@@ -2,8 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { ClipTileSkeleton, ImageWithSkeleton } from "../../../../components/ui";
-import { getClipPlaybackUrl, getClipThumbnailUrl } from "../../../../lib/clipMediaUrl";
+import { ClipTileSkeleton, ClipThumbnailImage } from "../../../../components/ui";
+import { getClipPlaybackUrl } from "../../../../lib/clipMediaUrl";
 import { flattenNestedClipsForPicker } from "../../../../lib/lists/clipListUtils";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { postMyClipsGrouped } from "../../../home/api/homeApi";
@@ -139,7 +139,6 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
     >
       <View style={styles.grid}>
         {clips.map((clip, index) => {
-          const thumb = getClipThumbnailUrl(clip);
           const title = String(clip.title ?? clip.name ?? clip.file_name ?? t("locker.clipDefault"));
           return (
             <Pressable
@@ -149,19 +148,13 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
               accessibilityRole="button"
               accessibilityLabel={title}
             >
-              {thumb ? (
-                <ImageWithSkeleton
-                  uri={thumb}
-                  width={cellWidth}
-                  height={thumbHeight}
-                  borderRadius={radii.md}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View style={[styles.thumbFallback, { width: cellWidth, height: thumbHeight }]}>
-                  <Ionicons name="play-circle-outline" size={26} color={styles.playIcon.color} />
-                </View>
-              )}
+              <ClipThumbnailImage
+                clip={clip}
+                width={cellWidth}
+                height={thumbHeight}
+                borderRadius={radii.md}
+                resizeMode="cover"
+              />
               <Text style={styles.caption} numberOfLines={2}>
                 {title}
               </Text>

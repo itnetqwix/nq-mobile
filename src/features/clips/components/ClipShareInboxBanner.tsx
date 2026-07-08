@@ -2,9 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { ImageWithSkeleton } from "../../../components/ui";
+import { ImageWithSkeleton, ClipThumbnailImage } from "../../../components/ui";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { getClipThumbnailUrl } from "../../../lib/clipMediaUrl";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { queryKeys } from "../../../lib/queryKeys";
 import {
@@ -61,8 +60,8 @@ function InboxCard({
           </Text>
         </View>
         {preview ? (
-          <ImageWithSkeleton
-            uri={getClipThumbnailUrl(preview) ?? undefined}
+          <ClipThumbnailImage
+            clip={preview}
             width={48}
             height={48}
             borderRadius={radii.sm}

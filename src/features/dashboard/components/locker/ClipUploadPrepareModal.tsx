@@ -14,6 +14,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { Button } from "../../../../components/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ReportImageCropModal } from "../../../calling/components/ReportImageCropModal";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
@@ -157,13 +158,13 @@ export function ClipUploadPrepareModal({
         </ScrollView>
 
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
-          <Pressable
-            style={[styles.continueBtn, (!video || !thumbUri || thumbBusy) && { opacity: 0.45 }]}
+          <Button
+            label={t("locker.continueUpload")}
+            size="lg"
+            loading={thumbBusy}
+            disabled={!video || !thumbUri}
             onPress={confirm}
-            disabled={!video || !thumbUri || thumbBusy}
-          >
-            <Text style={styles.continueText}>{t("locker.continueUpload")}</Text>
-          </Pressable>
+          />
         </View>
       </Modal>
 
