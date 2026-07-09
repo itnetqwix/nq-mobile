@@ -97,7 +97,7 @@ function ZomatoFormField({
         style={[
           {
             borderWidth: 1,
-            borderColor: "#2D2D3A",
+            borderColor: c.borderStrong,
             borderRadius: 8,
             paddingHorizontal: 12,
             paddingVertical: multiline ? 8 : 10,
@@ -122,7 +122,7 @@ function ZomatoFormField({
           autoCorrect={autoCorrect}
           style={{
             flex: 1,
-            color: "#FFFFFF",
+            color: c.text,
             fontSize: 15,
             fontWeight: "500",
             paddingVertical: 0,
@@ -163,7 +163,7 @@ export function EditProfileScreen() {
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,
-    borderColor: "#FF5A5F",
+    borderColor: palette.danger,
   },
   changePhotoText: {
     ...typography.bodySm,
@@ -429,9 +429,9 @@ export function EditProfileScreen() {
           />
           <View style={styles.cameraBadge}>
             {avatarUploading ? (
-              <ActivityIndicator size={14} color="#FF5A5F" />
+              <ActivityIndicator size={14} color={c.danger} />
             ) : (
-              <Ionicons name="create-outline" size={16} color="#FF5A5F" />
+              <Ionicons name="create-outline" size={16} color={c.danger} />
             )}
           </View>
         </Pressable>
@@ -459,7 +459,7 @@ export function EditProfileScreen() {
             keyboardType="phone-pad"
             rightAction={
               <Pressable onPress={() => Alert.alert(t("profile.changeMobileTitle", { defaultValue: "Change Mobile" }), t("profile.changeMobileBody", { defaultValue: "Please contact support to change your mobile number." }))}>
-                <Text style={{ color: "#FF5A5F", fontWeight: "700", fontSize: 13, marginRight: 4 }}>
+                <Text style={{ color: c.danger, fontWeight: "700", fontSize: 13, marginRight: 4 }}>
                   {t("profile.change", { defaultValue: "CHANGE" })}
                 </Text>
               </Pressable>
@@ -471,7 +471,7 @@ export function EditProfileScreen() {
             placeholder={t("profile.emailPlaceholder", { defaultValue: "your@email.com" })}
             rightAction={
               <Pressable onPress={() => Alert.alert(t("profile.changeEmailTitle", { defaultValue: "Change Email" }), t("profile.changeEmailBody", { defaultValue: "Please contact support to change your verified email address." }))}>
-                <Text style={{ color: "#FF5A5F", fontWeight: "700", fontSize: 13, marginRight: 4 }}>
+                <Text style={{ color: c.danger, fontWeight: "700", fontSize: 13, marginRight: 4 }}>
                   {t("profile.change", { defaultValue: "CHANGE" })}
                 </Text>
               </Pressable>
@@ -637,7 +637,7 @@ export function EditProfileScreen() {
         onPress={save}
         size="lg"
         style={{
-          backgroundColor: "#3D3D4D",
+          backgroundColor: c.neutral600,
           borderRadius: radii.md,
           marginTop: space.md,
           marginBottom: space.lg,

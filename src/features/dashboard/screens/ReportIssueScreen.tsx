@@ -31,6 +31,7 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { useHapticRefresh } from "../../../lib/refresh/useHapticRefresh";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { type AppColors, radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
 import {
   fetchScheduledMeetings,
@@ -548,24 +549,29 @@ export function ReportIssueScreen() {
   );
 }
 
-function getStatusConfig(status: string | undefined, c: AppColors) {
+function getStatusConfig(
+  status: string | undefined,
+  c: AppColors,
+  t: (key: string) => string
+) {
   switch (status?.toLowerCase()) {
     case "resolved":
     case "closed":
-      return { label: "Resolved", tone: "success" as const, icon: "checkmark-circle" as const, color: c.success };
+      return { label: t("reportIssue.status.resolved"), tone: "success" as const, icon: "checkmark-circle" as const, color: c.success };
     case "in_progress":
     case "in progress":
     case "in-progress":
-      return { label: "In Progress", tone: "warning" as const, icon: "time" as const, color: "#E5A100" };
+      return { label: t("reportIssue.status.inProgress"), tone: "warning" as const, icon: "time" as const, color: c.warning };
     default:
-      return { label: "Submitted", tone: "info" as const, icon: "document-text" as const, color: c.brandNavy };
+      return { label: t("reportIssue.status.submitted"), tone: "info" as const, icon: "document-text" as const, color: c.brandNavy };
   }
 }
 
 function ReportTrackerCard({ report }: { report: any }) {
+  const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useReportIssueStyles();
-  const cfg = getStatusConfig(report.ticket_status, c);
+  const cfg = getStatusConfig(report.ticket_status, c, t);
   const date = report.createdAt
     ? new Date(report.createdAt).toLocaleDateString(undefined, {
         month: "short", day: "numeric", year: "numeric",
@@ -582,7 +588,7 @@ function ReportTrackerCard({ report }: { report: any }) {
       <View style={styles.reportHeader}>
         <View style={[styles.reportStatusDot, { backgroundColor: cfg.color }]} />
         <Text style={styles.reportSubject} numberOfLines={1}>
-          {report.subject || "Report"}
+          {report.subject || t("reportIssue.defaultSubject")}
         </Text>
         <Pill label={cfg.label} tone={cfg.tone} />
       </View>
@@ -595,12 +601,12 @@ function ReportTrackerCard({ report }: { report: any }) {
       <View style={styles.reportFooter}>
         <View style={styles.reportMeta}>
           <Ionicons name="calendar-outline" size={12} color={c.textMuted} />
-          <Text style={styles.reportMetaText}>Filed {date}</Text>
+          <Text style={styles.reportMetaText}>{t("reportIssue.filedOn", { date })}</Text>
         </View>
         {!!bookingDate && (
           <View style={styles.reportMeta}>
             <Ionicons name="videocam-outline" size={12} color={c.textMuted} />
-            <Text style={styles.reportMetaText}>Session {bookingDate}</Text>
+            <Text style={styles.reportMetaText}>{t("reportIssue.sessionOn", { date: bookingDate })}</Text>
           </View>
         )}
       </View>
@@ -609,37 +615,37 @@ function ReportTrackerCard({ report }: { report: any }) {
       <View style={styles.progressRow}>
         <View style={[styles.progressStep, styles.progressStepDone]}>
           <View style={[styles.progressCircle, styles.progressCircleDone]}>
-            <Ionicons name="checkmark" size={10} color="#fff" />
+            <Ionicons name="checkmark" size={10} color={c.brandTextOn} />
           </View>
-          <Text style={styles.progressLabel}>Submitted</Text>
+          <Text style={styles.progressLabel}>{t("reportIssue.status.submitted")}</Text>
         </View>
-        <View style={[styles.progressLine, cfg.label !== "Submitted" && styles.progressLineDone]} />
-        <View style={[styles.progressStep, cfg.label !== "Submitted" && styles.progressStepDone]}>
+        <View style={[styles.progressLine, cfg.label !== t("reportIssue.status.submitted") && styles.progressLineDone]} />
+        <View style={[styles.progressStep, cfg.label !== t("reportIssue.status.submitted") && styles.progressStepDone]}>
           <View style={[
             styles.progressCircle,
-            cfg.label !== "Submitted" ? styles.progressCircleDone : styles.progressCirclePending,
+            cfg.label !== t("reportIssue.status.submitted") ? styles.progressCircleDone : styles.progressCirclePending,
           ]}>
-            {cfg.label !== "Submitted" ? (
-              <Ionicons name="checkmark" size={10} color="#fff" />
+            {cfg.label !== t("reportIssue.status.submitted") ? (
+              <Ionicons name="checkmark" size={10} color={c.brandTextOn} />
             ) : (
               <View style={styles.progressInnerDot} />
             )}
           </View>
-          <Text style={styles.progressLabel}>In Progress</Text>
+          <Text style={styles.progressLabel}>{t("reportIssue.status.inProgress")}</Text>
         </View>
-        <View style={[styles.progressLine, cfg.label === "Resolved" && styles.progressLineDone]} />
-        <View style={[styles.progressStep, cfg.label === "Resolved" && styles.progressStepDone]}>
+        <View style={[styles.progressLine, cfg.label === t("reportIssue.status.resolved") && styles.progressLineDone]} />
+        <View style={[styles.progressStep, cfg.label === t("reportIssue.status.resolved") && styles.progressStepDone]}>
           <View style={[
             styles.progressCircle,
-            cfg.label === "Resolved" ? styles.progressCircleDone : styles.progressCirclePending,
+            cfg.label === t("reportIssue.status.resolved") ? styles.progressCircleDone : styles.progressCirclePending,
           ]}>
-            {cfg.label === "Resolved" ? (
-              <Ionicons name="checkmark" size={10} color="#fff" />
+            {cfg.label === t("reportIssue.status.resolved") ? (
+              <Ionicons name="checkmark" size={10} color={c.brandTextOn} />
             ) : (
               <View style={styles.progressInnerDot} />
             )}
           </View>
-          <Text style={styles.progressLabel}>Resolved</Text>
+          <Text style={styles.progressLabel}>{t("reportIssue.status.resolved")}</Text>
         </View>
       </View>
     </View>

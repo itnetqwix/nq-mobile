@@ -113,7 +113,7 @@ function useDashboardHomeStyles() {
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: "#43A047",
+    backgroundColor: palette.success,
     borderWidth: 2,
     borderColor: palette.surfaceElevated,
   },
@@ -124,7 +124,7 @@ function useDashboardHomeStyles() {
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: "#E57373",
+    backgroundColor: palette.danger,
     borderWidth: 2,
     borderColor: palette.surfaceElevated,
   },
@@ -633,7 +633,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
       if (diffMs > 60_000 && diffMs <= 15 * 60 * 1000) {
         scheduledNotifsRef.current.add(sid);
         const partner = getOtherParty(s, isTrainer);
-        const partnerName = partner?.fullname || partner?.fullName || "your coach";
+        const partnerName = partner?.fullname || partner?.fullName || t("dashboardHome.coachDefault");
         const notifyLeadTimeMs = Math.max(1000, diffMs - tenMins);
 
         void Notifications.scheduleNotificationAsync({
@@ -641,9 +641,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
             title: t("dashboardHome.incomingLessonNotificationTitle", {
               defaultValue: "Upcoming Lesson",
             }),
-            body: t("dashboardHome.incomingLessonNotificationBody", {
-              defaultValue: `Your lesson with ${partnerName} starts in a few minutes.`,
-            }),
+            body: t("dashboardHome.incomingLessonNotificationBody", { name: partnerName }),
             data: { kind: "meeting", lessonId: sid },
           },
           trigger: { seconds: Math.floor(notifyLeadTimeMs / 1000) } as any,
@@ -960,6 +958,48 @@ function LockerLiveLessonBanner({
 }) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useThemedStyles((palette) =>
+    StyleSheet.create({
+      banner: {
+        position: "absolute",
+        bottom: 0,
+        left: space.md,
+        right: space.md,
+        backgroundColor: palette.surfaceElevated,
+        borderWidth: 1,
+        borderColor: palette.border,
+        borderRadius: radii.lg,
+        paddingHorizontal: space.md,
+        paddingVertical: 12,
+        flexDirection: "row",
+        alignItems: "center",
+        zIndex: 1000,
+      },
+      iconWrap: {
+        width: 38,
+        height: 38,
+        borderRadius: 19,
+        alignItems: "center",
+        justifyContent: "center",
+        marginRight: 10,
+      },
+      iconWrapActive: { backgroundColor: palette.successSubtle },
+      iconWrapUpcoming: { backgroundColor: palette.warningSubtle },
+      meta: { flex: 1 },
+      partnerName: { ...typography.label, color: palette.text, fontWeight: "700" },
+      status: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
+      cta: {
+        borderRadius: radii.pill,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      ctaActive: { backgroundColor: palette.success },
+      ctaUpcoming: { backgroundColor: palette.warning },
+      ctaText: { ...typography.caption, color: palette.brandTextOn, fontWeight: "800", fontSize: 11 },
+    })
+  );
   const bottomPad = useFloatingTabBarBottomInset(space.md);
 
   const activeSession = nowSessions[0];
@@ -972,83 +1012,51 @@ function LockerLiveLessonBanner({
   if (!session) return null;
 
   const partner = getOtherParty(session, isTrainer);
-  const partnerName = partner?.fullname || partner?.fullName || "Expert";
+  const partnerName = partner?.fullname || partner?.fullName || t("dashboardHome.coachDefault");
   const isActive = !!activeSession;
 
   let timeStr = "";
   if (!isActive && upcomingSession) {
     const diffMs = new Date(upcomingSession.booked_date).getTime() - Date.now();
     const diffMins = Math.max(1, Math.round(diffMs / 60000));
-    timeStr = t("dashboardHome.startsInMins", { defaultValue: `starting in ${diffMins}m`, count: diffMins });
+    timeStr = t("dashboardHome.startsInMins", { count: diffMins });
   } else {
-    timeStr = t("dashboardHome.lessonActiveNow", { defaultValue: "Active Lesson" });
+    timeStr = t("dashboardHome.lessonActiveNow");
   }
 
   return (
     <Pressable
       onPress={() => onOpenSession(session)}
       style={({ pressed }) => [
-        {
-          position: "absolute",
-          bottom: bottomPad + 12,
-          left: space.md,
-          right: space.md,
-          backgroundColor: "#1A1A22",
-          borderWidth: 1,
-          borderColor: "#2D2D3A",
-          borderRadius: radii.lg,
-          paddingHorizontal: space.md,
-          paddingVertical: 12,
-          flexDirection: "row",
-          alignItems: "center",
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: 0.25,
-          shadowRadius: 10,
-          elevation: 8,
-          zIndex: 1000,
-        },
+        styles.banner,
+        { bottom: bottomPad + 12 },
         pressed && { opacity: 0.95, transform: [{ scale: 0.98 }] },
       ]}
     >
       <View
-        style={{
-          width: 38,
-          height: 38,
-          borderRadius: 19,
-          backgroundColor: isActive ? "#E8F5E9" : "#FFF3E0",
-          alignItems: "center",
-          justifyContent: "center",
-          marginRight: 10,
-        }}
+        style={[
+          styles.iconWrap,
+          isActive ? styles.iconWrapActive : styles.iconWrapUpcoming,
+        ]}
       >
         <Ionicons
           name={isActive ? "radio-button-on" : "calendar-outline"}
           size={20}
-          color={isActive ? "#43A047" : "#FF9800"}
+          color={isActive ? c.success : c.warning}
         />
       </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ ...typography.label, color: "#FFFFFF", fontWeight: "700" }} numberOfLines={1}>
+      <View style={styles.meta}>
+        <Text style={styles.partnerName} numberOfLines={1}>
           {partnerName}
         </Text>
-        <Text style={{ ...typography.caption, color: "#8E8E9F", marginTop: 2 }}>
-          {isActive ? t("dashboardHome.lessonInProgress", { defaultValue: "Session in progress" }) : t("dashboardHome.scheduledSession", { defaultValue: "Scheduled session" })}
+        <Text style={styles.status}>
+          {isActive ? t("dashboardHome.lessonInProgress") : t("dashboardHome.scheduledSession")}
         </Text>
       </View>
 
-      <View
-        style={{
-          backgroundColor: isActive ? "#1B5E20" : "#E65100",
-          borderRadius: radii.pill,
-          paddingHorizontal: 12,
-          paddingVertical: 6,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Text style={{ ...typography.caption, color: "#FFFFFF", fontWeight: "800", fontSize: 11 }}>
-          {isActive ? t("dashboardHome.joinNow", { defaultValue: "JOIN NOW" }) : timeStr.toUpperCase()}
+      <View style={[styles.cta, isActive ? styles.ctaActive : styles.ctaUpcoming]}>
+        <Text style={styles.ctaText}>
+          {isActive ? t("dashboardHome.joinNow") : timeStr.toUpperCase()}
         </Text>
       </View>
     </Pressable>

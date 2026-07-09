@@ -31,7 +31,8 @@ import { postRating } from "../postSessionApi";
 import LessonSummaryCard from "../../ai/LessonSummaryCard";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { useSubmitGuard } from "../../../lib/timing";
-import { useThemeColors } from "../../../theme";
+import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 
 type Props = {
   visible: boolean;
@@ -58,6 +59,88 @@ export function RatingsModal({
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const overlay = useOverlaySheetStyles();
+  const styles = useThemedStyles((palette) =>
+    StyleSheet.create({
+      flex: { flex: 1 },
+      card: {
+        width: "100%",
+        maxWidth: 380,
+        maxHeight: "88%",
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.lg + 2,
+        padding: space.lg - 2,
+        gap: space.sm + 6,
+      },
+      modalCloseBtn: {
+        position: "absolute",
+        top: space.sm + 4,
+        right: space.sm + 4,
+        zIndex: 2,
+        padding: space.xs,
+      },
+      title: {
+        ...typography.titleSm,
+        fontWeight: "700",
+        color: palette.text,
+        textAlign: "center",
+      },
+      subtitle: {
+        ...typography.caption,
+        color: palette.textMuted,
+        textAlign: "center",
+        marginBottom: space.xs,
+      },
+      starsRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        paddingVertical: 6,
+      },
+      starsLabel: {
+        ...typography.bodySm,
+        color: palette.text,
+        flex: 1,
+        paddingRight: space.sm,
+      },
+      starsInner: { flexDirection: "row", gap: space.xs },
+      input: {
+        borderWidth: 1,
+        borderColor: palette.border,
+        borderRadius: radii.sm + 2,
+        paddingHorizontal: space.sm + 4,
+        paddingVertical: space.sm + 2,
+        fontSize: 14,
+        color: palette.text,
+      },
+      textarea: {
+        minHeight: 90,
+        textAlignVertical: "top",
+      },
+      row: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        gap: space.sm + 4,
+        marginTop: 6,
+      },
+      btn: {
+        flex: 1,
+        paddingVertical: space.sm + 4,
+        borderRadius: radii.sm + 2,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      btnGhost: {
+        backgroundColor: "transparent",
+        borderWidth: 1,
+        borderColor: palette.border,
+      },
+      btnGhostText: { color: palette.textMuted, fontWeight: "600" },
+      btnPrimary: { backgroundColor: palette.brandNavy },
+      btnPrimaryFull: { flex: 1, width: "100%" },
+      btnPrimaryText: { color: palette.brandTextOn, fontWeight: "700" },
+    })
+  );
   const [submitted, setSubmitted] = useState(false);
   const [session, setSession] = useState(0);
   const [audio, setAudio] = useState(0);
@@ -143,9 +226,14 @@ export function RatingsModal({
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View style={[styles.backdrop, { backgroundColor: c.overlay }]}>
+          <View
+            style={[
+              overlay.backdrop,
+              { alignItems: "center", justifyContent: "center", padding: space.lg },
+            ]}
+          >
             <Pressable
-              style={[styles.card, { backgroundColor: c.surfaceElevated }]}
+              style={styles.card}
               onPress={(e) => e.stopPropagation()}
             >
               <ScrollView
@@ -164,7 +252,7 @@ export function RatingsModal({
                       style={styles.modalCloseBtn}
                       hitSlop={8}
                       accessibilityRole="button"
-                      accessibilityLabel="Close"
+                      accessibilityLabel={t("common.close")}
                       disabled={mandatorySubmit}
                     >
                       <Ionicons
@@ -186,11 +274,13 @@ export function RatingsModal({
                       value={session}
                       onChange={setSession}
                       label={t("postSessionRating.overall", { defaultValue: "Overall" })}
+                      styles={styles}
                     />
                     <StarsRow
                       value={audio}
                       onChange={setAudio}
                       label={t("postSessionRating.av", { defaultValue: "Audio / Video" })}
+                      styles={styles}
                     />
                     {!isTrainer && (
                       <StarsRow
@@ -199,6 +289,7 @@ export function RatingsModal({
                         label={t("postSessionRating.recommend", {
                           defaultValue: "Would you recommend?",
                         })}
+                        styles={styles}
                       />
                     )}
 
@@ -206,8 +297,8 @@ export function RatingsModal({
                       <>
                         {!isFromCall ? (
                           <TextInput
-                            placeholder="Title (optional)"
-                            placeholderTextColor="#888"
+                            placeholder={t("postSessionRating.titlePlaceholder")}
+                            placeholderTextColor={c.textMuted}
                             value={title}
                             onChangeText={setTitle}
                             style={styles.input}
@@ -216,10 +307,10 @@ export function RatingsModal({
                         <TextInput
                           placeholder={
                             isFromCall
-                              ? "Write a review for your coach (optional)"
-                              : "Tell us more (optional)"
+                              ? t("postSessionRating.remarksPlaceholderCall")
+                              : t("postSessionRating.remarksPlaceholder")
                           }
-                          placeholderTextColor="#888"
+                          placeholderTextColor={c.textMuted}
                           value={remarks}
                           onChangeText={setRemarks}
                           style={[styles.input, styles.textarea]}
@@ -253,7 +344,7 @@ export function RatingsModal({
                         disabled={submitting}
                       >
                         {submitting ? (
-                          <ActivityIndicator color="#fff" />
+                          <ActivityIndicator color={c.brandTextOn} />
                         ) : (
                           <Text style={styles.btnPrimaryText}>
                             {t("postSessionRating.submit", { defaultValue: "Submit" })}
@@ -270,7 +361,7 @@ export function RatingsModal({
                       })}
                     </Text>
                     <LessonSummaryCard sessionId={bookingId} />
-                    <View style={[styles.row, { marginTop: 12 }]}>
+                    <View style={[styles.row, { marginTop: space.sm + 4 }]}>
                       <Pressable
                         onPress={() => {
                           setSubmitted(false);
@@ -298,11 +389,18 @@ function StarsRow({
   value,
   onChange,
   label,
+  styles,
 }: {
   value: number;
   onChange: (n: number) => void;
   label: string;
+  styles: {
+    starsRow: object;
+    starsLabel: object;
+    starsInner: object;
+  };
 }) {
+  const c = useThemeColors();
   return (
     <View style={styles.starsRow}>
       <Text style={styles.starsLabel}>{label}</Text>
@@ -312,7 +410,7 @@ function StarsRow({
             <Ionicons
               name={value >= n ? "star" : "star-outline"}
               size={26}
-              color={value >= n ? "#f5a623" : "#bbb"}
+              color={value >= n ? c.warning : c.neutral300}
             />
           </Pressable>
         ))}
@@ -320,71 +418,3 @@ function StarsRow({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  card: {
-    width: "100%",
-    maxWidth: 380,
-    maxHeight: "88%",
-    backgroundColor: "#fff",
-    borderRadius: 18,
-    padding: 22,
-    gap: 14,
-  },
-  modalCloseBtn: {
-    position: "absolute",
-    top: 12,
-    right: 12,
-    zIndex: 2,
-    padding: 4,
-  },
-  title: {
-    fontSize: 19,
-    fontWeight: "700",
-    color: "#111",
-    textAlign: "center",
-  },
-  subtitle: { fontSize: 13, color: "#666", textAlign: "center", marginBottom: 4 },
-  starsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 6,
-  },
-  starsLabel: { fontSize: 14, color: "#333", flex: 1, paddingRight: 8 },
-  starsInner: { flexDirection: "row", gap: 4 },
-  input: {
-    borderWidth: 1,
-    borderColor: "#ddd",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: "#111",
-  },
-  textarea: {
-    minHeight: 90,
-    textAlignVertical: "top",
-  },
-  row: { flexDirection: "row", justifyContent: "space-between", gap: 12, marginTop: 6 },
-  btn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  btnGhost: { backgroundColor: "transparent", borderWidth: 1, borderColor: "#ddd" },
-  btnGhostText: { color: "#555", fontWeight: "600" },
-  btnPrimary: { backgroundColor: "#000080" },
-  btnPrimaryFull: { flex: 1, width: "100%" },
-  btnPrimaryText: { color: "#fff", fontWeight: "700" },
-});

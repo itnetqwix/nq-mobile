@@ -9,7 +9,7 @@ import {
   canPromptEarlySessionEnd,
 } from "../../../lib/sessions/sessionUtils";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, useThemedStyles } from "../../../theme";
 import { navigationRef } from "../../../navigation/navigationRef";
 
 type Props = {
@@ -28,6 +28,7 @@ export function SessionEarlyEndActions({
   onActionComplete,
 }: Props) {
   const { t } = useAppTranslation();
+  const styles = useStyles();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
 
@@ -135,28 +136,32 @@ export function SessionEarlyEndActions({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: radii.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  wrapRow: {
-    flex: 1,
-  },
-  prompt: {
-    ...typography.bodySm,
-    color: colors.text,
-    fontWeight: "600",
-  },
-  buttons: {
-    gap: space.sm,
-  },
-  buttonsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      wrap: {
+        gap: space.sm,
+        padding: space.md,
+        borderRadius: radii.md,
+        backgroundColor: c.surface,
+        borderWidth: 1,
+        borderColor: c.border,
+      },
+      wrapRow: {
+        flex: 1,
+      },
+      prompt: {
+        ...typography.bodySm,
+        color: c.text,
+        fontWeight: "600",
+      },
+      buttons: {
+        gap: space.sm,
+      },
+      buttonsRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+      },
+    })
+  );
+}

@@ -141,6 +141,38 @@ export async function fetchPinnedMessage(conversationId: string) {
   return body?.pinned ?? null;
 }
 
+export const CHAT_MESSAGES_PAGE_SIZE = 50;
+
+export async function fetchChatMessagesPage(
+  conversationId: string,
+  page = 1,
+  limit = CHAT_MESSAGES_PAGE_SIZE
+): Promise<ChatMessageRow[]> {
+  const res = await apiClient.get(API_ROUTES.chat.messages(conversationId), {
+    params: { page, limit },
+  });
+  const body = (res as any)?.data ?? res;
+  return (body?.data ?? body?.result ?? []) as ChatMessageRow[];
+}
+
+export type ChatMessageRow = {
+  _id: string;
+  senderId: unknown;
+  receiverId?: string;
+  content: string;
+  type: string;
+  mediaUrl?: string | null;
+  status?: string;
+  createdAt: string;
+  replyToMessageId?: string | null;
+  editedAt?: string | null;
+  reactions?: Reaction[];
+  forwardedFromMessageId?: string | null;
+  transcript?: string | null;
+  transcriptStatus?: string | null;
+};
+
+
 export async function searchAllMessages(q: string) {
   const res = await apiClient.get(API_ROUTES.chat.searchAll, { params: { q, limit: 25 } });
   const body = res.data?.data ?? res.data?.result ?? res.data;

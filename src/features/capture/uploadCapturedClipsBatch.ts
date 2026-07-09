@@ -3,6 +3,9 @@ import type { ClipConfirmPayload } from "../home/api/homeApi";
 import { uploadLockerClip } from "../home/api/homeApi";
 import type { CapturedClip } from "./capturedClipsStorage";
 import { deleteCapturedClip } from "./capturedClipsStorage";
+import { parseShareEmails } from "./clipUploadRouting";
+
+export { parseShareEmails };
 
 export async function resolveVideoSizeBytes(uri: string, known?: number): Promise<number> {
   if (known != null && known > 0) return known;
@@ -108,11 +111,4 @@ export async function uploadCapturedClipsBatch(params: {
   }
 
   return { uploaded: total, clipIds };
-}
-
-export function parseShareEmails(raw: string): string[] {
-  return raw
-    .split(/[\s,;]+/)
-    .map((e) => e.trim().toLowerCase())
-    .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
 }

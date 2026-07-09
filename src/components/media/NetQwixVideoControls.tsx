@@ -13,6 +13,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { immersiveMediaColors, useThemedStyles } from "../../theme";
 
 type Props = {
   isPlaying: boolean;
@@ -47,6 +48,7 @@ export function NetQwixVideoControls({
   disabled = false,
   style,
 }: Props) {
+  const styles = useStyles();
   const trackW = useRef(1);
   const onSeekRef = useRef(onSeek);
   onSeekRef.current = onSeek;
@@ -130,7 +132,7 @@ export function NetQwixVideoControls({
         <Ionicons
           name={isPlaying ? "pause" : "play"}
           size={large ? 26 : 22}
-          color="#fff"
+          color={immersiveMediaColors.brandTextOn}
           style={!isPlaying ? styles.playIconOffset : undefined}
         />
       </Pressable>
@@ -180,129 +182,133 @@ export function NetQwixVideoControls({
   );
 }
 
-const styles = StyleSheet.create({
-  overlayBar: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingBottom: 12,
-    paddingTop: 24,
-    gap: 10,
-  },
-  overlayBarLarge: {
-    paddingHorizontal: 16,
-    paddingBottom: 18,
-    paddingTop: 40,
-    gap: 12,
-  },
-  dockBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 12,
-    backgroundColor: "#0f172a",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(255,255,255,0.08)",
-  },
-  dockBarLarge: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 14,
-  },
-  scrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.52)",
-  },
-  playBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "rgba(0,0,128,0.92)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  playBtnLarge: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-  },
-  playBtnPressed: { opacity: 0.88, transform: [{ scale: 0.96 }] },
-  playIconOffset: { marginLeft: 2 },
-  disabled: { opacity: 0.45 },
-  trackCol: { flex: 1, gap: 4, justifyContent: "center" },
-  trackHit: { paddingVertical: 8 },
-  trackHitLarge: { paddingVertical: 12 },
-  trackPress: { width: "100%" },
-  track: {
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: "rgba(255,255,255,0.28)",
-    overflow: "visible",
-    justifyContent: "center",
-  },
-  trackLarge: { height: 6, borderRadius: 3 },
-  fill: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    backgroundColor: "#fff",
-    borderRadius: 3,
-  },
-  thumb: {
-    position: "absolute",
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    marginLeft: -7,
-    top: -4.5,
-    backgroundColor: "#fff",
-    borderWidth: 2,
-    borderColor: "rgba(0,0,128,0.85)",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.35,
-    shadowRadius: 2,
-    elevation: 3,
-  },
-  thumbLarge: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    marginLeft: -8,
-    top: -5,
-  },
-  bufferWrap: {
-    position: "absolute",
-    right: 0,
-    top: -2,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "rgba(255,255,255,0.85)",
-    opacity: 0.9,
-  },
-  bufferDot: {
-    flex: 1,
-    borderRadius: 4,
-    backgroundColor: "#fff",
-  },
-  times: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  time: {
-    color: "rgba(255,255,255,0.88)",
-    fontSize: 11,
-    fontWeight: "600",
-    fontVariant: ["tabular-nums"],
-  },
-  timeLarge: { fontSize: 12 },
-});
+function useStyles() {
+  return useThemedStyles(() =>
+    StyleSheet.create({
+      overlayBar: {
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: 0,
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: 12,
+        paddingBottom: 12,
+        paddingTop: 24,
+        gap: 10,
+      },
+      overlayBarLarge: {
+        paddingHorizontal: 16,
+        paddingBottom: 18,
+        paddingTop: 40,
+        gap: 12,
+      },
+      dockBar: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        gap: 12,
+        backgroundColor: immersiveMediaColors.surface,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: "rgba(255,255,255,0.08)",
+      },
+      dockBarLarge: {
+        paddingHorizontal: 16,
+        paddingVertical: 14,
+        gap: 14,
+      },
+      scrim: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: "rgba(0,0,0,0.52)",
+      },
+      playBtn: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: "rgba(0,0,128,0.92)",
+        borderWidth: 1,
+        borderColor: "rgba(255,255,255,0.22)",
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      playBtnLarge: {
+        width: 52,
+        height: 52,
+        borderRadius: 26,
+      },
+      playBtnPressed: { opacity: 0.88, transform: [{ scale: 0.96 }] },
+      playIconOffset: { marginLeft: 2 },
+      disabled: { opacity: 0.45 },
+      trackCol: { flex: 1, gap: 4, justifyContent: "center" },
+      trackHit: { paddingVertical: 8 },
+      trackHitLarge: { paddingVertical: 12 },
+      trackPress: { width: "100%" },
+      track: {
+        height: 5,
+        borderRadius: 3,
+        backgroundColor: "rgba(255,255,255,0.28)",
+        overflow: "visible",
+        justifyContent: "center",
+      },
+      trackLarge: { height: 6, borderRadius: 3 },
+      fill: {
+        position: "absolute",
+        left: 0,
+        top: 0,
+        bottom: 0,
+        backgroundColor: immersiveMediaColors.brandTextOn,
+        borderRadius: 3,
+      },
+      thumb: {
+        position: "absolute",
+        width: 14,
+        height: 14,
+        borderRadius: 7,
+        marginLeft: -7,
+        top: -4.5,
+        backgroundColor: immersiveMediaColors.brandTextOn,
+        borderWidth: 2,
+        borderColor: "rgba(0,0,128,0.85)",
+        shadowColor: immersiveMediaColors.overlayVideo,
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.35,
+        shadowRadius: 2,
+        elevation: 3,
+      },
+      thumbLarge: {
+        width: 16,
+        height: 16,
+        borderRadius: 8,
+        marginLeft: -8,
+        top: -5,
+      },
+      bufferWrap: {
+        position: "absolute",
+        right: 0,
+        top: -2,
+        width: 8,
+        height: 8,
+        borderRadius: 4,
+        backgroundColor: "rgba(255,255,255,0.85)",
+        opacity: 0.9,
+      },
+      bufferDot: {
+        flex: 1,
+        borderRadius: 4,
+        backgroundColor: immersiveMediaColors.brandTextOn,
+      },
+      times: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+      },
+      time: {
+        color: "rgba(255,255,255,0.88)",
+        fontSize: 11,
+        fontWeight: "600",
+        fontVariant: ["tabular-nums"],
+      },
+      timeLarge: { fontSize: 12 },
+    })
+  );
+}

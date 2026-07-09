@@ -4,7 +4,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReduceMotion } from "../../lib/a11y";
 import { floatingTabBarBottomInset } from "../../navigation/FloatingTabBar";
-import { useThemeColors, typography } from "../../theme";
+import { typography, useThemeColors, useThemedStyles } from "../../theme";
+import { useAppTranslation } from "../../i18n/useAppTranslation";
 
 /** Extra gap so the FAB clears the floating tab pill. */
 const FAB_CLEARANCE_ABOVE_TAB = 12;
@@ -15,7 +16,9 @@ type Props = {
 };
 
 export default function AIFloatingButton({ onPress, label }: Props) {
+  const { t } = useAppTranslation();
   const colors = useThemeColors();
+  const styles = useFabStyles();
   const insets = useSafeAreaInsets();
   const bottom = floatingTabBarBottomInset(insets.bottom) + FAB_CLEARANCE_ABOVE_TAB;
 
@@ -53,11 +56,14 @@ export default function AIFloatingButton({ onPress, label }: Props) {
     Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true }).start();
   };
 
+  const a11yLabel = label
+    ? t("ai.fabA11yWithLabel", { label })
+    : t("ai.fabA11y");
+
   return (
     <Animated.View
       style={[styles.wrapper, { bottom, transform: [{ scale: scaleAnim }] }]}
     >
-      {/* Pulse ring */}
       <Animated.View
         style={[
           styles.pulseRing,
@@ -73,46 +79,50 @@ export default function AIFloatingButton({ onPress, label }: Props) {
         onPressOut={handlePressOut}
         style={[styles.button, { backgroundColor: colors.brand }]}
         accessibilityRole="button"
-        accessibilityLabel={label ? `${label} (NetQwix AI assistant)` : "Open NetQwix AI assistant"}
+        accessibilityLabel={a11yLabel}
       >
-        <Ionicons name="sparkles" size={22} color="#fff" />
-        {label && (
+        <Ionicons name="sparkles" size={22} color={colors.brandTextOn} />
+        {label ? (
           <Text style={[typography.label, styles.label]}>{label}</Text>
-        )}
+        ) : null}
       </Pressable>
     </Animated.View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrapper: {
-    position: "absolute",
-    right: 20,
-    zIndex: 999,
-  },
-  pulseRing: {
-    position: "absolute",
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    top: -4,
-    left: -4,
-  },
-  button: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-    flexDirection: "row",
-  },
-  label: {
-    color: "#fff",
-    marginLeft: 6,
-  },
-});
+function useFabStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      wrapper: {
+        position: "absolute",
+        right: 20,
+        zIndex: 999,
+      },
+      pulseRing: {
+        position: "absolute",
+        width: 64,
+        height: 64,
+        borderRadius: 32,
+        top: -4,
+        left: -4,
+      },
+      button: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        alignItems: "center",
+        justifyContent: "center",
+        shadowColor: c.overlayVideo,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 8,
+        flexDirection: "row",
+      },
+      label: {
+        color: c.brandTextOn,
+        marginLeft: 6,
+      },
+    })
+  );
+}

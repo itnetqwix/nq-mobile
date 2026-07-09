@@ -92,7 +92,7 @@ export function PresenceDot({
       accessibilityLabel={accessibilityLabel ?? accessibilityFromState(resolved)}
     >
       {showInsetIcon ? (
-        <Ionicons name={iconName} size={Math.round(size * 0.7)} color="#fff" />
+        <Ionicons name={iconName} size={Math.round(size * 0.7)} color={c.brandTextOn} />
       ) : null}
     </View>
   );

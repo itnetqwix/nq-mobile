@@ -17,13 +17,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ImageWithSkeleton } from "../../../components/ui";
 import { useReduceMotion } from "../../../lib/a11y";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
-import { colors, radii, space, typography } from "../../../theme";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { confirmTrainerDecline } from "../confirmTrainerDecline";
 import { useInstantLesson } from "../InstantLessonContext";
 import { useNativeIncomingCallUi } from "../useNativeIncomingCallUi";
 import { InstantLessonDeadlineChip } from "./InstantLessonDeadlineChip";
 
 export function InstantLessonIncomingCallOverlay() {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const overlay = useOverlaySheetStyles();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const nativeCallUi = useNativeIncomingCallUi();
   const {
@@ -43,11 +49,6 @@ export function InstantLessonIncomingCallOverlay() {
 
   useEffect(() => {
     if (!visible || reduceMotion) {
-      /**
-       * Static pulse for reduce-motion users — the avatar still pops via
-       * the static brand-coloured ring around it instead of a heartbeat
-       * animation that can be distracting or trigger motion sickness.
-       */
       pulse.setValue(1);
       return;
     }
@@ -64,7 +65,7 @@ export function InstantLessonIncomingCallOverlay() {
   if (!visible || !trainerIncoming) return null;
 
   const trainee = trainerIncoming.traineeInfo;
-  const name = trainee?.fullname ?? "Trainee";
+  const name = trainee?.fullname ?? t("instantLesson.traineeDefault");
   const avatarUrl = getS3ImageUrl(trainee?.profile_picture);
 
   const promptDecline = () => {
@@ -80,11 +81,17 @@ export function InstantLessonIncomingCallOverlay() {
       presentationStyle="overFullScreen"
       onRequestClose={promptDecline}
     >
-      <View style={[styles.backdrop, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <View
+        style={[
+          overlay.backdrop,
+          styles.backdropCentered,
+          { paddingTop: insets.top, paddingBottom: insets.bottom },
+        ]}
+      >
         <View style={styles.card}>
           <View style={styles.header}>
-            <Ionicons name="flash" size={22} color={colors.brandAccent} />
-            <Text style={styles.headerTitle}>Instant lesson!</Text>
+            <Ionicons name="flash" size={22} color={c.brandAccent} />
+            <Text style={styles.headerTitle}>{t("instantLesson.incomingTitle")}</Text>
           </View>
 
           <Animated.View style={[styles.avatarWrap, { transform: [{ scale: pulse }] }]}>
@@ -104,44 +111,41 @@ export function InstantLessonIncomingCallOverlay() {
           </Animated.View>
 
           <Text style={styles.name}>{name}</Text>
-          <Text style={styles.sub}>wants an instant lesson with you</Text>
+          <Text style={styles.sub}>{t("instantLesson.wantsLessonWithYou")}</Text>
 
           <InstantLessonDeadlineChip
             deadlineMs={trainerIncoming.expiresAt}
-            label="Respond within"
+            label={t("instantLesson.respondWithin")}
             variant="urgent"
           />
 
-          <Text style={styles.hint}>
-            Tap Confirm to accept. Decline notifies the trainee. Not now keeps the request on your
-            dashboard until the timer ends.
-          </Text>
+          <Text style={styles.hint}>{t("instantLesson.incomingHint")}</Text>
 
           <View style={styles.actions}>
             <Pressable
               style={({ pressed }) => [styles.declineBtn, pressed && styles.pressed]}
               onPress={promptDecline}
-              accessibilityLabel="Decline instant lesson"
+              accessibilityLabel={t("instantLesson.declineA11y")}
             >
-              <Ionicons name="close" size={36} color="#fff" />
-              <Text style={styles.actionLabel}>Decline</Text>
+              <Ionicons name="close" size={36} color={c.brandTextOn} />
+              <Text style={styles.actionLabel}>{t("instantLesson.decline")}</Text>
             </Pressable>
             <Pressable
               style={({ pressed }) => [styles.acceptBtn, pressed && styles.pressed]}
               onPress={acceptRequest}
-              accessibilityLabel="Confirm instant lesson"
+              accessibilityLabel={t("instantLesson.confirmA11y")}
             >
-              <Ionicons name="checkmark" size={40} color="#fff" />
-              <Text style={styles.actionLabel}>Confirm</Text>
+              <Ionicons name="checkmark" size={40} color={c.brandTextOn} />
+              <Text style={styles.actionLabel}>{t("instantLesson.confirm")}</Text>
             </Pressable>
           </View>
 
           <Pressable
             style={({ pressed }) => [styles.notNowBtn, pressed && { opacity: 0.85 }]}
             onPress={minimizeTrainerIncoming}
-            accessibilityLabel="Respond later from dashboard"
+            accessibilityLabel={t("instantLesson.notNowA11y")}
           >
-            <Text style={styles.notNowText}>Not now</Text>
+            <Text style={styles.notNowText}>{t("instantLesson.notNow")}</Text>
           </Pressable>
         </View>
       </View>
@@ -149,111 +153,113 @@ export function InstantLessonIncomingCallOverlay() {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.72)",
-    justifyContent: "center",
-    paddingHorizontal: space.lg,
-  },
-  card: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.lg,
-    padding: space.lg,
-    alignItems: "center",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: space.md,
-  },
-  headerTitle: {
-    ...typography.titleMd,
-    fontWeight: "800",
-    color: colors.brandNavy,
-  },
-  avatarWrap: {
-    marginBottom: space.sm,
-  },
-  avatarFallback: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInitial: {
-    fontSize: 36,
-    fontWeight: "700",
-    color: colors.brandNavy,
-  },
-  name: {
-    ...typography.titleMd,
-    fontWeight: "800",
-    color: colors.text,
-  },
-  sub: {
-    ...typography.bodyMd,
-    color: colors.textMuted,
-    marginTop: 4,
-    marginBottom: space.sm,
-    textAlign: "center",
-  },
-  hint: {
-    ...typography.caption,
-    color: colors.textMuted,
-    textAlign: "center",
-    marginTop: space.sm,
-    marginBottom: space.lg,
-    lineHeight: 18,
-  },
-  actions: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.xl * 2,
-  },
-  declineBtn: {
-    width: 88,
-    minHeight: 88,
-    borderRadius: 44,
-    backgroundColor: colors.danger,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    paddingVertical: 8,
-  },
-  acceptBtn: {
-    width: 88,
-    minHeight: 88,
-    borderRadius: 44,
-    backgroundColor: colors.success,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    paddingVertical: 8,
-  },
-  actionLabel: {
-    ...typography.caption,
-    fontWeight: "800",
-    color: "#fff",
-    marginTop: 2,
-  },
-  notNowBtn: {
-    marginTop: space.md,
-    paddingVertical: space.sm,
-    paddingHorizontal: space.md,
-  },
-  notNowText: {
-    ...typography.bodySm,
-    fontWeight: "700",
-    color: colors.brandNavy,
-    textDecorationLine: "underline",
-  },
-  pressed: {
-    opacity: 0.88,
-    transform: [{ scale: 0.96 }],
-  },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      backdropCentered: {
+        justifyContent: "center",
+        paddingHorizontal: space.lg,
+      },
+      card: {
+        backgroundColor: c.surfaceElevated,
+        borderRadius: radii.lg,
+        padding: space.lg,
+        alignItems: "center",
+      },
+      header: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        marginBottom: space.md,
+      },
+      headerTitle: {
+        ...typography.titleMd,
+        fontWeight: "800",
+        color: c.brandNavy,
+      },
+      avatarWrap: {
+        marginBottom: space.sm,
+      },
+      avatarFallback: {
+        width: 96,
+        height: 96,
+        borderRadius: 48,
+        backgroundColor: c.surfaceMuted,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      avatarInitial: {
+        fontSize: 36,
+        fontWeight: "700",
+        color: c.brandNavy,
+      },
+      name: {
+        ...typography.titleMd,
+        fontWeight: "800",
+        color: c.text,
+      },
+      sub: {
+        ...typography.bodyMd,
+        color: c.textMuted,
+        marginTop: 4,
+        marginBottom: space.sm,
+        textAlign: "center",
+      },
+      hint: {
+        ...typography.caption,
+        color: c.textMuted,
+        textAlign: "center",
+        marginTop: space.sm,
+        marginBottom: space.lg,
+        lineHeight: 18,
+      },
+      actions: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: space.xl * 2,
+      },
+      declineBtn: {
+        width: 88,
+        minHeight: 88,
+        borderRadius: 44,
+        backgroundColor: c.danger,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 2,
+        paddingVertical: 8,
+      },
+      acceptBtn: {
+        width: 88,
+        minHeight: 88,
+        borderRadius: 44,
+        backgroundColor: c.success,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 2,
+        paddingVertical: 8,
+      },
+      actionLabel: {
+        ...typography.caption,
+        fontWeight: "800",
+        color: c.brandTextOn,
+        marginTop: 2,
+      },
+      notNowBtn: {
+        marginTop: space.md,
+        paddingVertical: space.sm,
+        paddingHorizontal: space.md,
+      },
+      notNowText: {
+        ...typography.bodySm,
+        fontWeight: "700",
+        color: c.brandNavy,
+        textDecorationLine: "underline",
+      },
+      pressed: {
+        opacity: 0.88,
+        transform: [{ scale: 0.96 }],
+      },
+    })
+  );
+}

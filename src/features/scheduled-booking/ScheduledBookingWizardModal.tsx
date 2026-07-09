@@ -1,7 +1,8 @@
 import React from "react";
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, space } from "../../theme";
+import { space, useThemedStyles } from "../../theme";
 import { keyboardAvoidingBehavior, useKeyboardScrollPadding } from "../../lib/keyboard";
 import { WizardHeader } from "../instant-lesson/booking-wizard/WizardHeader";
 import { WizardStepClips } from "../instant-lesson/booking-wizard/steps/WizardStepClips";
@@ -21,7 +22,9 @@ type Props = {
 };
 
 export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBooked }: Props) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
   const scrollBottomPad = useKeyboardScrollPadding(space.xl);
   const w = useScheduledBookingWizard({ visible, trainer, onDismiss, onBooked });
 
@@ -29,7 +32,7 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
 
   const dayMsg =
     w.dayAvailabilityQuery.data?.message ??
-    (w.dayAvailabilityQuery.isError ? "Could not load availability." : undefined);
+    (w.dayAvailabilityQuery.isError ? t("scheduledBooking.availabilityLoadError") : undefined);
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onDismiss}>
@@ -60,7 +63,9 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
           w.step !== "duration" &&
           w.step !== "confirm" &&
           w.step !== "promo" ? (
-            <Text style={styles.title}>Schedule with {w.trainerName}</Text>
+            <Text style={styles.title}>
+              {t("scheduledBooking.scheduleWith", { name: w.trainerName })}
+            </Text>
           ) : null}
 
           {w.step === "datetime" && (
@@ -185,16 +190,20 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
   );
 }
 
-const styles = StyleSheet.create({
-  shell: { flex: 1, backgroundColor: colors.surface },
-  flex: { flex: 1 },
-  scroll: { flex: 1 },
-  scrollContent: { paddingHorizontal: space.md, paddingBottom: space.xl },
-  title: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: colors.text,
-    marginBottom: space.md,
-    paddingHorizontal: space.xs,
-  },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      shell: { flex: 1, backgroundColor: c.surface },
+      flex: { flex: 1 },
+      scroll: { flex: 1 },
+      scrollContent: { paddingHorizontal: space.md, paddingBottom: space.xl },
+      title: {
+        fontSize: 22,
+        fontWeight: "700",
+        color: c.text,
+        marginBottom: space.md,
+        paddingHorizontal: space.xs,
+      },
+    })
+  );
+}

@@ -45,6 +45,7 @@ export function FloatingTabBar(props: Props) {
           paddingBottom: insets.bottom,
           backgroundColor: c.tabBar,
           borderTopColor: c.tabBarBorder,
+          shadowColor: c.overlayVideo,
         },
         animatedHost,
       ]}
@@ -65,7 +66,6 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     ...Platform.select({
       ios: {
-        shadowColor: "#000",
         shadowOffset: { width: 0, height: -2 },
         shadowOpacity: 0.06,
         shadowRadius: 8,

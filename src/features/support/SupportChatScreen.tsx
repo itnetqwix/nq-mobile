@@ -1,25 +1,5 @@
 /**
  * SupportChatScreen — minimal live-chat shim with the NetQwix support team.
- *
- * This is intentionally NOT a full re-implementation of `ChatRoomScreen`.
- * It reuses the shared `apiClient` + `Sheet`/`Card`/`Button` primitives
- * and gives the user a thread experience without needing a "support user
- * account" on the conversations list. Messages are persisted on the
- * backend via the existing `postWriteUs` endpoint with a special subject
- * prefix so support sees them grouped in their CRM, and locally so the
- * thread survives session restarts.
- *
- * When a real two-way live-chat backend (e.g. Intercom, Crisp, or our
- * own ConversationKind="support" extension) lands we swap the local
- * persistence for the websocket-backed transport and reuse the same UI.
- *
- * Why this approach now?
- *   - It removes the dead-end of "Contact us" being a fire-and-forget
- *     form. The user sees their messages, can add follow-ups, and the
- *     auto-reply seeds expectations.
- *   - It gets us the structural primitives (thread state, persistence,
- *     unread state) in place so the future websocket cutover is a few
- *     lines.
  */
 
 import { Ionicons } from "@expo/vector-icons";
@@ -40,7 +20,7 @@ import { KeyboardStickyComposerLayout } from "../../components/ui";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/context/AuthContext";
 import { postWriteUs } from "../home/api/homeApi";
-import { radii, space, typography, useThemeColors } from "../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { haptics } from "../../lib/haptics";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import { useNavigation } from "@react-navigation/native";
@@ -59,14 +39,16 @@ type Message = {
   createdAt: number;
 };
 
-function welcomeMessages(userName?: string | null): Message[] {
+function welcomeMessages(
+  t: (key: string, opts?: Record<string, unknown>) => string,
+  userName?: string | null
+): Message[] {
   const now = Date.now();
   return [
     {
       id: `welcome-${now}`,
       sender: "system",
-      text:
-        "Welcome to NetQwix support. The team is online during business hours and typically replies within minutes.",
+      text: t("support.welcomeSystem"),
       createdAt: now,
     },
     {
@@ -74,8 +56,8 @@ function welcomeMessages(userName?: string | null): Message[] {
       sender: "support",
       text:
         userName && userName.length
-          ? `Hi ${userName}, how can we help today? You can also use "Report a problem" to attach diagnostic info.`
-          : "Hi! How can we help today? You can also use \"Report a problem\" to attach diagnostic info.",
+          ? t("support.welcomeSupportNamed", { name: userName })
+          : t("support.welcomeSupport"),
       createdAt: now + 1,
     },
   ];
@@ -102,10 +84,6 @@ async function loadTranscript(): Promise<Message[]> {
 
 async function persistTranscript(messages: Message[]): Promise<void> {
   try {
-    /**
-     * Trim to last 200 messages so the SecureStore record doesn't grow
-     * unbounded — chat history this old is almost never relevant.
-     */
     const trimmed = messages.slice(-200);
     await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(trimmed));
   } catch {
@@ -113,9 +91,88 @@ async function persistTranscript(messages: Message[]): Promise<void> {
   }
 }
 
+function useSupportChatStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: c.background },
+      list: { padding: space.md, gap: space.sm },
+      bubble: {
+        maxWidth: "82%",
+        padding: space.sm,
+        paddingHorizontal: space.md,
+        borderRadius: radii.lg,
+        borderWidth: 1,
+        marginBottom: space.xs,
+      },
+      userBubble: {
+        alignSelf: "flex-end",
+        backgroundColor: c.brandAccent,
+        borderColor: c.brandAccent,
+        borderBottomRightRadius: 4,
+      },
+      supportBubble: {
+        alignSelf: "flex-start",
+        backgroundColor: c.surfaceElevated,
+        borderColor: c.border,
+        borderBottomLeftRadius: 4,
+      },
+      userText: { color: c.brandTextOn },
+      supportText: { color: c.text },
+      userTimestamp: { color: c.brandTextOn, opacity: 0.7 },
+      supportTimestamp: { color: c.textMuted },
+      systemRow: {
+        paddingVertical: 4,
+        paddingHorizontal: space.md,
+        alignSelf: "center",
+      },
+      composer: {
+        flexDirection: "row",
+        alignItems: "flex-end",
+        gap: space.sm,
+        paddingHorizontal: space.md,
+        paddingTop: space.sm,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        backgroundColor: c.surfaceElevated,
+        borderTopColor: c.border,
+      },
+      input: {
+        flex: 1,
+        minHeight: 40,
+        maxHeight: 100,
+        borderRadius: radii.lg,
+        borderWidth: 1,
+        paddingHorizontal: 12,
+        paddingVertical: Platform.OS === "ios" ? 10 : 8,
+        fontSize: 15,
+        color: c.text,
+        backgroundColor: c.surface,
+        borderColor: c.inputBorder,
+      },
+      sendBtn: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      reportBtn: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 1,
+        backgroundColor: c.surface,
+        borderColor: c.border,
+      },
+    })
+  );
+}
+
 export function SupportChatScreen() {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const styles = useSupportChatStyles();
   const { user } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -133,7 +190,7 @@ export function SupportChatScreen() {
     void loadTranscript().then((rows) => {
       if (!mounted) return;
       if (rows.length === 0) {
-        setMessages(welcomeMessages(userName));
+        setMessages(welcomeMessages(t, userName));
       } else {
         setMessages(rows);
       }
@@ -141,7 +198,7 @@ export function SupportChatScreen() {
     return () => {
       mounted = false;
     };
-  }, [userName]);
+  }, [t, userName]);
 
   useEffect(() => {
     if (messages.length === 0) return;
@@ -159,11 +216,6 @@ export function SupportChatScreen() {
     setText("");
 
     try {
-      /**
-       * Bridge to the existing write-us endpoint so support sees the
-       * message in their inbox today. The "[live-chat]" subject prefix
-       * is the convention agreed with the support team for grouping.
-       */
       await postWriteUs({
         name: userName ?? "NetQwix user",
         email: (user?.email as string) ?? "",
@@ -174,10 +226,7 @@ export function SupportChatScreen() {
       const auto: Message = {
         id: `s-${replyAt}`,
         sender: "support",
-        text: t("support.autoReply", {
-          defaultValue:
-            "Thanks — we've got your message. A team-member will follow up soon. Need anything else?",
-        }),
+        text: t("support.autoReply"),
         createdAt: replyAt,
       };
       setTimeout(() => setMessages((prev) => [...prev, auto]), AUTO_REPLY_DELAY_MS);
@@ -185,8 +234,7 @@ export function SupportChatScreen() {
       const fail: Message = {
         id: `err-${Date.now()}`,
         sender: "system",
-        text: t("support.sendFailed", {
-          defaultValue: "Couldn't reach support · {{detail}}. Try again or open Report a problem.",
+        text: t("support.sendFailedDetail", {
           detail: getApiErrorMessage(e),
         }),
         createdAt: Date.now(),
@@ -212,27 +260,17 @@ export function SupportChatScreen() {
         );
       }
       return (
-        <View
-          style={[
-            styles.bubble,
-            {
-              alignSelf: isUser ? "flex-end" : "flex-start",
-              backgroundColor: isUser ? c.brandAccent : c.surfaceElevated,
-              borderColor: isUser ? c.brandAccent : c.border,
-              borderBottomRightRadius: isUser ? 4 : radii.lg,
-              borderBottomLeftRadius: isUser ? radii.lg : 4,
-            },
-          ]}
-        >
+        <View style={[styles.bubble, isUser ? styles.userBubble : styles.supportBubble]}>
           {!isUser ? (
             <Text style={[typography.caption, { color: c.brandAccent, fontWeight: "700" }]}>
-              {t("support.teamLabel", { defaultValue: "NetQwix support" })}
+              {t("support.teamLabel")}
             </Text>
           ) : null}
           <Text
             style={[
               typography.bodyMd,
-              { color: isUser ? "#fff" : c.text, marginTop: isUser ? 0 : 4 },
+              isUser ? styles.userText : styles.supportText,
+              { marginTop: isUser ? 0 : 4 },
             ]}
           >
             {item.text}
@@ -240,8 +278,8 @@ export function SupportChatScreen() {
           <Text
             style={[
               typography.caption,
+              isUser ? styles.userTimestamp : styles.supportTimestamp,
               {
-                color: isUser ? "rgba(255,255,255,0.7)" : c.textMuted,
                 alignSelf: isUser ? "flex-end" : "flex-start",
                 marginTop: 4,
               },
@@ -252,32 +290,22 @@ export function SupportChatScreen() {
         </View>
       );
     },
-    [c, t]
+    [c.brandAccent, c.textMuted, styles, t]
   );
 
   return (
-    <View style={[styles.root, { backgroundColor: c.background }]}>
+    <View style={styles.root}>
       <KeyboardStickyComposerLayout
         composer={
-          <View
-            style={[
-              styles.composer,
-              {
-                backgroundColor: c.surfaceElevated,
-                borderTopColor: c.border,
-              },
-            ]}
-          >
+          <View style={styles.composer}>
             <Pressable
               onPress={() =>
-                navigation.navigate("ReportIssue", { prefillSubject: "Live chat follow-up" })
+                navigation.navigate("ReportIssue", { prefillSubject: t("support.liveChatFollowUp") })
               }
               hitSlop={10}
-              style={[styles.reportBtn, { backgroundColor: c.surface, borderColor: c.border }]}
+              style={styles.reportBtn}
               accessibilityRole="button"
-              accessibilityLabel={t("support.openReportA11y", {
-                defaultValue: "Open Report a problem to send diagnostics",
-              })}
+              accessibilityLabel={t("support.openReportA11y")}
             >
               <Ionicons name="alert-circle-outline" size={18} color={c.brandAccent} />
             </Pressable>
@@ -285,13 +313,10 @@ export function SupportChatScreen() {
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder={t("support.placeholder", { defaultValue: "Message support…" })}
+              placeholder={t("support.placeholder")}
               placeholderTextColor={c.textMuted}
               multiline
-              style={[
-                styles.input,
-                { color: c.text, backgroundColor: c.surface, borderColor: c.inputBorder },
-              ]}
+              style={styles.input}
               editable={!sending}
               maxLength={2000}
             />
@@ -302,14 +327,13 @@ export function SupportChatScreen() {
               style={[
                 styles.sendBtn,
                 {
-                  backgroundColor:
-                    !text.trim() || sending ? c.neutral300 : c.brandAccent,
+                  backgroundColor: !text.trim() || sending ? c.neutral300 : c.brandAccent,
                 },
               ]}
               accessibilityRole="button"
-              accessibilityLabel={t("support.send", { defaultValue: "Send to support" })}
+              accessibilityLabel={t("support.send")}
             >
-              <Ionicons name="send" size={16} color="#fff" />
+              <Ionicons name="send" size={16} color={c.brandTextOn} />
             </Pressable>
           </View>
         }
@@ -320,10 +344,7 @@ export function SupportChatScreen() {
             data={messages}
             keyExtractor={(m) => m.id}
             renderItem={renderRow}
-            contentContainerStyle={[
-              styles.list,
-              { paddingTop: space.md, paddingBottom: space.lg },
-            ]}
+            contentContainerStyle={[styles.list, { paddingTop: space.md, paddingBottom: space.lg }]}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
             onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
@@ -333,54 +354,3 @@ export function SupportChatScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  list: { padding: space.md, gap: space.sm },
-  bubble: {
-    maxWidth: "82%",
-    padding: space.sm,
-    paddingHorizontal: space.md,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    marginBottom: space.xs,
-  },
-  systemRow: {
-    paddingVertical: 4,
-    paddingHorizontal: space.md,
-    alignSelf: "center",
-  },
-  composer: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: space.sm,
-    paddingHorizontal: space.md,
-    paddingTop: space.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  input: {
-    flex: 1,
-    minHeight: 40,
-    maxHeight: 100,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: Platform.OS === "ios" ? 10 : 8,
-    fontSize: 15,
-  },
-  sendBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  reportBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-  },
-});

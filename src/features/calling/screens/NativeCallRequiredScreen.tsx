@@ -11,6 +11,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Button } from "../../../components/ui";
 import type { RootStackParamList } from "../../../navigation/types";
 import { getNativeCallUnavailableMessage } from "../nativeCallAvailability";
+import { meetingTheme } from "../meetingTheme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Meeting">;
 
@@ -27,7 +28,7 @@ export function NativeCallRequiredScreen({ navigation }: Props) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.iconWrap}>
-          <Ionicons name="videocam-off-outline" size={48} color="#fff" />
+          <Ionicons name="videocam-off-outline" size={48} color={meetingTheme.text} />
         </View>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.body}>{body}</Text>
@@ -64,7 +65,7 @@ export function NativeCallRequiredScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000080" },
+  root: { flex: 1, backgroundColor: meetingTheme.background },
   scroll: {
     flexGrow: 1,
     paddingHorizontal: 24,
@@ -77,52 +78,52 @@ const styles = StyleSheet.create({
     width: 88,
     height: 88,
     borderRadius: 44,
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor: meetingTheme.controlBg,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 20,
   },
   title: {
-    color: "#fff",
+    color: meetingTheme.text,
     fontSize: 22,
     fontWeight: "800",
     textAlign: "center",
     marginBottom: 12,
   },
   body: {
-    color: "rgba(255,255,255,0.92)",
+    color: meetingTheme.bannerBody,
     fontSize: 16,
     lineHeight: 24,
     textAlign: "center",
     marginBottom: 24,
   },
   card: {
-    backgroundColor: "rgba(255,255,255,0.1)",
+    backgroundColor: meetingTheme.chipBg,
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
   },
-  cardTitle: { color: "#fff", fontSize: 16, fontWeight: "700", marginBottom: 8 },
-  cardBody: { color: "rgba(255,255,255,0.88)", fontSize: 14, lineHeight: 21, marginBottom: 12 },
-  cmdLabel: { color: "rgba(255,255,255,0.75)", fontSize: 13, marginBottom: 6 },
+  cardTitle: { color: meetingTheme.text, fontSize: 16, fontWeight: "700", marginBottom: 8 },
+  cardBody: { color: meetingTheme.bannerBody, fontSize: 14, lineHeight: 21, marginBottom: 12 },
+  cmdLabel: { color: meetingTheme.bannerDismiss, fontSize: 13, marginBottom: 6 },
   cmd: {
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
-    color: "#fff",
+    color: meetingTheme.text,
     fontSize: 13,
-    backgroundColor: "rgba(0,0,0,0.25)",
+    backgroundColor: meetingTheme.scrimLight,
     padding: 10,
     borderRadius: 8,
     overflow: "hidden",
   },
   cmdHint: {
-    color: "rgba(255,255,255,0.8)",
+    color: meetingTheme.bannerDismiss,
     fontSize: 13,
     lineHeight: 20,
     marginTop: 10,
   },
-  bold: { fontWeight: "800", color: "#fff" },
+  bold: { fontWeight: "800", color: meetingTheme.text },
   hint: {
-    color: "rgba(255,255,255,0.7)",
+    color: meetingTheme.textMuted,
     fontSize: 13,
     textAlign: "center",
     marginBottom: 20,

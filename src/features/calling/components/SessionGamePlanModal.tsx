@@ -56,17 +56,9 @@ import { buildGamePlanPdfHtml } from "../gamePlanPdfHtml";
 import { shouldGenerateClientGamePlanPdf, shouldUseServerGamePlanPdfStitch } from "../gamePlanPdfStrategy";
 import { isPdfPrintAvailable, printHtmlToPdfFile } from "../pdfPrint";
 import { sendChatTextMessage } from "../../chats/lib/sendChatText";
-import { meetingTheme } from "../meetingTheme";
-
-/** Light-surface palette — do not use `meetingTheme` here (dark-call colors are illegible on white). */
-const gamePlanTheme = {
-  navy: "#000080",
-  text: "#1a1a2e",
-  textMuted: "#5c6370",
-  border: "#d8dce3",
-  surface: "#ffffff",
-  canvas: "#f4f6f9",
-} as const;
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
 
 type Props = {
   visible: boolean;
@@ -92,7 +84,153 @@ export function SessionGamePlanModal({
   onSaved,
   onClose,
 }: Props) {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const { scheme } = useTheme();
+  const isDark = scheme === "dark";
+  const overlay = useOverlaySheetStyles();
   const insets = useSafeAreaInsets();
+  const styles = useThemedStyles((palette) =>
+    StyleSheet.create({
+      flex: { flex: 1 },
+      header: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        paddingHorizontal: space.md,
+        paddingBottom: space.sm,
+        gap: space.sm,
+        backgroundColor: palette.surfaceElevated,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: palette.border,
+      },
+      headerText: { flex: 1 },
+      closeBtn: { padding: space.xs },
+      heading: { ...typography.titleMd, fontWeight: "800", color: palette.text },
+      sub: {
+        marginTop: 6,
+        ...typography.bodySm,
+        color: palette.textMuted,
+        lineHeight: 20,
+      },
+      scroll: { flex: 1 },
+      scrollContent: { paddingHorizontal: space.md, paddingBottom: 200 },
+      sectionLabel: {
+        ...typography.caption,
+        fontWeight: "800",
+        color: palette.textMuted,
+        textTransform: "uppercase",
+        letterSpacing: 0.6,
+        marginBottom: 10,
+        marginTop: space.xs,
+      },
+      input: {
+        borderWidth: 1,
+        borderColor: palette.border,
+        borderRadius: radii.md,
+        paddingHorizontal: 14,
+        paddingVertical: 14,
+        fontSize: 16,
+        color: palette.text,
+        backgroundColor: palette.surfaceElevated,
+        marginBottom: space.sm + 4,
+      },
+      inputMulti: { minHeight: 100, textAlignVertical: "top" },
+      emptyCard: {
+        alignItems: "center",
+        padding: space.lg,
+      },
+      emptyTitle: {
+        marginTop: space.sm + 4,
+        ...typography.bodyMd,
+        fontWeight: "700",
+        color: palette.text,
+      },
+      emptyBody: {
+        marginTop: space.sm,
+        ...typography.caption,
+        color: palette.textMuted,
+        textAlign: "center",
+        lineHeight: 19,
+      },
+      shotCard: {
+        marginBottom: 14,
+        gap: space.xs,
+      },
+      shotImage: {
+        width: "100%",
+        height: 220,
+        borderRadius: radii.sm + 2,
+        backgroundColor: palette.overlayVideo,
+      },
+      shotIndex: {
+        marginTop: 10,
+        ...typography.caption,
+        fontWeight: "700",
+        color: palette.brandNavy,
+      },
+      shotNotes: { marginTop: 6, minHeight: 64 },
+      shotToolbar: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm + 4,
+        marginBottom: space.sm,
+      },
+      shotToolbarSpacer: { flex: 1 },
+      btnPreview: {
+        paddingVertical: space.sm + 4,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: palette.brandNavy,
+        alignItems: "center",
+        backgroundColor: palette.surfaceElevated,
+      },
+      btnPreviewText: { color: palette.brandNavy, fontWeight: "700", fontSize: 15 },
+      draftBanner: {
+        paddingVertical: space.sm,
+        paddingHorizontal: space.sm + 4,
+        borderRadius: radii.sm,
+        backgroundColor: palette.warningSubtle,
+        borderWidth: 1,
+        borderColor: palette.warning,
+      },
+      draftBannerText: {
+        ...typography.caption,
+        fontWeight: "600",
+        color: palette.warningText,
+        textAlign: "center",
+      },
+      footer: {
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: 0,
+        paddingHorizontal: space.md,
+        paddingTop: space.sm + 4,
+        gap: space.sm,
+        backgroundColor: palette.background,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: palette.border,
+        ...themedShadow("lg", isDark),
+      },
+      btnPrimary: {
+        paddingVertical: 14,
+        borderRadius: radii.md,
+        backgroundColor: palette.brandNavy,
+        alignItems: "center",
+      },
+      btnPrimaryText: { color: palette.brandTextOn, fontWeight: "700", fontSize: 15 },
+      btnSecondary: {
+        paddingVertical: 14,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: palette.border,
+        alignItems: "center",
+        backgroundColor: palette.surfaceElevated,
+      },
+      btnSecondaryText: { color: palette.text, fontWeight: "600", fontSize: 15 },
+      btnDisabled: { opacity: 0.55 },
+    })
+  );
   const [title, setTitle] = useState("");
   const [topic, setTopic] = useState("");
   const [reportItems, setReportItems] = useState<ReportScreenshotItem[]>([]);
@@ -180,10 +318,10 @@ export function SessionGamePlanModal({
   const removeShot = (index: number) => {
     const item = reportItems[index];
     if (!item?.imageUrl) return;
-    Alert.alert("Remove frame?", "This screenshot will be removed from the game plan.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("calling.gamePlan.removeFrameTitle"), t("calling.gamePlan.removeFrameBody"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Remove",
+        text: t("calling.gamePlan.remove"),
         style: "destructive",
         onPress: () => {
           void (async () => {
@@ -196,8 +334,9 @@ export function SessionGamePlanModal({
               });
               setReportItems((prev) => prev.filter((_, i) => i !== index));
             } catch (e: unknown) {
-              const msg = e instanceof Error ? e.message : "Could not remove screenshot.";
-              Alert.alert("Remove failed", msg);
+              const msg =
+                e instanceof Error ? e.message : t("calling.gamePlan.removeFailedDefault");
+              Alert.alert(t("calling.gamePlan.removeFailed"), msg);
             }
           })();
         },
@@ -262,22 +401,19 @@ export function SessionGamePlanModal({
         trainer: trainerId,
         trainee: traineeId,
       });
-      Alert.alert(
-        "PDF retry started",
-        "Your PDF is being regenerated. It will appear in your locker shortly."
-      );
+      Alert.alert(t("calling.gamePlan.pdfRetryStarted"), t("calling.gamePlan.pdfRetryBody"));
     } catch (e: unknown) {
-      const msg = getApiErrorMessage(
-        e,
-        "Could not retry PDF generation. Check your connection and try again."
-      );
-      Alert.alert("Retry failed", msg);
+      const msg = getApiErrorMessage(e, t("calling.gamePlan.retryFailedDefault"));
+      Alert.alert(t("calling.gamePlan.retryFailed"), msg);
     }
-  }, [sessionId, trainerId, traineeId]);
+  }, [sessionId, trainerId, traineeId, t]);
 
   const previewPdf = async () => {
     if (!title.trim()) {
-      Alert.alert("Title required", "Add a topic title before previewing the PDF.");
+      Alert.alert(
+        t("calling.gamePlan.titleRequired"),
+        t("calling.gamePlan.titleRequiredPreview")
+      );
       return;
     }
     setPreviewBusy(true);
@@ -289,13 +425,13 @@ export function SessionGamePlanModal({
       setPreviewUri(uri);
       if (missing > 0) {
         Alert.alert(
-          "Partial preview",
-          `${missing} screenshot${missing === 1 ? "" : "s"} could not be loaded. Placeholders are shown in the PDF.`
+          t("calling.gamePlan.partialPreview"),
+          t("calling.gamePlan.partialPreviewBody", { count: missing })
         );
       }
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Could not build preview.";
-      Alert.alert("Preview failed", msg);
+      const msg = e instanceof Error ? e.message : t("calling.gamePlan.previewFailedDefault");
+      Alert.alert(t("calling.gamePlan.previewFailed"), msg);
     } finally {
       setPreviewBusy(false);
     }
@@ -320,7 +456,7 @@ export function SessionGamePlanModal({
 
   const save = async (publish: boolean, alsoSendToChat = false) => {
     if (!title.trim()) {
-      Alert.alert("Title required", "Add a topic title for this game plan.");
+      Alert.alert(t("calling.gamePlan.titleRequired"), t("calling.gamePlan.titleRequiredSave"));
       return;
     }
     const action: typeof savingAction =
@@ -354,8 +490,8 @@ export function SessionGamePlanModal({
               const storage = await fetchStorageInfo();
               if (storage.usedBytes + pdfBytes > storage.quotaBytes) {
                 Alert.alert(
-                  "Storage full",
-                  "You have reached your storage limit. Upgrade in Settings → Storage plan."
+                  t("calling.gamePlan.storageFull"),
+                  t("calling.gamePlan.storageFullBody")
                 );
                 return;
               }
@@ -372,15 +508,18 @@ export function SessionGamePlanModal({
           } catch (e) {
             const msg = e instanceof Error ? e.message : "PDF export failed.";
             if (!serverStitchFallback) {
-              Alert.alert("PDF export failed", `${msg} Screenshots will still be saved.`);
+              Alert.alert(
+                t("calling.gamePlan.pdfExportFailed"),
+                `${msg} ${t("calling.gamePlan.pdfExportFailedSuffix")}`
+              );
             } else if (__DEV__) {
               console.warn("[game-plan] client PDF failed; server stitch fallback", msg);
             }
           }
         } else if (!serverStitchFallback && !tryClientPdf) {
           Alert.alert(
-            "Rebuild required for PDF",
-            "This app build does not include PDF export. Run npm run ios:device or android:install-dev after pulling latest code, then try again. Screenshots will still be saved."
+            t("calling.gamePlan.rebuildRequired"),
+            t("calling.gamePlan.rebuildRequiredBody")
           );
         }
       }
@@ -408,8 +547,8 @@ export function SessionGamePlanModal({
           await sendSummaryToChat(title.trim(), topic.trim());
         } catch {
           Alert.alert(
-            publish ? "Published" : "Draft saved",
-            "Plan was saved but could not be sent in chat."
+            publish ? t("calling.gamePlan.published") : t("calling.gamePlan.draftSaved"),
+            t("calling.gamePlan.chatSendFailed")
           );
           onClose();
           return;
@@ -417,47 +556,43 @@ export function SessionGamePlanModal({
       }
 
       if (!publish) {
-        Alert.alert(
-          "Draft saved",
-          "Your changes are saved privately. Publish when you're ready to share with your trainee."
-        );
+        Alert.alert(t("calling.gamePlan.draftSaved"), t("calling.gamePlan.draftSavedBody"));
       } else if (
         payloadItems.length > 0 &&
         !pdfAttached &&
         !stitchPending
       ) {
         Alert.alert(
-          "Game plan published",
-          "Screenshots are saved, but PDF generation failed. You can retry from here or rebuild the PDF later.",
+          t("calling.gamePlan.gamePlanPublished"),
+          t("calling.gamePlan.pdfFailedBody"),
           [
-            { text: "OK", style: "cancel" },
-            { text: "Retry PDF", onPress: () => void runServerPdfRetry() },
+            { text: t("common.ok"), style: "cancel" },
+            { text: t("calling.gamePlan.retryPdf"), onPress: () => void runServerPdfRetry() },
           ]
         );
       } else {
         Alert.alert(
-          alsoSendToChat ? "Game plan published & sent" : "Game plan published",
           alsoSendToChat
-            ? "Your trainee received a chat message and can open Game plans in their locker."
+            ? t("calling.gamePlan.publishedAndSent")
+            : t("calling.gamePlan.gamePlanPublished"),
+          alsoSendToChat
+            ? t("calling.gamePlan.publishedChatBody")
             : stitchPending
               ? Platform.OS === "android"
-                ? "Screenshots saved. PDF is being generated on the server — it will appear in locker shortly. If it does not, open this plan and tap Retry PDF."
-                : "Screenshots saved. PDF is being generated and will appear in locker shortly."
+                ? t("calling.gamePlan.stitchPendingAndroid")
+                : t("calling.gamePlan.stitchPendingIos")
               : pdfAttached
-                ? "PDF and screenshots are in your locker under Game plans."
+                ? t("calling.gamePlan.publishedPdfBody")
                 : payloadItems.length > 0
-                  ? "Screenshots are in your trainee's locker under Game plans."
-                  : "Plan published. Add screenshots during your next lesson for a richer PDF."
+                  ? t("calling.gamePlan.publishedScreenshotsBody")
+                  : t("calling.gamePlan.publishedEmptyBody")
         );
       }
       onSaved?.();
       onClose();
     } catch (e: unknown) {
-      const msg = getApiErrorMessage(
-        e,
-        "Could not save your game plan. Check your connection and try again."
-      );
-      Alert.alert("Could not save", msg);
+      const msg = getApiErrorMessage(e, t("calling.gamePlan.saveFailedDefault"));
+      Alert.alert(t("calling.gamePlan.saveFailed"), msg);
     } finally {
       setSavingAction(null);
       setSaveStep("idle");
@@ -466,13 +601,13 @@ export function SessionGamePlanModal({
 
   const labelForAction = (action: typeof savingAction) => {
     if (!action || action === "preview") return null;
-    if (saveStep === "pdf") return "Building PDF…";
-    if (saveStep === "upload") return "Uploading PDF…";
-    if (saveStep === "report") return "Saving…";
-    if (action === "draft") return "Saving draft…";
-    if (action === "publish_notify") return "Publishing…";
-    if (action === "publish") return "Publishing…";
-    return "Saving…";
+    if (saveStep === "pdf") return t("calling.gamePlan.stepBuildingPdf");
+    if (saveStep === "upload") return t("calling.gamePlan.stepUploadingPdf");
+    if (saveStep === "report") return t("calling.gamePlan.stepSaving");
+    if (action === "draft") return t("calling.gamePlan.stepSavingDraft");
+    if (action === "publish_notify") return t("calling.gamePlan.stepPublishing");
+    if (action === "publish") return t("calling.gamePlan.stepPublishing");
+    return t("calling.gamePlan.stepSaving");
   };
 
   return (
@@ -482,22 +617,20 @@ export function SessionGamePlanModal({
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View style={[styles.root, { paddingTop: insets.top }]}>
+          <View style={[overlay.root, { paddingTop: insets.top }]}>
             <View style={styles.header}>
               <View style={styles.headerText}>
-                <Text style={styles.heading}>Game plan</Text>
-                <Text style={styles.sub}>
-                  Add a title and notes for each screenshot. We build one PDF for your trainee.
-                </Text>
+                <Text style={styles.heading}>{t("calling.gamePlan.title")}</Text>
+                <Text style={styles.sub}>{t("calling.gamePlan.subtitle")}</Text>
               </View>
               <Pressable
                 onPress={onClose}
                 style={styles.closeBtn}
                 hitSlop={8}
                 disabled={saving}
-                accessibilityLabel="Close"
+                accessibilityLabel={t("common.close")}
               >
-                <Ionicons name="close" size={26} color={gamePlanTheme.textMuted} />
+                <Ionicons name="close" size={26} color={c.textMuted} />
               </Pressable>
             </View>
 
@@ -506,41 +639,38 @@ export function SessionGamePlanModal({
               contentContainerStyle={styles.scrollContent}
               keyboardShouldPersistTaps="handled"
             >
-              <Text style={styles.sectionLabel}>Plan details</Text>
+              <Text style={styles.sectionLabel}>{t("calling.gamePlan.planDetails")}</Text>
               <TextInput
                 style={styles.input}
-                placeholder="Topic (e.g. Forehand contact point)"
-                placeholderTextColor={gamePlanTheme.textMuted}
+                placeholder={t("calling.gamePlan.topicPlaceholder")}
+                placeholderTextColor={c.textMuted}
                 value={title}
                 onChangeText={setTitle}
               />
               <TextInput
                 style={[styles.input, styles.inputMulti]}
-                placeholder="Session notes (optional)"
-                placeholderTextColor={gamePlanTheme.textMuted}
+                placeholder={t("calling.gamePlan.notesPlaceholder")}
+                placeholderTextColor={c.textMuted}
                 value={topic}
                 onChangeText={setTopic}
                 multiline
               />
 
               <Text style={[styles.sectionLabel, { marginTop: 20 }]}>
-                Screenshots ({reportItems.length})
+                {t("calling.gamePlan.screenshots", { count: reportItems.length })}
               </Text>
 
               {loading ? (
-                <ActivityIndicator style={{ marginVertical: 24 }} color={gamePlanTheme.navy} />
+                <ActivityIndicator style={{ marginVertical: space.lg }} color={c.brandNavy} />
               ) : reportItems.length === 0 ? (
-                <View style={styles.emptyCard}>
-                  <Ionicons name="camera-outline" size={32} color={gamePlanTheme.textMuted} />
-                  <Text style={styles.emptyTitle}>No screenshots yet</Text>
-                  <Text style={styles.emptyBody}>
-                    During the lesson, open ⋮ More → Screenshot and choose which clip(s) to
-                    capture.
-                  </Text>
+                <View style={[overlay.card, styles.emptyCard]}>
+                  <Ionicons name="camera-outline" size={32} color={c.textMuted} />
+                  <Text style={styles.emptyTitle}>{t("calling.gamePlan.emptyTitle")}</Text>
+                  <Text style={styles.emptyBody}>{t("calling.gamePlan.emptyBody")}</Text>
                 </View>
               ) : (
                 reportItems.map((item, index) => (
-                  <View key={`${item.imageUrl}-${index}`} style={styles.shotCard}>
+                  <View key={`${item.imageUrl}-${index}`} style={[overlay.card, styles.shotCard]}>
                     <View style={styles.shotToolbar}>
                       <Pressable
                         onPress={() => moveShot(index, -1)}
@@ -550,7 +680,7 @@ export function SessionGamePlanModal({
                         <Ionicons
                           name="chevron-up"
                           size={22}
-                          color={index === 0 ? gamePlanTheme.textMuted : gamePlanTheme.navy}
+                          color={index === 0 ? c.textMuted : c.brandNavy}
                         />
                       </Pressable>
                       <Pressable
@@ -562,9 +692,7 @@ export function SessionGamePlanModal({
                           name="chevron-down"
                           size={22}
                           color={
-                            index === reportItems.length - 1
-                              ? gamePlanTheme.textMuted
-                              : gamePlanTheme.navy
+                            index === reportItems.length - 1 ? c.textMuted : c.brandNavy
                           }
                         />
                       </Pressable>
@@ -576,10 +704,10 @@ export function SessionGamePlanModal({
                         }}
                         hitSlop={8}
                       >
-                        <Ionicons name="crop-outline" size={22} color={gamePlanTheme.navy} />
+                        <Ionicons name="crop-outline" size={22} color={c.brandNavy} />
                       </Pressable>
                       <Pressable onPress={() => removeShot(index)} hitSlop={8}>
-                        <Ionicons name="trash-outline" size={22} color="#c0392b" />
+                        <Ionicons name="trash-outline" size={22} color={c.danger} />
                       </Pressable>
                     </View>
                     <Image
@@ -587,20 +715,22 @@ export function SessionGamePlanModal({
                       style={styles.shotImage}
                       resizeMode="contain"
                     />
-                    <Text style={styles.shotIndex}>Frame {index + 1}</Text>
+                    <Text style={styles.shotIndex}>
+                      {t("calling.gamePlan.frame", { n: index + 1 })}
+                    </Text>
                     <TextInput
                       style={styles.input}
-                      placeholder="Frame title (optional, shown in PDF)"
-                      placeholderTextColor={gamePlanTheme.textMuted}
+                      placeholder={t("calling.gamePlan.frameTitlePlaceholder")}
+                      placeholderTextColor={c.textMuted}
                       value={item.title ?? ""}
-                      onChangeText={(t) => updateItemField(index, "title", t)}
+                      onChangeText={(val) => updateItemField(index, "title", val)}
                     />
                     <TextInput
                       style={[styles.input, styles.shotNotes]}
-                      placeholder="Notes for this frame (shown in PDF)"
-                      placeholderTextColor={gamePlanTheme.textMuted}
+                      placeholder={t("calling.gamePlan.frameNotesPlaceholder")}
+                      placeholderTextColor={c.textMuted}
                       value={item.description ?? ""}
-                      onChangeText={(t) => updateItemField(index, "description", t)}
+                      onChangeText={(val) => updateItemField(index, "description", val)}
                       multiline
                     />
                   </View>
@@ -608,21 +738,21 @@ export function SessionGamePlanModal({
               )}
             </ScrollView>
 
-            <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+            <View style={[styles.footer, { paddingBottom: insets.bottom + space.sm + 4 }]}>
               <Pressable
                 style={[styles.btnPreview, (saving || previewBusy) && styles.btnDisabled]}
                 onPress={() => void previewPdf()}
                 disabled={saving || previewBusy || reportItems.length === 0}
               >
                 <Text style={styles.btnPreviewText}>
-                  {previewBusy ? "Building preview…" : "Preview PDF"}
+                  {previewBusy ? t("calling.gamePlan.previewBuilding") : t("calling.gamePlan.previewPdf")}
                 </Text>
               </Pressable>
               {lockerEdit ? (
                 <>
                   {publishStatus === "draft" ? (
                     <View style={styles.draftBanner}>
-                      <Text style={styles.draftBannerText}>Draft — not visible to trainee</Text>
+                      <Text style={styles.draftBannerText}>{t("calling.gamePlan.draftBanner")}</Text>
                     </View>
                   ) : null}
                   <Pressable
@@ -631,7 +761,8 @@ export function SessionGamePlanModal({
                     disabled={saving}
                   >
                     <Text style={styles.btnSecondaryText}>
-                      {labelForAction(savingAction === "draft" ? "draft" : null) ?? "Save draft"}
+                      {labelForAction(savingAction === "draft" ? "draft" : null) ??
+                        t("calling.gamePlan.saveDraft")}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -641,7 +772,7 @@ export function SessionGamePlanModal({
                   >
                     <Text style={styles.btnPrimaryText}>
                       {labelForAction(savingAction === "publish" ? "publish" : null) ??
-                        "Publish update"}
+                        t("calling.gamePlan.publishUpdate")}
                     </Text>
                   </Pressable>
                 </>
@@ -655,7 +786,7 @@ export function SessionGamePlanModal({
                     <Text style={styles.btnPrimaryText}>
                       {labelForAction(
                         savingAction === "publish_notify" ? "publish_notify" : null
-                      ) ?? "Publish & notify trainee"}
+                      ) ?? t("calling.gamePlan.publishNotify")}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -665,7 +796,7 @@ export function SessionGamePlanModal({
                   >
                     <Text style={styles.btnSecondaryText}>
                       {labelForAction(savingAction === "publish" ? "publish" : null) ??
-                        "Publish to locker"}
+                        t("calling.gamePlan.publishLocker")}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -674,7 +805,8 @@ export function SessionGamePlanModal({
                     disabled={saving}
                   >
                     <Text style={styles.btnSecondaryText}>
-                      {labelForAction(savingAction === "draft" ? "draft" : null) ?? "Save draft"}
+                      {labelForAction(savingAction === "draft" ? "draft" : null) ??
+                        t("calling.gamePlan.saveDraft")}
                     </Text>
                   </Pressable>
                 </>
@@ -699,8 +831,8 @@ export function SessionGamePlanModal({
             try {
               await uploadCroppedFrame(idx, oldFile, uri);
             } catch (e: unknown) {
-              const msg = e instanceof Error ? e.message : "Crop upload failed.";
-              Alert.alert("Crop failed", msg);
+              const msg = e instanceof Error ? e.message : t("calling.gamePlan.cropFailedDefault");
+              Alert.alert(t("calling.gamePlan.cropFailed"), msg);
             } finally {
               setCropIndex(null);
               setCropUri(null);
@@ -712,155 +844,10 @@ export function SessionGamePlanModal({
       <LockerViewerModal
         visible={!!previewUri}
         uri={previewUri ?? ""}
-        title="Game plan preview"
+        title={t("calling.gamePlan.previewTitle")}
         mode="pdf"
         onClose={() => setPreviewUri(null)}
       />
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  root: { flex: 1, backgroundColor: gamePlanTheme.canvas },
-  header: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-    gap: 8,
-  },
-  headerText: { flex: 1 },
-  closeBtn: { padding: 4 },
-  heading: { fontSize: 24, fontWeight: "800", color: gamePlanTheme.text },
-  sub: { marginTop: 6, fontSize: 14, color: gamePlanTheme.textMuted, lineHeight: 20 },
-  scroll: { flex: 1 },
-  scrollContent: { paddingHorizontal: 16, paddingBottom: 200 },
-  sectionLabel: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: gamePlanTheme.textMuted,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-    marginBottom: 10,
-    marginTop: 4,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: gamePlanTheme.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    fontSize: 16,
-    color: gamePlanTheme.text,
-    backgroundColor: gamePlanTheme.surface,
-    marginBottom: 12,
-  },
-  inputMulti: { minHeight: 100, textAlignVertical: "top" },
-  emptyCard: {
-    backgroundColor: gamePlanTheme.surface,
-    borderRadius: 14,
-    padding: 24,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: gamePlanTheme.border,
-  },
-  emptyTitle: {
-    marginTop: 12,
-    fontSize: 16,
-    fontWeight: "700",
-    color: gamePlanTheme.text,
-  },
-  emptyBody: {
-    marginTop: 8,
-    fontSize: 13,
-    color: gamePlanTheme.textMuted,
-    textAlign: "center",
-    lineHeight: 19,
-  },
-  shotCard: {
-    backgroundColor: gamePlanTheme.surface,
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: gamePlanTheme.border,
-  },
-  shotImage: {
-    width: "100%",
-    height: 220,
-    borderRadius: 10,
-    backgroundColor: "#0a0a12",
-  },
-  shotIndex: {
-    marginTop: 10,
-    fontSize: 12,
-    fontWeight: "700",
-    color: gamePlanTheme.navy,
-  },
-  shotNotes: { marginTop: 6, minHeight: 64 },
-  shotToolbar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 8,
-  },
-  shotToolbarSpacer: { flex: 1 },
-  btnPreview: {
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: gamePlanTheme.navy,
-    alignItems: "center",
-    backgroundColor: gamePlanTheme.surface,
-  },
-  btnPreviewText: { color: gamePlanTheme.navy, fontWeight: "700", fontSize: 15 },
-  draftBanner: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: "#fff8e6",
-    borderWidth: 1,
-    borderColor: "#f0c040",
-  },
-  draftBannerText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#8a6d00",
-    textAlign: "center",
-  },
-  footer: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    gap: 8,
-    backgroundColor: gamePlanTheme.canvas,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: gamePlanTheme.border,
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: -2 },
-    elevation: 8,
-  },
-  btnPrimary: {
-    paddingVertical: 14,
-    borderRadius: 12,
-    backgroundColor: gamePlanTheme.navy,
-    alignItems: "center",
-  },
-  btnPrimaryText: { color: "#fff", fontWeight: "700", fontSize: 15 },
-  btnSecondary: {
-    paddingVertical: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: gamePlanTheme.border,
-    alignItems: "center",
-    backgroundColor: gamePlanTheme.surface,
-  },
-  btnSecondaryText: { color: gamePlanTheme.text, fontWeight: "600", fontSize: 15 },
-  btnDisabled: { opacity: 0.55 },
-});

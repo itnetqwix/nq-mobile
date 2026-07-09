@@ -1,31 +1,10 @@
-/**
- * Pre-class checklist sheet — fires ~5 min before a scheduled lesson and
- * walks the user through a "get ready" list. Only shows once per session
- * (key is persisted) so closing the app and reopening doesn't nag again.
- *
- * Why it exists:
- *   - First-session anxiety + tech issues are the #1 reason trainees
- *     no-show or join late. A checklist 5 min out catches camera/mic
- *     permissions before the trainer is waiting.
- *   - Friction reduction: "do you have water / quiet space?" cues
- *     non-tech aspects that improve lesson quality and review scores.
- *
- * Lifecycle:
- *   - Hooked into the dashboard's upcoming-sessions query.
- *   - Computes the next upcoming session within `[0, 15] min` of start.
- *   - When the user is within `WINDOW_MS` we check the dismissed-map and
- *     pop the sheet. Dismissal is persisted by session id.
- *   - The visible-window also closes the sheet if the user joined the
- *     lesson (server stamps `start_time` / `both_joined_at`).
- */
-
 import { Ionicons } from "@expo/vector-icons";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Sheet } from "../../../components/ui";
-import { radii, space, typography, useThemeColors } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import {
   getSessionStart,
   isSessionInProgress,
@@ -119,6 +98,7 @@ export function PreClassChecklistSheet({
 }: PreClassChecklistSheetProps) {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const styles = usePreClassChecklistStyles();
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState<SessionLike | null>(null);
   const [dismissedMap, setDismissedMap] = useState<Record<string, number>>({});
@@ -236,9 +216,6 @@ export function PreClassChecklistSheet({
       onRunMediaCheck();
       return;
     }
-    /** Fallback for hosts without an in-app media diagnostics screen —
-     *  surface the OS settings shortcut so the user can grant
-     *  camera/mic perms manually. */
     Linking.openSettings().catch(() => undefined);
   }, [onRunMediaCheck]);
 
@@ -260,7 +237,7 @@ export function PreClassChecklistSheet({
       })}
       showClose
     >
-      <View style={{ gap: space.xs }}>
+      <View style={styles.list}>
         {items.map((item) => (
           <Pressable
             key={item.id}
@@ -269,38 +246,25 @@ export function PreClassChecklistSheet({
             accessibilityState={{ checked: item.done }}
             style={({ pressed }) => [
               styles.row,
-              {
-                backgroundColor: item.done ? c.successSubtle : c.surfaceMuted,
-                opacity: pressed ? 0.85 : 1,
-              },
+              item.done ? styles.rowDone : styles.rowPending,
+              pressed && styles.rowPressed,
             ]}
           >
-            <View
-              style={[
-                styles.iconWrap,
-                { backgroundColor: item.done ? c.success : c.brandAccentSubtle },
-              ]}
-            >
+            <View style={[styles.iconWrap, item.done ? styles.iconWrapDone : styles.iconWrapPending]}>
               <Ionicons
                 name={item.done ? "checkmark" : item.icon}
                 size={18}
-                color={item.done ? "#fff" : c.brandAccent}
+                color={item.done ? c.successTextOn : c.brandAccent}
               />
             </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={styles.rowBody}>
               <Text
-                style={[
-                  typography.subtitle,
-                  {
-                    color: c.text,
-                    textDecorationLine: item.done ? "line-through" : "none",
-                  },
-                ]}
+                style={[typography.subtitle, styles.rowTitle, item.done && styles.rowTitleDone]}
                 numberOfLines={1}
               >
                 {item.title}
               </Text>
-              <Text style={[typography.caption, { color: c.textMuted }]} numberOfLines={2}>
+              <Text style={[typography.caption, styles.rowDescription]} numberOfLines={2}>
                 {item.description}
               </Text>
             </View>
@@ -311,21 +275,17 @@ export function PreClassChecklistSheet({
       <View style={styles.footer}>
         <Pressable
           onPress={handleMediaCheck}
-          style={[styles.secondaryBtn, { borderColor: c.brandAccent }]}
+          style={styles.secondaryBtn}
           accessibilityRole="button"
         >
           <Ionicons name="videocam" size={16} color={c.brandAccent} />
-          <Text style={[typography.button, { color: c.brandAccent }]}>
+          <Text style={[typography.button, styles.secondaryBtnText]}>
             {t("preClass.runMediaCheck", { defaultValue: "Camera & mic check" })}
           </Text>
         </Pressable>
 
-        <Pressable
-          onPress={handleJoin}
-          style={[styles.primaryBtn, { backgroundColor: c.brandAccent }]}
-          accessibilityRole="button"
-        >
-          <Text style={[typography.button, { color: "#fff" }]}>
+        <Pressable onPress={handleJoin} style={styles.primaryBtn} accessibilityRole="button">
+          <Text style={[typography.button, styles.primaryBtnText]}>
             {minutes <= 1
               ? t("preClass.joinNow", { defaultValue: "Join now" })
               : t("preClass.gotIt", { defaultValue: "I'm ready" })}
@@ -336,42 +296,60 @@ export function PreClassChecklistSheet({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    padding: space.sm,
-    borderRadius: radii.md,
-  },
-  iconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    marginTop: space.md,
-  },
-  secondaryBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: radii.md,
-    borderWidth: 1,
-  },
-  primaryBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: radii.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
+function usePreClassChecklistStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      list: { gap: space.xs },
+      row: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        padding: space.sm,
+        borderRadius: radii.md,
+      },
+      rowDone: { backgroundColor: palette.successSubtle },
+      rowPending: { backgroundColor: palette.surfaceMuted },
+      rowPressed: { opacity: 0.85 },
+      iconWrap: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      iconWrapDone: { backgroundColor: palette.success },
+      iconWrapPending: { backgroundColor: palette.brandAccentSubtle },
+      rowBody: { flex: 1, minWidth: 0 },
+      rowTitle: { color: palette.text },
+      rowTitleDone: { textDecorationLine: "line-through" },
+      rowDescription: { color: palette.textMuted },
+      footer: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        marginTop: space.md,
+      },
+      secondaryBtn: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        paddingVertical: 10,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: palette.brandAccent,
+      },
+      secondaryBtnText: { color: palette.brandAccent },
+      primaryBtn: {
+        flex: 1,
+        paddingVertical: 12,
+        borderRadius: radii.md,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.brandAccent,
+      },
+      primaryBtnText: { color: palette.brandTextOn },
+    })
+  );
+}

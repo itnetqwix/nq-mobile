@@ -459,7 +459,6 @@ export function TraineeDiscoverDashboard({
               <TrainerBrowseCard
                 key={trainerListItemKey(trainer, index, "discover-")}
                 trainer={trainer}
-                themeColors={themeColors}
                 onPress={handleViewTrainer}
                 onBook={onInstantBook}
                 onSchedule={onScheduleBook}
@@ -624,12 +623,12 @@ function useStyles() {
         minWidth: 16,
         height: 16,
         borderRadius: 8,
-        backgroundColor: palette.error,
+        backgroundColor: palette.danger,
         alignItems: "center",
         justifyContent: "center",
         paddingHorizontal: 4,
       },
-      filterBadgeText: { fontSize: 10, fontWeight: "700", color: "#fff" },
+      filterBadgeText: { fontSize: 10, fontWeight: "700", color: palette.brandTextOn },
       searchHint: {
         ...typography.caption,
         color: palette.textMuted,

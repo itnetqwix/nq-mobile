@@ -14,11 +14,17 @@ import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, ImageWithSkeleton, MorphRefreshScrollSurface, Skeleton } from "../../../components/ui";
+import {
+  EmptyState,
+  ImageWithSkeleton,
+  MorphRefreshScrollSurface,
+  SessionRowSkeleton,
+  SkeletonGroup,
+} from "../../../components/ui";
 import {
   FLASHLIST_PERF_DEFAULTS,
 } from "../../../lib/lists/flatListPerf";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, useTheme, useThemeColors, useThemedStyles, themedShadow } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { useHorizontalGutter } from "../../../lib/layout/useHorizontalGutter";
 import { fetchRecentTrainees } from "../../home/api/homeApi";
@@ -44,6 +50,7 @@ function Avatar({
   photoLabel: string;
   profilePhotoLabel: string;
 }) {
+  const styles = useStudentsScreenStyles();
   const [failed, setFailed] = React.useState(false);
   const url = getS3ImageUrl(uri);
 
@@ -91,6 +98,9 @@ function StudentCard({
   nudgeBusy: boolean;
 }) {
   const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const { scheme } = useTheme();
+  const styles = useStudentsScreenStyles();
   const { isOnline } = useOnlinePresence();
   const name = String(student?.fullname ?? student?.fullName ?? t("trainees.studentDefault"));
   const userId = String(student?._id ?? "");
@@ -100,7 +110,7 @@ function StudentCard({
     : "";
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, themedShadow("sm", scheme === "dark")]}>
       <Pressable
         onPress={onPressProfile}
         accessibilityRole="button"
@@ -124,7 +134,7 @@ function StudentCard({
         {!!email && <Text style={styles.studentEmail}>{email}</Text>}
         {!!joined && (
           <View style={styles.metaRow}>
-            <Ionicons name="calendar-outline" size={12} color={colors.textMuted} />
+            <Ionicons name="calendar-outline" size={12} color={c.textMuted} />
             <Text style={styles.metaText}>{t("trainees.joined", { date: joined })}</Text>
           </View>
         )}
@@ -137,10 +147,10 @@ function StudentCard({
             accessibilityLabel={t("trainees.messageA11y", { name, defaultValue: "Message {{name}}" })}
           >
             {messageBusy ? (
-              <ActivityIndicator size="small" color={colors.brandNavy} />
+              <ActivityIndicator size="small" color={c.brandNavy} />
             ) : (
               <>
-                <Ionicons name="chatbubble-outline" size={14} color={colors.brandNavy} />
+                <Ionicons name="chatbubble-outline" size={14} color={c.brandNavy} />
                 <Text style={styles.actionText}>{t("trainees.message", { defaultValue: "Message" })}</Text>
               </>
             )}
@@ -153,10 +163,10 @@ function StudentCard({
             accessibilityLabel={t("trainees.nudgeA11y", { name, defaultValue: "Nudge {{name}} to book" })}
           >
             {nudgeBusy ? (
-              <ActivityIndicator size="small" color={colors.brandNavy} />
+              <ActivityIndicator size="small" color={c.brandNavy} />
             ) : (
               <>
-                <Ionicons name="paper-plane-outline" size={14} color={colors.brandNavy} />
+                <Ionicons name="paper-plane-outline" size={14} color={c.brandNavy} />
                 <Text style={styles.actionText}>{t("trainees.nudgeBook", { defaultValue: "Nudge" })}</Text>
               </>
             )}
@@ -167,7 +177,7 @@ function StudentCard({
             accessibilityRole="button"
             accessibilityLabel={t("trainees.noteA11y", { name, defaultValue: "Private note for {{name}}" })}
           >
-            <Ionicons name="bookmark-outline" size={16} color={colors.brandNavy} />
+            <Ionicons name="bookmark-outline" size={16} color={c.brandNavy} />
           </Pressable>
         </View>
       </View>
@@ -180,6 +190,7 @@ function StudentCard({
 
 export function StudentsScreen() {
   const { t } = useAppTranslation();
+  const c = useThemeColors();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const gutter = useHorizontalGutter("md");
@@ -269,25 +280,14 @@ export function StudentsScreen() {
   if (isLoading) {
     return (
       <View style={listPad}>
-        {[0, 1, 2, 3].map((i) => (
-          <View
-            key={i}
-            style={{ marginBottom: space.sm, flexDirection: "row", gap: space.sm, alignItems: "center" }}
-          >
-            <Skeleton width={44} height={44} radius={22} />
-            <View style={{ flex: 1, gap: 6 }}>
-              <Skeleton width="50%" height={12} />
-              <Skeleton width="80%" height={10} />
-            </View>
-          </View>
-        ))}
+        <SkeletonGroup count={4} renderRow={() => <SessionRowSkeleton />} />
       </View>
     );
   }
 
   return (
     <>
-      <MorphRefreshScrollSurface onRefresh={refetch} externalRefreshing={isRefetching} tintColor={colors.brandNavy}>
+      <MorphRefreshScrollSurface onRefresh={refetch} externalRefreshing={isRefetching} tintColor={c.brandNavy}>
         {({ refreshControl, onScroll, scrollEventThrottle }) => (
       <FlashList
         data={students}
@@ -353,57 +353,54 @@ export function StudentsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+function useStudentsScreenStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      card: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.md,
+        padding: space.md,
+        gap: space.md,
+        borderWidth: 1,
+        borderColor: palette.border,
+      },
+      cardInfo: { flex: 1 },
+      studentName: { ...typography.subtitle, color: palette.text },
+      studentEmail: { ...typography.bodySm, color: palette.textMuted, marginTop: 2 },
+      metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
+      metaText: { ...typography.caption, color: palette.textMuted },
+      actions: { flexDirection: "row", flexWrap: "wrap", gap: space.xs, marginTop: space.sm },
+      actionBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingVertical: 6,
+        paddingHorizontal: 10,
+        borderRadius: radii.sm,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.surface,
+        minWidth: 88,
+        justifyContent: "center",
+      },
+      actionBtnIcon: {
+        paddingVertical: 6,
+        paddingHorizontal: 10,
+        borderRadius: radii.sm,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.surface,
+        justifyContent: "center",
+        alignItems: "center",
+      },
+      actionPressed: { opacity: 0.88 },
+      actionText: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" },
+      onlineDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.success, marginTop: 4 },
 
-  card: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.md,
-    padding: space.md,
-    gap: space.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  cardInfo: { flex: 1 },
-  studentName: { ...typography.subtitle, color: colors.text },
-  studentEmail: { ...typography.bodySm, color: colors.textMuted, marginTop: 2 },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
-  metaText: { ...typography.caption, color: colors.textMuted },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: space.xs, marginTop: space.sm },
-  actionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    minWidth: 88,
-    justifyContent: "center",
-  },
-  actionBtnIcon: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  actionPressed: { opacity: 0.88 },
-  actionText: { ...typography.caption, color: colors.brandNavy, fontWeight: "700" },
-  onlineDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.success, marginTop: 4 },
-
-  avatarFallback: { backgroundColor: colors.brandNavy, alignItems: "center", justifyContent: "center" },
-  avatarInitial: { color: colors.brandTextOn, fontWeight: "700" },
-});
+      avatarFallback: { backgroundColor: palette.brandNavy, alignItems: "center", justifyContent: "center" },
+      avatarInitial: { color: palette.brandTextOn, fontWeight: "700" },
+    })
+  );
+}

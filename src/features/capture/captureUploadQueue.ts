@@ -6,6 +6,7 @@ import {
 } from "../../lib/offline/offlineActionQueue";
 import { uploadLockerClip } from "../home/api/homeApi";
 import { deleteCapturedClip } from "./capturedClipsStorage";
+import { shouldRefreshUploaderLockerFromWire } from "./clipUploadRouting";
 import { lockerMutated } from "../../store/actions/cacheInvalidation";
 import { store } from "../../store";
 
@@ -24,6 +25,8 @@ export type CaptureClipUploadPayload = {
     | { type: "My Clips" }
     | { type: "Friends"; friends: string[] }
     | { type: "New Users"; emails: string[] };
+  /** When set, clip is saved only on the friend's locker (upload-for-friend). */
+  targetUserId?: string;
   captureClipId?: string;
   userId?: string | null;
 };
@@ -59,11 +62,19 @@ async function executeCaptureClipUpload(
     category_id: p.category_id,
     subcategory_id: p.subcategory_id,
     shareOptions: p.shareOptions,
+    targetUserId: p.targetUserId,
   });
-  if (p.captureClipId) {
+  if (p.captureClipId && !p.targetUserId) {
     await deleteCapturedClip(p.userId ?? null, p.captureClipId).catch(() => {});
   }
-  store.dispatch(lockerMutated());
+  if (
+    shouldRefreshUploaderLockerFromWire({
+      targetUserId: p.targetUserId,
+      shareOptionsType: p.shareOptions.type,
+    })
+  ) {
+    store.dispatch(lockerMutated());
+  }
   return "done";
 }
 

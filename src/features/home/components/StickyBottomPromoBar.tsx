@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
-import { radii, space, typography, useThemeColors } from "../../../theme";
+import { radii, space, typography, useTheme, themedShadow, useThemeColors, useThemedStyles } from "../../../theme";
 import { type HomeBanner } from "../../content/api/contentApi";
 import { useCmsHomeSticky } from "../../content/hooks/useCmsHome";
 import { dismissedBanners } from "../../content/dismissedBanners";
@@ -28,6 +28,7 @@ type Props = {
 export function StickyBottomPromoBar({ guest, onDeepLink }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [page, setPage] = useState(0);
@@ -121,35 +122,37 @@ export function StickyBottomPromoBar({ guest, onDeepLink }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  host: {
-    position: "absolute",
-    zIndex: 20,
-  },
-  bar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    paddingVertical: 10,
-    paddingHorizontal: space.md,
-    borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  icon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  text: {
-    ...typography.bodySm,
-    flex: 1,
-    fontWeight: "600",
-  },
-});
+function useStyles() {
+  const { scheme } = useTheme();
+  const isDark = scheme === "dark";
+  return useThemedStyles(() =>
+    StyleSheet.create({
+      host: {
+        position: "absolute",
+        zIndex: 20,
+      },
+      bar: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        paddingVertical: 10,
+        paddingHorizontal: space.md,
+        borderRadius: radii.lg,
+        borderWidth: StyleSheet.hairlineWidth,
+        ...themedShadow("md", isDark),
+      },
+      icon: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      text: {
+        ...typography.bodySm,
+        flex: 1,
+        fontWeight: "600",
+      },
+    })
+  );
+}

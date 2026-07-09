@@ -2,13 +2,14 @@
  * SessionBillSummary
  * ------------------
  * Swiggy-style detailed bill breakdown shown to trainees after a session.
- * Mirrors the visual pattern: line items → divider → Grand Total → discounts → To Pay → savings strip.
  */
 
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { radii, space, useThemeColors } from "../../../theme";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import type { AppColors } from "../../../theme";
 
 type Extension = {
   minutes: number;
@@ -17,25 +18,15 @@ type Extension = {
 };
 
 type Props = {
-  /** Base session price (dollars). */
   sessionAmount: number;
-  /** Duration booked (minutes). */
   durationMinutes?: number | null;
-  /** Platform fee (dollars). */
   platformFee?: number | null;
-  /** Payment processing fee (dollars). */
   processingFee?: number | null;
-  /** Tax amount (dollars). */
   tax?: number | null;
-  /** Promo/coupon discount (dollars, positive). */
   promoDiscount?: number | null;
-  /** Code used (e.g. "NEWMEAL"). */
   promoCode?: string | null;
-  /** Referral first-lesson discount (dollars, positive). */
   referralDiscount?: number | null;
-  /** Paid extension line items. */
   extensions?: Extension[];
-  /** Final amount actually charged (dollars). If null, computed from above. */
   chargeTotal?: number | null;
   currency?: string;
 };
@@ -57,17 +48,18 @@ export function SessionBillSummary({
   chargeTotal,
   currency = "$",
 }: Props) {
+  const { t } = useAppTranslation();
+  const styles = useBillStyles();
   const c = useThemeColors();
 
   const sessionLabel = durationMinutes
-    ? `Session (${durationMinutes} min)`
-    : "Session fee";
+    ? t("sessions.bill.sessionWithDuration", { minutes: durationMinutes })
+    : t("sessions.bill.sessionFee");
 
   const appliedExtensions = extensions.filter(
     (e) => e.status === "applied" && e.amount > 0
   );
 
-  // Compute grand total (before discounts)
   const grandTotal =
     sessionAmount +
     (platformFee ?? 0) +
@@ -76,147 +68,128 @@ export function SessionBillSummary({
     appliedExtensions.reduce((s, e) => s + e.amount, 0);
 
   const totalDiscounts = (promoDiscount ?? 0) + (referralDiscount ?? 0);
-
   const toPay = chargeTotal != null ? chargeTotal : Math.max(0, grandTotal - totalDiscounts);
-
   const hasFees = !!(platformFee || processingFee || tax);
   const hasDiscounts = totalDiscounts > 0;
 
   return (
-    <View style={[styles.container, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
-      {/* Header */}
-      <Text style={[styles.heading, { color: c.text }]}>Bill Summary</Text>
+    <View style={styles.container}>
+      <Text style={styles.heading}>{t("sessions.bill.title")}</Text>
 
-      {/* ── Line items ── */}
-      <BillRow
-        label={sessionLabel}
-        value={fmt(sessionAmount, currency)}
-        c={c}
-      />
+      <BillRow label={sessionLabel} value={fmt(sessionAmount, currency)} styles={styles} />
 
       {appliedExtensions.map((ext, i) => (
         <BillRow
           key={`ext-${i}`}
-          label={`+${ext.minutes} min extension`}
+          label={t("sessions.bill.extension", { minutes: ext.minutes })}
           value={fmt(ext.amount, currency)}
-          c={c}
           muted
+          styles={styles}
         />
       ))}
 
       {platformFee ? (
         <BillRow
-          label="Platform fee"
+          label={t("sessions.bill.platformFee")}
           value={fmt(platformFee, currency)}
-          c={c}
           muted
+          styles={styles}
         />
       ) : null}
 
       {processingFee ? (
         <BillRow
-          label="Payment processing"
+          label={t("sessions.bill.processingFee")}
           value={fmt(processingFee, currency)}
-          c={c}
           muted
+          styles={styles}
         />
       ) : null}
 
       {tax ? (
         <BillRow
-          label="Taxes & charges"
+          label={t("sessions.bill.taxes")}
           value={fmt(tax, currency)}
-          c={c}
           muted
+          styles={styles}
         />
       ) : null}
 
-      {/* ── Divider + Grand Total ── */}
-      <View style={[styles.divider, { borderColor: c.border }]} />
+      <View style={styles.divider} />
 
       <BillRow
-        label="Grand Total"
+        label={t("sessions.bill.grandTotal")}
         value={fmt(grandTotal, currency)}
-        c={c}
         bold
+        styles={styles}
       />
 
-      {/* ── Discounts ── */}
       {promoDiscount && promoDiscount > 0 ? (
         <BillRow
-          label={promoCode ? `Coupon  (${promoCode})` : "Coupon discount"}
+          label={
+            promoCode
+              ? t("sessions.bill.couponWithCode", { code: promoCode })
+              : t("sessions.bill.coupon")
+          }
           value={`- ${fmt(promoDiscount, currency)}`}
-          c={c}
           accent
+          styles={styles}
         />
       ) : null}
 
       {referralDiscount && referralDiscount > 0 ? (
         <BillRow
-          label="Referral discount"
+          label={t("sessions.bill.referralDiscount")}
           value={`- ${fmt(referralDiscount, currency)}`}
-          c={c}
           accent
+          styles={styles}
         />
       ) : null}
 
-      {/* ── To Pay ── */}
-      <View style={[styles.toPayRow, { borderTopColor: c.border }]}>
-        <Text style={[styles.toPayLabel, { color: c.text }]}>To Pay</Text>
-        <Text style={[styles.toPayValue, { color: c.text }]}>
-          {fmt(toPay, currency)}
-        </Text>
+      <View style={styles.toPayRow}>
+        <Text style={styles.toPayLabel}>{t("sessions.bill.toPay")}</Text>
+        <Text style={styles.toPayValue}>{fmt(toPay, currency)}</Text>
       </View>
 
-      {/* ── Savings strip ── */}
       {hasDiscounts ? (
-        <View style={[styles.savingsStrip, { backgroundColor: c.brandAccentSubtle ?? "#e8f5e9" }]}>
-          <Ionicons name="pricetag" size={13} color={c.success ?? "#2e7d32"} />
-          <Text style={[styles.savingsText, { color: c.success ?? "#2e7d32" }]}>
-            {`You saved ${fmt(totalDiscounts, currency)} on this session`}
+        <View style={styles.savingsStrip}>
+          <Ionicons name="pricetag" size={13} color={c.success} />
+          <Text style={styles.savingsText}>
+            {t("sessions.bill.saved", { amount: fmt(totalDiscounts, currency) })}
           </Text>
         </View>
       ) : null}
 
-      {/* ── Footnote ── */}
       {hasFees ? (
-        <Text style={[styles.footnote, { color: c.textMuted }]}>
-          Platform and processing fees support secure payments and platform maintenance.
-        </Text>
+        <Text style={styles.footnote}>{t("sessions.bill.footnote")}</Text>
       ) : null}
     </View>
   );
 }
 
-/* ── Sub-components ─────────────────────────────────────────────────────── */
+type BillStyles = ReturnType<typeof useBillStyles>;
 
 type RowProps = {
   label: string;
   value: string;
-  c: ReturnType<typeof useThemeColors>;
   bold?: boolean;
   muted?: boolean;
   accent?: boolean;
+  styles: BillStyles;
 };
 
-function BillRow({ label, value, c, bold, muted, accent }: RowProps) {
+function BillRow({ label, value, bold, muted, accent, styles }: RowProps) {
   return (
     <View style={styles.row}>
-      <Text
-        style={[
-          styles.rowLabel,
-          { color: muted ? c.textMuted : c.text },
-          bold && styles.boldText,
-        ]}
-      >
+      <Text style={[styles.rowLabel, muted && styles.rowLabelMuted, bold && styles.boldText]}>
         {label}
       </Text>
       <Text
         style={[
           styles.rowValue,
-          { color: accent ? (c.success ?? "#2e7d32") : muted ? c.textMuted : c.text },
+          muted && styles.rowValueMuted,
+          accent && styles.rowValueAccent,
           bold && styles.boldText,
-          accent && styles.accentText,
         ]}
       >
         {value}
@@ -225,85 +198,99 @@ function BillRow({ label, value, c, bold, muted, accent }: RowProps) {
   );
 }
 
-/* ── Styles ─────────────────────────────────────────────────────────────── */
-
-const styles = StyleSheet.create({
-  container: {
-    borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
-    marginTop: space.sm,
-  },
-  heading: {
-    fontSize: 17,
-    fontWeight: "800",
-    paddingHorizontal: space.md,
-    paddingTop: space.md,
-    paddingBottom: space.sm,
-    letterSpacing: -0.2,
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: space.md,
-    paddingVertical: 9,
-  },
-  rowLabel: {
-    fontSize: 14,
-    flex: 1,
-    paddingRight: 8,
-  },
-  rowValue: {
-    fontSize: 14,
-    fontWeight: "500",
-  },
-  boldText: {
-    fontWeight: "700",
-    fontSize: 15,
-  },
-  accentText: {
-    fontWeight: "700",
-  },
-  divider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    marginHorizontal: space.md,
-    marginVertical: 4,
-  },
-  toPayRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: space.md,
-    paddingVertical: 12,
-    borderTopWidth: 1.5,
-    marginTop: 4,
-  },
-  toPayLabel: {
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  toPayValue: {
-    fontSize: 20,
-    fontWeight: "900",
-    letterSpacing: -0.5,
-  },
-  savingsStrip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: space.md,
-    paddingVertical: 10,
-  },
-  savingsText: {
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  footnote: {
-    fontSize: 11,
-    paddingHorizontal: space.md,
-    paddingBottom: space.md,
-    paddingTop: 4,
-    lineHeight: 16,
-  },
-});
+function useBillStyles() {
+  return useThemedStyles((c: AppColors) =>
+    StyleSheet.create({
+      container: {
+        borderRadius: radii.lg,
+        borderWidth: StyleSheet.hairlineWidth,
+        overflow: "hidden",
+        marginTop: space.sm,
+        backgroundColor: c.surfaceElevated,
+        borderColor: c.border,
+      },
+      heading: {
+        ...typography.titleSm,
+        fontWeight: "800",
+        paddingHorizontal: space.md,
+        paddingTop: space.md,
+        paddingBottom: space.sm,
+        color: c.text,
+        letterSpacing: -0.2,
+      },
+      row: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        paddingHorizontal: space.md,
+        paddingVertical: 9,
+      },
+      rowLabel: {
+        ...typography.bodySm,
+        flex: 1,
+        paddingRight: 8,
+        color: c.text,
+      },
+      rowLabelMuted: { color: c.textMuted },
+      rowValue: {
+        ...typography.bodySm,
+        fontWeight: "500",
+        color: c.text,
+      },
+      rowValueMuted: { color: c.textMuted },
+      rowValueAccent: { color: c.success, fontWeight: "700" },
+      boldText: {
+        fontWeight: "700",
+        fontSize: 15,
+      },
+      divider: {
+        borderTopWidth: StyleSheet.hairlineWidth,
+        marginHorizontal: space.md,
+        marginVertical: 4,
+        borderColor: c.border,
+      },
+      toPayRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        paddingHorizontal: space.md,
+        paddingVertical: 12,
+        borderTopWidth: 1.5,
+        marginTop: 4,
+        borderTopColor: c.border,
+      },
+      toPayLabel: {
+        ...typography.bodyMd,
+        fontWeight: "800",
+        color: c.text,
+      },
+      toPayValue: {
+        fontSize: 20,
+        fontWeight: "900",
+        letterSpacing: -0.5,
+        color: c.text,
+      },
+      savingsStrip: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: space.md,
+        paddingVertical: 10,
+        backgroundColor: c.brandAccentSubtle,
+      },
+      savingsText: {
+        ...typography.bodySm,
+        fontWeight: "700",
+        color: c.success,
+      },
+      footnote: {
+        ...typography.caption,
+        paddingHorizontal: space.md,
+        paddingBottom: space.md,
+        paddingTop: 4,
+        lineHeight: 16,
+        color: c.textMuted,
+      },
+    })
+  );
+}

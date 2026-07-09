@@ -14,7 +14,18 @@ export { useThemedStyles } from "./useThemedStyles";
 export { useStaticStyles } from "./useStaticStyles";
 export { buildNavigationTheme } from "./navigationTheme";
 
+export { immersiveMediaColors } from "./immersiveMediaColors";
+export { meetingColors } from "./meetingColors";
+export { splashColors } from "./splashColors";
+export { paymentBrandColors, socialBrandColors } from "./brandColors";
 export { colorsDark, colorsLight, type AppColors } from "./colors";
+export {
+  introSlideAccents,
+  introSplashAccent,
+  introSplashBg,
+  introSplashBgTop,
+  type IntroSlideAccentId,
+} from "./introOnboarding";
 export {
   typography,
   useScaledTypography,

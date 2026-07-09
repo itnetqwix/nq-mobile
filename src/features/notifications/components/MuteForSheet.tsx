@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { space, typography, useThemeColors } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
 import { setMuteUntil } from "../api/notificationsPrefsApi";
 
@@ -55,6 +55,7 @@ type Props = {
 
 export function MuteForSheet({ visible, onClose, onApplied }: Props) {
   const c = useThemeColors();
+  const styles = useMuteForStyles();
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const handlePick = async (opt: Option) => {
@@ -75,29 +76,21 @@ export function MuteForSheet({ visible, onClose, onApplied }: Props) {
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.sheet, { backgroundColor: c.surfaceElevated }]}>
+      <View style={styles.sheet}>
         <View style={styles.handle} />
-        <Text style={[typography.titleMd, { color: c.text, marginBottom: 4 }]}>
-          Mute notifications
-        </Text>
-        <Text style={[typography.bodySm, { color: c.textMuted, marginBottom: space.md }]}>
+        <Text style={[typography.titleMd, styles.title]}>Mute notifications</Text>
+        <Text style={[typography.bodySm, styles.description]}>
           We'll keep delivering urgent calls and session-starting alerts.
         </Text>
         {OPTIONS.map((opt) => (
           <Pressable
             key={opt.id}
             onPress={() => void handlePick(opt)}
-            style={({ pressed }) => [
-              styles.row,
-              { borderColor: c.border },
-              pressed && { opacity: 0.7 },
-            ]}
+            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
             disabled={busyId !== null}
           >
             <Ionicons name="moon-outline" size={18} color={c.brandAccent} />
-            <Text style={[typography.bodyMd, { color: c.text, flex: 1, marginLeft: 12 }]}>
-              {opt.label}
-            </Text>
+            <Text style={[typography.bodyMd, styles.rowLabel]}>{opt.label}</Text>
             {busyId === opt.id ? (
               <ActivityIndicator color={c.brandAccent} size="small" />
             ) : (
@@ -110,33 +103,46 @@ export function MuteForSheet({ visible, onClose, onApplied }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.32)" },
-  sheet: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 18,
-    paddingBottom: 30,
-  },
-  handle: {
-    alignSelf: "center",
-    width: 44,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "#E5E7EB",
-    marginBottom: 14,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: 8,
-  },
-});
+function useMuteForStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      backdrop: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: palette.scrim,
+      },
+      sheet: {
+        position: "absolute",
+        bottom: 0,
+        left: 0,
+        right: 0,
+        borderTopLeftRadius: radii.xl,
+        borderTopRightRadius: radii.xl,
+        padding: 18,
+        paddingBottom: 30,
+        backgroundColor: palette.surfaceElevated,
+      },
+      handle: {
+        alignSelf: "center",
+        width: 44,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: palette.neutral300,
+        marginBottom: 14,
+      },
+      title: { color: palette.text, marginBottom: 4 },
+      description: { color: palette.textMuted, marginBottom: space.md },
+      row: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingVertical: 14,
+        paddingHorizontal: 14,
+        borderRadius: radii.md,
+        borderWidth: StyleSheet.hairlineWidth,
+        marginBottom: 8,
+        borderColor: palette.border,
+      },
+      rowPressed: { opacity: 0.7 },
+      rowLabel: { color: palette.text, flex: 1, marginLeft: 12 },
+    })
+  );
+}

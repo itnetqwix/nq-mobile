@@ -2,9 +2,6 @@ import React, { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { radii, useThemeColors } from "../../theme";
 
-const GREEN_LIGHT = "#4ade80";
-const GREEN_DARK = "#166534";
-
 type Props = {
   active: boolean;
   children: React.ReactNode;
@@ -55,7 +52,7 @@ export function OnlinePulseBorder({
 
   const borderColor = pulse.interpolate({
     inputRange: [0, 1],
-    outputRange: [GREEN_LIGHT, GREEN_DARK],
+    outputRange: [c.success, c.successText],
   });
 
   const glowOpacity = pulse.interpolate({
@@ -65,7 +62,9 @@ export function OnlinePulseBorder({
 
   const backgroundColor = pulse.interpolate({
     inputRange: [0, 1],
-    outputRange: c.isDark ? ["#0a2012", "#12331b"] : ["#dcfce7", "#bbf7d0"],
+    outputRange: c.isDark
+      ? [c.successSubtle, c.successText]
+      : [c.successSubtle, c.success],
   });
 
   return (
@@ -78,6 +77,7 @@ export function OnlinePulseBorder({
           borderColor,
           backgroundColor,
           shadowOpacity: glowOpacity,
+          shadowColor: c.successText,
         },
       ]}
     >
@@ -89,7 +89,6 @@ export function OnlinePulseBorder({
 const styles = StyleSheet.create({
   outer: {
     borderWidth: 2,
-    shadowColor: GREEN_DARK,
     shadowOffset: { width: 0, height: 0 },
     shadowRadius: 8,
     elevation: 2,

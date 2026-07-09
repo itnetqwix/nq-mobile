@@ -22,6 +22,8 @@ import {
 } from "@shopify/react-native-skia";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
+import { useThemedStyles } from "../../../theme";
+import { meetingTheme } from "../meetingTheme";
 
 import type {
   AnnotationFitMode,
@@ -204,7 +206,7 @@ export function DrawingOverlay({
   enabled,
   showRemoteLayer = false,
   tool = "freehand",
-  color = "#ff3b30",
+  color = meetingTheme.danger,
   strokeWidth = 4,
   remoteStrokes = [],
   contentAspect = null,
@@ -233,6 +235,54 @@ export function DrawingOverlay({
   const [textModalOpen, setTextModalOpen] = useState(false);
   const [textDraft, setTextDraft] = useState("");
   const [textAnchor, setTextAnchor] = useState<StrokePoint | null>(null);
+  const textModalStyles = useThemedStyles((c) =>
+    StyleSheet.create({
+      textModalBackdrop: {
+        flex: 1,
+        backgroundColor: meetingTheme.scrim,
+        justifyContent: "center",
+        padding: 24,
+      },
+      textModalCard: {
+        backgroundColor: c.surfaceElevated,
+        borderRadius: 12,
+        padding: 16,
+      },
+      textModalTitle: {
+        fontSize: 16,
+        fontWeight: "700",
+        color: c.text,
+        marginBottom: 10,
+      },
+      textInput: {
+        borderWidth: 1,
+        borderColor: c.border,
+        borderRadius: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        fontSize: 15,
+        color: c.text,
+      },
+      textModalActions: {
+        flexDirection: "row",
+        justifyContent: "flex-end",
+        gap: 10,
+        marginTop: 14,
+      },
+      textModalBtnSecondary: {
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+      },
+      textModalBtnSecondaryText: { color: c.textMuted, fontWeight: "600" },
+      textModalBtnPrimary: {
+        backgroundColor: c.brandNavy,
+        borderRadius: 8,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+      },
+      textModalBtnPrimaryText: { color: c.brandTextOn, fontWeight: "600" },
+    })
+  );
 
   const toolRef = useRef(tool);
   const colorRef = useRef(color);
@@ -609,29 +659,29 @@ export function DrawingOverlay({
       </GestureDetector>
 
       <Modal visible={textModalOpen} transparent animationType="fade">
-        <View style={styles.textModalBackdrop}>
-          <View style={styles.textModalCard}>
-            <Text style={styles.textModalTitle}>Add label</Text>
+        <View style={textModalStyles.textModalBackdrop}>
+          <View style={textModalStyles.textModalCard}>
+            <Text style={textModalStyles.textModalTitle}>Add label</Text>
             <TextInput
-              style={styles.textInput}
+              style={textModalStyles.textInput}
               value={textDraft}
               onChangeText={setTextDraft}
               placeholder="Type annotation text"
-              placeholderTextColor="#888"
+              placeholderTextColor={meetingTheme.textMuted}
               autoFocus
             />
-            <View style={styles.textModalActions}>
+            <View style={textModalStyles.textModalActions}>
               <Pressable
-                style={styles.textModalBtnSecondary}
+                style={textModalStyles.textModalBtnSecondary}
                 onPress={() => {
                   setTextModalOpen(false);
                   setTextAnchor(null);
                 }}
               >
-                <Text style={styles.textModalBtnSecondaryText}>Cancel</Text>
+                <Text style={textModalStyles.textModalBtnSecondaryText}>Cancel</Text>
               </Pressable>
-              <Pressable style={styles.textModalBtnPrimary} onPress={confirmText}>
-                <Text style={styles.textModalBtnPrimaryText}>Add</Text>
+              <Pressable style={textModalStyles.textModalBtnPrimary} onPress={confirmText}>
+                <Text style={textModalStyles.textModalBtnPrimaryText}>Add</Text>
               </Pressable>
             </View>
           </View>
@@ -640,50 +690,3 @@ export function DrawingOverlay({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  textModalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
-    justifyContent: "center",
-    padding: 24,
-  },
-  textModalCard: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 16,
-  },
-  textModalTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#0b1f3a",
-    marginBottom: 10,
-  },
-  textInput: {
-    borderWidth: 1,
-    borderColor: "#ddd",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    color: "#111",
-  },
-  textModalActions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 10,
-    marginTop: 14,
-  },
-  textModalBtnSecondary: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  textModalBtnSecondaryText: { color: "#555", fontWeight: "600" },
-  textModalBtnPrimary: {
-    backgroundColor: "#0b1f3a",
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  textModalBtnPrimaryText: { color: "#fff", fontWeight: "600" },
-});

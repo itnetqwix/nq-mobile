@@ -17,6 +17,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { meetingTheme } from "../meetingTheme";
 
 type Props = {
   active: boolean;
@@ -76,7 +77,7 @@ export function RecordingBar({ active, onStop }: Props) {
         </Text>
         {onStop ? (
           <Pressable onPress={onStop} hitSlop={6} style={styles.stop}>
-            <Ionicons name="stop" size={14} color="#fff" />
+            <Ionicons name="stop" size={14} color={meetingTheme.white} />
           </Pressable>
         ) : null}
       </View>
@@ -100,16 +101,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: meetingTheme.overlayMedium,
   },
-  dot: { width: 10, height: 10, borderRadius: 999, backgroundColor: "#e53935" },
-  label: { color: "#fff", fontSize: 13, fontFamily: "Menlo", fontWeight: "700" },
+  dot: { width: 10, height: 10, borderRadius: 999, backgroundColor: meetingTheme.recordingDot },
+  label: { color: meetingTheme.white, fontSize: 13, fontFamily: "Menlo", fontWeight: "700" },
   stop: {
     marginLeft: 6,
     width: 22,
     height: 22,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.18)",
+    backgroundColor: meetingTheme.noticeBanner,
     alignItems: "center",
     justifyContent: "center",
   },

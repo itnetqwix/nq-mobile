@@ -11,23 +11,35 @@ type Props = {
 
 export function SystemStateHero({ icon = "alert-circle-outline", variant = "default" }: Props) {
   const c = useThemeColors();
-  const styles = useThemedStyles((palette) => {
+  const styles = useHeroStyles(variant);
+
+  const iconColor =
+    variant === "success"
+      ? c.success
+      : variant === "danger"
+        ? c.danger
+        : variant === "warning"
+          ? c.warning
+          : c.brandAccent;
+
+  return (
+    <View style={styles.halo}>
+      <Ionicons name={icon} size={44} color={iconColor} />
+    </View>
+  );
+}
+
+function useHeroStyles(variant: NonNullable<Props["variant"]>) {
+  return useThemedStyles((palette) => {
     const halo =
       variant === "success"
-        ? palette.successSubtle ?? palette.brandAccentSubtle
+        ? palette.successSubtle
         : variant === "danger"
-          ? palette.dangerSubtle ?? "#FEE2E2"
+          ? palette.dangerSubtle
           : variant === "warning"
-            ? "#FEF3C7"
+            ? palette.warningSubtle
             : palette.brandAccentSubtle;
-    const iconColor =
-      variant === "success"
-        ? palette.success ?? "#16A34A"
-        : variant === "danger"
-          ? palette.danger
-          : variant === "warning"
-            ? "#D97706"
-            : palette.brandAccent;
+
     return StyleSheet.create({
       halo: {
         width: 88,
@@ -40,19 +52,4 @@ export function SystemStateHero({ icon = "alert-circle-outline", variant = "defa
       },
     });
   });
-
-  const iconColor =
-    variant === "success"
-      ? (c as any).success ?? "#16A34A"
-      : variant === "danger"
-        ? c.danger
-        : variant === "warning"
-          ? "#D97706"
-          : c.brandAccent;
-
-  return (
-    <View style={styles.halo}>
-      <Ionicons name={icon} size={44} color={iconColor} />
-    </View>
-  );
 }

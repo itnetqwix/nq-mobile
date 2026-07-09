@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Image, View, type LayoutChangeEvent } from "react-native";
+import { meetingTheme } from "../meetingTheme";
 
 type Props = {
   frameUris: string[];
@@ -39,14 +40,14 @@ export function ScreenshotCompositeHost({
         left: -4000,
         top: 0,
         width: 360,
-        backgroundColor: "#0a0a12",
+        backgroundColor: meetingTheme.captureBg,
       }}
     >
       {frameUris.map((uri, i) => (
         <Image
           key={`${uri}-${i}`}
           source={{ uri }}
-          style={{ width: 360, height: 240, backgroundColor: "#0a0a12" }}
+          style={{ width: 360, height: 240, backgroundColor: meetingTheme.captureBg }}
           resizeMode="contain"
           onLoadEnd={() => setLoadedCount((n) => n + 1)}
         />

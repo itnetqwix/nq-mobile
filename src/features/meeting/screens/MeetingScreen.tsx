@@ -25,8 +25,10 @@ import { useSocket } from "../../socket/SocketContext";
 import { useAuth } from "../../auth/context/AuthContext";
 import type { CallParticipant } from "../../calling/types";
 import { reportOpsEvent } from "../../ops/opsEventsApi";
+import { meetingColors } from "../../../theme/meetingColors";
+import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
 
-const NAVY = "#000080";
 const WEB_ORIGIN = "https://www.netqwix.com";
 const EXTEND_PROMPT_SECONDS = 120;
 
@@ -45,6 +47,29 @@ function formatRemainingSeconds(seconds: number | null): {
   const label =
     h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
   return { label, expired: seconds <= 0 };
+}
+
+function useMeetingStyles() {
+  return useThemedStyles(() =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: meetingColors.black },
+      center: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: meetingColors.black,
+      },
+      webview: { flex: 1, backgroundColor: meetingColors.black },
+      loadingOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: meetingColors.overlayHeavy,
+        alignItems: "center",
+        justifyContent: "flex-start",
+        gap: space.sm,
+      },
+      loadingText: { ...typography.bodyMd, color: meetingColors.white },
+    })
+  );
 }
 
 function useSessionPeer(lessonId: string, accountType: string | null) {
@@ -92,6 +117,9 @@ function useSessionPeer(lessonId: string, accountType: string | null) {
 
 export function MeetingScreen({ navigation, route }: Props) {
   const { lessonId } = route.params;
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useMeetingStyles();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { socket } = useSocket();
@@ -142,7 +170,7 @@ export function MeetingScreen({ navigation, route }: Props) {
       if (!data || String(data.sessionId) !== String(lessonId)) return;
       const addedMin = Math.round((data.addedSeconds ?? 0) / 60);
       if (accountType === AccountType.TRAINER && addedMin > 0) {
-        setExtensionNotice(`Trainee added +${addedMin} min to this lesson`);
+        setExtensionNotice(t("meeting.extensionNotice", { minutes: addedMin }));
         setTimeout(() => setExtensionNotice(null), 8000);
       }
       void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.lookup(lessonId) });
@@ -152,7 +180,7 @@ export function MeetingScreen({ navigation, route }: Props) {
     return () => {
       socket.off("LESSON_TIMER_EXTENDED", onExtended);
     };
-  }, [socket, lessonId, accountType, queryClient]);
+  }, [socket, lessonId, accountType, queryClient, t]);
 
   const { label: countdownLabel, expired: countdownExpired } = useMemo(
     () => formatRemainingSeconds(remainingSeconds),
@@ -188,12 +216,12 @@ export function MeetingScreen({ navigation, route }: Props) {
 
   const confirmLeave = () => {
     Alert.alert(
-      "Leave session?",
-      "Are you sure you want to leave this lesson?",
+      t("meeting.leaveTitle"),
+      t("meeting.leaveBody"),
       [
-        { text: "Stay", style: "cancel" },
+        { text: t("meeting.stay"), style: "cancel" },
         {
-          text: "Leave",
+          text: t("meeting.leave"),
           style: "destructive",
           onPress: goHome,
         },
@@ -204,7 +232,7 @@ export function MeetingScreen({ navigation, route }: Props) {
   if (!token) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={NAVY} />
+        <ActivityIndicator size="large" color={c.brandNavy} />
       </View>
     );
   }
@@ -263,24 +291,10 @@ export function MeetingScreen({ navigation, route }: Props) {
 
       {loading && (
         <View style={[styles.loadingOverlay, { paddingTop: insets.top + 80 }]}>
-          <ActivityIndicator size="large" color="#fff" />
-          <Text style={styles.loadingText}>Connecting to session…</Text>
+          <ActivityIndicator size="large" color={meetingColors.white} />
+          <Text style={styles.loadingText}>{t("meeting.connecting")}</Text>
         </View>
       )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#000" },
-  webview: { flex: 1, backgroundColor: "#000" },
-  loadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.85)",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    gap: 12,
-  },
-  loadingText: { fontSize: 15, color: "#fff" },
-});

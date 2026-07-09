@@ -9,8 +9,10 @@ import {
   Text,
   View,
 } from "react-native";
+import { Button } from "../../../components/ui";
 import { NetQwixVideoControls } from "../../../components/media/NetQwixVideoControls";
-import { colors, radii, space, typography } from "../../../theme";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import type { CapturedClip } from "../screens/CaptureScreen";
 
 type Props = {
@@ -20,6 +22,89 @@ type Props = {
 };
 
 export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useThemedStyles((palette) =>
+    StyleSheet.create({
+      shell: {
+        backgroundColor: palette.neutral900,
+        borderRadius: radii.lg,
+        overflow: "hidden",
+        marginHorizontal: space.md,
+        marginBottom: space.sm,
+        borderWidth: 1,
+        borderColor: palette.neutral700,
+      },
+      emptyPlayer: {
+        aspectRatio: 16 / 9,
+        marginHorizontal: space.md,
+        marginBottom: space.md,
+        borderRadius: radii.lg,
+        backgroundColor: palette.surface,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: space.sm,
+        borderWidth: 1,
+        borderColor: palette.border,
+        paddingHorizontal: space.lg,
+      },
+      emptyIconWrap: {
+        width: 64,
+        height: 64,
+        borderRadius: 32,
+        backgroundColor: palette.brandSubtle,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      emptyTitle: { ...typography.bodyMd, fontWeight: "700", color: palette.text },
+      emptyText: { ...typography.bodySm, color: palette.textMuted, textAlign: "center" },
+      videoWrap: {
+        aspectRatio: 16 / 9,
+        backgroundColor: palette.overlayVideo,
+        position: "relative",
+      },
+      video: { width: "100%", height: "100%" },
+      centerTap: {
+        ...StyleSheet.absoluteFillObject,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.mediaScrimLight,
+      },
+      centerPlay: {
+        width: 72,
+        height: 72,
+        borderRadius: 36,
+        backgroundColor: palette.brand,
+        opacity: 0.85,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 2,
+        borderColor: palette.brandTextOn,
+      },
+      centerPlayIcon: { marginLeft: 4 },
+      metaRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: space.md,
+        paddingVertical: space.md,
+        gap: space.sm,
+        backgroundColor: palette.neutral800,
+      },
+      meta: { flex: 1 },
+      metaLabel: {
+        fontSize: 11,
+        fontWeight: "600",
+        color: palette.textMuted,
+        textTransform: "uppercase",
+        letterSpacing: 0.6,
+        marginBottom: 2,
+      },
+      metaDate: { fontSize: 14, fontWeight: "600", color: palette.textInverse },
+      toolbar: { flexDirection: "row", alignItems: "center", gap: 8 },
+    })
+  );
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [positionSec, setPositionSec] = useState(0);
@@ -91,10 +176,10 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
     return (
       <View style={styles.emptyPlayer}>
         <View style={styles.emptyIconWrap}>
-          <Ionicons name="film-outline" size={36} color={colors.brandNavy} />
+          <Ionicons name="film-outline" size={36} color={c.brandNavy} />
         </View>
-        <Text style={styles.emptyTitle}>No clip selected</Text>
-        <Text style={styles.emptyText}>Tap a clip below to preview it here</Text>
+        <Text style={styles.emptyTitle}>{t("capture.player.emptyTitle")}</Text>
+        <Text style={styles.emptyText}>{t("capture.player.emptyText")}</Text>
       </View>
     );
   }
@@ -115,13 +200,13 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
         {(isLoading || !isPlaying) && (
           <Pressable style={styles.centerTap} onPress={togglePlay}>
             {isLoading ? (
-              <ActivityIndicator size="large" color="#fff" />
+              <ActivityIndicator size="large" color={c.brandTextOn} />
             ) : (
               <View style={styles.centerPlay}>
                 <Ionicons
                   name="play"
                   size={34}
-                  color="#fff"
+                  color={c.brandTextOn}
                   style={styles.centerPlayIcon}
                 />
               </View>
@@ -143,7 +228,7 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
 
       <View style={styles.metaRow}>
         <View style={styles.meta}>
-          <Text style={styles.metaLabel}>Captured</Text>
+          <Text style={styles.metaLabel}>{t("capture.player.capturedLabel")}</Text>
           <Text style={styles.metaDate}>
             {new Date(clip.createdAt).toLocaleDateString(undefined, {
               weekday: "short",
@@ -155,119 +240,26 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
           </Text>
         </View>
         <View style={styles.toolbar}>
-          <Pressable
-            style={({ pressed }) => [styles.toolBtn, pressed && styles.toolBtnPressed]}
+          <Button
+            label={t("capture.player.share")}
+            variant="secondary"
+            size="sm"
+            fullWidth={false}
+            leftIcon="share-social-outline"
             onPress={onShare}
-            accessibilityLabel="Share clip"
-          >
-            <Ionicons name="share-social-outline" size={20} color={colors.brandNavy} />
-            <Text style={styles.toolLabel}>Share</Text>
-          </Pressable>
-          <Pressable
-            style={({ pressed }) => [
-              styles.toolBtn,
-              styles.toolBtnDanger,
-              pressed && styles.toolBtnPressed,
-            ]}
+            accessibilityLabel={t("capture.player.shareA11y")}
+          />
+          <Button
+            label={t("capture.player.delete")}
+            variant="danger"
+            size="sm"
+            fullWidth={false}
+            leftIcon="trash-outline"
             onPress={onDelete}
-            accessibilityLabel="Delete clip"
-          >
-            <Ionicons name="trash-outline" size={20} color="#ef4444" />
-            <Text style={[styles.toolLabel, styles.toolLabelDanger]}>Delete</Text>
-          </Pressable>
+            accessibilityLabel={t("capture.player.deleteA11y")}
+          />
         </View>
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  shell: {
-    backgroundColor: "#0f172a",
-    borderRadius: radii.lg,
-    overflow: "hidden",
-    marginHorizontal: space.md,
-    marginBottom: space.sm,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.06)",
-  },
-  emptyPlayer: {
-    aspectRatio: 16 / 9,
-    marginHorizontal: space.md,
-    marginBottom: space.md,
-    borderRadius: radii.lg,
-    backgroundColor: "#f8fafc",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.sm,
-    borderWidth: 1,
-    borderColor: "#e2e8f0",
-    paddingHorizontal: space.lg,
-  },
-  emptyIconWrap: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: "#eff6ff",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  emptyTitle: { ...typography.bodyMd, fontWeight: "700", color: "#0f172a" },
-  emptyText: { ...typography.bodySm, color: "#64748b", textAlign: "center" },
-  videoWrap: {
-    aspectRatio: 16 / 9,
-    backgroundColor: "#000",
-    position: "relative",
-  },
-  video: { width: "100%", height: "100%" },
-  centerTap: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.18)",
-  },
-  centerPlay: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: "rgba(0,0,128,0.75)",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.9)",
-  },
-  centerPlayIcon: { marginLeft: 4 },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: space.md,
-    paddingVertical: space.md,
-    gap: space.sm,
-    backgroundColor: "#1e293b",
-  },
-  meta: { flex: 1 },
-  metaLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "rgba(255,255,255,0.5)",
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-    marginBottom: 2,
-  },
-  metaDate: { fontSize: 14, fontWeight: "600", color: "#f1f5f9" },
-  toolbar: { flexDirection: "row", alignItems: "center", gap: 8 },
-  toolBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: radii.pill,
-    backgroundColor: "#fff",
-  },
-  toolBtnDanger: { backgroundColor: "#fef2f2" },
-  toolBtnPressed: { opacity: 0.88 },
-  toolLabel: { fontSize: 13, fontWeight: "700", color: colors.brandNavy },
-  toolLabelDanger: { color: "#ef4444" },
-});

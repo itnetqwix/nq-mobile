@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { Button } from "../../../../components/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useOverlaySheetStyles } from "../../../../lib/ui/useOverlaySheetStyles";
 import { ReportImageCropModal } from "../../../calling/components/ReportImageCropModal";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "../../../../i18n/useAppTranslation";
@@ -49,6 +50,7 @@ export function ClipUploadPrepareModal({
   const { t } = useAppTranslation();
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
+  const sheet = useOverlaySheetStyles();
   const styles = useStyles();
   const [cropVisible, setCropVisible] = useState(false);
   const previewPlayer = useVideoPlayer(
@@ -92,9 +94,11 @@ export function ClipUploadPrepareModal({
   return (
     <>
       <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-        <View style={[styles.header, { paddingTop: Math.max(insets.top, space.md) }]}>
-          <Text style={styles.title}>{t("locker.prepareClipTitle")}</Text>
-          <Pressable onPress={onClose} hitSlop={12}>
+        <View style={sheet.root}>
+        <View style={[sheet.header, { paddingTop: Math.max(insets.top, space.md) }]}>
+          <View style={sheet.headerSide} />
+          <Text style={sheet.headerTitle}>{t("locker.prepareClipTitle")}</Text>
+          <Pressable onPress={onClose} hitSlop={12} style={sheet.headerSide}>
             <Ionicons name="close" size={26} color={c.text} />
           </Pressable>
         </View>
@@ -171,6 +175,7 @@ export function ClipUploadPrepareModal({
             onPress={confirm}
           />
         </View>
+        </View>
       </Modal>
 
       <ReportImageCropModal
@@ -229,9 +234,9 @@ function useStyles() {
         paddingHorizontal: 8,
         paddingVertical: 4,
         borderRadius: radii.sm,
-        backgroundColor: "rgba(0,0,0,0.65)",
+        backgroundColor: palette.mediaScrim,
       },
-      durationText: { color: "#fff", fontSize: 12, fontWeight: "600" },
+      durationText: { color: palette.brandTextOn, fontSize: 12, fontWeight: "600" },
       lead: {
         ...typography.bodySm,
         color: palette.textMuted,

@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { useThemeColors, space, radii, typography } from "../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { KeyboardStickyComposerLayout } from "../../components/ui";
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
@@ -63,24 +63,16 @@ const FIRST_OPEN_SUGGESTIONS = [
   "ai.suggest.refund",
   "ai.suggest.improveGame",
   "ai.suggest.instant",
-];
+] as const;
 
-const SUGGESTION_FALLBACKS: Record<string, string> = {
-  "ai.suggest.findYoga": "Find a yoga trainer near me",
-  "ai.suggest.rescheduleWednesday": "Reschedule my Wednesday class",
-  "ai.suggest.pricing": "How does pricing work?",
-  "ai.suggest.refund": "Can I get a refund?",
-  "ai.suggest.improveGame": "How can I improve my game?",
-  "ai.suggest.instant": "Tell me about instant lessons",
-};
-
-const WELCOME_MESSAGE: Message = {
-  id: "welcome",
-  role: "assistant",
-  content:
-    "Hi! I'm your NetQwix AI Assistant. I can help you find trainers, manage your sessions, or answer questions about the platform.",
-  timestamp: new Date(),
-};
+function welcomeMessage(t: (key: string) => string): Message {
+  return {
+    id: "welcome",
+    role: "assistant",
+    content: t("ai.welcomeMessage"),
+    timestamp: new Date(),
+  };
+}
 
 function toStored(m: Message): StoredAiMessage | null {
   if (m.id === "welcome" || m.id.startsWith("error-")) return null;
@@ -91,44 +83,191 @@ function fromStored(s: StoredAiMessage): Message {
   return { id: s.id, role: s.role, content: s.content, timestamp: new Date(s.ts) };
 }
 
+function useAiAssistantStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      container: { flex: 1, backgroundColor: palette.background },
+      flex: { flex: 1 },
+      header: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: space.md,
+        paddingBottom: 12,
+        backgroundColor: palette.brand,
+      },
+      backButton: { width: 40, alignItems: "flex-start" },
+      headerRightBtn: { width: 40, alignItems: "flex-end" },
+      headerCenter: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center" },
+      headerIconWrap: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        backgroundColor: palette.brandTextOn,
+        opacity: 0.2,
+        alignItems: "center",
+        justifyContent: "center",
+        marginRight: 10,
+      },
+      headerTitle: { ...typography.titleSm, color: palette.brandTextOn },
+      headerSubtitle: { ...typography.caption, color: palette.brandTextOn, opacity: 0.7 },
+      messageList: { padding: space.md, paddingBottom: space.sm },
+      messageBubble: {
+        maxWidth: "82%",
+        padding: 12,
+        borderRadius: radii.lg,
+        marginBottom: space.sm,
+      },
+      userBubble: {
+        alignSelf: "flex-end",
+        borderBottomRightRadius: 4,
+        backgroundColor: palette.brand,
+      },
+      assistantBubble: {
+        alignSelf: "flex-start",
+        borderBottomLeftRadius: 4,
+        borderWidth: 1,
+        backgroundColor: palette.surface,
+        borderColor: palette.border,
+      },
+      userMessageText: { color: palette.brandTextOn },
+      assistantMessageText: { color: palette.text },
+      userTimestamp: { color: palette.brandTextOn, opacity: 0.6 },
+      assistantTimestamp: { color: palette.textMuted },
+      aiIconRow: {
+        flexDirection: "row",
+        alignItems: "center",
+      },
+      aiIcon: {
+        width: 22,
+        height: 22,
+        borderRadius: 11,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.brandAccentSubtle,
+      },
+      actionRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 8,
+        marginTop: -space.xs,
+        marginBottom: space.sm,
+      },
+      actionChip: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: radii.pill,
+        borderWidth: 1,
+        backgroundColor: palette.brand,
+        borderColor: palette.brand,
+      },
+      actionChipText: { color: palette.brandTextOn, fontWeight: "600" },
+      typingIndicator: {
+        flexDirection: "row",
+        alignItems: "center",
+        alignSelf: "flex-start",
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: radii.md,
+        marginBottom: space.sm,
+        backgroundColor: palette.surface,
+      },
+      suggestionsContainer: {
+        marginTop: space.sm,
+        paddingHorizontal: 4,
+      },
+      suggestionsWrap: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 8,
+      },
+      suggestionChip: {
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: radii.pill,
+        borderWidth: 1,
+        backgroundColor: palette.brandAccentSubtle,
+        borderColor: palette.brandAccent,
+      },
+      inputBar: {
+        flexDirection: "row",
+        alignItems: "flex-end",
+        gap: 8,
+        paddingHorizontal: space.md,
+        paddingTop: 8,
+        borderTopWidth: 1,
+        backgroundColor: palette.surface,
+        borderTopColor: palette.border,
+      },
+      textInput: {
+        flex: 1,
+        borderWidth: 1,
+        borderRadius: radii.xl,
+        paddingHorizontal: 16,
+        paddingVertical: Platform.OS === "ios" ? 10 : 8,
+        maxHeight: 100,
+        fontSize: 15,
+        backgroundColor: palette.input,
+        borderColor: palette.inputBorder,
+        color: palette.text,
+      },
+      voiceButton: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 1,
+      },
+      sendButton: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      sendIconActive: { color: palette.brandTextOn },
+      sendIconMuted: { color: palette.textMuted },
+    })
+  );
+}
+
 export default function AIAssistantScreen({ onClose }: { onClose?: () => void }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const styles = useAiAssistantStyles();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const userId = useMemo(
     () => (user?._id as string) ?? (user?.id as string) ?? null,
     [user]
   );
-  const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
+  const [messages, setMessages] = useState<Message[]>(() => [welcomeMessage(t)]);
   const [inputText, setInputText] = useState("");
   const [loading, setLoading] = useState(false);
   const [hydrating, setHydrating] = useState(true);
   const flatListRef = useRef<FlatList<Message>>(null);
 
-  /**
-   * Rehydrate the per-user transcript on open. We keep the welcome
-   * card pinned as the first row even when there's history, so the
-   * surface always feels recognisable.
-   */
   useEffect(() => {
     let mounted = true;
     void loadAiHistory(userId).then((rows) => {
       if (!mounted) return;
       if (rows.length === 0) {
-        setMessages([WELCOME_MESSAGE]);
+        setMessages([welcomeMessage(t)]);
       } else {
         const restored = rows
           .map(fromStored)
           .filter((m) => !isPoisonedAssistantContent(m.content));
-        setMessages([WELCOME_MESSAGE, ...restored]);
+        setMessages([welcomeMessage(t), ...restored]);
       }
       setHydrating(false);
     });
     return () => {
       mounted = false;
     };
-  }, [userId]);
+  }, [userId, t]);
 
   const sendMessage = useCallback(
     async (text: string) => {
@@ -165,7 +304,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
           (res.data?.status === "FAIL"
             ? String(res.data?.error ?? "")
             : "") ||
-          t("ai.emptyReply", { defaultValue: "Sorry, I couldn't process that." });
+          t("ai.emptyReply");
 
         const assistantMsg: Message = {
           id: `assistant-${Date.now()}`,
@@ -194,10 +333,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
           const errMsg: Message = {
             id: `error-${Date.now()}`,
             role: "assistant",
-            content: t("ai.connectError", {
-              defaultValue:
-                "I'm having trouble connecting right now. Please try again in a moment.",
-            }),
+            content: t("ai.connectError"),
             timestamp: new Date(),
           };
           if (__DEV__) {
@@ -218,19 +354,17 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
 
   const onClearHistory = useCallback(() => {
     Alert.alert(
-      t("ai.clearTitle", { defaultValue: "Clear conversation?" }),
-      t("ai.clearBody", {
-        defaultValue: "Removes the saved history on this device.",
-      }),
+      t("ai.clearTitle"),
+      t("ai.clearBody"),
       [
-        { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: t("ai.clearAction", { defaultValue: "Clear" }),
+          text: t("ai.clearAction"),
           style: "destructive",
           onPress: async () => {
             haptics.warning();
             await clearAiHistory(userId);
-            setMessages([WELCOME_MESSAGE]);
+            setMessages([welcomeMessage(t)]);
           },
         },
       ]
@@ -240,23 +374,16 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
   const voice = useVoiceInput({
     onResult: (result) => {
       if (result.text) {
-        /** Append (don't replace) so a user mid-typing keeps what they had. */
         setInputText((cur) => (cur ? `${cur} ${result.text}` : result.text!));
       } else if (result.error === "permission") {
         Alert.alert(
-          t("ai.voice.permissionTitle", { defaultValue: "Microphone access needed" }),
-          t("ai.voice.permissionBody", {
-            defaultValue: "Allow microphone access in Settings to use voice input.",
-          })
+          t("ai.voice.permissionTitle"),
+          t("ai.voice.permissionBody")
         );
       } else if (result.error === "transcribe") {
         Alert.alert(
-          t("ai.voice.transcribeTitle", { defaultValue: "Couldn't transcribe" }),
-          result.message ??
-            t("ai.voice.transcribeBody", {
-              defaultValue:
-                "Voice transcription isn't available right now. Please type your message instead.",
-            })
+          t("ai.voice.transcribeTitle"),
+          result.message ?? t("ai.voice.transcribeBody")
         );
       }
     },
@@ -267,9 +394,6 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
     else if (voice.state === "recording") void voice.stop();
   }, [voice]);
 
-  /** Persist the current transcript whenever it drifts from storage —
-   *  appendAiMessage already covers the happy path, but a clear / replay
-   *  flow needs a full snapshot. */
   useEffect(() => {
     if (hydrating) return;
     const rows = messages.map(toStored).filter((m): m is StoredAiMessage => !!m);
@@ -288,15 +412,12 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
                 haptics.tap();
                 runAiAction(action);
               }}
-              style={[
-                styles.actionChip,
-                { backgroundColor: colors.brand, borderColor: colors.brand },
-              ]}
+              style={styles.actionChip}
               accessibilityRole="button"
               accessibilityLabel={describeAiAction(action)}
             >
-              <Ionicons name="arrow-forward" size={14} color="#fff" />
-              <Text style={[typography.bodySm, { color: "#fff", fontWeight: "600" }]}>
+              <Ionicons name="arrow-forward" size={14} color={colors.brandTextOn} />
+              <Text style={[typography.bodySm, styles.actionChipText]}>
                 {describeAiAction(action)}
               </Text>
             </Pressable>
@@ -304,7 +425,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
         </View>
       );
     },
-    [colors.brand]
+    [colors.brandTextOn, styles.actionChip, styles.actionChipText, styles.actionRow]
   );
 
   const renderMessage = useCallback(
@@ -315,28 +436,24 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
           <View
             style={[
               styles.messageBubble,
-              isUser
-                ? [styles.userBubble, { backgroundColor: colors.brand }]
-                : [
-                    styles.assistantBubble,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
-                  ],
+              isUser ? styles.userBubble : styles.assistantBubble,
             ]}
           >
             {!isUser && (
               <View style={styles.aiIconRow}>
-                <View style={[styles.aiIcon, { backgroundColor: colors.brandAccentSubtle }]}>
+                <View style={styles.aiIcon}>
                   <Ionicons name="sparkles" size={14} color={colors.brandAccent} />
                 </View>
                 <Text style={[typography.label, { color: colors.brandAccent, marginLeft: 6 }]}>
-                  {t("ai.label", { defaultValue: "AI Assistant" })}
+                  {t("ai.label")}
                 </Text>
               </View>
             )}
             <Text
               style={[
                 typography.bodyMd,
-                { color: isUser ? "#fff" : colors.text, marginTop: isUser ? 0 : 6 },
+                isUser ? styles.userMessageText : styles.assistantMessageText,
+                { marginTop: isUser ? 0 : 6 },
               ]}
             >
               {item.content}
@@ -344,8 +461,8 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
             <Text
               style={[
                 typography.caption,
+                isUser ? styles.userTimestamp : styles.assistantTimestamp,
                 {
-                  color: isUser ? "rgba(255,255,255,0.6)" : colors.textMuted,
                   alignSelf: isUser ? "flex-end" : "flex-start",
                   marginTop: 4,
                 },
@@ -358,24 +475,19 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
         </View>
       );
     },
-    [colors, renderActions, t]
+    [colors.brandAccent, renderActions, styles, t]
   );
 
   const renderSuggestions = () => {
-    /**
-     * Suggestion chips only render on the very first open (no
-     * persisted user/assistant pairs). Once the user starts a
-     * conversation they vanish to free up vertical space.
-     */
     if (messages.length > 1) return null;
     return (
       <View style={styles.suggestionsContainer}>
         <Text style={[typography.label, { color: colors.textMuted, marginBottom: 8 }]}>
-          {t("ai.tryAsking", { defaultValue: "Try asking" })}
+          {t("ai.tryAsking")}
         </Text>
         <View style={styles.suggestionsWrap}>
           {FIRST_OPEN_SUGGESTIONS.map((key) => {
-            const text = t(key, { defaultValue: SUGGESTION_FALLBACKS[key] ?? key });
+            const text = t(key);
             return (
               <Pressable
                 key={key}
@@ -385,10 +497,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={text}
-                style={[
-                  styles.suggestionChip,
-                  { backgroundColor: colors.brandAccentSubtle, borderColor: colors.brandAccent },
-                ]}
+                style={styles.suggestionChip}
               >
                 <Text style={[typography.bodySm, { color: colors.brandAccent }]}>{text}</Text>
               </Pressable>
@@ -404,42 +513,32 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
     voice.state === "recording" ? colors.danger : voice.state === "processing" ? colors.textMuted : colors.brandAccent;
   const voiceA11y =
     voice.state === "recording"
-      ? t("ai.voice.stop", { defaultValue: "Stop recording and transcribe" })
+      ? t("ai.voice.stop")
       : voice.state === "processing"
-      ? t("ai.voice.processing", { defaultValue: "Transcribing…" })
-      : t("ai.voice.start", { defaultValue: "Start voice input" });
+      ? t("ai.voice.processing")
+      : t("ai.voice.start");
+
+  const canSend = inputText.trim() && !loading;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View
-        style={[
-          styles.header,
-          {
-            backgroundColor: colors.brand,
-            paddingTop: insets.top + 8,
-          },
-        ]}
-      >
+    <View style={styles.container}>
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Pressable
           onPress={onClose}
           hitSlop={12}
           style={styles.backButton}
           accessibilityRole="button"
-          accessibilityLabel={t("common.close", { defaultValue: "Close" })}
+          accessibilityLabel={t("common.close")}
         >
-          <Ionicons name="chevron-back" size={24} color="#fff" />
+          <Ionicons name="chevron-back" size={24} color={colors.brandTextOn} />
         </Pressable>
         <View style={styles.headerCenter}>
           <View style={styles.headerIconWrap}>
-            <Ionicons name="sparkles" size={20} color="#fff" />
+            <Ionicons name="sparkles" size={20} color={colors.brandTextOn} />
           </View>
           <View>
-            <Text style={[typography.titleSm, { color: "#fff" }]}>
-              {t("ai.title", { defaultValue: "AI Assistant" })}
-            </Text>
-            <Text style={[typography.caption, { color: "rgba(255,255,255,0.7)" }]}>
-              {t("ai.subtitle", { defaultValue: "Powered by NetQwix AI" })}
-            </Text>
+            <Text style={styles.headerTitle}>{t("ai.title")}</Text>
+            <Text style={styles.headerSubtitle}>{t("ai.subtitle")}</Text>
           </View>
         </View>
         <Pressable
@@ -447,34 +546,19 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
           hitSlop={12}
           style={styles.headerRightBtn}
           accessibilityRole="button"
-          accessibilityLabel={t("ai.clearA11y", { defaultValue: "Clear conversation" })}
+          accessibilityLabel={t("ai.clearA11y")}
         >
-          <Ionicons name="trash-outline" size={18} color="#fff" />
+          <Ionicons name="trash-outline" size={18} color={colors.brandTextOn} />
         </Pressable>
       </View>
 
       <KeyboardStickyComposerLayout
         style={styles.flex}
         composer={
-          <View
-            style={[
-              styles.inputBar,
-              {
-                backgroundColor: colors.surface,
-                borderTopColor: colors.border,
-              },
-            ]}
-          >
+          <View style={styles.inputBar}>
             <TextInput
-              style={[
-                styles.textInput,
-                {
-                  backgroundColor: colors.input,
-                  borderColor: colors.inputBorder,
-                  color: colors.text,
-                },
-              ]}
-              placeholder={t("ai.placeholder", { defaultValue: "Ask me anything…" })}
+              style={styles.textInput}
+              placeholder={t("ai.placeholder")}
               placeholderTextColor={colors.textMuted}
               value={inputText}
               onChangeText={setInputText}
@@ -507,17 +591,21 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
             </Pressable>
             <Pressable
               onPress={() => sendMessage(inputText)}
-              disabled={!inputText.trim() || loading}
+              disabled={!canSend}
               style={[
                 styles.sendButton,
                 {
-                  backgroundColor: inputText.trim() && !loading ? colors.brand : colors.neutral300,
+                  backgroundColor: canSend ? colors.brand : colors.neutral300,
                 },
               ]}
               accessibilityRole="button"
-              accessibilityLabel={t("ai.send", { defaultValue: "Send message" })}
+              accessibilityLabel={t("ai.send")}
             >
-              <Ionicons name="send" size={18} color={inputText.trim() && !loading ? "#fff" : colors.textMuted} />
+              <Ionicons
+                name="send"
+                size={18}
+                color={canSend ? colors.brandTextOn : colors.textMuted}
+              />
             </Pressable>
           </View>
         }
@@ -536,10 +624,10 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
             ListFooterComponent={
               <>
                 {loading && (
-                  <View style={[styles.typingIndicator, { backgroundColor: colors.surface }]}>
+                  <View style={styles.typingIndicator}>
                     <ActivityIndicator size="small" color={colors.brandAccent} />
                     <Text style={[typography.bodySm, { color: colors.textMuted, marginLeft: 8 }]}>
-                      {t("ai.thinking", { defaultValue: "Thinking…" })}
+                      {t("ai.thinking")}
                     </Text>
                   </View>
                 )}
@@ -552,125 +640,3 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  flex: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: space.md,
-    paddingBottom: 12,
-  },
-  backButton: { width: 40, alignItems: "flex-start" },
-  headerRightBtn: { width: 40, alignItems: "flex-end" },
-  headerCenter: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center" },
-  headerIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 10,
-  },
-  messageList: { padding: space.md, paddingBottom: space.sm },
-  messageBubble: {
-    maxWidth: "82%",
-    padding: 12,
-    borderRadius: radii.lg,
-    marginBottom: space.sm,
-  },
-  userBubble: {
-    alignSelf: "flex-end",
-    borderBottomRightRadius: 4,
-  },
-  assistantBubble: {
-    alignSelf: "flex-start",
-    borderBottomLeftRadius: 4,
-    borderWidth: 1,
-  },
-  aiIconRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  aiIcon: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  actionRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: -space.xs,
-    marginBottom: space.sm,
-  },
-  actionChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-  },
-  typingIndicator: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: radii.md,
-    marginBottom: space.sm,
-  },
-  suggestionsContainer: {
-    marginTop: space.sm,
-    paddingHorizontal: 4,
-  },
-  suggestionsWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  suggestionChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-  },
-  inputBar: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 8,
-    paddingHorizontal: space.md,
-    paddingTop: 8,
-    borderTopWidth: 1,
-  },
-  textInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: radii.xl,
-    paddingHorizontal: 16,
-    paddingVertical: Platform.OS === "ios" ? 10 : 8,
-    maxHeight: 100,
-    fontSize: 15,
-  },
-  voiceButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-  },
-  sendButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});

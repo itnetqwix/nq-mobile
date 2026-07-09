@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "../../../../i18n/useAppTranslation";
-import { radii, space, typography, useThemeColors } from "../../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { getTrainerName } from "../../../bookexpert/lib/trainerUtils";
 
 type Props = {
@@ -19,11 +19,12 @@ type Props = {
 export function GuestSavedCoachesStrip({ favorites, onPress }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useStyles();
 
   return (
     <View style={styles.root}>
       <View style={styles.headerRow}>
-        <Ionicons name="heart" size={16} color="#E53935" />
+        <Ionicons name="heart" size={16} color={c.danger} />
         <Text style={[typography.titleSm, { color: c.text }]}>
           {t("guest.saved.title")}
         </Text>
@@ -94,41 +95,45 @@ export function GuestSavedCoachesStrip({ favorites, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { marginBottom: space.md },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: space.sm,
-  },
-  countPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    marginLeft: 4,
-  },
-  countText: { fontSize: 11, fontWeight: "800" },
-  empty: { fontSize: 13, lineHeight: 18 },
-  row: { gap: space.sm, paddingRight: space.md },
-  card: {
-    width: 96,
-    alignItems: "center",
-    padding: 10,
-    borderRadius: radii.md,
-    borderWidth: 1,
-  },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    marginBottom: 8,
-  },
-  avatarImg: { width: "100%", height: "100%" },
-  avatarLetter: { fontWeight: "800", fontSize: 20 },
-  name: { fontSize: 12, fontWeight: "700", textAlign: "center" },
-});
+function useStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: { marginBottom: space.md },
+      headerRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        marginBottom: space.sm,
+      },
+      countPill: {
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 999,
+        marginLeft: 4,
+      },
+      countText: { fontSize: 11, fontWeight: "800" },
+      empty: { fontSize: 13, lineHeight: 18 },
+      row: { gap: space.sm, paddingRight: space.md },
+      card: {
+        width: 96,
+        alignItems: "center",
+        padding: 10,
+        borderRadius: radii.md,
+        borderWidth: 1,
+      },
+      avatar: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        borderWidth: 1.5,
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
+        marginBottom: 8,
+      },
+      avatarImg: { width: "100%", height: "100%" },
+      avatarLetter: { fontWeight: "800", fontSize: 20 },
+      name: { fontSize: 12, fontWeight: "700", textAlign: "center" },
+    })
+  );
+}

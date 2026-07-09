@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Switch, Text, View } from "react-native";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
-import { colors, space } from "../../../theme";
+import { space, useThemedStyles } from "../../../theme";
 
 type Props = {
   value: boolean;
@@ -11,6 +11,7 @@ type Props = {
 
 export function LegalTermsAcceptance({ value, onValueChange, onOpenLegal }: Props) {
   const { t } = useAppTranslation();
+  const styles = useStyles();
 
   const openTerms = () => {
     if (onOpenLegal) onOpenLegal("terms");
@@ -41,26 +42,30 @@ export function LegalTermsAcceptance({ value, onValueChange, onOpenLegal }: Prop
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: space.sm,
-    marginVertical: space.sm,
-  },
-  text: {
-    flex: 1,
-    fontSize: 13,
-    color: colors.textMuted,
-    lineHeight: 18,
-  },
-  link: {
-    color: colors.brandAccent,
-    fontWeight: "600",
-    textDecorationLine: "underline",
-  },
-  required: {
-    color: colors.danger,
-    fontWeight: "700",
-  },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      row: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: space.sm,
+        marginVertical: space.sm,
+      },
+      text: {
+        flex: 1,
+        fontSize: 13,
+        color: c.textMuted,
+        lineHeight: 18,
+      },
+      link: {
+        color: c.brandAccent,
+        fontWeight: "600",
+        textDecorationLine: "underline",
+      },
+      required: {
+        color: c.danger,
+        fontWeight: "700",
+      },
+    })
+  );
+}

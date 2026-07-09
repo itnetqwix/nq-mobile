@@ -6,6 +6,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { RTCView, type MediaStream } from "react-native-webrtc";
+import { meetingTheme } from "../meetingTheme";
 
 const HOST_WIDTH = 1080;
 const HOST_HEIGHT = 720;
@@ -48,7 +49,7 @@ const styles = StyleSheet.create({
     top: 0,
     width: HOST_WIDTH,
     height: HOST_HEIGHT,
-    backgroundColor: "#0a0a12",
+    backgroundColor: meetingTheme.captureBg,
     overflow: "hidden",
   },
   rtc: {
@@ -57,6 +58,6 @@ const styles = StyleSheet.create({
   },
   placeholder: {
     flex: 1,
-    backgroundColor: "#1a1a2e",
+    backgroundColor: meetingTheme.clipTimeLight,
   },
 });

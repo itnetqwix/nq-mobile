@@ -11,6 +11,7 @@ import {
 import * as ImagePicker from "expo-image-picker";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { TFunction } from "i18next";
 import {
   ActionSheetIOS,
   ActivityIndicator,
@@ -41,13 +42,9 @@ import { radii, space, typography, useThemeColors, useThemedStyles } from "../..
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { haptics } from "../../../lib/haptics";
 import { queryKeys } from "../../../lib/queryKeys";
-import {
-  readCachedChatMessages,
-  writeCachedChatMessages,
-} from "../lib/chatHistoryCache";
-import { isNetworkOnline } from "../../../lib/networkStatusStore";
 import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing";
 import { useAuth } from "../../auth/context/AuthContext";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { useSocket } from "../../socket/SocketContext";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import { ChatMediaViewerModal } from "../components/ChatMediaViewerModal";
@@ -58,7 +55,22 @@ import {
   resolveChatMediaUri,
 } from "../lib/chatMediaUtils";
 import { ChatDaySeparator } from "../components/ChatDaySeparator";
-import { deleteChatMessage, editChatMessage, fetchGroupMembers, reactToMessage } from "../api/chatActionsApi";
+import { ChatMessageStatus } from "../components/ChatMessageStatus";
+import { ChatPinnedBanner } from "../components/ChatPinnedBanner";
+import {
+  fetchGroupDetail,
+  fetchGroupMembers,
+  fetchPinnedMessage,
+  pinChatMessage,
+  reactToMessage,
+  setConversationDisappearingTtl,
+  transcribeVoiceMessage,
+  unpinChatMessage,
+} from "../api/chatActionsApi";
+import {
+  performDeleteChatMessage,
+  performEditChatMessage,
+} from "../lib/chatMessageActions";
 import { GroupMembersSheet } from "../components/GroupMembersSheet";
 import {
   MessageActionsSheet,
@@ -79,11 +91,17 @@ import {
   messageMatchesQuery,
 } from "../lib/chatSearchUtils";
 import { useChatE2E } from "../hooks/useChatE2E";
+import { useChatMessageHistory } from "../hooks/useChatMessageHistory";
+import { useChatRoomSocketSync } from "../hooks/useChatRoomSocketSync";
+import type { ChatMessage, SenderRef } from "../lib/chatMessageModel";
+import { groupedReactions, userReactionEmoji } from "../lib/chatReactionDisplay";
 import { isEncryptedChatContent } from "../crypto/chatEncryption";
 import { postChatMessage, uploadAndSendChatMedia } from "../lib/chatSendHelper";
 import {
+  enqueueChatMessage,
   flushOfflineChatQueue,
-  subscribeOfflineChatQueueEvents,
+  usePendingChatQueueCountForConversation,
+  type QueuedChatMessage,
 } from "../lib/offlineChatQueue";
 
 type Props = {
@@ -99,27 +117,15 @@ type Props = {
   groupAdminId?: string;
   groupDescription?: string;
   onGoBack: () => void;
-};
-
-type SenderRef = string | { _id?: string; fullname?: string; profile_picture?: string };
-
-type Message = {
-  _id: string;
-  senderId: SenderRef;
-  receiverId: string;
-  content: string;
-  type: string;
-  mediaUrl?: string | null;
-  status?: "sent" | "delivered" | "read" | "sending";
-  pending?: boolean;
-  createdAt: string;
-  replyToMessageId?: string | null;
-  editedAt?: string | null;
+  /** Open chat scrolled to this message (global search). */
+  initialHighlightMessageId?: string;
 };
 
 type ChatListRow =
   | { rowType: "day"; key: string; title: string }
-  | { rowType: "message"; key: string; message: Message };
+  | { rowType: "message"; key: string; message: ChatMessage };
+
+type Message = ChatMessage;
 
 const EMOJI_LIST = [
   "😀","😂","🥰","😍","😎","🤩","😢","😡","👍","👎",
@@ -127,13 +133,13 @@ const EMOJI_LIST = [
   "😊","🤗","😇","🤔","😏","🥳","😱","💀","👀","🙌",
 ];
 
-const REPORT_REASONS = [
-  "Harassment or bullying",
-  "Spam or scam",
-  "Inappropriate content",
-  "Fake account",
-  "Other",
-];
+const REPORT_REASON_KEYS = [
+  "harassment",
+  "spam",
+  "inappropriate",
+  "fakeAccount",
+  "other",
+] as const;
 
 function formatTime(dateStr: string): string {
   try {
@@ -151,17 +157,17 @@ function formatDuration(ms: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-function formatLastSeen(dateStr?: string | null): string {
+function formatLastSeenRelative(dateStr: string | null | undefined, t: TFunction): string {
   if (!dateStr) return "";
   try {
     const d = new Date(dateStr);
     const now = new Date();
     const diffMs = now.getTime() - d.getTime();
     const diffMin = Math.floor(diffMs / 60000);
-    if (diffMin < 1) return "just now";
-    if (diffMin < 60) return `${diffMin}m ago`;
+    if (diffMin < 1) return t("chats.room.lastSeenJustNow");
+    if (diffMin < 60) return t("chats.room.lastSeenMinutes", { count: diffMin });
     const diffHrs = Math.floor(diffMin / 60);
-    if (diffHrs < 24) return `${diffHrs}h ago`;
+    if (diffHrs < 24) return t("chats.room.lastSeenHours", { count: diffHrs });
     return d.toLocaleDateString([], { month: "short", day: "numeric" });
   } catch {
     return "";
@@ -171,51 +177,6 @@ function formatLastSeen(dateStr?: string | null): string {
 function delay(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
 }
-
-// ─── Status checkmarks ──────────────────────────────────────────────────────
-
-function MessageStatus({
-  status,
-  pending,
-}: {
-  status?: string;
-  pending?: boolean;
-}) {
-  const c = useThemeColors();
-  if (pending || status === "sending") {
-    return (
-      <View style={statusStyles.row}>
-        <ActivityIndicator size={10} color={c.chatStatusMuted} />
-      </View>
-    );
-  }
-  if (!status || status === "sent") {
-    return (
-      <View style={statusStyles.row}>
-        <Ionicons name="checkmark" size={15} color={c.chatStatusMuted} />
-      </View>
-    );
-  }
-  if (status === "delivered") {
-    return (
-      <View style={statusStyles.row}>
-        <Ionicons name="checkmark-done" size={15} color={c.textMuted} />
-      </View>
-    );
-  }
-  if (status === "read") {
-    return (
-      <View style={statusStyles.row}>
-        <Ionicons name="checkmark-done" size={15} color={c.chatStatusRead} />
-      </View>
-    );
-  }
-  return null;
-}
-
-const statusStyles = StyleSheet.create({
-  row: { marginLeft: 4 },
-});
 
 function useChatRoomStyles() {
   return useThemedStyles((themeColors) => StyleSheet.create({
@@ -341,6 +302,72 @@ function useChatRoomStyles() {
     marginTop: 6,
     gap: 4,
   },
+  failedHint: {
+    ...typography.caption,
+    color: themeColors.dangerText,
+    fontSize: 11,
+    marginTop: 4,
+    alignSelf: "flex-end",
+  },
+  forwardedLabel: {
+    ...typography.caption,
+    fontSize: 11,
+    fontWeight: "600",
+    color: themeColors.textMuted,
+    marginBottom: 4,
+    fontStyle: "italic",
+  },
+  transcriptText: {
+    ...typography.caption,
+    fontSize: 12,
+    color: themeColors.textMuted,
+    marginTop: 6,
+    fontStyle: "italic",
+  },
+  reactionRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 4,
+    marginTop: 4,
+    alignSelf: "flex-start",
+  },
+  reactionRowMine: { alignSelf: "flex-end" },
+  reactionChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radii.pill,
+    backgroundColor: themeColors.surfaceMuted,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: themeColors.border,
+  },
+  reactionChipMine: {
+    backgroundColor: themeColors.brandSubtle,
+    borderColor: themeColors.brandNavy,
+  },
+  reactionEmoji: { fontSize: 14 },
+  reactionCount: { fontSize: 11, color: themeColors.textMuted, fontWeight: "600" },
+  loadEarlierBtn: {
+    alignSelf: "center",
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    marginBottom: space.sm,
+  },
+  loadEarlierText: { ...typography.caption, color: themeColors.brandNavy, fontWeight: "600" },
+  profileSettingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: themeColors.border,
+    marginTop: 8,
+  },
+  profileSettingLabel: { fontSize: 15, color: themeColors.text },
+  profileSettingValue: { fontSize: 14, color: themeColors.textMuted },
   bubbleTime: { ...typography.caption, color: themeColors.textMuted, fontSize: 11 },
   bubbleTimeMine: { color: themeColors.textMuted },
   mediaThumbnail: { width: 200, height: 200, borderRadius: radii.md, marginBottom: 6 },
@@ -535,6 +562,7 @@ function useChatRoomStyles() {
 
 function VoicePlayer({ uri, isMine }: { uri: string; isMine: boolean }) {
   const themeColors = useThemeColors();
+  const { t } = useAppTranslation();
   const [player, setPlayer] = useState<AudioPlayer | null>(null);
   const [playing, setPlaying] = useState(false);
   const [pos, setPos] = useState(0);
@@ -579,9 +607,9 @@ function VoicePlayer({ uri, isMine }: { uri: string; isMine: boolean }) {
       p.play();
       setPlaying(true);
     } catch {
-      Alert.alert("Error", "Could not play audio.");
+      Alert.alert(t("common.error"), t("chats.room.alerts.couldNotPlayAudio"));
     }
-  }, [uri, player, playing]);
+  }, [uri, player, playing, t]);
 
   const progress = dur > 0 ? pos / dur : 0;
   const fg = isMine ? themeColors.chatBubbleOutgoingText : themeColors.primary;
@@ -617,12 +645,14 @@ export function ChatRoomScreen({
   memberCount,
   groupDescription: groupDescriptionProp,
   onGoBack,
+  initialHighlightMessageId,
 }: Props) {
   const themeColors = useThemeColors();
+  const { t } = useAppTranslation();
   const styles = useChatRoomStyles();
   const insets = useSafeAreaInsets();
   const { user: authUser } = useAuth();
-  const { socket } = useSocket();
+  const { socket, isConnected } = useSocket();
   const { isOnline: isUserOnline } = useOnlinePresence();
   const queryClient = useQueryClient();
   const flashListRef = useRef<FlashListRef<ChatListRow>>(null);
@@ -636,7 +666,9 @@ export function ChatRoomScreen({
   const [recordSecs, setRecordSecs] = useState(0);
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [mediaViewer, setMediaViewer] = useState<{ index: number } | null>(null);
-  const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(
+    initialHighlightMessageId ?? null
+  );
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const didInitialScrollRef = useRef(false);
   const [profileSearch, setProfileSearch] = useState("");
@@ -645,6 +677,7 @@ export function ChatRoomScreen({
   const [partnerTyping, setPartnerTyping] = useState(false);
   const [partnerOnline, setPartnerOnline] = useState(false);
   const [partnerLastSeen, setPartnerLastSeen] = useState<string | null>(null);
+  const [disappearingTtlMinutes, setDisappearingTtlMinutes] = useState(0);
   const currentUserId = String((authUser as any)?._id ?? (authUser as any)?.id ?? "");
   const chatE2E = useChatE2E(isGroup ? undefined : partner?._id);
   const [showGroupSheet, setShowGroupSheet] = useState(false);
@@ -659,6 +692,83 @@ export function ChatRoomScreen({
 
   const resolveSenderId = (sender: SenderRef): string =>
     typeof sender === "object" && sender?._id ? String(sender._id) : String(sender);
+
+  const pendingSendCount = usePendingChatQueueCountForConversation(
+    conversationId,
+    isGroup ? undefined : partner?._id
+  );
+
+  const retryFailedMessage = useCallback(
+    async (item: Message) => {
+      if (item.status !== "failed") return;
+      await enqueueChatMessage({
+        clientId: item._id,
+        conversationId,
+        receiverId: isGroup ? null : partner?._id ?? null,
+        content: item.content,
+        type: (item.type as QueuedChatMessage["type"]) ?? "text",
+        mediaUrl: item.mediaUrl ?? null,
+        replyToMessageId: item.replyToMessageId ?? null,
+        enqueuedAt: Date.now(),
+        attempts: 0,
+      });
+      setLocalMessages((prev) =>
+        prev.map((m) =>
+          m._id === item._id ? { ...m, status: "sending" as const, pending: true } : m
+        )
+      );
+      void flushOfflineChatQueue();
+    },
+    [conversationId, isGroup, partner?._id]
+  );
+
+  const applyEditMessage = useCallback(
+    async (messageId: string, plain: string) => {
+      const trimmed = plain.trim();
+      if (!trimmed) return;
+      const content = chatE2E.canEncrypt ? chatE2E.encryptForSend(trimmed) : trimmed;
+      try {
+        const result = await performEditChatMessage({
+          messageId,
+          content,
+          conversationId,
+        });
+        if (result.queued) {
+          haptics.warning();
+          Alert.alert(t("chats.room.alerts.queuedTitle"), t("chats.room.alerts.editQueuedBody"));
+        }
+        queryClient.invalidateQueries({ queryKey: queryKeys.chats.messages(conversationId) });
+      } catch (e: any) {
+        Alert.alert(
+          t("chats.room.alerts.editFailedTitle"),
+          e?.response?.data?.message ?? t("chats.room.alerts.editFailedBody")
+        );
+      }
+    },
+    [chatE2E, conversationId, queryClient, t]
+  );
+
+  const applyDeleteMessage = useCallback(
+    async (messageId: string) => {
+      try {
+        const result = await performDeleteChatMessage({ messageId, conversationId });
+        if (result.queued) {
+          haptics.warning();
+          setLocalMessages((prev) => prev.filter((m) => m._id !== messageId));
+          Alert.alert(t("chats.room.alerts.queuedTitle"), t("chats.room.alerts.deleteQueuedBody"));
+        } else {
+          setLocalMessages((prev) => prev.filter((m) => m._id !== messageId));
+        }
+        queryClient.invalidateQueries({ queryKey: ["chatMessages", conversationId] });
+      } catch (e: any) {
+        Alert.alert(
+          t("chats.room.alerts.deleteFailedTitle"),
+          e?.response?.data?.message ?? t("chats.room.alerts.deleteFailedBody")
+        );
+      }
+    },
+    [conversationId, queryClient, t]
+  );
 
   const groupAvatarUrl = isGroup
     ? getS3ImageUrl(groupMembersData?.groupAvatar ?? partner?.profile_picture)
@@ -763,29 +873,56 @@ export function ChatRoomScreen({
     emitTyping();
   }, [emitTyping]);
 
-  const { data: serverMessages = [], isLoading: messagesLoading } = useQuery<Message[]>({
-    queryKey: queryKeys.chats.messages(conversationId),
-    queryFn: async () => {
-      try {
-        const res = await apiClient.get(API_ROUTES.chat.messages(conversationId), {
-          params: { page: 1, limit: 200 },
-        });
-        const body = (res as any)?.data ?? res;
-        const rows = body?.data ?? body?.result ?? [];
-        await writeCachedChatMessages(conversationId, rows);
-        return rows;
-      } catch (err) {
-        if (!isNetworkOnline()) {
-          const cached = await readCachedChatMessages(conversationId);
-          if (cached) return cached as Message[];
-        }
-        throw err;
-      }
-    },
+  const {
+    serverMessages,
+    messagesLoading,
+    hasMoreOlder,
+    loadingOlder,
+    loadEarlierMessages,
+    patchServerMessages,
+    messagesKey,
+  } = useChatMessageHistory(conversationId);
+
+  const { data: pinnedPayload } = useQuery({
+    queryKey: queryKeys.chats.pinned(conversationId),
+    queryFn: () => fetchPinnedMessage(conversationId),
     enabled: !!conversationId,
-    staleTime: 10_000,
-    refetchInterval: isNetworkOnline() ? 15_000 : false,
+    staleTime: 30_000,
   });
+
+  useChatRoomSocketSync({
+    socket,
+    isConnected,
+    conversationId,
+    currentUserId,
+    queryClient,
+    messagesKey,
+    setLocalMessages,
+    resolveSenderId,
+    onDisappearingTtlChange: setDisappearingTtlMinutes,
+  });
+
+  useEffect(() => {
+    if (!conversationId) return;
+    void (async () => {
+      try {
+        if (isGroup) {
+          const detail = await fetchGroupDetail(conversationId);
+          if (typeof detail?.disappearingTtlMinutes === "number") {
+            setDisappearingTtlMinutes(detail.disappearingTtlMinutes);
+          }
+        } else {
+          const convs = queryClient.getQueryData<any[]>(queryKeys.chats.conversations);
+          const conv = convs?.find((c) => String(c._id ?? c.id) === conversationId);
+          if (typeof conv?.disappearingTtlMinutes === "number") {
+            setDisappearingTtlMinutes(conv.disappearingTtlMinutes);
+          }
+        }
+      } catch {
+        /* non-critical */
+      }
+    })();
+  }, [conversationId, isGroup, queryClient]);
 
   const allMessages = useMemo(() => {
     const seen = new Set<string>();
@@ -799,10 +936,18 @@ export function ChatRoomScreen({
     return sortMessagesAsc(merged);
   }, [serverMessages, localMessages]);
 
+  useEffect(() => {
+    setLocalMessages((prev) => {
+      const serverIds = new Set(serverMessages.map((m) => m._id));
+      const remaining = prev.filter((m) => !serverIds.has(m._id));
+      return remaining.length === prev.length ? prev : remaining;
+    });
+  }, [serverMessages]);
+
   const senderNameById = useMemo(() => {
     const map = new Map<string, string>();
     for (const m of groupMembersData?.members ?? []) {
-      map.set(String(m._id), m.fullname ?? "Member");
+      map.set(String(m._id), m.fullname ?? t("chats.room.member"));
     }
     for (const m of allMessages) {
       const s = m.senderId;
@@ -811,7 +956,7 @@ export function ChatRoomScreen({
       }
     }
     return map;
-  }, [groupMembersData, allMessages]);
+  }, [groupMembersData, allMessages, t]);
 
   const displayMessages = useMemo(
     () =>
@@ -868,114 +1013,24 @@ export function ChatRoomScreen({
     return () => showSub.remove();
   }, [allMessages.length, scrollToLatestMessage]);
 
-  // Mark messages as read when opening and receiving
-  useEffect(() => {
-    if (!socket || !conversationId || !currentUserId) return;
-    socket.emit("CHAT_READ", { conversationId, readerId: currentUserId });
-  }, [socket, conversationId, currentUserId, allMessages.length]);
-
-  // Listen for delivered/read receipts to update message status
-  useEffect(() => {
-    if (!socket || !conversationId) return;
-
-    const patchMessageStatus = (
-      updater: (m: Message) => Message
-    ) => {
-      setLocalMessages((prev) => prev.map(updater));
-      queryClient.setQueryData<Message[]>(["chatMessages", conversationId], (old) =>
-        old?.map(updater) ?? old
-      );
-    };
-
-    const handleDelivered = (data: any) => {
-      if (data?.conversationId !== conversationId) return;
-      const ids = data.messageIds ? data.messageIds : data.messageId ? [data.messageId] : [];
-      if (!ids.length) return;
-      patchMessageStatus((m) =>
-        ids.includes(m._id) && m.status === "sent" ? { ...m, status: "delivered" } : m
-      );
-    };
-    const handleRead = (data: any) => {
-      if (data?.conversationId !== conversationId) return;
-      patchMessageStatus((m) =>
-        m.senderId === currentUserId && m.status !== "read" ? { ...m, status: "read" } : m
-      );
-    };
-
-    socket.on("CHAT_DELIVERED", handleDelivered);
-    socket.on("CHAT_READ", handleRead);
-    return () => {
-      socket.off("CHAT_DELIVERED", handleDelivered);
-      socket.off("CHAT_READ", handleRead);
-    };
-  }, [socket, conversationId, currentUserId, queryClient]);
-
-  useEffect(() => {
-    if (!socket || !conversationId) return;
-    const handleReceive = (msg: any) => {
-      if (msg?.conversationId === conversationId) {
-        setLocalMessages((prev) => {
-          if (prev.some((m) => m._id === msg._id)) return prev;
-          if (
-            msg?.clientMessageId &&
-            prev.some((m) => m._id === msg.clientMessageId)
-          ) {
-            return prev.map((m) =>
-              m._id === msg.clientMessageId
-                ? { ...msg, status: msg.status ?? "sent", pending: false }
-                : m
-            );
+  const applyReaction = useCallback(
+    (messageId: string, emoji: string) => {
+      const patch = (rows: ChatMessage[]) =>
+        rows.map((m) => {
+          if (m._id !== messageId) return m;
+          const existing = m.reactions ?? [];
+          const mine = existing.find((r) => String(r.user_id) === currentUserId);
+          let next = existing.filter((r) => String(r.user_id) !== currentUserId);
+          if (!mine || mine.emoji !== emoji) {
+            next = [...next, { user_id: currentUserId, emoji }];
           }
-          return [...prev, msg];
+          return { ...m, reactions: next };
         });
-        queryClient.invalidateQueries({ queryKey: ["chatMessages", conversationId] });
-        if (msg?.senderId && String(msg.senderId) !== currentUserId && msg?._id) {
-          socket.emit("CHAT_DELIVERED", {
-            messageIds: [String(msg._id)],
-            conversationId,
-          });
-        }
-        socket.emit("CHAT_READ", { conversationId, readerId: currentUserId });
-      }
-    };
-    socket.on("CHAT_MESSAGE", handleReceive);
-    socket.emit("JOIN_CHAT", { conversationId });
-    return () => {
-      socket.off("CHAT_MESSAGE", handleReceive);
-      socket.emit("LEAVE_CHAT", { conversationId });
-    };
-  }, [socket, conversationId, queryClient, currentUserId]);
-
-  useEffect(() => {
-    void flushOfflineChatQueue();
-    const unsub = subscribeOfflineChatQueueEvents((event) => {
-      if (event.type !== "sent") return;
-      const msg = event.message as Message;
-      if (msg.conversationId && msg.conversationId !== conversationId) return;
-      setLocalMessages((prev) => {
-        const hasServer = prev.some((m) => m._id === msg._id);
-        if (hasServer) return prev;
-        const replaced = prev.map((m) =>
-          m._id === event.clientId
-            ? { ...msg, status: "sent" as const, pending: false }
-            : m
-        );
-        if (replaced.some((m) => m._id === msg._id)) return replaced;
-        return [...replaced.filter((m) => m._id !== event.clientId), { ...msg, status: "sent", pending: false }];
-      });
-      queryClient.invalidateQueries({ queryKey: ["chatMessages", conversationId] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
-    });
-    return unsub;
-  }, [conversationId, queryClient]);
-
-  useEffect(() => {
-    setLocalMessages((prev) => {
-      const serverIds = new Set(serverMessages.map((m: Message) => m._id));
-      const remaining = prev.filter((m) => !serverIds.has(m._id));
-      return remaining.length === prev.length ? prev : remaining;
-    });
-  }, [serverMessages]);
+      setLocalMessages(patch);
+      patchServerMessages(patch);
+    },
+    [currentUserId, patchServerMessages]
+  );
 
   // ─── Send text ──────────────────────────────────────────────────────────────
 
@@ -1024,10 +1079,16 @@ export function ChatRoomScreen({
                 }
               : p
           );
-          Alert.alert("Limit Reached", result.error ?? "Message limit reached.");
+          Alert.alert(
+            t("chats.room.alerts.limitReachedTitle"),
+            result.error ?? t("chats.room.alerts.limitReachedBody")
+          );
         } else {
           haptics.error();
-          Alert.alert("Send failed", result.error ?? "Could not send message.");
+          Alert.alert(
+            t("chats.room.alerts.sendFailedTitle"),
+            result.error ?? t("chats.room.alerts.sendFailedBody")
+          );
         }
         return;
       }
@@ -1039,8 +1100,8 @@ export function ChatRoomScreen({
           )
         );
         Alert.alert(
-          "Queued",
-          "You're offline. This message will send when you're back online."
+          t("chats.room.alerts.queuedTitle"),
+          t("chats.room.alerts.queuedOffline")
         );
         return;
       }
@@ -1078,6 +1139,7 @@ export function ChatRoomScreen({
     isSendingMessage,
     chatE2E,
     replyTo,
+    t,
   ]);
 
   // ─── Send media ─────────────────────────────────────────────────────────────
@@ -1087,7 +1149,12 @@ export function ChatRoomScreen({
       if (!isGroup && !partner?._id) return;
       setUploading(true);
       const tempId = `temp_${Date.now()}`;
-      const label = type === "image" ? "📷 Photo" : type === "video" ? "🎬 Video" : "🎤 Voice note";
+      const label =
+        type === "image"
+          ? t("chats.room.mediaPhoto")
+          : type === "video"
+            ? t("chats.room.mediaVideo")
+            : t("chats.room.mediaVoice");
       setLocalMessages((prev) => [...prev, {
         _id: tempId,
         senderId: currentUserId,
@@ -1114,16 +1181,22 @@ export function ChatRoomScreen({
           setLocalMessages((prev) => prev.filter((m) => m._id !== tempId));
           if (result.status === 429) {
             setRateLimited(true);
-            Alert.alert("Limit Reached", result.error ?? "Message limit reached.");
+            Alert.alert(
+              t("chats.room.alerts.limitReachedTitle"),
+              result.error ?? t("chats.room.alerts.limitReachedBody")
+            );
           } else {
-            Alert.alert("Upload failed", result.error ?? "Could not send media.");
+            Alert.alert(
+              t("chats.room.alerts.uploadFailedTitle"),
+              result.error ?? t("chats.room.alerts.uploadFailedBody")
+            );
           }
           return;
         }
         if (result.queued) {
           Alert.alert(
-            "Queued",
-            "You're offline. This message will send when you're back online."
+            t("chats.room.alerts.queuedTitle"),
+            t("chats.room.alerts.queuedOffline")
           );
           return;
         }
@@ -1147,12 +1220,15 @@ export function ChatRoomScreen({
         }
       } catch (e: any) {
         setLocalMessages((prev) => prev.filter((m) => m._id !== tempId));
-        Alert.alert("Upload failed", e?.message ?? "Could not send media.");
+        Alert.alert(
+          t("chats.room.alerts.uploadFailedTitle"),
+          e?.message ?? t("chats.room.alerts.uploadFailedBody")
+        );
       } finally {
         setUploading(false);
       }
     },
-    [partner, isGroup, currentUserId, conversationId, queryClient, chatPolicy]
+    [partner, isGroup, currentUserId, conversationId, queryClient, chatPolicy, t]
   );
 
   // ─── Pick/capture media ─────────────────────────────────────────────────────
@@ -1162,48 +1238,66 @@ export function ChatRoomScreen({
     await delay(600);
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) { Alert.alert("Permission", "Photo library access is required."); return; }
+      if (!perm.granted) {
+        Alert.alert(
+          t("chats.room.alerts.permissionTitle"),
+          t("chats.room.alerts.permissionPhotoLibrary")
+        );
+        return;
+      }
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
       const ext = (asset.uri.split(".").pop() ?? "jpg").toLowerCase();
       await sendMediaMessage(asset.uri, `photo_${Date.now()}.${ext}`, asset.mimeType ?? `image/${ext}`, "image");
     } catch (e: any) {
-      Alert.alert("Error", e?.message ?? "Could not pick image.");
+      Alert.alert(t("common.error"), e?.message ?? t("chats.room.alerts.couldNotPickImage"));
     }
-  }, [sendMediaMessage]);
+  }, [sendMediaMessage, t]);
 
   const takePhoto = useCallback(async () => {
     setShowAttach(false);
     await delay(600);
     try {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) { Alert.alert("Permission", "Camera access is required."); return; }
+      if (!perm.granted) {
+        Alert.alert(
+          t("chats.room.alerts.permissionTitle"),
+          t("chats.room.alerts.permissionCamera")
+        );
+        return;
+      }
       const result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 });
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
       const ext = (asset.uri.split(".").pop() ?? "jpg").toLowerCase();
       await sendMediaMessage(asset.uri, `camera_${Date.now()}.${ext}`, asset.mimeType ?? `image/${ext}`, "image");
     } catch (e: any) {
-      Alert.alert("Error", e?.message ?? "Could not take photo.");
+      Alert.alert(t("common.error"), e?.message ?? t("chats.room.alerts.couldNotTakePhoto"));
     }
-  }, [sendMediaMessage]);
+  }, [sendMediaMessage, t]);
 
   const pickVideo = useCallback(async () => {
     setShowAttach(false);
     await delay(600);
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) { Alert.alert("Permission", "Photo library access is required."); return; }
+      if (!perm.granted) {
+        Alert.alert(
+          t("chats.room.alerts.permissionTitle"),
+          t("chats.room.alerts.permissionPhotoLibrary")
+        );
+        return;
+      }
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["videos"], quality: 0.7, videoMaxDuration: 120 });
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
       const ext = (asset.uri.split(".").pop() ?? "mp4").toLowerCase();
       await sendMediaMessage(asset.uri, `video_${Date.now()}.${ext}`, asset.mimeType ?? `video/${ext}`, "video");
     } catch (e: any) {
-      Alert.alert("Error", e?.message ?? "Could not pick video.");
+      Alert.alert(t("common.error"), e?.message ?? t("chats.room.alerts.couldNotPickVideo"));
     }
-  }, [sendMediaMessage]);
+  }, [sendMediaMessage, t]);
 
   // ─── Voice recording ────────────────────────────────────────────────────────
 
@@ -1224,7 +1318,13 @@ export function ChatRoomScreen({
     await delay(400);
     try {
       const perm = await requestRecordingPermissionsAsync();
-      if (!perm.granted) { Alert.alert("Permission", "Microphone access is required."); return; }
+      if (!perm.granted) {
+        Alert.alert(
+          t("chats.room.alerts.permissionTitle"),
+          t("chats.room.alerts.permissionMicrophone")
+        );
+        return;
+      }
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       const rec = new AudioModule.AudioRecorder(RecordingPresets.HIGH_QUALITY);
       await rec.prepareToRecordAsync();
@@ -1233,9 +1333,9 @@ export function ChatRoomScreen({
       setRecordSecs(0);
       recordTimerRef.current = setInterval(() => setRecordSecs((s) => s + 1), 1000);
     } catch (e: any) {
-      Alert.alert("Error", e?.message ?? "Could not start recording.");
+      Alert.alert(t("common.error"), e?.message ?? t("chats.room.alerts.couldNotStartRecording"));
     }
-  }, []);
+  }, [t]);
 
   const cancelRecording = useCallback(async () => {
     if (recordTimerRef.current) clearInterval(recordTimerRef.current);
@@ -1258,9 +1358,9 @@ export function ChatRoomScreen({
     } catch (e: any) {
       setRecording(null);
       setRecordSecs(0);
-      Alert.alert("Error", e?.message ?? "Could not send voice note.");
+      Alert.alert(t("common.error"), e?.message ?? t("chats.room.alerts.couldNotSendVoice"));
     }
-  }, [recording, sendMediaMessage]);
+  }, [recording, sendMediaMessage, t]);
 
   const insertEmoji = useCallback((emoji: string) => setText((prev) => prev + emoji), []);
 
@@ -1272,7 +1372,7 @@ export function ChatRoomScreen({
     const actions: MessageAction[] = [
       {
         id: "reply",
-        label: "Reply",
+        label: t("chats.room.actions.reply"),
         icon: "arrow-undo-outline",
         onPress: () => setReplyTo(item),
       },
@@ -1282,7 +1382,7 @@ export function ChatRoomScreen({
     if (item.type === "text" || plainText.trim()) {
       actions.push({
         id: "copy",
-        label: "Copy",
+        label: t("chats.room.actions.copy"),
         icon: "copy-outline",
         onPress: () => {
           void (async () => {
@@ -1297,27 +1397,87 @@ export function ChatRoomScreen({
 
     actions.push({
       id: "forward",
-      label: "Forward",
+      label: t("chats.room.actions.forward"),
       icon: "arrow-redo-outline",
       onPress: () => setForwardMessageId(item._id),
     });
+
+    actions.push({
+      id: "pin",
+      label:
+        pinnedPayload?.message?._id === item._id
+          ? t("chats.room.actions.unpin")
+          : t("chats.room.actions.pin"),
+      icon: "pin-outline",
+      onPress: () => {
+        void (async () => {
+          try {
+            if (pinnedPayload?.message?._id === item._id) {
+              await unpinChatMessage(conversationId);
+            } else {
+              await pinChatMessage(item._id);
+            }
+            await queryClient.invalidateQueries({
+              queryKey: queryKeys.chats.pinned(conversationId),
+            });
+          } catch (e: any) {
+            Alert.alert(
+              t("chats.room.alerts.pinFailedTitle"),
+              e?.response?.data?.message ?? t("chats.room.alerts.pinFailedBody")
+            );
+          }
+        })();
+      },
+    });
+
+    if (item.type === "voice") {
+      actions.push({
+        id: "transcribe",
+        label: item.transcript
+          ? t("chats.room.actions.viewTranscript")
+          : t("chats.room.actions.transcribe"),
+        icon: "text-outline",
+        onPress: () => {
+          if (item.transcript) {
+            Alert.alert(t("chats.room.alerts.transcriptTitle"), item.transcript);
+            return;
+          }
+          void transcribeVoiceMessage(item._id)
+            .then((res: any) => {
+              const text = res?.transcript ?? res?.message?.transcript;
+              if (text) {
+                patchServerMessages((rows) =>
+                  rows.map((m) =>
+                    m._id === item._id ? { ...m, transcript: text, transcriptStatus: "ready" } : m
+                  )
+                );
+                Alert.alert(t("chats.room.alerts.transcriptTitle"), text);
+              } else {
+                queryClient.invalidateQueries({ queryKey: messagesKey });
+              }
+            })
+            .catch((e: any) => {
+              Alert.alert(
+                t("chats.room.alerts.transcribeFailedTitle"),
+                e?.response?.data?.message ?? t("chats.room.alerts.transcribeFailedBody")
+              );
+            });
+        },
+      });
+    }
 
     if (isMine && item.type === "text") {
       const canEdit = Date.now() - new Date(item.createdAt).getTime() < 30 * 60 * 1000;
       if (canEdit) {
         actions.push({
           id: "edit",
-          label: "Edit",
+          label: t("chats.room.actions.edit"),
           icon: "create-outline",
           onPress: () => {
             if (Platform.OS === "ios") {
-              Alert.prompt("Edit message", undefined, (t) => {
-                if (!t?.trim()) return;
-                void editChatMessage(item._id, t.trim()).then(() =>
-                  queryClient.invalidateQueries({
-                    queryKey: queryKeys.chats.messages(conversationId),
-                  })
-                );
+              Alert.prompt(t("chats.room.sheets.editMessage"), undefined, (value) => {
+                if (!value?.trim()) return;
+                void applyEditMessage(item._id, value);
               }, "plain-text", plainText);
             } else {
               setEditDraft(plainText);
@@ -1328,38 +1488,42 @@ export function ChatRoomScreen({
       }
       actions.push({
         id: "delete",
-        label: "Delete",
+        label: t("chats.room.actions.delete"),
         icon: "trash-outline",
         destructive: true,
         onPress: () => {
-          void deleteChatMessage(item._id).then(() =>
-            queryClient.invalidateQueries({ queryKey: ["chatMessages", conversationId] })
-          );
+          void applyDeleteMessage(item._id);
         },
       });
     } else if (!isMine) {
       actions.push({
         id: "report",
-        label: "Report",
+        label: t("chats.room.actions.report"),
         icon: "flag-outline",
         destructive: true,
         onPress: () => {
-          Alert.alert("Report reason", "", [
-            ...REPORT_REASONS.map((reason) => ({
-              text: reason,
+          Alert.alert(t("chats.room.alerts.reportReasonTitle"), "", [
+            ...REPORT_REASON_KEYS.map((reasonKey) => ({
+              text: t(`chats.room.reportReasons.${reasonKey}`),
               onPress: async () => {
                 try {
                   await apiClient.post(API_ROUTES.user.reportUser, {
                     userId: partner?._id,
-                    reason,
+                    reason: t(`chats.room.reportReasons.${reasonKey}`),
                   });
-                  Alert.alert("Report Submitted", "Thank you. We will review your report.");
+                  Alert.alert(
+                    t("chats.room.alerts.reportSubmittedTitle"),
+                    t("chats.room.alerts.reportSubmittedBody")
+                  );
                 } catch (err: any) {
-                  Alert.alert("Error", err?.response?.data?.error ?? "Could not submit report.");
+                  Alert.alert(
+                    t("common.error"),
+                    err?.response?.data?.error ?? t("chats.room.alerts.reportFailedBody")
+                  );
                 }
               },
             })),
-            { text: "Cancel", style: "cancel" },
+            { text: t("common.cancel"), style: "cancel" },
           ]);
         },
       });
@@ -1372,48 +1536,184 @@ export function ChatRoomScreen({
     conversationId,
     currentUserId,
     partner?._id,
+    pinnedPayload?.message?._id,
+    patchServerMessages,
+    messagesKey,
+    applyEditMessage,
+    applyDeleteMessage,
     queryClient,
     resolveSenderId,
+    t,
   ]);
+
+  const openDisappearingPicker = useCallback(() => {
+    const options = [
+      t("chats.room.disappearing.off"),
+      t("chats.room.disappearing.24hours"),
+      t("chats.room.disappearing.7days"),
+      t("common.cancel"),
+    ];
+    const apply = async (minutes: number) => {
+      try {
+        await setConversationDisappearingTtl(conversationId, minutes);
+        setDisappearingTtlMinutes(minutes);
+      } catch (e: any) {
+        Alert.alert(
+          t("common.error"),
+          e?.response?.data?.message ?? t("chats.room.alerts.disappearingUpdateFailed")
+        );
+      }
+    };
+    if (Platform.OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options, cancelButtonIndex: 3 },
+        (i) => {
+          if (i === 0) void apply(0);
+          if (i === 1) void apply(1440);
+          if (i === 2) void apply(10080);
+        }
+      );
+    } else {
+      Alert.alert(
+        t("chats.room.alerts.disappearingTitle"),
+        t("chats.room.alerts.disappearingPrompt"),
+        [
+          { text: t("chats.room.disappearing.off"), onPress: () => void apply(0) },
+          { text: t("chats.room.disappearing.24hours"), onPress: () => void apply(1440) },
+          { text: t("chats.room.disappearing.7days"), onPress: () => void apply(10080) },
+          { text: t("common.cancel"), style: "cancel" },
+        ]
+      );
+    }
+  }, [conversationId, t]);
+
+  const disappearingLabel =
+    disappearingTtlMinutes <= 0
+      ? t("chats.room.disappearing.off")
+      : disappearingTtlMinutes >= 10080
+        ? t("chats.room.disappearing.7days")
+        : disappearingTtlMinutes >= 1440
+          ? t("chats.room.disappearing.24hours")
+          : t("chats.room.disappearing.minutes", { count: disappearingTtlMinutes });
+
+  const pinnedMessage = pinnedPayload?.message as ChatMessage | undefined;
+  const pinnedPreview = pinnedMessage
+    ? (() => {
+        const text = isGroup
+          ? pinnedMessage.content
+          : chatE2E.decryptForDisplay(pinnedMessage.content);
+        if (text?.trim()) return text;
+        if (pinnedMessage.type === "voice") return t("chats.room.pinnedPreviewVoice");
+        if (pinnedMessage.type === "image") return t("chats.room.pinnedPreviewPhoto");
+        if (pinnedMessage.type === "video") return t("chats.room.pinnedPreviewVideo");
+        return t("chats.room.pinnedPreviewDefault");
+      })()
+    : "";
+
+  const loadEarlierHeader = useMemo(
+    () =>
+      hasMoreOlder ? (
+        <Pressable
+          style={styles.loadEarlierBtn}
+          onPress={() => void loadEarlierMessages()}
+          disabled={loadingOlder}
+        >
+          {loadingOlder ? (
+            <ActivityIndicator size="small" color={themeColors.brandNavy} />
+          ) : (
+            <Text style={styles.loadEarlierText}>{t("chats.room.loadEarlier")}</Text>
+          )}
+        </Pressable>
+      ) : null,
+    [hasMoreOlder, loadEarlierMessages, loadingOlder, styles.loadEarlierBtn, styles.loadEarlierText, themeColors.brandNavy, t]
+  );
 
   // ─── Profile actions ──────────────────────────────────────────────────────
 
   const handleProfileAction = useCallback(() => {
+    const displayName = partner?.fullname ?? t("chats.room.defaultChatName");
     if (isGroup) {
-      setShowGroupSheet(true);
+      const options = [t("chats.room.disappearingSetting"), t("common.cancel")];
+      if (Platform.OS === "ios") {
+        ActionSheetIOS.showActionSheetWithOptions(
+          { options, cancelButtonIndex: 1, title: displayName },
+          (idx) => {
+            if (idx === 0) openDisappearingPicker();
+          }
+        );
+      } else {
+        Alert.alert(displayName, undefined, [
+          { text: t("chats.room.disappearingSetting"), onPress: openDisappearingPicker },
+          { text: t("common.cancel"), style: "cancel" },
+        ]);
+      }
       return;
     }
-    const options = ["Block User", "Report User", "Cancel"];
+    const options = [
+      t("chats.room.alerts.blockUserTitle"),
+      t("chats.room.alerts.reportUser"),
+      t("common.cancel"),
+    ];
     if (Platform.OS === "ios") {
       ActionSheetIOS.showActionSheetWithOptions(
-        { options, destructiveButtonIndex: 0, cancelButtonIndex: 2, title: partner?.fullname ?? "User" },
+        {
+          options,
+          destructiveButtonIndex: 0,
+          cancelButtonIndex: 2,
+          title: partner?.fullname ?? t("chats.room.defaultUserName"),
+        },
         async (idx) => {
           if (idx === 0) {
-            Alert.alert("Block User", `Block ${partner?.fullname}?`, [
-              { text: "Cancel", style: "cancel" },
-              {
-                text: "Block", style: "destructive",
-                onPress: async () => {
-                  try {
-                    await apiClient.post(API_ROUTES.user.blockUser, { userId: partner._id });
-                    Alert.alert("Done", "User blocked.");
-                    onGoBack();
-                  } catch (e: any) {
-                    Alert.alert("Error", e?.response?.data?.error ?? "Could not block user.");
-                  }
+            Alert.alert(
+              t("chats.room.alerts.blockUserTitle"),
+              t("chats.room.alerts.blockConfirmBody", { name: partner?.fullname }),
+              [
+                { text: t("common.cancel"), style: "cancel" },
+                {
+                  text: t("chats.room.alerts.blockAction"),
+                  style: "destructive",
+                  onPress: async () => {
+                    try {
+                      await apiClient.post(API_ROUTES.user.blockUser, { userId: partner._id });
+                      Alert.alert(t("common.done"), t("chats.room.alerts.blockDoneBody"));
+                      onGoBack();
+                    } catch (e: any) {
+                      Alert.alert(
+                        t("common.error"),
+                        e?.response?.data?.error ?? t("chats.room.alerts.blockFailedBody")
+                      );
+                    }
+                  },
                 },
-              },
-            ]);
+              ]
+            );
           } else if (idx === 1) {
             ActionSheetIOS.showActionSheetWithOptions(
-              { options: [...REPORT_REASONS, "Cancel"], cancelButtonIndex: REPORT_REASONS.length, title: "Report reason" },
+              {
+                options: [
+                  ...REPORT_REASON_KEYS.map((key) => t(`chats.room.reportReasons.${key}`)),
+                  t("common.cancel"),
+                ],
+                cancelButtonIndex: REPORT_REASON_KEYS.length,
+                title: t("chats.room.alerts.reportReasonTitle"),
+              },
               async (rIdx) => {
-                if (rIdx >= REPORT_REASONS.length) return;
+                if (rIdx >= REPORT_REASON_KEYS.length) return;
+                const reasonKey = REPORT_REASON_KEYS[rIdx];
                 try {
-                  await apiClient.post(API_ROUTES.user.reportUser, { userId: partner._id, reason: REPORT_REASONS[rIdx] });
-                  Alert.alert("Report Submitted", "Thank you. We will review your report.");
+                  await apiClient.post(API_ROUTES.user.reportUser, {
+                    userId: partner._id,
+                    reason: t(`chats.room.reportReasons.${reasonKey}`),
+                  });
+                  Alert.alert(
+                    t("chats.room.alerts.reportSubmittedTitle"),
+                    t("chats.room.alerts.reportSubmittedBody")
+                  );
                 } catch (e: any) {
-                  Alert.alert("Error", e?.response?.data?.error ?? "Could not submit report.");
+                  Alert.alert(
+                    t("common.error"),
+                    e?.response?.data?.error ?? t("chats.room.alerts.reportFailedBody")
+                  );
                 }
               }
             );
@@ -1421,50 +1721,72 @@ export function ChatRoomScreen({
         }
       );
     } else {
-      Alert.alert(partner?.fullname ?? "User", "Choose an action", [
-        {
-          text: "Block User", style: "destructive",
-          onPress: () => {
-            Alert.alert("Block?", `Block ${partner?.fullname}?`, [
-              { text: "Cancel", style: "cancel" },
-              {
-                text: "Block", style: "destructive",
-                onPress: async () => {
-                  try {
-                    await apiClient.post(API_ROUTES.user.blockUser, { userId: partner._id });
-                    Alert.alert("Done", "User blocked.");
-                    onGoBack();
-                  } catch (e: any) {
-                    Alert.alert("Error", e?.response?.data?.error ?? "Could not block user.");
-                  }
-                },
-              },
-            ]);
+      Alert.alert(
+        partner?.fullname ?? t("chats.room.defaultUserName"),
+        t("chats.room.alerts.chooseAction"),
+        [
+          {
+            text: t("chats.room.alerts.blockUserTitle"),
+            style: "destructive",
+            onPress: () => {
+              Alert.alert(
+                t("chats.room.alerts.blockConfirmTitle"),
+                t("chats.room.alerts.blockConfirmBody", { name: partner?.fullname }),
+                [
+                  { text: t("common.cancel"), style: "cancel" },
+                  {
+                    text: t("chats.room.alerts.blockAction"),
+                    style: "destructive",
+                    onPress: async () => {
+                      try {
+                        await apiClient.post(API_ROUTES.user.blockUser, { userId: partner._id });
+                        Alert.alert(t("common.done"), t("chats.room.alerts.blockDoneBody"));
+                        onGoBack();
+                      } catch (e: any) {
+                        Alert.alert(
+                          t("common.error"),
+                          e?.response?.data?.error ?? t("chats.room.alerts.blockFailedBody")
+                        );
+                      }
+                    },
+                  },
+                ]
+              );
+            },
           },
-        },
-        {
-          text: "Report User",
-          onPress: () => {
-            Alert.alert("Report reason", "", [
-              ...REPORT_REASONS.map((r) => ({
-                text: r,
-                onPress: async () => {
-                  try {
-                    await apiClient.post(API_ROUTES.user.reportUser, { userId: partner._id, reason: r });
-                    Alert.alert("Report Submitted", "Thank you.");
-                  } catch (e: any) {
-                    Alert.alert("Error", e?.response?.data?.error ?? "Could not submit report.");
-                  }
-                },
-              })),
-              { text: "Cancel", style: "cancel" as const },
-            ]);
+          {
+            text: t("chats.room.alerts.reportUser"),
+            onPress: () => {
+              Alert.alert(t("chats.room.alerts.reportReasonTitle"), "", [
+                ...REPORT_REASON_KEYS.map((reasonKey) => ({
+                  text: t(`chats.room.reportReasons.${reasonKey}`),
+                  onPress: async () => {
+                    try {
+                      await apiClient.post(API_ROUTES.user.reportUser, {
+                        userId: partner._id,
+                        reason: t(`chats.room.reportReasons.${reasonKey}`),
+                      });
+                      Alert.alert(
+                        t("chats.room.alerts.reportSubmittedTitle"),
+                        t("chats.room.alerts.reportSubmittedShort")
+                      );
+                    } catch (e: any) {
+                      Alert.alert(
+                        t("common.error"),
+                        e?.response?.data?.error ?? t("chats.room.alerts.reportFailedBody")
+                      );
+                    }
+                  },
+                })),
+                { text: t("common.cancel"), style: "cancel" as const },
+              ]);
+            },
           },
-        },
-        { text: "Cancel", style: "cancel" },
-      ]);
+          { text: t("common.cancel"), style: "cancel" },
+        ]
+      );
     }
-  }, [partner, onGoBack]);
+  }, [isGroup, onGoBack, openDisappearingPicker, partner, t]);
 
   const chatMediaItems = useMemo(() => buildChatMediaList(allMessages), [allMessages]);
 
@@ -1498,6 +1820,12 @@ export function ChatRoomScreen({
     [messageSections]
   );
 
+  useEffect(() => {
+    if (!initialHighlightMessageId || allMessages.length === 0) return;
+    const t = setTimeout(() => jumpToMessage(initialHighlightMessageId), 320);
+    return () => clearTimeout(t);
+  }, [initialHighlightMessageId, allMessages.length, jumpToMessage]);
+
   // ─── Render message ─────────────────────────────────────────────────────────
 
   const renderMessage = useCallback(
@@ -1506,8 +1834,8 @@ export function ChatRoomScreen({
       const isMine = senderId === currentUserId;
       const senderLabel = isGroup
         ? isMine
-          ? "You"
-          : senderNameById.get(senderId) ?? "Member"
+          ? t("chats.room.you")
+          : senderNameById.get(senderId) ?? t("chats.room.member")
         : null;
       const mediaUri = resolveChatMediaUri(item.mediaUrl);
       const mediaKind = inferChatMediaKind(item.type, item.mediaUrl);
@@ -1519,6 +1847,7 @@ export function ChatRoomScreen({
       const replyPreview = item.replyToMessageId
         ? displayMessages.find((m) => m._id === item.replyToMessageId)
         : null;
+      const reactionGroups = groupedReactions(item.reactions);
 
       const onLongPressMsg = () => {
         setActionMessage(item);
@@ -1538,6 +1867,11 @@ export function ChatRoomScreen({
           <Pressable
             style={styles.bubblePressable}
             onLongPress={onLongPressMsg}
+            onPress={
+              isMine && item.status === "failed"
+                ? () => void retryFailedMessage(item)
+                : undefined
+            }
           >
           <View
             style={[
@@ -1546,6 +1880,11 @@ export function ChatRoomScreen({
               isHighlighted && styles.bubbleHighlight,
             ]}
           >
+          {item.forwardedFromMessageId ? (
+            <Text style={[styles.forwardedLabel, isMine && styles.bubbleTimeMine]}>
+              {t("chats.room.forwarded")}
+            </Text>
+          ) : null}
           {replyPreview ? (
             <View style={styles.replyQuote}>
               <Text style={styles.replyQuoteText} numberOfLines={2}>
@@ -1565,41 +1904,81 @@ export function ChatRoomScreen({
               onPress={() => openMediaViewer(item._id)}
             />
           ) : item.type === "voice" && mediaUri ? (
-            <VoicePlayer uri={mediaUri} isMine={isMine} />
+            <>
+              <VoicePlayer uri={mediaUri} isMine={isMine} />
+              {item.transcript ? (
+                <Text style={[styles.transcriptText, isMine && styles.bubbleTimeMine]}>
+                  {item.transcript}
+                </Text>
+              ) : item.transcriptStatus === "pending" ? (
+                <Text style={[styles.transcriptText, isMine && styles.bubbleTimeMine]}>
+                  {t("chats.room.transcribing")}
+                </Text>
+              ) : null}
+            </>
           ) : showTextFallback ? (
             <Text style={[styles.bubbleText, isMine && styles.bubbleTextMine]}>
-              {mediaKind === "video" && !mediaUri ? "Video" : item.content}
+              {mediaKind === "video" && !mediaUri ? t("chats.room.messageFallbackVideo") : item.content}
             </Text>
           ) : null}
           <View style={styles.bubbleFooter}>
             <Text style={[styles.bubbleTime, isMine && styles.bubbleTimeMine]}>
-              {item.editedAt ? "Edited · " : ""}
+              {item.editedAt ? t("chats.room.editedPrefix") : ""}
               {formatTime(item.createdAt)}
             </Text>
-            {isMine && (
-              <MessageStatus
+            {isMine && !isGroup && (
+              <ChatMessageStatus
                 status={item.status}
                 pending={item.pending || item.status === "sending"}
+                failed={item.status === "failed"}
+                isMine={isMine}
               />
             )}
           </View>
+          {isMine && item.status === "failed" ? (
+            <Text style={styles.failedHint}>{t("chats.room.tapToRetry")}</Text>
+          ) : null}
           </View>
           </Pressable>
+          {reactionGroups.length > 0 ? (
+            <View style={[styles.reactionRow, isMine && styles.reactionRowMine]}>
+              {reactionGroups.map(({ emoji, count }) => (
+                <Pressable
+                  key={emoji}
+                  style={[styles.reactionChip, isMine && styles.reactionChipMine]}
+                  onPress={() => {
+                    applyReaction(item._id, emoji);
+                    void reactToMessage(item._id, emoji).catch(() => {
+                      queryClient.invalidateQueries({ queryKey: messagesKey });
+                    });
+                  }}
+                >
+                  <Text style={styles.reactionEmoji}>{emoji}</Text>
+                  {count > 1 ? <Text style={styles.reactionCount}>{count}</Text> : null}
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
           </View>
         </View>
       );
     },
     [
+      applyReaction,
       conversationId,
       currentUserId,
       displayMessages,
       highlightedMessageId,
       isGroup,
+      messagesKey,
       openMediaViewer,
+      pinnedMessage?._id,
       queryClient,
+      retryFailedMessage,
       chatE2E,
       senderNameById,
       resolveSenderId,
+      t,
     ]
   );
 
@@ -1613,7 +1992,7 @@ export function ChatRoomScreen({
     [renderMessage]
   );
 
-  const partnerName = partner?.fullname ?? "Chat";
+  const partnerName = partner?.fullname ?? t("chats.room.defaultChatName");
   const partnerAvatar = getS3ImageUrl(partner?.profile_picture);
   const showPolicyBanner = !isGroup && !!(chatPolicy && !chatPolicy.hasPaidSession);
 
@@ -1632,17 +2011,21 @@ export function ChatRoomScreen({
     [searchHits]
   );
 
-  const headerSubtitle = isGroup
-    ? `${liveMemberCount || memberCount || 0} member${(liveMemberCount || memberCount || 0) === 1 ? "" : "s"}`
+  const headerSubtitle = pendingSendCount > 0
+    ? t("chats.room.queued", { count: pendingSendCount })
+    : isGroup
+    ? t("chats.room.members", { count: liveMemberCount || memberCount || 0 })
     : partnerTyping
-      ? "typing..."
+      ? t("chats.room.typing")
       : chatE2E.isE2EActive
-        ? "🔒 End-to-end encrypted"
-        : partnerOnline
-          ? "online"
-          : partnerLastSeen
-            ? `last seen ${formatLastSeen(partnerLastSeen)}`
-            : "";
+        ? t("chats.room.e2eEncrypted")
+        : !isGroup && chatE2E.ready && !chatE2E.canEncrypt
+          ? t("chats.room.notEncrypted")
+          : partnerOnline
+            ? t("chats.room.online")
+            : partnerLastSeen
+              ? t("chats.room.lastSeen", { time: formatLastSeenRelative(partnerLastSeen, t) })
+              : "";
 
   const openPartnerProfile = useCallback(() => {
     if (isGroup) {
@@ -1674,7 +2057,7 @@ export function ChatRoomScreen({
           onPress={openPartnerProfile}
           style={styles.headerProfileTap}
           accessibilityRole="button"
-          accessibilityLabel={`${partnerName} profile`}
+          accessibilityLabel={t("chats.room.profileA11y", { name: partnerName })}
         >
           <View>
             {isGroup ? (
@@ -1708,7 +2091,7 @@ export function ChatRoomScreen({
           hitSlop={10}
           style={styles.headerMore}
           accessibilityRole="button"
-          accessibilityLabel="Schedule message"
+          accessibilityLabel={t("chats.room.scheduleMessageA11y")}
         >
           <Ionicons name="calendar-outline" size={20} color={themeColors.textMuted} />
         </Pressable>
@@ -1717,6 +2100,15 @@ export function ChatRoomScreen({
         </Pressable>
       </View>
 
+      {pinnedMessage ? (
+        <ChatPinnedBanner
+          conversationId={conversationId}
+          title={t("chats.room.pinnedBannerTitle")}
+          preview={pinnedPreview}
+          onPress={() => jumpToMessage(pinnedMessage._id)}
+        />
+      ) : null}
+
       <KeyboardStickyComposerLayout
         style={styles.keyboardWrap}
         composer={
@@ -1724,7 +2116,7 @@ export function ChatRoomScreen({
             {replyTo ? (
               <View style={styles.replyBar}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.replyBarLabel}>Replying to</Text>
+                  <Text style={styles.replyBarLabel}>{t("chats.room.replyingTo")}</Text>
                   <Text style={styles.replyBarText} numberOfLines={1}>
                     {chatE2E.decryptForDisplay(replyTo.content)}
                   </Text>
@@ -1755,7 +2147,7 @@ export function ChatRoomScreen({
               <View style={styles.recordBar}>
                 <Animated.View style={[styles.recordDot, { transform: [{ scale: pulseAnim }] }]} />
                 <Text style={styles.recordTime}>{formatDuration(recordSecs * 1000)}</Text>
-                <Text style={styles.recordLabel}>Recording...</Text>
+                <Text style={styles.recordLabel}>{t("chats.room.recording")}</Text>
                 <View style={{ flex: 1 }} />
                 <Pressable onPress={cancelRecording} hitSlop={10} style={styles.recordCancel}>
                   <Ionicons name="trash-outline" size={22} color={themeColors.danger} />
@@ -1776,7 +2168,7 @@ export function ChatRoomScreen({
                 {rateLimited ? (
                   <View style={styles.limitedBar}>
                     <Ionicons name="lock-closed-outline" size={18} color={themeColors.textMuted} />
-                    <Text style={styles.limitedText}>Book a lesson to continue chatting</Text>
+                    <Text style={styles.limitedText}>{t("chats.room.rateLimited")}</Text>
                   </View>
                 ) : (
                   <>
@@ -1813,7 +2205,7 @@ export function ChatRoomScreen({
                       style={styles.textInput}
                       value={text}
                       onChangeText={handleTextChange}
-                      placeholder="Message..."
+                      placeholder={t("chats.room.composerPlaceholder")}
                       placeholderTextColor={themeColors.textMuted}
                       multiline
                       maxLength={2000}
@@ -1857,8 +2249,8 @@ export function ChatRoomScreen({
             <Ionicons name="information-circle-outline" size={16} color={themeColors.warning} />
             <Text style={styles.policyText}>
               {rateLimited || chatPolicy!.remainingToday <= 0
-                ? "Daily message limit reached. Book a lesson to unlock unlimited messaging!"
-                : `${chatPolicy!.remainingToday} message${chatPolicy!.remainingToday === 1 ? "" : "s"} remaining today. Book a lesson to chat freely.`}
+                ? t("chats.room.policyLimitReached")
+                : t("chats.room.policyRemaining", { count: chatPolicy!.remainingToday })}
             </Text>
           </View>
         )}
@@ -1883,10 +2275,11 @@ export function ChatRoomScreen({
               ListEmptyComponent={
                 <View style={styles.emptyChat}>
                   <Text style={styles.emptyChatText}>
-                    Say hello — your messages are private and secure.
+                    {t("chats.room.emptyChat")}
                   </Text>
                 </View>
               }
+              ListHeaderComponent={loadEarlierHeader}
               onScrollToIndexFailed={() => {
                 /* FlashList scroll recovery */
               }}
@@ -1902,7 +2295,7 @@ export function ChatRoomScreen({
       <Modal visible={!!editTarget} transparent animationType="fade" onRequestClose={() => setEditTarget(null)}>
         <View style={styles.editModalBackdrop}>
           <View style={styles.editModalCard}>
-            <Text style={styles.editModalTitle}>Edit message</Text>
+            <Text style={styles.editModalTitle}>{t("chats.room.sheets.editMessage")}</Text>
             <TextInput
               style={styles.editModalInput}
               value={editDraft}
@@ -1912,18 +2305,16 @@ export function ChatRoomScreen({
             />
             <View style={styles.editModalActions}>
               <Pressable onPress={() => setEditTarget(null)}>
-                <Text style={styles.editModalCancel}>Cancel</Text>
+                <Text style={styles.editModalCancel}>{t("common.cancel")}</Text>
               </Pressable>
               <Pressable
                 onPress={() => {
                   if (!editTarget || !editDraft.trim()) return;
-                  void editChatMessage(editTarget._id, editDraft.trim()).then(() => {
-                    queryClient.invalidateQueries({ queryKey: ["chatMessages", conversationId] });
-                    setEditTarget(null);
-                  });
+                  void applyEditMessage(editTarget._id, editDraft);
+                  setEditTarget(null);
                 }}
               >
-                <Text style={styles.editModalSave}>Save</Text>
+                <Text style={styles.editModalSave}>{t("common.save")}</Text>
               </Pressable>
             </View>
           </View>
@@ -1946,31 +2337,31 @@ export function ChatRoomScreen({
         </Pressable>
         <View style={[styles.sheetCard, { paddingBottom: insets.bottom + 20 }]}>
           <View style={styles.sheetHandle} />
-          <Text style={styles.sheetTitle}>Share</Text>
+          <Text style={styles.sheetTitle}>{t("chats.room.sheets.share")}</Text>
           <View style={styles.sheetGrid}>
             <Pressable style={styles.sheetOption} onPress={pickImage}>
               <View style={[styles.sheetIcon, { backgroundColor: themeColors.success }]}>
                 <Ionicons name="image-outline" size={28} color={themeColors.brandTextOn} />
               </View>
-              <Text style={styles.sheetLabel}>Gallery</Text>
+              <Text style={styles.sheetLabel}>{t("chats.room.sheets.gallery")}</Text>
             </Pressable>
             <Pressable style={styles.sheetOption} onPress={takePhoto}>
               <View style={[styles.sheetIcon, { backgroundColor: themeColors.warning }]}>
                 <Ionicons name="camera-outline" size={28} color={themeColors.brandTextOn} />
               </View>
-              <Text style={styles.sheetLabel}>Camera</Text>
+              <Text style={styles.sheetLabel}>{t("chats.room.sheets.camera")}</Text>
             </Pressable>
             <Pressable style={styles.sheetOption} onPress={pickVideo}>
               <View style={[styles.sheetIcon, { backgroundColor: themeColors.info }]}>
                 <Ionicons name="videocam-outline" size={28} color={themeColors.brandTextOn} />
               </View>
-              <Text style={styles.sheetLabel}>Video</Text>
+              <Text style={styles.sheetLabel}>{t("chats.room.sheets.video")}</Text>
             </Pressable>
             <Pressable style={styles.sheetOption} onPress={startRecording}>
               <View style={[styles.sheetIcon, { backgroundColor: themeColors.danger }]}>
                 <Ionicons name="mic-outline" size={28} color={themeColors.brandTextOn} />
               </View>
-              <Text style={styles.sheetLabel}>Voice</Text>
+              <Text style={styles.sheetLabel}>{t("chats.room.sheets.voice")}</Text>
             </Pressable>
           </View>
         </View>
@@ -2003,7 +2394,13 @@ export function ChatRoomScreen({
                 <View style={styles.profileStatusRow}>
                   <View style={[styles.profileDot, partnerOnline ? styles.profileDotOnline : styles.profileDotOffline]} />
                   <Text style={styles.profileStatusText}>
-                    {partnerOnline ? "Online" : partnerLastSeen ? `Last seen ${formatLastSeen(partnerLastSeen)}` : "Offline"}
+                    {partnerOnline
+                      ? t("chats.room.profileOnline")
+                      : partnerLastSeen
+                        ? t("chats.room.profileLastSeen", {
+                            time: formatLastSeenRelative(partnerLastSeen, t),
+                          })
+                        : t("chats.room.offline")}
                   </Text>
                 </View>
               </View>
@@ -2016,52 +2413,68 @@ export function ChatRoomScreen({
                     style={[styles.profileTab, profileTab === tab && styles.profileTabActive]}
                   >
                     <Text style={[styles.profileTabText, profileTab === tab && styles.profileTabTextActive]}>
-                      {tab === "info" ? "Info" : tab === "media" ? "Media" : "Search"}
+                      {t(`chats.room.profileTabs.${tab}`)}
                     </Text>
                   </Pressable>
                 ))}
               </View>
 
               {profileTab === "info" && (
+                <>
+                  <Pressable style={styles.profileSettingRow} onPress={openDisappearingPicker}>
+                    <Text style={styles.profileSettingLabel}>{t("chats.room.disappearingSetting")}</Text>
+                    <Text style={styles.profileSettingValue}>{disappearingLabel}</Text>
+                  </Pressable>
                 <View style={styles.profileActions}>
                   <Pressable
                     style={styles.profileActionBtn}
                     onPress={() => {
                       setShowProfile(false);
-                      Alert.alert("Block User", `Block ${partnerName}?`, [
-                        { text: "Cancel", style: "cancel" },
-                        {
-                          text: "Block", style: "destructive",
-                          onPress: async () => {
-                            try {
-                              await apiClient.post(API_ROUTES.user.blockUser, { userId: partner._id });
-                              Alert.alert("Done", "User blocked.");
-                              onGoBack();
-                            } catch (e: any) {
-                              Alert.alert("Error", e?.response?.data?.error ?? "Failed.");
-                            }
+                      Alert.alert(
+                        t("chats.room.alerts.blockUserTitle"),
+                        t("chats.room.alerts.blockConfirmBody", { name: partnerName }),
+                        [
+                          { text: t("common.cancel"), style: "cancel" },
+                          {
+                            text: t("chats.room.alerts.blockAction"),
+                            style: "destructive",
+                            onPress: async () => {
+                              try {
+                                await apiClient.post(API_ROUTES.user.blockUser, { userId: partner._id });
+                                Alert.alert(t("common.done"), t("chats.room.alerts.blockDoneBody"));
+                                onGoBack();
+                              } catch (e: any) {
+                                Alert.alert(
+                                  t("common.error"),
+                                  e?.response?.data?.error ?? t("chats.room.alerts.blockFailedShort")
+                                );
+                              }
+                            },
                           },
-                        },
-                      ]);
+                        ]
+                      );
                     }}
                   >
                     <Ionicons name="ban-outline" size={22} color={themeColors.error} />
-                    <Text style={[styles.profileActionText, { color: themeColors.error }]}>Block</Text>
+                    <Text style={[styles.profileActionText, { color: themeColors.error }]}>
+                      {t("chats.room.profile.block")}
+                    </Text>
                   </Pressable>
                   <Pressable
                     style={styles.profileActionBtn}
                     onPress={() => { setShowProfile(false); handleProfileAction(); }}
                   >
                     <Ionicons name="flag-outline" size={22} color={themeColors.textMuted} />
-                    <Text style={styles.profileActionText}>Report</Text>
+                    <Text style={styles.profileActionText}>{t("chats.room.profile.report")}</Text>
                   </Pressable>
                 </View>
+                </>
               )}
 
               {profileTab === "media" && (
                 <View style={styles.mediaSection}>
                   {sharedMedia.length === 0 ? (
-                    <Text style={styles.profileEmptyText}>No photos or videos shared yet</Text>
+                    <Text style={styles.profileEmptyText}>{t("chats.room.profile.noMedia")}</Text>
                   ) : (
                     <View style={styles.mediaGrid}>
                       {sharedMedia.map((item) => (
@@ -2099,7 +2512,7 @@ export function ChatRoomScreen({
                     <Ionicons name="search-outline" size={18} color={themeColors.textMuted} />
                     <TextInput
                       style={styles.profileSearchInput}
-                      placeholder="Search messages..."
+                      placeholder={t("chats.room.profile.searchPlaceholder")}
                       placeholderTextColor={themeColors.textMuted}
                       value={profileSearch}
                       onChangeText={setProfileSearch}
@@ -2107,7 +2520,7 @@ export function ChatRoomScreen({
                   </View>
                   {profileSearch.trim() ? (
                     searchHits.length === 0 ? (
-                      <Text style={styles.profileEmptyText}>No messages found</Text>
+                      <Text style={styles.profileEmptyText}>{t("chats.room.profile.noMessagesFound")}</Text>
                     ) : (
                       searchSections.map((section) => (
                         <View key={section.title}>
@@ -2141,7 +2554,7 @@ export function ChatRoomScreen({
                       ))
                     )
                   ) : (
-                    <Text style={styles.profileEmptyText}>Type to search this conversation</Text>
+                    <Text style={styles.profileEmptyText}>{t("chats.room.profile.searchHint")}</Text>
                   )}
                 </View>
               )}
@@ -2165,14 +2578,17 @@ export function ChatRoomScreen({
         visible={!!actionMessage}
         onClose={() => setActionMessage(null)}
         actions={messageActions}
-        currentReaction={null}
+        currentReaction={
+          actionMessage
+            ? userReactionEmoji(actionMessage.reactions, currentUserId)
+            : null
+        }
         onReact={(emoji) => {
           if (!actionMessage) return;
-          void reactToMessage(actionMessage._id, emoji).then(() =>
-            queryClient.invalidateQueries({
-              queryKey: queryKeys.chats.messages(conversationId),
-            })
-          );
+          applyReaction(actionMessage._id, emoji);
+          void reactToMessage(actionMessage._id, emoji).catch(() => {
+            queryClient.invalidateQueries({ queryKey: messagesKey });
+          });
         }}
       />
       <ForwardPickerSheet

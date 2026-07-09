@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
   },
   avatarInitial: {
     fontSize: 36,
-    color: "#fff",
+    color: meetingTheme.white,
     fontWeight: "700",
   },
   fallbackName: {
@@ -230,6 +230,6 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.4)",
+    borderColor: meetingTheme.borderOnDark40,
   },
 });

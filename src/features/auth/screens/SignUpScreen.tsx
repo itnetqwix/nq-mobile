@@ -23,7 +23,7 @@ import { AccountType } from "../../../constants/accountType";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { queryKeys } from "../../../lib/queryKeys";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { postSignUp } from "../api/authApi";
 import { postAppleVerify, postGoogleVerify } from "../api/socialAuth";
 import { fetchSportCategories } from "../api/masterApi";
@@ -67,6 +67,8 @@ const STEP_ORDER: SignUpStep[] = ["accountType", "category", "profile", "verify"
 export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   const parentNav = useNavigation();
   const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useSignUpStyles();
   const { signIn, completeSessionFromTokens } = useAuth();
   const { showLoader, hideLoader } = useLoader();
   const isSsoSignup = Boolean(route.params?.isGoogleRegister || route.params?.ssoProvider);
@@ -354,13 +356,13 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
         applyTopInset={false}
         applyBottomInset={false}
         padding="lg"
-        background={colors.background}
+        background={c.background}
         contentStyle={styles.scrollContent}
       >
         <View style={styles.brand}>
           <NetqwixLogo maxWidth={220} />
         </View>
-        <Text style={[typography.titleLg, { color: colors.text, marginTop: space.sm }]}>
+        <Text style={[typography.titleLg, { color: c.text, marginTop: space.sm }]}>
           {t("auth.createAccount")}
         </Text>
         {referralResolveQuery.data?.referrerName ? (
@@ -377,7 +379,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
           {visibleSteps.map((s, i) => (
             <React.Fragment key={s}>
               {i > 0 ? (
-                <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+                <Ionicons name="chevron-forward" size={14} color={c.textMuted} />
               ) : null}
               <StepPill
                 label={stepLabel(t, s, isSsoSignup)}
@@ -390,7 +392,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
 
         {step !== "accountType" ? (
           <Pressable onPress={goBack} style={styles.backLink}>
-            <Ionicons name="arrow-back" size={18} color={colors.brandAccent} />
+            <Ionicons name="arrow-back" size={18} color={c.brandAccent} />
             <Text style={styles.link}>{t("common.back")}</Text>
           </Pressable>
         ) : (
@@ -474,7 +476,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
             />
             {isSsoSignup && emailVerified ? (
               <View style={styles.ssoVerified}>
-                <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+                <Ionicons name="checkmark-circle" size={18} color={c.success} />
                 <Text style={styles.ssoVerifiedText}>
                   {t("auth.emailVerifiedWith", { provider: ssoLabel })}
                 </Text>
@@ -636,6 +638,7 @@ function StepPill({
   active: boolean;
   done: boolean;
 }) {
+  const styles = useSignUpStyles();
   return (
     <View
       style={[
@@ -658,6 +661,7 @@ function TypeChip({
   selected: boolean;
   onPress: () => void;
 }) {
+  const styles = useSignUpStyles();
   return (
     <Pressable onPress={onPress} style={[styles.chip, selected && styles.chipSelected]}>
       <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
@@ -665,111 +669,115 @@ function TypeChip({
   );
 }
 
-const styles = StyleSheet.create({
-  scrollContent: { flexGrow: 1 },
-  referralBanner: {
-    marginTop: space.sm,
-    padding: space.sm,
-    borderRadius: radii.md,
-    backgroundColor: colors.brandAccentSubtle,
-    borderWidth: 1,
-    borderColor: colors.brandAccent,
-  },
-  referralBannerText: {
-    ...typography.bodySm,
-    color: colors.brandNavy,
-    fontWeight: "600",
-  },
-  brand: { alignItems: "center", marginTop: space.xs },
-  stepRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: space.xs,
-    marginVertical: space.md,
-  },
-  pill: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  pillActive: {
-    backgroundColor: colors.brandAccentSubtle,
-    borderColor: colors.brandAccent,
-  },
-  pillDone: { borderColor: colors.success },
-  pillText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
-  pillTextActive: { color: colors.brandNavy },
-  sectionLabel: {
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: space.sm,
-    color: colors.text,
-  },
-  row: {
-    flexDirection: "row",
-    gap: space.sm,
-    marginBottom: space.md,
-    flexWrap: "wrap",
-  },
-  categoryHint: {
-    fontSize: 13,
-    color: colors.textMuted,
-    lineHeight: 18,
-    marginBottom: space.sm,
-  },
-  categoryPickerScroll: {
-    maxHeight: 340,
-    marginBottom: space.sm,
-  },
-  categoryPickerContent: {
-    paddingBottom: space.sm,
-  },
-  chip: {
-    flex: 1,
-    minWidth: 120,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
-    alignItems: "center",
-  },
-  chipSelected: {
-    borderColor: colors.brandAccent,
-    backgroundColor: colors.brandAccentSubtle,
-  },
-  chipText: { color: colors.text, fontWeight: "600" },
-  chipTextSelected: { color: colors.brandAccent },
-  tcpaRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: space.sm,
-    marginVertical: space.md,
-  },
-  tcpaText: {
-    flex: 1,
-    fontSize: 13,
-    color: colors.textMuted,
-    lineHeight: 18,
-  },
-  backLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: space.sm,
-  },
-  back: { marginTop: space.lg, alignItems: "center" },
-  link: { color: colors.brandAccent, fontWeight: "600" },
-  ssoVerified: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    marginBottom: space.sm,
-  },
-  ssoVerifiedText: { color: colors.success, fontWeight: "600", fontSize: 14 },
-});
+function useSignUpStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      scrollContent: { flexGrow: 1 },
+      referralBanner: {
+        marginTop: space.sm,
+        padding: space.sm,
+        borderRadius: radii.md,
+        backgroundColor: palette.brandAccentSubtle,
+        borderWidth: 1,
+        borderColor: palette.brandAccent,
+      },
+      referralBannerText: {
+        ...typography.bodySm,
+        color: palette.brandNavy,
+        fontWeight: "600",
+      },
+      brand: { alignItems: "center", marginTop: space.xs },
+      stepRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: space.xs,
+        marginVertical: space.md,
+      },
+      pill: {
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: radii.pill,
+        backgroundColor: palette.surfaceElevated,
+        borderWidth: 1,
+        borderColor: palette.border,
+      },
+      pillActive: {
+        backgroundColor: palette.brandAccentSubtle,
+        borderColor: palette.brandAccent,
+      },
+      pillDone: { borderColor: palette.success },
+      pillText: { fontSize: 12, fontWeight: "600", color: palette.textMuted },
+      pillTextActive: { color: palette.brandNavy },
+      sectionLabel: {
+        fontSize: 14,
+        fontWeight: "600",
+        marginBottom: space.sm,
+        color: palette.text,
+      },
+      row: {
+        flexDirection: "row",
+        gap: space.sm,
+        marginBottom: space.md,
+        flexWrap: "wrap",
+      },
+      categoryHint: {
+        fontSize: 13,
+        color: palette.textMuted,
+        lineHeight: 18,
+        marginBottom: space.sm,
+      },
+      categoryPickerScroll: {
+        maxHeight: 340,
+        marginBottom: space.sm,
+      },
+      categoryPickerContent: {
+        paddingBottom: space.sm,
+      },
+      chip: {
+        flex: 1,
+        minWidth: 120,
+        paddingVertical: 14,
+        paddingHorizontal: 14,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
+        alignItems: "center",
+      },
+      chipSelected: {
+        borderColor: palette.brandAccent,
+        backgroundColor: palette.brandAccentSubtle,
+      },
+      chipText: { color: palette.text, fontWeight: "600" },
+      chipTextSelected: { color: palette.brandAccent },
+      tcpaRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: space.sm,
+        marginVertical: space.md,
+      },
+      tcpaText: {
+        flex: 1,
+        fontSize: 13,
+        color: palette.textMuted,
+        lineHeight: 18,
+      },
+      backLink: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        marginBottom: space.sm,
+      },
+      back: { marginTop: space.lg, alignItems: "center" },
+      link: { color: palette.brandAccent, fontWeight: "600" },
+      ssoVerified: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        marginBottom: space.sm,
+      },
+      ssoVerifiedText: { color: palette.success, fontWeight: "600", fontSize: 14 },
+    })
+  );
+}

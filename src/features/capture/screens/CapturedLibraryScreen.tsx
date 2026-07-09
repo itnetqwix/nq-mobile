@@ -12,6 +12,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { Button, EmptyState } from "../../../components/ui";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
 import { useGuestMode } from "../../auth/hooks/useGuestMode";
 import { useRequireAuth } from "../../auth/hooks/useRequireAuth";
@@ -37,9 +39,168 @@ import { floatingTabBarBottomInset } from "../../../navigation/FloatingTabBar";
 import type { CaptureStackParamList } from "../../../navigation/CaptureNavigator";
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { haptics } from "../../../lib/haptics";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 
 export function CapturedLibraryScreen() {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: palette.surface },
+      header: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
+      },
+      backBtn: { padding: 4, width: 32 },
+      title: { flex: 1, ...typography.subtitle, marginLeft: space.sm, color: palette.text },
+      headerAction: { padding: 6 },
+      headerActions: { flexDirection: "row", alignItems: "center" },
+      cancelText: { color: palette.brand, fontWeight: "600", fontSize: 15 },
+      selectBar: {
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
+        backgroundColor: palette.surfaceMuted,
+        gap: space.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: palette.border,
+      },
+      selectBarText: { ...typography.bodySm, color: palette.textSecondary, fontWeight: "600" },
+      selectActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" },
+      selectAction: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: 10,
+        paddingVertical: 7,
+        borderRadius: radii.md,
+        backgroundColor: palette.surfaceElevated,
+        borderWidth: 1,
+        borderColor: palette.border,
+      },
+      selectActionTextDark: { color: palette.brand, fontWeight: "700", fontSize: 12 },
+      listHeading: {
+        marginHorizontal: space.md,
+        marginTop: space.md,
+        marginBottom: space.xs,
+        fontSize: 13,
+        fontWeight: "700",
+        color: palette.textMuted,
+        textTransform: "uppercase",
+        letterSpacing: 0.4,
+      },
+      list: { paddingHorizontal: space.md },
+      clipRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        paddingVertical: 12,
+        paddingHorizontal: space.sm,
+        borderRadius: radii.md,
+        marginBottom: 8,
+        backgroundColor: palette.surfaceElevated,
+        borderWidth: 1,
+        borderColor: palette.border,
+      },
+      clipRowSelected: {
+        borderColor: palette.brand,
+        backgroundColor: palette.brandSubtle,
+      },
+      check: {
+        width: 22,
+        height: 22,
+        borderRadius: 11,
+        borderWidth: 2,
+        borderColor: palette.borderStrong,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      checkOn: { backgroundColor: palette.brand, borderColor: palette.brand },
+      shareArrow: {
+        width: 34,
+        height: 34,
+        borderRadius: 17,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.brandSubtle,
+        borderWidth: 1,
+        borderColor: palette.brandAccentSubtle,
+      },
+      shareArrowPressed: { backgroundColor: palette.brandAccentSubtle },
+      selectHintBar: {
+        marginHorizontal: space.md,
+        marginBottom: space.sm,
+        padding: space.sm,
+        borderRadius: radii.md,
+        backgroundColor: palette.brandSubtle,
+      },
+      selectHintText: { ...typography.bodySm, color: palette.brand },
+      thumb: {
+        width: 56,
+        height: 56,
+        marginLeft: space.xs,
+        borderRadius: radii.md,
+        backgroundColor: palette.overlayVideo,
+        overflow: "hidden",
+        position: "relative",
+      },
+      thumbImage: {
+        ...StyleSheet.absoluteFillObject,
+      },
+      thumbPlay: {
+        ...StyleSheet.absoluteFillObject,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.scrim,
+      },
+      clipMeta: { flex: 1 },
+      clipDate: { fontSize: 14, fontWeight: "600", color: palette.text },
+      clipDur: { fontSize: 12, color: palette.textMuted, marginTop: 2 },
+      emptyActions: {
+        alignSelf: "stretch",
+        maxWidth: 320,
+        gap: space.sm,
+        marginTop: space.md,
+      },
+      emptyWrap: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: space.xl,
+      },
+      emptyFeatures: {
+        gap: 8,
+        marginTop: space.sm,
+        alignItems: "center",
+      },
+      emptyFeatureRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+      },
+      emptyFeatureText: { fontSize: 13, color: palette.textSecondary, fontWeight: "500" },
+      fab: {
+        position: "absolute",
+        width: 64,
+        height: 64,
+        borderRadius: 32,
+        backgroundColor: palette.brand,
+        alignItems: "center",
+        justifyContent: "center",
+        shadowColor: palette.text,
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.28,
+        shadowRadius: 10,
+        elevation: 8,
+      },
+    })
+  );
+
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<CaptureStackParamList>>();
   const route = useRoute<RouteProp<CaptureStackParamList, "CapturedLibrary">>();
@@ -135,12 +296,12 @@ export function CapturedLibraryScreen() {
         haptics.success();
         void load();
       } catch {
-        Alert.alert("Error", "Could not save the clip. Please try again.");
+        Alert.alert(t("common.error"), t("capture.library.saveErrorBody"));
       } finally {
         setSaving(false);
       }
     },
-    [load, pendingAsset, pendingThumbUri, userId]
+    [load, pendingAsset, pendingThumbUri, t, userId]
   );
 
   const selectedClips = useMemo(
@@ -152,10 +313,10 @@ export function CapturedLibraryScreen() {
     () =>
       clips.map((clip) => ({
         uri: clip.uri,
-        title: clip.label?.trim() || "Captured clip",
+        title: clip.label?.trim() || t("capture.library.clipDefault"),
         mode: "video" as const,
       })),
-    [clips]
+    [clips, t]
   );
 
   const openViewer = useCallback((clip: CapturedClip) => {
@@ -163,8 +324,8 @@ export function CapturedLibraryScreen() {
       const exists = await capturedClipFileExists(clip.uri);
       if (!exists) {
         Alert.alert(
-          "Clip unavailable",
-          "This recording is no longer on your device. Remove it from the list and capture again."
+          t("capture.library.clipUnavailableTitle"),
+          t("capture.library.clipUnavailableBody")
         );
         return;
       }
@@ -172,7 +333,7 @@ export function CapturedLibraryScreen() {
       setViewerIndex(idx >= 0 ? idx : 0);
       setViewerClip(clip);
     })();
-  }, [clips]);
+  }, [clips, t]);
 
   const toggleSelect = (id: string) => {
     haptics.select();
@@ -193,14 +354,14 @@ export function CapturedLibraryScreen() {
     if (ids.length === 0) return;
     haptics.warning();
     Alert.alert(
-      "Delete clips",
+      t("capture.library.deleteTitle"),
       ids.length === 1
-        ? "Delete this clip from your device? This cannot be undone."
-        : `Delete ${ids.length} clips from your device? This cannot be undone.`,
+        ? t("capture.library.deleteBodyOne")
+        : t("capture.library.deleteBodyMany", { count: ids.length }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: t("capture.library.delete"),
           style: "destructive",
           onPress: async () => {
             for (const id of ids) {
@@ -210,7 +371,12 @@ export function CapturedLibraryScreen() {
             exitSelectMode();
             void load();
             haptics.success();
-            Alert.alert("Deleted", ids.length === 1 ? "Clip removed." : `${ids.length} clips removed.`);
+            Alert.alert(
+              t("capture.library.deletedTitle"),
+              ids.length === 1
+                ? t("capture.library.deletedBodyOne")
+                : t("capture.library.deletedBodyMany", { count: ids.length })
+            );
           },
         },
       ]
@@ -226,7 +392,7 @@ export function CapturedLibraryScreen() {
 
   const navigateToUpload = (target: CapturedShareTarget, clipList: CapturedClip[]) => {
     if (clipList.length === 0) {
-      Alert.alert("Select a clip", "Tap a clip to preview, or long-press to select multiple.");
+      Alert.alert(t("capture.library.selectClipTitle"), t("capture.library.selectClipBody"));
       return;
     }
     if (isGuest) {
@@ -289,11 +455,13 @@ export function CapturedLibraryScreen() {
           toggleSelect(item.id);
         }}
         accessibilityRole="button"
-        accessibilityLabel={selectMode ? "Toggle selection" : "Play clip"}
+        accessibilityLabel={
+          selectMode ? t("capture.library.toggleSelectionA11y") : t("capture.library.playClipA11y")
+        }
       >
         {selectMode ? (
           <View style={[styles.check, isSelected && styles.checkOn]}>
-            {isSelected && <Ionicons name="checkmark" size={12} color="#fff" />}
+            {isSelected && <Ionicons name="checkmark" size={12} color={c.brandTextOn} />}
           </View>
         ) : (
           <Pressable
@@ -301,9 +469,9 @@ export function CapturedLibraryScreen() {
             onPress={() => openUploadForClip(item)}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Open sharing options"
+            accessibilityLabel={t("capture.library.openSharingA11y")}
           >
-            <Ionicons name="chevron-forward" size={18} color={colors.brandNavy} />
+            <Ionicons name="chevron-forward" size={18} color={c.brand} />
           </Pressable>
         )}
         <View style={styles.thumb}>
@@ -311,7 +479,7 @@ export function CapturedLibraryScreen() {
             <Image source={{ uri: item.thumbUri }} style={styles.thumbImage} resizeMode="cover" />
           ) : null}
           <View style={styles.thumbPlay}>
-            <Ionicons name="play" size={16} color="#fff" />
+            <Ionicons name="play" size={16} color={c.brandTextOn} />
           </View>
         </View>
         <View style={styles.clipMeta}>
@@ -329,7 +497,7 @@ export function CapturedLibraryScreen() {
           ) : null}
         </View>
         {!selectMode ? (
-          <Ionicons name="play-circle-outline" size={22} color="#cbd5e1" />
+          <Ionicons name="play-circle-outline" size={22} color={c.iconMuted} />
         ) : null}
       </Pressable>
     );
@@ -345,16 +513,18 @@ export function CapturedLibraryScreen() {
               haptics.tap();
               navigation.goBack();
             }}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.back")}
           >
-            <Ionicons name="arrow-back" size={24} color={colors.brandNavy} />
+            <Ionicons name="arrow-back" size={24} color={c.brand} />
           </Pressable>
         ) : (
           <View style={styles.backBtn} />
         )}
-        <Text style={styles.title}>Captured clips</Text>
+        <Text style={styles.title}>{t("capture.library.title")}</Text>
         {selectMode ? (
           <Pressable style={styles.headerAction} onPress={exitSelectMode}>
-            <Text style={styles.cancelText}>Cancel</Text>
+            <Text style={styles.cancelText}>{t("common.cancel")}</Text>
           </Pressable>
         ) : (
           <View style={styles.headerActions}>
@@ -362,9 +532,9 @@ export function CapturedLibraryScreen() {
               style={styles.headerAction}
               onPress={onImportVideo}
               accessibilityRole="button"
-              accessibilityLabel="Import video"
+              accessibilityLabel={t("capture.library.importVideoA11y")}
             >
-              <Ionicons name="cloud-upload-outline" size={22} color={colors.brandNavy} />
+              <Ionicons name="cloud-upload-outline" size={22} color={c.brand} />
             </Pressable>
             <Pressable
               style={styles.headerAction}
@@ -374,9 +544,9 @@ export function CapturedLibraryScreen() {
               }}
               disabled={clips.length === 0}
               accessibilityRole="button"
-              accessibilityLabel="Select clips"
+              accessibilityLabel={t("capture.library.selectClipsA11y")}
             >
-              <Ionicons name="checkbox-outline" size={22} color={colors.brandNavy} />
+              <Ionicons name="checkbox-outline" size={22} color={c.brand} />
             </Pressable>
           </View>
         )}
@@ -384,88 +554,92 @@ export function CapturedLibraryScreen() {
 
       {selectMode && selected.size === 0 ? (
         <View style={styles.selectHintBar}>
-          <Text style={styles.selectHintText}>
-            Long-press clips to select, then share or delete.
-          </Text>
+          <Text style={styles.selectHintText}>{t("capture.library.selectHint")}</Text>
         </View>
       ) : null}
 
       {selectMode && selected.size > 0 ? (
         <View style={styles.selectBar}>
-          <Text style={styles.selectBarText}>{selected.size} selected</Text>
+          <Text style={styles.selectBarText}>
+            {t("capture.library.selectedCount", { count: selected.size })}
+          </Text>
           <View style={styles.selectActions}>
-            <Pressable
-              style={[styles.selectAction, styles.selectActionDanger]}
+            <Button
+              label={t("capture.library.delete")}
+              variant="danger"
+              size="sm"
+              leftIcon="trash-outline"
+              fullWidth={false}
               onPress={() => confirmDelete([...selected])}
-            >
-              <Ionicons name="trash-outline" size={16} color="#fff" />
-              <Text style={styles.selectActionText}>Delete</Text>
-            </Pressable>
+            />
             <Pressable
               style={styles.selectAction}
               onPress={() => openShareTarget("my-clips")}
             >
-              <Ionicons name="folder-outline" size={16} color={colors.brandNavy} />
-              <Text style={[styles.selectActionText, styles.selectActionTextDark]}>My clips</Text>
+              <Ionicons name="folder-outline" size={16} color={c.brand} />
+              <Text style={styles.selectActionTextDark}>{t("capture.library.myClips")}</Text>
             </Pressable>
             <Pressable
               style={styles.selectAction}
               onPress={() => openShareTarget("friends")}
             >
-              <Ionicons name="people-outline" size={16} color={colors.brandNavy} />
-              <Text style={[styles.selectActionText, styles.selectActionTextDark]}>Friends</Text>
+              <Ionicons name="people-outline" size={16} color={c.brand} />
+              <Text style={styles.selectActionTextDark}>{t("capture.library.friends")}</Text>
             </Pressable>
             <Pressable
               style={styles.selectAction}
               onPress={() => openShareTarget("email")}
             >
-              <Ionicons name="mail-outline" size={16} color={colors.brandNavy} />
-              <Text style={[styles.selectActionText, styles.selectActionTextDark]}>Email</Text>
+              <Ionicons name="mail-outline" size={16} color={c.brand} />
+              <Text style={styles.selectActionTextDark}>{t("capture.library.email")}</Text>
             </Pressable>
           </View>
         </View>
       ) : null}
 
       {clips.length === 0 ? (
-        <View style={styles.empty}>
-          <View style={styles.emptyIconWrap}>
-            <Ionicons name="videocam" size={44} color={colors.brandNavy} />
-          </View>
-          <Text style={styles.emptyTitle}>Capture your first clip</Text>
-          <Text style={styles.emptySub}>
-            Record technique, drills, or progress — then keep them private or share with
-            friends and coaches in a tap.
-          </Text>
+        <View style={styles.emptyWrap}>
+          <EmptyState
+            icon="videocam"
+            title={t("capture.library.emptyTitle")}
+            description={t("capture.library.emptyDescription")}
+          />
           <View style={styles.emptyFeatures}>
             <View style={styles.emptyFeatureRow}>
-              <Ionicons name="lock-closed-outline" size={16} color="#16a34a" />
-              <Text style={styles.emptyFeatureText}>Saved privately on your device</Text>
+              <Ionicons name="lock-closed-outline" size={16} color={c.success} />
+              <Text style={styles.emptyFeatureText}>{t("capture.library.emptyFeaturePrivate")}</Text>
             </View>
             <View style={styles.emptyFeatureRow}>
-              <Ionicons name="cloud-upload-outline" size={16} color={colors.brandNavy} />
-              <Text style={styles.emptyFeatureText}>Import existing videos anytime</Text>
+              <Ionicons name="cloud-upload-outline" size={16} color={c.brand} />
+              <Text style={styles.emptyFeatureText}>{t("capture.library.emptyFeatureImport")}</Text>
             </View>
           </View>
-          <Pressable
-            style={({ pressed }) => [styles.emptyPrimaryBtn, pressed && { opacity: 0.9 }]}
-            onPress={() => void startRecording()}
-            disabled={recordingBusy}
-            accessibilityRole="button"
-            accessibilityLabel="Record your first clip"
-          >
-            <Ionicons name="videocam" size={20} color="#fff" />
-            <Text style={styles.emptyPrimaryText}>
-              {recordingBusy ? "Opening camera…" : "Record a clip"}
-            </Text>
-          </Pressable>
-          <Pressable style={styles.emptyImportBtn} onPress={onImportVideo}>
-            <Ionicons name="cloud-upload-outline" size={18} color={colors.brandNavy} />
-            <Text style={styles.emptyImportText}>Import from gallery</Text>
-          </Pressable>
+          <View style={styles.emptyActions}>
+            <Button
+              label={
+                recordingBusy
+                  ? t("capture.library.openingCamera")
+                  : t("capture.library.recordClip")
+              }
+              leftIcon="videocam"
+              loading={recordingBusy}
+              disabled={recordingBusy}
+              onPress={() => void startRecording()}
+              accessibilityLabel={t("capture.library.recordFirstClipA11y")}
+            />
+            <Button
+              label={t("capture.library.importFromGallery")}
+              variant="secondary"
+              leftIcon="cloud-upload-outline"
+              onPress={onImportVideo}
+            />
+          </View>
         </View>
       ) : (
         <>
-          <Text style={styles.listHeading}>Your recordings ({clips.length})</Text>
+          <Text style={styles.listHeading}>
+            {t("capture.library.listHeading", { count: clips.length })}
+          </Text>
           <FlashList
             data={clips}
             keyExtractor={(item) => item.id}
@@ -483,9 +657,9 @@ export function CapturedLibraryScreen() {
           onPress={() => void startRecording()}
           disabled={recordingBusy}
           accessibilityRole="button"
-          accessibilityLabel="Record new clip"
+          accessibilityLabel={t("capture.library.recordNewClipA11y")}
         >
-          <Ionicons name="videocam" size={28} color="#fff" />
+          <Ionicons name="videocam" size={28} color={c.brandTextOn} />
         </Pressable>
       ) : null}
 
@@ -507,7 +681,7 @@ export function CapturedLibraryScreen() {
         videoStartPaused
         onClose={() => setViewerClip(null)}
         uri={viewerClip?.uri ?? ""}
-        title={viewerClip?.label?.trim() || "Captured clip"}
+        title={viewerClip?.label?.trim() || t("capture.library.clipDefault")}
         mode="video"
         playlist={capturePlaylist}
         initialIndex={viewerIndex}
@@ -523,7 +697,10 @@ export function CapturedLibraryScreen() {
                 setViewerClip(null);
                 void load();
                 haptics.success();
-                Alert.alert("Deleted", "Clip removed from your device.");
+                Alert.alert(
+                  t("capture.library.deletedTitle"),
+                  t("capture.library.deletedFromDevice")
+                );
               }
             : undefined
         }
@@ -535,7 +712,7 @@ export function CapturedLibraryScreen() {
               }
             : undefined
         }
-        shareAccessibilityLabel="Share captured clip"
+        shareAccessibilityLabel={t("capture.library.shareClipA11y")}
       />
 
       <CapturedShareSheet
@@ -549,216 +726,3 @@ export function CapturedLibraryScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#f8fafc" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#e5e7eb",
-    backgroundColor: "#fff",
-  },
-  backBtn: { padding: 4, width: 32 },
-  title: { flex: 1, ...typography.subtitle, marginLeft: space.sm },
-  headerAction: { padding: 6 },
-  headerActions: { flexDirection: "row", alignItems: "center" },
-  cancelText: { color: colors.brandNavy, fontWeight: "600", fontSize: 15 },
-  selectBar: {
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    backgroundColor: "#f3f4f6",
-    gap: space.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#e5e7eb",
-  },
-  selectBarText: { ...typography.bodySm, color: "#374151", fontWeight: "600" },
-  selectActions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  selectAction: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: radii.md,
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#e2e8f0",
-  },
-  selectActionDanger: {
-    backgroundColor: "#ef4444",
-    borderColor: "#ef4444",
-  },
-  selectActionText: { color: "#fff", fontWeight: "700", fontSize: 12 },
-  selectActionTextDark: { color: colors.brandNavy },
-  listHeading: {
-    marginHorizontal: space.md,
-    marginTop: space.md,
-    marginBottom: space.xs,
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#6b7280",
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
-  list: { paddingHorizontal: space.md },
-  clipRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    paddingVertical: 12,
-    paddingHorizontal: space.sm,
-    borderRadius: radii.md,
-    marginBottom: 8,
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#e2e8f0",
-  },
-  clipRowSelected: {
-    borderColor: colors.brandNavy,
-    backgroundColor: "#eff6ff",
-  },
-  check: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    borderColor: "#d1d5db",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkOn: { backgroundColor: colors.brandNavy, borderColor: colors.brandNavy },
-  shareArrow: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#eff6ff",
-    borderWidth: 1,
-    borderColor: "#dbeafe",
-  },
-  shareArrowPressed: { backgroundColor: "#dbeafe" },
-  selectHintBar: {
-    marginHorizontal: space.md,
-    marginBottom: space.sm,
-    padding: space.sm,
-    borderRadius: radii.md,
-    backgroundColor: "#eff6ff",
-  },
-  selectHintText: { ...typography.bodySm, color: colors.brandNavy },
-  thumb: {
-    width: 56,
-    height: 56,
-    marginLeft: space.xs,
-    borderRadius: radii.md,
-    backgroundColor: "#1e293b",
-    overflow: "hidden",
-    position: "relative",
-  },
-  thumbImage: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  thumbPlay: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.25)",
-  },
-  clipMeta: { flex: 1 },
-  clipDate: { fontSize: 14, fontWeight: "600", color: "#111827" },
-  clipDur: { fontSize: 12, color: "#6b7280", marginTop: 2 },
-  empty: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.sm,
-    paddingHorizontal: space.xl,
-  },
-  emptyIconWrap: {
-    width: 104,
-    height: 104,
-    borderRadius: 52,
-    backgroundColor: "#eff6ff",
-    borderWidth: 2,
-    borderColor: "#bfdbfe",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: space.sm,
-  },
-  emptyTitle: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: "#111827",
-    textAlign: "center",
-    letterSpacing: -0.3,
-  },
-  emptySub: {
-    fontSize: 14,
-    color: "#6b7280",
-    textAlign: "center",
-    lineHeight: 21,
-    maxWidth: 320,
-  },
-  emptyFeatures: {
-    gap: 8,
-    marginTop: space.sm,
-    marginBottom: space.md,
-    alignItems: "center",
-  },
-  emptyFeatureRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  emptyFeatureText: { fontSize: 13, color: "#475569", fontWeight: "500" },
-  emptyPrimaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    alignSelf: "stretch",
-    maxWidth: 320,
-    paddingVertical: 15,
-    borderRadius: radii.pill,
-    backgroundColor: colors.brandNavy,
-    shadowColor: "#0f172a",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  emptyPrimaryText: { color: "#fff", fontWeight: "800", fontSize: 16 },
-  emptyImportBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    marginTop: space.xs,
-    alignSelf: "stretch",
-    maxWidth: 320,
-    paddingHorizontal: space.md,
-    paddingVertical: 13,
-    borderRadius: radii.pill,
-    borderWidth: 1.5,
-    borderColor: colors.brandNavy,
-  },
-  emptyImportText: { color: colors.brandNavy, fontWeight: "700" },
-  fab: {
-    position: "absolute",
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.brandNavy,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#0f172a",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.28,
-    shadowRadius: 10,
-    elevation: 8,
-  },
-});

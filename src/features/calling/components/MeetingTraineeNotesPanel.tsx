@@ -21,12 +21,12 @@ export function MeetingTraineeNotesPanel({ notes, topOffset = 120 }: Props) {
         onPress={() => setExpanded((v) => !v)}
         accessibilityRole="button"
       >
-        <Ionicons name="document-text-outline" size={16} color="#fff" />
+        <Ionicons name="document-text-outline" size={16} color={meetingTheme.white} />
         <Text style={styles.headerText}>Coach notes ({notes.length})</Text>
         <Ionicons
           name={expanded ? "chevron-up" : "chevron-down"}
           size={16}
-          color="#fff"
+          color={meetingTheme.white}
         />
       </Pressable>
       {expanded ? (
@@ -56,15 +56,15 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 10,
     borderRadius: 10,
-    backgroundColor: "rgba(15, 23, 42, 0.88)",
+    backgroundColor: meetingTheme.navyPanelBg,
   },
-  headerText: { flex: 1, color: "#fff", fontSize: 12, fontWeight: "700" },
+  headerText: { flex: 1, color: meetingTheme.white, fontSize: 12, fontWeight: "700" },
   body: {
     marginTop: 4,
     maxHeight: 100,
     padding: 10,
     borderRadius: 10,
-    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    backgroundColor: meetingTheme.navyPanelBodyBg,
   },
   line: {
     color: meetingTheme.textMuted,

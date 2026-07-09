@@ -3,7 +3,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-na
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
-import { radii, space, typography, useThemeColors } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { ImageWithSkeleton } from "../../../components/ui";
 import { type HomeBanner } from "../api/contentApi";
 import { useCmsHome } from "../hooks/useCmsHome";
@@ -24,11 +24,11 @@ function severityPalette(
 ) {
   switch (severity) {
     case "critical":
-      return { bg: "#fdecea", fg: "#8a1c12", border: "#f5c6c2" };
+      return { bg: c.dangerSubtle, fg: c.dangerText, border: c.dangerSubtle };
     case "maintenance":
-      return { bg: "#fff4e5", fg: "#7a4d00", border: "#ffe0b2" };
+      return { bg: c.warningSubtle, fg: c.warningText, border: c.warningSubtle };
     case "success":
-      return { bg: "#e6f6ee", fg: "#0e6b3e", border: "#b7e4c7" };
+      return { bg: c.successSubtle, fg: c.successText, border: c.successSubtle };
     case "promo":
       return { bg: c.brandAccentSubtle, fg: c.brandNavy, border: c.brandAccent };
     default:
@@ -64,6 +64,7 @@ function bannerOverlayOpacity(banner: HomeBanner): number {
 export function HomeBannerCarousel({ guest, onDeepLink }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useBannerCarouselStyles();
   const cardWidth = useContentWidth();
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
 
@@ -127,7 +128,7 @@ export function HomeBannerCarousel({ guest, onDeepLink }: Props) {
           const hasBgImage = Boolean(banner.background_image_url);
           const cardBg =
             banner.background_color?.trim() ||
-            (hasBgImage ? "#1a1a1a" : palette.bg);
+            (hasBgImage ? c.neutral900 : palette.bg);
           return (
             <View
               key={String(banner._id)}
@@ -152,7 +153,7 @@ export function HomeBannerCarousel({ guest, onDeepLink }: Props) {
                   <View
                     style={[
                       StyleSheet.absoluteFill,
-                      { backgroundColor: `rgba(0,0,0,${overlay})` },
+                      { backgroundColor: c.overlayVideo, opacity: overlay },
                     ]}
                     pointerEvents="none"
                   />
@@ -178,7 +179,7 @@ export function HomeBannerCarousel({ guest, onDeepLink }: Props) {
                   <Text
                     style={[
                       styles.title,
-                      { color: hasBgImage ? "#fff" : palette.fg, textAlign },
+                      { color: hasBgImage ? c.brandTextOn : palette.fg, textAlign },
                     ]}
                     numberOfLines={2}
                   >
@@ -195,7 +196,7 @@ export function HomeBannerCarousel({ guest, onDeepLink }: Props) {
                       <Ionicons
                         name="close"
                         size={18}
-                        color={hasBgImage ? "#fff" : palette.fg}
+                        color={hasBgImage ? c.brandTextOn : palette.fg}
                       />
                     </Pressable>
                   ) : null}
@@ -205,7 +206,7 @@ export function HomeBannerCarousel({ guest, onDeepLink }: Props) {
                     style={[
                       styles.body,
                       {
-                        color: hasBgImage ? "rgba(255,255,255,0.92)" : palette.fg,
+                        color: hasBgImage ? c.surfaceOnMedia : palette.fg,
                         textAlign,
                       },
                     ]}
@@ -258,64 +259,68 @@ export function HomeBannerCarousel({ guest, onDeepLink }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { marginTop: space.sm },
-  scrollContent: {
-    paddingHorizontal: space.md,
-    gap: space.sm,
-  },
-  card: {
-    borderRadius: radii.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
-    position: "relative",
-  },
-  cardBodyOverBg: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  cardBodyCenter: {
-    alignItems: "center",
-  },
-  rowCenter: {
-    justifyContent: "center",
-  },
-  heroImage: {
-    width: "100%",
-    height: 140,
-  },
-  cardBody: {
-    padding: space.md,
-    gap: space.xs,
-  },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: space.sm,
-  },
-  title: { ...typography.titleSm, flex: 1, fontWeight: "800" },
-  body: { ...typography.bodySm, lineHeight: 20, opacity: 0.92 },
-  ctaRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: space.sm,
-    marginTop: space.xs,
-  },
-  ctaBtn: {
-    paddingHorizontal: space.md,
-    paddingVertical: 8,
-    borderRadius: radii.pill,
-    backgroundColor: "#ffffff",
-    maxWidth: "100%",
-  },
-  ctaSecondary: {
-    backgroundColor: "rgba(255,255,255,0.55)",
-  },
-  ctaGhost: {
-    backgroundColor: "transparent",
-    paddingHorizontal: space.sm,
-  },
-  ctaLabel: { ...typography.label, fontWeight: "700" },
-});
+function useBannerCarouselStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: { marginTop: space.sm },
+      scrollContent: {
+        paddingHorizontal: space.md,
+        gap: space.sm,
+      },
+      card: {
+        borderRadius: radii.xl,
+        borderWidth: StyleSheet.hairlineWidth,
+        overflow: "hidden",
+        position: "relative",
+      },
+      cardBodyOverBg: {
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: 0,
+      },
+      cardBodyCenter: {
+        alignItems: "center",
+      },
+      rowCenter: {
+        justifyContent: "center",
+      },
+      heroImage: {
+        width: "100%",
+        height: 140,
+      },
+      cardBody: {
+        padding: space.md,
+        gap: space.xs,
+      },
+      titleRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: space.sm,
+      },
+      title: { ...typography.titleSm, flex: 1, fontWeight: "800" },
+      body: { ...typography.bodySm, lineHeight: 20, opacity: 0.92 },
+      ctaRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: space.sm,
+        marginTop: space.xs,
+      },
+      ctaBtn: {
+        paddingHorizontal: space.md,
+        paddingVertical: 8,
+        borderRadius: radii.pill,
+        backgroundColor: palette.surfaceOnMediaStrong,
+        maxWidth: "100%",
+      },
+      ctaSecondary: {
+        backgroundColor: palette.surfaceOnMedia,
+      },
+      ctaGhost: {
+        backgroundColor: "transparent",
+        paddingHorizontal: space.sm,
+      },
+      ctaLabel: { ...typography.label, fontWeight: "700" },
+    })
+  );
+}

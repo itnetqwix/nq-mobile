@@ -8,7 +8,7 @@ import { useHorizontalGutter } from "../../../lib/layout/useHorizontalGutter";
 import { useMarketplaceScrollPadding } from "../../home/layout/marketplaceLayout";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import type { HomeStackParamList } from "../../../navigation/types";
-import { space, typography, useThemeColors, radii } from "../../../theme";
+import { space, typography, useThemeColors, useThemedStyles, radii } from "../../../theme";
 import { useRequireAuth } from "../../auth/hooks/useRequireAuth";
 import { TrainerProfileModal } from "../../bookexpert/components/TrainerProfileModal";
 import { TraineeDiscoverDashboard } from "../components/home/TraineeDiscoverDashboard";
@@ -18,6 +18,7 @@ type Nav = NativeStackNavigationProp<HomeStackParamList, "DashboardHome">;
 export function GuestDiscoverHomeScreen() {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useGuestDiscoverStyles();
   const scrollBottomPad = useMarketplaceScrollPadding();
   const gutter = useHorizontalGutter("md");
   const navigation = useNavigation<Nav>();
@@ -129,26 +130,30 @@ export function GuestDiscoverHomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  headerBtn: { paddingHorizontal: space.sm, paddingVertical: space.xs },
-  headerBtnText: { fontWeight: "700", fontSize: 16 },
-  banner: {
-    marginBottom: space.md,
-    padding: space.md,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    gap: space.xs,
-  },
-  bannerBody: {
-    ...typography.bodySm,
-    lineHeight: 20,
-  },
-  bannerPrimary: {
-    alignSelf: "flex-start",
-    marginTop: space.sm,
-    paddingHorizontal: space.md,
-    paddingVertical: 10,
-    borderRadius: 999,
-  },
-  bannerPrimaryText: { color: "#fff", fontWeight: "700" },
-});
+function useGuestDiscoverStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      headerBtn: { paddingHorizontal: space.sm, paddingVertical: space.xs },
+      headerBtnText: { fontWeight: "700", fontSize: 16 },
+      banner: {
+        marginBottom: space.md,
+        padding: space.md,
+        borderRadius: radii.lg,
+        borderWidth: 1,
+        gap: space.xs,
+      },
+      bannerBody: {
+        ...typography.bodySm,
+        lineHeight: 20,
+      },
+      bannerPrimary: {
+        alignSelf: "flex-start",
+        marginTop: space.sm,
+        paddingHorizontal: space.md,
+        paddingVertical: 10,
+        borderRadius: 999,
+      },
+      bannerPrimaryText: { color: palette.brandTextOn, fontWeight: "700" },
+    })
+  );
+}

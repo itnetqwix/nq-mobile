@@ -17,7 +17,7 @@ import {
   type NavMatrixEntry,
 } from "../../../navigation/navMatrix";
 import type { MenuStackParamList } from "../../../navigation/types";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
 
 /**
@@ -27,6 +27,8 @@ import { useAuth } from "../../auth/context/AuthContext";
  */
 export function MenuHomeScreen() {
   const { t } = useTranslation();
+  const c = useThemeColors();
+  const styles = useStyles();
   const { user, accountType, signOut } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<MenuStackParamList>>();
 
@@ -69,11 +71,11 @@ export function MenuHomeScreen() {
     navigation.navigate("ShellSurface", { surfaceId: "settings" });
 
   return (
-    <ScreenContainer scroll padding="md" background={colors.surface}>
+    <ScreenContainer scroll padding="md" background={c.surface}>
       <Card variant="outlined" padding="md" style={styles.profileCard}>
         <Avatar name={name} size="lg" user={user as Record<string, unknown>} />
         <View style={styles.profileInfo}>
-          <Text style={[typography.titleSm, { color: colors.text }]} numberOfLines={1}>
+          <Text style={[typography.titleSm, { color: c.text }]} numberOfLines={1}>
             {name}
           </Text>
           <Pill label={accountType ?? t("menu.member")} tone="brand" style={styles.rolePill} />
@@ -85,7 +87,7 @@ export function MenuHomeScreen() {
           accessibilityLabel={t("menu.openSettings")}
           hitSlop={8}
         >
-          <Ionicons name="settings-outline" size={22} color={colors.textMuted} />
+          <Ionicons name="settings-outline" size={22} color={c.textMuted} />
         </Pressable>
       </Card>
 
@@ -131,47 +133,51 @@ export function MenuHomeScreen() {
         accessibilityRole="button"
         accessibilityLabel={t("auth.signOutLower")}
       >
-        <Ionicons name="log-out-outline" size={20} color={colors.danger} />
+        <Ionicons name="log-out-outline" size={20} color={c.danger} />
         <Text style={styles.logoutText}>{t("auth.signOut")}</Text>
       </Pressable>
     </ScreenContainer>
   );
 }
 
-const styles = StyleSheet.create({
-  profileCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    marginBottom: space.md,
-  },
-  profileInfo: { flex: 1 },
-  rolePill: { marginTop: 6 },
-  settingsBtn: { padding: 6 },
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      profileCard: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.md,
+        marginBottom: space.md,
+      },
+      profileInfo: { flex: 1 },
+      rolePill: { marginTop: 6 },
+      settingsBtn: { padding: 6 },
 
-  sectionCard: { marginBottom: space.md },
-  sectionLabel: {
-    ...typography.overline,
-    color: colors.textMuted,
-    paddingHorizontal: space.md,
-    paddingTop: space.md,
-    paddingBottom: space.sm,
-  },
-  rowDivider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
+      sectionCard: { marginBottom: space.md },
+      sectionLabel: {
+        ...typography.overline,
+        color: c.textMuted,
+        paddingHorizontal: space.md,
+        paddingTop: space.md,
+        paddingBottom: space.sm,
+      },
+      rowDivider: {
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: c.border,
+      },
 
-  logoutBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.md,
-    paddingVertical: 14,
-    gap: space.sm,
-    borderWidth: 1,
-    borderColor: colors.dangerSubtle,
-  },
-  logoutText: { fontSize: 15, fontWeight: "700", color: colors.danger },
-});
+      logoutBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: c.surfaceElevated,
+        borderRadius: radii.md,
+        paddingVertical: 14,
+        gap: space.sm,
+        borderWidth: 1,
+        borderColor: c.dangerSubtle,
+      },
+      logoutText: { fontSize: 15, fontWeight: "700", color: c.danger },
+    })
+  );
+}

@@ -33,6 +33,7 @@ import {
 } from "../api/lessonCallSlotApi";
 import { fetchSessionJoinReadiness } from "../sessionLiveApi";
 import { precallNetworkLabel } from "../meetingUx";
+import { meetingTheme } from "../meetingTheme";
 import { useCallPreferences } from "../useCallPreferences";
 import { useAudioRoute } from "../useAudioRoute";
 
@@ -399,7 +400,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
         </View>
       </View>
 
-      <View style={[styles.previewWrap, { backgroundColor: "#0d0d10", maxHeight: previewMaxHeight, height: previewMaxHeight }]}>
+      <View style={[styles.previewWrap, { backgroundColor: meetingTheme.previewBg, maxHeight: previewMaxHeight, height: previewMaxHeight }]}>
         {streamId && videoTrack && cameraOn ? (
           <RTCView
             streamURL={streamId}
@@ -412,7 +413,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
           <View style={styles.previewPlaceholder}>
             {permissionDenied ? (
               <>
-                <Ionicons name="alert-circle-outline" size={32} color="#ff8a80" />
+                <Ionicons name="alert-circle-outline" size={32} color={meetingTheme.permissionDeniedIcon} />
                 <Text style={styles.previewText}>
                   {t("precall.permissionDenied")}
                 </Text>
@@ -427,12 +428,12 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
               </>
             ) : !stream ? (
               <>
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={meetingTheme.text} />
                 <Text style={styles.previewText}>{t("precall.starting")}</Text>
               </>
             ) : (
               <>
-                <Ionicons name="videocam-off-outline" size={32} color="#ffffffb3" />
+                <Ionicons name="videocam-off-outline" size={32} color={meetingTheme.previewIconMuted} />
                 <Text style={styles.previewText}>{t("precall.cameraOff")}</Text>
               </>
             )}
@@ -444,32 +445,32 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
             onPress={() => setCameraOn((v) => !v)}
             style={[
               styles.previewToggle,
-              { backgroundColor: cameraOn ? "#ffffff22" : "#ff5252" },
+              { backgroundColor: cameraOn ? meetingTheme.toggleOnBg : meetingTheme.toggleOffBg },
             ]}
             accessibilityLabel={cameraOn ? "Turn camera off" : "Turn camera on"}
           >
             <Ionicons
               name={cameraOn ? "videocam" : "videocam-off"}
               size={18}
-              color="#fff"
+              color={meetingTheme.text}
             />
           </Pressable>
           <Pressable
             onPress={() => setMicOn((v) => !v)}
             style={[
               styles.previewToggle,
-              { backgroundColor: micOn ? "#ffffff22" : "#ff5252" },
+              { backgroundColor: micOn ? meetingTheme.toggleOnBg : meetingTheme.toggleOffBg },
             ]}
             accessibilityLabel={micOn ? "Mute mic" : "Unmute mic"}
           >
-            <Ionicons name={micOn ? "mic" : "mic-off"} size={18} color="#fff" />
+            <Ionicons name={micOn ? "mic" : "mic-off"} size={18} color={meetingTheme.text} />
           </Pressable>
           <Pressable
             onPress={handleFlipCamera}
             style={styles.previewToggle}
             accessibilityLabel="Switch front and back camera"
           >
-            <Ionicons name="camera-reverse-outline" size={18} color="#fff" />
+            <Ionicons name="camera-reverse-outline" size={18} color={meetingTheme.text} />
           </Pressable>
         </View>
       </View>
@@ -639,7 +640,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
             void persistJoinAudioOnly(v);
           }}
           trackColor={{ false: c.surfaceMuted, true: c.brandAccent }}
-          thumbColor="#fff"
+          thumbColor={meetingTheme.white}
           ios_backgroundColor={c.surfaceMuted}
         />
       </View>
@@ -823,7 +824,7 @@ function useStyles() {
         justifyContent: "center",
         gap: 8,
       },
-      previewText: { color: "#fff", fontWeight: "700", marginTop: 6 },
+      previewText: { color: meetingTheme.text, fontWeight: "700", marginTop: 6 },
       settingsLink: {
         marginTop: 10,
         borderWidth: 1,

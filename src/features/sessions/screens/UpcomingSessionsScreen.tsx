@@ -30,7 +30,7 @@ import {
 } from "../../../components/ui";
 import { useCombinedScroll } from "../../../lib/refresh/useCombinedScroll";
 import { useMorphRefresh } from "../../../lib/refresh/useMorphRefresh";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, useTheme, useThemeColors, useThemedStyles, themedShadow } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { queryKeys } from "../../../lib/queryKeys";
 import { getSessionRefundChip } from "../../../lib/payments/paymentStatusLabels";
@@ -92,7 +92,17 @@ const TAB_LABEL_KEYS: Record<StatusTab, SessionsTabLabelKey> = {
   cancelled: "sessions.tabCancelled",
 };
 
-function Avatar({ uri, name, size = 52 }: { uri?: string; name?: string; size?: number }) {
+function Avatar({
+  uri,
+  name,
+  size = 52,
+  styles,
+}: {
+  uri?: string;
+  name?: string;
+  size?: number;
+  styles: ReturnType<typeof useScreenStyles>;
+}) {
   const [failed, setFailed] = React.useState(false);
   const url = getS3ImageUrl(uri);
   if (!url || failed) {
@@ -152,6 +162,8 @@ function SessionCard({
   onSessionActionComplete?: () => void;
 }) {
   const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useScreenStyles();
   const isTrainer = accountType === AccountType.TRAINER;
   const other = getOtherParty(session, isTrainer);
   const name = other?.fullname || other?.fullName || t("sessions.unknown");
@@ -191,17 +203,17 @@ function SessionCard({
         onPress={() => openSession(session)}
       >
       <View style={styles.cardTop}>
-        <Avatar uri={other?.profile_picture} name={name} size={56} />
+        <Avatar uri={other?.profile_picture} name={name} size={56} styles={styles} />
         <View style={styles.cardInfo}>
           <Text style={styles.cardName}>{name}</Text>
           <Text style={styles.cardRole}>{theirRole}</Text>
           <View style={styles.metaRow}>
-            <Ionicons name="calendar-outline" size={13} color={colors.textMuted} />
+            <Ionicons name="calendar-outline" size={13} color={c.textMuted} />
             <Text style={styles.metaText}>{dateLabel}</Text>
           </View>
           {!!timeLabel && (
             <View style={styles.metaRow}>
-              <Ionicons name="time-outline" size={13} color={colors.textMuted} />
+              <Ionicons name="time-outline" size={13} color={c.textMuted} />
               <Text style={styles.metaText}>{timeLabel}</Text>
             </View>
           )}
@@ -219,7 +231,7 @@ function SessionCard({
 
       {outcomeLabel ? (
         <View style={styles.outcomeRow}>
-          <Ionicons name="information-circle-outline" size={14} color={colors.danger} />
+          <Ionicons name="information-circle-outline" size={14} color={c.danger} />
           <Text style={styles.outcomeText}>{outcomeLabel}</Text>
         </View>
       ) : null}
@@ -247,8 +259,8 @@ function SessionCard({
         <View style={styles.categoryRow}>
           {instant ? (
             <>
-              <Ionicons name="flash" size={13} color={colors.brandAccent} />
-              <Text style={[styles.categoryText, { color: colors.brandAccent, fontWeight: "700" }]}>
+              <Ionicons name="flash" size={13} color={c.brandAccent} />
+              <Text style={[styles.categoryText, { color: c.brandAccent, fontWeight: "700" }]}>
                 {t("sessions.instantLesson")}
               </Text>
               {!!session.category && (
@@ -257,7 +269,7 @@ function SessionCard({
             </>
           ) : (
             <>
-              <Ionicons name="bookmark-outline" size={13} color={colors.textMuted} />
+              <Ionicons name="bookmark-outline" size={13} color={c.textMuted} />
               <Text style={styles.categoryText}>{session.category}</Text>
             </>
           )}
@@ -344,6 +356,8 @@ function isSameDay(dateStr: string | undefined, target: string): boolean {
 
 export function UpcomingSessionsScreen() {
   const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useScreenStyles();
   const homeScroll = useHomeScrollHandler();
   const { accountType } = useAuth();
   const isTrainerOuter = accountType === AccountType.TRAINER;
@@ -573,7 +587,7 @@ export function UpcomingSessionsScreen() {
             <RefreshControl
               refreshing={morphRefresh.refreshing || isRefetching}
               onRefresh={morphRefresh.onRefreshControl}
-              tintColor={colors.brand}
+              tintColor={c.brand}
             />
           }
           ListEmptyComponent={sessionsEmpty}
@@ -592,129 +606,88 @@ export function UpcomingSessionsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  root: { flex: 1, backgroundColor: colors.surface },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+function useScreenStyles() {
+  const { scheme } = useTheme();
+  const isDark = scheme === "dark";
 
-  tabsScroll: {
-    backgroundColor: colors.surfaceElevated,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-    paddingVertical: space.xs,
-  },
-  segmentControl: { marginVertical: 0, marginHorizontal: 0 },
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      flex: { flex: 1 },
+      root: { flex: 1, backgroundColor: palette.surface },
+      center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
-  list: { padding: space.md, gap: space.sm },
+      tabsScroll: {
+        backgroundColor: palette.surfaceElevated,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: palette.border,
+        paddingVertical: space.xs,
+      },
+      segmentControl: { marginVertical: 0, marginHorizontal: 0 },
 
-  card: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.lg,
-    padding: space.md,
-    paddingBottom: space.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  cardBody: { paddingBottom: space.sm },
-  cardTop: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
-  cardInfo: { flex: 1 },
-  cardName: { ...typography.subtitle, color: colors.text, fontWeight: "700" },
-  cardRole: { ...typography.caption, color: colors.textMuted, marginTop: 2, marginBottom: space.xs },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
-  metaText: { ...typography.bodySm, color: colors.textMuted },
-  outcomeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginTop: space.sm,
-    paddingVertical: space.xs,
-    paddingHorizontal: space.sm,
-    backgroundColor: colors.dangerSubtle,
-    borderRadius: radii.sm,
-  },
-  outcomeText: { ...typography.caption, color: colors.danger, flex: 1 },
+      list: { padding: space.md, gap: space.sm },
 
-  categoryRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginTop: space.sm,
-    paddingTop: space.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  categoryText: { ...typography.caption, color: colors.textMuted },
+      card: {
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.lg,
+        padding: space.md,
+        paddingBottom: space.sm,
+        borderWidth: 1,
+        borderColor: palette.border,
+        ...themedShadow("sm", isDark),
+      },
+      cardBody: { paddingBottom: space.sm },
+      cardTop: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
+      cardInfo: { flex: 1 },
+      cardName: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
+      cardRole: { ...typography.caption, color: palette.textMuted, marginTop: 2, marginBottom: space.xs },
+      metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
+      metaText: { ...typography.bodySm, color: palette.textMuted },
+      outcomeRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        marginTop: space.sm,
+        paddingVertical: space.xs,
+        paddingHorizontal: space.sm,
+        backgroundColor: palette.dangerSubtle,
+        borderRadius: radii.sm,
+      },
+      outcomeText: { ...typography.caption, color: palette.danger, flex: 1 },
 
-  earlyEndWrap: {
-    marginTop: space.sm,
-  },
+      categoryRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        marginTop: space.sm,
+        paddingTop: space.sm,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: palette.border,
+      },
+      categoryText: { ...typography.caption, color: palette.textMuted },
 
-  cardFooter: {
-    marginTop: space.sm,
-    paddingTop: space.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    gap: space.sm,
-  },
-  joinHint: {
-    ...typography.caption,
-    color: colors.textMuted,
-    textAlign: "center",
-  },
+      earlyEndWrap: {
+        marginTop: space.sm,
+      },
 
-  avatarFallback: {
-    backgroundColor: colors.brandNavy,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInitial: { color: colors.brandTextOn, fontWeight: "700" },
+      cardFooter: {
+        marginTop: space.sm,
+        paddingTop: space.sm,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: palette.border,
+        gap: space.sm,
+      },
+      joinHint: {
+        ...typography.caption,
+        color: palette.textMuted,
+        textAlign: "center",
+      },
 
-  calStrip: {
-    flexDirection: "row",
-    paddingHorizontal: space.sm,
-    paddingVertical: space.sm,
-    gap: 6,
-    backgroundColor: colors.surfaceElevated,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  calDay: {
-    alignItems: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: radii.md,
-    minWidth: 48,
-  },
-  calDaySelected: {
-    backgroundColor: colors.brandNavy,
-  },
-  calDayToday: {
-    borderWidth: 1,
-    borderColor: colors.brandNavy,
-  },
-  calDayName: { ...typography.caption, color: colors.textMuted, fontWeight: "600" },
-  calDayNum: { ...typography.subtitle, color: colors.text, marginTop: 2 },
-  calDayTextSelected: { color: colors.brandTextOn },
-  calDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.brandAccent,
-    marginTop: 3,
-  },
-  calMonthLabel: {
-    justifyContent: "center",
-    paddingHorizontal: 4,
-  },
-  calMonthText: {
-    ...typography.overline,
-    color: colors.brandNavy,
-    fontWeight: "700",
-    fontSize: 10,
-  },
-});
+      avatarFallback: {
+        backgroundColor: palette.brandNavy,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      avatarInitial: { color: palette.brandTextOn, fontWeight: "700" },
+    })
+  );
+}

@@ -18,7 +18,7 @@ import { fetchCmsManifest, type CmsLegalSlug } from "./api/cmsApi";
 import { queryKeys } from "../../lib/queryKeys";
 import { navigationRef } from "../../navigation/navigationRef";
 import { useAppTranslation } from "../../i18n/useAppTranslation";
-import { colors, radii, space } from "../../theme";
+import { radii, space, useThemeColors, useThemedStyles } from "../../theme";
 
 function openLegal(slug: CmsLegalSlug) {
   if (!navigationRef.isReady()) return;
@@ -78,6 +78,8 @@ function slugLabel(slug: CmsLegalSlug, t: (key: string) => string): string {
 
 export function LegalReconsentGate() {
   const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useStyles();
   const { status, user, refreshUser } = useAuth();
   const [accepted, setAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -161,7 +163,7 @@ export function LegalReconsentGate() {
             onPress={() => void handleAccept()}
           >
             {submitting ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={c.brandTextOn} />
             ) : (
               <Text style={styles.buttonText}>{t("legal.reconsent.continue")}</Text>
             )}
@@ -172,80 +174,84 @@ export function LegalReconsentGate() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scroll: {
-    padding: space.lg,
-    paddingTop: space.xl * 2,
-  },
-  eyebrow: {
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 1,
-    color: colors.brand,
-    marginBottom: space.sm,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: colors.text,
-    marginBottom: space.md,
-    lineHeight: 30,
-  },
-  body: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.textMuted,
-    marginBottom: space.lg,
-  },
-  links: {
-    gap: space.sm,
-    marginBottom: space.lg,
-  },
-  linkRow: {
-    paddingVertical: 4,
-  },
-  link: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.brandAccent,
-  },
-  acceptRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: space.sm,
-    marginTop: space.sm,
-  },
-  acceptText: {
-    flex: 1,
-    fontSize: 14,
-    color: colors.textMuted,
-    lineHeight: 20,
-  },
-  required: {
-    color: colors.danger,
-    fontWeight: "700",
-  },
-  footer: {
-    padding: space.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  button: {
-    backgroundColor: colors.brand,
-    borderRadius: radii.md,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonText: {
-    color: "#fff",
-    fontWeight: "700",
-    fontSize: 16,
-  },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      root: {
+        flex: 1,
+        backgroundColor: c.background,
+      },
+      scroll: {
+        padding: space.lg,
+        paddingTop: space.xl * 2,
+      },
+      eyebrow: {
+        fontSize: 12,
+        fontWeight: "800",
+        letterSpacing: 1,
+        color: c.brand,
+        marginBottom: space.sm,
+      },
+      title: {
+        fontSize: 24,
+        fontWeight: "800",
+        color: c.text,
+        marginBottom: space.md,
+        lineHeight: 30,
+      },
+      body: {
+        fontSize: 15,
+        lineHeight: 22,
+        color: c.textMuted,
+        marginBottom: space.lg,
+      },
+      links: {
+        gap: space.sm,
+        marginBottom: space.lg,
+      },
+      linkRow: {
+        paddingVertical: 4,
+      },
+      link: {
+        fontSize: 16,
+        fontWeight: "600",
+        color: c.brandAccent,
+      },
+      acceptRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: space.sm,
+        marginTop: space.sm,
+      },
+      acceptText: {
+        flex: 1,
+        fontSize: 14,
+        color: c.textMuted,
+        lineHeight: 20,
+      },
+      required: {
+        color: c.danger,
+        fontWeight: "700",
+      },
+      footer: {
+        padding: space.lg,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: c.border,
+      },
+      button: {
+        backgroundColor: c.brand,
+        borderRadius: radii.md,
+        paddingVertical: 14,
+        alignItems: "center",
+      },
+      buttonDisabled: {
+        opacity: 0.5,
+      },
+      buttonText: {
+        color: c.brandTextOn,
+        fontWeight: "700",
+        fontSize: 16,
+      },
+    })
+  );
+}

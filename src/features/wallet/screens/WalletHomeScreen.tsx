@@ -35,28 +35,31 @@ function useWalletHomeStyles() {
         padding: space.lg,
         marginBottom: space.lg,
       },
-      balanceLabel: { color: "rgba(255,255,255,0.75)", fontSize: 14 },
-      balanceValue: { color: "#fff", fontSize: 36, fontWeight: "700", marginTop: 4 },
+      balanceLabel: { color: c.brandTextOn, opacity: 0.75, fontSize: 14 },
+      balanceValue: { color: c.brandTextOn, fontSize: 36, fontWeight: "700", marginTop: 4 },
       balanceSkeleton: {
         height: 40,
         width: 140,
-        backgroundColor: "rgba(255,255,255,0.2)",
+        backgroundColor: c.brandTextOn,
+        opacity: 0.2,
         borderRadius: 8,
         marginTop: 8,
       },
-      pendingText: { color: "rgba(255,255,255,0.85)", fontSize: 13, marginTop: 8 },
+      pendingText: { color: c.brandTextOn, opacity: 0.85, fontSize: 13, marginTop: 8 },
       addFundsBtn: {
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
         alignSelf: "flex-start",
-        backgroundColor: "rgba(255,255,255,0.2)",
         paddingHorizontal: 16,
         paddingVertical: 10,
         borderRadius: radii.pill,
         marginTop: space.md,
+        borderWidth: 1,
+        borderColor: c.brandTextOn,
+        backgroundColor: "transparent",
       },
-      addFundsText: { color: "#fff", fontWeight: "600", fontSize: 15 },
+      addFundsText: { color: c.brandTextOn, fontWeight: "600", fontSize: 15 },
       sectionTitle: { ...typography.subtitle, color: c.text, marginBottom: space.sm, fontWeight: "700" },
       benefitRow: {
         flexDirection: "row",
@@ -96,6 +99,7 @@ function useWalletHomeStyles() {
       },
       menuLabel: { ...typography.bodyMd, fontWeight: "600", color: c.text },
       menuSub: { ...typography.caption, color: c.textMuted, marginTop: 2 },
+      pointsLink: { ...typography.bodySm, color: c.brandAccent, fontWeight: "600" },
     })
   );
 }
@@ -163,7 +167,7 @@ function TraineeWalletHome({ navigation }: Props) {
           <Skeleton
             width={140}
             height={40}
-            style={{ marginTop: 8, backgroundColor: "rgba(255,255,255,0.18)" }}
+            style={styles.balanceSkeleton}
           />
         ) : (
           <Text style={styles.balanceValue}>
@@ -174,7 +178,6 @@ function TraineeWalletHome({ navigation }: Props) {
           <Text style={styles.pendingText}>
             {t("wallet.pendingTopUp", {
               amount: fmt(balanceParts.pendingTopUp, { currency: balance?.currency }),
-              defaultValue: "{{amount}} pending",
             })}
           </Text>
         )}
@@ -219,11 +222,10 @@ function TraineeWalletHome({ navigation }: Props) {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.benefitTitle}>
-            {t("points.walletTitle", { defaultValue: "NetQwix points" })}
+            {t("points.walletTitle")}
           </Text>
           <Text style={styles.benefitText}>
             {t("points.walletBalance", {
-              defaultValue: "{{balance}} pts · redeem {{block}} for ${{dollars}}",
               balance: pointsQuery.data?.balance ?? 0,
               block: pointsQuery.data?.redeemBlockPoints ?? 100,
               dollars: pointsQuery.data?.walletCreditPerBlock ?? 5,
@@ -231,8 +233,8 @@ function TraineeWalletHome({ navigation }: Props) {
           </Text>
         </View>
         <Pressable onPress={() => navigation.navigate("PointsActivity")}>
-          <Text style={{ color: c.brandAccent, fontWeight: "600" }}>
-            {t("points.view", { defaultValue: "View" })}
+          <Text style={styles.pointsLink}>
+            {t("points.view")}
           </Text>
         </Pressable>
       </View>
@@ -248,14 +250,14 @@ function TraineeWalletHome({ navigation }: Props) {
         />
         <MenuRow
           icon="card-outline"
-          label={t("wallet.cards.title", { defaultValue: "Payment methods" })}
-          sub={t("wallet.cards.sub", { defaultValue: "Manage saved cards and Apple/Google Pay" })}
+          label={t("wallet.cards.title")}
+          sub={t("wallet.cards.sub")}
           onPress={() => navigation.navigate("WalletPaymentMethods")}
         />
         <MenuRow
           icon="refresh-outline"
-          label={t("wallet.autoTopUp.menuLabel", { defaultValue: "Auto top-up" })}
-          sub={t("wallet.autoTopUp.menuSub", { defaultValue: "Reload automatically when low" })}
+          label={t("wallet.autoTopUp.menuLabel")}
+          sub={t("wallet.autoTopUp.menuSub")}
           onPress={() => navigation.navigate("WalletAutoTopUp")}
         />
         <MenuRow
@@ -264,9 +266,7 @@ function TraineeWalletHome({ navigation }: Props) {
           sub={
             balance?.pinSet
               ? t("wallet.pinSet")
-              : t("wallet.pinSetupRequired", {
-                  defaultValue: "Required for wallet payments — set up now",
-                })
+              : t("wallet.pinSetupRequired")
           }
           onPress={() => navigation.navigate("WalletSecurity")}
         />

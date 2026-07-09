@@ -1,5 +1,6 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { ASSET_R2_BASE } from "../../lib/clipMediaUrl";
+import { colorsLight } from "../../theme/colors";
 
 /** Backend report item shape from `/report/add-image` and `/report/create`. */
 export type ReportScreenshotItem = {
@@ -62,7 +63,7 @@ export function toReportDataPayload(
 
 /** Inline placeholder when an S3 frame fails to load for PDF embedding. */
 export const PDF_FRAME_IMAGE_MISSING_PLACEHOLDER = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="100%" height="100%" fill="#eef1f5"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="14" fill="#5c6370">Image unavailable</text></svg>'
+  `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="100%" height="100%" fill="${colorsLight.surface}"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="14" fill="${colorsLight.textMuted}">Image unavailable</text></svg>`
 )}`;
 
 async function remoteImageToDataUrl(url: string, attempt = 0): Promise<string | null> {

@@ -16,6 +16,8 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { useThemeColors, useThemedStyles } from "../../../theme";
+import { meetingTheme } from "../meetingTheme";
 
 type CropRect = { x: number; y: number; width: number; height: number };
 
@@ -78,6 +80,53 @@ function resizeFromHandle(
 
 export function ReportImageCropModal({ visible, imageUri, onClose, onCropped }: Props) {
   const { width: windowWidth } = useWindowDimensions();
+  const themeColors = useThemeColors();
+  const styles = useThemedStyles((c) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: c.background, padding: 16, paddingTop: 48 },
+      header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+      title: { fontSize: 20, fontWeight: "800", color: c.brandNavy },
+      hint: { marginTop: 8, fontSize: 13, color: c.textMuted, lineHeight: 18 },
+      stage: {
+        alignSelf: "center",
+        marginTop: 16,
+        backgroundColor: meetingTheme.black,
+        overflow: "hidden",
+        borderRadius: 8,
+      },
+      dim: {
+        position: "absolute",
+        backgroundColor: meetingTheme.scrimLight,
+      },
+      cropBox: {
+        position: "absolute",
+        borderWidth: 2,
+        borderColor: meetingTheme.white,
+      },
+      handle: {
+        position: "absolute",
+        width: HANDLE,
+        height: HANDLE,
+        borderWidth: 3,
+        borderColor: meetingTheme.danger,
+        backgroundColor: meetingTheme.white,
+        borderRadius: 4,
+      },
+      handleTl: { left: -HANDLE / 2, top: -HANDLE / 2 },
+      handleTr: { right: -HANDLE / 2, top: -HANDLE / 2 },
+      handleBl: { left: -HANDLE / 2, bottom: -HANDLE / 2 },
+      handleBr: { right: -HANDLE / 2, bottom: -HANDLE / 2 },
+      applyBtn: {
+        marginTop: 20,
+        backgroundColor: c.brandNavy,
+        borderRadius: 10,
+        paddingVertical: 14,
+        alignItems: "center",
+      },
+      applyDisabled: { opacity: 0.6 },
+      applyText: { color: c.brandTextOn, fontWeight: "700", fontSize: 15 },
+    })
+  );
   const [natural, setNatural] = useState({ width: 1, height: 1 });
   const [crop, setCrop] = useState<CropRect | null>(null);
   const [busy, setBusy] = useState(false);
@@ -187,7 +236,7 @@ export function ReportImageCropModal({ visible, imageUri, onClose, onCropped }: 
         <View style={styles.header}>
           <Text style={styles.title}>Crop frame</Text>
           <Pressable onPress={onClose} hitSlop={12}>
-            <Ionicons name="close" size={24} color="#333" />
+            <Ionicons name="close" size={24} color={themeColors.text} />
           </Pressable>
         </View>
         <Text style={styles.hint}>
@@ -260,7 +309,7 @@ export function ReportImageCropModal({ visible, imageUri, onClose, onCropped }: 
           disabled={busy || !crop}
         >
           {busy ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={meetingTheme.white} />
           ) : (
             <Text style={styles.applyText}>Apply crop</Text>
           )}
@@ -269,48 +318,3 @@ export function ReportImageCropModal({ visible, imageUri, onClose, onCropped }: 
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#f4f6f9", padding: 16, paddingTop: 48 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  title: { fontSize: 20, fontWeight: "800", color: "#14328d" },
-  hint: { marginTop: 8, fontSize: 13, color: "#666", lineHeight: 18 },
-  stage: {
-    alignSelf: "center",
-    marginTop: 16,
-    backgroundColor: "#111",
-    overflow: "hidden",
-    borderRadius: 8,
-  },
-  dim: {
-    position: "absolute",
-    backgroundColor: "rgba(0,0,0,0.52)",
-  },
-  cropBox: {
-    position: "absolute",
-    borderWidth: 2,
-    borderColor: "#fff",
-  },
-  handle: {
-    position: "absolute",
-    width: HANDLE,
-    height: HANDLE,
-    borderWidth: 3,
-    borderColor: "#ff3b30",
-    backgroundColor: "#fff",
-    borderRadius: 4,
-  },
-  handleTl: { left: -HANDLE / 2, top: -HANDLE / 2 },
-  handleTr: { right: -HANDLE / 2, top: -HANDLE / 2 },
-  handleBl: { left: -HANDLE / 2, bottom: -HANDLE / 2 },
-  handleBr: { right: -HANDLE / 2, bottom: -HANDLE / 2 },
-  applyBtn: {
-    marginTop: 20,
-    backgroundColor: "#14328d",
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  applyDisabled: { opacity: 0.6 },
-  applyText: { color: "#fff", fontWeight: "700", fontSize: 15 },
-});

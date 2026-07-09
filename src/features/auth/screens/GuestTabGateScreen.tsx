@@ -1,10 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Button } from "../../../components/ui";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
-import { space, typography, useThemeColors } from "../../../theme";
+import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useRequireAuth } from "../hooks/useRequireAuth";
 import { peekPendingAuthIntent } from "../lib/pendingAuthIntent";
 import { getTrainerName } from "../../bookexpert/lib/trainerUtils";
@@ -32,6 +32,8 @@ type Props = {
 export function GuestTabGateScreen({ icon, titleKey, bodyKey, flavor = "generic" }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useGuestTabGateStyles();
+  const mockStyles = useMockStyles();
   const { openAuth } = useRequireAuth();
 
   const pending = peekPendingAuthIntent();
@@ -62,41 +64,24 @@ export function GuestTabGateScreen({ icon, titleKey, bodyKey, flavor = "generic"
   const primaryScreen: "Login" | "SignUp" = "Login";
 
   return (
-    <View style={[styles.root, { backgroundColor: c.background }]}>
+    <View style={styles.root}>
       <View pointerEvents="none" style={styles.mockLayer}>
         {flavor === "chats" ? (
-          <ChatsMock palette={c} />
+          <ChatsMock palette={c} mockStyles={mockStyles} />
         ) : flavor === "schedule" ? (
-          <ScheduleMock palette={c} />
+          <ScheduleMock palette={c} mockStyles={mockStyles} />
         ) : (
-          <GenericMock icon={icon} palette={c} />
+          <GenericMock icon={icon} palette={c} mockStyles={mockStyles} />
         )}
       </View>
 
-      <View
-        pointerEvents="none"
-        style={[styles.scrim, { backgroundColor: c.background }]}
-      />
+      <View pointerEvents="none" style={styles.scrim} />
 
       <View style={styles.cardWrap}>
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: c.surfaceElevated,
-              borderColor: c.borderSubtle,
-              shadowColor: c.brandNavy,
-            },
-          ]}
-        >
+        <View style={styles.card}>
           {trainerAvatar || trainerName ? (
             <View style={styles.coachRow}>
-              <View
-                style={[
-                  styles.avatar,
-                  { backgroundColor: c.brandAccentSubtle, borderColor: c.brandAccent },
-                ]}
-              >
+              <View style={styles.avatar}>
                 {trainerAvatar ? (
                   <Image
                     source={{ uri: trainerAvatar }}
@@ -104,7 +89,7 @@ export function GuestTabGateScreen({ icon, titleKey, bodyKey, flavor = "generic"
                     contentFit="cover"
                   />
                 ) : (
-                  <Text style={[styles.avatarLetter, { color: c.brandAccent }]}>
+                  <Text style={styles.avatarLetter}>
                     {(trainerName ?? "C").slice(0, 1).toUpperCase()}
                   </Text>
                 )}
@@ -113,20 +98,18 @@ export function GuestTabGateScreen({ icon, titleKey, bodyKey, flavor = "generic"
                 <Text style={[typography.titleSm, { color: c.text }]} numberOfLines={1}>
                   {trainerName}
                 </Text>
-                <Text style={[styles.coachHint, { color: c.textMuted }]}>
+                <Text style={styles.coachHint}>
                   {flavor === "chats"
                     ? t("guest.lock.coachWaiting")
                     : t("guest.lock.coachAvailable")}
                 </Text>
               </View>
-              <View style={[styles.lockBadge, { backgroundColor: c.brandAccent }]}>
-                <Ionicons name="lock-closed" size={14} color="#fff" />
+              <View style={styles.lockBadge}>
+                <Ionicons name="lock-closed" size={14} color={c.brandTextOn} />
               </View>
             </View>
           ) : (
-            <View
-              style={[styles.iconWrap, { backgroundColor: c.brandAccentSubtle }]}
-            >
+            <View style={styles.iconWrap}>
               <Ionicons name={icon} size={32} color={c.brandAccent} />
             </View>
           )}
@@ -134,7 +117,7 @@ export function GuestTabGateScreen({ icon, titleKey, bodyKey, flavor = "generic"
           <Text style={[typography.titleMd, styles.title, { color: c.text }]}>
             {ctaTitle}
           </Text>
-          <Text style={[styles.body, { color: c.textMuted }]}>{ctaBody}</Text>
+          <Text style={styles.body}>{ctaBody}</Text>
 
           <Button
             label={t("auth.signIn")}
@@ -157,7 +140,15 @@ function ctxFor(flavor: Flavor, currentIntent?: AuthIntent | undefined) {
 
 /* -------------------------- mocks ------------------------------------ */
 
-function ChatsMock({ palette }: { palette: ReturnType<typeof useThemeColors> }) {
+type MockStyles = ReturnType<typeof useMockStyles>;
+
+function ChatsMock({
+  palette,
+  mockStyles,
+}: {
+  palette: ReturnType<typeof useThemeColors>;
+  mockStyles: MockStyles;
+}) {
   const rows = [
     { name: "Coach Asha", text: "See you at 6 — bring a towel!", time: "1m" },
     { name: "Coach Marco", text: "Loved your form on those squats", time: "12m" },
@@ -168,25 +159,13 @@ function ChatsMock({ palette }: { palette: ReturnType<typeof useThemeColors> }) 
   return (
     <View style={mockStyles.list}>
       {rows.map((r, i) => (
-        <View
-          key={i}
-          style={[
-            mockStyles.row,
-            { borderBottomColor: palette.borderSubtle },
-          ]}
-        >
+        <View key={i} style={mockStyles.row}>
           <View style={[mockStyles.avatar, { backgroundColor: palette.brandAccentSubtle }]} />
           <View style={mockStyles.rowBody}>
-            <Text
-              style={[mockStyles.rowName, { color: palette.text }]}
-              numberOfLines={1}
-            >
+            <Text style={[mockStyles.rowName, { color: palette.text }]} numberOfLines={1}>
               {r.name}
             </Text>
-            <Text
-              style={[mockStyles.rowText, { color: palette.textMuted }]}
-              numberOfLines={1}
-            >
+            <Text style={[mockStyles.rowText, { color: palette.textMuted }]} numberOfLines={1}>
               {r.text}
             </Text>
           </View>
@@ -197,7 +176,13 @@ function ChatsMock({ palette }: { palette: ReturnType<typeof useThemeColors> }) 
   );
 }
 
-function ScheduleMock({ palette }: { palette: ReturnType<typeof useThemeColors> }) {
+function ScheduleMock({
+  palette,
+  mockStyles,
+}: {
+  palette: ReturnType<typeof useThemeColors>;
+  mockStyles: MockStyles;
+}) {
   const cards = [
     { day: "Mon", date: "27", title: "HIIT with Coach Asha", time: "6:00 PM" },
     { day: "Wed", date: "29", title: "Strength with Coach Marco", time: "7:30 AM" },
@@ -205,33 +190,22 @@ function ScheduleMock({ palette }: { palette: ReturnType<typeof useThemeColors> 
   ];
   return (
     <View style={mockStyles.cardList}>
-      {cards.map((c, i) => (
-        <View
-          key={i}
-          style={[
-            mockStyles.sessionCard,
-            { backgroundColor: palette.surfaceElevated, borderColor: palette.borderSubtle },
-          ]}
-        >
-          <View
-            style={[
-              mockStyles.dayChip,
-              { backgroundColor: palette.brandAccentSubtle },
-            ]}
-          >
+      {cards.map((card, i) => (
+        <View key={i} style={mockStyles.sessionCard}>
+          <View style={mockStyles.dayChip}>
             <Text style={[mockStyles.dayLabel, { color: palette.brandAccent }]}>
-              {c.day}
+              {card.day}
             </Text>
             <Text style={[mockStyles.dayDate, { color: palette.brandAccent }]}>
-              {c.date}
+              {card.date}
             </Text>
           </View>
           <View style={mockStyles.sessionBody}>
             <Text style={[mockStyles.sessionTitle, { color: palette.text }]} numberOfLines={1}>
-              {c.title}
+              {card.title}
             </Text>
             <Text style={[mockStyles.sessionTime, { color: palette.textMuted }]}>
-              {c.time}
+              {card.time}
             </Text>
           </View>
         </View>
@@ -243,9 +217,11 @@ function ScheduleMock({ palette }: { palette: ReturnType<typeof useThemeColors> 
 function GenericMock({
   icon,
   palette,
+  mockStyles,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   palette: ReturnType<typeof useThemeColors>;
+  mockStyles: MockStyles;
 }) {
   return (
     <View style={mockStyles.generic}>
@@ -254,115 +230,136 @@ function GenericMock({
   );
 }
 
-const mockStyles = StyleSheet.create({
-  list: { paddingTop: space.md, paddingHorizontal: space.md },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: space.md,
-  },
-  avatar: { width: 44, height: 44, borderRadius: 22 },
-  rowBody: { flex: 1, gap: 2 },
-  rowName: { fontWeight: "700", fontSize: 15 },
-  rowText: { fontSize: 13 },
-  rowTime: { fontSize: 11 },
-  cardList: { paddingTop: space.md, paddingHorizontal: space.md, gap: space.sm },
-  sessionCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: space.sm,
-    gap: space.md,
-  },
-  dayChip: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    minWidth: 54,
-  },
-  dayLabel: { fontWeight: "700", fontSize: 11, letterSpacing: 1 },
-  dayDate: { fontWeight: "800", fontSize: 18 },
-  sessionBody: { flex: 1 },
-  sessionTitle: { fontWeight: "700", fontSize: 15 },
-  sessionTime: { fontSize: 12, marginTop: 2 },
-  generic: { flex: 1, alignItems: "center", justifyContent: "center" },
-});
+function useMockStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      list: { paddingTop: space.md, paddingHorizontal: space.md },
+      row: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingVertical: 12,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: palette.borderSubtle,
+        gap: space.md,
+      },
+      avatar: { width: 44, height: 44, borderRadius: 22 },
+      rowBody: { flex: 1, gap: 2 },
+      rowName: { fontWeight: "700", fontSize: 15 },
+      rowText: { fontSize: 13 },
+      rowTime: { fontSize: 11 },
+      cardList: { paddingTop: space.md, paddingHorizontal: space.md, gap: space.sm },
+      sessionCard: {
+        flexDirection: "row",
+        alignItems: "center",
+        borderWidth: 1,
+        borderRadius: 14,
+        padding: space.sm,
+        gap: space.md,
+        backgroundColor: palette.surfaceElevated,
+        borderColor: palette.borderSubtle,
+      },
+      dayChip: {
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        borderRadius: 10,
+        minWidth: 54,
+        backgroundColor: palette.brandAccentSubtle,
+      },
+      dayLabel: { fontWeight: "700", fontSize: 11, letterSpacing: 1 },
+      dayDate: { fontWeight: "800", fontSize: 18 },
+      sessionBody: { flex: 1 },
+      sessionTitle: { fontWeight: "700", fontSize: 15 },
+      sessionTime: { fontSize: 12, marginTop: 2 },
+      generic: { flex: 1, alignItems: "center", justifyContent: "center" },
+    })
+  );
+}
 
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  mockLayer: {
-    ...StyleSheet.absoluteFillObject,
-    opacity: 0.35,
-  },
-  scrim: {
-    ...StyleSheet.absoluteFillObject,
-    opacity: 0.62,
-  },
-  cardWrap: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: space.lg,
-  },
-  card: {
-    width: "100%",
-    maxWidth: 420,
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: space.lg,
-    gap: space.sm,
-    shadowOpacity: 0.18,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 8,
-  },
-  iconWrap: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "center",
-    marginBottom: space.xs,
-  },
-  coachRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    marginBottom: space.xs,
-  },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  avatarImg: { width: "100%", height: "100%" },
-  avatarLetter: { fontWeight: "800", fontSize: 22 },
-  coachMeta: { flex: 1 },
-  coachHint: { fontSize: 12, marginTop: 2 },
-  lockBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  title: { textAlign: "left" },
-  body: {
-    ...typography.bodyMd,
-    textAlign: "left",
-    lineHeight: 22,
-    marginBottom: space.md,
-  },
-  linkBtn: { alignSelf: "center", marginTop: space.xs, paddingVertical: 8 },
-  linkText: { fontWeight: "700", fontSize: 14 },
-});
+function useGuestTabGateStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: palette.background },
+      mockLayer: {
+        ...StyleSheet.absoluteFillObject,
+        opacity: 0.35,
+      },
+      scrim: {
+        ...StyleSheet.absoluteFillObject,
+        opacity: 0.62,
+        backgroundColor: palette.background,
+      },
+      cardWrap: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: space.lg,
+      },
+      card: {
+        width: "100%",
+        maxWidth: 420,
+        borderRadius: 20,
+        borderWidth: 1,
+        padding: space.lg,
+        gap: space.sm,
+        shadowOpacity: 0.18,
+        shadowRadius: 24,
+        shadowOffset: { width: 0, height: 12 },
+        elevation: 8,
+        backgroundColor: palette.surfaceElevated,
+        borderColor: palette.borderSubtle,
+        shadowColor: palette.brandNavy,
+      },
+      iconWrap: {
+        width: 64,
+        height: 64,
+        borderRadius: 32,
+        alignItems: "center",
+        justifyContent: "center",
+        alignSelf: "center",
+        marginBottom: space.xs,
+        backgroundColor: palette.brandAccentSubtle,
+      },
+      coachRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.md,
+        marginBottom: space.xs,
+      },
+      avatar: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        borderWidth: 1.5,
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
+        backgroundColor: palette.brandAccentSubtle,
+        borderColor: palette.brandAccent,
+      },
+      avatarImg: { width: "100%", height: "100%" },
+      avatarLetter: { fontWeight: "800", fontSize: 22, color: palette.brandAccent },
+      coachMeta: { flex: 1 },
+      coachHint: { fontSize: 12, marginTop: 2, color: palette.textMuted },
+      lockBadge: {
+        width: 28,
+        height: 28,
+        borderRadius: 14,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.brandAccent,
+      },
+      title: { textAlign: "left" },
+      body: {
+        ...typography.bodyMd,
+        textAlign: "left",
+        lineHeight: 22,
+        marginBottom: space.md,
+        color: palette.textMuted,
+      },
+      linkBtn: { alignSelf: "center", marginTop: space.xs, paddingVertical: 8 },
+      linkText: { fontWeight: "700", fontSize: 14 },
+    })
+  );
+}

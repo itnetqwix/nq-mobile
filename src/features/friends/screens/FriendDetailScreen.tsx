@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Image,
   Pressable,
@@ -15,14 +14,22 @@ import {
   View,
 } from "react-native";
 import { apiClient } from "../../../api/client";
-import { Button, EmptyState, Skeleton } from "../../../components/ui";
+import {
+  Button,
+  ClipRowSkeleton,
+  EmptyState,
+  Skeleton,
+  SkeletonGroup,
+} from "../../../components/ui";
 import { API_ROUTES } from "../../../config/apiRoutes";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { queryKeys } from "../../../lib/queryKeys";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, type AppColors, useThemeColors, useThemedStyles } from "../../../theme";
 import { ClipUploadModal } from "../../dashboard/components/locker/ClipUploadModal";
 import { updatePerFriendContentSettings } from "../../settings/api/privacyApi";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
+import { formatStorageGb } from "../../../lib/storageLimits";
+import { friendStorageUsagePercent } from "../friendUploadStorageLogic";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 
 type FriendDetailProps = {
@@ -39,6 +46,7 @@ function friendUser(row: any) {
 }
 
 function Avatar({ uri, name }: { uri?: string; name: string }) {
+  const styles = useFriendDetailStyles();
   const [failed, setFailed] = useState(false);
   const url = getS3ImageUrl(uri);
   if (!url || failed) {
@@ -51,8 +59,16 @@ function Avatar({ uri, name }: { uri?: string; name: string }) {
   return <Image source={{ uri: url }} style={styles.avatar} onError={() => setFailed(true)} />;
 }
 
+function storageFillColor(palette: AppColors, pct: number, isFull: boolean) {
+  if (isFull || pct >= 100) return palette.danger;
+  if (pct >= 90) return palette.warning;
+  return palette.brandAccent;
+}
+
 export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
   const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useFriendDetailStyles();
   const navigation = useNavigation<any>();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
@@ -102,6 +118,10 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
 
   const override = summaryQ.data?.settings?.friendOverride ?? {};
   const canUpload = summaryQ.data?.access?.canUpload === true;
+  const friendStorage = summaryQ.data?.storage ?? null;
+  const friendStoragePct = friendStorage
+    ? friendStorageUsagePercent(friendStorage)
+    : 0;
 
   const toggleOverride = async (key: "allow_view_clips" | "allow_upload", value: boolean) => {
     setSavingSettings(true);
@@ -126,7 +146,7 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
     <View style={styles.root}>
       <View style={styles.header}>
         <Pressable onPress={onBack} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={22} color={colors.brandNavy} />
+          <Ionicons name="chevron-back" size={22} color={c.brandNavy} />
         </Pressable>
         <Avatar uri={user?.profile_picture} name={name} />
         <View style={styles.headerText}>
@@ -173,6 +193,52 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
             />
           </View>
           {!canUpload ? <Text style={styles.muted}>{summaryQ.data?.access?.uploadMessage}</Text> : null}
+          {canUpload && friendStorage ? (
+            <View style={styles.storageBlock}>
+              <View style={styles.storageRow}>
+                <Text style={styles.storageLabel}>
+                  {t("friends.uploadForFriend.storageHint", {
+                    name,
+                    used: formatStorageGb(friendStorage.usedBytes),
+                    quota: formatStorageGb(friendStorage.quotaBytes),
+                  })}
+                </Text>
+                <Text style={styles.storagePct}>{friendStoragePct}%</Text>
+              </View>
+              <View style={styles.storageTrack}>
+                <View
+                  style={[
+                    styles.storageFill,
+                    {
+                      width: `${friendStoragePct}%`,
+                      backgroundColor: storageFillColor(
+                        c,
+                        friendStoragePct,
+                        friendStorage.isFull
+                      ),
+                    },
+                  ]}
+                />
+              </View>
+              {friendStorage.isFull ? (
+                <Text style={styles.storageWarning}>
+                  {t("friends.uploadForFriend.storageFullInline", {
+                    name,
+                    used: formatStorageGb(friendStorage.usedBytes),
+                    quota: formatStorageGb(friendStorage.quotaBytes),
+                  })}
+                </Text>
+              ) : friendStoragePct >= 90 ? (
+                <Text style={styles.storageWarning}>
+                  {t("friends.uploadForFriend.storageNearlyFull", {
+                    name,
+                    used: formatStorageGb(friendStorage.usedBytes),
+                    quota: formatStorageGb(friendStorage.quotaBytes),
+                  })}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.card}>
@@ -196,14 +262,15 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
         </View>
 
         <Text style={styles.sectionTitle}>{t("friends.detail.clips")}</Text>
-        {clipsQ.isLoading ? <ActivityIndicator /> : null}
-        {!summaryQ.data?.access?.canViewClips ? (
+        {clipsQ.isLoading ? (
+          <SkeletonGroup count={3} renderRow={() => <ClipRowSkeleton />} />
+        ) : !summaryQ.data?.access?.canViewClips ? (
           <EmptyState
             icon="lock-closed-outline"
             title={t("friends.detail.clipsLockedTitle")}
             description={summaryQ.data?.access?.clipsMessage ?? t("friends.detail.clipsLockedBody")}
           />
-        ) : clips.length === 0 && !clipsQ.isLoading ? (
+        ) : clips.length === 0 ? (
           <EmptyState
             icon="videocam-outline"
             title={t("friends.detail.noClips")}
@@ -224,8 +291,9 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
         )}
 
         <Text style={styles.sectionTitle}>{t("friends.detail.gamePlans")}</Text>
-        {plansQ.isLoading ? <ActivityIndicator /> : null}
-        {plans.length === 0 && !plansQ.isLoading ? (
+        {plansQ.isLoading ? (
+          <SkeletonGroup count={3} renderRow={() => <ClipRowSkeleton />} />
+        ) : plans.length === 0 ? (
           <EmptyState
             icon="document-text-outline"
             title={t("friends.detail.noGamePlans")}
@@ -235,7 +303,7 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
           plans.slice(0, 12).map((plan) => (
             <View key={String(plan._id)} style={styles.mediaRow}>
               <View style={styles.planIcon}>
-                <Ionicons name="document-text-outline" size={22} color={colors.brandNavy} />
+                <Ionicons name="document-text-outline" size={22} color={c.brandNavy} />
               </View>
               <View style={styles.mediaText}>
                 <Text style={styles.mediaTitle} numberOfLines={1}>{plan.title || t("gamePlans.planDefault")}</Text>
@@ -259,73 +327,89 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.surface },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: space.md,
-    gap: space.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.md,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.brandSubtle,
-  },
-  avatar: { width: 54, height: 54, borderRadius: 27 },
-  avatarFallback: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: colors.brandNavy,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInitial: { color: colors.brandTextOn, fontWeight: "700", fontSize: 22 },
-  headerText: { flex: 1 },
-  title: { ...typography.titleLg, color: colors.text, fontWeight: "700" },
-  subtitle: { ...typography.caption, color: colors.textMuted },
-  content: { padding: space.md, gap: space.md, paddingBottom: space.xl },
-  card: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.md,
-    gap: space.sm,
-  },
-  sectionTitle: { ...typography.subtitle, color: colors.text, fontWeight: "700" },
-  statsRow: { flexDirection: "row", gap: space.sm, flexWrap: "wrap" },
-  stat: { ...typography.caption, color: colors.brandNavy, fontWeight: "700" },
-  banner: { ...typography.caption, color: colors.success, fontWeight: "700" },
-  actions: { flexDirection: "row", gap: space.sm, flexWrap: "wrap" },
-  muted: { ...typography.caption, color: colors.textMuted },
-  toggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
-  toggleText: { ...typography.body, color: colors.text, flex: 1 },
-  mediaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.sm,
-  },
-  thumb: { width: 72, height: 52, borderRadius: radii.sm, backgroundColor: colors.border },
-  planIcon: {
-    width: 72,
-    height: 52,
-    borderRadius: radii.sm,
-    backgroundColor: colors.brandSubtle,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  mediaText: { flex: 1, minWidth: 0 },
-  mediaTitle: { ...typography.body, color: colors.text, fontWeight: "700" },
-});
+function useFriendDetailStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: palette.surface },
+      header: {
+        flexDirection: "row",
+        alignItems: "center",
+        padding: space.md,
+        gap: space.sm,
+        borderBottomWidth: 1,
+        borderBottomColor: palette.border,
+      },
+      backBtn: {
+        width: 36,
+        height: 36,
+        borderRadius: radii.md,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.brandSubtle,
+      },
+      avatar: { width: 54, height: 54, borderRadius: 27 },
+      avatarFallback: {
+        width: 54,
+        height: 54,
+        borderRadius: 27,
+        backgroundColor: palette.brandNavy,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      avatarInitial: { color: palette.brandTextOn, fontWeight: "700", fontSize: 22 },
+      headerText: { flex: 1 },
+      title: { ...typography.titleLg, color: palette.text, fontWeight: "700" },
+      subtitle: { ...typography.caption, color: palette.textMuted },
+      content: { padding: space.md, gap: space.md, paddingBottom: space.xl },
+      card: {
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.lg,
+        borderWidth: 1,
+        borderColor: palette.border,
+        padding: space.md,
+        gap: space.sm,
+      },
+      sectionTitle: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
+      statsRow: { flexDirection: "row", gap: space.sm, flexWrap: "wrap" },
+      stat: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" },
+      banner: { ...typography.caption, color: palette.success, fontWeight: "700" },
+      actions: { flexDirection: "row", gap: space.sm, flexWrap: "wrap" },
+      storageBlock: { gap: space.xs, marginTop: space.xs },
+      storageRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+      storageLabel: { ...typography.caption, color: palette.textMuted, flex: 1 },
+      storagePct: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" },
+      storageTrack: {
+        height: 8,
+        borderRadius: radii.pill,
+        backgroundColor: palette.border,
+        overflow: "hidden",
+      },
+      storageFill: { height: "100%", borderRadius: radii.pill },
+      storageWarning: { ...typography.caption, color: palette.warningText, fontWeight: "600" },
+      muted: { ...typography.caption, color: palette.textMuted },
+      toggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
+      toggleText: { ...typography.body, color: palette.text, flex: 1 },
+      mediaRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: palette.border,
+        padding: space.sm,
+      },
+      thumb: { width: 72, height: 52, borderRadius: radii.sm, backgroundColor: palette.border },
+      planIcon: {
+        width: 72,
+        height: 52,
+        borderRadius: radii.sm,
+        backgroundColor: palette.brandSubtle,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      mediaText: { flex: 1, minWidth: 0 },
+      mediaTitle: { ...typography.body, color: palette.text, fontWeight: "700" },
+    })
+  );
+}

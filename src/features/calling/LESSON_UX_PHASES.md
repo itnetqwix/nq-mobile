@@ -86,3 +86,38 @@ Precall may show `mixed_client_warning` only when the **peer is on web** — not
 Run: `npm test -- liveLessonEdgeCoverage liveLessonArchitecture liveLessonPostCallLogic`
 
 Manual device pass still required for WebRTC timing, Stripe sheet, and two-device departure flows.
+
+## Full QA matrix (26 scenarios)
+
+| ID | Coverage | Scenario | Mobile | Backend |
+|----|----------|----------|--------|---------|
+| 1 | **device** | Trainer network <45s | recoverConnection, foreground recovery | `SESSION_LEAVE_GRACE_MS` 45s |
+| 2 | **device** | Trainer offline >45s | presence banner | `confirmTrainerLeaveAfterGrace` |
+| 3 | **device** | Trainee offline >45s | presence banner | `confirmTraineeLeaveAfterGrace` |
+| 4 | code | Trainer End call | `SessionDepartureModal` | `initiateSessionDeparture` |
+| 5 | code | Partner Stay | `departure.respond(false)` | pause + `STAYED` |
+| 6 | code | Partner End | `openPostCallFlow` | `endLessonEarly` |
+| 7 | **device** | Rejoin after Stay | `LiveLessonDashboardBanners` | `clearDepartureOnRejoin` |
+| 8 | **device** | Rejoin blocked | `SessionRejoinBlockedModal` | `validateDepartedPartyRejoin` |
+| 9 | code | Rejoin window expires | `raiseConcern` | `canRaiseConcern` |
+| 10 | **device** | Booked end while stayed | booked-end poll | `scheduleBookedWindowEndIfNeeded` |
+| 11 | code | Extension coach offline | `ExtensionWaitingForCoachModal` | extension pending |
+| 12 | **device** | Extension payment + disconnect | `pendingFromSync` | idempotency keys |
+| 13 | **device** | Socket reconnect_failed | `ReconnectFailedOverlay` | client reconnect threshold |
+| 14 | code | Call slot takeover | `CallSlotTakenOverModal` | `lessonCallSlotStore` |
+| 15 | **device** | ICE/WebRTC drop | `recoverConnection` | ICE refresh in join-readiness |
+| 16 | code | Trainee initiates departure | symmetric `confirmExit` | symmetric initiate |
+| 17 | **device** | Instant vs scheduled | `TimeRemaining` variant | `computeJoinPolicy` |
+| 18 | **device** | Extension rejected at 0 | rejection copy + `LESSON_TIME_RESUMED` | `resumeLessonTimer` |
+| 19 | **device** | ICE reconnect in-call | reconnect dedupe in `CallContext` | join relay |
+| 20 | **device** | Dual-clip annotate | `unlockedAnnotPane` | stroke relay |
+| 21 | **device** | Locked scrub sync | `clipSeekSync` | scrub socket |
+| 22 | **device** | Screenshot dual-clip | `AnnotationBurnInHost` | upload APIs |
+| 23 | **device** | Screenshot live | `LiveVideoCaptureHost` | N/A |
+| 24 | **device** | Initiator end → partner End | recap + ratings | `endLessonEarly` |
+| 25 | **device** | Initiator end → partner Stay | skip-wait gate + dashboard | booked-end timer |
+| 26 | code | Missed departure prompt | AppState poll | GET departure-status |
+
+Print remaining checklist: `npx tsx scripts/run-live-lesson-qa-matrix.ts`
+
+Backend departure tests: `npm test -- sessionDepartureService` (in nq-backend-main).

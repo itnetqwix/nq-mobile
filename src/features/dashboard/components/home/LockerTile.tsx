@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { radii, shadows, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
+import { useAppTranslation } from "../../../../i18n/useAppTranslation";
 import type { LockerTileConfig } from "./types";
 
 type Props = {
@@ -12,14 +13,15 @@ type Props = {
 
 export function LockerTile({ tile, onPress, variant = "grid" }: Props) {
   const c = useThemeColors();
+  const { t } = useAppTranslation();
   const compact = variant === "compact";
 
   const styles = useThemedStyles((palette) => {
     const accents = {
       navy: { bg: `${palette.brandNavy}12`, fg: palette.brandNavy },
-      sky: { bg: "#0ea5e912", fg: "#0369a1" },
-      amber: { bg: "#f59e0b18", fg: "#b45309" },
-      violet: { bg: "#8b5cf618", fg: "#6d28d9" },
+      sky: { bg: palette.infoSubtle, fg: palette.infoText },
+      amber: { bg: palette.warningSubtle, fg: palette.warningText },
+      violet: { bg: palette.accentPurpleSubtle, fg: palette.accentPurple },
     };
     const accent = accents[tile.accent];
     return StyleSheet.create({
@@ -76,10 +78,10 @@ export function LockerTile({ tile, onPress, variant = "grid" }: Props) {
     tile.accent === "navy"
       ? c.brandNavy
       : tile.accent === "sky"
-        ? "#0369a1"
+        ? c.infoText
         : tile.accent === "amber"
-          ? "#b45309"
-          : "#6d28d9";
+          ? c.warningText
+          : c.accentPurple;
 
   return (
     <Pressable
@@ -115,7 +117,7 @@ export function LockerTile({ tile, onPress, variant = "grid" }: Props) {
         </Text>
       )}
       <View style={styles.ctaRow}>
-        <Text style={styles.cta}>Open</Text>
+        <Text style={styles.cta}>{t("locker.tileOpen")}</Text>
         <Ionicons name="arrow-forward" size={11} color={accentFg} />
       </View>
     </Pressable>

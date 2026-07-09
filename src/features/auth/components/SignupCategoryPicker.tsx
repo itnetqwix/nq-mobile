@@ -7,8 +7,9 @@ import {
   Text,
   View,
 } from "react-native";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { getCategoryIcon } from "../../../lib/categoryIcons";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 
 const SKIP = new Set(["choose category"]);
 
@@ -25,28 +26,27 @@ export function SignupCategoryPicker({
   onSelect,
   loading,
 }: Props) {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useStyles();
   const items = useMemo(
     () =>
       categories
-        .map((c) => c.trim())
-        .filter((c) => c.length > 0 && !SKIP.has(c.toLowerCase())),
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0 && !SKIP.has(item.toLowerCase())),
     [categories]
   );
 
   if (loading) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator color={colors.brandNavy} />
+        <ActivityIndicator color={c.brandNavy} />
       </View>
     );
   }
 
   if (!items.length) {
-    return (
-      <Text style={styles.empty}>
-        Categories could not be loaded. Check your connection and try again.
-      </Text>
-    );
+    return <Text style={styles.empty}>{t("auth.categoriesLoadFailed")}</Text>;
   }
 
   return (
@@ -67,7 +67,7 @@ export function SignupCategoryPicker({
               <Ionicons
                 name={icon}
                 size={22}
-                color={active ? colors.brandTextOn : colors.brandNavy}
+                color={active ? c.brandTextOn : c.brandNavy}
               />
             </View>
             <Text style={[styles.label, active && styles.labelActive]} numberOfLines={2}>
@@ -80,49 +80,53 @@ export function SignupCategoryPicker({
   );
 }
 
-const styles = StyleSheet.create({
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: space.sm,
-    paddingBottom: space.md,
-  },
-  tile: {
-    width: "31%",
-    minWidth: 96,
-    alignItems: "center",
-    paddingVertical: 10,
-    paddingHorizontal: 4,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
-  },
-  tileActive: {
-    borderColor: colors.brandAccent,
-    backgroundColor: colors.brandAccentSubtle,
-  },
-  iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surfaceMuted,
-    marginBottom: 6,
-  },
-  iconWrapActive: {
-    backgroundColor: colors.brandNavy,
-  },
-  label: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontWeight: "600",
-    textAlign: "center",
-    fontSize: 11,
-    lineHeight: 14,
-  },
-  labelActive: { color: colors.brandNavy },
-  loading: { paddingVertical: space.xl, alignItems: "center" },
-  empty: { ...typography.bodySm, color: colors.textMuted, textAlign: "center" },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      grid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: space.sm,
+        paddingBottom: space.md,
+      },
+      tile: {
+        width: "31%",
+        minWidth: 96,
+        alignItems: "center",
+        paddingVertical: 10,
+        paddingHorizontal: 4,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: c.border,
+        backgroundColor: c.surfaceElevated,
+      },
+      tileActive: {
+        borderColor: c.brandAccent,
+        backgroundColor: c.brandAccentSubtle,
+      },
+      iconWrap: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: c.surfaceMuted,
+        marginBottom: 6,
+      },
+      iconWrapActive: {
+        backgroundColor: c.brandNavy,
+      },
+      label: {
+        ...typography.caption,
+        color: c.textSecondary,
+        fontWeight: "600",
+        textAlign: "center",
+        fontSize: 11,
+        lineHeight: 14,
+      },
+      labelActive: { color: c.brandNavy },
+      loading: { paddingVertical: space.xl, alignItems: "center" },
+      empty: { ...typography.bodySm, color: c.textMuted, textAlign: "center" },
+    })
+  );
+}

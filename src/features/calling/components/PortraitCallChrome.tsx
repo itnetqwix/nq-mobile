@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ImageWithSkeleton } from "../../../components/ui";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import type { CallParticipant } from "../types";
+import { meetingTheme } from "../meetingTheme";
 
 /**
  * Native portrait-calling chrome that wraps the in-session content (WebView for now,
@@ -67,7 +68,7 @@ export function PortraitCallChrome({
       <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
         {onMinimize ? (
           <Pressable hitSlop={10} onPress={onMinimize} style={styles.iconBtn}>
-            <Ionicons name="chevron-down" size={22} color="#fff" />
+            <Ionicons name="chevron-down" size={22} color={meetingTheme.text} />
           </Pressable>
         ) : (
           <View style={styles.iconBtnPlaceholder} />
@@ -96,7 +97,7 @@ export function PortraitCallChrome({
             <Text
               style={[
                 styles.timer,
-                countdownExpired && { color: "#fca5a5" },
+                countdownExpired && { color: meetingTheme.timerExpired },
               ]}
               numberOfLines={1}
             >
@@ -106,7 +107,7 @@ export function PortraitCallChrome({
           </View>
         </View>
         <Pressable hitSlop={10} onPress={onLeavePress} style={styles.iconBtn}>
-          <Ionicons name="exit-outline" size={22} color="#fff" />
+          <Ionicons name="exit-outline" size={22} color={meetingTheme.text} />
         </Pressable>
       </View>
 
@@ -166,7 +167,7 @@ function CircleBtn({
           on === false && !danger && styles.circleBtnOff,
         ]}
       >
-        <Ionicons name={icon} size={22} color="#fff" />
+        <Ionicons name={icon} size={22} color={meetingTheme.text} />
       </View>
       <Text style={styles.circleBtnLabel} numberOfLines={1}>
         {label}
@@ -176,13 +177,13 @@ function CircleBtn({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
+  root: { flex: 1, backgroundColor: meetingTheme.black },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
     paddingBottom: 10,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: meetingTheme.scrim,
   },
   iconBtn: {
     width: 36,
@@ -190,40 +191,40 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor: meetingTheme.controlBg,
   },
   iconBtnPlaceholder: { width: 36 },
   peerInfo: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10 },
-  avatar: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: "rgba(255,255,255,0.4)" },
+  avatar: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: meetingTheme.controlBorderStrong },
   avatarFallback: {
-    backgroundColor: "#000080",
+    backgroundColor: meetingTheme.surface,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarInitial: { color: "#fff", fontWeight: "700", fontSize: 15 },
+  avatarInitial: { color: meetingTheme.text, fontWeight: "700", fontSize: 15 },
   peerText: { flex: 1 },
-  peerName: { color: "#fff", fontWeight: "700", fontSize: 14 },
-  timer: { color: "#cbd5f5", fontSize: 12, marginTop: 2, fontVariant: ["tabular-nums"] },
+  peerName: { color: meetingTheme.text, fontWeight: "700", fontSize: 14 },
+  timer: { color: meetingTheme.timerAccent, fontSize: 12, marginTop: 2, fontVariant: ["tabular-nums"] },
 
-  contentArea: { flex: 1, backgroundColor: "#000" },
+  contentArea: { flex: 1, backgroundColor: meetingTheme.black },
 
   actionBar: {
     flexDirection: "row",
     justifyContent: "space-around",
     alignItems: "center",
     paddingTop: 12,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: meetingTheme.scrim,
   },
   circleBtnWrap: { alignItems: "center", gap: 4, width: 64 },
   circleBtn: {
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: "rgba(255,255,255,0.18)",
+    backgroundColor: meetingTheme.controlBgActive,
     alignItems: "center",
     justifyContent: "center",
   },
-  circleBtnOff: { backgroundColor: "rgba(248,113,113,0.35)" },
-  circleBtnDanger: { backgroundColor: "#dc2626" },
-  circleBtnLabel: { color: "#fff", fontSize: 11, fontWeight: "600" },
+  circleBtnOff: { backgroundColor: meetingTheme.micOffBg },
+  circleBtnDanger: { backgroundColor: meetingTheme.danger },
+  circleBtnLabel: { color: meetingTheme.text, fontSize: 11, fontWeight: "600" },
 });

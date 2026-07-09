@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.25)",
+    backgroundColor: meetingTheme.modalBackdrop,
     justifyContent: "flex-start",
     alignItems: "flex-end",
     paddingTop: 100,
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: meetingTheme.border,
     overflow: "hidden",
-    shadowColor: "#000",
+    shadowColor: meetingTheme.black,
     shadowOpacity: 0.15,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },

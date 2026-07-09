@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { clampPanForFrame, type PanPoint } from "../clipZoomPanUtils";
 import { getObjectFitContainRect } from "../annotationCoords";
 import { CLIP_PLAYER_TIME_UPDATE_SEC } from "../clipSeekSync";
+import { meetingTheme } from "../meetingTheme";
 
 export type ClipPlayerHandle = {
   play: () => Promise<void> | void;
@@ -45,7 +46,6 @@ type Props = {
   onAnnotationVideoRect?: (rect: { x: number; y: number; width: number; height: number }) => void;
 };
 
-const CLIP_BG = "#ffffff";
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 5;
 
@@ -361,7 +361,7 @@ export function ClipPlayer({
     return (
       <View style={styles.wrap}>
         <View style={styles.errorOverlay}>
-          <Ionicons name="alert-circle-outline" size={28} color="#64748b" />
+          <Ionicons name="alert-circle-outline" size={28} color={meetingTheme.clipMuted} />
           <Text style={styles.errorTitle}>Clip unavailable</Text>
           <Text style={styles.errorBody}>This clip could not be loaded. Check your connection and try again.</Text>
           <Pressable onPress={handleRetry} style={styles.retryBtn} accessibilityRole="button">
@@ -403,7 +403,7 @@ export function ClipPlayer({
         </View>
         {initialLoading ? (
           <View style={styles.loadingOverlay} pointerEvents="none">
-            <ActivityIndicator size="small" color="#64748b" />
+            <ActivityIndicator size="small" color={meetingTheme.clipMuted} />
             <Text style={styles.loadingText}>Loading video…</Text>
           </View>
         ) : null}
@@ -415,29 +415,29 @@ export function ClipPlayer({
 const styles = StyleSheet.create({
   wrap: {
     flex: 1,
-    backgroundColor: CLIP_BG,
+    backgroundColor: meetingTheme.clipStage,
     overflow: "hidden",
   },
   transformLayer: {
     flex: 1,
-    backgroundColor: CLIP_BG,
+    backgroundColor: meetingTheme.clipStage,
   },
   panLayer: {
     flex: 1,
   },
   player: {
     flex: 1,
-    backgroundColor: CLIP_BG,
+    backgroundColor: meetingTheme.clipStage,
   },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(248,250,252,0.94)",
+    backgroundColor: meetingTheme.clipLoadingOverlay,
     gap: 8,
   },
   loadingText: {
-    color: "#64748b",
+    color: meetingTheme.clipMuted,
     fontSize: 12,
     fontWeight: "600",
   },
@@ -447,16 +447,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 16,
     gap: 8,
-    backgroundColor: "#f8fafc",
+    backgroundColor: meetingTheme.clipErrorBg,
   },
   errorTitle: {
-    color: "#334155",
+    color: meetingTheme.clipErrorTitle,
     fontSize: 14,
     fontWeight: "700",
     textAlign: "center",
   },
   errorBody: {
-    color: "#64748b",
+    color: meetingTheme.clipMuted,
     fontSize: 12,
     textAlign: "center",
     lineHeight: 17,
@@ -466,10 +466,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: "#1e3a5f",
+    backgroundColor: meetingTheme.clipRetryBg,
   },
   retryText: {
-    color: "#fff",
+    color: meetingTheme.white,
     fontSize: 13,
     fontWeight: "700",
   },

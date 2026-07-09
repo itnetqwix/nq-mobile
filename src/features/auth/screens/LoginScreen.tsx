@@ -6,7 +6,7 @@ import { useLoader } from "../../../components/brand/LoaderProvider";
 import { Button, FormField, PasswordVisibilityToggle, Stack } from "../../../components/ui";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { space, typography, useThemeColors } from "../../../theme";
+import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../context/AuthContext";
 import { AuthModalChrome } from "../components/AuthModalChrome";
 import { AuthScreenLayout } from "../components/AuthScreenLayout";
@@ -21,6 +21,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useLoginStyles();
   const { signIn, completeSessionFromTokens } = useAuth();
   const { showLoader, hideLoader } = useLoader();
   const [email, setEmail] = useState("");
@@ -30,64 +31,6 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
   const [passwordError, setPasswordError] = useState<string | undefined>();
 
   const lastMethod = peekLastAuthMethod();
-
-  const styles = StyleSheet.create({
-    linkWrap: { marginTop: space.md, alignItems: "center" },
-    link: { color: c.brandAccent, fontSize: 15, fontWeight: "600" },
-    createAccountRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 6,
-      marginTop: space.md,
-      paddingVertical: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: c.border,
-      paddingTop: space.md,
-    },
-    guestRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 6,
-      marginTop: space.xs,
-      paddingVertical: 8,
-    },
-    guestText: { color: c.textMuted, fontSize: 14 },
-    guestLink: { color: c.brandAccent, fontSize: 14, fontWeight: "700" },
-    lastUsedBanner: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      backgroundColor: c.brandAccentSubtle,
-      borderColor: c.brandAccent,
-      borderWidth: 1,
-      borderRadius: 12,
-      paddingHorizontal: space.md,
-      paddingVertical: 10,
-      marginBottom: space.sm,
-    },
-    lastUsedText: { ...typography.bodySm, color: c.brandNavy, fontWeight: "600", flex: 1 },
-    magicLinkBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: space.sm,
-      paddingVertical: space.md,
-      paddingHorizontal: space.md,
-      borderRadius: 12,
-      borderWidth: 1,
-    },
-    magicLinkText: { fontSize: 15, fontWeight: "700", flex: 1 },
-    lastUsedPill: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-      borderRadius: 999,
-    },
-    lastUsedPillText: { color: "#fff", fontWeight: "800", fontSize: 10, letterSpacing: 0.3 },
-  });
 
   const validate = () => {
     let ok = true;
@@ -272,7 +215,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
           </Text>
           {lastMethod === "magic-link" ? (
             <View style={[styles.lastUsedPill, { backgroundColor: c.brandAccent }]}>
-              <Ionicons name="checkmark-circle" size={11} color="#fff" />
+              <Ionicons name="checkmark-circle" size={11} color={c.brandTextOn} />
               <Text style={styles.lastUsedPillText}>{t("auth.lastUsed")}</Text>
             </View>
           ) : null}
@@ -281,5 +224,72 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
       </Stack>
     </AuthScreenLayout>
     </AuthModalChrome>
+  );
+}
+
+function useLoginStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      linkWrap: { marginTop: space.md, alignItems: "center" },
+      link: { color: palette.brandAccent, fontSize: 15, fontWeight: "600" },
+      createAccountRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        marginTop: space.md,
+        paddingVertical: 8,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: palette.border,
+        paddingTop: space.md,
+      },
+      guestRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        marginTop: space.xs,
+        paddingVertical: 8,
+      },
+      guestText: { color: palette.textMuted, fontSize: 14 },
+      guestLink: { color: palette.brandAccent, fontSize: 14, fontWeight: "700" },
+      lastUsedBanner: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        backgroundColor: palette.brandAccentSubtle,
+        borderColor: palette.brandAccent,
+        borderWidth: 1,
+        borderRadius: 12,
+        paddingHorizontal: space.md,
+        paddingVertical: 10,
+        marginBottom: space.sm,
+      },
+      lastUsedText: { ...typography.bodySm, color: palette.brandNavy, fontWeight: "600", flex: 1 },
+      magicLinkBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        paddingVertical: space.md,
+        paddingHorizontal: space.md,
+        borderRadius: 12,
+        borderWidth: 1,
+      },
+      magicLinkText: { fontSize: 15, fontWeight: "700", flex: 1 },
+      lastUsedPill: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 999,
+      },
+      lastUsedPillText: {
+        color: palette.brandTextOn,
+        fontWeight: "800",
+        fontSize: 10,
+        letterSpacing: 0.3,
+      },
+    })
   );
 }

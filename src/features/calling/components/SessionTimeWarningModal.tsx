@@ -14,7 +14,8 @@ import React, { useEffect } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../../components/ui";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography } from "../../../theme";
+import { meetingTheme } from "../meetingTheme";
 
 export type SessionWarningKind = "five" | "two";
 
@@ -43,13 +44,13 @@ const COPY: Record<
     title: "5 minutes left",
     body: "You have 5 minutes before this lesson ends. You can request more time now.",
     icon: "time-outline",
-    color: "#1e88e5",
+    color: meetingTheme.infoBlue,
   },
   two: {
     title: "2 minutes left",
     body: "Want a few more minutes? Ask your coach to extend the session.",
     icon: "alarm-outline",
-    color: "#ff9800",
+    color: meetingTheme.warning,
   },
 };
 
@@ -58,7 +59,7 @@ const TRAINER_COPY: Partial<typeof COPY> = {
     title: "2 minutes left",
     body: "Your trainee may request an extension. The timer will pause while payment is processed.",
     icon: "alarm-outline",
-    color: "#ff9800",
+    color: meetingTheme.warning,
   },
 };
 
@@ -97,7 +98,7 @@ export function SessionTimeWarningModal({
             accessibilityRole="button"
             accessibilityLabel="Close"
           >
-            <Ionicons name="close" size={22} color={colors.textMuted} />
+            <Ionicons name="close" size={22} color={meetingTheme.textMuted} />
           </Pressable>
           <View style={[styles.iconBubble, { backgroundColor: copy.color + "22" }]}>
             <Ionicons name={copy.icon} size={28} color={copy.color} />
@@ -145,13 +146,13 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: colors.overlay,
+    backgroundColor: meetingTheme.scrim,
     paddingHorizontal: space.md,
   },
   card: {
     width: "100%",
     maxWidth: 360,
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: meetingTheme.modalSurface,
     borderRadius: radii.xl,
     padding: space.lg,
     alignItems: "center",
@@ -172,8 +173,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: space.xs,
   },
-  title: { ...typography.titleSm, color: colors.text, textAlign: "center" },
-  body: { ...typography.bodySm, color: colors.textMuted, textAlign: "center" },
+  title: { ...typography.titleSm, color: meetingTheme.text, textAlign: "center" },
+  body: { ...typography.bodySm, color: meetingTheme.textMuted, textAlign: "center" },
   actionRow: {
     flexDirection: "row",
     gap: space.sm,
@@ -186,7 +187,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: radii.pill,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: meetingTheme.buttonSecondary,
   },
-  dismissText: { ...typography.label, color: colors.text },
+  dismissText: { ...typography.label, color: meetingTheme.text },
 });

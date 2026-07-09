@@ -15,6 +15,7 @@ import { PrecallLobbyScreen } from "./PrecallLobbyScreen";
 import { setLastInterruptedSession } from "../callRejoinStore";
 import { fetchSessionJoinReadiness } from "../sessionLiveApi";
 import { SessionRejoinBlockedModal } from "../components/SessionRejoinBlockedModal";
+import { meetingTheme } from "../meetingTheme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Meeting">;
 
@@ -183,7 +184,7 @@ export function MeetingRouter(props: Props) {
 function LoaderFallback() {
   return (
     <View style={styles.fallback}>
-      <ActivityIndicator size="large" color="#fff" />
+      <ActivityIndicator size="large" color={meetingTheme.text} />
     </View>
   );
 }
@@ -191,14 +192,14 @@ function LoaderFallback() {
 const styles = StyleSheet.create({
   fallback: {
     flex: 1,
-    backgroundColor: "#000",
+    backgroundColor: meetingTheme.black,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
     gap: 16,
   },
   errorText: {
-    color: "#fff",
+    color: meetingTheme.text,
     fontSize: 15,
     textAlign: "center",
     lineHeight: 22,
@@ -207,13 +208,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.15)",
+    backgroundColor: meetingTheme.controlBg,
   },
   cancelBtn: {
     backgroundColor: "transparent",
   },
   retryText: {
-    color: "#fff",
+    color: meetingTheme.text,
     fontSize: 15,
     fontWeight: "600",
   },

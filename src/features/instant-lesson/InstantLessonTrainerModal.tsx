@@ -5,14 +5,19 @@ import { useInstantLesson } from "./InstantLessonContext";
 import { getS3ImageUrl } from "../../lib/imageUtils";
 import { Button, ImageWithSkeleton } from "../../components/ui";
 import { InstantLessonDeadlineChip } from "./components/InstantLessonDeadlineChip";
-import { colors, radii, space, typography } from "../../theme";
+import { useAppTranslation } from "../../i18n/useAppTranslation";
+import { useOverlaySheetStyles } from "../../lib/ui/useOverlaySheetStyles";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 
 export function InstantLessonTrainerModal() {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const overlay = useOverlaySheetStyles();
+  const styles = useStyles();
   const {
     trainerIncoming,
     acceptRequest,
     declineRequest,
-    expireRequest,
     joinTrainerLesson,
     minimizeTrainerAccepted,
   } = useInstantLesson();
@@ -20,7 +25,6 @@ export function InstantLessonTrainerModal() {
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const pulseRef = useRef<Animated.CompositeAnimation | null>(null);
 
-  /** Trainer modal — accepted step only (incoming uses InstantLessonIncomingCallOverlay). */
   const showModal =
     !!trainerIncoming &&
     trainerIncoming.step === "accepted" &&
@@ -56,28 +60,27 @@ export function InstantLessonTrainerModal() {
   if (!trainerIncoming || !showModal) return null;
 
   const trainee = trainerIncoming.traineeInfo;
-  const traineeName = trainee?.fullname || "Trainee";
+  const traineeName = trainee?.fullname || t("instantLesson.traineeDefault");
   const accepted = trainerIncoming.step === "accepted";
 
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent>
-      <View style={styles.backdrop}>
+      <View style={[overlay.backdrop, styles.backdropCentered]}>
         <View style={styles.card}>
           {accepted ? (
             <>
               <View style={styles.successBadge}>
-                <Ionicons name="checkmark-circle" size={64} color={colors.success} />
+                <Ionicons name="checkmark-circle" size={64} color={c.success} />
               </View>
-              <Text style={styles.title}>Session confirmed!</Text>
+              <Text style={styles.title}>{t("instantLesson.sessionConfirmed")}</Text>
               <Text style={styles.sub}>
-                <Text style={{ fontWeight: "700" }}>{traineeName}</Text> is waiting. Tap below to
-                enter the live lesson when you are ready.
+                {t("instantLesson.trainerWaitingBody", { name: traineeName })}
               </Text>
               <InstantLessonDeadlineChip
                 deadlineMs={
                   trainerIncoming.joinDeadlineAt ?? trainerIncoming.expiresAt
                 }
-                label="Join within"
+                label={t("instantLesson.joinWithin")}
                 variant="urgent"
               />
               <Pressable
@@ -87,20 +90,20 @@ export function InstantLessonTrainerModal() {
                 ]}
                 onPress={joinTrainerLesson}
                 accessibilityRole="button"
-                accessibilityLabel="Join the lesson now"
+                accessibilityLabel={t("instantLesson.joinNowA11y")}
               >
-                <Ionicons name="videocam" size={18} color={colors.brandTextOn} />
-                <Text style={styles.joinNowBtnText}>Join now</Text>
+                <Ionicons name="videocam" size={18} color={c.brandTextOn} />
+                <Text style={styles.joinNowBtnText}>{t("instantLesson.joinNow")}</Text>
               </Pressable>
               <Pressable style={styles.secondaryBtn} onPress={minimizeTrainerAccepted}>
-                <Text style={styles.secondaryBtnText}>Join later</Text>
+                <Text style={styles.secondaryBtnText}>{t("instantLesson.joinLater")}</Text>
               </Pressable>
             </>
           ) : (
             <>
               <View style={styles.header}>
-                <Ionicons name="flash" size={22} color={colors.brandNavy} />
-                <Text style={styles.headerTitle}>Instant Lesson Request</Text>
+                <Ionicons name="flash" size={22} color={c.brandNavy} />
+                <Text style={styles.headerTitle}>{t("instantLesson.requestTitle")}</Text>
               </View>
 
               <Animated.View style={[styles.avatarWrap, { transform: [{ scale: pulseAnim }] }]}>
@@ -124,16 +127,16 @@ export function InstantLessonTrainerModal() {
               </Animated.View>
 
               <Text style={styles.traineeName}>{traineeName}</Text>
-              <Text style={styles.subtitle}>wants an instant lesson with you</Text>
+              <Text style={styles.subtitle}>{t("instantLesson.wantsLessonWithYou")}</Text>
 
               <InstantLessonDeadlineChip
                 deadlineMs={trainerIncoming.expiresAt}
-                label="Respond within"
+                label={t("instantLesson.respondWithin")}
               />
 
               <View style={styles.btnRow}>
                 <Button
-                  label="Decline"
+                  label={t("instantLesson.decline")}
                   leftIcon="close-circle-outline"
                   variant="danger"
                   onPress={declineRequest}
@@ -141,7 +144,7 @@ export function InstantLessonTrainerModal() {
                   style={styles.flex1}
                 />
                 <Button
-                  label="Accept"
+                  label={t("instantLesson.accept")}
                   leftIcon="checkmark-circle-outline"
                   onPress={acceptRequest}
                   size="md"
@@ -156,82 +159,85 @@ export function InstantLessonTrainerModal() {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: space.lg,
-  },
-  card: {
-    width: "100%",
-    maxWidth: 400,
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.lg,
-    padding: space.lg,
-    alignItems: "center",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: space.md,
-  },
-  headerTitle: { ...typography.titleSm, color: colors.brandNavy, fontWeight: "800" },
-  successBadge: { marginBottom: space.sm },
-  title: { ...typography.titleMd, fontWeight: "800", color: colors.text, textAlign: "center" },
-  sub: {
-    ...typography.bodyMd,
-    color: colors.textMuted,
-    textAlign: "center",
-    marginTop: space.sm,
-    marginBottom: space.md,
-    lineHeight: 22,
-  },
-  avatarWrap: { marginBottom: space.sm, position: "relative" },
-  avatarRing: { borderWidth: 3, borderColor: colors.brandAccent },
-  avatarFallback: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInitial: { fontSize: 32, fontWeight: "700", color: colors.brandNavy },
-  onlineDot: {
-    position: "absolute",
-    right: 4,
-    bottom: 4,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: colors.success,
-    borderWidth: 2,
-    borderColor: colors.surfaceElevated,
-  },
-  traineeName: { ...typography.titleMd, fontWeight: "800", color: colors.text },
-  subtitle: { ...typography.bodyMd, color: colors.textMuted, marginTop: 4, marginBottom: space.sm },
-  btnRow: { flexDirection: "row", gap: space.sm, marginTop: space.md, width: "100%" },
-  flex1: { flex: 1 },
-  joinNowBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: colors.brandNavy,
-    borderRadius: radii.md,
-    paddingVertical: 14,
-    paddingHorizontal: space.lg,
-    width: "100%",
-    marginTop: space.sm,
-  },
-  joinNowBtnText: { ...typography.bodyMd, fontWeight: "800", color: colors.brandTextOn },
-  secondaryBtn: {
-    marginTop: space.md,
-    paddingVertical: space.sm,
-    paddingHorizontal: space.md,
-  },
-  secondaryBtnText: { ...typography.bodySm, fontWeight: "700", color: colors.brandNavy },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      backdropCentered: {
+        alignItems: "center",
+        justifyContent: "center",
+        padding: space.lg,
+      },
+      card: {
+        width: "100%",
+        maxWidth: 400,
+        backgroundColor: c.surfaceElevated,
+        borderRadius: radii.lg,
+        padding: space.lg,
+        alignItems: "center",
+      },
+      header: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        marginBottom: space.md,
+      },
+      headerTitle: { ...typography.titleSm, color: c.brandNavy, fontWeight: "800" },
+      successBadge: { marginBottom: space.sm },
+      title: { ...typography.titleMd, fontWeight: "800", color: c.text, textAlign: "center" },
+      sub: {
+        ...typography.bodyMd,
+        color: c.textMuted,
+        textAlign: "center",
+        marginTop: space.sm,
+        marginBottom: space.md,
+        lineHeight: 22,
+      },
+      bold: { fontWeight: "700" },
+      avatarWrap: { marginBottom: space.sm, position: "relative" },
+      avatarRing: { borderWidth: 3, borderColor: c.brandAccent },
+      avatarFallback: {
+        width: 88,
+        height: 88,
+        borderRadius: 44,
+        backgroundColor: c.surfaceMuted,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      avatarInitial: { fontSize: 32, fontWeight: "700", color: c.brandNavy },
+      onlineDot: {
+        position: "absolute",
+        right: 4,
+        bottom: 4,
+        width: 14,
+        height: 14,
+        borderRadius: 7,
+        backgroundColor: c.success,
+        borderWidth: 2,
+        borderColor: c.surfaceElevated,
+      },
+      traineeName: { ...typography.titleMd, fontWeight: "800", color: c.text },
+      subtitle: { ...typography.bodyMd, color: c.textMuted, marginTop: 4, marginBottom: space.sm },
+      btnRow: { flexDirection: "row", gap: space.sm, marginTop: space.md, width: "100%" },
+      flex1: { flex: 1 },
+      joinNowBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        backgroundColor: c.brandNavy,
+        borderRadius: radii.md,
+        paddingVertical: 14,
+        paddingHorizontal: space.lg,
+        width: "100%",
+        marginTop: space.sm,
+      },
+      joinNowBtnText: { ...typography.bodyMd, fontWeight: "800", color: c.brandTextOn },
+      secondaryBtn: {
+        marginTop: space.md,
+        paddingVertical: space.sm,
+        paddingHorizontal: space.md,
+      },
+      secondaryBtnText: { ...typography.bodySm, fontWeight: "700", color: c.brandNavy },
+    })
+  );
+}

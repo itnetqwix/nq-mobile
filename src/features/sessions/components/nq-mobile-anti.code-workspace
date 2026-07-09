@@ -1,0 +1,16 @@
+{
+	"folders": [
+		{
+			"path": "../../../.."
+		},
+		{
+			"path": "../../../../../../nq-admin"
+		},
+		{
+			"path": "../../../../../../../Downloads/nq-backend-main"
+		},
+		{
+			"path": "../../../../../nq-frontend"
+		}
+	]
+}

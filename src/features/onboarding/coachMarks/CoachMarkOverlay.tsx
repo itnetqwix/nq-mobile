@@ -20,7 +20,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { radii, space, typography, useThemeColors } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useCoachMarkContext, type CoachMarkAnchor } from "./CoachMarkProvider";
 import { useTranslation } from "react-i18next";
 
@@ -71,6 +71,7 @@ export function CoachMarkOverlay() {
   const { t } = useTranslation();
   const { active, dismiss } = useCoachMarkContext();
   const c = useThemeColors();
+  const styles = useCoachMarkStyles();
 
   const layout = useMemo(
     () => (active ? computeLayout(active.anchor, active.placement ?? "auto") : null),
@@ -92,12 +93,11 @@ export function CoachMarkOverlay() {
       statusBarTranslucent
       onRequestClose={dismiss}
     >
-      {/* Backdrop — tapping anywhere outside dismisses the hint without
-          triggering the underlying button. */}
-      <Pressable style={styles.backdrop} onPress={dismiss} accessibilityLabel={t("coachMark.dismiss", { defaultValue: "Dismiss hint" })}>
-        {/* Anchor halo — a soft brand-tinted ring that draws the eye to
-            the actual target. We use a transparent border + outer shadow so
-            it sits clearly on both light and dark backgrounds. */}
+      <Pressable
+        style={styles.backdrop}
+        onPress={dismiss}
+        accessibilityLabel={t("coachMark.dismiss", { defaultValue: "Dismiss hint" })}
+      >
         <View
           pointerEvents="none"
           style={{
@@ -120,26 +120,21 @@ export function CoachMarkOverlay() {
               top: layout.top,
               left: layout.left,
               width: layout.width,
-              backgroundColor: c.surfaceElevated,
-              borderColor: c.border,
             },
           ]}
         >
-          {/* Arrow */}
           <View
             pointerEvents="none"
             style={[
               styles.arrowOuter,
-              layout.arrowOnTop
-                ? { top: -ARROW, borderBottomColor: c.surfaceElevated }
-                : { bottom: -ARROW, borderTopColor: c.surfaceElevated },
+              layout.arrowOnTop ? styles.arrowTop : styles.arrowBottom,
               { left: layout.arrowLeft - ARROW },
             ]}
           />
 
           <View style={styles.header}>
             {active.icon ? (
-              <View style={[styles.iconWrap, { backgroundColor: c.brandAccentSubtle }]}>
+              <View style={styles.iconWrap}>
                 <Ionicons
                   name={active.icon as keyof typeof Ionicons.glyphMap}
                   size={20}
@@ -147,7 +142,7 @@ export function CoachMarkOverlay() {
                 />
               </View>
             ) : null}
-            <Text style={[typography.titleSm, { color: c.text, flex: 1 }]} numberOfLines={2}>
+            <Text style={[typography.titleSm, styles.title]} numberOfLines={2}>
               {active.title}
             </Text>
             <Pressable
@@ -161,21 +156,16 @@ export function CoachMarkOverlay() {
             </Pressable>
           </View>
 
-          <Text style={[typography.bodySm, { color: c.textSecondary, marginTop: space.xs }]}>
-            {active.description}
-          </Text>
+          <Text style={[typography.bodySm, styles.description]}>{active.description}</Text>
 
           <View style={styles.footer}>
             {active.cta ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={onPrimary}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  { backgroundColor: c.brandAccent, opacity: pressed ? 0.85 : 1 },
-                ]}
+                style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.85 }]}
               >
-                <Text style={[typography.button, { color: "#fff" }]}>{active.cta.label}</Text>
+                <Text style={[typography.button, styles.primaryBtnText]}>{active.cta.label}</Text>
               </Pressable>
             ) : null}
             <Pressable
@@ -184,7 +174,7 @@ export function CoachMarkOverlay() {
               onPress={dismiss}
               style={styles.dismissBtn}
             >
-              <Text style={[typography.button, { color: c.textSecondary }]}>
+              <Text style={[typography.button, styles.dismissText]}>
                 {t("coachMark.gotIt", { defaultValue: "Got it" })}
               </Text>
             </Pressable>
@@ -195,67 +185,81 @@ export function CoachMarkOverlay() {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-  },
-  tooltip: {
-    position: "absolute",
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    padding: space.md,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.2,
-    shadowRadius: 24,
-    elevation: 16,
-  },
-  arrowOuter: {
-    position: "absolute",
-    width: 0,
-    height: 0,
-    borderLeftWidth: ARROW,
-    borderRightWidth: ARROW,
-    borderLeftColor: "transparent",
-    borderRightColor: "transparent",
-    borderBottomWidth: ARROW,
-    borderTopWidth: ARROW,
-    borderTopColor: "transparent",
-    borderBottomColor: "transparent",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-  },
-  iconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  closeBtn: {
-    width: 28,
-    height: 28,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    marginTop: space.md,
-  },
-  primaryBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: radii.md,
-  },
-  dismissBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginLeft: "auto",
-  },
-});
+function useCoachMarkStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      backdrop: {
+        flex: 1,
+        backgroundColor: palette.mediaScrim,
+      },
+      tooltip: {
+        position: "absolute",
+        borderRadius: radii.lg,
+        borderWidth: 1,
+        padding: space.md,
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.2,
+        shadowRadius: 24,
+        elevation: 16,
+        backgroundColor: palette.surfaceElevated,
+        borderColor: palette.border,
+        shadowColor: palette.overlayVideo,
+      },
+      arrowOuter: {
+        position: "absolute",
+        width: 0,
+        height: 0,
+        borderLeftWidth: ARROW,
+        borderRightWidth: ARROW,
+        borderLeftColor: "transparent",
+        borderRightColor: "transparent",
+        borderBottomWidth: ARROW,
+        borderTopWidth: ARROW,
+        borderTopColor: "transparent",
+        borderBottomColor: "transparent",
+      },
+      arrowTop: { top: -ARROW, borderBottomColor: palette.surfaceElevated },
+      arrowBottom: { bottom: -ARROW, borderTopColor: palette.surfaceElevated },
+      header: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+      },
+      iconWrap: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.brandAccentSubtle,
+      },
+      title: { color: palette.text, flex: 1 },
+      closeBtn: {
+        width: 28,
+        height: 28,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      description: { color: palette.textSecondary, marginTop: space.xs },
+      footer: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        marginTop: space.md,
+      },
+      primaryBtn: {
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: radii.md,
+        backgroundColor: palette.brandAccent,
+      },
+      primaryBtnText: { color: palette.brandTextOn },
+      dismissBtn: {
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        marginLeft: "auto",
+      },
+      dismissText: { color: palette.textSecondary },
+    })
+  );
+}

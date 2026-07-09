@@ -14,7 +14,7 @@ import { HeroCarouselSkeleton, ImageWithSkeleton } from "../../../components/ui"
 import { useContentWidth } from "../../../lib/layout";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
-import { radii, space, typography, useThemeColors } from "../../../theme";
+import { radii, space, typography, useTheme, themedShadow, useThemeColors, useThemedStyles } from "../../../theme";
 import { type HomeBanner, type HomeBannerCta } from "../../content/api/contentApi";
 import { useCmsHomeHero } from "../../content/hooks/useCmsHome";
 import { dismissedBanners } from "../../content/dismissedBanners";
@@ -53,9 +53,11 @@ function openCta(url: string, onDeepLink?: (url: string) => void) {
 function HeroCtaRow({
   banner,
   onDeepLink,
+  styles,
 }: {
   banner: HomeBanner;
   onDeepLink?: (url: string) => void;
+  styles: ReturnType<typeof useHeroStyles>;
 }) {
   const ctas: HomeBannerCta[] =
     banner.ctas?.length
@@ -80,7 +82,7 @@ function HeroCtaRow({
           <Text
             style={[
               typography.label,
-              { color: cta.variant === "primary" ? "#fff" : "#fff" },
+              styles.ctaLabel,
             ]}
             numberOfLines={1}
           >
@@ -106,6 +108,7 @@ function HeroCard({
   onDismiss?: () => void;
 }) {
   const c = useThemeColors();
+  const styles = useHeroStyles();
   const imageUri = bannerImageUri(banner);
   const tappable = !!(banner.cta_url || banner.ctas?.length);
 
@@ -131,11 +134,11 @@ function HeroCard({
             {banner.body}
           </Text>
         ) : null}
-        <HeroCtaRow banner={banner} onDeepLink={onDeepLink} />
+        <HeroCtaRow banner={banner} onDeepLink={onDeepLink} styles={styles} />
       </View>
       {banner.dismissible && onDismiss ? (
         <Pressable style={styles.dismiss} onPress={onDismiss} hitSlop={10}>
-          <Ionicons name="close" size={18} color="#fff" />
+          <Ionicons name="close" size={18} color={c.brandTextOn} />
         </Pressable>
       ) : null}
     </View>
@@ -159,6 +162,7 @@ function HeroCard({
 export function HomeHeroCarousel({ guest, onDeepLink, contentWidth }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useHeroStyles();
   const fallbackWidth = useContentWidth();
   const resolvedWidth = contentWidth ?? fallbackWidth;
   const { cardW, cardH } = useMemo(() => heroCardMetrics(resolvedWidth), [resolvedWidth]);
@@ -305,94 +309,97 @@ export function HomeHeroCarousel({ guest, onDeepLink, contentWidth }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { marginBottom: space.sm },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: space.md,
-    marginBottom: space.xs,
-  },
-  headerRowInset: {
-    paddingHorizontal: 0,
-  },
-  strip: {
-    paddingHorizontal: space.md,
-    gap: CARD_GAP,
-  },
-  stripInset: {
-    paddingHorizontal: 0,
-  },
-  card: {
-    borderRadius: radii.lg,
-    overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  cardImage: {
-    ...StyleSheet.absoluteFillObject,
-    width: "100%",
-    height: "100%",
-  },
-  cardOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: "flex-end",
-    padding: space.md,
-    backgroundColor: "rgba(0,0,0,0.4)",
-  },
-  cardTitle: {
-    ...typography.titleSm,
-    fontWeight: "800",
-    color: "#fff",
-  },
-  cardBody: {
-    ...typography.bodySm,
-    color: "rgba(255,255,255,0.92)",
-    marginTop: 2,
-  },
-  ctaRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: space.xs,
-    marginTop: space.sm,
-  },
-  ctaBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-    backgroundColor: "rgba(255,255,255,0.22)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.4)",
-  },
-  ctaBtnPrimary: {
-    backgroundColor: "rgba(25,118,210,0.95)",
-    borderColor: "transparent",
-  },
-  dismiss: {
-    position: "absolute",
-    top: space.sm,
-    right: space.sm,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dots: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 6,
-    marginTop: space.sm,
-    paddingBottom: space.xs,
-  },
-  dot: {
-    height: 6,
-    borderRadius: 3,
-  },
-});
+function useHeroStyles() {
+  const { scheme } = useTheme();
+  const isDark = scheme === "dark";
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: { marginBottom: space.sm },
+      headerRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: space.md,
+        marginBottom: space.xs,
+      },
+      headerRowInset: {
+        paddingHorizontal: 0,
+      },
+      strip: {
+        paddingHorizontal: space.md,
+        gap: CARD_GAP,
+      },
+      stripInset: {
+        paddingHorizontal: 0,
+      },
+      card: {
+        borderRadius: radii.lg,
+        overflow: "hidden",
+        borderWidth: StyleSheet.hairlineWidth,
+        ...themedShadow("md", isDark),
+      },
+      cardImage: {
+        ...StyleSheet.absoluteFillObject,
+        width: "100%",
+        height: "100%",
+      },
+      cardOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        justifyContent: "flex-end",
+        padding: space.md,
+        backgroundColor: palette.mediaScrim,
+      },
+      cardTitle: {
+        ...typography.titleSm,
+        fontWeight: "800",
+        color: palette.brandTextOn,
+      },
+      cardBody: {
+        ...typography.bodySm,
+        color: palette.surfaceOnMedia,
+        marginTop: 2,
+      },
+      ctaRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: space.xs,
+        marginTop: space.sm,
+      },
+      ctaBtn: {
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: radii.pill,
+        backgroundColor: palette.surfaceOnMedia,
+        borderWidth: 1,
+        borderColor: palette.border,
+      },
+      ctaBtnPrimary: {
+        backgroundColor: palette.brandAccent,
+        borderColor: "transparent",
+      },
+      ctaLabel: { color: palette.brandTextOn },
+      dismiss: {
+        position: "absolute",
+        top: space.sm,
+        right: space.sm,
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        backgroundColor: palette.mediaScrimLight,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      dots: {
+        flexDirection: "row",
+        justifyContent: "center",
+        gap: 6,
+        marginTop: space.sm,
+        paddingBottom: space.xs,
+      },
+      dot: {
+        height: 6,
+        borderRadius: 3,
+      },
+    })
+  );
+}

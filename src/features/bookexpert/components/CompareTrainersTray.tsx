@@ -10,7 +10,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { haptics } from "../../../lib/haptics";
-import { radii, space, typography, useThemeColors } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import {
   compareTrainersStore,
   MAX_COMPARE_TRAINERS,
@@ -30,6 +30,7 @@ type Props = {
 export function CompareTrainersTray({ onOpenCompare }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useTrayStyles();
   const insets = useSafeAreaInsets();
   const rows = useCompareTrainers();
 
@@ -42,16 +43,7 @@ export function CompareTrainersTray({ onOpenCompare }: Props) {
       pointerEvents="box-none"
       style={[styles.root, { bottom: insets.bottom + 80 }]}
     >
-      <View
-        style={[
-          styles.card,
-          {
-            backgroundColor: c.surfaceElevated,
-            borderColor: c.borderSubtle,
-            shadowColor: c.brandNavy,
-          },
-        ]}
-      >
+      <View style={styles.card}>
         <View style={styles.avatarsRow}>
           {slots.map((row, i) => (
             <View
@@ -59,7 +51,6 @@ export function CompareTrainersTray({ onOpenCompare }: Props) {
               style={[
                 styles.avatarSlot,
                 {
-                  backgroundColor: c.brandAccentSubtle,
                   borderColor: row ? c.brandAccent : c.borderSubtle,
                   borderStyle: row ? "solid" : "dashed",
                 },
@@ -85,12 +76,12 @@ export function CompareTrainersTray({ onOpenCompare }: Props) {
                     haptics.tap();
                     compareTrainersStore.remove(row._id);
                   }}
-                  style={[styles.avatarRemove, { backgroundColor: c.error }]}
+                  style={[styles.avatarRemove, { backgroundColor: c.danger }]}
                   accessibilityLabel={t("bookExpert.compareRemoveA11y", {
                     name: row.name,
                   })}
                 >
-                  <Ionicons name="close" size={10} color="#fff" />
+                  <Ionicons name="close" size={10} color={c.brandTextOn} />
                 </Pressable>
               ) : null}
             </View>
@@ -109,9 +100,7 @@ export function CompareTrainersTray({ onOpenCompare }: Props) {
             hitSlop={6}
             accessibilityRole="button"
           >
-            <Text style={[styles.clearText, { color: c.textMuted }]}>
-              {t("bookExpert.compareClear")}
-            </Text>
+            <Text style={styles.clearText}>{t("bookExpert.compareClear")}</Text>
           </Pressable>
         </View>
 
@@ -152,57 +141,65 @@ export function CompareTrainersTray({ onOpenCompare }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    position: "absolute",
-    left: 12,
-    right: 12,
-  },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 18,
-    borderWidth: 1,
-    shadowOpacity: 0.15,
-    shadowOffset: { width: 0, height: 6 },
-    shadowRadius: 14,
-    elevation: 6,
-  },
-  avatarsRow: { flexDirection: "row", gap: -8 },
-  avatarSlot: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 2,
-    overflow: "visible",
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: -8,
-  },
-  avatarImg: { width: 32, height: 32, borderRadius: 16 },
-  avatarLetter: { fontSize: 14, fontWeight: "800" },
-  avatarRemove: {
-    position: "absolute",
-    top: -6,
-    right: -6,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  meta: { flex: 1, gap: 2, marginLeft: space.xs },
-  clearText: { fontSize: 11, fontWeight: "600", textDecorationLine: "underline" },
-  cta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: radii.pill,
-  },
-  ctaText: { fontSize: 13, fontWeight: "800" },
-});
+function useTrayStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      root: {
+        position: "absolute",
+        left: 12,
+        right: 12,
+      },
+      card: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        paddingVertical: 10,
+        paddingHorizontal: 12,
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: c.borderSubtle,
+        backgroundColor: c.surfaceElevated,
+        shadowColor: c.brandNavy,
+        shadowOpacity: 0.15,
+        shadowOffset: { width: 0, height: 6 },
+        shadowRadius: 14,
+        elevation: 6,
+      },
+      avatarsRow: { flexDirection: "row", gap: -8 },
+      avatarSlot: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        borderWidth: 2,
+        overflow: "visible",
+        alignItems: "center",
+        justifyContent: "center",
+        marginLeft: -8,
+        backgroundColor: c.brandAccentSubtle,
+      },
+      avatarImg: { width: 32, height: 32, borderRadius: 16 },
+      avatarLetter: { fontSize: 14, fontWeight: "800" },
+      avatarRemove: {
+        position: "absolute",
+        top: -6,
+        right: -6,
+        width: 16,
+        height: 16,
+        borderRadius: 8,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      meta: { flex: 1, gap: 2, marginLeft: space.xs },
+      clearText: { ...typography.caption, fontWeight: "600", color: c.textMuted, textDecorationLine: "underline" },
+      cta: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: radii.pill,
+      },
+      ctaText: { fontSize: 13, fontWeight: "800" },
+    })
+  );
+}

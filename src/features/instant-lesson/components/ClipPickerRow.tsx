@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ClipThumbnailImage } from "../../../components/ui";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radii, typography } from "../../../theme";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { radii, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import type { ClipRow } from "../instantLessonClipsApi";
 
 type Props = {
@@ -15,12 +16,17 @@ type Props = {
   onToggle: (id: string) => void;
 };
 
+const THUMB = 56;
+
 /**
  * Booking-wizard / waiting-modal clip row that mirrors the web bookings clip tile:
  * shows the locker thumbnail + title + category, with a checkbox indicator.
  */
 export function ClipPickerRow({ clip, selected, onToggle }: Props) {
-  const label = clip.title || clip.name || "Untitled clip";
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useStyles();
+  const label = clip.title || clip.name || t("instantLesson.untitledClip");
 
   return (
     <Pressable
@@ -37,7 +43,7 @@ export function ClipPickerRow({ clip, selected, onToggle }: Props) {
           accessibilityLabel={label}
         />
         <View style={styles.playBadge}>
-          <Ionicons name="play" size={11} color={colors.brandTextOn} />
+          <Ionicons name="play" size={11} color={c.brandTextOn} />
         </View>
       </View>
 
@@ -55,50 +61,50 @@ export function ClipPickerRow({ clip, selected, onToggle }: Props) {
       <Ionicons
         name={selected ? "checkbox" : "square-outline"}
         size={22}
-        color={selected ? colors.brandNavy : colors.textMuted}
+        color={selected ? c.brandNavy : c.textMuted}
       />
     </Pressable>
   );
 }
 
-const THUMB = 56;
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 10,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: 8,
-    backgroundColor: colors.surfaceElevated,
-  },
-  rowOn: { borderColor: colors.brandNavy, backgroundColor: colors.brandSubtle },
-  thumbBox: {
-    width: THUMB,
-    height: THUMB,
-    borderRadius: radii.sm,
-    overflow: "hidden",
-    position: "relative",
-    backgroundColor: colors.border,
-  },
-  thumbImg: { width: "100%", height: "100%" },
-  thumbFallback: { alignItems: "center", justifyContent: "center" },
-  playBadge: {
-    position: "absolute",
-    right: 4,
-    bottom: 4,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: "rgba(0,0,0,0.55)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  meta: { flex: 1, gap: 2 },
-  title: { ...typography.bodyMd, fontWeight: "600", color: colors.text },
-  category: { ...typography.caption, color: colors.textMuted },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      row: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        paddingVertical: 10,
+        paddingHorizontal: 10,
+        borderRadius: radii.sm,
+        borderWidth: 1,
+        borderColor: c.border,
+        marginBottom: 8,
+        backgroundColor: c.surfaceElevated,
+      },
+      rowOn: { borderColor: c.brandNavy, backgroundColor: c.brandSubtle },
+      thumbBox: {
+        width: THUMB,
+        height: THUMB,
+        borderRadius: radii.sm,
+        overflow: "hidden",
+        position: "relative",
+        backgroundColor: c.border,
+      },
+      playBadge: {
+        position: "absolute",
+        right: 4,
+        bottom: 4,
+        width: 18,
+        height: 18,
+        borderRadius: 9,
+        backgroundColor: c.scrim,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      meta: { flex: 1, gap: 2 },
+      title: { ...typography.bodyMd, fontWeight: "600", color: c.text },
+      category: { ...typography.caption, color: c.textMuted },
+    })
+  );
+}

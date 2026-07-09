@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { brandImages } from "../../constants/images";
 import { Image } from "expo-image";
+import { immersiveMediaColors, useThemedStyles } from "../../theme";
 
 type Props = {
   /** Shown under the spinner (omit for compact inline use). */
@@ -29,10 +30,12 @@ export function MediaLoadingOverlay({
   variant = "branded",
   style,
 }: Props) {
+  const styles = useStyles();
+
   if (variant === "minimal") {
     return (
       <View style={[styles.overlayMinimal, style]} pointerEvents="none">
-        <ActivityIndicator size="small" color="#e2e8f0" />
+        <ActivityIndicator size="small" color={immersiveMediaColors.textMuted} />
         {message ? (
           <Text style={styles.minimalLabel} numberOfLines={1}>
             {message}
@@ -87,81 +90,85 @@ export function MediaLoadingOverlay({
   );
 }
 
-const styles = StyleSheet.create({
-  overlayMinimal: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.42)",
-    gap: 8,
-  },
-  minimalLabel: {
-    color: "rgba(255,255,255,0.88)",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(8,12,28,0.55)",
-  },
-  card: {
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    paddingHorizontal: 22,
-    paddingVertical: 18,
-    borderRadius: 16,
-    backgroundColor: "rgba(0,0,80,0.72)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    minWidth: 132,
-  },
-  cardCompact: {
-    paddingHorizontal: 0,
-    paddingVertical: 0,
-    minWidth: 0,
-    gap: 0,
-    backgroundColor: "transparent",
-    borderWidth: 0,
-  },
-  ring: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ringTrack: {
-    position: "absolute",
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 3,
-    borderColor: "rgba(255,255,255,0.18)",
-  },
-  ringArc: {
-    position: "absolute",
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 3,
-    borderColor: "transparent",
-    borderTopColor: "#fff",
-    borderRightColor: "rgba(255,255,255,0.5)",
-  },
-  mark: {
-    position: "absolute",
-    width: 22,
-    height: 22,
-  },
-  label: {
-    color: "rgba(255,255,255,0.92)",
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 0.3,
-  },
-  labelCompact: {
-    fontSize: 11,
-  },
-});
+function useStyles() {
+  return useThemedStyles(() =>
+    StyleSheet.create({
+      overlayMinimal: {
+        ...StyleSheet.absoluteFillObject,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "rgba(0,0,0,0.42)",
+        gap: 8,
+      },
+      minimalLabel: {
+        color: "rgba(255,255,255,0.88)",
+        fontSize: 12,
+        fontWeight: "600",
+      },
+      overlay: {
+        ...StyleSheet.absoluteFillObject,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "rgba(8,12,28,0.55)",
+      },
+      card: {
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 10,
+        paddingHorizontal: 22,
+        paddingVertical: 18,
+        borderRadius: 16,
+        backgroundColor: "rgba(0,0,80,0.72)",
+        borderWidth: 1,
+        borderColor: "rgba(255,255,255,0.12)",
+        minWidth: 132,
+      },
+      cardCompact: {
+        paddingHorizontal: 0,
+        paddingVertical: 0,
+        minWidth: 0,
+        gap: 0,
+        backgroundColor: "transparent",
+        borderWidth: 0,
+      },
+      ring: {
+        width: 44,
+        height: 44,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      ringTrack: {
+        position: "absolute",
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        borderWidth: 3,
+        borderColor: "rgba(255,255,255,0.18)",
+      },
+      ringArc: {
+        position: "absolute",
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        borderWidth: 3,
+        borderColor: "transparent",
+        borderTopColor: immersiveMediaColors.brandTextOn,
+        borderRightColor: "rgba(255,255,255,0.5)",
+      },
+      mark: {
+        position: "absolute",
+        width: 22,
+        height: 22,
+      },
+      label: {
+        color: "rgba(255,255,255,0.92)",
+        fontSize: 13,
+        fontWeight: "700",
+        letterSpacing: 0.3,
+      },
+      labelCompact: {
+        fontSize: 11,
+      },
+    })
+  );
+}

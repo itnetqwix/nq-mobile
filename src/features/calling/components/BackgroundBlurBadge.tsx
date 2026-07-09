@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { meetingTheme } from "../meetingTheme";
 
 type Props = {
   /** When false, render nothing so the layout collapses cleanly. */
@@ -38,7 +39,7 @@ export function BackgroundBlurBadge({ visible, position = "top-right" }: Props) 
     >
       <View style={styles.scrim} />
       <View style={styles.pill}>
-        <Ionicons name="eye-off-outline" size={12} color="#fff" />
+        <Ionicons name="eye-off-outline" size={12} color={meetingTheme.white} />
         <Text style={styles.text}>
           {t("call.backgroundBlur.on", { defaultValue: "Background dim" })}
         </Text>
@@ -67,7 +68,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.16)",
+    backgroundColor: meetingTheme.overlaySoft,
     borderRadius: 8,
   },
   pill: {
@@ -77,7 +78,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 10,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: meetingTheme.overlayMedium,
   },
-  text: { color: "#fff", fontSize: 10, fontWeight: "700", letterSpacing: 0.3 },
+  text: { color: meetingTheme.white, fontSize: 10, fontWeight: "700", letterSpacing: 0.3 },
 });

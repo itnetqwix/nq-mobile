@@ -154,6 +154,32 @@ describe("live lesson edge coverage (QA #7–12)", () => {
     });
   });
 
+  describe("instant vs scheduled + post-call (#17, #18, #24)", () => {
+    it("instant lessons use distinct timer chrome and join-readiness", () => {
+      const meeting = read("screens/NativeMeetingScreen.tsx");
+      expect(meeting).toContain('variant={isInstant ? "instant" : "scheduled"}');
+      expect(meeting).toContain("joinReadiness");
+      expect(meeting).toContain("is_instant");
+    });
+
+    it("surfaces extension rejection and listens for timer resume", () => {
+      const modal = read("components/SessionExtensionModal.tsx");
+      const timer = read("useLessonTimer.ts");
+      const ext = read("useSessionExtensionFlow.ts");
+      expect(modal).toMatch(/declined|rejected/i);
+      expect(timer).toContain("LESSON_TIME_RESUMED");
+      expect(ext).toContain("REJECTED");
+    });
+
+    it("both roles reach post-call when partner accepts end", () => {
+      const meeting = read("screens/NativeMeetingScreen.tsx");
+      expect(meeting).toContain("onPartnerAcceptedEnd");
+      expect(meeting).toContain("setRecapSheetOpen(true)");
+      expect(meeting).toContain("setRatingsOpen(true)");
+      expect(meeting).toContain("openPostCallFlow");
+    });
+  });
+
   describe("deferred epics (#12 — documented, not implemented)", () => {
     it("documents unsupported web-in-lesson and OS recording epics", () => {
       const phases = read("LESSON_UX_PHASES.md");

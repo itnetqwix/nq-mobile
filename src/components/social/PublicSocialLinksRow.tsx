@@ -7,6 +7,7 @@ import {
   openSocialLink,
   type SocialMediaLinks,
 } from "../../lib/social/socialLinks";
+import { socialBrandColors } from "../../theme/brandColors";
 import { radii, useThemeColors, useThemedStyles } from "../../theme";
 
 type Props = {
@@ -42,8 +43,8 @@ export function PublicSocialLinksRow({
         id: "facebook",
         url: links.fb.trim(),
         icon: "logo-facebook",
-        color: "#1877F2",
-        bg: "#E8F1FE",
+        color: socialBrandColors.facebook.color,
+        bg: socialBrandColors.facebook.bg,
         label: "Facebook",
       });
     }
@@ -52,8 +53,8 @@ export function PublicSocialLinksRow({
         id: "instagram",
         url: links.instagram.trim(),
         icon: "logo-instagram",
-        color: "#E4405F",
-        bg: "#FDE8EF",
+        color: socialBrandColors.instagram.color,
+        bg: socialBrandColors.instagram.bg,
         label: "Instagram",
       });
     }

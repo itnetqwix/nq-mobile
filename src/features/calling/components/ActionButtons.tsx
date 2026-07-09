@@ -71,7 +71,7 @@ export function ActionButtons({
           <Ionicons
             name={micEnabled ? "mic" : "mic-off"}
             size={ICON}
-            color={micEnabled ? meetingTheme.text : "#fff"}
+            color={micEnabled ? meetingTheme.text : meetingTheme.white}
           />
         </RoundButton>
 
@@ -84,7 +84,7 @@ export function ActionButtons({
           <Ionicons
             name={cameraEnabled ? "videocam" : "videocam-off"}
             size={ICON}
-            color={cameraEnabled ? meetingTheme.text : "#fff"}
+            color={cameraEnabled ? meetingTheme.text : meetingTheme.white}
           />
         </RoundButton>
 
@@ -181,13 +181,13 @@ export function ActionButtons({
             <Ionicons
               name="camera-outline"
               size={ICON}
-              color={screenshotCapturing ? "rgba(255,255,255,0.4)" : meetingTheme.text}
+              color={screenshotCapturing ? meetingTheme.iconMuted : meetingTheme.text}
             />
           </RoundButton>
         ) : null}
 
         <RoundButton onPress={hangUp} accessibilityLabel="End call" danger large haptic="warning">
-          <MaterialCommunityIcons name="phone-hangup" size={ICON + 2} color="#fff" />
+          <MaterialCommunityIcons name="phone-hangup" size={ICON + 2} color={meetingTheme.white} />
         </RoundButton>
       </View>
     </View>

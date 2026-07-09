@@ -2,8 +2,11 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { Button } from "../../../components/ui";
 import { haptics } from "../../../lib/haptics";
-import { colors, radii, space, typography } from "../../../theme";
+import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 
 export type CapturedShareTarget = "my-clips" | "friends" | "email";
 
@@ -16,47 +19,82 @@ type Props = {
 const OPTIONS: {
   id: CapturedShareTarget;
   icon: keyof typeof Ionicons.glyphMap;
-  title: string;
-  subtitle: string;
+  titleKey: "capture.shareSheet.myClipsTitle" | "capture.shareSheet.friendsTitle" | "capture.shareSheet.emailTitle";
+  subtitleKey:
+    | "capture.shareSheet.myClipsSubtitle"
+    | "capture.shareSheet.friendsSubtitle"
+    | "capture.shareSheet.emailSubtitle";
 }[] = [
   {
     id: "my-clips",
     icon: "folder-outline",
-    title: "Clips library",
-    subtitle: "Upload and save to your locker",
+    titleKey: "capture.shareSheet.myClipsTitle",
+    subtitleKey: "capture.shareSheet.myClipsSubtitle",
   },
   {
     id: "friends",
     icon: "people-outline",
-    title: "NetQwix friends",
-    subtitle: "Share with people you know on NetQwix",
+    titleKey: "capture.shareSheet.friendsTitle",
+    subtitleKey: "capture.shareSheet.friendsSubtitle",
   },
   {
     id: "email",
     icon: "mail-outline",
-    title: "Invite by email",
-    subtitle: "Send to someone who is not on NetQwix yet",
+    titleKey: "capture.shareSheet.emailTitle",
+    subtitleKey: "capture.shareSheet.emailSubtitle",
   },
 ];
 
 export function CapturedShareSheet({ visible, onClose, onSelect }: Props) {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const overlay = useOverlaySheetStyles();
   const insets = useSafeAreaInsets();
+  const styles = useThemedStyles((palette) =>
+    StyleSheet.create({
+      lead: { ...typography.bodySm, color: palette.textMuted, marginBottom: space.md },
+      row: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        paddingVertical: space.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: palette.border,
+      },
+      rowPressed: { opacity: 0.85 },
+      iconWrap: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: palette.brandSubtle,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      copy: { flex: 1 },
+      rowTitle: { fontSize: 15, fontWeight: "700", color: palette.text },
+      rowSub: { fontSize: 12, color: palette.textMuted, marginTop: 2, lineHeight: 16 },
+      cancelWrap: { marginTop: space.md },
+    })
+  );
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable style={overlay.backdrop} onPress={onClose}>
         <Pressable
-          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, space.md) }]}
+          style={[
+            overlay.bottomSheet,
+            { paddingBottom: Math.max(insets.bottom, space.lg) },
+          ]}
           onPress={(e) => e.stopPropagation()}
         >
-          <View style={styles.handle} />
-          <Text style={styles.title}>Share captured clip</Text>
-          <Text style={styles.lead}>Choose where this clip should go after upload.</Text>
+          <View style={overlay.handle} />
+          <Text style={overlay.title}>{t("capture.shareSheet.title")}</Text>
+          <Text style={styles.lead}>{t("capture.shareSheet.lead")}</Text>
 
           {OPTIONS.map((opt) => (
             <Pressable
               key={opt.id}
-              style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
+              style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
               onPress={() => {
                 haptics.select();
                 onSelect(opt.id);
@@ -64,71 +102,21 @@ export function CapturedShareSheet({ visible, onClose, onSelect }: Props) {
               }}
             >
               <View style={styles.iconWrap}>
-                <Ionicons name={opt.icon} size={22} color={colors.brandNavy} />
+                <Ionicons name={opt.icon} size={22} color={c.brandNavy} />
               </View>
               <View style={styles.copy}>
-                <Text style={styles.rowTitle}>{opt.title}</Text>
-                <Text style={styles.rowSub}>{opt.subtitle}</Text>
+                <Text style={styles.rowTitle}>{t(opt.titleKey)}</Text>
+                <Text style={styles.rowSub}>{t(opt.subtitleKey)}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#9ca3af" />
+              <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
             </Pressable>
           ))}
 
-          <Pressable style={styles.cancelBtn} onPress={onClose}>
-            <Text style={styles.cancelText}>Cancel</Text>
-          </Pressable>
+          <View style={styles.cancelWrap}>
+            <Button label={t("common.cancel")} variant="ghost" onPress={onClose} />
+          </View>
         </Pressable>
       </Pressable>
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "flex-end",
-  },
-  sheet: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
-    paddingHorizontal: space.md,
-    paddingTop: space.sm,
-  },
-  handle: {
-    alignSelf: "center",
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "#d1d5db",
-    marginBottom: space.md,
-  },
-  title: { ...typography.subtitle, color: "#111827", marginBottom: 4 },
-  lead: { ...typography.bodySm, color: "#6b7280", marginBottom: space.md },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    paddingVertical: space.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#e5e7eb",
-  },
-  iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#eff6ff",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  copy: { flex: 1 },
-  rowTitle: { fontSize: 15, fontWeight: "700", color: "#111827" },
-  rowSub: { fontSize: 12, color: "#6b7280", marginTop: 2, lineHeight: 16 },
-  cancelBtn: {
-    marginTop: space.md,
-    alignItems: "center",
-    paddingVertical: space.sm,
-  },
-  cancelText: { fontSize: 15, fontWeight: "600", color: colors.brandNavy },
-});

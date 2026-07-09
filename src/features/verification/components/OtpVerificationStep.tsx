@@ -2,8 +2,9 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Banner, Button, FormField, Stack } from "../../../components/ui";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { sendVerificationOtp, verifyVerificationOtp } from "../verificationApi";
 
 const RESEND_SECONDS = 60;
@@ -23,6 +24,9 @@ export function OtpVerificationStep({
   description,
   onVerified,
 }: Props) {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useStyles();
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
@@ -32,8 +36,8 @@ export function OtpVerificationStep({
 
   useEffect(() => {
     if (cooldown <= 0) return;
-    const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => clearInterval(timer);
   }, [cooldown]);
 
   const sendCode = useCallback(async () => {
@@ -46,19 +50,19 @@ export function OtpVerificationStep({
       setCooldown(RESEND_SECONDS);
       setInfo(
         channel === "email"
-          ? `We sent a 6-digit code to ${destination}. Check your inbox and spam folder.`
-          : `We sent a 6-digit code to ${destination}.`
+          ? t("verification.otpSentEmail", { destination })
+          : t("verification.otpSentSms", { destination })
       );
     } catch (e) {
-      setError(getApiErrorMessage(e, "Could not send code. Try again."));
+      setError(getApiErrorMessage(e, t("auth.otpSendFailed")));
     } finally {
       setLoading(false);
     }
-  }, [channel, destination]);
+  }, [channel, destination, t]);
 
   const verify = useCallback(async () => {
     if (code.trim().length < 6) {
-      setError("Enter the 6-digit code.");
+      setError(t("auth.enterSixDigitCode"));
       return;
     }
     setError(null);
@@ -67,11 +71,11 @@ export function OtpVerificationStep({
       await verifyVerificationOtp(channel, code.trim());
       onVerified();
     } catch (e) {
-      setError(getApiErrorMessage(e, "Invalid or expired code."));
+      setError(getApiErrorMessage(e, t("auth.otpVerifyFailed")));
     } finally {
       setLoading(false);
     }
-  }, [channel, code, onVerified]);
+  }, [channel, code, onVerified, t]);
 
   return (
     <View style={styles.card}>
@@ -79,14 +83,14 @@ export function OtpVerificationStep({
         <Ionicons
           name={channel === "email" ? "mail-outline" : "phone-portrait-outline"}
           size={28}
-          color={colors.brand}
+          color={c.brand}
         />
       </View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.description}>{description}</Text>
       <View style={styles.destinationBox}>
         <Text style={styles.destinationLabel}>
-          {channel === "email" ? "Email address" : "Mobile number"}
+          {channel === "email" ? t("auth.email") : t("auth.phone")}
         </Text>
         <Text style={styles.destination}>{destination}</Text>
       </View>
@@ -97,7 +101,7 @@ export function OtpVerificationStep({
 
         {!sent ? (
           <Button
-            label="Send verification code"
+            label={t("verification.sendVerificationCode")}
             size="lg"
             loading={loading}
             onPress={() => void sendCode()}
@@ -106,16 +110,16 @@ export function OtpVerificationStep({
         ) : (
           <>
             <FormField
-              label="Verification code"
-              placeholder="000000"
+              label={t("auth.verificationCode")}
+              placeholder={t("auth.sixDigitCode")}
               keyboardType="number-pad"
               maxLength={6}
               value={code}
-              onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))}
+              onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))}
               autoComplete={channel === "sms" ? "sms-otp" : "one-time-code"}
             />
             <Button
-              label="Verify and continue"
+              label={t("verification.verifyAndContinue")}
               size="lg"
               loading={loading}
               disabled={code.length < 6}
@@ -123,7 +127,11 @@ export function OtpVerificationStep({
               leftIcon="shield-checkmark-outline"
             />
             <Button
-              label={cooldown > 0 ? `Resend code (${cooldown}s)` : "Resend code"}
+              label={
+                cooldown > 0
+                  ? t("auth.resendCooldown", { seconds: cooldown })
+                  : t("verification.resendCode")
+              }
               variant="secondary"
               disabled={cooldown > 0 || loading}
               onPress={() => void sendCode()}
@@ -135,33 +143,37 @@ export function OtpVerificationStep({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.background,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.lg,
-  },
-  iconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.brandSubtle,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: space.md,
-  },
-  title: { ...typography.titleMd, color: colors.text, marginBottom: space.xs },
-  description: { ...typography.bodyMd, color: colors.textMuted, marginBottom: space.md },
-  destinationBox: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
-    padding: space.md,
-    marginBottom: space.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  destinationLabel: { ...typography.label, color: colors.textMuted, marginBottom: 4 },
-  destination: { ...typography.bodyMd, color: colors.text, fontWeight: "600" },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      card: {
+        backgroundColor: c.background,
+        borderRadius: radii.lg,
+        borderWidth: 1,
+        borderColor: c.border,
+        padding: space.lg,
+      },
+      iconWrap: {
+        width: 52,
+        height: 52,
+        borderRadius: 26,
+        backgroundColor: c.brandSubtle,
+        alignItems: "center",
+        justifyContent: "center",
+        marginBottom: space.md,
+      },
+      title: { ...typography.titleMd, color: c.text, marginBottom: space.xs },
+      description: { ...typography.bodyMd, color: c.textMuted, marginBottom: space.md },
+      destinationBox: {
+        backgroundColor: c.surface,
+        borderRadius: radii.md,
+        padding: space.md,
+        marginBottom: space.md,
+        borderWidth: 1,
+        borderColor: c.border,
+      },
+      destinationLabel: { ...typography.label, color: c.textMuted, marginBottom: 4 },
+      destination: { ...typography.bodyMd, color: c.text, fontWeight: "600" },
+    })
+  );
+}

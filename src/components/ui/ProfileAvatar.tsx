@@ -100,7 +100,7 @@ export function ProfileAvatar({
         height: size,
         borderRadius: size / 2,
         borderWidth: 2,
-        borderColor: onlineStatus === "online" ? "#43A047" : "#FF5A5F",
+        borderColor: onlineStatus === "online" ? c.success : c.danger,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: c.surface,

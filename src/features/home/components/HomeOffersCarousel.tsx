@@ -4,7 +4,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-na
 import { ImageWithSkeleton, OffersCarouselSkeleton } from "../../../components/ui";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
-import { radii, space, typography, useThemeColors } from "../../../theme";
+import { radii, space, typography, useTheme, themedShadow, useThemeColors, useThemedStyles } from "../../../theme";
 import { useContentWidthFraction } from "../../../lib/layout";
 import { useMarketplaceHorizontalPad } from "../layout/marketplaceLayout";
 import { type Tip } from "../../content/api/contentApi";
@@ -32,6 +32,7 @@ function openTip(tip: Tip, onDeepLink?: (url: string) => void) {
 export function HomeOffersCarousel({ guest, onDeepLink }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useStyles();
   const marketplacePad = useMarketplaceHorizontalPad();
   const offerWidth = useContentWidthFraction(0.72);
 
@@ -117,43 +118,45 @@ export function HomeOffersCarousel({ guest, onDeepLink }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    paddingVertical: space.md,
-    marginBottom: space.sm,
-  },
-  ribbon: {
-    textAlign: "center",
-    fontWeight: "800",
-    fontSize: 13,
-    letterSpacing: 0.6,
-    marginBottom: space.sm,
-  },
-  strip: {
-    paddingHorizontal: space.md,
-    gap: space.sm,
-  },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  iconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: radii.md,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  iconImg: { width: 48, height: 48 },
-  textCol: { flex: 1, minWidth: 0 },
-});
+function useStyles() {
+  const { scheme } = useTheme();
+  const isDark = scheme === "dark";
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: {
+        paddingVertical: space.md,
+        marginBottom: space.sm,
+      },
+      ribbon: {
+        textAlign: "center",
+        fontWeight: "800",
+        fontSize: 13,
+        letterSpacing: 0.6,
+        marginBottom: space.sm,
+      },
+      strip: {
+        paddingHorizontal: space.md,
+        gap: space.sm,
+      },
+      card: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        padding: space.md,
+        borderRadius: radii.lg,
+        borderWidth: StyleSheet.hairlineWidth,
+        ...themedShadow("sm", isDark),
+      },
+      iconWrap: {
+        width: 48,
+        height: 48,
+        borderRadius: radii.md,
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
+      },
+      iconImg: { width: 48, height: 48 },
+      textCol: { flex: 1, minWidth: 0 },
+    })
+  );
+}

@@ -38,7 +38,7 @@ export function MeetingJoinBanner({
             variant === "success"
               ? meetingTheme.success
               : variant === "warning"
-                ? "#e65100"
+                ? meetingTheme.joinBannerWarning
                 : meetingTheme.navy
           }
         />
@@ -77,11 +77,11 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cardSuccess: {
-    borderColor: "rgba(22, 163, 74, 0.35)",
+    borderColor: meetingTheme.joinBannerSuccessBorder,
   },
   cardWarning: {
-    borderColor: "rgba(230, 81, 0, 0.4)",
-    backgroundColor: "rgba(255, 243, 224, 0.98)",
+    borderColor: meetingTheme.joinBannerWarningBorder,
+    backgroundColor: meetingTheme.joinBannerWarningBg,
   },
   text: {
     flex: 1,

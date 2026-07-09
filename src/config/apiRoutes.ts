@@ -71,6 +71,8 @@ export const API_ROUTES = {
     sentFriendRequests: "/user/sent-friend-requests",
     friends: "/user/friends",
     friendContent: (friendId: string) => `/user/friends/${encodeURIComponent(friendId)}/content` as const,
+    friendUploadStorage: (friendId: string) =>
+      `/user/friends/${encodeURIComponent(friendId)}/upload-storage` as const,
     friendClips: (friendId: string) => `/user/friends/${encodeURIComponent(friendId)}/clips` as const,
     friendGamePlans: (friendId: string) => `/user/friends/${encodeURIComponent(friendId)}/game-plans` as const,
     friendContentSettings: "/user/friend-content-settings",
@@ -285,6 +287,7 @@ export const API_ROUTES = {
     clipsPresign: "/storage/clips/presign",
     clipsConfirm: "/storage/clips/confirm",
     clipsUploadForFriend: "/storage/clips/upload-for-friend",
+    emailSharePreview: "/storage/clips/email-share-preview",
   },
   common: {
     extendSessionEndTime: "/common/extend-session-end-time",

@@ -18,7 +18,7 @@ import {
   saveTraineeNote,
 } from "../../dashboard/api/trainerNotesApi";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
-import { radii, space, typography, useThemeColors } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 
 type Props = {
   visible: boolean;
@@ -30,6 +30,7 @@ type Props = {
 export function StudentNoteSheet({ visible, traineeId, traineeName, onClose }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useNoteSheetStyles();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const queryKey = ["trainee-note", traineeId];
@@ -52,7 +53,7 @@ export function StudentNoteSheet({ visible, traineeId, traineeName, onClose }: P
       void queryClient.invalidateQueries({ queryKey });
       onClose();
     },
-    onError: () => Alert.alert(t("common.error"), t("traineeNote.saveFailed", { defaultValue: "Could not save note." })),
+    onError: () => Alert.alert(t("common.error"), t("traineeNote.saveFailed")),
   });
 
   const deleteMutation = useMutation({
@@ -85,34 +86,30 @@ export function StudentNoteSheet({ visible, traineeId, traineeName, onClose }: P
           <Pressable
             onPress={() => saveMutation.mutate()}
             disabled={saveMutation.isPending || !draft.trim()}
-            style={[styles.save, { backgroundColor: c.brandNavy, opacity: draft.trim() ? 1 : 0.5 }]}
+            style={[styles.save, { opacity: draft.trim() ? 1 : 0.5 }]}
           >
             <Text style={styles.saveText}>{t("common.save")}</Text>
           </Pressable>
         </View>
       }
     >
-      <View style={[styles.root, { backgroundColor: c.surface }]}>
+      <View style={styles.root}>
         <View style={styles.header}>
-          <Text style={[styles.title, { color: c.text }]}>
-            {t("trainees.noteTitle", { name: traineeName, defaultValue: "Note — {{name}}" })}
+          <Text style={styles.title}>
+            {t("trainees.noteTitle", { name: traineeName })}
           </Text>
           <Pressable onPress={onClose} hitSlop={12} accessibilityLabel={t("common.close")}>
             <Ionicons name="close" size={26} color={c.text} />
           </Pressable>
         </View>
-        <Text style={[styles.hint, { color: c.textMuted }]}>
-          {t("traineeNote.privateHint", {
-            defaultValue: "Only you see this — same note appears in chat with this trainee.",
-          })}
-        </Text>
+        <Text style={styles.hint}>{t("traineeNote.privateHint")}</Text>
         {isLoading ? (
           <ActivityIndicator style={{ marginTop: 24 }} color={c.brandNavy} />
         ) : (
           <TextInput
-            style={[styles.input, { borderColor: c.border, color: c.text }]}
+            style={styles.input}
             multiline
-            placeholder={t("traineeNote.placeholder", { defaultValue: "Goals, injuries, preferences…" })}
+            placeholder={t("traineeNote.placeholder")}
             placeholderTextColor={c.textMuted}
             value={draft}
             onChangeText={setDraft}
@@ -124,22 +121,33 @@ export function StudentNoteSheet({ visible, traineeId, traineeName, onClose }: P
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  title: { ...typography.titleSm, flex: 1, marginRight: space.sm },
-  hint: { ...typography.caption, marginTop: space.sm, lineHeight: 18 },
-  input: {
-    marginTop: space.md,
-    borderWidth: 1,
-    borderRadius: radii.md,
-    padding: space.md,
-    fontSize: 15,
-    minHeight: 160,
-  },
-  actions: { flexDirection: "row", alignItems: "center", gap: space.md },
-  danger: { paddingVertical: 12, paddingHorizontal: space.sm },
-  dangerText: { color: "#c62828", fontWeight: "600" },
-  save: { paddingVertical: 12, paddingHorizontal: space.xl, borderRadius: radii.sm },
-  saveText: { color: "#fff", fontWeight: "700" },
-});
+function useNoteSheetStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: palette.surface },
+      header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+      title: { ...typography.titleSm, color: palette.text, flex: 1, marginRight: space.sm },
+      hint: { ...typography.caption, color: palette.textMuted, marginTop: space.sm, lineHeight: 18 },
+      input: {
+        marginTop: space.md,
+        borderWidth: 1,
+        borderRadius: radii.md,
+        padding: space.md,
+        fontSize: 15,
+        minHeight: 160,
+        borderColor: palette.border,
+        color: palette.text,
+      },
+      actions: { flexDirection: "row", alignItems: "center", gap: space.md },
+      danger: { paddingVertical: 12, paddingHorizontal: space.sm },
+      dangerText: { color: palette.danger, fontWeight: "600" },
+      save: {
+        paddingVertical: 12,
+        paddingHorizontal: space.xl,
+        borderRadius: radii.sm,
+        backgroundColor: palette.brandNavy,
+      },
+      saveText: { color: palette.brandTextOn, fontWeight: "700" },
+    })
+  );
+}

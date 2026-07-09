@@ -2,7 +2,7 @@ import React from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { OnlinePulseBorder, VerifiedBadge } from "../../../components/ui";
-import { type AppColors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
 import {
   getTrainerAvgRating,
@@ -21,7 +21,6 @@ import { FriendSocialStrip } from "../../dashboard/components/trainee/FriendSoci
 
 export type TrainerBrowseCardProps = {
   trainer: Record<string, unknown>;
-  themeColors: AppColors;
   onPress: (t: Record<string, unknown>) => void;
   onBook: (t: Record<string, unknown>) => void;
   onSchedule: (t: Record<string, unknown>) => void;
@@ -36,7 +35,6 @@ export type TrainerBrowseCardProps = {
 
 export function TrainerBrowseCard({
   trainer,
-  themeColors,
   onPress,
   onBook,
   onSchedule,
@@ -48,7 +46,8 @@ export function TrainerBrowseCard({
   onToggleCompare,
 }: TrainerBrowseCardProps) {
   const { t } = useAppTranslation();
-  const styles = makeCardStyles(themeColors);
+  const themeColors = useThemeColors();
+  const styles = useCardStyles();
   const name = getTrainerName(trainer);
   const showOnline = !!(trainer as { is_online?: boolean })?.is_online;
   const cats = getTrainerCategories(trainer);
@@ -134,10 +133,10 @@ export function TrainerBrowseCard({
                   <Text style={styles.verifiedText}>{t("traineeDiscover.verified")}</Text>
                 </View>
               ) : null}
-              {rating >= 4.5 && reviewCount > 0 ? (
+              {rating != null && rating >= 4.5 && reviewCount > 0 ? (
                 <View style={styles.mostLikedBadge}>
-                  <Ionicons name="heart" size={10} color="#FF5A5F" />
-                  <Text style={styles.mostLikedText}>Most Liked</Text>
+                  <Ionicons name="heart" size={10} color={themeColors.danger} />
+                  <Text style={styles.mostLikedText}>{t("traineeDiscover.mostLiked")}</Text>
                 </View>
               ) : null}
               <Ionicons name="chevron-forward" size={18} color={themeColors.textMuted} />
@@ -247,8 +246,9 @@ export function TrainerBrowseCard({
   );
 }
 
-function makeCardStyles(colors: AppColors) {
-  return StyleSheet.create({
+function useCardStyles() {
+  return useThemedStyles((colors) =>
+    StyleSheet.create({
     card: {
       backgroundColor: colors.surfaceElevated,
       borderRadius: radii.lg,
@@ -422,16 +422,17 @@ function makeCardStyles(colors: AppColors) {
       paddingHorizontal: 6,
       paddingVertical: 2,
       borderRadius: radii.pill,
-      backgroundColor: "#FFEBEB",
+      backgroundColor: colors.dangerSubtle,
       borderWidth: 1,
-      borderColor: "#FFC1C1",
+      borderColor: colors.danger,
     },
     mostLikedText: {
       fontSize: 9,
       fontWeight: "800",
-      color: "#FF5A5F",
+      color: colors.danger,
       textTransform: "uppercase",
       letterSpacing: 0.3,
     },
-  });
+    })
+  );
 }

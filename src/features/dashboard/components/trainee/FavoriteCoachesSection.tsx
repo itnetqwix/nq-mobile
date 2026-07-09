@@ -34,7 +34,7 @@ export function FavoriteCoachesSection({ onSelectTrainer }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
-        <Ionicons name="heart" size={15} color="#E57373" />
+        <Ionicons name="heart" size={15} color={c.danger} />
         <Text style={styles.title}>{t("traineeDiscover.favoriteCoaches", { defaultValue: "Favourite Experts" })}</Text>
       </View>
       <ScrollView
@@ -56,7 +56,7 @@ export function FavoriteCoachesSection({ onSelectTrainer }: Props) {
               onlineStatus={online ? "online" : undefined}
               badge={
                 <View style={[styles.heartBadge, { backgroundColor: c.surfaceElevated }]}>
-                  <Ionicons name="heart" size={8} color="#E57373" />
+                  <Ionicons name="heart" size={8} color={c.danger} />
                 </View>
               }
             />
@@ -87,7 +87,7 @@ function useStyles() {
         height: 16,
         borderRadius: 8,
         borderWidth: 1.5,
-        borderColor: "#E57373",
+        borderColor: palette.danger,
         alignItems: "center",
         justifyContent: "center",
       },

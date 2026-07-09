@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { colors, radii, space } from "../../../theme";
+import { radii, space, typography, useThemedStyles } from "../../../theme";
 import { SessionCountdownText } from "../../sessions/components/SessionCountdownText";
 
 type Props = {
@@ -16,9 +16,12 @@ export function InstantLessonDeadlineChip({
   variant = "default",
   onExpired,
 }: Props) {
+  const styles = useStyles();
+  const urgent = variant === "urgent";
+
   return (
-    <View style={[styles.wrap, variant === "urgent" && styles.wrapUrgent]}>
-      <Text style={[styles.label, variant === "urgent" && styles.labelUrgent]}>{label}</Text>
+    <View style={[styles.wrap, urgent && styles.wrapUrgent]}>
+      <Text style={[styles.label, urgent && styles.labelUrgent]}>{label}</Text>
       <SessionCountdownText
         deadlineMs={deadlineMs}
         label=""
@@ -29,32 +32,30 @@ export function InstantLessonDeadlineChip({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    paddingVertical: 6,
-    paddingHorizontal: space.sm,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
-    alignSelf: "flex-start",
-  },
-  wrapUrgent: {
-    backgroundColor: "#fff3e0",
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.textMuted,
-  },
-  labelUrgent: {
-    color: "#e65100",
-  },
-  countdown: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: colors.brandNavy,
-    fontVariant: ["tabular-nums"],
-  },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      wrap: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        paddingVertical: 6,
+        paddingHorizontal: space.sm,
+        borderRadius: radii.md,
+        backgroundColor: c.surfaceMuted,
+        alignSelf: "flex-start",
+      },
+      wrapUrgent: {
+        backgroundColor: c.warningSubtle,
+      },
+      label: {
+        ...typography.bodySm,
+        fontWeight: "600",
+        color: c.textMuted,
+      },
+      labelUrgent: {
+        color: c.warningText,
+      },
+    })
+  );
+}

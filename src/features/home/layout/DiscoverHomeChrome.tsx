@@ -15,7 +15,7 @@ import { AccountType, type AccountTypeValue } from "../../../constants/accountTy
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useCompactA11yGuard } from "../../../lib/layout";
-import { radii, space, useScaledTypography, useThemeColors, useThemedStyles } from "../../../theme";
+import { radii, space, useScaledTypography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
 import { fetchMyTrainerStats } from "../../home/api/homeApi";
 import { HomeUserAvatar } from "../../dashboard/components/home/HomeUserAvatar";
 import { TrainerOnlineToggle } from "../../dashboard/components/TrainerOnlineToggle";
@@ -88,6 +88,7 @@ function formatHourlyRate(user: Record<string, unknown> | null | undefined): str
 function RoleBadge({ label }: { label: string }) {
   const c = useThemeColors();
   const text = useScaledTypography();
+  const badgeStyles = useBadgeStyles();
   return (
     <View style={[badgeStyles.chip, { backgroundColor: c.brandSubtle, borderColor: c.border }]}>
       <Text style={[badgeStyles.text, text.caption, { color: c.brandNavy }]}>{label}</Text>
@@ -95,15 +96,19 @@ function RoleBadge({ label }: { label: string }) {
   );
 }
 
-const badgeStyles = StyleSheet.create({
-  chip: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-  },
-  text: { fontWeight: "700", fontSize: 11, letterSpacing: 0.2 },
-});
+function useBadgeStyles() {
+  return useThemedStyles(() =>
+    StyleSheet.create({
+      chip: {
+        paddingHorizontal: 9,
+        paddingVertical: 4,
+        borderRadius: radii.pill,
+        borderWidth: 1,
+      },
+      text: { fontWeight: "700", fontSize: 11, letterSpacing: 0.2 },
+    })
+  );
+}
 
 function TrainerProfileMeta({
   user,
@@ -415,6 +420,8 @@ export function DiscoverHomeChrome({
   onPressHourlyRate,
 }: Props) {
   const c = useThemeColors();
+  const { scheme } = useTheme();
+  const isDark = scheme === "dark";
   const text = useScaledTypography();
   const styles = useChromeStyles();
   useCompactA11yGuard();
@@ -459,7 +466,7 @@ export function DiscoverHomeChrome({
 
   const avatarNode = (
     <View style={styles.avatarWrap}>
-      <View style={[styles.avatarRing, isTrainer && { borderColor: showAsOnline ? c.success : "#FF5A5F" }]}>
+      <View style={[styles.avatarRing, isTrainer && { borderColor: showAsOnline ? c.success : c.danger }]}>
         <HomeUserAvatar uri={profilePicture} name={displayName} size={PROFILE_AVATAR_SIZE} />
       </View>
     </View>
@@ -493,7 +500,7 @@ export function DiscoverHomeChrome({
             style={[
               StyleSheet.absoluteFill,
               {
-                backgroundColor: c.isDark ? "#12331b" : "#bbf7d0",
+                backgroundColor: isDark ? c.successSubtle : c.successSubtle,
               },
               glowStyle,
             ]}

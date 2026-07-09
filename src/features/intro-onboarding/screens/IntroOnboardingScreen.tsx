@@ -31,15 +31,20 @@ if (
 }
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
-import {
-  SPLASH_ACCENT,
-  SPLASH_BG_LIGHT,
-  SPLASH_BG_LIGHT_TOP,
-} from "../../../components/splash/splashConstants";
 import { Button } from "../../../components/ui";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { haptics } from "../../../lib/haptics";
-import { radii, space, typography, useThemeColors } from "../../../theme";
+import {
+  introSlideAccents,
+  introSplashAccent,
+  introSplashBg,
+  introSplashBgTop,
+  radii,
+  space,
+  typography,
+  useThemeColors,
+  useThemedStyles,
+} from "../../../theme";
 import { INTRO_SLIDE_DURATION_MS } from "../introConstants";
 import { INTRO_SLIDES, type IntroSlide } from "../introSlides";
 
@@ -55,6 +60,7 @@ export function IntroOnboardingScreen({
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useIntroOnboardingStyles();
   const insets = useSafeAreaInsets();
   const { width: pageWidth } = useWindowDimensions();
   const listRef = useRef<FlatList<IntroSlide>>(null);
@@ -177,7 +183,7 @@ export function IntroOnboardingScreen({
   });
 
   return (
-    <View style={[styles.root, { backgroundColor: SPLASH_BG_LIGHT }]}>
+    <View style={styles.root}>
       <View style={styles.topWash} pointerEvents="none" />
       <View style={[styles.safe, { paddingTop: insets.top }]}>
         <View style={styles.topBar}>
@@ -243,7 +249,7 @@ export function IntroOnboardingScreen({
           </Animated.View>
 
           <View
-            style={[styles.autoTrack, { backgroundColor: c.neutral200 }]}
+            style={[styles.autoTrack]}
             onLayout={(e) => {
               trackWidth.value = e.nativeEvent.layout.width;
             }}
@@ -258,7 +264,7 @@ export function IntroOnboardingScreen({
                 style={[
                   styles.dot,
                   {
-                    backgroundColor: i === page ? SPLASH_ACCENT : c.neutral300,
+                    backgroundColor: i === page ? introSplashAccent : c.neutral300,
                     width: i === page ? 24 : 8,
                   },
                 ]}
@@ -283,6 +289,7 @@ export function IntroOnboardingScreen({
 
 function IntroSlideHero({ slide, active }: { slide: IntroSlide; active: boolean }) {
   const c = useThemeColors();
+  const styles = useIntroOnboardingStyles();
   const scale = useSharedValue(active ? 1 : 0.94);
   const opacity = useSharedValue(active ? 1 : 0.88);
 
@@ -309,7 +316,6 @@ function IntroSlideHero({ slide, active }: { slide: IntroSlide; active: boolean 
           style={[
             styles.imageFrame,
             {
-              backgroundColor: c.surfaceElevated,
               borderColor: `${slide.accent}44`,
               shadowColor: slide.accent,
             },
@@ -323,7 +329,7 @@ function IntroSlideHero({ slide, active }: { slide: IntroSlide; active: boolean 
             transition={320}
           />
           <View style={[styles.iconBadge, { backgroundColor: slide.accent }]}>
-            <Ionicons name={slide.icon} size={18} color="#fff" />
+            <Ionicons name={slide.icon} size={18} color={c.brandTextOn} />
           </View>
         </View>
       </Animated.View>
@@ -331,145 +337,151 @@ function IntroSlideHero({ slide, active }: { slide: IntroSlide; active: boolean 
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  topWash: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: "48%",
-    backgroundColor: SPLASH_BG_LIGHT_TOP,
-  },
-  safe: { flex: 1 },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-  },
-  skipBtn: {
-    paddingHorizontal: space.sm,
-    paddingVertical: space.xs,
-    borderRadius: radii.pill,
-  },
-  skip: { ...typography.bodySm, fontWeight: "700" },
-  pager: { flex: 1 },
-  page: { flex: 1, justifyContent: "center" },
-  hero: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: space.lg,
-    paddingTop: space.sm,
-  },
-  heroMotion: {
-    width: "100%",
-    alignItems: "center",
-  },
-  glow: {
-    position: "absolute",
-    width: "88%",
-    maxWidth: 320,
-    aspectRatio: 1,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  imageFrame: {
-    width: "100%",
-    maxWidth: 320,
-    aspectRatio: 4 / 5,
-    borderRadius: radii.xl,
-    overflow: "hidden",
-    borderWidth: 1.5,
-    ...Platform.select({
-      ios: {
-        shadowOffset: { width: 0, height: 12 },
-        shadowOpacity: 0.18,
-        shadowRadius: 20,
+function useIntroOnboardingStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: introSplashBg },
+      topWash: {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        height: "48%",
+        backgroundColor: introSplashBgTop,
       },
-      android: { elevation: 8 },
-      default: {},
-    }),
-  },
-  heroImage: {
-    width: "100%",
-    height: "100%",
-  },
-  iconBadge: {
-    position: "absolute",
-    top: space.md,
-    right: space.md,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  footerCard: {
-    marginHorizontal: space.md,
-    marginBottom: space.sm,
-    borderRadius: radii.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: space.lg,
-    paddingTop: space.lg,
-    gap: space.sm,
-    ...Platform.select({
-      ios: {
-        shadowColor: "#0F2B5B",
-        shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 16,
+      safe: { flex: 1 },
+      topBar: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: space.lg,
+        paddingVertical: space.sm,
       },
-      android: { elevation: 6 },
-      default: {},
-    }),
-  },
-  footerCopy: {
-    gap: space.sm,
-  },
-  badge: {
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-  },
-  badgeText: { ...typography.caption, fontWeight: "800", letterSpacing: 0.3 },
-  title: {
-    ...typography.titleLg,
-    textAlign: "center",
-    fontWeight: "800",
-    letterSpacing: -0.3,
-  },
-  body: {
-    ...typography.body,
-    textAlign: "center",
-    lineHeight: 23,
-  },
-  autoTrack: {
-    height: 3,
-    borderRadius: 2,
-    overflow: "hidden",
-    marginTop: space.xs,
-  },
-  autoFill: {
-    height: "100%",
-    borderRadius: 2,
-    backgroundColor: SPLASH_ACCENT,
-  },
-  dots: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 6,
-    marginVertical: space.xs,
-  },
-  dot: {
-    height: 8,
-    borderRadius: 4,
-  },
-});
+      skipBtn: {
+        paddingHorizontal: space.sm,
+        paddingVertical: space.xs,
+        borderRadius: radii.pill,
+      },
+      skip: { ...typography.bodySm, fontWeight: "700" },
+      pager: { flex: 1 },
+      page: { flex: 1, justifyContent: "center" },
+      hero: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: space.lg,
+        paddingTop: space.sm,
+      },
+      heroMotion: {
+        width: "100%",
+        alignItems: "center",
+      },
+      glow: {
+        position: "absolute",
+        width: "88%",
+        maxWidth: 320,
+        aspectRatio: 1,
+        borderRadius: 999,
+        borderWidth: 1,
+      },
+      imageFrame: {
+        width: "100%",
+        maxWidth: 320,
+        aspectRatio: 4 / 5,
+        borderRadius: radii.xl,
+        overflow: "hidden",
+        borderWidth: 1.5,
+        backgroundColor: palette.surfaceElevated,
+        ...Platform.select({
+          ios: {
+            shadowOffset: { width: 0, height: 12 },
+            shadowOpacity: 0.18,
+            shadowRadius: 20,
+          },
+          android: { elevation: 8 },
+          default: {},
+        }),
+      },
+      heroImage: {
+        width: "100%",
+        height: "100%",
+      },
+      iconBadge: {
+        position: "absolute",
+        top: space.md,
+        right: space.md,
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      footerCard: {
+        marginHorizontal: space.md,
+        marginBottom: space.sm,
+        borderRadius: radii.xl,
+        borderWidth: StyleSheet.hairlineWidth,
+        paddingHorizontal: space.lg,
+        paddingTop: space.lg,
+        gap: space.sm,
+        ...Platform.select({
+          ios: {
+            shadowColor: introSlideAccents.coaches,
+            shadowOffset: { width: 0, height: -4 },
+            shadowOpacity: 0.08,
+            shadowRadius: 16,
+          },
+          android: { elevation: 6 },
+          default: {},
+        }),
+      },
+      footerCopy: {
+        gap: space.sm,
+      },
+      badge: {
+        alignSelf: "center",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: radii.pill,
+      },
+      badgeText: { ...typography.caption, fontWeight: "800", letterSpacing: 0.3 },
+      title: {
+        ...typography.titleLg,
+        textAlign: "center",
+        fontWeight: "800",
+        letterSpacing: -0.3,
+      },
+      body: {
+        ...typography.body,
+        textAlign: "center",
+        lineHeight: 23,
+      },
+      autoTrack: {
+        height: 3,
+        borderRadius: 2,
+        overflow: "hidden",
+        marginTop: space.xs,
+        backgroundColor: palette.neutral200,
+      },
+      autoFill: {
+        height: "100%",
+        borderRadius: 2,
+        backgroundColor: introSplashAccent,
+      },
+      dots: {
+        flexDirection: "row",
+        justifyContent: "center",
+        alignItems: "center",
+        gap: 6,
+        marginVertical: space.xs,
+      },
+      dot: {
+        height: 8,
+        borderRadius: 4,
+      },
+    })
+  );
+}

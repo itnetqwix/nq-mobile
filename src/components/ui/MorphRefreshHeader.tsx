@@ -85,7 +85,7 @@ export function MorphRefreshHeader({ pullValue, released, refreshing }: MorphRef
         ]}
       >
         {showCheck ? (
-          <Ionicons name="checkmark" size={20} color={"#fff"} />
+          <Ionicons name="checkmark" size={20} color={c.successTextOn} />
         ) : (
           <Animated.View style={{ transform: [{ rotate }] }}>
             <Ionicons name="arrow-down" size={20} color={c.brandAccent} />

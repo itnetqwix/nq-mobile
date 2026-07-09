@@ -333,7 +333,7 @@ export function DraggableVideoPip({
         accessibilityLabel={`Show ${tabLabel} camera`}
       >
         <View style={styles.edgeTab}>
-          <Ionicons name="chevron-back" size={16} color="#fff" />
+          <Ionicons name="chevron-back" size={16} color={meetingTheme.white} />
           <Text style={styles.edgeTabText} numberOfLines={1}>
             {tabLabel}
           </Text>
@@ -372,7 +372,7 @@ export function DraggableVideoPip({
           hitSlop={8}
           accessibilityLabel={`Expand ${tabLabel} video`}
         >
-          <Ionicons name="expand-outline" size={16} color="#fff" />
+          <Ionicons name="expand-outline" size={16} color={meetingTheme.white} />
         </Pressable>
       ) : null}
     </Animated.View>
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: meetingTheme.scrim,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 4,
@@ -412,14 +412,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(0,0,0,0.82)",
+    backgroundColor: meetingTheme.overlayHeavy,
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 8,
     maxWidth: 120,
   },
   edgeTabText: {
-    color: "#fff",
+    color: meetingTheme.white,
     fontSize: 11,
     fontWeight: "700",
   },

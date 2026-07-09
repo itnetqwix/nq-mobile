@@ -18,14 +18,15 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   Button,
   EmptyState,
+  FriendRowSkeleton,
   MorphRefreshScrollSurface,
   PresenceDot,
   SegmentedControl,
-  Skeleton,
+  SkeletonGroup,
 } from "../../../components/ui";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { apiClient } from "../../../api/client";
 import { API_ROUTES } from "../../../config/apiRoutes";
@@ -73,6 +74,7 @@ const REPORT_REASON_KEYS = [
 ] as const;
 
 function Avatar({ uri, name, size = 48 }: { uri?: string; name?: string; size?: number }) {
+  const styles = useFriendsScreenStyles();
   const [failed, setFailed] = React.useState(false);
   const url = getS3ImageUrl(uri);
   if (!url || failed) {
@@ -113,6 +115,8 @@ function FriendCard({
   onOpen: (friend: any) => void;
 }) {
   const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useFriendsScreenStyles();
   const { isOnline } = useOnlinePresence();
   const user = friend?.receiverId ?? friend?.senderId ?? friend;
   const name = user?.fullname || user?.fullName || t("friends.friendDefault");
@@ -177,13 +181,13 @@ function FriendCard({
             accessibilityLabel={t("friends.message")}
           >
             {messageBusy ? (
-              <ActivityIndicator size="small" color={colors.brandNavy} />
+              <ActivityIndicator size="small" color={c.brandNavy} />
             ) : (
-              <Ionicons name="chatbubble-outline" size={20} color={colors.brandNavy} />
+              <Ionicons name="chatbubble-outline" size={20} color={c.brandNavy} />
             )}
           </Pressable>
           <Pressable onPress={showActions} hitSlop={8} style={styles.iconBtn}>
-            <Ionicons name="ellipsis-horizontal" size={20} color={colors.textMuted} />
+            <Ionicons name="ellipsis-horizontal" size={20} color={c.textMuted} />
           </Pressable>
         </View>
       </View>
@@ -203,6 +207,7 @@ function RequestCard({
   onReject: (id: string) => void;
 }) {
   const { t } = useAppTranslation();
+  const styles = useFriendsScreenStyles();
   const sender = request?.senderId;
   const name = sender?.fullname || sender?.fullName || t("friends.userDefault");
   return (
@@ -245,6 +250,7 @@ function SentRequestCard({
   cancelBusy: boolean;
 }) {
   const { t } = useAppTranslation();
+  const styles = useFriendsScreenStyles();
   const receiver = request?.receiverId;
   const name = receiver?.fullname || receiver?.fullName || t("friends.userDefault");
   const status: string = request?.status ?? "pending";
@@ -286,6 +292,8 @@ function isSecondaryTab(tab: Tab): tab is SecondaryTab {
 
 export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: FriendsScreenProps) {
   const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useFriendsScreenStyles();
   const resolved = resolveInitialTab(initialTab);
   const [tab, setTab] = useState<Tab>(resolved);
   const [messageBusy, setMessageBusy] = useState(false);
@@ -478,16 +486,20 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
 
     if (isLoading) {
       return (
-        <View style={styles.list}>
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} width="100%" height={72} radius={radii.md} />
-          ))}
-        </View>
+        <SkeletonGroup
+          count={3}
+          style={styles.list}
+          renderRow={() => (
+            <View style={styles.skeletonCard}>
+              <FriendRowSkeleton />
+            </View>
+          )}
+        />
       );
     }
 
     return (
-      <MorphRefreshScrollSurface onRefresh={refetch} externalRefreshing={isRefetching} tintColor={colors.brandNavy}>
+      <MorphRefreshScrollSurface onRefresh={refetch} externalRefreshing={isRefetching} tintColor={c.brandNavy}>
         {({ refreshControl, onScroll, scrollEventThrottle }) => (
           <FlashList
             data={data}
@@ -596,7 +608,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
               <Ionicons
                 name={item.key === "share" ? "share-social-outline" : "person-add-outline"}
                 size={16}
-                color={active ? colors.brandTextOn : colors.brandNavy}
+                color={active ? c.brandTextOn : c.brandNavy}
               />
               <Text style={[styles.quickLinkText, active && styles.quickLinkTextActive]}>
                 {t(item.labelKey)}
@@ -610,66 +622,81 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.surface },
-  body: { flex: 1 },
-  quickLinks: {
-    flexDirection: "row",
-    gap: space.sm,
-    paddingHorizontal: space.md,
-    paddingBottom: space.sm,
-  },
-  quickLink: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
-  },
-  quickLinkActive: {
-    backgroundColor: colors.brandNavy,
-    borderColor: colors.brandNavy,
-  },
-  quickLinkText: { ...typography.label, color: colors.brandNavy, fontWeight: "600", fontSize: 12 },
-  quickLinkTextActive: { color: colors.brandTextOn },
+function useFriendsScreenStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: palette.surface },
+      body: { flex: 1 },
+      quickLinks: {
+        flexDirection: "row",
+        gap: space.sm,
+        paddingHorizontal: space.md,
+        paddingBottom: space.sm,
+      },
+      quickLink: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        paddingVertical: 10,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
+      },
+      quickLinkActive: {
+        backgroundColor: palette.brandNavy,
+        borderColor: palette.brandNavy,
+      },
+      quickLinkText: { ...typography.label, color: palette.brandNavy, fontWeight: "600", fontSize: 12 },
+      quickLinkTextActive: { color: palette.brandTextOn },
 
-  list: { padding: space.md, gap: space.sm, paddingBottom: space.xl },
+      list: { padding: space.md, gap: space.sm, paddingBottom: space.xl },
+      skeletonCard: {
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.lg,
+        borderWidth: 1,
+        borderColor: palette.border,
+        overflow: "hidden",
+      },
 
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.lg,
-    padding: space.md,
-    gap: space.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: space.sm,
-  },
-  avatarWrap: { position: "relative" },
-  presenceDot: { position: "absolute", right: -2, bottom: -2 },
-  cardBody: { flex: 1, minWidth: 0 },
-  cardActions: { flexDirection: "row", alignItems: "center", gap: 4 },
-  cardTapArea: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.md,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.brandSubtle,
-  },
+      card: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.lg,
+        padding: space.md,
+        gap: space.md,
+        borderWidth: 1,
+        borderColor: palette.border,
+        marginBottom: space.sm,
+      },
+      avatarWrap: { position: "relative" },
+      presenceDot: { position: "absolute", right: -2, bottom: -2 },
+      cardBody: { flex: 1, minWidth: 0 },
+      cardActions: { flexDirection: "row", alignItems: "center", gap: 4 },
+      cardTapArea: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md },
+      iconBtn: {
+        width: 40,
+        height: 40,
+        borderRadius: radii.md,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.brandSubtle,
+      },
 
-  rowName: { ...typography.subtitle, color: colors.text, fontWeight: "600" },
-  rowSub: { ...typography.caption, color: colors.textMuted, marginTop: 2 },
+      rowName: { ...typography.subtitle, color: palette.text, fontWeight: "600" },
+      rowSub: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
 
-  reqActions: { alignItems: "flex-end", gap: 6 },
+      reqActions: { alignItems: "flex-end", gap: 6 },
 
-  avatarFallback: { backgroundColor: colors.brandNavy, alignItems: "center", justifyContent: "center" },
-  avatarInitial: { color: colors.brandTextOn, fontWeight: "700" },
-});
+      avatarFallback: {
+        backgroundColor: palette.brandNavy,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      avatarInitial: { color: palette.brandTextOn, fontWeight: "700" },
+    })
+  );
+}

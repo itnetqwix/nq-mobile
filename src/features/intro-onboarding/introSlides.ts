@@ -1,3 +1,4 @@
+import { introSlideAccents } from "../../theme";
 import { introImages } from "../../constants/images";
 
 export type IntroSlide = {
@@ -18,7 +19,7 @@ export const INTRO_SLIDES: readonly IntroSlide[] = [
     bodyKey: "intro.slides.leap.body",
     badgeKey: "intro.slides.leap.badge",
     icon: "trending-up",
-    accent: "#1976D2",
+    accent: introSlideAccents.leap,
   },
   {
     id: "coaches",
@@ -27,7 +28,7 @@ export const INTRO_SLIDES: readonly IntroSlide[] = [
     bodyKey: "intro.slides.coaches.body",
     badgeKey: "intro.slides.coaches.badge",
     icon: "people",
-    accent: "#0F2B5B",
+    accent: introSlideAccents.coaches,
   },
   {
     id: "live",
@@ -36,6 +37,6 @@ export const INTRO_SLIDES: readonly IntroSlide[] = [
     bodyKey: "intro.slides.live.body",
     badgeKey: "intro.slides.live.badge",
     icon: "videocam",
-    accent: "#2E7D32",
+    accent: introSlideAccents.live,
   },
 ] as const;

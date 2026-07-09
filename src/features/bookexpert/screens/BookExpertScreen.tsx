@@ -16,7 +16,7 @@ import { EmptyState, MorphRefreshScrollSurface, SkeletonGroup, TrainerBrowseCard
 import {
   FLASHLIST_PERF_DEFAULTS,
 } from "../../../lib/lists/flatListPerf";
-import { type AppColors, radii, space, typography, useThemeColors } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { fetchOnlineUsers, fetchTrainersWithSlots } from "../../home/api/homeApi";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import { InstantLessonBookingWizardModal } from "../../instant-lesson/booking-wizard";
@@ -42,13 +42,96 @@ import { getTraineeInterests } from "../../dashboard/lib/traineeInterests";
 
 type Props = { bookLessonTrainerId?: string };
 
+function useBookExpertStyles() {
+  return useThemedStyles((colors) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: colors.surface },
+      hero: {
+        paddingHorizontal: space.md,
+        paddingTop: space.md,
+        paddingBottom: space.sm,
+        backgroundColor: colors.surfaceElevated,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: colors.border,
+      },
+      heroTitle: { ...typography.titleMd, color: colors.headerTitle },
+      heroSub: { ...typography.bodySm, color: colors.textMuted, marginTop: 6, lineHeight: 20 },
+      searchHint: {
+        ...typography.caption,
+        color: colors.text,
+        paddingHorizontal: space.md,
+        paddingVertical: 6,
+        backgroundColor: colors.warningSubtle,
+      },
+      searchBar: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: colors.surfaceElevated,
+        paddingHorizontal: space.md,
+        paddingVertical: 10,
+        gap: space.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: colors.border,
+      },
+      searchInput: {
+        flex: 1,
+        fontSize: typography.bodyMd.fontSize,
+        color: colors.text,
+        paddingVertical: 0,
+      },
+      filterBtn: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: colors.border,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: colors.surface,
+      },
+      filterBtnActive: { backgroundColor: colors.brandNavy, borderColor: colors.brandNavy },
+      filterBadge: {
+        position: "absolute",
+        top: -4,
+        right: -4,
+        minWidth: 18,
+        height: 18,
+        borderRadius: 9,
+        backgroundColor: colors.danger,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: 4,
+      },
+      filterBadgeText: { fontSize: 10, fontWeight: "700", color: colors.brandTextOn },
+      activeFiltersHint: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: space.md,
+        paddingVertical: 8,
+        backgroundColor: `${colors.brandNavy}08`,
+      },
+      activeFiltersText: { ...typography.bodySm, color: colors.brandNavy, fontWeight: "600" },
+      list: { padding: space.md, gap: space.sm },
+      listBanner: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        marginBottom: space.sm,
+        paddingVertical: 8,
+      },
+      listBannerText: { ...typography.bodySm, fontWeight: "600", color: colors.textSecondary, flex: 1 },
+    })
+  );
+}
+
 export function BookExpertScreen({ bookLessonTrainerId }: Props) {
   const { t } = useAppTranslation();
   const { user } = useAuth();
   const isGuest = useGuestMode();
   const { requireAuth } = useRequireAuth();
   const themeColors = useThemeColors();
-  const styles = useMemo(() => makeStyles(themeColors), [themeColors]);
+  const styles = useBookExpertStyles();
   const listBottomPad = useFloatingTabBarBottomInset(space.md);
 
   const traineeInterests = useMemo(() => getTraineeInterests(user), [user]);
@@ -257,7 +340,6 @@ export function BookExpertScreen({ bookLessonTrainerId }: Props) {
           renderItem={({ item }) => (
             <TrainerBrowseCard
               trainer={item}
-              themeColors={themeColors}
               onPress={setProfileTrainer}
               onBook={(tr) =>
                 requireAuth(() => setWizardTrainer(tr), {
@@ -305,132 +387,4 @@ export function BookExpertScreen({ bookLessonTrainerId }: Props) {
       )}
     </View>
   );
-}
-
-function makeStyles(colors: AppColors) {
-  return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.surface },
-    hero: {
-      paddingHorizontal: space.md,
-      paddingTop: space.md,
-      paddingBottom: space.sm,
-      backgroundColor: colors.surfaceElevated,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
-    },
-    heroTitle: { ...typography.titleMd, color: colors.headerTitle },
-    heroSub: { ...typography.bodySm, color: colors.textMuted, marginTop: 6, lineHeight: 20 },
-    searchHint: {
-      ...typography.caption,
-      color: colors.text,
-      paddingHorizontal: space.md,
-      paddingVertical: 6,
-      backgroundColor: colors.warningSubtle,
-    },
-    searchBar: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: colors.surfaceElevated,
-      paddingHorizontal: space.md,
-      paddingVertical: 10,
-      gap: space.sm,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
-    },
-    searchInput: {
-      flex: 1,
-      fontSize: typography.bodyMd.fontSize,
-      color: colors.text,
-      paddingVertical: 0,
-    },
-    filterBtn: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: colors.border,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: colors.surface,
-    },
-    filterBtnActive: { backgroundColor: colors.brandNavy, borderColor: colors.brandNavy },
-    filterBadge: {
-      position: "absolute",
-      top: -4,
-      right: -4,
-      minWidth: 18,
-      height: 18,
-      borderRadius: 9,
-      backgroundColor: colors.error,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: 4,
-    },
-    filterBadgeText: { fontSize: 10, fontWeight: "700", color: "#fff" },
-    activeFiltersHint: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: space.md,
-      paddingVertical: 8,
-      backgroundColor: `${colors.brandNavy}08`,
-    },
-    activeFiltersText: { ...typography.bodySm, color: colors.brandNavy, fontWeight: "600" },
-    list: { padding: space.md, gap: space.sm },
-    listBanner: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      marginBottom: space.sm,
-      paddingVertical: 8,
-    },
-    listBannerText: { ...typography.bodySm, fontWeight: "600", color: colors.textSecondary, flex: 1 },
-    card: {
-      backgroundColor: colors.surfaceElevated,
-      borderRadius: radii.md,
-      padding: space.md,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    cardRow: { flexDirection: "row", gap: space.md, alignItems: "flex-start" },
-    cardInfo: { flex: 1, minWidth: 0 },
-    cardTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-    trainerName: { ...typography.titleSm, color: colors.text, flex: 1 },
-    trainerCat: { ...typography.bodySm, color: colors.textMuted, marginTop: 3 },
-    ratingRow: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 4 },
-    ratingText: { ...typography.bodySm, fontWeight: "600", color: colors.textSecondary },
-    rateText: { ...typography.caption, color: colors.brandNavy, marginTop: 2, fontWeight: "600" },
-    slotsText: { ...typography.caption, color: colors.success, marginTop: 3, fontWeight: "500" },
-    cardFooter: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginTop: space.md,
-      paddingTop: space.sm,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.borderSubtle,
-    },
-    btnRow: { flexDirection: "row", gap: 8 },
-    actionBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: radii.pill,
-      backgroundColor: colors.brandNavy,
-    },
-    actionBtnOutline: {
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.brandNavy,
-    },
-    actionBtnText: { fontSize: 13, fontWeight: "600", color: colors.brandTextOn },
-    actionBtnTextOutline: { color: colors.brandNavy },
-    onlineBadge: { flexDirection: "row", alignItems: "center", gap: 5 },
-    onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success },
-    onlineText: { ...typography.caption, color: colors.success, fontWeight: "600" },
-    avatarFallback: { backgroundColor: colors.brandNavy, alignItems: "center", justifyContent: "center" },
-    avatarInitial: { color: colors.brandTextOn, fontWeight: "700" },
-  });
 }

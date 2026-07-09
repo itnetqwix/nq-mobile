@@ -7,6 +7,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 
 import type { ClipUserInfo } from "./clipEvents";
+import { meetingTheme } from "./meetingTheme";
+
+const DEFAULT_STROKE_COLOR = meetingTheme.annotationStrokePalette[0];
 
 export const DRAWING_EVENTS = {
   DRAW: "DRAW",
@@ -93,7 +96,7 @@ function parseIncomingStrokePayload(
     if (typeof first.x === "number" && typeof first.y === "number") {
       return {
         points: parsed as StrokePoint[],
-        color: "#ff3b30",
+        color: DEFAULT_STROKE_COLOR,
         width: 4,
         kind: "stroke",
         sourceCanvasSize: canvasSize,
@@ -111,7 +114,7 @@ function parseIncomingStrokePayload(
       if (isVideoUv && pts[0] && typeof pts[0].u === "number") {
         return {
           points: pts.map((p) => ({ x: Number(p.u ?? 0), y: Number(p.v ?? 0) })),
-          color: String(obj.color ?? "#ff3b30"),
+          color: String(obj.color ?? DEFAULT_STROKE_COLOR),
           width: Number(obj.width ?? 4),
           kind: "stroke",
           coordSpace: "contentUv",
@@ -130,7 +133,7 @@ function parseIncomingStrokePayload(
             x: Number(p.u ?? p.x ?? 0),
             y: Number(p.v ?? p.y ?? 0),
           })),
-          color: String(obj.color ?? "#ff3b30"),
+          color: String(obj.color ?? DEFAULT_STROKE_COLOR),
           width: Number(obj.width ?? 4),
           kind: "stroke",
           sourceCanvasSize: canvasSize,
@@ -147,7 +150,7 @@ function parseIncomingStrokePayload(
       });
       return {
         points: mapped,
-        color: String(obj.color ?? "#ff3b30"),
+        color: String(obj.color ?? DEFAULT_STROKE_COLOR),
         width: Number(obj.width ?? 4),
         kind: "stroke",
         sourceCanvasSize: canvasSize,
@@ -175,7 +178,7 @@ function parseIncomingStrokePayload(
         const theme = obj.theme as { strokeStyle?: string; lineWidth?: number } | undefined;
         return {
           points: [],
-          color: theme?.strokeStyle ?? "#ff3b30",
+          color: theme?.strokeStyle ?? DEFAULT_STROKE_COLOR,
           width: typeof theme?.lineWidth === "number" ? theme.lineWidth : 4,
           kind,
           shapeBounds: {
@@ -204,7 +207,7 @@ function parseIncomingStrokePayload(
       const theme = obj.theme as { strokeStyle?: string; lineWidth?: number } | undefined;
       return {
         points: [],
-        color: theme?.strokeStyle ?? "#ff3b30",
+        color: theme?.strokeStyle ?? DEFAULT_STROKE_COLOR,
         width: typeof theme?.lineWidth === "number" ? theme.lineWidth : 4,
         kind,
         shapeBounds: {

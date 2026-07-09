@@ -143,12 +143,12 @@ function buildTipPool(
   return combined.slice(0, 4);
 }
 
-const TONE_CONFIG: Record<TipTone, { bg: string; border: string; icon: string }> = {
-  navy:    { bg: "#EEF2FF", border: "#C7D2FE", icon: "#1E3A8A" },
-  success: { bg: "#F0FDF4", border: "#BBF7D0", icon: "#16A34A" },
-  warning: { bg: "#FFFBEB", border: "#FDE68A", icon: "#D97706" },
-  accent:  { bg: "#FFF5F5", border: "#FECACA", icon: "#DC2626" },
-};
+const TONE_CONFIG = (palette: ReturnType<typeof useThemeColors>): Record<TipTone, { bg: string; border: string; icon: string }> => ({
+  navy: { bg: palette.brandSubtle, border: palette.border, icon: palette.infoText },
+  success: { bg: palette.successSubtle, border: palette.success, icon: palette.success },
+  warning: { bg: palette.warningSubtle, border: palette.warning, icon: palette.warningText },
+  accent: { bg: palette.dangerSubtle, border: palette.danger, icon: palette.danger },
+});
 
 export function PerformanceTipsCard({ pendingCount, showAsOnline, scheduleSlots }: Props) {
   const { t } = useAppTranslation();
@@ -183,7 +183,7 @@ export function PerformanceTipsCard({ pendingCount, showAsOnline, scheduleSlots 
         snapToAlignment="start"
       >
         {tips.map((tip, i) => {
-          const tc = TONE_CONFIG[tip.tone];
+          const tc = TONE_CONFIG(c)[tip.tone];
           return (
             <View
               key={i}

@@ -11,7 +11,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { EmptyState, GamePlanCardSkeleton, ImageWithSkeleton } from "../../../components/ui";
-import { radii, shadows, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { radii, shadows, space, typography, useThemeColors, useThemedStyles, type AppColors } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { isLikelyAudio, isLikelyPdf } from "../../../lib/clipMediaUrl";
 import { postReportsGetAll } from "../../home/api/homeApi";
@@ -49,16 +49,56 @@ function formatReportDate(
 
 type KindType = "image" | "pdf" | "video" | "audio" | "none";
 
-const KIND_META: Record<
-  KindType,
-  { icon: keyof typeof Ionicons.glyphMap; label: string; color: string; bg: string }
-> = {
-  image:  { icon: "image-outline",         label: "Image",     color: "#16a34a", bg: "#f0fdf4" },
-  pdf:    { icon: "document-text-outline",  label: "PDF",       color: "#d97706", bg: "#fffbeb" },
-  video:  { icon: "videocam-outline",       label: "Recording", color: "#2563eb", bg: "#eff6ff" },
-  audio:  { icon: "musical-notes-outline",  label: "Audio",     color: "#7c3aed", bg: "#f5f3ff" },
-  none:   { icon: "document-outline",       label: "Plan",      color: "#6b7280", bg: "#f3f4f6" },
+type KindMeta = {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  color: string;
+  bg: string;
 };
+
+function getKindMeta(
+  kind: KindType,
+  palette: AppColors,
+  t: (key: string, opts?: Record<string, unknown>) => string
+): KindMeta {
+  switch (kind) {
+    case "image":
+      return {
+        icon: "image-outline",
+        label: t("gamePlans.badgeImage"),
+        color: palette.success,
+        bg: palette.successSubtle,
+      };
+    case "pdf":
+      return {
+        icon: "document-text-outline",
+        label: t("gamePlans.badgePdf"),
+        color: palette.warning,
+        bg: palette.warningSubtle,
+      };
+    case "video":
+      return {
+        icon: "videocam-outline",
+        label: t("gamePlans.badgeRecording"),
+        color: palette.info,
+        bg: palette.infoSubtle,
+      };
+    case "audio":
+      return {
+        icon: "musical-notes-outline",
+        label: t("gamePlans.badgeAudio"),
+        color: palette.accentPurple,
+        bg: palette.accentPurpleSubtle,
+      };
+    default:
+      return {
+        icon: "document-outline",
+        label: t("gamePlans.badgePlan"),
+        color: palette.textMuted,
+        bg: palette.surfaceMuted,
+      };
+  }
+}
 
 function formatLessonDate(raw: unknown): string | null {
   if (!raw) return null;
@@ -437,7 +477,7 @@ export function GamePlansScreen() {
                   );
                   const uri = !hasPdf && reportData?.imageUrl ? getS3ImageUrl(reportData.imageUrl) : "";
                   const kind = planKind(item);
-                  const km = KIND_META[kind];
+                  const km = getKindMeta(kind, c, t);
                   const sessionId = String(
                     item.sessions ?? (item.session as { _id?: string } | undefined)?._id ?? ""
                   );
@@ -504,7 +544,7 @@ export function GamePlansScreen() {
                               </Text>
                             </View>
                           ) : (
-                            <View style={[styles.badgeKind, { backgroundColor: "rgba(255,255,255,0.92)" }]}>
+                            <View style={[styles.badgeKind, { backgroundColor: c.surfaceOnMedia }]}>
                               <Ionicons name={km.icon} size={12} color={km.color} />
                               <Text style={[styles.badgeKindText, { color: km.color }]}>
                                 {km.label}
@@ -536,13 +576,13 @@ export function GamePlansScreen() {
                         {showPlayAffordance ? (
                           <View style={styles.playOverlay} pointerEvents="none">
                             <View style={styles.playCircle}>
-                              <Ionicons name="play" size={22} color="#fff" />
+                              <Ionicons name="play" size={22} color={c.brandTextOn} />
                             </View>
                           </View>
                         ) : showPreviewAffordance ? (
                           <View style={styles.playOverlay} pointerEvents="none">
                             <View style={styles.previewCircle}>
-                              <Ionicons name={previewIcon} size={22} color="#fff" />
+                              <Ionicons name={previewIcon} size={22} color={c.brandTextOn} />
                             </View>
                           </View>
                         ) : null}
@@ -665,7 +705,7 @@ function useStyles() {
         justifyContent: "center",
       },
       filterChipOn: {
-        shadowColor: "#000",
+        shadowColor: palette.text,
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.06,
         shadowRadius: 2,
@@ -736,7 +776,7 @@ function useStyles() {
         width: 48,
         height: 48,
         borderRadius: 24,
-        backgroundColor: "rgba(0,0,0,0.45)",
+        backgroundColor: palette.mediaScrim,
         alignItems: "center",
         justifyContent: "center",
         paddingLeft: 3,
@@ -745,7 +785,7 @@ function useStyles() {
         width: 44,
         height: 44,
         borderRadius: 22,
-        backgroundColor: "rgba(0,0,0,0.38)",
+        backgroundColor: palette.mediaScrimLight,
         alignItems: "center",
         justifyContent: "center",
       },
@@ -758,7 +798,7 @@ function useStyles() {
         borderRadius: 20,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "rgba(255,255,255,0.95)",
+        backgroundColor: palette.surfaceOnMediaStrong,
         borderWidth: 1,
         borderColor: palette.borderSubtle,
       },
@@ -772,7 +812,7 @@ function useStyles() {
         gap: space.xs,
       },
       badgeDraft: {
-        backgroundColor: "#fff8e6",
+        backgroundColor: palette.warningSubtle,
         paddingHorizontal: 8,
         paddingVertical: 3,
         borderRadius: radii.pill,
@@ -780,7 +820,7 @@ function useStyles() {
       badgeDraftText: {
         ...typography.caption,
         fontWeight: "700",
-        color: "#8a6d00",
+        color: palette.warningText,
       },
       badgeUpdated: {
         backgroundColor: palette.brandSubtle,

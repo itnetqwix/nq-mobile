@@ -5,7 +5,7 @@
 
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
-import { colors } from "../../theme";
+import { colorsLight } from "../../theme";
 import type { InstantLessonIncomingPayload } from "./instantLessonBridge";
 
 export const INSTANT_LESSON_CALL_CATEGORY = "INSTANT_LESSON_CALL";
@@ -41,7 +41,7 @@ export async function configureInstantLessonNotificationCategories(): Promise<vo
       name: "Instant lesson calls",
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 400, 200, 400, 200, 600],
-      lightColor: colors.brandNavy,
+      lightColor: colorsLight.brandNavy,
       sound: "instant_lesson_ring.wav",
       bypassDnd: true,
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,

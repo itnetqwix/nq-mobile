@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Animated,
   Easing,
@@ -13,14 +14,21 @@ import { ImageWithSkeleton } from "../../components/ui";
 import { getS3ImageUrl } from "../../lib/imageUtils";
 import { navigateToNotifications } from "../../navigation/navigationRef";
 import { listItemKey } from "../../lib/lists/trainerListUtils";
-import { colors, radii, typography } from "../../theme";
+import {
+  radii,
+  themedShadow,
+  typography,
+  useTheme,
+  useThemeColors,
+  useThemedStyles,
+  type AppColors,
+} from "../../theme";
 import {
   IncomingNotification,
   useNotifications,
 } from "./NotificationContext";
 
 const AUTO_DISMISS_MS = 5500;
-const TIMER_TINT = colors.info;
 
 /**
  * Floating notification stack. Web parity with
@@ -33,6 +41,7 @@ const TIMER_TINT = colors.info;
  */
 export function NotificationToast() {
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
   const { toastQueue, dismissToast } = useNotifications();
 
   if (toastQueue.length === 0) return null;
@@ -65,6 +74,9 @@ function ToastRow({
   depth: number;
   onDismiss: () => void;
 }) {
+  const { t } = useTranslation();
+  const c = useThemeColors();
+  const styles = useStyles();
   const fade = useRef(new Animated.Value(0)).current;
   const slide = useRef(new Animated.Value(-40)).current;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -92,10 +104,10 @@ function ToastRow({
     };
   }, [fade, slide, onDismiss]);
 
-  const senderName = toast.sender?.name ?? "NetQwix";
+  const senderName = toast.sender?.name ?? t("notifications.appName");
   const senderAvatar = getS3ImageUrl(toast.sender?.profile_picture ?? "");
   const icon = pickIcon(toast.title);
-  const accent = pickAccent(toast.title);
+  const accent = pickAccent(c, toast.title);
 
   const handleOpen = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -120,7 +132,7 @@ function ToastRow({
         style={[styles.banner, { backgroundColor: accent }]}
         onPress={handleOpen}
         accessibilityRole="button"
-        accessibilityLabel={`Open notification: ${toast.title}`}
+        accessibilityLabel={t("notifications.openToastA11y", { title: toast.title })}
       >
         {senderAvatar ? (
           <ImageWithSkeleton
@@ -133,7 +145,7 @@ function ToastRow({
           />
         ) : (
           <View style={[styles.avatar, styles.avatarFb]}>
-            <Ionicons name={icon} size={20} color={colors.brandTextOn} />
+            <Ionicons name={icon} size={20} color={c.brandTextOn} />
           </View>
         )}
         <View style={styles.text}>
@@ -141,7 +153,7 @@ function ToastRow({
             {toast.title}
           </Text>
           <Text style={styles.body} numberOfLines={2}>
-            {toast.description || `From ${senderName}`}
+            {toast.description || t("notifications.fromSender", { name: senderName })}
           </Text>
         </View>
         <Pressable
@@ -153,9 +165,9 @@ function ToastRow({
           }}
           style={styles.closeBtn}
           accessibilityRole="button"
-          accessibilityLabel="Dismiss notification"
+          accessibilityLabel={t("notifications.dismissA11y")}
         >
-          <Ionicons name="close" size={18} color={colors.brandTextOn} />
+          <Ionicons name="close" size={18} color={c.brandTextOn} />
         </Pressable>
       </Pressable>
     </Animated.View>
@@ -180,55 +192,58 @@ function pickIcon(title?: string): keyof typeof Ionicons.glyphMap {
   return "notifications-outline";
 }
 
-function pickAccent(title?: string): string {
+function pickAccent(c: AppColors, title?: string): string {
   const t = (title ?? "").toLowerCase();
   if (t.includes("cancel") || t.includes("reject") || t.includes("declined")) {
-    return colors.danger;
+    return c.danger;
   }
   if (t.includes("confirm") || t.includes("accepted") || t.includes("joined")) {
-    return colors.success;
+    return c.success;
   }
   if (t.includes("minute") || t.includes("reminder") || t.includes("warning")) {
-    return TIMER_TINT;
+    return c.info;
   }
-  return colors.brandNavy;
+  return c.brandNavy;
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    position: "absolute",
-    zIndex: 10_001,
-    alignItems: "center",
-    gap: 8,
-  },
-  row: { width: "100%" },
-  banner: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderRadius: radii.md,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    shadowColor: "#000",
-    shadowOpacity: 0.24,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 9,
-  },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.15)",
-  },
-  avatarFb: { alignItems: "center", justifyContent: "center" },
-  text: { flex: 1 },
-  title: { ...typography.subtitle, color: colors.brandTextOn, fontWeight: "800" },
-  body: { ...typography.caption, color: "rgba(255,255,255,0.92)", marginTop: 2 },
-  closeBtn: {
-    padding: 4,
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.18)",
-  },
-});
+function useStyles() {
+  const { scheme } = useTheme();
+  const isDark = scheme === "dark";
+
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      wrap: {
+        position: "absolute",
+        zIndex: 10_001,
+        alignItems: "center",
+        gap: 8,
+      },
+      row: { width: "100%" },
+      banner: {
+        width: "100%",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        borderRadius: radii.md,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        ...themedShadow("lg", isDark),
+      },
+      avatar: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        backgroundColor: c.chatDayPill,
+      },
+      avatarFb: { alignItems: "center", justifyContent: "center" },
+      text: { flex: 1 },
+      title: { ...typography.subtitle, color: c.brandTextOn, fontWeight: "800" },
+      body: { ...typography.caption, color: c.brandTextOn, opacity: 0.92, marginTop: 2 },
+      closeBtn: {
+        padding: 4,
+        borderRadius: 12,
+        backgroundColor: c.chatDayPill,
+      },
+    })
+  );
+}

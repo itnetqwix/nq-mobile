@@ -6,6 +6,8 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { meetingTheme } from "../meetingTheme";
+
 type Props = {
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -22,7 +24,7 @@ export function ClipZoomControls({ onZoomIn, onZoomOut, disabled }: Props) {
         hitSlop={8}
         accessibilityLabel="Zoom in"
       >
-        <Ionicons name="add-circle-outline" size={28} color="#000080" />
+        <Ionicons name="add-circle-outline" size={28} color={meetingTheme.clipAccent} />
       </Pressable>
       <Pressable
         style={[styles.btn, disabled && styles.btnDisabled]}
@@ -31,7 +33,7 @@ export function ClipZoomControls({ onZoomIn, onZoomOut, disabled }: Props) {
         hitSlop={8}
         accessibilityLabel="Zoom out"
       >
-        <Ionicons name="remove-circle-outline" size={28} color="#000080" />
+        <Ionicons name="remove-circle-outline" size={28} color={meetingTheme.clipAccent} />
       </Pressable>
     </View>
   );

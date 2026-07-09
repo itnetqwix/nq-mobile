@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   FlatList,
   Modal,
@@ -18,7 +19,7 @@ import {
   NativeMediaSurface,
 } from "../../../components/media";
 import { useMediaViewport } from "../../../components/media/useMediaViewport";
-import { colorsDark, typography, useThemedStyles } from "../../../theme";
+import { immersiveMediaColors, typography, useThemedStyles } from "../../../theme";
 import type { ChatMediaItem } from "../lib/chatMediaUtils";
 
 type Props = {
@@ -34,23 +35,23 @@ const HEADER_BLOCK = 56;
 function useMediaViewerStyles() {
   return useThemedStyles(() =>
     StyleSheet.create({
-      root: { flex: 1, backgroundColor: colorsDark.overlayVideo },
+      root: { flex: 1, backgroundColor: immersiveMediaColors.overlayVideo },
       page: { alignItems: "center", justifyContent: "center" },
       failBox: {
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
-        backgroundColor: colorsDark.surface,
+        backgroundColor: immersiveMediaColors.surface,
       },
-      failText: { ...typography.bodySm, color: colorsDark.textMuted },
+      failText: { ...typography.bodySm, color: immersiveMediaColors.textMuted },
       navBtn: {
         position: "absolute",
         width: 44,
         height: 44,
         borderRadius: 22,
-        backgroundColor: "rgba(0,0,128,0.65)",
+        backgroundColor: immersiveMediaColors.mediaScrim,
         borderWidth: 1,
-        borderColor: "rgba(255,255,255,0.15)",
+        borderColor: immersiveMediaColors.chatDayPill,
         alignItems: "center",
         justifyContent: "center",
         zIndex: 15,
@@ -67,14 +68,15 @@ function useMediaViewerStyles() {
         justifyContent: "center",
         gap: 8,
         paddingTop: 10,
-        backgroundColor: colorsDark.overlay,
+        backgroundColor: immersiveMediaColors.overlay,
       },
-      hintText: { color: "rgba(255,255,255,0.8)", fontSize: 13 },
+      hintText: { ...typography.caption, color: immersiveMediaColors.textSecondary },
     })
   );
 }
 
 export function ChatMediaViewerModal({ visible, items, initialIndex, onClose }: Props) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const styles = useMediaViewerStyles();
   const listRef = useRef<FlatList<ChatMediaItem>>(null);
@@ -126,8 +128,8 @@ export function ChatMediaViewerModal({ visible, items, initialIndex, onClose }: 
       <StatusBar barStyle="light-content" />
       <View style={styles.root}>
         <MediaViewerChrome
-          title={`${index + 1} of ${items.length}`}
-          subtitle={current?.type === "video" ? "Video" : "Photo"}
+          title={t("chatMedia.counter", { current: index + 1, total: items.length })}
+          subtitle={current?.type === "video" ? t("chatMedia.video") : t("chatMedia.photo")}
           onClose={onClose}
           style={{ paddingTop: insets.top + 4 }}
         />
@@ -174,9 +176,9 @@ export function ChatMediaViewerModal({ visible, items, initialIndex, onClose }: 
           <Pressable
             style={[styles.navBtn, styles.navLeft, { top: insets.top + mediaHeight * 0.4 }]}
             onPress={() => goTo(index - 1)}
-            accessibilityLabel="Previous"
+            accessibilityLabel={t("chatMedia.previousA11y")}
           >
-            <Ionicons name="chevron-back" size={28} color={colorsDark.brandTextOn} />
+            <Ionicons name="chevron-back" size={28} color={immersiveMediaColors.brandTextOn} />
           </Pressable>
         ) : null}
 
@@ -184,9 +186,9 @@ export function ChatMediaViewerModal({ visible, items, initialIndex, onClose }: 
           <Pressable
             style={[styles.navBtn, styles.navRight, { top: insets.top + mediaHeight * 0.4 }]}
             onPress={() => goTo(index + 1)}
-            accessibilityLabel="Next"
+            accessibilityLabel={t("chatMedia.nextA11y")}
           >
-            <Ionicons name="chevron-forward" size={28} color={colorsDark.brandTextOn} />
+            <Ionicons name="chevron-forward" size={28} color={immersiveMediaColors.brandTextOn} />
           </Pressable>
         ) : null}
 
@@ -194,9 +196,9 @@ export function ChatMediaViewerModal({ visible, items, initialIndex, onClose }: 
           <Ionicons
             name={current?.type === "video" ? "videocam" : "image"}
             size={16}
-            color="rgba(255,255,255,0.85)"
+            color={immersiveMediaColors.textSecondary}
           />
-          <Text style={styles.hintText}>Swipe for more</Text>
+          <Text style={styles.hintText}>{t("chatMedia.swipeHint")}</Text>
         </View>
       </View>
     </Modal>
@@ -216,6 +218,7 @@ function MediaPage({
   isActive: boolean;
   styles: ReturnType<typeof useMediaViewerStyles>;
 }) {
+  const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -227,8 +230,8 @@ function MediaPage({
   if (failed) {
     return (
       <View style={[styles.failBox, { width, height }]}>
-        <Ionicons name="image-outline" size={40} color={colorsDark.textMuted} />
-        <Text style={styles.failText}>Could not load media</Text>
+        <Ionicons name="image-outline" size={40} color={immersiveMediaColors.textMuted} />
+        <Text style={styles.failText}>{t("chatMedia.loadFailed")}</Text>
       </View>
     );
   }
@@ -251,7 +254,7 @@ function MediaPage({
           setFailed(true);
         }}
       />
-      {loading ? <MediaLoadingOverlay message="Loading" /> : null}
+      {loading ? <MediaLoadingOverlay message={t("chatMedia.loading")} /> : null}
     </View>
   );
 }

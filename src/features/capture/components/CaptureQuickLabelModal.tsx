@@ -1,15 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import {
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button } from "../../../components/ui";
 import { KeyboardFormModal } from "../../../components/ui/KeyboardFormModal";
-import { colors, radii, space, typography } from "../../../theme";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 
 type Props = {
   visible: boolean;
@@ -27,8 +28,60 @@ export function CaptureQuickLabelModal({
   onCancel,
   onSave,
 }: Props) {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const [label, setLabel] = useState(defaultLabel);
+  const styles = useThemedStyles((palette) =>
+    StyleSheet.create({
+      content: {
+        flexGrow: 1,
+        justifyContent: "center",
+        paddingTop: space.lg,
+      },
+      iconBadge: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        backgroundColor: palette.brandSubtle,
+        borderWidth: 1,
+        borderColor: palette.brandAccentSubtle,
+        alignItems: "center",
+        justifyContent: "center",
+        alignSelf: "center",
+        marginBottom: space.md,
+      },
+      title: {
+        ...typography.titleSm,
+        color: palette.text,
+        fontWeight: "800",
+        fontSize: 20,
+        textAlign: "center",
+      },
+      sub: {
+        ...typography.bodySm,
+        color: palette.textMuted,
+        lineHeight: 20,
+        marginTop: 6,
+        marginBottom: space.lg,
+        textAlign: "center",
+      },
+      input: {
+        borderWidth: 1,
+        borderColor: palette.inputBorder,
+        borderRadius: radii.md,
+        paddingHorizontal: space.md,
+        paddingVertical: 14,
+        fontSize: 16,
+        color: palette.text,
+        backgroundColor: palette.input,
+        minHeight: 52,
+      },
+      actions: { flexDirection: "row", gap: space.sm },
+      discardBtn: { flex: 1 },
+      saveBtn: { flex: 1.4 },
+    })
+  );
 
   useEffect(() => {
     if (visible) setLabel(defaultLabel);
@@ -45,33 +98,36 @@ export function CaptureQuickLabelModal({
       contentContainerStyle={styles.content}
       footer={
         <View style={styles.actions}>
-          <Pressable style={styles.secondaryBtn} onPress={onCancel} disabled={busy}>
-            <Text style={styles.secondaryText}>Discard</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.primaryBtn, busy && { opacity: 0.6 }]}
+          <Button
+            label={t("capture.quickLabel.discard")}
+            variant="ghost"
+            onPress={onCancel}
+            disabled={busy}
+            style={styles.discardBtn}
+          />
+          <Button
+            label={busy ? t("capture.quickLabel.saving") : t("capture.quickLabel.save")}
+            variant="primary"
+            leftIcon="checkmark"
+            loading={busy}
             onPress={handleSave}
             disabled={busy}
-          >
-            <Ionicons name="checkmark" size={18} color="#fff" />
-            <Text style={styles.primaryText}>{busy ? "Saving…" : "Save clip"}</Text>
-          </Pressable>
+            style={styles.saveBtn}
+          />
         </View>
       }
     >
       <View style={styles.iconBadge}>
-        <Ionicons name="film-outline" size={26} color={colors.brandNavy} />
+        <Ionicons name="film-outline" size={26} color={c.brandNavy} />
       </View>
-      <Text style={styles.title}>Name this clip</Text>
-      <Text style={styles.sub}>
-        Give your clip a title so you can find it later. Leave it blank to use the date.
-      </Text>
+      <Text style={styles.title}>{t("capture.quickLabel.title")}</Text>
+      <Text style={styles.sub}>{t("capture.quickLabel.subtitle")}</Text>
       <TextInput
         style={styles.input}
         value={label}
         onChangeText={setLabel}
-        placeholder="Type a clip title…"
-        placeholderTextColor="#9ca3af"
+        placeholder={t("capture.quickLabel.placeholder")}
+        placeholderTextColor={c.textMuted}
         autoFocus
         editable={!busy}
         returnKeyType="done"
@@ -80,70 +136,3 @@ export function CaptureQuickLabelModal({
     </KeyboardFormModal>
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    justifyContent: "center",
-    paddingTop: space.lg,
-  },
-  iconBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: "#eff6ff",
-    borderWidth: 1,
-    borderColor: "#dbeafe",
-    alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "center",
-    marginBottom: space.md,
-  },
-  title: {
-    ...typography.titleSm,
-    color: "#111827",
-    fontWeight: "800",
-    fontSize: 20,
-    textAlign: "center",
-  },
-  sub: {
-    ...typography.bodySm,
-    color: "#6b7280",
-    lineHeight: 20,
-    marginTop: 6,
-    marginBottom: space.lg,
-    textAlign: "center",
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: "#e5e7eb",
-    borderRadius: radii.md,
-    paddingHorizontal: space.md,
-    paddingVertical: 14,
-    fontSize: 16,
-    color: "#111827",
-    backgroundColor: "#f9fafb",
-    minHeight: 52,
-  },
-  actions: { flexDirection: "row", gap: space.sm },
-  secondaryBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: "#e5e7eb",
-    alignItems: "center",
-  },
-  secondaryText: { color: "#374151", fontWeight: "600" },
-  primaryBtn: {
-    flex: 1.4,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 14,
-    borderRadius: radii.md,
-    backgroundColor: colors.brandNavy,
-  },
-  primaryText: { color: "#fff", fontWeight: "700", fontSize: 15 },
-});

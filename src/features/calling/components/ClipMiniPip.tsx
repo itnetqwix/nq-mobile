@@ -35,7 +35,7 @@ export function ClipMiniPip({ uri, label = "Clips", isPlaying = false, onPress, 
           </View>
         )}
         <View style={styles.chip}>
-          <Ionicons name="film-outline" size={12} color="#fff" />
+          <Ionicons name="film-outline" size={12} color={meetingTheme.white} />
           <Text style={styles.chipText} numberOfLines={1}>
             {label}
           </Text>
@@ -75,13 +75,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
-    backgroundColor: "rgba(0,0,0,0.72)",
+    backgroundColor: meetingTheme.overlayStrong,
     borderRadius: 6,
     paddingVertical: 3,
     paddingHorizontal: 6,
   },
   chipText: {
-    color: "#fff",
+    color: meetingTheme.white,
     fontSize: 10,
     fontWeight: "700",
   },

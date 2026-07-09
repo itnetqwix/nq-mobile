@@ -39,13 +39,13 @@ import { haptics } from "../../../lib/haptics";
 const LIFECYCLE_KEY = ["account-lifecycle", "state"] as const;
 
 const REASON_OPTIONS = [
-  { id: "found_alternative", label: "Found a different app" },
-  { id: "too_expensive", label: "It's too expensive" },
-  { id: "privacy", label: "Privacy concerns" },
-  { id: "bug", label: "App has too many bugs" },
-  { id: "support", label: "Couldn't get help when I needed it" },
-  { id: "other", label: "Other" },
-];
+  { id: "found_alternative", labelKey: "deleteAccount.reasonFoundAlternative" },
+  { id: "too_expensive", labelKey: "deleteAccount.reasonTooExpensive" },
+  { id: "privacy", labelKey: "deleteAccount.reasonPrivacy" },
+  { id: "bug", labelKey: "deleteAccount.reasonBug" },
+  { id: "support", labelKey: "deleteAccount.reasonSupport" },
+  { id: "other", labelKey: "deleteAccount.reasonOther" },
+] as const;
 
 export function DeleteAccountScreen() {
   const { t } = useTranslation();
@@ -66,10 +66,10 @@ export function DeleteAccountScreen() {
         padding: space.md,
         borderRadius: 14,
         borderWidth: 1,
-        borderColor: "#f3c5c0",
-        backgroundColor: "#fdecea",
+        borderColor: palette.danger,
+        backgroundColor: palette.dangerSubtle,
       },
-      warningText: { ...typography.bodySm, color: "#8a1c12", flex: 1 },
+      warningText: { ...typography.bodySm, color: palette.dangerText, flex: 1 },
       reasonRow: {
         flexDirection: "row",
         flexWrap: "wrap",
@@ -123,8 +123,8 @@ export function DeleteAccountScreen() {
       }
       const reasonText =
         reasonId === "other"
-          ? otherReason.trim() || "Other"
-          : REASON_OPTIONS.find((r) => r.id === reasonId)?.label;
+          ? otherReason.trim() || t("deleteAccount.reasonOther")
+          : t(REASON_OPTIONS.find((r) => r.id === reasonId)?.labelKey ?? "deleteAccount.reasonOther");
 
       return startAccountDeletion({
         password,
@@ -141,18 +141,13 @@ export function DeleteAccountScreen() {
     onError: (err) => {
       if ((err as Error).message === "password") {
         Alert.alert(
-          t("deleteAccount.passwordRequiredTitle", { defaultValue: "Enter your password" }),
-          t("deleteAccount.passwordRequiredBody", {
-            defaultValue: "Type your current password to confirm the deletion request.",
-          })
+          t("deleteAccount.passwordRequiredTitle"),
+          t("deleteAccount.passwordRequiredBody")
         );
 
         return;
       }
-      Alert.alert(
-        t("deleteAccount.errorTitle", { defaultValue: "Couldn't send code" }),
-        getApiErrorMessage(err)
-      );
+      Alert.alert(t("deleteAccount.errorTitle"), getApiErrorMessage(err));
     },
   });
 
@@ -161,23 +156,21 @@ export function DeleteAccountScreen() {
       if (!code.trim()) throw new Error("code");
       const reasonText =
         reasonId === "other"
-          ? otherReason.trim() || "Other"
-          : REASON_OPTIONS.find((r) => r.id === reasonId)?.label;
+          ? otherReason.trim() || t("deleteAccount.reasonOther")
+          : t(REASON_OPTIONS.find((r) => r.id === reasonId)?.labelKey ?? "deleteAccount.reasonOther");
 
       return confirmAccountDeletionOtp({ code: code.trim(), reason: reasonText });
     },
     onSuccess: async (info) => {
       haptics.success?.();
       Alert.alert(
-        t("deleteAccount.successTitle", { defaultValue: "Account scheduled" }),
+        t("deleteAccount.successTitle"),
         t("deleteAccount.successBody", {
-          defaultValue:
-            "We've scheduled your account for deletion. Support can restore it for the next 15 days — after that everything is permanently removed.",
           days: info.restoreWindowDays ?? 15,
         }),
         [
           {
-            text: t("common.ok", { defaultValue: "OK" }),
+            text: t("common.ok"),
             onPress: () => {
               void signOut();
             },
@@ -186,10 +179,7 @@ export function DeleteAccountScreen() {
       );
     },
     onError: (err) => {
-      Alert.alert(
-        t("deleteAccount.errorTitle", { defaultValue: "Couldn't confirm" }),
-        getApiErrorMessage(err)
-      );
+      Alert.alert(t("deleteAccount.errorConfirmTitle"), getApiErrorMessage(err));
     },
   });
 
@@ -199,17 +189,12 @@ export function DeleteAccountScreen() {
       haptics.success?.();
       lifecycle.refetch();
       Alert.alert(
-        t("deleteAccount.cancelledTitle", { defaultValue: "Restored" }),
-        t("deleteAccount.cancelledBody", {
-          defaultValue: "Your account is no longer scheduled for deletion.",
-        })
+        t("deleteAccount.cancelledTitle"),
+        t("deleteAccount.cancelledBody")
       );
     },
     onError: (err) => {
-      Alert.alert(
-        t("deleteAccount.errorTitle", { defaultValue: "Couldn't restore" }),
-        getApiErrorMessage(err)
-      );
+      Alert.alert(t("deleteAccount.errorRestoreTitle"), getApiErrorMessage(err));
     },
   });
 
@@ -224,27 +209,22 @@ export function DeleteAccountScreen() {
     return (
       <ScreenContainer>
         <ScrollView contentContainerStyle={{ paddingHorizontal: space.md, paddingTop: space.md, gap: space.md }}>
-          <SectionHeader label={t("deleteAccount.pendingTitle", { defaultValue: "Account scheduled for deletion" })} />
+          <SectionHeader label={t("deleteAccount.pendingTitle")} />
           <Card style={styles.restoreCard}>
             <Text style={styles.heading}>
-              {t("deleteAccount.pendingHeading", {
-                defaultValue: "We'll permanently delete your account on:",
-              })}
+              {t("deleteAccount.pendingHeading")}
             </Text>
             <Text style={[typography.titleSm, { color: c.brandAccent }]}>
               {restoreDeadlineDate ? restoreDeadlineDate.toLocaleString() : "—"}
             </Text>
             <Text style={styles.paragraph}>
-              {t("deleteAccount.pendingBody", {
-                defaultValue:
-                  "You can sign in any time before then to restore your account, or contact support for help.",
-              })}
+              {t("deleteAccount.pendingBody")}
             </Text>
             <Button
               variant="primary"
               onPress={() => cancelMutation.mutate()}
               loading={cancelMutation.isPending}
-              label={t("deleteAccount.cancelDeletion", { defaultValue: "Cancel deletion" })}
+              label={t("deleteAccount.cancelDeletion")}
             />
           </Card>
         </ScrollView>
@@ -258,15 +238,12 @@ export function DeleteAccountScreen() {
         contentContainerStyle={{ paddingHorizontal: space.md, paddingTop: space.md, gap: space.md, paddingBottom: space.xl }}
         keyboardShouldPersistTaps="handled"
       >
-        <SectionHeader label={t("deleteAccount.title", { defaultValue: "Delete account" })} />
+        <SectionHeader label={t("deleteAccount.title")} />
 
         <View style={styles.warningCard}>
-          <Ionicons name="alert-circle" size={20} color="#8a1c12" />
+          <Ionicons name="alert-circle" size={20} color={c.dangerText} />
           <Text style={styles.warningText}>
-            {t("deleteAccount.warningBody", {
-              defaultValue:
-                "Deleting your account will remove you from sessions, payments, and messaging. Support can restore your account for up to 15 days. After that everything is gone.",
-            })}
+            {t("deleteAccount.warningBody")}
           </Text>
         </View>
 
@@ -274,18 +251,13 @@ export function DeleteAccountScreen() {
           <>
             <Card style={{ padding: space.md, gap: space.sm }}>
               <Text style={styles.heading}>
-                {t("deleteAccount.confirmPasswordTitle", {
-                  defaultValue: "Confirm with your password",
-                })}
+                {t("deleteAccount.confirmPasswordTitle")}
               </Text>
               <Text style={styles.paragraph}>
-                {t("deleteAccount.confirmPasswordBody", {
-                  defaultValue:
-                    "Type your current sign-in password. This protects your account if your device was lost or stolen.",
-                })}
+                {t("deleteAccount.confirmPasswordBody")}
               </Text>
               <FormField
-                label={t("auth.password", { defaultValue: "Password" })}
+                label={t("auth.password")}
                 secureTextEntry
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -297,9 +269,7 @@ export function DeleteAccountScreen() {
 
             <Card style={{ padding: space.md, gap: space.sm }}>
               <Text style={styles.heading}>
-                {t("deleteAccount.reasonTitle", {
-                  defaultValue: "Tell us why (optional)",
-                })}
+                {t("deleteAccount.reasonTitle")}
               </Text>
               <View style={styles.reasonRow}>
                 {REASON_OPTIONS.map((opt) => {
@@ -317,7 +287,7 @@ export function DeleteAccountScreen() {
                           active && styles.reasonPillTextActive,
                         ]}
                       >
-                        {opt.label}
+                        {t(opt.labelKey)}
                       </Text>
                     </Pressable>
                   );
@@ -325,9 +295,7 @@ export function DeleteAccountScreen() {
               </View>
               {reasonId === "other" ? (
                 <FormField
-                  label={t("deleteAccount.otherReasonLabel", {
-                    defaultValue: "Tell us more",
-                  })}
+                  label={t("deleteAccount.otherReasonLabel")}
                   value={otherReason}
                   onChangeText={setOtherReason}
                   multiline
@@ -337,7 +305,7 @@ export function DeleteAccountScreen() {
 
             <Card style={{ padding: space.md, gap: space.sm }}>
               <Text style={styles.heading}>
-                {t("deleteAccount.channelTitle", { defaultValue: "Where should we send the code?" })}
+                {t("deleteAccount.channelTitle")}
               </Text>
               <View style={styles.reasonRow}>
                 {(["email", "sms"] as const).map((ch) => {
@@ -355,7 +323,7 @@ export function DeleteAccountScreen() {
                           active && styles.reasonPillTextActive,
                         ]}
                       >
-                        {ch === "email" ? "Email" : "SMS"}
+                        {ch === "email" ? t("deleteAccount.channelEmail") : t("deleteAccount.channelSms")}
                       </Text>
                     </Pressable>
                   );
@@ -367,25 +335,23 @@ export function DeleteAccountScreen() {
               variant="danger"
               onPress={() => startMutation.mutate()}
               loading={startMutation.isPending}
-              label={t("deleteAccount.sendCode", { defaultValue: "Send verification code" })}
+              label={t("deleteAccount.sendCode")}
             />
           </>
         ) : (
           <>
             <Card style={{ padding: space.md, gap: space.sm }}>
               <Text style={styles.heading}>
-                {t("deleteAccount.enterCodeTitle", {
-                  defaultValue: "Enter the 6-digit code",
-                })}
+                {t("deleteAccount.enterCodeTitle")}
               </Text>
               {otp?.target ? (
                 <Text style={styles.stepHelper}>
-                  {t("deleteAccount.codeSentTo", { defaultValue: "We sent it to" })}{" "}
+                  {t("deleteAccount.codeSentTo")}{" "}
                   <Text style={styles.maskedTarget}>{otp.target}</Text>
                 </Text>
               ) : null}
               <FormField
-                label={t("deleteAccount.codeLabel", { defaultValue: "Verification code" })}
+                label={t("deleteAccount.codeLabel")}
                 keyboardType="number-pad"
                 value={code}
                 onChangeText={setCode}
@@ -396,14 +362,12 @@ export function DeleteAccountScreen() {
                 onPress={() => confirmMutation.mutate()}
                 loading={confirmMutation.isPending}
                 disabled={!code.trim()}
-                label={t("deleteAccount.confirmDelete", {
-                  defaultValue: "Delete my account",
-                })}
+                label={t("deleteAccount.confirmDelete")}
               />
               <Button
                 variant="ghost"
                 onPress={() => setStage("intro")}
-                label={t("common.back", { defaultValue: "Back" })}
+                label={t("common.back")}
               />
             </Card>
           </>

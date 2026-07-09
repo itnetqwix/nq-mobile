@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Animated,
@@ -10,28 +10,32 @@ import {
   Text,
   View,
 } from "react-native";
-import { colors, radii, space, typography } from "../../../theme";
+import { useTranslation } from "react-i18next";
+import { radii, space, typography, useThemeColors, useThemedStyles, type AppColors } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
 
-const ONLINE = {
-  bg: "#E8F5E9",
-  border: "#81C784",
-  ring: "#4CAF50",
-  dot: "#43A047",
-  title: "#1B5E20",
-  subtitle: "#2E7D32",
-  switchTrack: "#66BB6A",
-};
-
-const OFFLINE = {
-  bg: "#FFEBEE",
-  border: "#EF9A9A",
-  ring: "#E57373",
-  dot: "#C62828",
-  title: "#B71C1C",
-  subtitle: "#C62828",
-  switchTrack: "#E57373",
-};
+function presencePalette(palette: AppColors, online: boolean) {
+  if (online) {
+    return {
+      bg: palette.successSubtle,
+      border: palette.success,
+      ring: palette.success,
+      dot: palette.success,
+      title: palette.successText,
+      subtitle: palette.successText,
+      switchTrack: palette.success,
+    };
+  }
+  return {
+    bg: palette.dangerSubtle,
+    border: palette.danger,
+    ring: palette.danger,
+    dot: palette.danger,
+    title: palette.dangerText,
+    subtitle: palette.dangerText,
+    switchTrack: palette.danger,
+  };
+}
 
 type Props = {
   value: boolean;
@@ -43,6 +47,12 @@ type Props = {
 };
 
 export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Props) {
+  const { t } = useTranslation();
+  const c = useThemeColors();
+  const styles = useStyles();
+  const onlineColors = useMemo(() => presencePalette(c, true), [c]);
+  const offlineColors = useMemo(() => presencePalette(c, false), [c]);
+
   const [displayOnline, setDisplayOnline] = useState(value);
   const pulse = useRef(new Animated.Value(1)).current;
   const blend = useRef(new Animated.Value(value ? 1 : 0)).current;
@@ -89,42 +99,46 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
       } catch (e: unknown) {
         setDisplayOnline(previous);
         haptics.error();
-        const message = e instanceof Error ? e.message : "Could not update online status.";
-        Alert.alert("Online status", message);
+        const message =
+          e instanceof Error ? e.message : t("trainerOnline.updateFailed");
+        Alert.alert(t("trainerOnline.alertTitle"), message);
       }
     },
-    [displayOnline, onToggle]
+    [displayOnline, onToggle, t]
   );
 
   const bgTint = blend.interpolate({
     inputRange: [0, 1],
-    outputRange: [OFFLINE.bg, ONLINE.bg],
+    outputRange: [offlineColors.bg, onlineColors.bg],
   });
 
   const borderTint = blend.interpolate({
     inputRange: [0, 1],
-    outputRange: [OFFLINE.border, ONLINE.border],
+    outputRange: [offlineColors.border, onlineColors.border],
   });
 
   const titleColor = blend.interpolate({
     inputRange: [0, 1],
-    outputRange: [OFFLINE.title, ONLINE.title],
+    outputRange: [offlineColors.title, onlineColors.title],
   });
 
   const subtitleColor = blend.interpolate({
     inputRange: [0, 1],
-    outputRange: [OFFLINE.subtitle, ONLINE.subtitle],
+    outputRange: [offlineColors.subtitle, onlineColors.subtitle],
   });
 
   const ringColor = blend.interpolate({
     inputRange: [0, 1],
-    outputRange: [OFFLINE.ring, ONLINE.ring],
+    outputRange: [offlineColors.ring, onlineColors.ring],
   });
 
   const dotColor = blend.interpolate({
     inputRange: [0, 1],
-    outputRange: [OFFLINE.dot, ONLINE.dot],
+    outputRange: [offlineColors.dot, onlineColors.dot],
   });
+
+  const onlineA11y = t("trainerOnline.onlineA11y");
+  const offlineA11y = t("trainerOnline.offlineA11y");
 
   if (compact) {
     return (
@@ -132,9 +146,7 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
         style={styles.compactRow}
         accessibilityRole="switch"
         accessibilityState={{ checked: displayOnline }}
-        accessibilityLabel={
-          displayOnline ? "You are shown as online" : "You are shown as offline"
-        }
+        accessibilityLabel={displayOnline ? onlineA11y : offlineA11y}
       >
         <Animated.View style={[styles.compactDot, { backgroundColor: dotColor }]} />
         <Pressable
@@ -142,17 +154,17 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
           onPress={() => handleChange(!displayOnline)}
         >
           <Text style={styles.compactLabel} numberOfLines={1}>
-            {displayOnline ? "Online" : "Offline"}
+            {displayOnline ? t("trainerOnline.online") : t("trainerOnline.offline")}
           </Text>
         </Pressable>
         <Switch
           value={displayOnline}
           onValueChange={handleChange}
-            trackColor={{ false: OFFLINE.switchTrack, true: ONLINE.switchTrack }}
-            thumbColor="#fff"
-            ios_backgroundColor={displayOnline ? ONLINE.switchTrack : OFFLINE.switchTrack}
-            style={styles.compactSwitch}
-          />
+          trackColor={{ false: offlineColors.switchTrack, true: onlineColors.switchTrack }}
+          thumbColor={c.brandTextOn}
+          ios_backgroundColor={displayOnline ? onlineColors.switchTrack : offlineColors.switchTrack}
+          style={styles.compactSwitch}
+        />
       </View>
     );
   }
@@ -172,9 +184,7 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
         style={styles.pressable}
         accessibilityRole="switch"
         accessibilityState={{ checked: displayOnline }}
-        accessibilityLabel={
-          displayOnline ? "You are shown as online" : "You are shown as offline"
-        }
+        accessibilityLabel={displayOnline ? onlineA11y : offlineA11y}
       >
         <View style={styles.iconWrap}>
           {displayOnline ? (
@@ -196,7 +206,7 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
             <Ionicons
               name={displayOnline ? "checkmark-circle" : "moon-outline"}
               size={16}
-              color="#fff"
+              color={c.brandTextOn}
             />
           </Animated.View>
         </View>
@@ -207,12 +217,12 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
         >
           <View style={styles.titleRow}>
             <Animated.Text style={[styles.title, { color: titleColor }]}>
-              {displayOnline ? "You're online" : "You're offline"}
+              {displayOnline ? t("trainerOnline.onlineTitle") : t("trainerOnline.offlineTitle")}
             </Animated.Text>
           </View>
           {displayOnline ? (
             <Animated.Text style={[styles.subtitle, { color: subtitleColor }]} numberOfLines={2}>
-              Stay available for 15 min while the app runs in the background. Reopen to extend.
+              {t("trainerOnline.onlineSubtitle")}
             </Animated.Text>
           ) : null}
         </Pressable>
@@ -220,18 +230,18 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
         <View
           style={[
             styles.switchWrap,
-            { backgroundColor: displayOnline ? ONLINE.switchTrack : OFFLINE.switchTrack },
+            { backgroundColor: displayOnline ? onlineColors.switchTrack : offlineColors.switchTrack },
           ]}
         >
           <Switch
             value={displayOnline}
             onValueChange={handleChange}
             trackColor={{
-              false: OFFLINE.switchTrack,
-              true: ONLINE.switchTrack,
+              false: offlineColors.switchTrack,
+              true: onlineColors.switchTrack,
             }}
-            thumbColor="#fff"
-            ios_backgroundColor={displayOnline ? ONLINE.switchTrack : OFFLINE.switchTrack}
+            thumbColor={c.brandTextOn}
+            ios_backgroundColor={displayOnline ? onlineColors.switchTrack : offlineColors.switchTrack}
             style={styles.switch}
           />
         </View>
@@ -240,104 +250,107 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    marginTop: space.md,
-    borderRadius: radii.lg,
-    borderWidth: 1.5,
-    overflow: "hidden",
-  },
-  cardEmbedded: {
-    marginTop: 0,
-    borderRadius: 0,
-    borderWidth: 0,
-  },
-  pressable: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-    paddingHorizontal: space.md,
-    gap: space.sm,
-    minHeight: 52,
-  },
-  iconWrap: {
-    width: 32,
-    height: 32,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  statusRing: {
-    position: "absolute",
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-  },
-  statusDot: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  copy: {
-    flex: 1,
-    paddingRight: space.xs,
-  },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  title: {
-    ...typography.bodySm,
-    fontWeight: "700",
-  },
-  subtitle: {
-    ...typography.caption,
-    marginTop: 2,
-    lineHeight: 15,
-    fontWeight: "500",
-  },
-  syncSpinner: {
-    marginLeft: 2,
-  },
-  switchWrap: {
-    borderRadius: 16,
-    overflow: "hidden",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  switch: {
-    transform: Platform.OS === "ios" ? [{ scaleX: 0.92 }, { scaleY: 0.92 }] : [],
-    margin: Platform.OS === "ios" ? -2 : 0,
-  },
-  compactRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: 2,
-  },
-  compactDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  compactLabelWrap: {
-    flexShrink: 1,
-    marginRight: 2,
-    justifyContent: "center",
-  },
-  compactLabel: {
-    ...typography.caption,
-    fontWeight: "700",
-    color: colors.text,
-    lineHeight: 12,
-    textAlignVertical: "center",
-  },
-  compactSwitch: {
-    transform: Platform.OS === "ios" ? [{ scaleX: 0.82 }, { scaleY: 0.82 }] : [],
-    marginLeft: "auto" as const,
-  },
-
-});
+function useStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      card: {
+        marginTop: space.md,
+        borderRadius: radii.lg,
+        borderWidth: 1.5,
+        overflow: "hidden",
+      },
+      cardEmbedded: {
+        marginTop: 0,
+        borderRadius: 0,
+        borderWidth: 0,
+      },
+      pressable: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingVertical: 10,
+        paddingHorizontal: space.md,
+        gap: space.sm,
+        minHeight: 52,
+      },
+      iconWrap: {
+        width: 32,
+        height: 32,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      statusRing: {
+        position: "absolute",
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+      },
+      statusDot: {
+        width: 28,
+        height: 28,
+        borderRadius: 14,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      copy: {
+        flex: 1,
+        paddingRight: space.xs,
+      },
+      titleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+      },
+      title: {
+        ...typography.bodySm,
+        fontWeight: "700",
+      },
+      subtitle: {
+        ...typography.caption,
+        marginTop: 2,
+        lineHeight: 15,
+        fontWeight: "500",
+      },
+      syncSpinner: {
+        marginLeft: 2,
+      },
+      switchWrap: {
+        borderRadius: 16,
+        overflow: "hidden",
+        justifyContent: "center",
+        alignItems: "center",
+      },
+      switch: {
+        transform: Platform.OS === "ios" ? [{ scaleX: 0.92 }, { scaleY: 0.92 }] : [],
+        margin: Platform.OS === "ios" ? -2 : 0,
+      },
+      compactRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        minHeight: 40,
+        paddingHorizontal: 2,
+      },
+      compactDot: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+      },
+      compactLabelWrap: {
+        flexShrink: 1,
+        marginRight: 2,
+        justifyContent: "center",
+      },
+      compactLabel: {
+        ...typography.caption,
+        fontWeight: "700",
+        color: palette.text,
+        lineHeight: 12,
+        textAlignVertical: "center",
+      },
+      compactSwitch: {
+        transform: Platform.OS === "ios" ? [{ scaleX: 0.82 }, { scaleY: 0.82 }] : [],
+        marginLeft: "auto" as const,
+      },
+    })
+  );
+}

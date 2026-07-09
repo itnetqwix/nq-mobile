@@ -9,12 +9,13 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { radii, space, useStaticStyles, useThemeColors } from "../../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { INSTANT_LESSON_DURATIONS } from "../constants";
 import { useSharedStepStyles } from "../sharedStepStyles";
 import { PricingBreakdownSummary } from "../../../payments/PricingBreakdownSummary";
 import type { PricingQuote } from "../../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../../payments/pricingTypes";
+import { useAppTranslation } from "../../../../i18n/useAppTranslation";
 
 type PromoResult = {
   valid: boolean;
@@ -69,12 +70,14 @@ export function WizardStepDuration({
   eligibility,
   eligibilityLoading,
 }: Props) {
+  const { t } = useAppTranslation();
   const c = useThemeColors();
   const sharedStepStyles = useSharedStepStyles();
   const styles = useDurationStyles();
+
   return (
     <View style={sharedStepStyles.card}>
-      <Text style={sharedStepStyles.sectionTitle}>Select lesson duration</Text>
+      <Text style={sharedStepStyles.sectionTitle}>{t("instantLesson.wizard.durationTitle")}</Text>
       <View style={styles.durationGrid}>
         {INSTANT_LESSON_DURATIONS.map((opt) => {
           const on = durationMinutes === opt.minutes;
@@ -94,7 +97,7 @@ export function WizardStepDuration({
         <ActivityIndicator color={c.brandNavy} style={{ marginVertical: space.sm }} />
       ) : eligibility && !eligibility.eligible ? (
         <View style={styles.eligibilityBox}>
-          <Text style={styles.eligibilityTitle}>Not available right now</Text>
+          <Text style={styles.eligibilityTitle}>{t("instantLesson.wizard.notAvailable")}</Text>
           {eligibility.reasons.map((r) => (
             <Text key={r} style={styles.eligibilityReason}>
               • {r}
@@ -103,21 +106,22 @@ export function WizardStepDuration({
         </View>
       ) : eligibility?.eligible && eligibility.totalWindowMinutes ? (
         <Text style={styles.eligibilityOk}>
-          Coach is available. Lesson: {durationMinutes} min
+          {t("instantLesson.wizard.coachAvailable", { minutes: durationMinutes })}
         </Text>
-   
       ) : null}
 
-      <Text style={[sharedStepStyles.sectionTitle, styles.promoTitle]}>Promo code (optional)</Text>
+      <Text style={[sharedStepStyles.sectionTitle, styles.promoTitle]}>
+        {t("instantLesson.wizard.promoTitle")}
+      </Text>
       <View style={styles.promoRow}>
         <TextInput
           value={couponCode}
-          onChangeText={(t) => {
-            onCouponCodeChange(t);
+          onChangeText={(value) => {
+            onCouponCodeChange(value);
             onCouponErrorClear();
           }}
           editable={!promoResult}
-          placeholder="Enter promo code"
+          placeholder={t("instantLesson.wizard.promoPlaceholder")}
           placeholderTextColor={c.textMuted}
           style={[
             styles.input,
@@ -131,7 +135,7 @@ export function WizardStepDuration({
         />
         {promoResult ? (
           <Pressable style={styles.removeBtn} onPress={onRemovePromo}>
-            <Text style={styles.removeBtnText}>Remove</Text>
+            <Text style={styles.removeBtnText}>{t("instantLesson.wizard.remove")}</Text>
           </Pressable>
         ) : (
           <Pressable
@@ -142,7 +146,7 @@ export function WizardStepDuration({
             {promoValidating ? (
               <ActivityIndicator size="small" color={c.brandTextOn} />
             ) : (
-              <Text style={styles.applyBtnText}>Apply</Text>
+              <Text style={styles.applyBtnText}>{t("instantLesson.wizard.apply")}</Text>
             )}
           </Pressable>
         )}
@@ -152,12 +156,16 @@ export function WizardStepDuration({
       {promoResult && (
         <View style={styles.discountCard}>
           <View style={styles.discountRow}>
-            <Text style={styles.discountLabel}>Original Price</Text>
-            <Text style={[styles.discountLabel, styles.discountPrice]}>${expectedPrice.toFixed(2)}</Text>
+            <Text style={styles.discountLabel}>{t("instantLesson.wizard.originalPrice")}</Text>
+            <Text style={[styles.discountLabel, styles.discountPrice]}>
+              ${expectedPrice.toFixed(2)}
+            </Text>
           </View>
           <View style={styles.discountRow}>
             <Text style={styles.discountGreen} numberOfLines={1} ellipsizeMode="tail">
-              Discount ({promoResult.display_label || couponCode})
+              {t("instantLesson.wizard.discount", {
+                label: promoResult.display_label || couponCode,
+              })}
             </Text>
             <Text style={[styles.discountGreen, styles.discountPrice]}>
               -${promoResult.discount_amount?.toFixed(2)}
@@ -165,15 +173,17 @@ export function WizardStepDuration({
           </View>
           <View style={styles.divider} />
           <View style={styles.discountRow}>
-            <Text style={styles.discountFinal}>Final Price</Text>
-            <Text style={[styles.discountFinal, styles.discountPrice]}>${promoResult.final_amount?.toFixed(2)}</Text>
+            <Text style={styles.discountFinal}>{t("instantLesson.wizard.finalPrice")}</Text>
+            <Text style={[styles.discountFinal, styles.discountPrice]}>
+              ${promoResult.final_amount?.toFixed(2)}
+            </Text>
           </View>
         </View>
       )}
 
       {visiblePromos.length > 0 && !promoResult && (
         <View style={styles.availableSection}>
-          <Text style={styles.availableTitle}>Available Promos</Text>
+          <Text style={styles.availableTitle}>{t("instantLesson.wizard.availablePromos")}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.availableScroll}>
             {visiblePromos.map((p) => (
               <Pressable
@@ -184,8 +194,8 @@ export function WizardStepDuration({
                 <Text style={styles.promoChipText}>
                   {p.code}{" "}
                   {p.discount_type === "percentage"
-                    ? `(${p.discount_value}% off)`
-                    : `($${p.discount_value} off)`}
+                    ? t("instantLesson.wizard.percentOff", { value: p.discount_value })
+                    : t("instantLesson.wizard.amountOff", { value: p.discount_value })}
                 </Text>
               </Pressable>
             ))}
@@ -209,7 +219,7 @@ export function WizardStepDuration({
         onPress={onNext}
         disabled={Boolean(eligibility && !eligibility.eligible)}
       >
-        <Text style={sharedStepStyles.primaryBtnText}>Next</Text>
+        <Text style={sharedStepStyles.primaryBtnText}>{t("instantLesson.wizard.next")}</Text>
         <Ionicons name="arrow-forward" size={18} color={c.brandTextOn} />
       </Pressable>
     </View>
@@ -217,7 +227,7 @@ export function WizardStepDuration({
 }
 
 function useDurationStyles() {
-  return useStaticStyles((palette) =>
+  return useThemedStyles((palette) =>
     StyleSheet.create({
       durationGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "center" },
       durationTile: {
@@ -313,7 +323,7 @@ function useDurationStyles() {
         marginTop: space.md,
         padding: space.md,
         borderRadius: radii.md,
-        backgroundColor: palette.dangerSubtle ?? "#FEE2E2",
+        backgroundColor: palette.dangerSubtle,
         borderWidth: 1,
         borderColor: palette.danger,
       },

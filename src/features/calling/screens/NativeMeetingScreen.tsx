@@ -227,7 +227,6 @@ type Props = NativeStackScreenProps<RootStackParamList, "Meeting">;
 
 type SessionRow = Record<string, any>;
 
-const NAVY = meetingTheme.navy;
 
 /** Look up the booking record across the React Query caches we already
  *  populate in UpcomingSessionsScreen / HomeScreen. Falls back to a fresh
@@ -447,7 +446,7 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
   if (isLoading || permState === "checking" || !me) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={NAVY} />
+        <ActivityIndicator size="large" color={meetingTheme.text} />
         <Text style={styles.centerText}>Connecting to your session…</Text>
       </View>
     );
@@ -3007,7 +3006,7 @@ function MeetingSurface({
 
       {screenshot.capturing ? (
         <View style={styles.captureOverlay} pointerEvents="none">
-          <ActivityIndicator size="small" color="#fff" />
+          <ActivityIndicator size="small" color={meetingTheme.text} />
         </View>
       ) : null}
 
@@ -3453,7 +3452,7 @@ function MeetingSurface({
       {instantRecording.uploading ? (
         <View style={[styles.recordNotice, { top: chrome.insets.top + 100 }]}>
           <View style={styles.recordNoticeCard}>
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={meetingTheme.text} />
             <Text style={[styles.recordNoticeBody, { marginTop: 8 }]}>
               Uploading session recording…
             </Text>
@@ -3688,7 +3687,7 @@ function MeetingSurface({
             accessibilityRole="button"
             accessibilityLabel="Dismiss error"
           >
-            <Ionicons name="close" size={18} color="#fff" />
+            <Ionicons name="close" size={18} color={meetingTheme.text} />
           </Pressable>
         </View>
       ) : null}
@@ -4130,9 +4129,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingTop: 4,
     paddingBottom: 4,
-    backgroundColor: "#fff",
+    backgroundColor: meetingTheme.clipStage,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(0,0,0,0.10)",
+    borderTopColor: meetingTheme.clipStageBorder,
   },
   dualColumn: {
     flex: 1,
@@ -4169,20 +4168,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: NAVY,
+    backgroundColor: meetingTheme.navy,
   },
   permBtnSecondary: {
     backgroundColor: "transparent",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.35)",
+    borderColor: meetingTheme.controlBorderStrong,
   },
-  permBtnText: { color: "#fff", fontWeight: "600", fontSize: 15 },
-  permBtnTextSecondary: { color: "#ccc" },
+  permBtnText: { color: meetingTheme.text, fontWeight: "600", fontSize: 15 },
+  permBtnTextSecondary: { color: meetingTheme.textMuted },
   errorBanner: {
     position: "absolute",
     left: 16,
     right: 16,
-    backgroundColor: "rgba(244,67,54,0.92)",
+    backgroundColor: meetingTheme.errorBannerBg,
     borderRadius: 10,
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -4191,7 +4190,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
   },
-  errorText: { color: "#fff", fontSize: 13 },
+  errorText: { color: meetingTheme.text, fontSize: 13 },
   errorBannerBody: { flex: 1, gap: 8 },
   errorDismissBtn: {
     padding: 2,
@@ -4199,12 +4198,12 @@ const styles = StyleSheet.create({
   },
   takeoverBtn: {
     alignSelf: "flex-start",
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: meetingTheme.controlBgActive,
     borderRadius: 8,
     paddingVertical: 6,
     paddingHorizontal: 10,
   },
-  takeoverBtnText: { color: "#fff", fontSize: 13, fontWeight: "700" },
+  takeoverBtnText: { color: meetingTheme.text, fontSize: 13, fontWeight: "700" },
   coachChipRow: {
     position: "absolute",
     top: 8,
@@ -4224,36 +4223,36 @@ const styles = StyleSheet.create({
   traineeClipSyncTrack: {
     height: 3,
     borderRadius: 2,
-    backgroundColor: "rgba(255,255,255,0.25)",
+    backgroundColor: meetingTheme.syncTrackBg,
     overflow: "hidden",
   },
   traineeClipSyncFill: {
     height: 3,
     borderRadius: 2,
-    backgroundColor: "rgba(255,255,255,0.9)",
+    backgroundColor: meetingTheme.syncTrackFill,
   },
   departureWaitOverlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 80,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: meetingTheme.pipShadow,
     padding: 24,
   },
   departureWaitCard: {
-    backgroundColor: "#1c1c1e",
+    backgroundColor: meetingTheme.modalSurface,
     borderRadius: 16,
     padding: 20,
     gap: 8,
     maxWidth: 320,
   },
   departureWaitTitle: {
-    color: "#fff",
+    color: meetingTheme.text,
     fontSize: 18,
     fontWeight: "700",
   },
   departureWaitBody: {
-    color: "#c7c7cc",
+    color: meetingTheme.textTertiary,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -4264,7 +4263,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: meetingTheme.scrim,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 20,
@@ -4279,20 +4278,20 @@ const styles = StyleSheet.create({
   recordNoticeCard: {
     maxWidth: 340,
     width: "100%",
-    backgroundColor: "rgba(15,23,42,0.92)",
+    backgroundColor: meetingTheme.recordNoticeBg,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: meetingTheme.recordNoticeBorder,
   },
   recordNoticeTitle: {
-    color: "#fff",
+    color: meetingTheme.text,
     fontSize: 15,
     fontWeight: "700",
     marginBottom: 6,
   },
   recordNoticeBody: {
-    color: "rgba(255,255,255,0.85)",
+    color: meetingTheme.bannerBody,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -4314,7 +4313,7 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     bottom: 120,
-    backgroundColor: "rgba(28,28,30,0.94)",
+    backgroundColor: meetingTheme.departureBannerBg,
     borderRadius: 12,
     padding: 14,
     zIndex: 40,
@@ -4322,16 +4321,16 @@ const styles = StyleSheet.create({
   departureConcernBtn: {
     marginTop: 10,
     alignSelf: "flex-start",
-    backgroundColor: "#ff3b30",
+    backgroundColor: meetingTheme.danger,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   departureConcernBtnMuted: {
-    backgroundColor: "rgba(255,59,48,0.55)",
+    backgroundColor: meetingTheme.dangerMuted,
   },
   departureConcernBtnText: {
-    color: "#fff",
+    color: meetingTheme.text,
     fontSize: 13,
     fontWeight: "700",
   },

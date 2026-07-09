@@ -25,7 +25,7 @@ import { useAuth } from "../../../auth/context/AuthContext";
 import { fetchFriends, fetchStorageInfo, uploadLockerClip } from "../../../home/api/homeApi";
 import { lockerMutated } from "../../../../store/actions/cacheInvalidation";
 import { useAppDispatch } from "../../../../store/hooks";
-import { MAX_CLIP_FILE_BYTES, formatStorageMb } from "../../../../lib/storageLimits";
+import { MAX_CLIP_FILE_BYTES, formatStorageGb, formatStorageMb } from "../../../../lib/storageLimits";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
 import {
@@ -51,6 +51,11 @@ import {
   type ClipShareTargetWire,
 } from "../../../capture/clipUploadShareTarget";
 import {
+  buildShareOptionsForUpload,
+  shouldRefreshUploaderLocker,
+  shouldTagClipAfterUpload,
+} from "../../../capture/clipUploadRouting";
+import {
   uploadCapturedClipsBatch,
   parseShareEmails,
   normalizeCaptureVideoMime,
@@ -58,6 +63,15 @@ import {
   type BatchUploadProgress,
 } from "../../../capture/uploadCapturedClipsBatch";
 import { deleteCapturedClip } from "../../../capture/capturedClipsStorage";
+import {
+  assertFriendUploadFitsStorage,
+  fetchFriendUploadStorage,
+  friendStorageUsagePercent,
+} from "../../../friends/friendUploadStorage";
+import {
+  assertEmailShareFitsStorage,
+  fetchEmailSharePreview,
+} from "../../../capture/emailShareStorage";
 import {
   ClipUploadPrepareModal,
   type PreparedClipUpload,
@@ -200,8 +214,51 @@ export function ClipUploadModal({
       : shareTarget === SHARE_EMAIL
         ? "Share to New User Email"
         : "Upload Video";
+
+  const friendStorageQ = useQuery({
+    queryKey: queryKeys.friends.uploadStorage(uploadForFriend?.id ?? ""),
+    queryFn: () => fetchFriendUploadStorage(uploadForFriend!.id),
+    enabled: !!uploadForFriend?.id && visible,
+    staleTime: 30_000,
+  });
+
+  const friendStorageHint = useMemo(() => {
+    const storage = friendStorageQ.data;
+    if (!uploadForFriend || !storage) return null;
+    return t("friends.uploadForFriend.storageHint", {
+      name: uploadForFriend.name,
+      used: formatStorageGb(storage.usedBytes),
+      quota: formatStorageGb(storage.quotaBytes),
+      defaultValue: "{{name}} has {{used}} of {{quota}} used.",
+    });
+  }, [friendStorageQ.data, t, uploadForFriend]);
+
+  const friendStorageWarning = useMemo(() => {
+    const storage = friendStorageQ.data;
+    if (!uploadForFriend || !storage) return null;
+    const pct = friendStorageUsagePercent(storage);
+    if (storage.isFull) {
+      return t("friends.uploadForFriend.storageFullInline", {
+        name: uploadForFriend.name,
+        used: formatStorageGb(storage.usedBytes),
+        quota: formatStorageGb(storage.quotaBytes),
+        defaultValue: "{{name}}'s locker is full ({{used}} of {{quota}}).",
+      });
+    }
+    if (pct >= 90) {
+      return t("friends.uploadForFriend.storageNearlyFull", {
+        name: uploadForFriend.name,
+        used: formatStorageGb(storage.usedBytes),
+        quota: formatStorageGb(storage.quotaBytes),
+        defaultValue: "{{name}}'s locker is almost full ({{used}} of {{quota}}).",
+      });
+    }
+    return null;
+  }, [friendStorageQ.data, t, uploadForFriend]);
+
   const headerSub = uploadForFriend
-    ? t("friends.uploadForFriend.subtitle", {
+    ? friendStorageHint ??
+      t("friends.uploadForFriend.subtitle", {
         name: uploadForFriend.name,
         defaultValue: "This clip will be saved in your friend's locker and count toward their storage.",
       })
@@ -491,11 +548,33 @@ export function ClipUploadModal({
   }, [shareEmail]);
   const emailValid = parsedEmails.length === 1;
 
+  const emailSharePreviewQ = useQuery({
+    queryKey: queryKeys.locker.emailSharePreview(parsedEmails[0] ?? ""),
+    queryFn: () => fetchEmailSharePreview(parsedEmails[0]!),
+    enabled:
+      visible &&
+      !uploadForFriend &&
+      shareTarget === SHARE_EMAIL &&
+      emailValid,
+    staleTime: 30_000,
+  });
+
+  const emailSharePreview = emailSharePreviewQ.data;
+  const emailStoragePct = emailSharePreview?.storage
+    ? friendStorageUsagePercent(emailSharePreview.storage)
+    : 0;
+
   const batchReady =
     !isBatch ||
     batchVideos.every((v) => (batchTitles[v.uri]?.trim().length ?? 0) > 0);
 
   const hasVideoSource = isBatch ? batchVideos.length > 0 : !!videoAsset;
+
+  const emailShareBlocked =
+    shareTarget === SHARE_EMAIL &&
+    emailValid &&
+    !!emailSharePreview &&
+    !emailSharePreview.canAcceptUpload;
 
   const canSubmit =
     hasVideoSource &&
@@ -503,6 +582,7 @@ export function ClipUploadModal({
     !thumbBusy &&
     !uploadBusy &&
     !initializingVideo &&
+    !emailShareBlocked &&
     (!!uploadForFriend ||
       shareTarget === SHARE_MY_CLIPS ||
       (shareTarget === SHARE_FRIENDS && selectedFriendIds.length > 0) ||
@@ -550,13 +630,14 @@ export function ClipUploadModal({
       return;
     }
 
-    const shareOptions = uploadForFriend
-      ? { type: SHARE_MY_CLIPS }
-      : shareTarget === SHARE_FRIENDS
-        ? { type: SHARE_FRIENDS, friends: selectedFriendIds }
-        : shareTarget === SHARE_EMAIL
-          ? { type: SHARE_BACKEND_NEW_USERS, emails: parsedEmails }
-          : { type: SHARE_MY_CLIPS };
+    const shareOptions = buildShareOptionsForUpload({
+      uploadForFriend,
+      shareTarget,
+      friendIds: selectedFriendIds,
+      emails: parsedEmails,
+    });
+    const refreshUploaderLocker = shouldRefreshUploaderLocker({ uploadForFriend, shareTarget });
+    const runClipTagging = shouldTagClipAfterUpload({ uploadForFriend, shareTarget });
 
     if (isBatch) {
       setUploadBusy(true);
@@ -596,6 +677,29 @@ export function ClipUploadModal({
             }
           } catch {
             /* proceed */
+          }
+        }
+        if (uploadForFriend && totalBytes > 0) {
+          const fits = await assertFriendUploadFitsStorage({
+            friendId: uploadForFriend.id,
+            friendName: uploadForFriend.name,
+            additionalBytes: totalBytes,
+            t,
+          });
+          if (!fits) {
+            setUploadBusy(false);
+            return;
+          }
+        }
+        if (shareTarget === SHARE_EMAIL && parsedEmails[0] && totalBytes > 0) {
+          const fits = await assertEmailShareFitsStorage({
+            email: parsedEmails[0],
+            additionalBytes: totalBytes,
+            t,
+          });
+          if (!fits) {
+            setUploadBusy(false);
+            return;
           }
         }
 
@@ -650,7 +754,9 @@ export function ClipUploadModal({
         });
 
         for (const id of clipIds) {
-          apiClient.post(API_ROUTES.ai.tagClip(String(id))).catch(() => {});
+          if (runClipTagging) {
+            apiClient.post(API_ROUTES.ai.tagClip(String(id))).catch(() => {});
+          }
         }
 
         haptics.success();
@@ -661,12 +767,14 @@ export function ClipUploadModal({
             count: batchVideos.length,
           })
         );
-        dispatch(lockerMutated());
+        if (refreshUploaderLocker) {
+          dispatch(lockerMutated());
+        }
         onUploaded();
         onClose();
       } catch (e) {
         haptics.error();
-        if (!uploadForFriend && isNetworkRequestError(e) && preparedItems?.length) {
+        if (isNetworkRequestError(e) && preparedItems?.length) {
           for (const item of preparedItems) {
             const fileBytes = item.clip.fileSizeBytes ?? 1;
             await enqueueCaptureClipUpload({
@@ -679,6 +787,7 @@ export function ClipUploadModal({
               category_id: categoryId,
               subcategory_id: subcategoryId,
               shareOptions,
+              targetUserId: uploadForFriend?.id,
               captureClipId: item.captureClipId,
               userId: user?._id != null ? String(user._id) : null,
             });
@@ -691,7 +800,9 @@ export function ClipUploadModal({
               count: preparedItems.length,
             })
           );
-          dispatch(lockerMutated());
+          if (refreshUploaderLocker) {
+            dispatch(lockerMutated());
+          }
           onUploaded();
           onClose();
         } else {
@@ -743,6 +854,23 @@ export function ClipUploadModal({
     }
 
     try {
+      if (uploadForFriend && fileBytes > 0) {
+        const fits = await assertFriendUploadFitsStorage({
+          friendId: uploadForFriend.id,
+          friendName: uploadForFriend.name,
+          additionalBytes: fileBytes,
+          t,
+        });
+        if (!fits) return;
+      }
+      if (shareTarget === SHARE_EMAIL && parsedEmails[0] && fileBytes > 0) {
+        const fits = await assertEmailShareFitsStorage({
+          email: parsedEmails[0],
+          additionalBytes: fileBytes,
+          t,
+        });
+        if (!fits) return;
+      }
       if (shareTarget === SHARE_MY_CLIPS && !uploadForFriend) {
         const storage = await fetchStorageInfo();
         if (storage.usedBytes + fileBytes > storage.quotaBytes) {
@@ -785,7 +913,7 @@ export function ClipUploadModal({
       });
       setUploadPhase("finalize");
 
-      if (clipId) {
+      if (clipId && shouldTagClipAfterUpload({ uploadForFriend, shareTarget })) {
         apiClient.post(API_ROUTES.ai.tagClip(String(clipId))).catch(() => {});
       }
 
@@ -806,11 +934,13 @@ export function ClipUploadModal({
             ? t("locker.uploadEmailBody")
             : t("locker.uploadedBody")
       );
-      dispatch(lockerMutated());
+      if (shouldRefreshUploaderLocker({ uploadForFriend, shareTarget })) {
+        dispatch(lockerMutated());
+      }
       onUploaded();
       onClose();
     } catch (e) {
-      if (!uploadForFriend && isNetworkRequestError(e) && videoAsset && resolvedThumb) {
+      if (isNetworkRequestError(e) && videoAsset && resolvedThumb) {
         const shareOptions =
           shareTarget === SHARE_FRIENDS
             ? { type: SHARE_FRIENDS, friends: selectedFriendIds }
@@ -830,6 +960,7 @@ export function ClipUploadModal({
           category_id: categoryId,
           subcategory_id: subcategoryId,
           shareOptions,
+          targetUserId: uploadForFriend?.id,
           captureClipId: captureClipId ?? undefined,
           userId: user?._id != null ? String(user._id) : null,
         });
@@ -884,6 +1015,9 @@ export function ClipUploadModal({
           <View style={styles.headerText}>
             <Text style={styles.headerTitle}>{headerTitle}</Text>
             <Text style={styles.headerSub}>{headerSub}</Text>
+            {friendStorageWarning ? (
+              <Text style={styles.headerStorageWarning}>{friendStorageWarning}</Text>
+            ) : null}
             {isBatch ? (
               <Text style={styles.headerBatch}>
                 {t("capture.batchCount", {
@@ -1215,6 +1349,60 @@ export function ClipUploadModal({
                   ))}
                 </View>
               ) : null}
+              {emailSharePreviewQ.isFetching ? (
+                <View style={styles.emailPreviewRow}>
+                  <ActivityIndicator size="small" color={c.brandNavy} />
+                  <Text style={styles.muted}>
+                    {t("locker.emailShareChecking", {
+                      defaultValue: "Checking recipient…",
+                    })}
+                  </Text>
+                </View>
+              ) : null}
+              {emailSharePreview ? (
+                <View style={styles.emailPreviewBlock}>
+                  <Text
+                    style={[
+                      styles.emailPreviewMessage,
+                      !emailSharePreview.canAcceptUpload ? styles.emailPreviewError : null,
+                    ]}
+                  >
+                    {emailSharePreview.message}
+                  </Text>
+                  {emailSharePreview.recipientType === "existing_user" &&
+                  emailSharePreview.storage ? (
+                    <>
+                      <View style={styles.storageRow}>
+                        <Text style={styles.storageLabel}>
+                          {t("locker.emailShareStorageHint", {
+                            name: emailSharePreview.recipientName || emailSharePreview.email,
+                            used: formatStorageGb(emailSharePreview.storage.usedBytes),
+                            quota: formatStorageGb(emailSharePreview.storage.quotaBytes),
+                            defaultValue: "{{name}}: {{used}} of {{quota}} used",
+                          })}
+                        </Text>
+                        <Text style={styles.storagePct}>{emailStoragePct}%</Text>
+                      </View>
+                      <View style={styles.storageTrack}>
+                        <View
+                          style={[
+                            styles.storageFill,
+                            {
+                              width: `${emailStoragePct}%`,
+                              backgroundColor:
+                                emailSharePreview.storage.isFull || emailStoragePct >= 100
+                                  ? c.danger
+                                  : emailStoragePct >= 90
+                                    ? c.warning
+                                    : c.brandAccent,
+                            },
+                          ]}
+                        />
+                      </View>
+                    </>
+                  ) : null}
+                </View>
+              ) : null}
               <Text style={styles.muted}>
                 {t("capture.shareEmailSingleHint", {
                   defaultValue:
@@ -1372,6 +1560,13 @@ function useStyles() {
       backIcon: { padding: 4 },
       headerTitle: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
       headerSub: { ...typography.caption, color: palette.textMuted, marginTop: 2, lineHeight: 18 },
+      headerStorageWarning: {
+        ...typography.caption,
+        color: palette.warningText,
+        marginTop: 4,
+        lineHeight: 18,
+        fontWeight: "600",
+      },
       headerBatch: { ...typography.caption, color: palette.brandNavy, marginTop: 4, fontWeight: "700" },
       body: { padding: space.lg, gap: space.md },
       formCard: {
@@ -1605,6 +1800,34 @@ function useStyles() {
         fontWeight: "700",
         flexShrink: 1,
       },
+      emailPreviewRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        marginTop: space.xs,
+      },
+      emailPreviewBlock: { gap: space.xs, marginTop: space.xs },
+      emailPreviewMessage: {
+        ...typography.caption,
+        color: palette.textSecondary,
+        lineHeight: 18,
+      },
+      emailPreviewError: { color: palette.dangerText, fontWeight: "600" },
+      storageRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: space.sm,
+      },
+      storageLabel: { ...typography.caption, color: palette.textMuted, flex: 1 },
+      storagePct: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" },
+      storageTrack: {
+        height: 8,
+        borderRadius: radii.pill,
+        backgroundColor: palette.border,
+        overflow: "hidden",
+      },
+      storageFill: { height: "100%", borderRadius: radii.pill },
     })
   );
 }

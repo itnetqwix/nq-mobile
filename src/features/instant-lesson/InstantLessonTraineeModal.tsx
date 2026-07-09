@@ -18,7 +18,9 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MorphRefreshHeader } from "../../components/ui";
 import { useMorphRefreshBundle } from "../../lib/refresh/useMorphRefreshBundle";
-import { colors, radii, space, typography } from "../../theme";
+import { useAppTranslation } from "../../i18n/useAppTranslation";
+import { useOverlaySheetStyles } from "../../lib/ui/useOverlaySheetStyles";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import type { RootStackParamList } from "../../navigation/types";
 import { useInstantLesson } from "./InstantLessonContext";
 import {
@@ -35,12 +37,11 @@ import {
 
 const MAX_CLIPS = 2;
 
-/**
- * Trainee instant-lesson flow aligned with web:
- * wait for coach → optionally pick clips while waiting → when coach accepts, app opens the live
- * meeting for both roles (same as web). "Upload or manage videos" opens the Clips shell.
- */
 export function InstantLessonTraineeModal() {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const overlay = useOverlaySheetStyles();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const queryClient = useQueryClient();
@@ -53,12 +54,6 @@ export function InstantLessonTraineeModal() {
   } = useInstantLesson();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  /**
-   * Modal is visible for every non-minimized booking step. We render a
-   * dedicated success view for "accepted" (instead of hiding it like before)
-   * so the trainee gets clear confirmation + a primary "Join now" CTA. The
-   * `InstantLessonStatusBanner` still handles the minimized variants.
-   */
   const visible = !!traineeBooking && !traineeBooking.minimized;
   const lessonId = traineeBooking?.lessonId ?? "";
 
@@ -101,12 +96,15 @@ export function InstantLessonTraineeModal() {
     setSelectedIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
       if (prev.length >= MAX_CLIPS) {
-        Alert.alert("Limit reached", `You can attach at most ${MAX_CLIPS} clips for an instant lesson.`);
+        Alert.alert(
+          t("instantLesson.limitReachedTitle"),
+          t("instantLesson.limitReachedBody", { count: MAX_CLIPS })
+        );
         return prev;
       }
       return [...prev, id];
     });
-  }, []);
+  }, [t]);
 
   const attachMutation = useMutation({
     mutationFn: async () => {
@@ -115,23 +113,30 @@ export function InstantLessonTraineeModal() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-      Alert.alert("Clips attached", "Your clips are linked to this lesson.");
+      Alert.alert(
+        t("instantLesson.clipsAttachedTitle"),
+        t("instantLesson.clipsAttachedBody")
+      );
     },
     onError: (err: any) => {
       Alert.alert(
-        "Could not attach clips",
-        err?.response?.data?.message ?? err?.message ?? "Please try again."
+        t("instantLesson.attachClipsFailedTitle"),
+        err?.response?.data?.message ?? err?.message ?? t("instantLesson.tryAgain")
       );
     },
   });
 
   const handleCancel = () => {
     Alert.alert(
-      "Cancel request",
-      "Stop waiting? Your payment hold will be released and a full refund starts automatically to your wallet or card.",
+      t("instantLesson.cancelRequestTitle"),
+      t("instantLesson.cancelRequestBody"),
       [
-        { text: "Keep waiting", style: "cancel" },
-        { text: "Cancel lesson", style: "destructive", onPress: () => cancelBooking() },
+        { text: t("instantLesson.keepWaiting"), style: "cancel" },
+        {
+          text: t("instantLesson.cancelLesson"),
+          style: "destructive",
+          onPress: () => cancelBooking(),
+        },
       ]
     );
   };
@@ -143,51 +148,53 @@ export function InstantLessonTraineeModal() {
   const clipPicker =
     step === "waiting" && (
       <View style={styles.clipSection}>
-        <Text style={styles.clipSectionTitle}>Videos (optional)</Text>
+        <Text style={styles.clipSectionTitle}>{t("instantLesson.videosOptional")}</Text>
         <Text style={styles.clipHint}>
-          Select up to {MAX_CLIPS} clips from your locker. Attached clips will
-          appear in the lesson when your coach joins. You can join without clips.
+          {t("instantLesson.clipsHint", { count: MAX_CLIPS })}
         </Text>
         <Pressable style={styles.uploadLink} onPress={openUploadsShell}>
-          <Ionicons name="cloud-upload-outline" size={18} color={colors.sidebarActive} />
-          <Text style={styles.uploadLinkText}>Upload or manage videos</Text>
+          <Ionicons name="cloud-upload-outline" size={18} color={c.sidebarActive} />
+          <Text style={styles.uploadLinkText}>{t("instantLesson.uploadManageVideos")}</Text>
         </Pressable>
 
         {clipsLoading ? (
-          <ActivityIndicator color={colors.brandNavy} style={{ marginVertical: space.md }} />
+          <ActivityIndicator color={c.brandNavy} style={{ marginVertical: space.md }} />
         ) : flatClips.length === 0 ? (
-          <Text style={styles.emptyClips}>No clips in your locker yet. Upload above, then pull to refresh.</Text>
+          <Text style={styles.emptyClips}>{t("instantLesson.noClipsYet")}</Text>
         ) : (
           <>
-          <MorphRefreshHeader {...morphClips.headerProps} />
-          <ScrollView
-            style={styles.clipList}
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-            onScroll={morphClips.onMorphScroll}
-            scrollEventThrottle={morphClips.scrollEventThrottle}
-            refreshControl={
-              <RefreshControl
-                refreshing={morphClips.refreshing}
-                onRefresh={morphClips.onRefreshControl}
-                tintColor={colors.brandNavy}
-              />
-            }
-          >
-            {flatClips.map((clip, index) => (
-              <ClipPickerRow
-                key={`il-clip-${String(clip._id ?? "row")}-${index}`}
-                clip={clip}
-                selected={selectedIds.includes(clip._id)}
-                onToggle={toggleClip}
-              />
-            ))}
-          </ScrollView>
+            <MorphRefreshHeader {...morphClips.headerProps} />
+            <ScrollView
+              style={styles.clipList}
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+              onScroll={morphClips.onMorphScroll}
+              scrollEventThrottle={morphClips.scrollEventThrottle}
+              refreshControl={
+                <RefreshControl
+                  refreshing={morphClips.refreshing}
+                  onRefresh={morphClips.onRefreshControl}
+                  tintColor={c.brandNavy}
+                />
+              }
+            >
+              {flatClips.map((clip, index) => (
+                <ClipPickerRow
+                  key={`il-clip-${String(clip._id ?? "row")}-${index}`}
+                  clip={clip}
+                  selected={selectedIds.includes(clip._id)}
+                  onToggle={toggleClip}
+                />
+              ))}
+            </ScrollView>
           </>
         )}
 
         <Text style={styles.selectedCount}>
-          Selected: {selectedIds.length} / {MAX_CLIPS}
+          {t("instantLesson.selectedCount", {
+            current: selectedIds.length,
+            max: MAX_CLIPS,
+          })}
         </Text>
 
         <Pressable
@@ -200,9 +207,9 @@ export function InstantLessonTraineeModal() {
           onPress={() => attachMutation.mutate()}
         >
           {attachMutation.isPending ? (
-            <ActivityIndicator color={colors.brandTextOn} />
+            <ActivityIndicator color={c.brandTextOn} />
           ) : (
-            <Text style={styles.attachBtnText}>Attach clips to this lesson</Text>
+            <Text style={styles.attachBtnText}>{t("instantLesson.attachClipsCta")}</Text>
           )}
         </Pressable>
       </View>
@@ -212,7 +219,8 @@ export function InstantLessonTraineeModal() {
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={minimizeBooking}>
       <View
         style={[
-          styles.backdrop,
+          overlay.backdrop,
+          styles.backdropCentered,
           { paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.md },
         ]}
       >
@@ -220,32 +228,29 @@ export function InstantLessonTraineeModal() {
           {step === "waiting" && (
             <>
               <Pressable style={styles.closeBtn} onPress={minimizeBooking} hitSlop={12}>
-                <Ionicons name="chevron-down" size={22} color={colors.textMuted} />
+                <Ionicons name="chevron-down" size={22} color={c.textMuted} />
               </Pressable>
-              <ActivityIndicator size="large" color={colors.brandNavy} />
-              <Text style={styles.title}>Instant lesson</Text>
+              <ActivityIndicator size="large" color={c.brandNavy} />
+              <Text style={styles.title}>{t("instantLesson.title")}</Text>
               <Text style={styles.sub}>
-                Waiting for <Text style={{ fontWeight: "700" }}>{trainerName}</Text> to accept…
+                {t("instantLesson.waitingForAccept", { name: trainerName })}
               </Text>
               <InstantLessonDeadlineChip
                 deadlineMs={
                   traineeBooking.acceptDeadlineAt ??
                   Date.now() + INSTANT_ACCEPT_WINDOW_MS
                 }
-                label="Coach has"
+                label={t("instantLesson.coachHas")}
               />
-              <Text style={styles.hint}>
-                Tap the down-arrow to keep browsing the app while you wait. You'll get a notification
-                when the coach confirms.
-              </Text>
+              <Text style={styles.hint}>{t("instantLesson.minimizeHint")}</Text>
               {clipPicker}
               <View style={styles.waitingActions}>
                 <Pressable style={styles.minimizeBtn} onPress={minimizeBooking}>
-                  <Ionicons name="contract-outline" size={16} color={colors.brandNavy} />
-                  <Text style={styles.minimizeBtnText}>Wait in background</Text>
+                  <Ionicons name="contract-outline" size={16} color={c.brandNavy} />
+                  <Text style={styles.minimizeBtnText}>{t("instantLesson.waitInBackground")}</Text>
                 </Pressable>
                 <Pressable style={styles.secondaryBtn} onPress={handleCancel}>
-                  <Text style={styles.secondaryBtnText}>Cancel request</Text>
+                  <Text style={styles.secondaryBtnText}>{t("instantLesson.cancelRequest")}</Text>
                 </Pressable>
               </View>
             </>
@@ -254,30 +259,26 @@ export function InstantLessonTraineeModal() {
           {step === "accepted" && (
             <>
               <Pressable style={styles.closeBtn} onPress={minimizeBooking} hitSlop={12}>
-                <Ionicons name="chevron-down" size={22} color={colors.textMuted} />
+                <Ionicons name="chevron-down" size={22} color={c.textMuted} />
               </Pressable>
               <View style={styles.successBadge}>
-                <Ionicons name="checkmark-circle" size={64} color={colors.success} />
+                <Ionicons name="checkmark-circle" size={64} color={c.success} />
               </View>
-              <Text style={styles.title}>Session confirmed!</Text>
+              <Text style={styles.title}>{t("instantLesson.sessionConfirmed")}</Text>
               <Text style={styles.sub}>
-                <Text style={{ fontWeight: "700" }}>{trainerName}</Text> is ready. Tap below to enter
-                the live lesson now.
+                {t("instantLesson.trainerReady", { name: trainerName })}
               </Text>
               <View style={styles.sessionInfoCard}>
-                <Text style={styles.sessionInfoTitle}>Session window</Text>
+                <Text style={styles.sessionInfoTitle}>{t("instantLesson.sessionWindow")}</Text>
                 <InstantLessonDeadlineChip
                   deadlineMs={
                     traineeBooking.joinDeadlineAt ??
                     Date.now() + INSTANT_JOIN_AFTER_ACCEPT_MS
                   }
-                  label="Join within"
+                  label={t("instantLesson.joinWithin")}
                   variant="urgent"
                 />
-                <Text style={styles.sessionInfoHint}>
-                  Minimize this card to keep browsing. Your lesson timer starts when both of you join
-                  the live call.
-                </Text>
+                <Text style={styles.sessionInfoHint}>{t("instantLesson.minimizeAcceptedHint")}</Text>
               </View>
               <Pressable
                 style={({ pressed }) => [
@@ -286,28 +287,32 @@ export function InstantLessonTraineeModal() {
                 ]}
                 onPress={joinAcceptedLesson}
                 accessibilityRole="button"
-                accessibilityLabel="Join the lesson now"
+                accessibilityLabel={t("instantLesson.joinNowA11y")}
               >
-                <Ionicons name="videocam" size={18} color={colors.brandTextOn} />
-                <Text style={styles.joinNowBtnText}>Join now</Text>
+                <Ionicons name="videocam" size={18} color={c.brandTextOn} />
+                <Text style={styles.joinNowBtnText}>{t("instantLesson.joinNow")}</Text>
               </Pressable>
               <Pressable style={styles.secondaryBtn} onPress={minimizeBooking}>
-                <Text style={styles.secondaryBtnText}>Join later</Text>
+                <Text style={styles.secondaryBtnText}>{t("instantLesson.joinLater")}</Text>
               </Pressable>
             </>
           )}
 
           {(step === "declined" || step === "expired") && (
             <>
-              <Ionicons name="close-circle" size={52} color={colors.danger} />
-              <Text style={styles.title}>{step === "declined" ? "Request declined" : "Request expired"}</Text>
+              <Ionicons name="close-circle" size={52} color={c.danger} />
+              <Text style={styles.title}>
+                {step === "declined"
+                  ? t("instantLesson.requestDeclined")
+                  : t("instantLesson.requestExpired")}
+              </Text>
               <Text style={styles.sub}>
                 {step === "declined"
-                  ? "The trainer could not take this lesson right now. Try picking another coach."
-                  : "No response in time. Try again later."}
+                  ? t("instantLesson.declinedBody")
+                  : t("instantLesson.expiredBody")}
               </Text>
               <Pressable style={styles.secondaryBtn} onPress={clearTraineeBooking}>
-                <Text style={styles.secondaryBtnText}>OK</Text>
+                <Text style={styles.secondaryBtnText}>{t("common.ok")}</Text>
               </Pressable>
             </>
           )}
@@ -317,106 +322,108 @@ export function InstantLessonTraineeModal() {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    justifyContent: "center",
-    padding: space.md,
-  },
-  card: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.xl,
-    padding: space.lg,
-    maxHeight: "88%",
-    gap: space.sm,
-  },
-  title: { ...typography.titleMd, color: colors.text, textAlign: "center" },
-  sub: { ...typography.bodyMd, color: colors.textMuted, textAlign: "center" },
-  hint: { ...typography.caption, color: colors.textMuted, textAlign: "center" },
-  clipSection: {
-    marginTop: space.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    paddingTop: space.md,
-    gap: space.sm,
-  },
-  clipSectionTitle: { ...typography.subtitle, color: colors.brandNavy },
-  clipHint: { ...typography.caption, color: colors.textMuted },
-  uploadLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    alignSelf: "flex-start",
-    paddingVertical: 6,
-  },
-  uploadLinkText: { ...typography.bodyMd, fontWeight: "600", color: colors.sidebarActive },
-  clipList: { maxHeight: 220 },
-  emptyClips: { ...typography.bodySm, color: colors.textMuted, fontStyle: "italic" },
-  selectedCount: { ...typography.caption, color: colors.textMuted },
-  attachBtn: {
-    backgroundColor: colors.brandNavy,
-    borderRadius: radii.md,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  attachBtnDisabled: { backgroundColor: colors.borderStrong },
-  attachBtnText: { ...typography.button, color: colors.brandTextOn },
-  secondaryBtn: {
-    marginTop: space.xs,
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.md,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  secondaryBtnText: { ...typography.button, color: colors.textSecondary },
-  closeBtn: { position: "absolute", top: space.sm, right: space.sm, padding: 4, zIndex: 1 },
-  sessionInfoCard: {
-    width: "100%",
-    marginTop: space.sm,
-    padding: space.md,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
-    gap: space.xs,
-    alignItems: "center",
-  },
-  sessionInfoTitle: {
-    ...typography.label,
-    color: colors.brandNavy,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
-  sessionInfoHint: {
-    ...typography.caption,
-    color: colors.textMuted,
-    textAlign: "center",
-    lineHeight: 18,
-  },
-  waitingActions: { gap: space.xs },
-  successBadge: {
-    alignSelf: "center",
-    paddingVertical: space.xs,
-  },
-  joinNowBtn: {
-    marginTop: space.sm,
-    backgroundColor: colors.success,
-    borderRadius: radii.md,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  joinNowBtnText: { ...typography.button, color: colors.brandTextOn, fontSize: 16 },
-  minimizeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: colors.brandSubtle,
-    borderRadius: radii.md,
-    paddingVertical: 12,
-  },
-  minimizeBtnText: { ...typography.bodyMd, fontWeight: "700", color: colors.brandNavy },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      backdropCentered: {
+        justifyContent: "center",
+        padding: space.md,
+      },
+      card: {
+        backgroundColor: c.surfaceElevated,
+        borderRadius: radii.xl,
+        padding: space.lg,
+        maxHeight: "88%",
+        gap: space.sm,
+      },
+      title: { ...typography.titleMd, color: c.text, textAlign: "center" },
+      sub: { ...typography.bodyMd, color: c.textMuted, textAlign: "center" },
+      hint: { ...typography.caption, color: c.textMuted, textAlign: "center" },
+      clipSection: {
+        marginTop: space.sm,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: c.border,
+        paddingTop: space.md,
+        gap: space.sm,
+      },
+      clipSectionTitle: { ...typography.subtitle, color: c.brandNavy },
+      clipHint: { ...typography.caption, color: c.textMuted },
+      uploadLink: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        alignSelf: "flex-start",
+        paddingVertical: 6,
+      },
+      uploadLinkText: { ...typography.bodyMd, fontWeight: "600", color: c.sidebarActive },
+      clipList: { maxHeight: 220 },
+      emptyClips: { ...typography.bodySm, color: c.textMuted, fontStyle: "italic" },
+      selectedCount: { ...typography.caption, color: c.textMuted },
+      attachBtn: {
+        backgroundColor: c.brandNavy,
+        borderRadius: radii.md,
+        paddingVertical: 12,
+        alignItems: "center",
+      },
+      attachBtnDisabled: { backgroundColor: c.borderStrong },
+      attachBtnText: { ...typography.button, color: c.brandTextOn },
+      secondaryBtn: {
+        marginTop: space.xs,
+        backgroundColor: c.surfaceMuted,
+        borderRadius: radii.md,
+        paddingVertical: 12,
+        alignItems: "center",
+      },
+      secondaryBtnText: { ...typography.button, color: c.textSecondary },
+      closeBtn: { position: "absolute", top: space.sm, right: space.sm, padding: 4, zIndex: 1 },
+      sessionInfoCard: {
+        width: "100%",
+        marginTop: space.sm,
+        padding: space.md,
+        borderRadius: radii.md,
+        backgroundColor: c.surfaceMuted,
+        gap: space.xs,
+        alignItems: "center",
+      },
+      sessionInfoTitle: {
+        ...typography.label,
+        color: c.brandNavy,
+        fontWeight: "800",
+        textTransform: "uppercase",
+        letterSpacing: 0.4,
+      },
+      sessionInfoHint: {
+        ...typography.caption,
+        color: c.textMuted,
+        textAlign: "center",
+        lineHeight: 18,
+      },
+      waitingActions: { gap: space.xs },
+      successBadge: {
+        alignSelf: "center",
+        paddingVertical: space.xs,
+      },
+      joinNowBtn: {
+        marginTop: space.sm,
+        backgroundColor: c.success,
+        borderRadius: radii.md,
+        paddingVertical: 14,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+      },
+      joinNowBtnText: { ...typography.button, color: c.brandTextOn, fontSize: 16 },
+      minimizeBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        backgroundColor: c.brandSubtle,
+        borderRadius: radii.md,
+        paddingVertical: 12,
+      },
+      minimizeBtnText: { ...typography.bodyMd, fontWeight: "700", color: c.brandNavy },
+    })
+  );
+}

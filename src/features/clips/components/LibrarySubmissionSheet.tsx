@@ -21,6 +21,7 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 
 type Props = {
   visible: boolean;
@@ -33,6 +34,7 @@ export function LibrarySubmissionSheet({ visible, clip, onClose, onSubmitted }: 
   const { t } = useAppTranslation();
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
+  const overlay = useOverlaySheetStyles();
   const styles = useStyles();
   const { user, accountType } = useAuth();
   const isTrainer = accountType === AccountType.TRAINER;
@@ -116,13 +118,13 @@ export function LibrarySubmissionSheet({ visible, clip, onClose, onSubmitted }: 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <KeyboardAvoidingView
-        style={styles.flex}
+        style={overlay.root}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View style={[styles.header, { paddingTop: Math.max(insets.top, space.md) }]}>
+        <View style={[overlay.header, { paddingTop: Math.max(insets.top, space.md) }]}>
           <View style={styles.headerText}>
-            <Text style={styles.title}>{t("locker.libraryRequestTitle")}</Text>
-            <Text style={styles.subtitle} numberOfLines={1}>
+            <Text style={overlay.headerTitle}>{t("locker.libraryRequestTitle")}</Text>
+            <Text style={overlay.headerSubtitle} numberOfLines={1}>
               {clipTitle}
             </Text>
           </View>
@@ -244,20 +246,7 @@ export function LibrarySubmissionSheet({ visible, clip, onClose, onSubmitted }: 
 function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      flex: { flex: 1, backgroundColor: palette.background },
-      header: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.sm,
-        paddingHorizontal: space.lg,
-        paddingBottom: space.md,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: palette.border,
-        backgroundColor: palette.surfaceElevated,
-      },
       headerText: { flex: 1, minWidth: 0 },
-      title: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
-      subtitle: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
       body: { padding: space.lg, gap: space.md },
       heroCard: {
         backgroundColor: palette.surfaceElevated,
@@ -318,13 +307,13 @@ function useStyles() {
       statusLabel: { ...typography.caption, color: palette.textMuted },
       statusValue: { ...typography.bodyMd, color: palette.text, fontWeight: "700", marginTop: 4 },
       rejectBox: {
-        backgroundColor: "#fef2f2",
+        backgroundColor: palette.dangerSubtle,
         borderRadius: radii.md,
         padding: space.md,
         borderWidth: 1,
-        borderColor: "#fecaca",
+        borderColor: palette.danger,
       },
-      rejectTitle: { fontWeight: "700", color: "#b91c1c", marginBottom: 4 },
+      rejectTitle: { ...typography.bodySm, fontWeight: "700", color: palette.dangerText, marginBottom: 4 },
       reason: { ...typography.bodySm, color: palette.text, lineHeight: 20 },
     })
   );

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, typography } from "../../../theme";
+import { typography, useThemeColors, useThemedStyles } from "../../../theme";
 
 type Props = {
   deadlineMs: number;
@@ -12,6 +12,8 @@ type Props = {
 };
 
 export function SessionCountdownText({ deadlineMs, label, onExpired, timeOnly }: Props) {
+  const c = useThemeColors();
+  const styles = useStyles();
   const [secondsLeft, setSecondsLeft] = useState(() =>
     Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000))
   );
@@ -41,7 +43,7 @@ export function SessionCountdownText({ deadlineMs, label, onExpired, timeOnly }:
 
   return (
     <View style={[styles.wrap, urgency && styles.wrapUrgent]}>
-      <Ionicons name="timer-outline" size={18} color={urgency ? colors.danger : colors.brandNavy} />
+      <Ionicons name="timer-outline" size={18} color={urgency ? c.danger : c.brandNavy} />
       <Text style={[styles.label, urgency && styles.labelUrgent]}>
         {label}: {mm}:{ss}
       </Text>
@@ -49,25 +51,29 @@ export function SessionCountdownText({ deadlineMs, label, onExpired, timeOnly }:
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    alignSelf: "center",
-    marginVertical: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: colors.surfaceMuted,
-  },
-  wrapUrgent: { backgroundColor: "#FEE2E2" },
-  label: { ...typography.bodyMd, fontWeight: "700", color: colors.brandNavy },
-  labelUrgent: { color: colors.danger },
-  timeOnly: {
-    ...typography.bodyMd,
-    fontWeight: "700",
-    color: colors.brandNavy,
-    fontVariant: ["tabular-nums"],
-  },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      wrap: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        alignSelf: "center",
+        marginVertical: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        borderRadius: 8,
+        backgroundColor: c.surfaceMuted,
+      },
+      wrapUrgent: { backgroundColor: c.dangerSubtle },
+      label: { ...typography.bodyMd, fontWeight: "700", color: c.brandNavy },
+      labelUrgent: { color: c.danger },
+      timeOnly: {
+        ...typography.bodyMd,
+        fontWeight: "700",
+        color: c.brandNavy,
+        fontVariant: ["tabular-nums"],
+      },
+    })
+  );
+}

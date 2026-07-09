@@ -54,6 +54,7 @@ import type { MainTabScreenProps } from "../../../navigation/types";
 import { useChatRoomChrome } from "../hooks/useChatRoomChrome";
 import { ChatRoomScreen } from "./ChatRoomScreen";
 import { ScheduledMessagesSheet } from "../components/ScheduledMessagesSheet";
+import { GlobalMessageSearchResults } from "../components/GlobalMessageSearchResults";
 import {
   getPresignedChatUploadUrl,
   uploadChatFileToS3,
@@ -362,6 +363,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
     memberCount?: number;
     groupAdminId?: string;
     groupDescription?: string;
+    highlightMessageId?: string;
   } | null>(null);
   useChatRoomChrome(!!activeChat);
 
@@ -620,6 +622,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
         memberCount={activeChat.memberCount}
         groupAdminId={activeChat.groupAdminId}
         groupDescription={activeChat.groupDescription}
+        initialHighlightMessageId={activeChat.highlightMessageId}
         onGoBack={() => {
           setActiveChat(null);
           refetch();
@@ -708,11 +711,27 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
         </View>
       ) : null}
 
+      {debouncedSearch.trim().length >= 2 ? (
+        <GlobalMessageSearchResults
+          query={search}
+          currentUserId={currentUserId}
+          onOpenResult={(conversationId, partner, targetMessageId, isGroup) => {
+            setSearch("");
+            setActiveChat({
+              conversationId,
+              partner: partner ?? { _id: conversationId, fullname: "Chat", isGroup },
+              isGroup,
+              highlightMessageId: targetMessageId,
+            });
+          }}
+        />
+      ) : null}
+
       {isLoading ? (
         <View style={{ padding: space.md }}>
           <SkeletonGroup count={5} renderRow={() => <ChatRowSkeleton />} />
         </View>
-      ) : (
+      ) : debouncedSearch.trim().length >= 2 ? null : (
         <FlashList<any>
           data={filtered as any[]}
           keyExtractor={(item, index) => flatListKeyExtractor(item, index)}

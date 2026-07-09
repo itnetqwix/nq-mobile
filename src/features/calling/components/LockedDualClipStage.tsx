@@ -9,8 +9,7 @@ import { ClipPlaybackControls } from "./ClipPlaybackControls";
 import { ClipPlayer } from "./ClipPlayer";
 import { ClipZoomControls } from "./ClipZoomControls";
 import type { ClipPlayerPaneProps } from "./UnlockedDualClipStage";
-
-const CLIP_BG = "#ffffff";
+import { meetingTheme } from "../meetingTheme";
 
 type Props = {
   uris: [string, string];
@@ -111,7 +110,7 @@ export function LockedDualClipStage({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: CLIP_BG,
+    backgroundColor: meetingTheme.clipStage,
   },
   stack: {
     flex: 1,
@@ -123,7 +122,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderRadius: 8,
     minHeight: 140,
-    backgroundColor: CLIP_BG,
+    backgroundColor: meetingTheme.clipStage,
     position: "relative",
   },
   paneFocused: {
@@ -137,19 +136,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
-    backgroundColor: "rgba(0,0,128,0.82)",
+    backgroundColor: meetingTheme.paneBadgeBg,
   },
   paneBadgeText: {
-    color: "#fff",
+    color: meetingTheme.text,
     fontSize: 11,
     fontWeight: "700",
   },
   controlsFooter: {
-    backgroundColor: CLIP_BG,
+    backgroundColor: meetingTheme.clipStage,
     paddingTop: 3,
     paddingBottom: 3,
     paddingHorizontal: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(0,0,0,0.10)",
+    borderTopColor: meetingTheme.clipStageBorder,
   },
 });

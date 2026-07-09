@@ -24,15 +24,7 @@ export type AnnotationTool =
   | "arrow"
   | "text";
 
-const STROKE_COLORS = [
-  "#ff3b30",
-  "#ff9800",
-  "#ffeb3b",
-  "#4caf50",
-  "#2196f3",
-  "#9c27b0",
-  "#ffffff",
-];
+const STROKE_COLORS = [...meetingTheme.annotationStrokePalette];
 
 type Props = {
   tool: AnnotationTool;
@@ -134,7 +126,7 @@ export function MeetingAnnotationToolbar({
           <MaterialCommunityIcons
             name="draw"
             size={18}
-            color={drawingEnabled ? "#fff" : "#ccc"}
+            color={drawingEnabled ? meetingTheme.text : meetingTheme.textMuted}
           />
           <Text style={styles.chipText}>{drawingEnabled ? "Draw on" : "Draw"}</Text>
         </Pressable>
@@ -152,9 +144,9 @@ export function MeetingAnnotationToolbar({
                 accessibilityLabel={t.id}
               >
                 {t.lib === "mci" ? (
-                  <MaterialCommunityIcons name={t.icon as any} size={20} color="#fff" />
+                  <MaterialCommunityIcons name={t.icon as any} size={20} color={meetingTheme.text} />
                 ) : (
-                  <Ionicons name={t.icon as any} size={20} color="#fff" />
+                  <Ionicons name={t.icon as any} size={20} color={meetingTheme.text} />
                 )}
               </Pressable>
             ))}
@@ -186,7 +178,7 @@ export function MeetingAnnotationToolbar({
                 style={[styles.toolBtn, !canUndo && styles.toolBtnDisabled]}
                 accessibilityLabel="Undo last stroke"
               >
-                <Ionicons name="arrow-undo-outline" size={20} color={canUndo ? "#fff" : "#666"} />
+                <Ionicons name="arrow-undo-outline" size={20} color={canUndo ? meetingTheme.text : meetingTheme.hint} />
               </Pressable>
             ) : null}
 
@@ -198,7 +190,7 @@ export function MeetingAnnotationToolbar({
               style={styles.toolBtn}
               accessibilityLabel="Clear"
             >
-              <Ionicons name="trash-outline" size={20} color="#fff" />
+              <Ionicons name="trash-outline" size={20} color={meetingTheme.text} />
             </Pressable>
           </>
         ) : null}
@@ -221,29 +213,29 @@ const styles = StyleSheet.create({
     gap: 6,
     padding: 4,
     borderRadius: 10,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: meetingTheme.scrim,
   },
   paneTab: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.1)",
+    backgroundColor: meetingTheme.chipBg,
   },
   paneTabActive: {
     backgroundColor: meetingTheme.navy,
   },
   paneTabText: {
-    color: "rgba(255,255,255,0.85)",
+    color: meetingTheme.bannerBody,
     fontSize: 12,
     fontWeight: "600",
   },
   paneTabTextActive: {
-    color: "#fff",
+    color: meetingTheme.text,
   },
   scroll: {
     maxWidth: "96%",
     borderRadius: 14,
-    backgroundColor: "rgba(0,0,0,0.65)",
+    backgroundColor: meetingTheme.toolbarBg,
   },
   scrollContent: {
     flexDirection: "row",
@@ -259,22 +251,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor: meetingTheme.controlBg,
   },
   chipActive: {
-    backgroundColor: "rgba(76,175,80,0.45)",
+    backgroundColor: meetingTheme.chipActiveGreen,
   },
-  chipText: { color: "#fff", fontSize: 12, fontWeight: "600" },
+  chipText: { color: meetingTheme.text, fontSize: 12, fontWeight: "600" },
   toolBtn: {
     width: 36,
     height: 36,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor: meetingTheme.controlBg,
   },
   toolBtnActive: {
-    backgroundColor: "rgba(33,150,243,0.55)",
+    backgroundColor: meetingTheme.toolActiveBlue,
   },
   toolBtnDisabled: {
     opacity: 0.45,
@@ -287,6 +279,6 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   colorSwatchActive: {
-    borderColor: "#fff",
+    borderColor: meetingTheme.white,
   },
 });

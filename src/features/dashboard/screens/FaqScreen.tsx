@@ -176,7 +176,7 @@ export function FaqScreen() {
                   <Ionicons
                     name={open ? "chevron-up" : "chevron-down"}
                     size={18}
-                    color="#64748B"
+                    color={c.textMuted}
                   />
                 </View>
                 {open ? <Text style={styles.a}>{item.a}</Text> : null}

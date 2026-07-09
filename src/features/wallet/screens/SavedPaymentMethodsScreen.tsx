@@ -32,6 +32,7 @@ import {
 import {
   FLASHLIST_PERF_DEFAULTS,
 } from "../../../lib/lists/flatListPerf";
+import { paymentBrandColors } from "../../../theme/brandColors";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
 import {
@@ -71,18 +72,19 @@ function brandLabel(brand: string): string {
   }
 }
 
+/** ponytail: fixed payment-network hues — not theme tokens. */
 function brandColor(brand: string): string {
   switch (brand) {
     case "visa":
-      return "#1A1F71";
+      return paymentBrandColors.visa;
     case "mastercard":
-      return "#EB001B";
+      return paymentBrandColors.mastercard;
     case "amex":
-      return "#006FCF";
+      return paymentBrandColors.amex;
     case "discover":
-      return "#FF6F00";
+      return paymentBrandColors.discover;
     default:
-      return "#3A415A";
+      return paymentBrandColors.default;
   }
 }
 
@@ -107,8 +109,8 @@ function PaymentRow({
 
   const label = isWallet
     ? method.walletType === "apple_pay"
-      ? "Apple Pay"
-      : "Google Pay"
+      ? t("wallet.cards.applePay")
+      : t("wallet.cards.googlePay")
     : brandLabel(method.brand);
 
   const expiry =
@@ -119,23 +121,23 @@ function PaymentRow({
   return (
     <View style={styles.row}>
       <View style={[styles.brandBox, { backgroundColor: brandColor(method.brand) }]}>
-        <Ionicons name={iconName} size={22} color="#fff" />
+        <Ionicons name={iconName} size={22} color={c.brandTextOn} />
       </View>
       <View style={styles.rowInfo}>
         <View style={styles.rowTitleLine}>
           <Text style={styles.brandText}>{label}</Text>
           {method.isDefault ? (
-            <Pill label={t("wallet.cards.default", { defaultValue: "Default" })} tone="success" />
+            <Pill label={t("wallet.cards.default")} tone="success" />
           ) : null}
         </View>
         <Text style={styles.last4}>•••• {method.last4}</Text>
-        {expiry ? <Text style={styles.meta}>{t("wallet.cards.expires", { value: expiry, defaultValue: "Expires {{value}}" })}</Text> : null}
+        {expiry ? <Text style={styles.meta}>{t("wallet.cards.expires", { value: expiry })}</Text> : null}
       </View>
       <View style={styles.rowActions}>
         {!method.isDefault ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t("wallet.cards.makeDefault", { defaultValue: "Make default" })}
+            accessibilityLabel={t("wallet.cards.makeDefault")}
             onPress={() => onMakeDefault(method.id)}
             style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
           >
@@ -144,7 +146,7 @@ function PaymentRow({
         ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("wallet.cards.remove", { defaultValue: "Remove card" })}
+          accessibilityLabel={t("wallet.cards.remove")}
           onPress={() => onRemove(method.id)}
           style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
         >
@@ -160,6 +162,19 @@ function usePaymentMethodStyles() {
     StyleSheet.create({
       root: { flex: 1, backgroundColor: c.background },
       list: { padding: space.md, gap: space.sm },
+      addCardRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        padding: space.md,
+        marginBottom: space.sm,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: c.border,
+        backgroundColor: c.brandSubtle,
+      },
+      addCardTitle: { ...typography.bodyMd, fontWeight: "700", color: c.text },
+      addCardSub: { ...typography.caption, color: c.textMuted, marginTop: 2 },
       row: {
         flexDirection: "row",
         alignItems: "center",
@@ -222,14 +237,12 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
   const handleRemove = useCallback(
     (id: string) => {
       Alert.alert(
-        t("wallet.cards.removeTitle", { defaultValue: "Remove this card?" }),
-        t("wallet.cards.removeBody", {
-          defaultValue: "You can re-add it any time. Active subscriptions on this card will be paused.",
-        }),
+        t("wallet.cards.removeTitle"),
+        t("wallet.cards.removeBody"),
         [
           { text: t("common.cancel"), style: "cancel" },
           {
-            text: t("wallet.cards.remove", { defaultValue: "Remove" }),
+            text: t("wallet.cards.remove"),
             style: "destructive",
             onPress: () => removeMut.mutate(id),
           },
@@ -280,32 +293,13 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
         )}
         ListHeaderComponent={
           <Pressable
-            style={({ pressed }) => [
-              {
-                flexDirection: "row",
-                alignItems: "center",
-                gap: space.sm,
-                padding: space.md,
-                marginBottom: space.sm,
-                borderRadius: radii.md,
-                borderWidth: 1,
-                borderColor: c.border,
-                backgroundColor: c.brandSubtle,
-              },
-              pressed && { opacity: 0.9 },
-            ]}
+            style={({ pressed }) => [styles.addCardRow, pressed && { opacity: 0.9 }]}
             onPress={() => navigation.navigate("WalletTopUp")}
           >
             <Ionicons name="add-circle-outline" size={22} color={c.brandNavy} />
             <View style={{ flex: 1 }}>
-              <Text style={{ ...typography.bodyMd, fontWeight: "700", color: c.text }}>
-                {t("wallet.cards.addViaTopUp", { defaultValue: "Add a card" })}
-              </Text>
-              <Text style={{ ...typography.caption, color: c.textMuted, marginTop: 2 }}>
-                {t("wallet.cards.addViaTopUpSub", {
-                  defaultValue: "Top up your wallet — save your card during checkout",
-                })}
-              </Text>
+              <Text style={styles.addCardTitle}>{t("wallet.cards.addViaTopUp")}</Text>
+              <Text style={styles.addCardSub}>{t("wallet.cards.addViaTopUpSub")}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
           </Pressable>
@@ -313,10 +307,8 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
         ListEmptyComponent={
           <EmptyState
             icon="card-outline"
-            title={t("wallet.cards.emptyTitle", { defaultValue: "No saved cards yet" })}
-            description={t("wallet.cards.emptyDescription", {
-              defaultValue: "When you pay with a card on NetQwix, you can save it here for faster checkout.",
-            })}
+            title={t("wallet.cards.emptyTitle")}
+            description={t("wallet.cards.emptyDescription")}
           />
         }
       />

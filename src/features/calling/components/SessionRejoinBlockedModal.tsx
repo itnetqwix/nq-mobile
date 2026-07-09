@@ -1,5 +1,6 @@
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { meetingTheme } from "../meetingTheme";
 
 type Props = {
   visible: boolean;
@@ -31,25 +32,25 @@ export function SessionRejoinBlockedModal({ visible, reason, onDismiss }: Props)
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: meetingTheme.scrim,
     justifyContent: "center",
     padding: 24,
   },
   card: {
-    backgroundColor: "#1c1c1e",
+    backgroundColor: meetingTheme.modalSurface,
     borderRadius: 16,
     padding: 20,
     gap: 12,
   },
-  title: { color: "#fff", fontSize: 20, fontWeight: "700" },
-  body: { color: "#e5e5ea", fontSize: 16, lineHeight: 22 },
-  hint: { color: "#8e8e93", fontSize: 14, lineHeight: 20 },
+  title: { color: meetingTheme.text, fontSize: 20, fontWeight: "700" },
+  body: { color: meetingTheme.textSecondary, fontSize: 16, lineHeight: 22 },
+  hint: { color: meetingTheme.hint, fontSize: 14, lineHeight: 20 },
   btn: {
     marginTop: 8,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: "center",
-    backgroundColor: "#2c2c2e",
+    backgroundColor: meetingTheme.buttonSecondary,
   },
-  btnText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  btnText: { color: meetingTheme.text, fontSize: 16, fontWeight: "600" },
 });

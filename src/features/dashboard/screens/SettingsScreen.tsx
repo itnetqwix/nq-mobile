@@ -33,7 +33,7 @@ import { AccountType } from "../../../constants/accountType";
 import { WebRoutes } from "../../../constants/webRoutes";
 import type { MenuStackParamList, ShellSurfaceRouteId } from "../../../navigation/types";
 import { openHomeStackScreen, openShellSurface } from "../../../navigation/openShellSurface";
-import { colors, space, typography, useThemeColors, radii } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useTheme, type ThemeMode } from "../../../theme/ThemeContext";
@@ -101,6 +101,7 @@ function readNotificationPrefs(user: Record<string, unknown> | null): UserNotifi
 export function SettingsScreen() {
   const { t } = useTranslation();
   const c = useThemeColors();
+  const styles = useSettingsStyles();
   const navigation = useNavigation<NativeStackNavigationProp<MenuStackParamList>>();
 
   const defaultTz = "America/New_York";
@@ -672,132 +673,61 @@ export function SettingsScreen() {
   return (
     <ScreenContainer scroll padding="md" background={c.surface} clearFloatingTabBar>
       <Pressable onPress={() => openShell("editProfile")}>
-        <View
-          style={{
-            backgroundColor: "#1A1A22",
-            borderRadius: radii.lg,
-            borderWidth: 1,
-            borderColor: "#2D2D3A",
-            padding: space.md,
-            marginBottom: space.sm,
-            position: "relative",
-            overflow: "hidden",
-          }}
-        >
-          {/* Gold pattern background equivalent overlay */}
-          <View
-            style={{
-              position: "absolute",
-              top: 0,
-              right: 0,
-              width: 120,
-              height: 120,
-              opacity: 0.05,
-              borderRadius: 60,
-              borderWidth: 3,
-              borderColor: "#D4AF37",
-              transform: [{ scaleX: 2 }],
-            }}
-          />
+        <View style={styles.profileHeroCard}>
+          <View style={[styles.profileHeroAccent, { borderColor: c.warning }]} />
 
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-            <View style={{ borderWidth: 2, borderColor: "#D4AF37", borderRadius: 40, padding: 2 }}>
+          <View style={styles.profileHeroRow}>
+            <View style={[styles.profileAvatarRing, { borderColor: c.warning }]}>
               <Avatar name={name} size="xl" user={user as Record<string, unknown>} />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ ...typography.titleMd, color: "#FFFFFF", fontWeight: "700" }} numberOfLines={1}>
+            <View style={styles.profileHeroText}>
+              <Text style={[styles.profileHeroName, { color: c.text }]} numberOfLines={1}>
                 {name}
               </Text>
-              <Text style={{ ...typography.bodySm, color: "#8E8E9F", marginTop: 2 }} numberOfLines={1}>
+              <Text style={[styles.profileHeroEmail, { color: c.textMuted }]} numberOfLines={1}>
                 {email}
               </Text>
-              <View style={{ flexDirection: "row", alignItems: "center", marginTop: 6 }}>
-                <Text style={{ ...typography.caption, color: "#D4AF37", fontWeight: "700" }}>
+              <View style={styles.profileHeroEditRow}>
+                <Text style={[styles.profileHeroEditLabel, { color: c.warning }]}>
                   {t("settings.editProfile", { defaultValue: "Edit profile" })}
                 </Text>
-                <Ionicons name="chevron-forward" size={12} color="#D4AF37" style={{ marginLeft: 2 }} />
+                <Ionicons name="chevron-forward" size={12} color={c.warning} style={{ marginLeft: 2 }} />
               </View>
             </View>
           </View>
         </View>
       </Pressable>
 
-      <View style={{ flexDirection: "row", gap: space.sm, marginBottom: space.sm }}>
-        {/* Wallet Balance Card */}
+      <View style={styles.balanceRow}>
         <Pressable
           onPress={() => openShell("wallet")}
-          style={({ pressed }) => [
-            {
-              flex: 1,
-              backgroundColor: "#1A1A22",
-              borderRadius: radii.md,
-              borderWidth: 1,
-              borderColor: "#2D2D3A",
-              padding: space.md,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-            },
-            pressed && { opacity: 0.9 },
-          ]}
+          style={({ pressed }) => [styles.balanceCard, pressed && styles.balanceCardPressed]}
         >
-          <View
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              backgroundColor: "#252530",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Ionicons name="wallet-outline" size={18} color="#D4AF37" />
+          <View style={[styles.balanceIconWrap, { backgroundColor: c.surfaceMuted }]}>
+            <Ionicons name="wallet-outline" size={18} color={c.warning} />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ ...typography.caption, color: "#8E8E9F" }}>
+          <View style={styles.balanceText}>
+            <Text style={[styles.balanceLabel, { color: c.textMuted }]}>
               {t("settings.walletBalance", { defaultValue: "NetQwix Wallet" })}
             </Text>
-            <Text style={{ ...typography.bodyMd, color: "#FFFFFF", fontWeight: "700", marginTop: 2 }}>
+            <Text style={[styles.balanceValue, { color: c.text }]}>
               ${Number(walletBalance).toFixed(2)}
             </Text>
           </View>
         </Pressable>
 
-        {/* My Locker Points Card */}
         <Pressable
           onPress={() => openShellSurface(navigation, { surfaceId: "wallet", walletScreen: "PointsActivity" })}
-          style={({ pressed }) => [
-            {
-              flex: 1,
-              backgroundColor: "#1A1A22",
-              borderRadius: radii.md,
-              borderWidth: 1,
-              borderColor: "#2D2D3A",
-              padding: space.md,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-            },
-            pressed && { opacity: 0.9 },
-          ]}
+          style={({ pressed }) => [styles.balanceCard, pressed && styles.balanceCardPressed]}
         >
-          <View
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              backgroundColor: "#252530",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Ionicons name="gift-outline" size={18} color="#D4AF37" />
+          <View style={[styles.balanceIconWrap, { backgroundColor: c.surfaceMuted }]}>
+            <Ionicons name="gift-outline" size={18} color={c.warning} />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ ...typography.caption, color: "#8E8E9F" }}>
+          <View style={styles.balanceText}>
+            <Text style={[styles.balanceLabel, { color: c.textMuted }]}>
               {t("settings.pointsCollected", { defaultValue: "Points Collected" })}
             </Text>
-            <Text style={{ ...typography.bodyMd, color: "#FFFFFF", fontWeight: "700", marginTop: 2 }}>
+            <Text style={[styles.balanceValue, { color: c.text }]}>
               {pointsBalance} {pointsBalance === 1 ? "Point" : "Points"}
             </Text>
           </View>
@@ -1591,81 +1521,143 @@ function Divider() {
   );
 }
 
-const styles = StyleSheet.create({
-  profileCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-  },
-  sectionCard: { marginBottom: space.sm },
-  searchCard: { marginBottom: space.sm },
-  searchInputWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: space.sm,
-    minHeight: 42,
-  },
-  searchInput: {
-    flex: 1,
-    ...typography.bodyMd,
-    paddingVertical: 0,
-  },
-  suggestionWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: 10,
-  },
-  suggestionChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    maxWidth: "100%",
-  },
-  /**
-   * Inline confirmation pill sits next to the switch — this row keeps
-   * them on the same horizontal axis without disturbing existing
-   * adornment alignment on smaller phones.
-   */
-  rightAdornmentRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-  },
-  friendOverrideRow: {
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    gap: space.sm,
-  },
-  friendOverrideHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.sm,
-  },
-  friendOverrideName: {
-    ...typography.bodyMd,
-    fontWeight: "700",
-  },
-  friendOverrideHint: {
-    ...typography.caption,
-    color: colors.textMuted,
-  },
-  friendOverrideControls: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    gap: space.sm,
-  },
-  friendOverrideLabel: {
-    ...typography.caption,
-    color: colors.textMuted,
-  },
-});
+function useSettingsStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      profileHeroCard: {
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.lg,
+        borderWidth: 1,
+        borderColor: palette.border,
+        padding: space.md,
+        marginBottom: space.sm,
+        position: "relative",
+        overflow: "hidden",
+      },
+      profileHeroAccent: {
+        position: "absolute",
+        top: 0,
+        right: 0,
+        width: 120,
+        height: 120,
+        opacity: 0.05,
+        borderRadius: 60,
+        borderWidth: 3,
+        transform: [{ scaleX: 2 }],
+      },
+      profileHeroRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.md,
+      },
+      profileAvatarRing: {
+        borderWidth: 2,
+        borderRadius: 40,
+        padding: 2,
+      },
+      profileHeroText: { flex: 1 },
+      profileHeroName: { ...typography.titleMd, fontWeight: "700" },
+      profileHeroEmail: { ...typography.bodySm, marginTop: 2 },
+      profileHeroEditRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginTop: 6,
+      },
+      profileHeroEditLabel: { ...typography.caption, fontWeight: "700" },
+      balanceRow: {
+        flexDirection: "row",
+        gap: space.sm,
+        marginBottom: space.sm,
+      },
+      balanceCard: {
+        flex: 1,
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: palette.border,
+        padding: space.md,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+      },
+      balanceCardPressed: { opacity: 0.9 },
+      balanceIconWrap: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      balanceText: { flex: 1 },
+      balanceLabel: { ...typography.caption },
+      balanceValue: { ...typography.bodyMd, fontWeight: "700", marginTop: 2 },
+      sectionCard: { marginBottom: space.sm },
+      searchCard: { marginBottom: space.sm },
+      searchInputWrap: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        borderWidth: 1,
+        borderRadius: 12,
+        paddingHorizontal: space.sm,
+        minHeight: 42,
+      },
+      searchInput: {
+        flex: 1,
+        ...typography.bodyMd,
+        paddingVertical: 0,
+      },
+      suggestionWrap: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 8,
+        marginTop: 10,
+      },
+      suggestionChip: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        maxWidth: "100%",
+      },
+      rightAdornmentRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+      },
+      friendOverrideRow: {
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
+        gap: space.sm,
+      },
+      friendOverrideHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: space.sm,
+      },
+      friendOverrideName: {
+        ...typography.bodyMd,
+        fontWeight: "700",
+        color: palette.text,
+      },
+      friendOverrideHint: {
+        ...typography.caption,
+        color: palette.textMuted,
+      },
+      friendOverrideControls: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "flex-end",
+        gap: space.sm,
+      },
+      friendOverrideLabel: {
+        ...typography.caption,
+        color: palette.textMuted,
+      },
+    })
+  );
+}

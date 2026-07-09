@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
-import { radii, space, typography, useThemeColors } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { type HomeBanner } from "../api/contentApi";
 import { useCmsHomeStrip } from "../hooks/useCmsHome";
 import { dismissedBanners } from "../dismissedBanners";
@@ -26,11 +26,11 @@ function severityPalette(
 ) {
   switch (severity) {
     case "critical":
-      return { bg: "#fdecea", fg: "#8a1c12", icon: "alert-circle-outline" as const };
+      return { bg: c.dangerSubtle, fg: c.dangerText, icon: "alert-circle-outline" as const };
     case "maintenance":
-      return { bg: "#fff4e5", fg: "#7a4d00", icon: "construct-outline" as const };
+      return { bg: c.warningSubtle, fg: c.warningText, icon: "construct-outline" as const };
     case "success":
-      return { bg: "#e6f6ee", fg: "#0e6b3e", icon: "checkmark-circle-outline" as const };
+      return { bg: c.successSubtle, fg: c.successText, icon: "checkmark-circle-outline" as const };
     case "promo":
       return { bg: c.brandAccentSubtle, fg: c.brandNavy, icon: "pricetag-outline" as const };
     case "info":
@@ -49,6 +49,7 @@ function severityPalette(
 export function HomeBannerStrip({ guest, onDeepLink }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useBannerStripStyles();
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -160,34 +161,38 @@ export function HomeBannerStrip({ guest, onDeepLink }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    paddingHorizontal: space.md,
-    marginTop: space.sm,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    borderRadius: radii.lg,
-  },
-  iconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  textCol: {
-    flex: 1,
-  },
-  ctaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 4,
-    gap: 4,
-  },
-});
+function useBannerStripStyles() {
+  return useThemedStyles(() =>
+    StyleSheet.create({
+      root: {
+        paddingHorizontal: space.md,
+        marginTop: space.sm,
+      },
+      row: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
+        borderRadius: radii.lg,
+      },
+      iconCircle: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        borderWidth: StyleSheet.hairlineWidth,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      textCol: {
+        flex: 1,
+      },
+      ctaRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginTop: 4,
+        gap: 4,
+      },
+    })
+  );
+}

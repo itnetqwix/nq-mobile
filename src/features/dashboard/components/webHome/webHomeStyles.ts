@@ -1,30 +1,11 @@
-import { Platform, StyleSheet } from "react-native";
-import { radii, space, useStaticStyles } from "../../../../theme";
-
-const cardShadow = Platform.select({
-  ios: {
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-  },
-  android: { elevation: 3 },
-  default: {},
-});
-
-const trainerBoxShadow = Platform.select({
-  ios: {
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.24,
-    shadowRadius: 8,
-  },
-  android: { elevation: 4 },
-  default: {},
-});
+import { StyleSheet } from "react-native";
+import { radii, space, themedShadow, useTheme, useThemedStyles } from "../../../../theme";
 
 export function useWebHomeStyles() {
-  return useStaticStyles((colors) =>
+  const { scheme } = useTheme();
+  const isDark = scheme === "dark";
+
+  return useThemedStyles((colors) =>
     StyleSheet.create({
       homeMainCont: {
         width: "100%",
@@ -34,7 +15,7 @@ export function useWebHomeStyles() {
         borderColor: colors.border,
         overflow: "hidden",
         marginBottom: space.md,
-        ...cardShadow,
+        ...themedShadow("md", isDark),
       },
       homeMainContBody: { padding: space.md },
       homeMainTitle: {
@@ -56,7 +37,7 @@ export function useWebHomeStyles() {
         alignSelf: "stretch",
         borderWidth: 1,
         borderColor: colors.border,
-        ...trainerBoxShadow,
+        ...themedShadow("md", isDark),
       },
       recentUsersGridTrainer: {
         flexDirection: "row",

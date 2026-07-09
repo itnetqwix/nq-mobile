@@ -50,7 +50,7 @@ export function MeetingLiveNotesPanel({
         accessibilityRole="button"
         accessibilityLabel="Session notes"
       >
-        <Ionicons name="create-outline" size={16} color="#fff" />
+        <Ionicons name="create-outline" size={16} color={meetingTheme.white} />
         <Text style={styles.toggleText}>Notes{notes.length ? ` (${notes.length})` : ""}</Text>
       </Pressable>
 
@@ -71,7 +71,7 @@ export function MeetingLiveNotesPanel({
             value={draft}
             onChangeText={setDraft}
             placeholder="Quick note for this moment…"
-            placeholderTextColor="#ffffff99"
+            placeholderTextColor={meetingTheme.placeholderOnDark}
             style={styles.input}
             multiline
             maxLength={240}
@@ -81,8 +81,8 @@ export function MeetingLiveNotesPanel({
             <Switch
               value={shareWithTrainee}
               onValueChange={setShareWithTrainee}
-              trackColor={{ false: "#ffffff33", true: meetingTheme.navy }}
-              thumbColor="#fff"
+              trackColor={{ false: meetingTheme.inputBorderOnDark, true: meetingTheme.navy }}
+              thumbColor={meetingTheme.white}
             />
           </View>
           <Pressable
@@ -110,32 +110,32 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#00000099",
+    backgroundColor: meetingTheme.pillBgCollapsed,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 999,
   },
-  toggleText: { color: "#fff", fontSize: 12, fontWeight: "800" },
+  toggleText: { color: meetingTheme.white, fontSize: 12, fontWeight: "800" },
   panel: {
     marginTop: 8,
     width: "100%",
     maxWidth: 320,
     alignSelf: "flex-end",
-    backgroundColor: "#000000cc",
+    backgroundColor: meetingTheme.notesPanelBg,
     borderRadius: 12,
     padding: 10,
     gap: 8,
   },
   noteRow: { gap: 2 },
-  noteMeta: { color: "#ffffffaa", fontSize: 10, fontWeight: "700" },
-  noteText: { color: "#fff", fontSize: 12, fontWeight: "600" },
+  noteMeta: { color: meetingTheme.notesMeta, fontSize: 10, fontWeight: "700" },
+  noteText: { color: meetingTheme.white, fontSize: 12, fontWeight: "600" },
   input: {
     minHeight: 56,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#ffffff33",
+    borderColor: meetingTheme.inputBorderOnDark,
     padding: 8,
-    color: "#fff",
+    color: meetingTheme.white,
     fontSize: 13,
     textAlignVertical: "top",
   },
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  shareLabel: { color: "#fff", fontSize: 12, fontWeight: "600" },
+  shareLabel: { color: meetingTheme.white, fontSize: 12, fontWeight: "600" },
   saveBtn: {
     alignSelf: "flex-end",
     backgroundColor: meetingTheme.navy,
@@ -153,5 +153,5 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   saveBtnDisabled: { opacity: 0.45 },
-  saveText: { color: "#fff", fontSize: 12, fontWeight: "800" },
+  saveText: { color: meetingTheme.white, fontSize: 12, fontWeight: "800" },
 });

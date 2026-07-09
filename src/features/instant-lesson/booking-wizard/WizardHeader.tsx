@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radii, space, typography } from "../../../theme";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import type { WizardStep } from "./types";
 
 type Props = {
@@ -12,6 +13,9 @@ type Props = {
 };
 
 export function WizardHeader({ step: _step, stepNum, totalSteps, onGoBack }: Props) {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useStyles();
   const isFirstStep = stepNum <= 1;
   const progress = Math.min(1, Math.max(0, stepNum / totalSteps));
 
@@ -22,12 +26,14 @@ export function WizardHeader({ step: _step, stepNum, totalSteps, onGoBack }: Pro
           <Ionicons
             name={isFirstStep ? "close" : "chevron-back"}
             size={22}
-            color={colors.brandNavy}
+            color={c.brandNavy}
           />
-          <Text style={styles.headerBtnText}>{isFirstStep ? "Close" : "Back"}</Text>
+          <Text style={styles.headerBtnText}>
+            {isFirstStep ? t("instantLesson.wizardClose") : t("instantLesson.wizardBack")}
+          </Text>
         </Pressable>
         <Text style={styles.stepPill}>
-          Step {stepNum} of {totalSteps}
+          {t("instantLesson.wizardStep", { current: stepNum, total: totalSteps })}
         </Text>
         <View style={{ width: 72 }} />
       </View>
@@ -38,38 +44,42 @@ export function WizardHeader({ step: _step, stepNum, totalSteps, onGoBack }: Pro
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    paddingHorizontal: space.md,
-    marginBottom: space.sm,
-    gap: space.sm,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerBtn: { flexDirection: "row", alignItems: "center", gap: 4, width: 88 },
-  headerBtnText: { ...typography.bodyMd, fontWeight: "600", color: colors.brandNavy },
-  stepPill: {
-    ...typography.caption,
-    fontWeight: "700",
-    color: colors.textMuted,
-    backgroundColor: colors.surfaceMuted,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-    overflow: "hidden",
-  },
-  progressTrack: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.surfaceMuted,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 2,
-    backgroundColor: colors.brandNavy,
-  },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      wrap: {
+        paddingHorizontal: space.md,
+        marginBottom: space.sm,
+        gap: space.sm,
+      },
+      headerRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+      },
+      headerBtn: { flexDirection: "row", alignItems: "center", gap: 4, width: 88 },
+      headerBtnText: { ...typography.bodyMd, fontWeight: "600", color: c.brandNavy },
+      stepPill: {
+        ...typography.caption,
+        fontWeight: "700",
+        color: c.textMuted,
+        backgroundColor: c.surfaceMuted,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: radii.pill,
+        overflow: "hidden",
+      },
+      progressTrack: {
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: c.surfaceMuted,
+        overflow: "hidden",
+      },
+      progressFill: {
+        height: "100%",
+        borderRadius: 2,
+        backgroundColor: c.brandNavy,
+      },
+    })
+  );
+}

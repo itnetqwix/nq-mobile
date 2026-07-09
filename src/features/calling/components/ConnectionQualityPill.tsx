@@ -7,6 +7,7 @@ import {
   type QualityBucket,
 } from "../callQualityUtils";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { meetingTheme } from "../meetingTheme";
 import { radii, useThemedStyles } from "../../../theme";
 
 type Quality = QualityBucket;
@@ -66,13 +67,13 @@ export function ConnectionQualityPill({ videoPausedForNetwork }: Props = {}) {
       style={[
         styles.pill,
         {
-          backgroundColor: showDetail ? "#000000cc" : "#00000099",
+          backgroundColor: showDetail ? meetingTheme.pillBgExpanded : meetingTheme.pillBgCollapsed,
         },
       ]}
       accessibilityRole="button"
       accessibilityLabel={t("callQuality.a11y", { label })}
     >
-      <Ionicons name={icon} size={11} color="#fff" />
+      <Ionicons name={icon} size={11} color={meetingTheme.white} />
       <View style={[styles.dot, { backgroundColor: dot }]} />
       <Text style={styles.label}>{label}</Text>
       {showDetail ? (
@@ -104,15 +105,15 @@ function qualityVisual(
 ): { dot: string; label: string; icon: React.ComponentProps<typeof Ionicons>["name"] } {
   switch (quality) {
     case "good":
-      return { dot: "#22c55e", label: t("callQuality.good"), icon: "cellular" };
+      return { dot: meetingTheme.qualityGood, label: t("callQuality.good"), icon: "cellular" };
     case "fair":
-      return { dot: "#eab308", label: t("callQuality.fair"), icon: "cellular" };
+      return { dot: meetingTheme.qualityFairDot, label: t("callQuality.fair"), icon: "cellular" };
     case "poor":
-      return { dot: "#ef4444", label: t("callQuality.poor"), icon: "warning" };
+      return { dot: meetingTheme.qualityPoor, label: t("callQuality.poor"), icon: "warning" };
     case "unknown":
     default:
       return {
-        dot: "#9ca3af",
+        dot: meetingTheme.qualityUnknown,
         label: t("callQuality.unknown"),
         icon: "help-circle-outline",
       };
@@ -131,10 +132,10 @@ function useStyles() {
         borderRadius: radii.pill,
       },
       dot: { width: 6, height: 6, borderRadius: 3 },
-      label: { fontSize: 10, fontWeight: "800", color: "#fff", letterSpacing: 0.4 },
+      label: { fontSize: 10, fontWeight: "800", color: meetingTheme.white, letterSpacing: 0.4 },
       detailRow: { marginLeft: 4 },
-      detailText: { fontSize: 9, fontWeight: "700", color: "#ffffffd0" },
-      hintText: { fontSize: 9, fontWeight: "700", color: "#fecaca", marginLeft: 2 },
+      detailText: { fontSize: 9, fontWeight: "700", color: meetingTheme.detailOnDark },
+      hintText: { fontSize: 9, fontWeight: "700", color: meetingTheme.bannerOfflineIcon, marginLeft: 2 },
     })
   );
 }

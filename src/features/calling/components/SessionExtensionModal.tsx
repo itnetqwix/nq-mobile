@@ -29,7 +29,8 @@ import { useAuth } from "../../auth/context/AuthContext";
 import { fetchSessionPricingQuote } from "../../payments/fetchSessionPricingQuote";
 import { chargeTotalDollars } from "../../payments/pricingTypes";
 import { resolveTraineeBillingAddress } from "../../payments/resolveTraineeBillingAddress";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography } from "../../../theme";
+import { meetingTheme } from "../meetingTheme";
 import { PricingBreakdownSummary } from "../../payments/PricingBreakdownSummary";
 import type { ExtensionOptions, ExtensionQuote } from "../sessionExtensionApi";
 import { fetchSessionExtensionOptions } from "../sessionExtensionApi";
@@ -410,10 +411,10 @@ export function SessionExtensionModal({
 
   const renderHeader = (label: string) => (
     <View style={styles.header}>
-      <Ionicons name="time-outline" size={22} color={colors.brandNavy} />
+      <Ionicons name="time-outline" size={22} color={meetingTheme.primary} />
       <Text style={styles.title}>{label}</Text>
       <Pressable onPress={handleClose} hitSlop={12}>
-        <Ionicons name="close" size={22} color={colors.textMuted} />
+        <Ionicons name="close" size={22} color={meetingTheme.textMuted} />
       </Pressable>
     </View>
   );
@@ -429,7 +430,7 @@ export function SessionExtensionModal({
           We'll resume the timer if your coach doesn't answer in time.
         </Text>
         <View style={styles.awaitBlock}>
-          <ActivityIndicator color={colors.brandNavy} size="large" />
+          <ActivityIndicator color={meetingTheme.primary} size="large" />
           <Text style={styles.awaitCountdown}>
             {formatCountdown(expiryCountdown)}
           </Text>
@@ -453,7 +454,7 @@ export function SessionExtensionModal({
           {request?.minutes ?? minutes} minutes.
         </Text>
         <View style={styles.timerPausedBanner}>
-          <Ionicons name="pause-circle-outline" size={18} color={colors.brandNavy} />
+          <Ionicons name="pause-circle-outline" size={18} color={meetingTheme.primary} />
           <Text style={styles.timerPausedText}>
             Timer paused — pay to extend, or tap Cancel to resume without extra time.
           </Text>
@@ -583,7 +584,7 @@ export function SessionExtensionModal({
         </View>
 
         {optionsLoading ? (
-          <ActivityIndicator color={colors.brandNavy} style={{ marginVertical: space.xs }} />
+          <ActivityIndicator color={meetingTheme.primary} style={{ marginVertical: space.xs }} />
         ) : options?.minutesUntilSlotEnd != null && options.minutesUntilSlotEnd > 0 ? (
           <Text style={styles.notice}>
             Coach availability ends in {options.minutesUntilSlotEnd} min
@@ -593,7 +594,7 @@ export function SessionExtensionModal({
 
         {quoteLoading ? (
           <ActivityIndicator
-            color={colors.brandNavy}
+            color={meetingTheme.primary}
             style={{ marginVertical: space.md }}
           />
         ) : quoteError ? (
@@ -645,31 +646,31 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: colors.overlay,
+    backgroundColor: meetingTheme.scrim,
   },
   sheet: {
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: meetingTheme.modalSurface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
     padding: space.lg,
     gap: space.sm,
   },
   header: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  title: { ...typography.titleSm, color: colors.text, flex: 1 },
-  sub: { ...typography.bodySm, color: colors.textMuted },
+  title: { ...typography.titleSm, color: meetingTheme.text, flex: 1 },
+  sub: { ...typography.bodySm, color: meetingTheme.textMuted },
   timerPausedBanner: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 8,
     padding: space.sm,
     borderRadius: radii.md,
-    backgroundColor: colors.brandAccentSubtle,
+    backgroundColor: meetingTheme.chipBg,
     borderWidth: 1,
-    borderColor: colors.brandAccent,
+    borderColor: meetingTheme.border,
   },
   timerPausedText: {
     ...typography.bodySm,
-    color: colors.brandNavy,
+    color: meetingTheme.text,
     flex: 1,
     lineHeight: 20,
   },
@@ -679,46 +680,47 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: meetingTheme.border,
   },
-  chipActive: { backgroundColor: colors.brandNavy, borderColor: colors.brandNavy },
-  chipText: { ...typography.label, color: colors.textSecondary },
-  chipTextActive: { color: colors.brandTextOn },
-  price: { ...typography.titleMd, color: colors.brandNavy, textAlign: "center" },
-  error: { ...typography.bodySm, color: colors.danger, textAlign: "center" },
-  notice: { ...typography.bodySm, color: colors.textMuted, textAlign: "center" },
+  chipActive: { backgroundColor: meetingTheme.primary, borderColor: meetingTheme.primary },
+  chipText: { ...typography.label, color: meetingTheme.textSecondary },
+  chipTextActive: { color: meetingTheme.textOnPrimary },
+  price: { ...typography.titleMd, color: meetingTheme.primary, textAlign: "center" },
+  error: { ...typography.bodySm, color: meetingTheme.danger, textAlign: "center" },
+  notice: { ...typography.bodySm, color: meetingTheme.textMuted, textAlign: "center" },
   awaitBlock: { alignItems: "center", gap: 6, marginVertical: space.md },
-  awaitCountdown: { ...typography.titleMd, color: colors.text },
-  awaitHint: { ...typography.label, color: colors.textMuted },
+  awaitCountdown: { ...typography.titleMd, color: meetingTheme.text },
+  awaitHint: { ...typography.label, color: meetingTheme.textMuted },
   priceBlock: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: space.sm,
   },
-  priceLabel: { ...typography.label, color: colors.textMuted },
-  priceValue: { ...typography.titleMd, color: colors.brandNavy },
+  priceLabel: { ...typography.label, color: meetingTheme.textMuted },
+  priceValue: { ...typography.titleMd, color: meetingTheme.primary },
   payRow: { flexDirection: "row", gap: 8, marginVertical: space.sm },
   payChip: {
     flex: 1,
     paddingVertical: 10,
     borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: meetingTheme.border,
     alignItems: "center",
   },
-  payChipActive: { backgroundColor: colors.brandNavy, borderColor: colors.brandNavy },
-  payChipText: { ...typography.label, color: colors.textSecondary },
+  payChipActive: { backgroundColor: meetingTheme.primary, borderColor: meetingTheme.primary },
+  payChipText: { ...typography.label, color: meetingTheme.textSecondary },
   pinInput: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: meetingTheme.border,
     borderRadius: radii.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginTop: space.xs,
+    color: meetingTheme.text,
   },
-  walletHint: { ...typography.caption, color: colors.textMuted },
+  walletHint: { ...typography.caption, color: meetingTheme.textMuted },
   shortfallRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  shortfallText: { ...typography.caption, color: colors.danger },
-  addFundsLink: { ...typography.caption, color: colors.brandNavy, fontWeight: "700" },
+  shortfallText: { ...typography.caption, color: meetingTheme.danger },
+  addFundsLink: { ...typography.caption, color: meetingTheme.primary, fontWeight: "700" },
 });

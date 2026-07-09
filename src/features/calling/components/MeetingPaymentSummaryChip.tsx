@@ -96,7 +96,7 @@ export function MeetingPaymentSummaryChip({
     return (
       <View style={[styles.wrap, { top: topOffset }]} pointerEvents="box-none">
         <View style={styles.chip}>
-          <ActivityIndicator size="small" color="#fff" />
+          <ActivityIndicator size="small" color={meetingTheme.white} />
         </View>
       </View>
     );
@@ -116,12 +116,12 @@ export function MeetingPaymentSummaryChip({
         accessibilityRole="button"
         accessibilityLabel="Payment summary"
       >
-        <Ionicons name="card-outline" size={14} color="#fff" />
+        <Ionicons name="card-outline" size={14} color={meetingTheme.white} />
         <Text style={styles.chipText}>{total}</Text>
         <Ionicons
           name={expanded ? "chevron-up" : "chevron-down"}
           size={14}
-          color="rgba(255,255,255,0.85)"
+          color={meetingTheme.bannerDismiss}
         />
       </Pressable>
       {expanded ? (
@@ -166,12 +166,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: "rgba(0, 0, 128, 0.88)",
+    backgroundColor: meetingTheme.chipNavyBg,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
+    borderColor: meetingTheme.chipBorderLight,
   },
   chipText: {
-    color: "#fff",
+    color: meetingTheme.white,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -179,25 +179,25 @@ const styles = StyleSheet.create({
     marginTop: 6,
     padding: 10,
     borderRadius: 10,
-    backgroundColor: "rgba(0,0,0,0.78)",
+    backgroundColor: meetingTheme.overlayPanel,
     borderWidth: 1,
     borderColor: meetingTheme.border,
     gap: 4,
   },
   panelTitle: {
-    color: "#fff",
+    color: meetingTheme.white,
     fontSize: 12,
     fontWeight: "700",
     marginBottom: 2,
   },
   panelMilestone: {
-    color: "rgba(255,255,255,0.82)",
+    color: meetingTheme.detailOnDark,
     fontSize: 11,
     lineHeight: 15,
     marginBottom: 4,
   },
   panelStatus: {
-    color: "rgba(255,255,255,0.75)",
+    color: meetingTheme.textOnDark75,
     fontSize: 11,
     marginBottom: 4,
   },
@@ -210,10 +210,10 @@ const styles = StyleSheet.create({
     marginTop: 4,
     paddingTop: 4,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(255,255,255,0.25)",
+    borderTopColor: meetingTheme.borderOnDark25,
   },
-  rowKey: { color: "rgba(255,255,255,0.7)", fontSize: 11 },
-  rowVal: { color: "#fff", fontSize: 11, fontWeight: "600" },
-  rowKeyBold: { color: "#fff", fontSize: 11, fontWeight: "700" },
-  rowValBold: { color: "#fff", fontSize: 12, fontWeight: "800" },
+  rowKey: { color: meetingTheme.textOnDark70, fontSize: 11 },
+  rowVal: { color: meetingTheme.white, fontSize: 11, fontWeight: "600" },
+  rowKeyBold: { color: meetingTheme.white, fontSize: 11, fontWeight: "700" },
+  rowValBold: { color: meetingTheme.white, fontSize: 12, fontWeight: "800" },
 });

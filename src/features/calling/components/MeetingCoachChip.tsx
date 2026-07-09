@@ -13,13 +13,13 @@ type Props = {
 export function MeetingCoachChip({ icon, label, tone = "info" }: Props) {
   const bg =
     tone === "danger"
-      ? "rgba(211, 47, 47, 0.92)"
+      ? meetingTheme.chipDangerBg
       : tone === "accent"
-        ? "rgba(0, 0, 128, 0.88)"
-        : "rgba(0, 0, 0, 0.62)";
+        ? meetingTheme.chipNavyBg
+        : meetingTheme.chipDefaultBg;
   return (
     <View style={[styles.chip, { backgroundColor: bg }]} pointerEvents="none">
-      <Ionicons name={icon} size={14} color="#fff" />
+      <Ionicons name={icon} size={14} color={meetingTheme.white} />
       <Text style={styles.text}>{label}</Text>
     </View>
   );
@@ -34,10 +34,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
+    borderColor: meetingTheme.chipBorderLight,
   },
   text: {
-    color: "#fff",
+    color: meetingTheme.white,
     fontSize: 12,
     fontWeight: "700",
   },

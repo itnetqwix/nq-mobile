@@ -40,7 +40,7 @@ export function ProfilePhotoRequiredBanner({ onAddPhoto }: Props) {
         accessibilityRole="button"
         accessibilityLabel={t("profile.photoRequired.cta", { defaultValue: "Add photo" })}
       >
-        <Ionicons name="camera-outline" size={16} color="#fff" />
+        <Ionicons name="camera-outline" size={16} color={c.brandTextOn} />
         <Text style={styles.ctaText}>
           {t("profile.photoRequired.cta", { defaultValue: "Add photo" })}
         </Text>
@@ -98,7 +98,7 @@ function useStyles() {
       },
       ctaText: {
         ...typography.caption,
-        color: "#fff",
+        color: palette.brandTextOn,
         fontWeight: "700",
         fontSize: 12,
       },

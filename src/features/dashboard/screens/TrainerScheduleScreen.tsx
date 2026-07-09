@@ -24,7 +24,7 @@ import {
 } from "../../../components/ui";
 import { useMorphRefreshBundle } from "../../../lib/refresh/useMorphRefreshBundle";
 import { invalidateTrainerSchedule } from "../../../lib/queryInvalidation";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTabBarBottomInset";
 import {
   fetchTrainerSlots,
@@ -145,6 +145,8 @@ function TimePickerModal({
   onCancel: () => void;
   onConfirm: (next: string) => void;
 }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
   const init = parseHms(initial);
   const [hour, setHour] = useState(init.hour);
   const [minute, setMinute] = useState(init.minute);
@@ -172,7 +174,7 @@ function TimePickerModal({
 
           <View style={styles.pickerRow}>
             <View style={styles.pickerCol}>
-              <Text style={styles.pickerColTitle}>Hour</Text>
+              <Text style={styles.pickerColTitle}>{t("trainerAvailability.pickerHour")}</Text>
               <ScrollView style={styles.pickerScroll} showsVerticalScrollIndicator={false}>
                 {HOURS.map((h) => {
                   const on = hour === h;
@@ -193,7 +195,7 @@ function TimePickerModal({
               </ScrollView>
             </View>
             <View style={styles.pickerCol}>
-              <Text style={styles.pickerColTitle}>Minute</Text>
+              <Text style={styles.pickerColTitle}>{t("trainerAvailability.pickerMinute")}</Text>
               <ScrollView style={styles.pickerScroll} showsVerticalScrollIndicator={false}>
                 {MINUTES.map((m) => {
                   const on = minute === m;
@@ -215,13 +217,13 @@ function TimePickerModal({
 
           <View style={styles.pickerBtnRow}>
             <Pressable style={styles.pickerCancel} onPress={onCancel}>
-              <Text style={styles.pickerCancelText}>Cancel</Text>
+              <Text style={styles.pickerCancelText}>{t("common.cancel")}</Text>
             </Pressable>
             <Pressable
               style={styles.pickerConfirm}
               onPress={() => onConfirm(toHmsString(hour, minute))}
             >
-              <Text style={styles.pickerConfirmText}>OK</Text>
+              <Text style={styles.pickerConfirmText}>{t("common.ok")}</Text>
             </Pressable>
           </View>
         </View>
@@ -232,6 +234,8 @@ function TimePickerModal({
 
 export function TrainerScheduleScreen() {
   const { t } = useTranslation();
+  const c = useThemeColors();
+  const styles = useStyles();
   const queryClient = useQueryClient();
   const { user, accountType, refreshUser, patchUser } = useAuth();
   const bottomPad = useFloatingTabBarBottomInset(space.md);
@@ -399,7 +403,7 @@ export function TrainerScheduleScreen() {
           <RefreshControl
             refreshing={morph.refreshing}
             onRefresh={morph.onRefreshControl}
-            tintColor={colors.brandNavy}
+            tintColor={c.brandNavy}
           />
         }
       >
@@ -428,11 +432,11 @@ export function TrainerScheduleScreen() {
             accessibilityRole="button"
             accessibilityLabel={t("trainerAvailability.timezoneTitle")}
           >
-            <Ionicons name="globe-outline" size={18} color={colors.brandNavy} />
+            <Ionicons name="globe-outline" size={18} color={c.brandNavy} />
             <Text style={styles.tzChipText} numberOfLines={2}>
               {profileTz}
             </Text>
-            <Ionicons name="chevron-down" size={20} color={colors.brandNavy} />
+            <Ionicons name="chevron-down" size={20} color={c.brandNavy} />
           </Pressable>
           {tzDirty ? (
             <Button
@@ -477,18 +481,18 @@ export function TrainerScheduleScreen() {
               <Text style={styles.dayTitle}>{d.day}</Text>
               <View style={styles.dayHeaderActions}>
                 <Pressable style={styles.addBtn} onPress={() => addSlot(dayIdx, true)}>
-                  <Ionicons name="sunny-outline" size={16} color={colors.brandNavy} />
-                  <Text style={styles.addBtnText}>24h</Text>
+                  <Ionicons name="sunny-outline" size={16} color={c.brandNavy} />
+                  <Text style={styles.addBtnText}>{t("trainerAvailability.add24h")}</Text>
                 </Pressable>
                 <Pressable style={styles.addBtn} onPress={() => addSlot(dayIdx)}>
-                  <Ionicons name="add" size={18} color={colors.brandNavy} />
-                  <Text style={styles.addBtnText}>Add range</Text>
+                  <Ionicons name="add" size={18} color={c.brandNavy} />
+                  <Text style={styles.addBtnText}>{t("trainerAvailability.addRange")}</Text>
                 </Pressable>
               </View>
             </View>
 
             {d.slots.length === 0 ? (
-              <Text style={styles.dayEmpty}>Unavailable. Tap "Add range" to open this day.</Text>
+              <Text style={styles.dayEmpty}>{t("trainerAvailability.dayEmpty")}</Text>
             ) : (
               d.slots.map((slot, slotIdx) => (
                 <View key={slotIdx} style={styles.slotRow}>
@@ -496,24 +500,24 @@ export function TrainerScheduleScreen() {
                     style={styles.timeChip}
                     onPress={() => setEditing({ dayIdx, slotIdx, field: "start_time" })}
                   >
-                    <Ionicons name="time-outline" size={14} color={colors.brandNavy} />
+                    <Ionicons name="time-outline" size={14} color={c.brandNavy} />
                     <Text style={styles.timeChipText}>{fmt12(slot.start_time)}</Text>
                   </Pressable>
-                  <Text style={styles.toLabel}>to</Text>
+                  <Text style={styles.toLabel}>{t("trainerAvailability.toLabel")}</Text>
                   <Pressable
                     style={styles.timeChip}
                     onPress={() => setEditing({ dayIdx, slotIdx, field: "end_time" })}
                   >
-                    <Ionicons name="time-outline" size={14} color={colors.brandNavy} />
+                    <Ionicons name="time-outline" size={14} color={c.brandNavy} />
                     <Text style={styles.timeChipText}>{fmt12(slot.end_time)}</Text>
                   </Pressable>
                   <Pressable
                     style={styles.removeBtn}
                     onPress={() => removeSlot(dayIdx, slotIdx)}
                     hitSlop={8}
-                    accessibilityLabel="Remove slot"
+                    accessibilityLabel={t("trainerAvailability.removeSlotA11y")}
                   >
-                    <Ionicons name="close-circle" size={20} color={colors.danger} />
+                    <Ionicons name="close-circle" size={20} color={c.danger} />
                   </Pressable>
                 </View>
               ))
@@ -535,7 +539,11 @@ export function TrainerScheduleScreen() {
       {editing && (
         <TimePickerModal
           visible
-          title={`Set ${editing.field === "start_time" ? "start" : "end"} time`}
+          title={
+            editing.field === "start_time"
+              ? t("trainerAvailability.setStartTime")
+              : t("trainerAvailability.setEndTime")
+          }
           initial={
             days[editing.dayIdx]?.slots[editing.slotIdx]?.[editing.field] ?? "9:00:00"
           }
@@ -556,124 +564,128 @@ export function TrainerScheduleScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.surface },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  content: { padding: space.md, gap: space.md, paddingBottom: space.xl * 2 },
-  lead: { ...typography.bodySm, color: colors.textMuted },
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: c.surface },
+      center: { flex: 1, alignItems: "center", justifyContent: "center" },
+      content: { padding: space.md, gap: space.md, paddingBottom: space.xl * 2 },
+      lead: { ...typography.bodySm, color: c.textMuted },
 
-  tzCard: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.md,
-    padding: space.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: space.sm,
-  },
-  tzTitle: { ...typography.titleSm, color: colors.brandNavy },
-  tzTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  tzHint: { ...typography.bodySm, color: colors.textMuted },
-  tzChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: colors.brandSubtle,
-    borderRadius: radii.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-  },
-  tzChipText: { ...typography.bodySm, fontWeight: "600", color: colors.brandNavy, flex: 1 },
+      tzCard: {
+        backgroundColor: c.surfaceElevated,
+        borderRadius: radii.md,
+        padding: space.md,
+        borderWidth: 1,
+        borderColor: c.border,
+        gap: space.sm,
+      },
+      tzTitle: { ...typography.titleSm, color: c.brandNavy },
+      tzTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+      tzHint: { ...typography.bodySm, color: c.textMuted },
+      tzChip: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        backgroundColor: c.brandSubtle,
+        borderRadius: radii.sm,
+        paddingHorizontal: 12,
+        paddingVertical: 12,
+      },
+      tzChipText: { ...typography.bodySm, fontWeight: "600", color: c.brandNavy, flex: 1 },
 
-  dayCard: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.md,
-    padding: space.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: 8,
-  },
-  dayHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  dayTitle: {
-    ...typography.titleSm,
-    color: colors.brandNavy,
-    textTransform: "capitalize",
-  },
-  addBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4 },
-  addBtnText: { ...typography.bodySm, fontWeight: "700", color: colors.brandNavy },
-  dayEmpty: { ...typography.bodySm, fontStyle: "italic", color: colors.textMuted, paddingVertical: 6 },
+      dayCard: {
+        backgroundColor: c.surfaceElevated,
+        borderRadius: radii.md,
+        padding: space.md,
+        borderWidth: 1,
+        borderColor: c.border,
+        gap: 8,
+      },
+      dayHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+      dayTitle: {
+        ...typography.titleSm,
+        color: c.brandNavy,
+        textTransform: "capitalize",
+      },
+      addBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4 },
+      addBtnText: { ...typography.bodySm, fontWeight: "700", color: c.brandNavy },
+      dayEmpty: { ...typography.bodySm, fontStyle: "italic", color: c.textMuted, paddingVertical: 6 },
 
-  slotRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  timeChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: colors.brandSubtle,
-    borderRadius: radii.sm,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    flex: 1,
-  },
-  timeChipText: { ...typography.bodySm, fontWeight: "600", color: colors.brandNavy },
-  toLabel: { ...typography.caption, color: colors.textMuted, paddingHorizontal: 2 },
-  removeBtn: { padding: 2 },
+      slotRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+      timeChip: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        backgroundColor: c.brandSubtle,
+        borderRadius: radii.sm,
+        paddingHorizontal: 10,
+        paddingVertical: 8,
+        flex: 1,
+      },
+      timeChipText: { ...typography.bodySm, fontWeight: "600", color: c.brandNavy },
+      toLabel: { ...typography.caption, color: c.textMuted, paddingHorizontal: 2 },
+      removeBtn: { padding: 2 },
 
-  pickerBackdrop: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: space.md,
-  },
-  pickerCard: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.md,
-    padding: space.md,
-    width: "100%",
-    maxWidth: 360,
-    gap: space.sm,
-    ...(Platform.OS === "android" ? { elevation: 6 } : null),
-  },
-  pickerTitle: { ...typography.titleSm, color: colors.text, textAlign: "center" },
-  pickerRow: { flexDirection: "row", gap: 12 },
-  pickerCol: { flex: 1 },
-  pickerColTitle: {
-    ...typography.caption,
-    fontWeight: "700",
-    color: colors.textMuted,
-    textAlign: "center",
-    marginBottom: 4,
-  },
-  pickerScroll: { maxHeight: 280, borderRadius: radii.sm, backgroundColor: colors.surface },
-  dayHeaderActions: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
-  pickerItem: { paddingVertical: 10, alignItems: "center" },
-  pickerItemOn: { backgroundColor: colors.brandAccentSubtle },
-  pickerItemText: { ...typography.bodyMd, color: colors.text },
-  pickerItemTextOn: { color: colors.brandNavy, fontWeight: "700" },
+      pickerBackdrop: {
+        flex: 1,
+        backgroundColor: c.overlay,
+        alignItems: "center",
+        justifyContent: "center",
+        padding: space.md,
+      },
+      pickerCard: {
+        backgroundColor: c.surfaceElevated,
+        borderRadius: radii.md,
+        padding: space.md,
+        width: "100%",
+        maxWidth: 360,
+        gap: space.sm,
+        ...(Platform.OS === "android" ? { elevation: 6 } : null),
+      },
+      pickerTitle: { ...typography.titleSm, color: c.text, textAlign: "center" },
+      pickerRow: { flexDirection: "row", gap: 12 },
+      pickerCol: { flex: 1 },
+      pickerColTitle: {
+        ...typography.caption,
+        fontWeight: "700",
+        color: c.textMuted,
+        textAlign: "center",
+        marginBottom: 4,
+      },
+      pickerScroll: { maxHeight: 280, borderRadius: radii.sm, backgroundColor: c.surface },
+      dayHeaderActions: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
+      pickerItem: { paddingVertical: 10, alignItems: "center" },
+      pickerItemOn: { backgroundColor: c.brandAccentSubtle },
+      pickerItemText: { ...typography.bodyMd, color: c.text },
+      pickerItemTextOn: { color: c.brandNavy, fontWeight: "700" },
 
-  pickerBtnRow: { flexDirection: "row", gap: 12, marginTop: 8 },
-  pickerCancel: {
-    flex: 1,
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.sm,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  pickerCancelText: { ...typography.bodyMd, fontWeight: "700", color: colors.textSecondary },
-  pickerConfirm: {
-    flex: 1,
-    backgroundColor: colors.brandNavy,
-    borderRadius: radii.sm,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  pickerConfirmText: { ...typography.bodyMd, fontWeight: "700", color: colors.brandTextOn },
-  modeLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    alignSelf: "flex-start",
-    paddingVertical: space.xs,
-  },
-  modeLinkText: { ...typography.bodySm, fontWeight: "700", color: colors.brandNavy },
-  painterHint: { ...typography.caption, color: colors.textMuted, marginBottom: 4 },
-});
+      pickerBtnRow: { flexDirection: "row", gap: 12, marginTop: 8 },
+      pickerCancel: {
+        flex: 1,
+        backgroundColor: c.surfaceMuted,
+        borderRadius: radii.sm,
+        paddingVertical: 12,
+        alignItems: "center",
+      },
+      pickerCancelText: { ...typography.bodyMd, fontWeight: "700", color: c.textSecondary },
+      pickerConfirm: {
+        flex: 1,
+        backgroundColor: c.brandNavy,
+        borderRadius: radii.sm,
+        paddingVertical: 12,
+        alignItems: "center",
+      },
+      pickerConfirmText: { ...typography.bodyMd, fontWeight: "700", color: c.brandTextOn },
+      modeLink: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        alignSelf: "flex-start",
+        paddingVertical: space.xs,
+      },
+      modeLinkText: { ...typography.bodySm, fontWeight: "700", color: c.brandNavy },
+      painterHint: { ...typography.caption, color: c.textMuted, marginBottom: 4 },
+    })
+  );
+}

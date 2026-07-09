@@ -25,6 +25,7 @@ import { queryKeys } from "../../../lib/queryKeys";
 import { SessionTimelineCard } from "../../support/SessionTimelineCard";
 import { TrainerEarningsBreakdown } from "../../payments/TrainerEarningsBreakdown";
 import { TraineeChargeBreakdown } from "../../payments/TraineeChargeBreakdown";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
 import { AccountType } from "../../../constants/accountType";
 
@@ -35,24 +36,27 @@ type Props = NativeStackScreenProps<MenuStackParamList, "TransactionDetail">;
  * means a single line here; missing types still render the raw token so
  * we never blank-out a section while waiting on copy.
  */
-function timelineLabel(type: string): string {
+function timelineLabel(
+  type: string,
+  t: (key: string, opts?: Record<string, unknown>) => string
+): string {
   switch (type) {
     case "charge":
-      return "Payment charged";
+      return t("transactionDetail.timeline.charge");
     case "refund-initiated":
-      return "Refund initiated";
+      return t("transactionDetail.timeline.refundInitiated");
     case "refund-bank":
-      return "At bank";
+      return t("transactionDetail.timeline.refundBank");
     case "refund-completed":
-      return "Refund received";
+      return t("transactionDetail.timeline.refundCompleted");
     case "withdrawal-bank":
-      return "Sent to bank";
+      return t("transactionDetail.timeline.withdrawalBank");
     case "payout-paid":
-      return "Payout completed";
+      return t("transactionDetail.timeline.payoutPaid");
     case "topup-pending":
-      return "Top-up pending";
+      return t("transactionDetail.timeline.topupPending");
     case "topup-succeeded":
-      return "Top-up succeeded";
+      return t("transactionDetail.timeline.topupSucceeded");
     default:
       return type.replace(/[-_]/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
   }
@@ -71,74 +75,12 @@ function timelineLabel(type: string): string {
 type TimelineStepStatus = "completed" | "active" | "pending" | "failed";
 
 export function TransactionDetailScreen({ navigation, route }: Props) {
+  const { t } = useAppTranslation();
   const c = useThemeColors();
   const { accountType } = useAuth();
   const isTrainer = accountType === AccountType.TRAINER;
   const fmt = useCurrencyFormatter();
-  const styles = useThemedStyles((palette) => StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: space.lg },
-  errorText: { ...typography.bodyMd, color: palette.textMuted },
-  content: { padding: space.md, paddingBottom: space.xl, gap: space.sm },
-  summaryCard: {
-    backgroundColor: palette.brandNavy,
-    borderRadius: radii.lg,
-    padding: space.lg,
-    alignItems: "center",
-    gap: space.sm,
-    marginBottom: space.sm,
-  },
-  amountLabel: { color: "rgba(255,255,255,0.75)", fontSize: 14 },
-  amountValue: { color: "#fff", fontSize: 32, fontWeight: "700" },
-  amountSub: { color: "rgba(255,255,255,0.7)", fontSize: 13, marginTop: -4 },
-  sectionTitle: { ...typography.subtitle, fontWeight: "700", color: palette.text, marginTop: space.sm },
-  card: {
-    backgroundColor: palette.surfaceElevated,
-    borderRadius: radii.md,
-    padding: space.md,
-    borderWidth: 1,
-    borderColor: palette.border,
-    gap: space.sm,
-  },
-  row: { gap: 2 },
-  rowLabel: { ...typography.caption, color: palette.textMuted },
-  rowValue: { ...typography.bodyMd, color: palette.text, fontWeight: "500" },
-  copyRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  actions: { marginTop: space.lg, gap: space.sm },
-  timelineCard: {
-    backgroundColor: palette.surfaceElevated,
-    borderRadius: radii.md,
-    padding: space.md,
-    borderWidth: 1,
-    borderColor: palette.border,
-    gap: space.sm,
-  },
-  timelineRow: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
-  /** Dot column (24px wide); the vertical connector line is drawn as a
-   *  taller view that hides under the next dot — that keeps each row a
-   *  single component and avoids a SVG dependency. */
-  timelineDotCol: { width: 24, alignItems: "center" },
-  timelineDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 2,
-    borderColor: palette.border,
-    backgroundColor: palette.surface,
-  },
-  timelineDotCompleted: { backgroundColor: palette.success, borderColor: palette.success },
-  timelineDotActive: { borderColor: palette.brandNavy, backgroundColor: palette.brandNavy },
-  timelineDotFailed: { backgroundColor: palette.danger, borderColor: palette.danger },
-  timelineConnector: {
-    flex: 1,
-    width: 2,
-    backgroundColor: palette.border,
-    marginVertical: 2,
-  },
-  timelineConnectorCompleted: { backgroundColor: palette.success },
-  timelineBody: { flex: 1, paddingBottom: space.md },
-  timelineLabel: { ...typography.bodyMd, fontWeight: "600", color: palette.text },
-  timelineMeta: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
-}));
+  const styles = useTransactionDetailStyles();
 
   function DetailRow({ label, value }: { label: string; value?: string | null }) {
     if (!value) return null;
@@ -249,12 +191,12 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
   };
 
   const reportIssue = () => {
-    const subject = `Issue with transaction ${supportBookingId ?? ""}`.trim();
+    const subject = t("transactionDetail.reportSubject", { id: supportBookingId ?? "" });
     const description = [
-      `Transaction ID: ${data?.payment?.transaction_id ?? supportBookingId ?? "—"}`,
-      `Amount: $${amount?.toFixed?.(2) ?? amount ?? "—"}`,
-      `Status: ${status ?? "—"}`,
-      `Payment method: ${paymentMethod ?? "—"}`,
+      t("transactionDetail.reportLineId", { id: data?.payment?.transaction_id ?? supportBookingId ?? "—" }),
+      t("transactionDetail.reportLineAmount", { amount: amount?.toFixed?.(2) ?? amount ?? "—" }),
+      t("transactionDetail.reportLineStatus", { status: status ?? "—" }),
+      t("transactionDetail.reportLineMethod", { method: paymentMethod ?? "—" }),
     ].join("\n");
     navigation.navigate("ReportIssue", {
       bookingId: supportBookingId,
@@ -270,7 +212,7 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
   if (error || !data) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorText}>Could not load transaction details.</Text>
+        <Text style={styles.errorText}>{t("transactionDetail.loadError")}</Text>
       </View>
     );
   }
@@ -282,7 +224,7 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.summaryCard}>
         <Text style={styles.amountLabel}>
-          {isTrainer ? "You earn" : "Total paid"}
+          {isTrainer ? t("transactionDetail.youEarn") : t("transactionDetail.totalPaid")}
         </Text>
         <Text style={styles.amountValue}>
           {fmt(typeof amount === "number" ? amount : Number(amount ?? 0), {
@@ -291,19 +233,20 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
         </Text>
         {showSessionSubtotal ? (
           <Text style={styles.amountSub}>
-            Session price{" "}
-            {fmt(sessionSubtotal!, {
-              currency: data?.currency ?? data?.amounts?.currency ?? data?.payment_summary?.currency,
+            {t("transactionDetail.sessionPrice", {
+              amount: fmt(sessionSubtotal!, {
+                currency: data?.currency ?? data?.amounts?.currency ?? data?.payment_summary?.currency,
+              }),
             })}
           </Text>
         ) : null}
         {status ? <Pill label={String(status)} tone="neutral" /> : null}
       </View>
 
-      <Text style={styles.sectionTitle}>Session</Text>
+      <Text style={styles.sectionTitle}>{t("transactionDetail.sessionSection")}</Text>
       <View style={styles.card}>
         <DetailRow
-          label="Date"
+          label={t("transactionDetail.date")}
           value={
             session?.booked_date
               ? new Date(session.booked_date).toLocaleDateString()
@@ -311,28 +254,28 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
           }
         />
         <DetailRow
-          label="Time"
+          label={t("transactionDetail.time")}
           value={
             session?.session_start_time && session?.session_end_time
               ? `${session.session_start_time} – ${session.session_end_time}`
               : undefined
           }
         />
-        <DetailRow label="Trainer" value={parties?.trainer_name} />
-        <DetailRow label="Trainee" value={parties?.trainee_name} />
-        <DetailRow label="Status" value={session?.status ? String(session.status) : undefined} />
+        <DetailRow label={t("transactionDetail.trainer")} value={parties?.trainer_name} />
+        <DetailRow label={t("transactionDetail.trainee")} value={parties?.trainee_name} />
+        <DetailRow label={t("transactionDetail.status")} value={session?.status ? String(session.status) : undefined} />
       </View>
 
       {supportBookingId ? (
         <SessionTimelineCard bookingId={String(supportBookingId)} />
       ) : null}
 
-      <Text style={styles.sectionTitle}>Payment</Text>
+      <Text style={styles.sectionTitle}>{t("transactionDetail.paymentSection")}</Text>
       <View style={styles.card}>
-        <DetailRow label="Method" value={paymentMethod ? String(paymentMethod) : undefined} />
-        <DetailRow label="Payment intent" value={data.payment?.payment_intent_id} />
+        <DetailRow label={t("transactionDetail.method")} value={paymentMethod ? String(paymentMethod) : undefined} />
+        <DetailRow label={t("transactionDetail.paymentIntent")} value={data.payment?.payment_intent_id} />
         <Pressable onPress={copyId} style={styles.copyRow}>
-          <DetailRow label="Transaction ID" value={data.payment?.transaction_id ?? supportBookingId} />
+          <DetailRow label={t("transactionDetail.transactionId")} value={data.payment?.transaction_id ?? supportBookingId} />
           <Ionicons name="copy-outline" size={18} color={c.iconPrimary} />
         </Pressable>
       </View>
@@ -375,7 +318,7 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
 
       {events.length > 0 ? (
         <>
-          <Text style={styles.sectionTitle}>Timeline</Text>
+          <Text style={styles.sectionTitle}>{t("transactionDetail.timelineSection")}</Text>
           <View style={styles.timelineCard}>
             {events.map((event, idx) => {
               const status: TimelineStepStatus =
@@ -409,17 +352,17 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
                   <View style={styles.timelineBody}>
                     <Text style={styles.timelineLabel}>
                       {event.label ??
-                        timelineLabel(event.type)}
+                        timelineLabel(event.type, t)}
                     </Text>
                     <Text style={styles.timelineMeta}>
                       {event.timestamp
                         ? new Date(event.timestamp).toLocaleString()
                         : status === "active"
-                          ? "In progress"
+                          ? t("transactionDetail.timelineInProgress")
                           : status === "pending"
-                            ? "Not yet"
+                            ? t("transactionDetail.timelineNotYet")
                             : "—"}
-                      {event.reference ? ` · Ref ${event.reference}` : ""}
+                      {event.reference ? ` · ${t("transactionDetail.timelineRef", { ref: event.reference })}` : ""}
                     </Text>
                   </View>
                 </View>
@@ -431,11 +374,77 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
 
       <View style={styles.actions}>
         {data.support?.reportAllowed !== false ? (
-          <Button label="Report an issue" onPress={reportIssue} variant="secondary" fullWidth />
+          <Button label={t("transactionDetail.reportIssue")} onPress={reportIssue} variant="secondary" fullWidth />
         ) : null}
-        <Button label="Copy transaction ID" onPress={copyId} variant="secondary" fullWidth />
+        <Button label={t("transactionDetail.copyTransactionId")} onPress={copyId} variant="secondary" fullWidth />
       </View>
     </ScrollView>
+  );
+}
+
+function useTransactionDetailStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      center: { flex: 1, alignItems: "center", justifyContent: "center", padding: space.lg },
+      errorText: { ...typography.bodyMd, color: palette.textMuted },
+      content: { padding: space.md, paddingBottom: space.xl, gap: space.sm },
+      summaryCard: {
+        backgroundColor: palette.brandNavy,
+        borderRadius: radii.lg,
+        padding: space.lg,
+        alignItems: "center",
+        gap: space.sm,
+        marginBottom: space.sm,
+      },
+      amountLabel: { color: palette.surfaceOnMedia, fontSize: 14 },
+      amountValue: { color: palette.brandTextOn, fontSize: 32, fontWeight: "700" },
+      amountSub: { color: palette.surfaceOnMedia, fontSize: 13, marginTop: -4, opacity: 0.92 },
+      sectionTitle: { ...typography.subtitle, fontWeight: "700", color: palette.text, marginTop: space.sm },
+      card: {
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.md,
+        padding: space.md,
+        borderWidth: 1,
+        borderColor: palette.border,
+        gap: space.sm,
+      },
+      row: { gap: 2 },
+      rowLabel: { ...typography.caption, color: palette.textMuted },
+      rowValue: { ...typography.bodyMd, color: palette.text, fontWeight: "500" },
+      copyRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+      actions: { marginTop: space.lg, gap: space.sm },
+      timelineCard: {
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.md,
+        padding: space.md,
+        borderWidth: 1,
+        borderColor: palette.border,
+        gap: space.sm,
+      },
+      timelineRow: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
+      timelineDotCol: { width: 24, alignItems: "center" },
+      timelineDot: {
+        width: 14,
+        height: 14,
+        borderRadius: 7,
+        borderWidth: 2,
+        borderColor: palette.border,
+        backgroundColor: palette.surface,
+      },
+      timelineDotCompleted: { backgroundColor: palette.success, borderColor: palette.success },
+      timelineDotActive: { borderColor: palette.brandNavy, backgroundColor: palette.brandNavy },
+      timelineDotFailed: { backgroundColor: palette.danger, borderColor: palette.danger },
+      timelineConnector: {
+        flex: 1,
+        width: 2,
+        backgroundColor: palette.border,
+        marginVertical: 2,
+      },
+      timelineConnectorCompleted: { backgroundColor: palette.success },
+      timelineBody: { flex: 1, paddingBottom: space.md },
+      timelineLabel: { ...typography.bodyMd, fontWeight: "600", color: palette.text },
+      timelineMeta: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
+    })
   );
 }
 

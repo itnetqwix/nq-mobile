@@ -28,7 +28,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../../components/ui";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography } from "../../../theme";
+import { meetingTheme } from "../meetingTheme";
 import type { UseSessionExtensionFlow } from "../useSessionExtensionFlow";
 
 type Props = {
@@ -87,7 +88,7 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
       <View style={[styles.backdrop, { paddingBottom: insets.bottom + space.md }]}>
         <View style={styles.sheet}>
           <View style={styles.header}>
-            <Ionicons name="alarm-outline" size={22} color={colors.brandNavy} />
+            <Ionicons name="alarm-outline" size={22} color={meetingTheme.primary} />
             <Text style={styles.title}>Extension request</Text>
           </View>
           <Text style={styles.sub}>
@@ -114,7 +115,7 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
           </View>
 
           <View style={styles.countdownBlock}>
-            <ActivityIndicator color={colors.brandNavy} />
+            <ActivityIndicator color={meetingTheme.primary} />
             <Text style={styles.countdownText}>
               Auto-decline in {formatCountdown(expiryCountdown)}
             </Text>
@@ -143,18 +144,18 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: colors.overlay,
+    backgroundColor: meetingTheme.scrim,
   },
   sheet: {
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: meetingTheme.modalSurface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
     padding: space.lg,
     gap: space.sm,
   },
   header: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  title: { ...typography.titleSm, color: colors.text, flex: 1 },
-  sub: { ...typography.bodySm, color: colors.textMuted },
+  title: { ...typography.titleSm, color: meetingTheme.text, flex: 1 },
+  sub: { ...typography.bodySm, color: meetingTheme.textMuted },
   summaryRow: {
     flexDirection: "row",
     gap: space.sm,
@@ -164,13 +165,13 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: space.md,
     paddingHorizontal: space.sm,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: meetingTheme.buttonSecondary,
     borderRadius: radii.md,
     alignItems: "center",
     gap: 4,
   },
-  summaryLabel: { ...typography.label, color: colors.textMuted },
-  summaryValue: { ...typography.titleSm, color: colors.text },
+  summaryLabel: { ...typography.label, color: meetingTheme.textMuted },
+  summaryValue: { ...typography.titleSm, color: meetingTheme.text },
   countdownBlock: {
     flexDirection: "row",
     justifyContent: "center",
@@ -178,5 +179,5 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: space.sm,
   },
-  countdownText: { ...typography.bodySm, color: colors.textMuted },
+  countdownText: { ...typography.bodySm, color: meetingTheme.textMuted },
 });

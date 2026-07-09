@@ -1,29 +1,6 @@
-/** In-call chrome — high-contrast monochrome (video stage stays neutral). */
-export const meetingTheme = {
-  background: "#0A0A0A",
-  surface: "#141414",
-  surfaceElevated: "#1C1C1C",
-  border: "#2E2E2E",
-  text: "#F5F5F5",
-  textMuted: "#A3A3A3",
-  navy: "#F5F5F5",
-  accent: "#E5E5E5",
-  success: "#22C55E",
-  warning: "#F59E0B",
-  danger: "#EF4444",
-  pipShadow: "rgba(0, 0, 0, 0.45)",
-  barBg: "rgba(18, 28, 42, 0.92)",
-  barBorder: "rgba(197, 221, 240, 0.35)",
-  videoPlaceholder: "#1A1A1A",
-  onPrimary: "#0A0A0A",
-  /** In-call network warning strip (slow / offline). */
-  bannerSlowBg: "rgba(120, 53, 15, 0.92)",
-  bannerSlowBorder: "rgba(253, 224, 71, 0.35)",
-  bannerSlowIcon: "#fde68a",
-  bannerOfflineBg: "rgba(127, 29, 29, 0.92)",
-  bannerOfflineBorder: "rgba(248, 113, 113, 0.35)",
-  bannerOfflineIcon: "#fecaca",
-  bannerTitle: "#F5F5F5",
-  bannerBody: "rgba(255,255,255,0.88)",
-  bannerDismiss: "rgba(255,255,255,0.85)",
-} as const;
+/**
+ * In-call chrome — high-contrast monochrome (video stage stays neutral).
+ * Canonical values live in `theme/meetingColors.ts`.
+ */
+export { meetingColors as meetingTheme } from "../../theme/meetingColors";
+export type { MeetingColors } from "../../theme/meetingColors";

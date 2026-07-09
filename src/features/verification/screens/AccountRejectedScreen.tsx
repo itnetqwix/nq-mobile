@@ -5,7 +5,7 @@ import { AccountType } from "../../../constants/accountType";
 import { useAuth } from "../../auth/context/AuthContext";
 import { reapplyAccount } from "../../clips/api/clipsApi";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 
 type Props = {
@@ -14,6 +14,8 @@ type Props = {
 
 export function AccountRejectedScreen({ onReapplied }: Props) {
   const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useStyles();
   const { user, accountType, refreshUser } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export function AccountRejectedScreen({ onReapplied }: Props) {
           disabled={busy}
         >
           {busy ? (
-            <ActivityIndicator color={colors.brandTextOn} />
+            <ActivityIndicator color={c.brandTextOn} />
           ) : (
             <Text style={styles.btnText}>{t("verification.reapplyCta")}</Text>
           )}
@@ -70,29 +72,33 @@ export function AccountRejectedScreen({ onReapplied }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  body: { padding: space.lg, paddingTop: space.xl },
-  title: { ...typography.titleLg, color: colors.text, marginBottom: space.sm },
-  lead: { ...typography.bodyMd, color: colors.textMuted, marginBottom: space.lg, lineHeight: 22 },
-  reasonBox: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.lg,
-    padding: space.md,
-    marginBottom: space.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  reasonLabel: { ...typography.caption, color: colors.textMuted, marginBottom: 6 },
-  reasonText: { ...typography.bodyMd, color: colors.text, lineHeight: 22 },
-  muted: { color: colors.textMuted, marginBottom: space.lg },
-  error: { color: "#b91c1c", marginBottom: space.md },
-  btn: {
-    backgroundColor: colors.brandNavy,
-    borderRadius: radii.md,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  btnDisabled: { opacity: 0.6 },
-  btnText: { color: colors.brandTextOn, fontWeight: "700", fontSize: 16 },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      safe: { flex: 1, backgroundColor: c.background },
+      body: { padding: space.lg, paddingTop: space.xl },
+      title: { ...typography.titleLg, color: c.text, marginBottom: space.sm },
+      lead: { ...typography.bodyMd, color: c.textMuted, marginBottom: space.lg, lineHeight: 22 },
+      reasonBox: {
+        backgroundColor: c.surfaceMuted,
+        borderRadius: radii.lg,
+        padding: space.md,
+        marginBottom: space.lg,
+        borderWidth: 1,
+        borderColor: c.border,
+      },
+      reasonLabel: { ...typography.caption, color: c.textMuted, marginBottom: 6 },
+      reasonText: { ...typography.bodyMd, color: c.text, lineHeight: 22 },
+      muted: { color: c.textMuted, marginBottom: space.lg },
+      error: { color: c.danger, marginBottom: space.md },
+      btn: {
+        backgroundColor: c.brandNavy,
+        borderRadius: radii.md,
+        paddingVertical: 14,
+        alignItems: "center",
+      },
+      btnDisabled: { opacity: 0.6 },
+      btnText: { color: c.brandTextOn, fontWeight: "700", fontSize: 16 },
+    })
+  );
+}

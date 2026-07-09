@@ -1,7 +1,7 @@
 import React from "react";
-import { Modal, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, space } from "../../../theme";
+import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { navigateToWalletSecurity, navigateToWalletTopUp } from "../../../navigation/navigationRef";
 import type { InstantLessonBookingWizardModalProps } from "./types";
 import { useInstantLessonBookingWizard } from "./useInstantLessonBookingWizard";
@@ -11,6 +11,7 @@ import { WizardStepClips } from "./steps/WizardStepClips";
 import { WizardStepConfirm } from "./steps/WizardStepConfirm";
 import { WizardStepDuration } from "./steps/WizardStepDuration";
 import { WizardStepPayment } from "./steps/WizardStepPayment";
+import { space } from "../../../theme";
 
 /**
  * Trainee instant-lesson booking: multi-step flow (duration → clips → confirm).
@@ -18,18 +19,19 @@ import { WizardStepPayment } from "./steps/WizardStepPayment";
  */
 export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }: InstantLessonBookingWizardModalProps) {
   const insets = useSafeAreaInsets();
+  const overlay = useOverlaySheetStyles();
   const w = useInstantLessonBookingWizard({ visible, trainer, onDismiss });
 
   if (!trainer) return null;
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onDismiss}>
-      <View style={[styles.shell, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
+      <View style={[overlay.root, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
         <WizardHeader step={w.step} stepNum={w.stepNum} totalSteps={w.totalSteps} onGoBack={w.goBack} />
 
         <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
+          style={overlay.body}
+          contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xl }}
           keyboardShouldPersistTaps="handled"
         >
           <WizardTitleBlock trainerName={w.trainerName} />
@@ -107,9 +109,3 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  shell: { flex: 1, backgroundColor: colors.surface },
-  scroll: { flex: 1 },
-  scrollContent: { paddingHorizontal: space.md, paddingBottom: space.xl },
-});

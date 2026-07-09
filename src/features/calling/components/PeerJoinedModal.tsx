@@ -12,13 +12,72 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ImageWithSkeleton } from "../../../components/ui";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
+import { useThemedStyles } from "../../../theme";
 import { useCall } from "../CallContext";
+import { meetingTheme } from "../meetingTheme";
 
 export function PeerJoinedModal() {
   const { peerJoined, peer, acknowledgePeerJoined } = useCall();
   const name = peer?.fullname || peer?.fullName || "Your partner";
   const avatarUrl = peerJoined ? getS3ImageUrl(peer?.profile_picture) : "";
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const styles = useThemedStyles((palette) =>
+    StyleSheet.create({
+      backdrop: {
+        flex: 1,
+        backgroundColor: meetingTheme.scrim,
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 24,
+      },
+      card: {
+        width: "100%",
+        maxWidth: 340,
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: 20,
+        padding: 22,
+        alignItems: "center",
+        gap: 12,
+      },
+      avatar: {
+        width: 72,
+        height: 72,
+        borderRadius: 999,
+      },
+      avatarFallback: {
+        backgroundColor: palette.brandNavy,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      avatarInitial: {
+        color: palette.brandTextOn,
+        fontSize: 32,
+        fontWeight: "700",
+      },
+      title: {
+        fontSize: 18,
+        fontWeight: "700",
+        color: palette.text,
+        textAlign: "center",
+      },
+      subtitle: {
+        fontSize: 14,
+        color: palette.textMuted,
+        textAlign: "center",
+      },
+      cta: {
+        marginTop: 8,
+        backgroundColor: palette.brandNavy,
+        paddingHorizontal: 24,
+        paddingVertical: 10,
+        borderRadius: 999,
+      },
+      ctaText: {
+        color: palette.brandTextOn,
+        fontWeight: "700",
+      },
+    })
+  );
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -69,59 +128,3 @@ export function PeerJoinedModal() {
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  card: {
-    width: "100%",
-    maxWidth: 340,
-    backgroundColor: "#fff",
-    borderRadius: 20,
-    padding: 22,
-    alignItems: "center",
-    gap: 12,
-  },
-  avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: 999,
-  },
-  avatarFallback: {
-    backgroundColor: "#000080",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInitial: {
-    color: "#fff",
-    fontSize: 32,
-    fontWeight: "700",
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#111",
-    textAlign: "center",
-  },
-  subtitle: {
-    fontSize: 14,
-    color: "#555",
-    textAlign: "center",
-  },
-  cta: {
-    marginTop: 8,
-    backgroundColor: "#000080",
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-    borderRadius: 999,
-  },
-  ctaText: {
-    color: "#fff",
-    fontWeight: "700",
-  },
-});

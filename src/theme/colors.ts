@@ -43,6 +43,9 @@ const BRAND = {
   brandAccent: "#1976d2",
   brandAccentSubtle: "#e3f2fd",
   brandAccentPressed: "#1565c0",
+  accentPurple: "#7c3aed",
+  accentPurpleSubtle: "#f5f3ff",
+  accentPurplePressed: "#6d28d9",
 } as const;
 
 const STATUS = {
@@ -121,6 +124,10 @@ export const colorsLight: Palette & {
   overlay: "rgba(15, 23, 42, 0.6)",
   scrim: "rgba(15, 23, 42, 0.32)",
   overlayVideo: "#000000",
+  mediaScrim: "rgba(0, 0, 0, 0.45)",
+  mediaScrimLight: "rgba(0, 0, 0, 0.38)",
+  surfaceOnMedia: "rgba(255, 255, 255, 0.92)",
+  surfaceOnMediaStrong: "rgba(255, 255, 255, 0.95)",
 
   chatBubbleIncoming: "#eef4fc",
   chatBubbleIncomingText: "#1e293b",
@@ -188,6 +195,10 @@ export const colorsDark: typeof colorsLight = {
   overlay: "rgba(0, 0, 0, 0.78)",
   scrim: "rgba(0, 0, 0, 0.58)",
   overlayVideo: "#000000",
+  mediaScrim: "rgba(0, 0, 0, 0.55)",
+  mediaScrimLight: "rgba(0, 0, 0, 0.48)",
+  surfaceOnMedia: "rgba(30, 30, 36, 0.92)",
+  surfaceOnMediaStrong: "rgba(30, 30, 36, 0.95)",
 
   chatBubbleIncoming: "#252b38",
   chatBubbleIncomingText: "#e8eef6",
@@ -209,6 +220,9 @@ export const colorsDark: typeof colorsLight = {
   brandAccentPressed: "#3b82f6",
   brandPressed: "#6b8cff",
   brandTextOn: "#ffffff",
+  accentPurple: "#a78bfa",
+  accentPurpleSubtle: "#2e1065",
+  accentPurplePressed: "#8b5cf6",
   sidebarActive: "#60a5fa",
   sidebarActiveBg: "#172a45",
   primary: "#60a5fa",

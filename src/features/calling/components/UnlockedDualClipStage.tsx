@@ -8,8 +8,7 @@ import { StyleSheet, View } from "react-native";
 import { ClipPlaybackControls } from "./ClipPlaybackControls";
 import { ClipPlayer } from "./ClipPlayer";
 import { ClipZoomControls } from "./ClipZoomControls";
-
-const CLIP_BG = "#ffffff";
+import { meetingTheme } from "../meetingTheme";
 
 export type ClipPlayerPaneProps = {
   isPlaying: boolean;
@@ -130,7 +129,7 @@ export function UnlockedDualClipStage({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: CLIP_BG,
+    backgroundColor: meetingTheme.clipStage,
   },
   stack: {
     flex: 1,
@@ -141,7 +140,7 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     overflow: "hidden",
     borderRadius: 8,
-    backgroundColor: CLIP_BG,
+    backgroundColor: meetingTheme.clipStage,
   },
   paneHalf: {
     flex: 1,
@@ -160,8 +159,8 @@ const styles = StyleSheet.create({
     paddingTop: 3,
     paddingBottom: 3,
     paddingHorizontal: 4,
-    backgroundColor: "#fff",
+    backgroundColor: meetingTheme.clipStage,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(0,0,0,0.10)",
+    borderTopColor: meetingTheme.clipStageBorder,
   },
 });

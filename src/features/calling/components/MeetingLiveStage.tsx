@@ -67,10 +67,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: meetingTheme.scrim,
   },
   backBtnText: {
-    color: "#fff",
+    color: meetingTheme.white,
     fontWeight: "700",
     fontSize: 13,
   },

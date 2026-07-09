@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { Avatar, OnlinePulseBorder } from "../../../../components/ui";
 import { getS3ImageUrl } from "../../../../lib/imageUtils";
-import { radii, space, typography, useThemedStyles } from "../../../../theme";
+import { radii, space, typography, useTheme, themedShadow, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "../../../../i18n/useAppTranslation";
 import { HomeUserAvatar } from "../home/HomeUserAvatar";
 
@@ -99,6 +99,8 @@ export function DashboardPersonTile({
 }
 
 function useStyles() {
+  const { scheme } = useTheme();
+  const isDark = scheme === "dark";
   return useThemedStyles((palette) =>
     StyleSheet.create({
       tile: {
@@ -112,11 +114,7 @@ function useStyles() {
         backgroundColor: palette.surfaceElevated,
         borderWidth: 1,
         borderColor: palette.borderSubtle,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 3,
+        ...themedShadow("sm", isDark),
       },
       content: {
         alignItems: "center",
@@ -138,7 +136,7 @@ function useStyles() {
         padding: 2,
       },
       avatarWrapOnline: {
-        borderColor: "#4CAF50",
+        borderColor: palette.success,
       },
       onlineDot: {
         position: "absolute",
@@ -147,12 +145,12 @@ function useStyles() {
         width: 10,
         height: 10,
         borderRadius: 5,
-        backgroundColor: "#4CAF50",
+        backgroundColor: palette.success,
         borderWidth: 1.5,
         borderColor: palette.surfaceElevated,
       },
       tileLive: {
-        borderColor: "#86efac",
+        borderColor: palette.success,
         backgroundColor: palette.surfaceElevated,
       },
       name: {

@@ -21,8 +21,6 @@ import {
   View,
 } from "react-native";
 
-import { apiClient } from "../../../api/client";
-import { API_ROUTES } from "../../../config/apiRoutes";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { fetchSessionReport, requestCropImageUpload, saveScreenshotToReport } from "../meetingReportApi";
 import { putFileToPresignedUrl } from "../../../lib/presignedPut";
@@ -37,6 +35,9 @@ import {
 } from "../reportDataUtils";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { ReportImageCropModal } from "./ReportImageCropModal";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 
 type Props = {
   visible: boolean;
@@ -75,6 +76,99 @@ export function SessionScreenshotDetailsModal({
   onPreviewUriChange,
   onImageKeyUpdated,
 }: Props) {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const overlay = useOverlaySheetStyles();
+  const styles = useThemedStyles((palette) =>
+    StyleSheet.create({
+      flex: { flex: 1 },
+      closeBtn: {
+        position: "absolute",
+        top: 48,
+        right: space.lg,
+        zIndex: 10,
+        width: 32,
+        height: 32,
+        borderRadius: radii.pill,
+        backgroundColor: palette.brandNavy,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      body: {
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.md,
+        padding: space.md,
+        maxHeight: "85%",
+        alignSelf: "center",
+        width: "100%",
+        maxWidth: 420,
+      },
+      preview: {
+        width: "100%",
+        height: 340,
+        backgroundColor: palette.overlayVideo,
+        borderRadius: radii.sm,
+      },
+      toolRow: {
+        flexDirection: "row",
+        justifyContent: "flex-end",
+        marginTop: space.sm,
+        marginBottom: space.xs,
+      },
+      toolBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.xs,
+        paddingVertical: 6,
+        paddingHorizontal: 10,
+        borderRadius: radii.sm,
+        borderWidth: 1,
+        borderColor: palette.brandNavy,
+      },
+      toolBtnText: {
+        ...typography.caption,
+        fontWeight: "600",
+        color: palette.brandNavy,
+      },
+      loadingText: {
+        textAlign: "center",
+        padding: 40,
+        ...typography.bodySm,
+        color: palette.textMuted,
+      },
+      input: {
+        marginTop: space.sm + 4,
+        borderWidth: 1,
+        borderColor: palette.border,
+        borderRadius: radii.sm,
+        padding: 10,
+        fontSize: 14,
+        color: palette.text,
+        minHeight: 44,
+        textAlignVertical: "top",
+      },
+      addBtn: {
+        marginTop: space.sm + 4,
+        backgroundColor: palette.brandNavy,
+        borderRadius: radii.sm,
+        paddingVertical: 10,
+        alignItems: "center",
+      },
+      addBtnDisabled: { opacity: 0.6 },
+      addBtnText: { color: palette.brandTextOn, fontWeight: "700", fontSize: 15 },
+      uploadRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        marginBottom: space.sm,
+      },
+      uploadHint: { ...typography.caption, color: palette.textMuted },
+      scrollContent: {
+        flexGrow: 1,
+        justifyContent: "center",
+      },
+    })
+  );
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [existingItems, setExistingItems] = useState<ReportScreenshotItem[]>([]);
@@ -148,13 +242,13 @@ export function SessionScreenshotDetailsModal({
         await persistScreenshot(imageKey, queuedSave.title, queuedSave.description);
         setQueuedSave(null);
       } catch (e: unknown) {
-        const msg = getApiErrorMessage(e, "Could not save screenshot.");
-        Alert.alert("Could not save", msg);
+        const msg = getApiErrorMessage(e, t("calling.screenshotDetails.saveFailedDefault"));
+        Alert.alert(t("calling.screenshotDetails.saveFailed"), msg);
       } finally {
         setSaving(false);
       }
     })();
-  }, [imageKey, persistScreenshot, queuedSave]);
+  }, [imageKey, persistScreenshot, queuedSave, t]);
 
   useEffect(() => {
     if (!visible) {
@@ -211,8 +305,10 @@ export function SessionScreenshotDetailsModal({
     } catch (e: unknown) {
       const err = e as { response?: { data?: { message?: string } }; message?: string };
       const msg =
-        err?.response?.data?.message ?? err?.message ?? "Could not save screenshot.";
-      Alert.alert("Could not save", msg);
+        err?.response?.data?.message ??
+        err?.message ??
+        t("calling.screenshotDetails.saveFailedDefault");
+      Alert.alert(t("calling.screenshotDetails.saveFailed"), msg);
     } finally {
       setSaving(false);
     }
@@ -225,9 +321,14 @@ export function SessionScreenshotDetailsModal({
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View style={styles.root}>
+          <View
+            style={[
+              overlay.backdrop,
+              { justifyContent: "center", padding: space.md },
+            ]}
+          >
             <Pressable style={styles.closeBtn} onPress={handleClose} hitSlop={12}>
-              <Ionicons name="close" size={22} color="#fff" />
+              <Ionicons name="close" size={22} color={c.brandTextOn} />
             </Pressable>
 
             <ScrollView
@@ -248,28 +349,30 @@ export function SessionScreenshotDetailsModal({
                         onPress={() => setCropOpen(true)}
                         disabled={!previewUri}
                       >
-                        <Ionicons name="crop-outline" size={18} color="#000080" />
-                        <Text style={styles.toolBtnText}>Crop</Text>
+                        <Ionicons name="crop-outline" size={18} color={c.brandNavy} />
+                        <Text style={styles.toolBtnText}>{t("calling.screenshotDetails.crop")}</Text>
                       </Pressable>
                     </View>
                   </>
                 ) : loading ? (
-                  <ActivityIndicator size="large" color="#000080" />
+                  <ActivityIndicator size="large" color={c.brandNavy} />
                 ) : (
-                  <Text style={styles.loadingText}>Loading preview…</Text>
+                  <Text style={styles.loadingText}>
+                    {t("calling.screenshotDetails.loadingPreview")}
+                  </Text>
                 )}
 
                 <TextInput
                   style={styles.input}
-                  placeholder="Frame title (optional)"
-                  placeholderTextColor="#888"
+                  placeholder={t("calling.screenshotDetails.frameTitlePlaceholder")}
+                  placeholderTextColor={c.textMuted}
                   value={title}
                   onChangeText={setTitle}
                 />
                 <TextInput
                   style={styles.input}
-                  placeholder="Description"
-                  placeholderTextColor="#888"
+                  placeholder={t("calling.screenshotDetails.descriptionPlaceholder")}
+                  placeholderTextColor={c.textMuted}
                   multiline
                   numberOfLines={3}
                   value={description}
@@ -281,11 +384,11 @@ export function SessionScreenshotDetailsModal({
 
                 {uploadPending && !imageKey ? (
                   <View style={styles.uploadRow}>
-                    <ActivityIndicator color="#000080" size="small" />
+                    <ActivityIndicator color={c.brandNavy} size="small" />
                     <Text style={styles.uploadHint}>
                       {queuedSave
-                        ? "Uploading photo — will save when ready…"
-                        : "Uploading photo…"}
+                        ? t("calling.screenshotDetails.uploadingQueued")
+                        : t("calling.screenshotDetails.uploading")}
                     </Text>
                   </View>
                 ) : null}
@@ -298,14 +401,14 @@ export function SessionScreenshotDetailsModal({
                   disabled={saving || (!previewUri && !imageKey)}
                 >
                   {saving ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={c.brandTextOn} />
                   ) : (
                     <Text style={styles.addBtnText}>
                       {uploadPending && !imageKey
                         ? queuedSave
-                          ? "Queued — waiting for upload"
-                          : "Save when upload finishes"
-                        : "Add"}
+                          ? t("calling.screenshotDetails.queued")
+                          : t("calling.screenshotDetails.saveWhenUpload")
+                        : t("calling.screenshotDetails.add")}
                     </Text>
                   )}
                 </Pressable>
@@ -342,13 +445,14 @@ export function SessionScreenshotDetailsModal({
                 onImageKeyUpdated?.(newKey);
                 if (newKey !== imageKey) {
                   Alert.alert(
-                    "Crop saved",
-                    "The cropped frame was uploaded to your game plan."
+                    t("calling.screenshotDetails.cropSaved"),
+                    t("calling.screenshotDetails.cropSavedBody")
                   );
                 }
               } catch (e: unknown) {
-                const msg = e instanceof Error ? e.message : "Crop upload failed.";
-                Alert.alert("Crop failed", msg);
+                const msg =
+                  e instanceof Error ? e.message : t("calling.screenshotDetails.cropFailedDefault");
+                Alert.alert(t("calling.screenshotDetails.cropFailed"), msg);
               }
             } else {
               onPreviewUriChange?.(uri);
@@ -360,92 +464,3 @@ export function SessionScreenshotDetailsModal({
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  root: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "center",
-    padding: 16,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: "center",
-  },
-  closeBtn: {
-    position: "absolute",
-    top: 48,
-    right: 24,
-    zIndex: 10,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#000080",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  body: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 16,
-    maxHeight: "85%",
-    alignSelf: "center",
-    width: "100%",
-    maxWidth: 420,
-  },
-  preview: {
-    width: "100%",
-    height: 340,
-    backgroundColor: "#000",
-    borderRadius: 8,
-  },
-  toolRow: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  toolBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#000080",
-  },
-  toolBtnText: { fontSize: 13, fontWeight: "600", color: "#000080" },
-  loadingText: {
-    textAlign: "center",
-    padding: 40,
-    color: "#666",
-  },
-  input: {
-    marginTop: 12,
-    borderWidth: 1,
-    borderColor: "#000080",
-    borderRadius: 8,
-    padding: 10,
-    fontSize: 14,
-    minHeight: 44,
-    textAlignVertical: "top",
-  },
-  addBtn: {
-    marginTop: 12,
-    backgroundColor: "#000080",
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: "center",
-  },
-  addBtnDisabled: { opacity: 0.6 },
-  addBtnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
-  uploadRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 8,
-  },
-  uploadHint: { fontSize: 13, color: "#666" },
-});

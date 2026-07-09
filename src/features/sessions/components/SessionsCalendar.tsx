@@ -1,9 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radii, space, typography } from "../../../theme";
-
-const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 
 type Props = {
   /** First day of the visible month. */
@@ -25,6 +24,16 @@ function dateKey(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+const DAY_LABEL_KEYS = [
+  "sessions.calendar.daySun",
+  "sessions.calendar.dayMon",
+  "sessions.calendar.dayTue",
+  "sessions.calendar.dayWed",
+  "sessions.calendar.dayThu",
+  "sessions.calendar.dayFri",
+  "sessions.calendar.daySat",
+] as const;
+
 export function SessionsCalendar({
   monthAnchor,
   selectedDate,
@@ -35,6 +44,10 @@ export function SessionsCalendar({
   collapsed = false,
   onToggleCollapsed,
 }: Props) {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useStyles();
+
   const { weeks, monthTitle } = useMemo(() => {
     const year = monthAnchor.getFullYear();
     const month = monthAnchor.getMonth();
@@ -51,13 +64,13 @@ export function SessionsCalendar({
     }
     while (cells.length % 7 !== 0) cells.push(null);
 
-    const weeks: Array<Array<(typeof cells)[0]>> = [];
+    const weekRows: Array<Array<(typeof cells)[0]>> = [];
     for (let i = 0; i < cells.length; i += 7) {
-      weeks.push(cells.slice(i, i + 7));
+      weekRows.push(cells.slice(i, i + 7));
     }
 
-    const monthTitle = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-    return { weeks, monthTitle };
+    const title = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    return { weeks: weekRows, monthTitle: title };
   }, [monthAnchor]);
 
   return (
@@ -67,23 +80,25 @@ export function SessionsCalendar({
           onPress={() => onMonthChange(-1)}
           hitSlop={12}
           style={styles.navBtn}
-          accessibilityLabel="Previous month"
+          accessibilityLabel={t("sessions.calendar.prevMonth")}
         >
-          <Ionicons name="chevron-back" size={22} color={colors.brandNavy} />
+          <Ionicons name="chevron-back" size={22} color={c.brandNavy} />
         </Pressable>
         <Pressable
           style={styles.monthTitleWrap}
           onPress={onToggleCollapsed}
           disabled={!onToggleCollapsed}
           accessibilityRole="button"
-          accessibilityLabel={collapsed ? "Expand calendar" : "Collapse calendar"}
+          accessibilityLabel={
+            collapsed ? t("sessions.calendar.expand") : t("sessions.calendar.collapse")
+          }
         >
           <Text style={styles.monthTitle}>{monthTitle}</Text>
           {onToggleCollapsed ? (
             <Ionicons
               name={collapsed ? "chevron-down" : "chevron-up"}
               size={18}
-              color={colors.brandNavy}
+              color={c.brandNavy}
             />
           ) : null}
         </Pressable>
@@ -91,9 +106,9 @@ export function SessionsCalendar({
           onPress={() => onMonthChange(1)}
           hitSlop={12}
           style={styles.navBtn}
-          accessibilityLabel="Next month"
+          accessibilityLabel={t("sessions.calendar.nextMonth")}
         >
-          <Ionicons name="chevron-forward" size={22} color={colors.brandNavy} />
+          <Ionicons name="chevron-forward" size={22} color={c.brandNavy} />
         </Pressable>
       </View>
 
@@ -102,158 +117,166 @@ export function SessionsCalendar({
           style={[styles.quickPill, !selectedDate && styles.quickPillActive]}
           onPress={() => onSelectDate(null)}
         >
-          <Text style={[styles.quickText, !selectedDate && styles.quickTextActive]}>All</Text>
+          <Text style={[styles.quickText, !selectedDate && styles.quickTextActive]}>
+            {t("sessions.calendar.all")}
+          </Text>
         </Pressable>
         <Pressable
           style={[styles.quickPill, selectedDate === todayKey && styles.quickPillActive]}
           onPress={() => onSelectDate(todayKey)}
         >
-          <Text style={[styles.quickText, selectedDate === todayKey && styles.quickTextActive]}>
-            Today
+          <Text
+            style={[styles.quickText, selectedDate === todayKey && styles.quickTextActive]}
+          >
+            {t("sessions.calendar.today")}
           </Text>
         </Pressable>
       </View>
 
       {!collapsed ? (
         <>
-      <View style={styles.weekHeader}>
-        {DAY_LABELS.map((d) => (
-          <Text key={d} style={styles.weekLabel}>
-            {d}
-          </Text>
-        ))}
-      </View>
+          <View style={styles.weekHeader}>
+            {DAY_LABEL_KEYS.map((key) => (
+              <Text key={key} style={styles.weekLabel}>
+                {t(key)}
+              </Text>
+            ))}
+          </View>
 
-      {weeks.map((week, wi) => (
-        <View key={`w-${wi}`} style={styles.weekRow}>
-          {week.map((cell, ci) => {
-            if (!cell) {
-              return <View key={`e-${wi}-${ci}`} style={styles.dayCell} />;
-            }
-            const isSelected = selectedDate === cell.key;
-            const isToday = cell.key === todayKey;
-            const hasSession = sessionDates.has(cell.key);
-            return (
-              <Pressable
-                key={cell.key}
-                style={[
-                  styles.dayCell,
-                  isSelected && styles.daySelected,
-                  isToday && !isSelected && styles.dayToday,
-                ]}
-                onPress={() => onSelectDate(isSelected ? null : cell.key)}
-              >
-                <Text
-                  style={[
-                    styles.dayNum,
-                    isSelected && styles.dayNumSelected,
-                    isToday && !isSelected && styles.dayNumToday,
-                  ]}
-                >
-                  {cell.day}
-                </Text>
-                {hasSession ? (
-                  <View style={[styles.dot, isSelected && styles.dotSelected]} />
-                ) : (
-                  <View style={styles.dotPlaceholder} />
-                )}
-              </Pressable>
-            );
-          })}
-        </View>
-      ))}
+          {weeks.map((week, wi) => (
+            <View key={`w-${wi}`} style={styles.weekRow}>
+              {week.map((cell, ci) => {
+                if (!cell) {
+                  return <View key={`e-${wi}-${ci}`} style={styles.dayCell} />;
+                }
+                const isSelected = selectedDate === cell.key;
+                const isToday = cell.key === todayKey;
+                const hasSession = sessionDates.has(cell.key);
+                return (
+                  <Pressable
+                    key={cell.key}
+                    style={[
+                      styles.dayCell,
+                      isSelected && styles.daySelected,
+                      isToday && !isSelected && styles.dayToday,
+                    ]}
+                    onPress={() => onSelectDate(isSelected ? null : cell.key)}
+                  >
+                    <Text
+                      style={[
+                        styles.dayNum,
+                        isSelected && styles.dayNumSelected,
+                        isToday && !isSelected && styles.dayNumToday,
+                      ]}
+                    >
+                      {cell.day}
+                    </Text>
+                    {hasSession ? (
+                      <View style={[styles.dot, isSelected && styles.dotSelected]} />
+                    ) : (
+                      <View style={styles.dotPlaceholder} />
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
         </>
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    backgroundColor: colors.surfaceElevated,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-    paddingBottom: space.sm,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: space.md,
-    paddingTop: space.sm,
-    paddingBottom: space.xs,
-  },
-  navBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surface,
-  },
-  monthTitleWrap: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 4,
-  },
-  monthTitle: { ...typography.subtitle, color: colors.brandNavy, fontWeight: "700" },
-  quickRow: {
-    flexDirection: "row",
-    gap: space.sm,
-    paddingHorizontal: space.md,
-    paddingBottom: space.sm,
-  },
-  quickPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  quickPillActive: {
-    backgroundColor: colors.brandNavy,
-    borderColor: colors.brandNavy,
-  },
-  quickText: { ...typography.label, color: colors.textMuted },
-  quickTextActive: { color: colors.brandTextOn },
-  weekHeader: {
-    flexDirection: "row",
-    paddingHorizontal: space.sm,
-    marginBottom: 4,
-  },
-  weekLabel: {
-    flex: 1,
-    textAlign: "center",
-    ...typography.caption,
-    color: colors.textMuted,
-    fontWeight: "600",
-  },
-  weekRow: { flexDirection: "row", paddingHorizontal: space.sm },
-  dayCell: {
-    flex: 1,
-    aspectRatio: 1,
-    maxHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radii.md,
-    margin: 2,
-  },
-  daySelected: { backgroundColor: colors.brandNavy },
-  dayToday: { borderWidth: 1.5, borderColor: colors.brandNavy },
-  dayNum: { ...typography.bodySm, color: colors.text, fontWeight: "600" },
-  dayNumSelected: { color: colors.brandTextOn },
-  dayNumToday: { color: colors.brandNavy },
-  dot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.brandAccent,
-    marginTop: 2,
-  },
-  dotSelected: { backgroundColor: colors.brandTextOn },
-  dotPlaceholder: { width: 5, height: 5, marginTop: 2 },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      wrap: {
+        backgroundColor: c.surfaceElevated,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: c.border,
+        paddingBottom: space.sm,
+      },
+      header: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: space.md,
+        paddingTop: space.sm,
+        paddingBottom: space.xs,
+      },
+      navBtn: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: c.surface,
+      },
+      monthTitleWrap: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        paddingVertical: 4,
+      },
+      monthTitle: { ...typography.subtitle, color: c.brandNavy, fontWeight: "700" },
+      quickRow: {
+        flexDirection: "row",
+        gap: space.sm,
+        paddingHorizontal: space.md,
+        paddingBottom: space.sm,
+      },
+      quickPill: {
+        paddingHorizontal: 14,
+        paddingVertical: 6,
+        borderRadius: 999,
+        backgroundColor: c.surface,
+        borderWidth: 1,
+        borderColor: c.border,
+      },
+      quickPillActive: {
+        backgroundColor: c.brandNavy,
+        borderColor: c.brandNavy,
+      },
+      quickText: { ...typography.label, color: c.textMuted },
+      quickTextActive: { color: c.brandTextOn },
+      weekHeader: {
+        flexDirection: "row",
+        paddingHorizontal: space.sm,
+        marginBottom: 4,
+      },
+      weekLabel: {
+        flex: 1,
+        textAlign: "center",
+        ...typography.caption,
+        color: c.textMuted,
+        fontWeight: "600",
+      },
+      weekRow: { flexDirection: "row", paddingHorizontal: space.sm },
+      dayCell: {
+        flex: 1,
+        aspectRatio: 1,
+        maxHeight: 44,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: radii.md,
+        margin: 2,
+      },
+      daySelected: { backgroundColor: c.brandNavy },
+      dayToday: { borderWidth: 1.5, borderColor: c.brandNavy },
+      dayNum: { ...typography.bodySm, color: c.text, fontWeight: "600" },
+      dayNumSelected: { color: c.brandTextOn },
+      dayNumToday: { color: c.brandNavy },
+      dot: {
+        width: 5,
+        height: 5,
+        borderRadius: 3,
+        backgroundColor: c.brandAccent,
+        marginTop: 2,
+      },
+      dotSelected: { backgroundColor: c.brandTextOn },
+      dotPlaceholder: { width: 5, height: 5, marginTop: 2 },
+    })
+  );
+}

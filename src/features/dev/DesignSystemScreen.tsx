@@ -24,59 +24,79 @@ import {
   Skeleton,
   Stack,
 } from "../../components/ui";
-import { colors, radii, shadows, space, typography } from "../../theme";
+import {
+  radii,
+  space,
+  themedShadow,
+  typography,
+  useTheme,
+  useThemeColors,
+  useThemedStyles,
+  type AppColors,
+} from "../../theme";
+
+const COLOR_SWATCH_KEYS = [
+  "brand",
+  "brandAccent",
+  "success",
+  "warning",
+  "danger",
+  "info",
+  "neutral100",
+  "neutral500",
+  "neutral900",
+] as const satisfies readonly (keyof AppColors)[];
 
 export function DesignSystemScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [text, setText] = useState("");
   const [toggled, setToggled] = useState(false);
+  const c = useThemeColors();
+  const { mode, scheme } = useTheme();
+  const styles = useDesignSystemStyles();
+  const isDark = scheme === "dark";
 
   if (!__DEV__) {
     return (
       <ScreenContainer>
-        <Text style={typography.bodyMd}>Showcase only available in dev builds.</Text>
+        <Text style={[typography.bodyMd, { color: c.text }]}>
+          Showcase only available in dev builds.
+        </Text>
       </ScreenContainer>
     );
   }
 
+  const themeNote =
+    mode === "system"
+      ? `Tokens & primitives · ${scheme} (system)`
+      : `Tokens & primitives · ${scheme} mode`;
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Header title="Design System" subtitle="Tokens & primitives" />
+    <View style={styles.root}>
+      <Header title="Design System" subtitle={themeNote} />
       <ScrollView contentContainerStyle={styles.scroll}>
         <SectionHeader label="Typography" />
         <Card>
-          <Text style={typography.displayMd}>Display Md</Text>
-          <Text style={typography.titleLg}>Title Lg</Text>
-          <Text style={typography.titleMd}>Title Md</Text>
-          <Text style={typography.titleSm}>Title Sm</Text>
-          <Text style={typography.subtitle}>Subtitle</Text>
-          <Text style={typography.bodyLg}>Body Lg</Text>
-          <Text style={typography.bodyMd}>Body Md</Text>
-          <Text style={typography.bodySm}>Body Sm</Text>
-          <Text style={typography.label}>Label</Text>
-          <Text style={typography.overline}>OVERLINE</Text>
-          <Text style={typography.caption}>caption</Text>
+          <Text style={[typography.displayMd, { color: c.text }]}>Display Md</Text>
+          <Text style={[typography.titleLg, { color: c.text }]}>Title Lg</Text>
+          <Text style={[typography.titleMd, { color: c.text }]}>Title Md</Text>
+          <Text style={[typography.titleSm, { color: c.text }]}>Title Sm</Text>
+          <Text style={[typography.subtitle, { color: c.text }]}>Subtitle</Text>
+          <Text style={[typography.bodyLg, { color: c.text }]}>Body Lg</Text>
+          <Text style={[typography.bodyMd, { color: c.text }]}>Body Md</Text>
+          <Text style={[typography.bodySm, { color: c.textMuted }]}>Body Sm</Text>
+          <Text style={[typography.label, { color: c.text }]}>Label</Text>
+          <Text style={[typography.overline, { color: c.textMuted }]}>OVERLINE</Text>
+          <Text style={[typography.caption, { color: c.textMuted }]}>caption</Text>
         </Card>
 
         <SectionHeader label="Colors" />
         <Card>
           <Stack direction="row" gap="sm" wrap>
-            {[
-              "brand",
-              "brandAccent",
-              "success",
-              "warning",
-              "danger",
-              "info",
-              "neutral100",
-              "neutral500",
-              "neutral900",
-            ].map((key) => (
+            {COLOR_SWATCH_KEYS.map((key) => (
               <View key={key} style={styles.swatchWrap}>
-                <View
-                  style={[styles.swatch, { backgroundColor: (colors as any)[key] }]}
-                />
-                <Text style={typography.caption}>{key}</Text>
+                <View style={[styles.swatch, { backgroundColor: c[key] }]} />
+                <Text style={[typography.caption, { color: c.textMuted }]}>{key}</Text>
               </View>
             ))}
           </Stack>
@@ -87,9 +107,9 @@ export function DesignSystemScreen() {
           {(["sm", "md", "lg", "xl"] as const).map((tier) => (
             <View
               key={tier}
-              style={[styles.shadowBlock, shadows[tier], { borderRadius: radii.md }]}
+              style={[styles.shadowBlock, themedShadow(tier, isDark), { borderRadius: radii.md }]}
             >
-              <Text style={typography.label}>shadow.{tier}</Text>
+              <Text style={[typography.label, { color: c.text }]}>shadow.{tier}</Text>
             </View>
           ))}
         </Stack>
@@ -114,16 +134,18 @@ export function DesignSystemScreen() {
         <SectionHeader label="Cards" />
         <Stack gap="sm">
           <Card variant="flat">
-            <Text style={typography.subtitle}>Flat card</Text>
-            <Text style={typography.bodySm}>No shadow, no border.</Text>
+            <Text style={[typography.subtitle, { color: c.text }]}>Flat card</Text>
+            <Text style={[typography.bodySm, { color: c.textMuted }]}>No shadow, no border.</Text>
           </Card>
           <Card variant="raised">
-            <Text style={typography.subtitle}>Raised card</Text>
-            <Text style={typography.bodySm}>Default elevation.</Text>
+            <Text style={[typography.subtitle, { color: c.text }]}>Raised card</Text>
+            <Text style={[typography.bodySm, { color: c.textMuted }]}>Default elevation.</Text>
           </Card>
           <Card variant="outlined">
-            <Text style={typography.subtitle}>Outlined card</Text>
-            <Text style={typography.bodySm}>Border only — great for forms.</Text>
+            <Text style={[typography.subtitle, { color: c.text }]}>Outlined card</Text>
+            <Text style={[typography.bodySm, { color: c.textMuted }]}>
+              Border only — great for forms.
+            </Text>
           </Card>
         </Stack>
 
@@ -238,25 +260,30 @@ export function DesignSystemScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: {
-    padding: space.md,
-    gap: space.xs,
-  },
-  swatchWrap: { alignItems: "center", marginBottom: space.xs, width: 80 },
-  swatch: {
-    width: 60,
-    height: 40,
-    borderRadius: radii.sm,
-    marginBottom: 4,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  shadowBlock: {
-    width: 110,
-    height: 70,
-    backgroundColor: colors.surfaceElevated,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
+function useDesignSystemStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: palette.background },
+      scroll: {
+        padding: space.md,
+        gap: space.xs,
+      },
+      swatchWrap: { alignItems: "center", marginBottom: space.xs, width: 80 },
+      swatch: {
+        width: 60,
+        height: 40,
+        borderRadius: radii.sm,
+        marginBottom: 4,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: palette.border,
+      },
+      shadowBlock: {
+        width: 110,
+        height: 70,
+        backgroundColor: palette.surfaceElevated,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+    })
+  );
+}

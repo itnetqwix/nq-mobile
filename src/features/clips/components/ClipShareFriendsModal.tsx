@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import React, { useCallback, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Modal,
   Pressable,
@@ -21,6 +20,7 @@ import { postClipShareRequests } from "../api/clipsShareApi";
 import { shareClipExternally } from "../lib/shareClipExternally";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 
 type FriendRow = {
   id: string;
@@ -41,6 +41,7 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
   const { t } = useAppTranslation();
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
+  const overlay = useOverlaySheetStyles();
   const styles = useStyles();
 
   const [tab, setTab] = useState<ShareTab>("friends");
@@ -113,11 +114,17 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
     if (clipIds.length === 0) return;
     const firstClipId = clipIds[0];
     await shareClipExternally({
-      title: t("locker.sharedClipTitle", { defaultValue: "Check out this clip on NetQwix!" }),
+      title: t("locker.sharedClipTitle"),
       clipId: firstClipId,
       t,
     });
   };
+
+  const shareButtonLabel = busy
+    ? t("locker.sharing")
+    : selectedIds.length > 0
+      ? t("locker.shareToFriendsSend", { count: selectedIds.length })
+      : t("locker.shareToFriendsSelect");
 
   return (
     <Modal
@@ -126,183 +133,150 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      {/* Header */}
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, space.md) }]}>
-        <Text style={styles.title}>
-          {t("locker.shareClipTitle", { defaultValue: "Share clip" })}
-        </Text>
-        <Pressable onPress={onClose} hitSlop={12} disabled={busy}>
-          <Ionicons name="close" size={26} color={c.text} />
-        </Pressable>
-      </View>
-
-      {/* Clip count label */}
-      <Text style={styles.lead}>
-        {t("locker.shareToFriendsLead", { count: clipIds.length })}
-      </Text>
-
-      {/* Tab bar */}
-      <View style={styles.tabRow}>
-        <Pressable
-          style={[styles.tab, tab === "friends" && styles.tabActive]}
-          onPress={() => setTab("friends")}
-        >
-          <Ionicons
-            name="people-outline"
-            size={16}
-            color={tab === "friends" ? c.brandNavy : c.textMuted}
-          />
-          <Text style={[styles.tabLabel, tab === "friends" && styles.tabLabelActive]}>
-            {t("locker.shareTabFriends", { defaultValue: "NetQwix friends" })}
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[styles.tab, tab === "link" && styles.tabActive]}
-          onPress={() => setTab("link")}
-        >
-          <Ionicons
-            name="share-social-outline"
-            size={16}
-            color={tab === "link" ? c.brandNavy : c.textMuted}
-          />
-          <Text style={[styles.tabLabel, tab === "link" && styles.tabLabelActive]}>
-            {t("locker.shareTabLink", { defaultValue: "Share link" })}
-          </Text>
-        </Pressable>
-      </View>
-
-      {/* ── Friends tab ── */}
-      {tab === "friends" && (
-        <>
-          {isLoading ? (
-            <SkeletonGroup
-              count={5}
-              gap={0}
-              renderRow={() => <FriendRowSkeleton />}
-              style={{ marginTop: space.sm }}
-            />
-          ) : friends.length === 0 ? (
-            <View style={styles.emptyWrap}>
-              <Ionicons name="people-outline" size={40} color={c.textMuted} />
-              <Text style={styles.muted}>{t("locker.noFriendsForShare")}</Text>
-            </View>
-          ) : (
-            <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
-              {friends.map((f) => {
-                const on = !!selected[f.id];
-                return (
-                  <Pressable
-                    key={f.id}
-                    style={[styles.friendRow, on && styles.friendRowOn]}
-                    onPress={() => toggle(f.id)}
-                    disabled={busy}
-                  >
-                    {f.avatar ? (
-                      <ImageWithSkeleton
-                        uri={getS3ImageUrl(f.avatar)}
-                        width={40}
-                        height={40}
-                        borderRadius={20}
-                      />
-                    ) : (
-                      <View style={styles.avatarPh}>
-                        <Ionicons name="person" size={20} color={c.textMuted} />
-                      </View>
-                    )}
-                    <Text style={styles.friendName} numberOfLines={1}>{f.name}</Text>
-                    <Ionicons
-                      name={on ? "checkmark-circle" : "ellipse-outline"}
-                      size={22}
-                      color={on ? c.brandNavy : c.textMuted}
-                    />
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          )}
-
-          {/* Footer */}
-          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
-            <Button
-              label={
-                busy
-                  ? t("locker.sharing", { defaultValue: "Sharing…" })
-                  : t("locker.shareToFriends", {
-                      defaultValue:
-                        selectedIds.length > 0
-                          ? `Send to ${selectedIds.length} friend${selectedIds.length > 1 ? "s" : ""}`
-                          : "Select friends",
-                    })
-              }
-              size="lg"
-              loading={busy}
-              disabled={busy || selectedIds.length === 0}
-              onPress={sendToFriends}
-            />
-          </View>
-        </>
-      )}
-
-      {/* ── Link tab ── */}
-      {tab === "link" && (
-        <ScrollView contentContainerStyle={[styles.linkTabContent, { paddingBottom: insets.bottom + 40 }]}>
-          {/* Info banner */}
-          <View style={styles.infoBanner}>
-            <Ionicons name="information-circle-outline" size={18} color={c.brandNavy} />
-            <Text style={styles.infoText}>
-              {t("locker.externalShareNote", {
-                defaultValue:
-                  "Recipients will need a NetQwix account to view the full clip. They'll be prompted to sign up if they don't have one.",
-              })}
-            </Text>
-          </View>
-
-          {/* Native share button */}
-          <Pressable
-            style={({ pressed }) => [styles.shareOptionRow, pressed && { opacity: 0.85 }]}
-            onPress={handleExternalShare}
-          >
-            <View style={[styles.shareOptionIcon, { backgroundColor: "#eff6ff" }]}>
-              <Ionicons name="share-outline" size={22} color="#2563eb" />
-            </View>
-            <View style={styles.shareOptionMeta}>
-              <Text style={styles.shareOptionTitle}>
-                {t("locker.shareViaOtherApps", { defaultValue: "Share via other apps" })}
-              </Text>
-              <Text style={styles.shareOptionSub}>
-                {t("locker.shareViaOtherAppsSub", { defaultValue: "WhatsApp, iMessage, email, and more" })}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+      <View style={[overlay.root, { paddingTop: Math.max(insets.top, space.md) }]}>
+        <View style={overlay.header}>
+          <View style={overlay.headerSide} />
+          <Text style={overlay.headerTitle}>{t("locker.shareClipTitle")}</Text>
+          <Pressable onPress={onClose} hitSlop={12} disabled={busy} style={overlay.headerSide}>
+            <Ionicons name="close" size={26} color={c.text} style={{ alignSelf: "flex-end" }} />
           </Pressable>
+        </View>
 
-          {/* Divider */}
-          <View style={styles.dividerRow}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerLabel}>{t("common.or", { defaultValue: "or" })}</Text>
-            <View style={styles.dividerLine} />
-          </View>
+        <Text style={styles.lead}>{t("locker.shareToFriendsLead", { count: clipIds.length })}</Text>
 
-          {/* Send to friends shortcut */}
+        <View style={overlay.tabsRow}>
           <Pressable
-            style={({ pressed }) => [styles.shareOptionRow, pressed && { opacity: 0.85 }]}
+            style={[overlay.tabBtn, styles.tabBtn, tab === "friends" && overlay.tabBtnActive]}
             onPress={() => setTab("friends")}
           >
-            <View style={[styles.shareOptionIcon, { backgroundColor: "#f0fdf4" }]}>
-              <Ionicons name="people-outline" size={22} color="#16a34a" />
-            </View>
-            <View style={styles.shareOptionMeta}>
-              <Text style={styles.shareOptionTitle}>
-                {t("locker.sendToNetqwixFriends", { defaultValue: "Send to NetQwix friends" })}
-              </Text>
-              <Text style={styles.shareOptionSub}>
-                {t("locker.sendToNetqwixFriendsSub", { defaultValue: "Share directly with your connections" })}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+            <Ionicons
+              name="people-outline"
+              size={16}
+              color={tab === "friends" ? c.brandTextOn : c.textMuted}
+            />
+            <Text style={[overlay.tabLabel, tab === "friends" && overlay.tabLabelActive]}>
+              {t("locker.shareTabFriends")}
+            </Text>
           </Pressable>
-        </ScrollView>
-      )}
+          <Pressable
+            style={[overlay.tabBtn, styles.tabBtn, tab === "link" && overlay.tabBtnActive]}
+            onPress={() => setTab("link")}
+          >
+            <Ionicons
+              name="share-social-outline"
+              size={16}
+              color={tab === "link" ? c.brandTextOn : c.textMuted}
+            />
+            <Text style={[overlay.tabLabel, tab === "link" && overlay.tabLabelActive]}>
+              {t("locker.shareTabLink")}
+            </Text>
+          </Pressable>
+        </View>
+
+        {tab === "friends" && (
+          <>
+            {isLoading ? (
+              <SkeletonGroup
+                count={5}
+                gap={0}
+                renderRow={() => <FriendRowSkeleton />}
+                style={{ marginTop: space.sm }}
+              />
+            ) : friends.length === 0 ? (
+              <View style={overlay.center}>
+                <Ionicons name="people-outline" size={40} color={c.textMuted} />
+                <Text style={overlay.muted}>{t("locker.noFriendsForShare")}</Text>
+              </View>
+            ) : (
+              <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
+                {friends.map((f) => {
+                  const on = !!selected[f.id];
+                  return (
+                    <Pressable
+                      key={f.id}
+                      style={[styles.friendRow, on && styles.friendRowOn]}
+                      onPress={() => toggle(f.id)}
+                      disabled={busy}
+                    >
+                      {f.avatar ? (
+                        <ImageWithSkeleton
+                          uri={getS3ImageUrl(f.avatar)}
+                          width={40}
+                          height={40}
+                          borderRadius={20}
+                        />
+                      ) : (
+                        <View style={styles.avatarPh}>
+                          <Ionicons name="person" size={20} color={c.textMuted} />
+                        </View>
+                      )}
+                      <Text style={styles.friendName} numberOfLines={1}>{f.name}</Text>
+                      <Ionicons
+                        name={on ? "checkmark-circle" : "ellipse-outline"}
+                        size={22}
+                        color={on ? c.brandNavy : c.textMuted}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
+
+            <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+              <Button
+                label={shareButtonLabel}
+                size="lg"
+                loading={busy}
+                disabled={busy || selectedIds.length === 0}
+                onPress={sendToFriends}
+              />
+            </View>
+          </>
+        )}
+
+        {tab === "link" && (
+          <ScrollView contentContainerStyle={[styles.linkTabContent, { paddingBottom: insets.bottom + 40 }]}>
+            <View style={styles.infoBanner}>
+              <Ionicons name="information-circle-outline" size={18} color={c.brandNavy} />
+              <Text style={styles.infoText}>{t("locker.externalShareNote")}</Text>
+            </View>
+
+            <Pressable
+              style={({ pressed }) => [styles.shareOptionRow, pressed && { opacity: 0.85 }]}
+              onPress={handleExternalShare}
+            >
+              <View style={[styles.shareOptionIcon, styles.shareOptionIconInfo]}>
+                <Ionicons name="share-outline" size={22} color={c.info} />
+              </View>
+              <View style={styles.shareOptionMeta}>
+                <Text style={styles.shareOptionTitle}>{t("locker.shareViaOtherApps")}</Text>
+                <Text style={styles.shareOptionSub}>{t("locker.shareViaOtherAppsSub")}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+            </Pressable>
+
+            <View style={styles.dividerRow}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerLabel}>{t("common.or")}</Text>
+              <View style={styles.dividerLine} />
+            </View>
+
+            <Pressable
+              style={({ pressed }) => [styles.shareOptionRow, pressed && { opacity: 0.85 }]}
+              onPress={() => setTab("friends")}
+            >
+              <View style={[styles.shareOptionIcon, styles.shareOptionIconSuccess]}>
+                <Ionicons name="people-outline" size={22} color={c.success} />
+              </View>
+              <View style={styles.shareOptionMeta}>
+                <Text style={styles.shareOptionTitle}>{t("locker.sendToNetqwixFriends")}</Text>
+                <Text style={styles.shareOptionSub}>{t("locker.sendToNetqwixFriendsSub")}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+            </Pressable>
+          </ScrollView>
+        )}
+      </View>
     </Modal>
   );
 }
@@ -310,44 +284,13 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
 function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      header: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingHorizontal: space.md,
-        paddingBottom: space.sm,
-      },
-      title: { ...typography.titleMd, color: palette.text, flex: 1 },
       lead: {
         ...typography.bodySm,
         color: palette.textMuted,
         paddingHorizontal: space.md,
         marginBottom: space.sm,
       },
-      tabRow: {
-        flexDirection: "row",
-        paddingHorizontal: space.md,
-        gap: space.sm,
-        marginBottom: space.sm,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: palette.border,
-        paddingBottom: space.sm,
-      },
-      tab: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingVertical: 10,
-        borderRadius: radii.md,
-        backgroundColor: palette.surfaceMuted,
-      },
-      tabActive: {
-        backgroundColor: palette.brandSubtle,
-      },
-      tabLabel: { ...typography.label, color: palette.textMuted, fontSize: 13 },
-      tabLabelActive: { color: palette.brandNavy, fontWeight: "700" },
+      tabBtn: { flexDirection: "row", gap: 6 },
       emptyWrap: {
         flex: 1,
         alignItems: "center",
@@ -356,7 +299,6 @@ function useStyles() {
         padding: space.xl,
         opacity: 0.7,
       },
-      muted: { ...typography.bodySm, color: palette.textMuted, textAlign: "center" },
       friendRow: {
         flexDirection: "row",
         alignItems: "center",
@@ -382,14 +324,6 @@ function useStyles() {
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: palette.border,
       },
-      primaryBtn: {
-        backgroundColor: palette.brandNavy,
-        borderRadius: radii.md,
-        paddingVertical: 14,
-        alignItems: "center",
-      },
-      primaryBtnText: { color: palette.brandTextOn, fontWeight: "700", fontSize: 16 },
-      /* Link tab */
       linkTabContent: {
         padding: space.md,
         gap: space.md,
@@ -427,6 +361,8 @@ function useStyles() {
         alignItems: "center",
         justifyContent: "center",
       },
+      shareOptionIconInfo: { backgroundColor: palette.infoSubtle },
+      shareOptionIconSuccess: { backgroundColor: palette.successSubtle },
       shareOptionMeta: { flex: 1 },
       shareOptionTitle: { ...typography.bodyMd, fontWeight: "700", color: palette.text },
       shareOptionSub: { ...typography.caption, color: palette.textMuted, marginTop: 2 },

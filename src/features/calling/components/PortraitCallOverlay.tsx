@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ImageWithSkeleton } from "../../../components/ui";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import type { CallParticipant } from "../types";
+import { meetingTheme } from "../meetingTheme";
 
 /**
  * Native overlay that sits on top of the embedded meeting WebView. Provides the
@@ -63,7 +64,7 @@ export function PortraitCallOverlay({
           <Ionicons
             name="chevron-down"
             size={20}
-            color={onMinimize ? "#fff" : "rgba(255,255,255,0.4)"}
+            color={onMinimize ? meetingTheme.text : meetingTheme.iconMuted}
           />
         </Pressable>
 
@@ -91,7 +92,7 @@ export function PortraitCallOverlay({
             <View style={styles.timerRow}>
               <View style={styles.liveDot} />
               <Text
-                style={[styles.timer, countdownExpired && { color: "#fca5a5" }]}
+                style={[styles.timer, countdownExpired && { color: meetingTheme.timerExpired }]}
                 numberOfLines={1}
               >
                 {countdownExpired
@@ -104,11 +105,11 @@ export function PortraitCallOverlay({
 
         {showExtendButton && onExtendPress ? (
           <Pressable hitSlop={10} onPress={onExtendPress} style={[styles.iconBtn, styles.iconBtnExtend]}>
-            <Ionicons name="add-circle-outline" size={20} color="#fff" />
+            <Ionicons name="add-circle-outline" size={20} color={meetingTheme.textOnPrimary} />
           </Pressable>
         ) : null}
         <Pressable hitSlop={10} onPress={onLeavePress} style={[styles.iconBtn, styles.iconBtnLeave]}>
-          <Ionicons name="exit-outline" size={20} color="#fff" />
+          <Ionicons name="exit-outline" size={20} color={meetingTheme.text} />
         </Pressable>
       </View>
       {!!extensionNotice && (
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: meetingTheme.scrim,
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 14,
@@ -146,19 +147,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.14)",
+    backgroundColor: meetingTheme.controlBg,
   },
-  iconBtnLeave: { backgroundColor: "#dc2626" },
-  iconBtnExtend: { backgroundColor: "#000080" },
+  iconBtnLeave: { backgroundColor: meetingTheme.danger },
+  iconBtnExtend: { backgroundColor: meetingTheme.primary },
   notice: {
     marginHorizontal: 10,
     marginTop: 6,
-    backgroundColor: "rgba(0,0,128,0.85)",
+    backgroundColor: meetingTheme.noticeBanner,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
   },
-  noticeText: { color: "#fff", fontSize: 12, fontWeight: "600" },
+  noticeText: { color: meetingTheme.text, fontSize: 12, fontWeight: "600" },
 
   peerInfo: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   avatar: {
@@ -166,22 +167,22 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.4)",
+    borderColor: meetingTheme.controlBorderStrong,
   },
   avatarFallback: {
-    backgroundColor: "#000080",
+    backgroundColor: meetingTheme.surface,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarInitial: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  avatarInitial: { color: meetingTheme.text, fontWeight: "700", fontSize: 14 },
   peerText: { flex: 1 },
-  peerName: { color: "#fff", fontWeight: "700", fontSize: 13 },
+  peerName: { color: meetingTheme.text, fontWeight: "700", fontSize: 13 },
   timerRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
-  timer: { color: "#cbd5f5", fontSize: 11, fontVariant: ["tabular-nums"] },
+  timer: { color: meetingTheme.timerAccent, fontSize: 11, fontVariant: ["tabular-nums"] },
   liveDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#22c55e",
+    backgroundColor: meetingTheme.success,
   },
 });

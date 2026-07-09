@@ -16,6 +16,7 @@ import {
 } from "react-native";
 
 import { getS3ImageUrl } from "../../../lib/imageUtils";
+import { meetingTheme } from "../meetingTheme";
 import { normalizeReportImageKeys } from "../reportDataUtils";
 import { fetchSessionReport } from "../meetingReportApi";
 
@@ -69,7 +70,7 @@ export function SessionScreenshotSheet({
         <View style={styles.header}>
           <Text style={styles.title}>Session screenshots</Text>
           <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close gallery">
-            <Ionicons name="close" size={26} color="#111" />
+            <Ionicons name="close" size={26} color={meetingTheme.sheetCloseIcon} />
           </Pressable>
         </View>
         <Text style={styles.sub}>
@@ -106,30 +107,30 @@ export function SessionScreenshotSheet({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingTop: 56, paddingHorizontal: 20, backgroundColor: "#fff" },
+  root: { flex: 1, paddingTop: 56, paddingHorizontal: 20, backgroundColor: meetingTheme.sheetSurface },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 8,
   },
-  title: { fontSize: 20, fontWeight: "700", color: "#0b1f3a" },
-  sub: { fontSize: 14, color: "#555", lineHeight: 20, marginBottom: 16 },
-  empty: { marginTop: 24, color: "#666", fontSize: 15 },
+  title: { fontSize: 20, fontWeight: "700", color: meetingTheme.sheetTitle },
+  sub: { fontSize: 14, color: meetingTheme.sheetBody, lineHeight: 20, marginBottom: 16 },
+  empty: { marginTop: 24, color: meetingTheme.sheetMuted, fontSize: 15 },
   strip: { gap: 12, paddingVertical: 8 },
   thumb: {
     width: 200,
     height: 140,
     borderRadius: 10,
-    backgroundColor: "#eee",
+    backgroundColor: meetingTheme.sheetThumbBg,
   },
   doneBtn: {
     marginTop: "auto",
     marginBottom: 32,
-    backgroundColor: "#0b1f3a",
+    backgroundColor: meetingTheme.sheetPrimary,
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: "center",
   },
-  doneText: { color: "#fff", fontWeight: "600", fontSize: 16 },
+  doneText: { color: meetingTheme.white, fontWeight: "600", fontSize: 16 },
 });

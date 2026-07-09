@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,53 +11,41 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card, ListRow, SectionHeader } from "../../../components/ui";
-import { radii, space, typography, useThemeColors } from "../../../theme";
+import {
+  Banner,
+  Card,
+  Header,
+  ListRow,
+  ScreenLoadingState,
+  SectionHeader,
+  SettingsSectionSkeleton,
+} from "../../../components/ui";
+import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
 import { queryKeys } from "../../../lib/queryKeys";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import {
   fetchNotificationPreferences,
   NOTIFICATION_CATEGORIES,
   type NotificationCategoryId,
   setMuteUntil,
-  setQuietHours,
   updateNotificationPreferences,
 } from "../api/notificationsPrefsApi";
 import { ensureNotificationPermissions, requestPushPermissionForReason } from "../pushTokens";
 import { QuietHoursSheet } from "../components/QuietHoursSheet";
 import { MuteForSheet } from "../components/MuteForSheet";
 
-const CATEGORY_META: Record<
+const CATEGORY_ICONS: Record<
   NotificationCategoryId,
-  { title: string; subtitle: string; icon: keyof typeof Ionicons.glyphMap }
+  keyof typeof Ionicons.glyphMap
 > = {
-  messages: {
-    title: "Messages",
-    subtitle: "Chat replies and reactions",
-    icon: "chatbubble-ellipses-outline",
-  },
-  bookings: {
-    title: "Bookings",
-    subtitle: "Confirmations, reminders, cancellations",
-    icon: "calendar-outline",
-  },
-  payments: {
-    title: "Payments",
-    subtitle: "Top-ups, payouts, refunds",
-    icon: "card-outline",
-  },
-  marketing: {
-    title: "Promos & news",
-    subtitle: "Offers, NetQwix updates",
-    icon: "megaphone-outline",
-  },
+  messages: "chatbubble-ellipses-outline",
+  bookings: "calendar-outline",
+  payments: "card-outline",
+  marketing: "megaphone-outline",
 };
 
-const CHANNELS: { id: "push" | "email" | "sms"; label: string }[] = [
-  { id: "push", label: "Push" },
-  { id: "email", label: "Email" },
-  { id: "sms", label: "SMS" },
-];
+const CHANNEL_IDS = ["push", "email", "sms"] as const;
 
 function formatTimeRange(startMin: number, endMin: number): string {
   const fmt = (m: number) => {
@@ -83,7 +70,9 @@ function formatMuteUntil(iso: string | null): string | null {
 }
 
 export function NotificationPreferencesScreen() {
+  const { t } = useAppTranslation();
   const c = useThemeColors();
+  const styles = useNotificationPreferencesStyles();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const queryClient = useQueryClient();
@@ -179,29 +168,33 @@ export function NotificationPreferencesScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: c.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 4, borderBottomColor: c.border }]}>
-        <Pressable hitSlop={12} onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={26} color={c.text} />
-        </Pressable>
-        <Text style={[typography.titleLg, { color: c.text }]}>Notifications</Text>
-        <View style={{ width: 26 }} />
-      </View>
+      <Header
+        title={t("notifications.preferences.title")}
+        onBack={() => navigation.goBack()}
+      />
 
       {isLoading || !prefs ? (
-        <ActivityIndicator style={{ marginTop: 40 }} color={c.brandAccent} />
+        <ScreenLoadingState
+          variant="skeleton"
+          style={{ padding: space.md }}
+          skeleton={
+            <>
+              <SettingsSectionSkeleton rows={2} />
+              <SettingsSectionSkeleton rows={4} />
+            </>
+          }
+        />
       ) : (
         <ScrollView
           contentContainerStyle={{ padding: space.md, paddingBottom: insets.bottom + space.xl }}
           showsVerticalScrollIndicator={false}
         >
           {pushPermStatus === "denied" ? (
-            <View style={styles.bannerDenied}>
-              <Ionicons name="warning-outline" size={18} color="#9A3412" />
-              <Text style={styles.bannerDeniedText}>
-                Push notifications are blocked in iOS/Android settings. Enable
-                them at the OS level to receive pushes.
-              </Text>
-            </View>
+            <Banner
+              tone="warning"
+              title={t("notifications.preferences.pushDenied.title")}
+              description={t("notifications.preferences.pushDenied.description")}
+            />
           ) : null}
 
           <SectionHeader label="Quick actions" />
@@ -248,14 +241,13 @@ export function NotificationPreferencesScreen() {
           <Card variant="outlined" padding={0} style={styles.sectionCard}>
             <View style={styles.matrixHeaderRow}>
               <View style={{ flex: 1 }} />
-              {CHANNELS.map((ch) => (
-                <Text key={ch.id} style={styles.matrixHeaderLabel}>
-                  {ch.label}
+              {CHANNEL_IDS.map((ch) => (
+                <Text key={ch} style={styles.matrixHeaderLabel}>
+                  {t(`notifications.preferences.channels.${ch}`)}
                 </Text>
               ))}
             </View>
             {NOTIFICATION_CATEGORIES.map((cat, idx) => {
-              const meta = CATEGORY_META[cat];
               const row = prefs.channels[cat];
               return (
                 <View
@@ -267,20 +259,24 @@ export function NotificationPreferencesScreen() {
                 >
                   <View style={styles.matrixRowLeft}>
                     <View style={[styles.iconBubble, { backgroundColor: c.brandAccentSubtle }]}>
-                      <Ionicons name={meta.icon} size={18} color={c.brandAccent} />
+                      <Ionicons name={CATEGORY_ICONS[cat]} size={18} color={c.brandAccent} />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={[typography.titleSm, { color: c.text }]}>{meta.title}</Text>
-                      <Text style={[typography.bodySm, { color: c.textMuted }]}>{meta.subtitle}</Text>
+                      <Text style={[typography.titleSm, { color: c.text }]}>
+                        {t(`notifications.preferences.categories.${cat}.title`)}
+                      </Text>
+                      <Text style={[typography.bodySm, { color: c.textMuted }]}>
+                        {t(`notifications.preferences.categories.${cat}.subtitle`)}
+                      </Text>
                     </View>
                   </View>
-                  {CHANNELS.map((ch) => (
-                    <View key={ch.id} style={styles.matrixCell}>
+                  {CHANNEL_IDS.map((ch) => (
+                    <View key={ch} style={styles.matrixCell}>
                       <Switch
-                        value={!!row[ch.id]}
-                        onValueChange={(v) => void handleToggle(cat, ch.id, v)}
+                        value={!!row[ch]}
+                        onValueChange={(v) => void handleToggle(cat, ch, v)}
                         trackColor={{ false: c.neutral200, true: c.brandAccentSubtle }}
-                        thumbColor={row[ch.id] ? c.brandAccent : c.neutral100}
+                        thumbColor={row[ch] ? c.brandAccent : c.neutral100}
                       />
                     </View>
                   ))}
@@ -314,77 +310,58 @@ export function NotificationPreferencesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: space.md,
-    paddingBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  sectionCard: { marginBottom: space.md, overflow: "hidden" },
-  bannerDenied: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    padding: 12,
-    borderRadius: radii.md,
-    backgroundColor: "#FFEDD5",
-    marginBottom: space.md,
-  },
-  bannerDeniedText: {
-    flex: 1,
-    fontSize: 13,
-    color: "#7C2D12",
-    lineHeight: 18,
-  },
-  unmuteLabel: {
-    color: "#DC2626",
-    fontWeight: "700",
-    fontSize: 13,
-  },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: "#E5E7EB" },
-  matrixHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 6,
-  },
-  matrixHeaderLabel: {
-    width: 64,
-    textAlign: "center",
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#6B7280",
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
-  matrixRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  matrixRowBorder: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
-  },
-  matrixRowLeft: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingRight: 8,
-  },
-  iconBubble: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  matrixCell: { width: 64, alignItems: "center" },
-});
+function useNotificationPreferencesStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: { flex: 1 },
+      sectionCard: { marginBottom: space.md, overflow: "hidden" },
+      unmuteLabel: {
+        color: palette.danger,
+        fontWeight: "700",
+        fontSize: 13,
+      },
+      divider: { height: StyleSheet.hairlineWidth, backgroundColor: palette.border },
+      matrixHeaderRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: 16,
+        paddingTop: 12,
+        paddingBottom: 6,
+      },
+      matrixHeaderLabel: {
+        width: 64,
+        textAlign: "center",
+        fontSize: 11,
+        fontWeight: "700",
+        color: palette.textMuted,
+        textTransform: "uppercase",
+        letterSpacing: 0.4,
+      },
+      matrixRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+      },
+      matrixRowBorder: {
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: palette.border,
+      },
+      matrixRowLeft: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        paddingRight: 8,
+      },
+      iconBubble: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      matrixCell: { width: 64, alignItems: "center" },
+    })
+  );
+}

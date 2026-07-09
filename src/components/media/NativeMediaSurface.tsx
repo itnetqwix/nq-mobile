@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { useEventListener } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Skeleton } from "../ui/Skeleton";
+import { immersiveMediaColors } from "../../theme";
 import { MediaLoadingOverlay } from "./MediaLoadingOverlay";
 import { NetQwixVideoControls } from "./NetQwixVideoControls";
 
@@ -237,7 +238,7 @@ export function NativeMediaSurface({
 
 const styles = StyleSheet.create({
   box: {
-    backgroundColor: "#0a0a12",
+    backgroundColor: immersiveMediaColors.background,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",

@@ -1,0 +1,96 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import { isNetworkOnline } from "../../../lib/networkStatusStore";
+import { queryKeys } from "../../../lib/queryKeys";
+import {
+  CHAT_MESSAGES_PAGE_SIZE,
+  fetchChatMessagesPage,
+} from "../api/chatActionsApi";
+import {
+  readCachedChatMessages,
+  writeCachedChatMessages,
+} from "../lib/chatHistoryCache";
+import type { ChatMessage } from "../lib/chatMessageModel";
+
+export function useChatMessageHistory(conversationId: string) {
+  const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [hasMoreOlder, setHasMoreOlder] = useState(true);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+
+  const messagesKey = queryKeys.chats.messages(conversationId);
+
+  const { data: serverMessages = [], isLoading: messagesLoading } = useQuery<ChatMessage[]>({
+    queryKey: messagesKey,
+    queryFn: async () => {
+      try {
+        const rows = await fetchChatMessagesPage(conversationId, 1, CHAT_MESSAGES_PAGE_SIZE);
+        await writeCachedChatMessages(conversationId, rows);
+        setPage(1);
+        setHasMoreOlder(rows.length >= CHAT_MESSAGES_PAGE_SIZE);
+        return rows as ChatMessage[];
+      } catch {
+        if (!isNetworkOnline()) {
+          const cached = await readCachedChatMessages(conversationId);
+          if (cached) {
+            setHasMoreOlder(false);
+            return cached as ChatMessage[];
+          }
+        }
+        throw new Error("Failed to load messages");
+      }
+    },
+    enabled: !!conversationId,
+    staleTime: 10_000,
+    refetchInterval: isNetworkOnline() ? 15_000 : false,
+  });
+
+  const loadEarlierMessages = useCallback(async () => {
+    if (!conversationId || !hasMoreOlder || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const nextPage = page + 1;
+      const older = await fetchChatMessagesPage(
+        conversationId,
+        nextPage,
+        CHAT_MESSAGES_PAGE_SIZE
+      );
+      if (older.length < CHAT_MESSAGES_PAGE_SIZE) {
+        setHasMoreOlder(false);
+      }
+      queryClient.setQueryData<ChatMessage[]>(messagesKey, (prev) => {
+        const existing = prev ?? [];
+        const seen = new Set(existing.map((m) => m._id));
+        const merged = [
+          ...(older as ChatMessage[]).filter((m) => !seen.has(m._id)),
+          ...existing,
+        ];
+        return merged;
+      });
+      setPage(nextPage);
+    } catch {
+      /* keep button enabled for retry */
+    } finally {
+      setLoadingOlder(false);
+    }
+  }, [conversationId, hasMoreOlder, loadingOlder, messagesKey, page, queryClient]);
+
+  const patchServerMessages = useCallback(
+    (updater: (rows: ChatMessage[]) => ChatMessage[]) => {
+      queryClient.setQueryData<ChatMessage[]>(messagesKey, (old) =>
+        updater(old ?? [])
+      );
+    },
+    [messagesKey, queryClient]
+  );
+
+  return {
+    serverMessages,
+    messagesLoading,
+    hasMoreOlder,
+    loadingOlder,
+    loadEarlierMessages,
+    patchServerMessages,
+    messagesKey,
+  };
+}

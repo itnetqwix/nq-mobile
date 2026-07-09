@@ -1,5 +1,6 @@
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { meetingTheme } from "../meetingTheme";
 
 type Props = {
   visible: boolean;
@@ -41,22 +42,22 @@ export function ExtensionWaitingForCoachModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: meetingTheme.scrim,
     justifyContent: "center",
     padding: 24,
   },
   card: {
-    backgroundColor: "#1c1c1e",
+    backgroundColor: meetingTheme.modalSurface,
     borderRadius: 16,
     padding: 20,
     gap: 12,
   },
-  title: { color: "#fff", fontSize: 20, fontWeight: "700" },
-  body: { color: "#e5e5ea", fontSize: 16, lineHeight: 22 },
+  title: { color: meetingTheme.text, fontSize: 20, fontWeight: "700" },
+  body: { color: meetingTheme.textSecondary, fontSize: 16, lineHeight: 22 },
   actions: { marginTop: 8, gap: 10 },
   btn: { borderRadius: 12, paddingVertical: 14, alignItems: "center" },
-  btnSecondary: { backgroundColor: "#2c2c2e" },
-  btnPrimary: { backgroundColor: "#0a84ff" },
-  btnSecondaryText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  btnPrimaryText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  btnSecondary: { backgroundColor: meetingTheme.buttonSecondary },
+  btnPrimary: { backgroundColor: meetingTheme.actionBlue },
+  btnSecondaryText: { color: meetingTheme.text, fontSize: 16, fontWeight: "600" },
+  btnPrimaryText: { color: meetingTheme.text, fontSize: 16, fontWeight: "700" },
 });

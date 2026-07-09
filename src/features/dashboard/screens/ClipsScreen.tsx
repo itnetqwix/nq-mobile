@@ -11,7 +11,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { ClipSectionSkeleton, ClipThumbnailImage, EmptyState, Button } from "../../../components/ui";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
 import { getClipPlaybackUrl } from "../../../lib/clipMediaUrl";
 import {
   postLibraryClipsGrouped,
@@ -272,6 +272,8 @@ export function ClipsScreen() {
     canRemove?: boolean;
   } | null>(null);
 
+  const { scheme } = useTheme();
+  const isDark = scheme === "dark";
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       toolbarRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
@@ -292,11 +294,7 @@ export function ClipsScreen() {
       },
       segBtnOn: {
         backgroundColor: palette.surfaceElevated,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.06,
-        shadowRadius: 2,
-        elevation: 1,
+        ...themedShadow("sm", isDark),
       },
       segLabel: { ...typography.label, color: palette.textMuted, fontSize: 12 },
       segLabelOn: { color: palette.brandNavy, fontWeight: "700" },
@@ -337,7 +335,7 @@ export function ClipsScreen() {
         ...StyleSheet.absoluteFillObject,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "rgba(0,0,0,0.28)",
+        backgroundColor: palette.mediaScrimLight,
       },
       sharedBadge: {
         position: "absolute",
@@ -403,7 +401,7 @@ export function ClipsScreen() {
         gap: 4,
       },
       deleteBtn: {
-        backgroundColor: "#dc2626",
+        backgroundColor: palette.danger,
       },
       shareBtnText: { color: palette.brandTextOn, fontWeight: "700", fontSize: 13 },
       shareModeBtn: {
@@ -694,12 +692,12 @@ export function ClipsScreen() {
         />
         {isSharedCopy ? (
           <View style={styles.sharedBadge}>
-            <Ionicons name="people" size={10} color="#fff" />
+            <Ionicons name="people" size={10} color={c.brandTextOn} />
           </View>
         ) : null}
         {!canSelectInShareMode ? (
           <View style={styles.playOverlay} pointerEvents="none">
-            <Ionicons name="play-circle" size={34} color="#fff" />
+            <Ionicons name="play-circle" size={34} color={c.brandTextOn} />
           </View>
         ) : null}
       </View>
@@ -856,7 +854,7 @@ export function ClipsScreen() {
               disabled={selectedIds.length === 0}
               onPress={() => setShareModalVisible(true)}
             >
-              <Ionicons name="share-social-outline" size={14} color="#fff" />
+              <Ionicons name="share-social-outline" size={14} color={c.brandTextOn} />
               <Text style={styles.shareBtnText}>
                 {t("locker.shareMode")}
               </Text>
@@ -887,7 +885,7 @@ export function ClipsScreen() {
                 );
               }}
             >
-              <Ionicons name="trash-outline" size={14} color="#fff" />
+              <Ionicons name="trash-outline" size={14} color={c.brandTextOn} />
               <Text style={styles.shareBtnText}>{t("locker.deleteClipsConfirm")}</Text>
             </Pressable>
           </View>
@@ -1041,7 +1039,7 @@ export function ClipsScreen() {
               }
             : undefined
         }
-        deleteAccessibilityLabel="Delete clip"
+        deleteAccessibilityLabel={t("locker.deleteClipA11y")}
         onRemoveFromLocker={
           viewer?.canRemove && viewer.clipId
             ? () => confirmRemoveSharedClip({ _id: viewer.clipId } as LockerClip)

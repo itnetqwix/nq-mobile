@@ -3,6 +3,19 @@ import {
   formatGamePlanSessionHeaderLines,
   type GamePlanSessionMetaInput,
 } from "./gamePlanSessionMeta";
+import { colorsLight } from "../../theme/colors";
+
+/** Fixed light-theme tokens for print/PDF output. */
+const PDF = {
+  bodyText: colorsLight.text,
+  headingText: colorsLight.text,
+  brand: colorsLight.brand,
+  mutedText: colorsLight.textSecondary,
+  subtleText: colorsLight.textMuted,
+  placeholderBg: colorsLight.surface,
+  placeholderText: colorsLight.textMuted,
+  rule: colorsLight.text,
+} as const;
 
 function esc(s: string): string {
   return String(s)
@@ -83,8 +96,8 @@ export function buildGamePlanPdfHtml(
         font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
         margin: 0;
         padding: 10px;
-        color: #111;
-        border: 6px solid #14328d;
+        color: ${PDF.bodyText};
+        border: 6px solid ${PDF.brand};
       }
       .header {
         display: flex;
@@ -100,14 +113,14 @@ export function buildGamePlanPdfHtml(
         font-weight: 800;
         letter-spacing: 0.14em;
         text-transform: uppercase;
-        color: #14328d;
+        color: ${PDF.brand};
       }
       h1.planTitle {
         margin: 0;
         font-size: 18px;
         font-weight: 800;
         line-height: 1.25;
-        color: #000;
+        color: ${PDF.headingText};
       }
       .headerLogo {
         max-width: 168px;
@@ -119,7 +132,7 @@ export function buildGamePlanPdfHtml(
         font-size: 12px;
         font-weight: 700;
         letter-spacing: 0.12em;
-        color: #14328d;
+        color: ${PDF.brand};
         margin: 0;
       }
       .meta p {
@@ -132,11 +145,11 @@ export function buildGamePlanPdfHtml(
         font-size: 10px;
         line-height: 1.45;
         white-space: pre-wrap;
-        color: #333;
+        color: ${PDF.mutedText};
       }
       hr.rule {
         border: none;
-        border-top: 2px solid #000;
+        border-top: 2px solid ${PDF.rule};
         margin: 10px 0;
       }
       .frame {
@@ -165,9 +178,9 @@ export function buildGamePlanPdfHtml(
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #eef1f5;
+        background: ${PDF.placeholderBg};
         border-radius: 4px;
-        color: #5c6370;
+        color: ${PDF.placeholderText};
         font-size: 12px;
         font-weight: 600;
       }
@@ -180,13 +193,13 @@ export function buildGamePlanPdfHtml(
         font-size: 11px;
         font-weight: 700;
         line-height: 1.35;
-        color: #000;
+        color: ${PDF.headingText};
         margin: 0 0 4px;
       }
       .frameNotes {
         font-size: 10px;
         line-height: 1.45;
-        color: #111;
+        color: ${PDF.bodyText};
         margin: 0;
         white-space: pre-wrap;
       }
@@ -202,7 +215,7 @@ export function buildGamePlanPdfHtml(
         margin: 0 0 6px;
         font-size: 14px;
         font-weight: 700;
-        color: #000;
+        color: ${PDF.headingText};
       }
       .expertBio {
         flex: 1;
@@ -212,19 +225,19 @@ export function buildGamePlanPdfHtml(
         margin: 0;
         font-size: 10px;
         line-height: 1.4;
-        color: #111;
+        color: ${PDF.bodyText};
         white-space: pre-wrap;
       }
       .expertName {
         font-size: 14px;
         font-weight: 700;
-        color: #000;
+        color: ${PDF.headingText};
         white-space: nowrap;
         margin: 0;
       }
       .emptyFrames {
         font-size: 12px;
-        color: #666;
+        color: ${PDF.subtleText};
       }
     </style>
   </head>

@@ -26,7 +26,8 @@ import { downloadVideoToLibrary } from "../../../../lib/media/downloadVideoToLib
 import { openPdfWithSystemFallback } from "../../../../lib/openPdfExternally";
 import { resolvePdfForViewing } from "../../../../lib/resolvePdfForViewing";
 import { LockerAudioPlayer } from "./LockerAudioPlayer";
-import { colors, space } from "../../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
+import { useAppTranslation } from "../../../../i18n/useAppTranslation";
 
 export type LockerViewerMode = "video" | "pdf" | "image" | "audio";
 
@@ -108,16 +109,23 @@ export function LockerViewerModal({
   onIndexChange,
   onDeleteClip,
   deleteBusy,
-  deleteAccessibilityLabel = "Delete clip",
+  deleteAccessibilityLabel,
   onRemoveFromLocker,
   removeBusy,
-  removeAccessibilityLabel = "Remove from locker",
+  removeAccessibilityLabel,
   onShareExternal,
-  shareAccessibilityLabel = "Share",
+  shareAccessibilityLabel,
   onShareFriends,
-  shareFriendsAccessibilityLabel = "Share with friends",
+  shareFriendsAccessibilityLabel,
   videoStartPaused = false,
 }: Props) {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useStyles();
+  const deleteA11y = deleteAccessibilityLabel ?? t("locker.viewer.deleteClipTitle");
+  const removeA11y = removeAccessibilityLabel ?? t("locker.viewer.removeFromLockerTitle");
+  const shareA11y = shareAccessibilityLabel ?? t("locker.shareExternal");
+  const shareFriendsA11y = shareFriendsAccessibilityLabel ?? t("locker.viewer.shareWithFriendsTitle");
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const pagerRef = useRef<PagerView>(null);
@@ -221,7 +229,10 @@ export function LockerViewerModal({
         currentUri
       );
       if (opened) return;
-      Alert.alert("Failed to open", "Could not open this PDF on your device.");
+      Alert.alert(
+        t("locker.viewer.failedOpenTitle"),
+        t("locker.viewer.failedOpenPdf")
+      );
       return;
     }
 
@@ -231,76 +242,87 @@ export function LockerViewerModal({
     try {
       const can = await Linking.canOpenURL(webUrl);
       if (!can) {
-        Alert.alert("Cannot open link", "No app on the device can open this file.");
+        Alert.alert(
+          t("locker.viewer.cannotOpenLinkTitle"),
+          t("locker.viewer.cannotOpenLinkBody")
+        );
         return;
       }
       await Linking.openURL(webUrl);
     } catch {
-      Alert.alert("Failed to open", "Could not launch the system browser for this file.");
+      Alert.alert(
+        t("locker.viewer.failedOpenTitle"),
+        t("locker.viewer.failedOpenBrowser")
+      );
     }
-  }, [resolvedMode, pdfLocalUri, pdfAccessUrl, currentUri, currentClipId]);
+  }, [resolvedMode, pdfLocalUri, pdfAccessUrl, currentUri, currentClipId, t]);
 
   const confirmDownload = useCallback(() => {
     Alert.alert(
-      "Save to library",
-      "Download this video to your device photo library?",
+      t("locker.viewer.saveToLibraryTitle"),
+      t("locker.viewer.saveToLibraryBody"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Download",
+          text: t("locker.viewer.download"),
           onPress: () => {
             setDownloading(true);
             void downloadVideoToLibrary({
               uri: currentUri,
               title: currentTitle,
               onSuccess: () => {
-                Alert.alert("Saved", "The video was saved to your photo library.");
+                Alert.alert(
+                  t("locker.viewer.savedTitle"),
+                  t("locker.viewer.savedBody")
+                );
               },
               onError: (message) => {
-                Alert.alert("Download failed", message);
+                Alert.alert(t("locker.viewer.downloadFailedTitle"), message);
               },
             }).finally(() => setDownloading(false));
           },
         },
       ]
     );
-  }, [currentUri, currentTitle]);
+  }, [currentUri, currentTitle, t]);
 
   const confirmDelete = useCallback(() => {
     if (!onDeleteClip) return;
-    Alert.alert("Delete clip", "Delete this clip? This cannot be undone.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: onDeleteClip },
+    Alert.alert(t("locker.viewer.deleteClipTitle"), t("locker.viewer.deleteClipBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("locker.viewer.delete"), style: "destructive", onPress: onDeleteClip },
     ]);
-  }, [onDeleteClip]);
+  }, [onDeleteClip, t]);
 
   const confirmRemove = useCallback(() => {
     if (!onRemoveFromLocker) return;
     Alert.alert(
-      "Remove from locker",
-      "Remove this shared clip from your locker?",
+      t("locker.viewer.removeFromLockerTitle"),
+      t("locker.viewer.removeFromLockerBody"),
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Remove", style: "destructive", onPress: onRemoveFromLocker },
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("locker.viewer.remove"), style: "destructive", onPress: onRemoveFromLocker },
       ]
     );
-  }, [onRemoveFromLocker]);
+  }, [onRemoveFromLocker, t]);
 
   const confirmShareFriends = useCallback(() => {
     if (!onShareFriends) return;
     Alert.alert(
-      "Share with friends",
-      "Send this clip to NetQwix friends?",
+      t("locker.viewer.shareWithFriendsTitle"),
+      t("locker.viewer.shareWithFriendsBody"),
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Continue", onPress: onShareFriends },
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("locker.viewer.continue"), onPress: onShareFriends },
       ]
     );
-  }, [onShareFriends]);
+  }, [onShareFriends, t]);
 
   if (!visible || !currentUri) return null;
 
-  const subtitle = currentSharedBy ? `Shared by ${currentSharedBy}` : undefined;
+  const subtitle = currentSharedBy
+    ? t("locker.viewer.sharedBy", { name: currentSharedBy })
+    : undefined;
   const positionLabel =
     canSwipe ? `${activeIndex + 1} / ${items.length}` : undefined;
 
@@ -314,7 +336,7 @@ export function LockerViewerModal({
       <StatusBar barStyle="light-content" />
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <MediaViewerChrome
-          title={currentTitle ?? "Preview"}
+          title={currentTitle ?? t("locker.viewer.previewTitle")}
           subtitle={positionLabel ? `${positionLabel}${subtitle ? ` · ${subtitle}` : ""}` : subtitle}
           onClose={onClose}
           onOpenExternal={resolvedMode === "pdf" ? openExternally : undefined}
@@ -327,12 +349,12 @@ export function LockerViewerModal({
                   hitSlop={10}
                   disabled={downloading}
                   accessibilityRole="button"
-                  accessibilityLabel="Download video"
+                  accessibilityLabel={t("locker.viewer.downloadVideoA11y")}
                 >
                   {downloading ? (
-                    <ActivityIndicator size="small" color="#fff" />
+                    <ActivityIndicator size="small" color={c.brandTextOn} />
                   ) : (
-                    <Ionicons name="download-outline" size={22} color="#fff" />
+                    <Ionicons name="download-outline" size={22} color={c.brandTextOn} />
                   )}
                 </Pressable>
               ) : null}
@@ -342,9 +364,9 @@ export function LockerViewerModal({
                   style={styles.iconBtn}
                   hitSlop={10}
                   accessibilityRole="button"
-                  accessibilityLabel={shareFriendsAccessibilityLabel}
+                  accessibilityLabel={shareFriendsA11y}
                 >
-                  <Ionicons name="people-outline" size={22} color="#fff" />
+                  <Ionicons name="people-outline" size={22} color={c.brandTextOn} />
                 </Pressable>
               ) : null}
               {onShareExternal ? (
@@ -353,9 +375,9 @@ export function LockerViewerModal({
                   style={styles.iconBtn}
                   hitSlop={10}
                   accessibilityRole="button"
-                  accessibilityLabel={shareAccessibilityLabel}
+                  accessibilityLabel={shareA11y}
                 >
-                  <Ionicons name="share-outline" size={22} color="#fff" />
+                  <Ionicons name="share-outline" size={22} color={c.brandTextOn} />
                 </Pressable>
               ) : null}
               {onDeleteClip ? (
@@ -365,12 +387,12 @@ export function LockerViewerModal({
                   hitSlop={10}
                   disabled={deleteBusy}
                   accessibilityRole="button"
-                  accessibilityLabel={deleteAccessibilityLabel}
+                  accessibilityLabel={deleteA11y}
                 >
                   {deleteBusy ? (
-                    <ActivityIndicator size="small" color="#fff" />
+                    <ActivityIndicator size="small" color={c.brandTextOn} />
                   ) : (
-                    <Ionicons name="trash-outline" size={22} color={colors.dangerTextOn} />
+                    <Ionicons name="trash-outline" size={22} color={c.dangerTextOn} />
                   )}
                 </Pressable>
               ) : null}
@@ -381,12 +403,12 @@ export function LockerViewerModal({
                   hitSlop={10}
                   disabled={removeBusy}
                   accessibilityRole="button"
-                  accessibilityLabel={removeAccessibilityLabel}
+                  accessibilityLabel={removeA11y}
                 >
                   {removeBusy ? (
-                    <ActivityIndicator size="small" color="#fff" />
+                    <ActivityIndicator size="small" color={c.brandTextOn} />
                   ) : (
-                    <Ionicons name="trash-outline" size={22} color={colors.dangerTextOn} />
+                    <Ionicons name="trash-outline" size={22} color={c.dangerTextOn} />
                   )}
                 </Pressable>
               ) : null}
@@ -400,14 +422,12 @@ export function LockerViewerModal({
         >
           {error ? (
             <View style={styles.center}>
-              <Ionicons name="alert-circle-outline" size={44} color={colors.danger} />
-              <Text style={styles.errTitle}>Couldn&apos;t load preview</Text>
-              <Text style={styles.errBody}>
-                Try opening in your browser or check your connection.
-              </Text>
+              <Ionicons name="alert-circle-outline" size={44} color={c.danger} />
+              <Text style={styles.errTitle}>{t("locker.viewer.loadErrorTitle")}</Text>
+              <Text style={styles.errBody}>{t("locker.viewer.loadErrorBody")}</Text>
               <Pressable onPress={openExternally} style={styles.primaryBtn}>
-                <Ionicons name="open-outline" size={18} color="#fff" />
-                <Text style={styles.primaryBtnText}>Open in browser</Text>
+                <Ionicons name="open-outline" size={18} color={c.brandTextOn} />
+                <Text style={styles.primaryBtnText}>{t("locker.viewer.openInBrowser")}</Text>
               </Pressable>
             </View>
           ) : resolvedMode === "audio" ? (
@@ -532,9 +552,9 @@ export function LockerViewerModal({
                   style={[styles.navBtn, styles.navBtnLeft]}
                   onPress={() => goToIndex(activeIndex - 1)}
                   accessibilityRole="button"
-                  accessibilityLabel="Previous video"
+                  accessibilityLabel={t("locker.viewer.previousVideoA11y")}
                 >
-                  <Ionicons name="chevron-back" size={28} color="#fff" />
+                  <Ionicons name="chevron-back" size={28} color={c.brandTextOn} />
                 </Pressable>
               ) : null}
               {activeIndex < items.length - 1 ? (
@@ -542,9 +562,9 @@ export function LockerViewerModal({
                   style={[styles.navBtn, styles.navBtnRight]}
                   onPress={() => goToIndex(activeIndex + 1)}
                   accessibilityRole="button"
-                  accessibilityLabel="Next video"
+                  accessibilityLabel={t("locker.viewer.nextVideoA11y")}
                 >
-                  <Ionicons name="chevron-forward" size={28} color="#fff" />
+                  <Ionicons name="chevron-forward" size={28} color={c.brandTextOn} />
                 </Pressable>
               ) : null}
             </>
@@ -552,7 +572,11 @@ export function LockerViewerModal({
 
           {loading && !error && resolvedMode !== "audio" ? (
             <MediaLoadingOverlay
-              message={resolvedMode === "video" ? "Loading video…" : "Loading preview"}
+              message={
+                resolvedMode === "video"
+                  ? t("locker.viewer.loadingVideo")
+                  : t("locker.viewer.loadingPreview")
+              }
               variant={resolvedMode === "video" ? "minimal" : "branded"}
             />
           ) : null}
@@ -562,51 +586,69 @@ export function LockerViewerModal({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
-  fill: { flex: 1, backgroundColor: "#000" },
-  mediaHost: {
-    flex: 1,
-    justifyContent: "center",
-    backgroundColor: "#000",
-  },
-  audioWrap: {
-    flex: 1,
-    justifyContent: "center",
-    paddingHorizontal: space.lg,
-  },
-  center: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: space.lg,
-    gap: space.sm,
-  },
-  errTitle: { color: "#fff", fontSize: 17, fontWeight: "700", textAlign: "center" },
-  errBody: { color: "#9ca3af", fontSize: 14, textAlign: "center", lineHeight: 20 },
-  primaryBtn: {
-    marginTop: space.md,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: colors.brandNavy,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 10,
-  },
-  primaryBtnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
-  actions: { flexDirection: "row", gap: 2, alignItems: "center" },
-  iconBtn: { padding: 4 },
-  navBtn: {
-    position: "absolute",
-    top: "45%",
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  navBtnLeft: { left: space.sm },
-  navBtnRight: { right: space.sm },
-});
+function useStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: palette.overlayVideo },
+      fill: { flex: 1, backgroundColor: palette.overlayVideo },
+      mediaHost: {
+        flex: 1,
+        justifyContent: "center",
+        backgroundColor: palette.overlayVideo,
+      },
+      audioWrap: {
+        flex: 1,
+        justifyContent: "center",
+        paddingHorizontal: space.lg,
+      },
+      center: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        padding: space.lg,
+        gap: space.sm,
+      },
+      errTitle: {
+        ...typography.titleSm,
+        color: palette.brandTextOn,
+        fontWeight: "700",
+        textAlign: "center",
+      },
+      errBody: {
+        ...typography.bodySm,
+        color: palette.textMuted,
+        textAlign: "center",
+        lineHeight: 20,
+      },
+      primaryBtn: {
+        marginTop: space.md,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        backgroundColor: palette.brandNavy,
+        paddingHorizontal: 20,
+        paddingVertical: 12,
+        borderRadius: radii.md,
+      },
+      primaryBtnText: {
+        color: palette.brandTextOn,
+        fontWeight: "700",
+        fontSize: 15,
+      },
+      actions: { flexDirection: "row", gap: 2, alignItems: "center" },
+      iconBtn: { padding: 4 },
+      navBtn: {
+        position: "absolute",
+        top: "45%",
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: palette.mediaScrim,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      navBtnLeft: { left: space.sm },
+      navBtnRight: { right: space.sm },
+    })
+  );
+}

@@ -13,7 +13,9 @@ import {
   View,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { colors, radii, space, typography } from "../../../theme";
+import { Button } from "../../../components/ui";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
 import { saveCapturedClip } from "../capturedClipsStorage";
 import { CaptureQuickLabelModal } from "../components/CaptureQuickLabelModal";
@@ -46,6 +48,63 @@ function defaultClipLabel(): string {
 }
 
 export function CaptureScreen() {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const styles = useThemedStyles((palette) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: palette.surfaceElevated },
+      topBar: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: palette.border,
+      },
+      backBtn: { padding: 4 },
+      topSpacer: { width: 32 },
+      title: {
+        flex: 1,
+        ...typography.subtitle,
+        marginLeft: space.sm,
+        textAlign: "center",
+        color: palette.text,
+      },
+      body: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        padding: space.xl,
+        gap: space.md,
+      },
+      iconCircle: {
+        width: 100,
+        height: 100,
+        borderRadius: 50,
+        backgroundColor: palette.brandSubtle,
+        borderWidth: 2,
+        borderColor: palette.brandAccentSubtle,
+        alignItems: "center",
+        justifyContent: "center",
+        marginBottom: space.sm,
+      },
+      heading: {
+        fontSize: 22,
+        fontWeight: "800",
+        color: palette.text,
+        textAlign: "center",
+      },
+      sub: {
+        fontSize: 14,
+        color: palette.textMuted,
+        textAlign: "center",
+        lineHeight: 22,
+        maxWidth: 300,
+      },
+      recordBtnWrap: { marginTop: space.md, alignSelf: "stretch", maxWidth: 300 },
+    })
+  );
+
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const userId = user?._id != null ? String(user._id) : null;
@@ -82,12 +141,12 @@ export function CaptureScreen() {
         haptics.success();
         navigation.goBack();
       } catch {
-        Alert.alert("Error", "Could not save the clip. Please try again.");
+        Alert.alert(t("common.error"), t("capture.record.saveErrorBody"));
       } finally {
         setSaving(false);
       }
     },
-    [navigation, pendingAsset, userId]
+    [navigation, pendingAsset, t, userId]
   );
 
   const recordVideo = useCallback(async () => {
@@ -96,9 +155,9 @@ export function CaptureScreen() {
     if (camStatus !== "granted") {
       haptics.error();
       Alert.alert(
-        "Camera Access Required",
-        "Please grant camera access in Settings to record clips.",
-        [{ text: "OK" }]
+        t("capture.record.cameraPermissionTitle"),
+        t("capture.record.cameraPermissionBody"),
+        [{ text: t("common.ok") }]
       );
       return;
     }
@@ -134,38 +193,44 @@ export function CaptureScreen() {
       setThumbBusy(false);
     }
     setPrepareVisible(true);
-  }, []);
+  }, [t]);
 
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.topBar}>
-        <Pressable style={styles.backBtn} onPress={() => { haptics.tap(); navigation.goBack(); }}>
-          <Ionicons name="arrow-back" size={24} color={colors.brandNavy} />
+        <Pressable
+          style={styles.backBtn}
+          onPress={() => {
+            haptics.tap();
+            navigation.goBack();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.back")}
+        >
+          <Ionicons name="arrow-back" size={24} color={c.brand} />
         </Pressable>
-        <Text style={styles.title}>Record clip</Text>
+        <Text style={styles.title}>{t("capture.record.title")}</Text>
         <View style={styles.topSpacer} />
       </View>
 
       <View style={styles.body}>
         <View style={styles.iconCircle}>
-          <Ionicons name="videocam" size={56} color={colors.brandNavy} />
+          <Ionicons name="videocam" size={56} color={c.brand} />
         </View>
 
-        <Text style={styles.heading}>Record a training clip</Text>
-        <Text style={styles.sub}>
-          Record up to 2 minutes, add a quick label, then keep recording more. Upload and share from your library when you are ready.
-        </Text>
+        <Text style={styles.heading}>{t("capture.record.heading")}</Text>
+        <Text style={styles.sub}>{t("capture.record.description")}</Text>
 
-        <Pressable
-          style={[styles.recordBtn, saving && styles.recordBtnDisabled]}
-          onPress={recordVideo}
-          disabled={saving}
-          accessibilityRole="button"
-          accessibilityLabel="Record video"
-        >
-          <Ionicons name="videocam-outline" size={22} color="#fff" />
-          <Text style={styles.recordBtnText}>Start recording</Text>
-        </Pressable>
+        <View style={styles.recordBtnWrap}>
+          <Button
+            label={t("capture.record.startRecording")}
+            leftIcon="videocam-outline"
+            loading={saving}
+            disabled={saving}
+            onPress={recordVideo}
+            accessibilityLabel={t("capture.record.recordVideoA11y")}
+          />
+        </View>
       </View>
 
       <CaptureQuickLabelModal
@@ -203,65 +268,3 @@ export function CaptureScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#fff" },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#e5e7eb",
-  },
-  backBtn: { padding: 4 },
-  topSpacer: { width: 32 },
-  title: { flex: 1, ...typography.subtitle, marginLeft: space.sm, textAlign: "center" },
-  body: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: space.xl,
-    gap: space.md,
-  },
-  iconCircle: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "#eff6ff",
-    borderWidth: 2,
-    borderColor: "#bfdbfe",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: space.sm,
-  },
-  heading: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: "#111827",
-    textAlign: "center",
-  },
-  sub: {
-    fontSize: 14,
-    color: "#6b7280",
-    textAlign: "center",
-    lineHeight: 22,
-    maxWidth: 300,
-  },
-  recordBtn: {
-    marginTop: space.md,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: colors.brandNavy,
-    paddingHorizontal: 28,
-    paddingVertical: 14,
-    borderRadius: radii.pill,
-  },
-  recordBtnDisabled: { opacity: 0.6 },
-  recordBtnText: {
-    color: "#fff",
-    fontWeight: "700",
-    fontSize: 16,
-  },
-});

@@ -1,9 +1,10 @@
 import { create } from "zustand";
 import type { AnnotationTool } from "../features/calling/components/MeetingAnnotationToolbar";
+import { meetingTheme } from "../features/calling/meetingTheme";
 
 const INITIAL = {
   tool: "freehand" as AnnotationTool,
-  color: "#ff3b30",
+  color: meetingTheme.annotationStrokePalette[0],
   armed: false,
   toolbarOpen: false,
 };

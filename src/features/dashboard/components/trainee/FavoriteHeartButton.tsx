@@ -108,7 +108,7 @@ export function FavoriteHeartButton({
             },
           ]}
         >
-          <Ionicons name="heart" size={10} color="#E53935" />
+          <Ionicons name="heart" size={10} color={c.danger} />
         </Animated.View>
       ))}
       <Pressable
@@ -127,7 +127,7 @@ export function FavoriteHeartButton({
           <Ionicons
             name={active ? "heart" : "heart-outline"}
             size={size}
-            color={active ? "#E53935" : c.textMuted}
+            color={active ? c.danger : c.textMuted}
           />
         </Animated.View>
       </Pressable>
@@ -159,8 +159,8 @@ function useStyles(compact: boolean) {
         borderColor: palette.border,
       },
       circleActive: {
-        backgroundColor: "#FFEBEE",
-        borderColor: "#E53935",
+        backgroundColor: palette.dangerSubtle,
+        borderColor: palette.danger,
       },
     })
   );

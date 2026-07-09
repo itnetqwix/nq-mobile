@@ -59,6 +59,8 @@ import {
   space,
   typography,
   useThemeColors,
+  useThemedStyles,
+  type AppColors,
 } from "../../theme";
 import { haptics } from "../../lib/haptics";
 
@@ -77,11 +79,16 @@ const AnimatedFlatList = Animated.createAnimatedComponent(
   FlatList
 ) as unknown as typeof FlatList;
 
+type StepAccent = keyof Pick<
+  AppColors,
+  "brand" | "brandAccent" | "success" | "warning" | "accentPurple" | "danger" | "brandNavy"
+>;
+
 type Step = {
   id: string;
   icon: keyof typeof Ionicons.glyphMap;
-  /** Stable HEX seed for the hero ring — overlaid with theme brand opacity. */
-  accent: string;
+  /** Semantic palette key for the hero accent. */
+  accent: StepAccent;
   titleKey: string;
   titleDefault: string;
   bodyKey: string;
@@ -94,7 +101,7 @@ const STEPS: Step[] = [
   {
     id: "welcome",
     icon: "hand-right-outline",
-    accent: "#6366f1",
+    accent: "brand",
     titleKey: "onboarding.steps.welcome.title",
     titleDefault: "Welcome to NetQwix",
     bodyKey: "onboarding.steps.welcome.body",
@@ -104,7 +111,7 @@ const STEPS: Step[] = [
   {
     id: "locker",
     icon: "home-outline",
-    accent: "#0ea5e9",
+    accent: "brandAccent",
     titleKey: "onboarding.steps.locker.title",
     titleDefault: "Your Locker",
     bodyKey: "onboarding.steps.locker.body",
@@ -116,7 +123,7 @@ const STEPS: Step[] = [
   {
     id: "book",
     icon: "calendar-outline",
-    accent: "#16a34a",
+    accent: "success",
     titleKey: "onboarding.steps.book.title",
     titleDefault: "Book a Lesson",
     bodyKey: "onboarding.steps.book.body",
@@ -128,7 +135,7 @@ const STEPS: Step[] = [
   {
     id: "instant",
     icon: "flash-outline",
-    accent: "#f59e0b",
+    accent: "warning",
     titleKey: "onboarding.steps.instant.title",
     titleDefault: "Instant Lessons",
     bodyKey: "onboarding.steps.instant.body",
@@ -140,7 +147,7 @@ const STEPS: Step[] = [
   {
     id: "chat",
     icon: "chatbubbles-outline",
-    accent: "#8b5cf6",
+    accent: "accentPurple",
     titleKey: "onboarding.steps.chat.title",
     titleDefault: "Chat & Community",
     bodyKey: "onboarding.steps.chat.body",
@@ -152,7 +159,7 @@ const STEPS: Step[] = [
   {
     id: "notify",
     icon: "notifications-outline",
-    accent: "#ef4444",
+    accent: "danger",
     titleKey: "onboarding.steps.notify.title",
     titleDefault: "Stay Notified",
     bodyKey: "onboarding.steps.notify.body",
@@ -164,7 +171,7 @@ const STEPS: Step[] = [
   {
     id: "ready",
     icon: "rocket-outline",
-    accent: "#000080",
+    accent: "brandNavy",
     titleKey: "onboarding.steps.ready.title",
     titleDefault: "You're All Set",
     bodyKey: "onboarding.steps.ready.body",
@@ -192,6 +199,7 @@ export function OnboardingWalkthrough({
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
   const { t } = useTranslation();
+  const styles = useStyles();
 
   const [visible, setVisible] = useState(false);
   const [index, setIndex] = useState(0);
@@ -524,12 +532,12 @@ export function OnboardingWalkthrough({
                 },
               ]}
             >
-              <Text style={[typography.button, { color: "#fff" }]}>
+              <Text style={[typography.button, { color: c.brandTextOn }]}>
                 {isLast
                   ? t("onboarding.done", { defaultValue: "Get started" })
                   : t("onboarding.next", { defaultValue: "Next" })}
               </Text>
-              {!isLast && <Ionicons name="arrow-forward" size={16} color="#fff" />}
+              {!isLast && <Ionicons name="arrow-forward" size={16} color={c.brandTextOn} />}
             </Pressable>
           </View>
         </View>
@@ -559,6 +567,8 @@ function OnboardingPage({
 }) {
   const c = useThemeColors();
   const { t } = useTranslation();
+  const styles = useStyles();
+  const accentColor = c[step.accent];
 
   /**
    * Input range covers the previous, current, and next page centers so
@@ -633,7 +643,7 @@ function OnboardingPage({
         <Animated.View
           style={[
             styles.heroRing,
-            { backgroundColor: step.accent },
+            { backgroundColor: accentColor },
             ringStyle,
           ]}
           pointerEvents="none"
@@ -641,11 +651,11 @@ function OnboardingPage({
         <Animated.View
           style={[
             styles.heroCircle,
-            { backgroundColor: step.accent },
+            { backgroundColor: accentColor },
             heroStyle,
           ]}
         >
-          <Ionicons name={step.icon} size={42} color="#fff" />
+          <Ionicons name={step.icon} size={42} color={c.brandTextOn} />
         </Animated.View>
       </View>
 
@@ -667,7 +677,7 @@ function OnboardingPage({
               },
             ]}
           >
-            <View style={[styles.tipDot, { backgroundColor: step.accent }]} />
+            <View style={[styles.tipDot, { backgroundColor: accentColor }]} />
             <Text style={[styles.tipText, { color: c.brandAccent }]}>
               {t(step.tipKey, { defaultValue: step.tipDefault ?? "" })}
             </Text>
@@ -699,6 +709,7 @@ function DotIndicator({
   inactiveColor: string;
   accessibilityLabel: string;
 }) {
+  const styles = useStyles();
   const inputRange = useMemo(
     () =>
       [pageCenters[i] - (pageCenters[1] - pageCenters[0] || 1), pageCenters[i], pageCenters[i] + (pageCenters[1] - pageCenters[0] || 1)],
@@ -749,155 +760,159 @@ function DotIndicator({
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: space.md,
-  },
-  card: {
-    borderRadius: 28,
-    width: "100%",
-    maxWidth: 440,
-    paddingTop: space.lg,
-    paddingBottom: space.sm,
-    overflow: "hidden",
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 18 },
-        shadowOpacity: 0.28,
-        shadowRadius: 36,
+function useStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      overlay: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        paddingHorizontal: space.md,
       },
-      android: { elevation: 24 },
-    }),
-  },
-  closeBtn: {
-    position: "absolute",
-    top: space.md,
-    right: space.md,
-    zIndex: 10,
-    padding: 6,
-    borderRadius: 10,
-  },
-  pagerWrap: {
-    height: 360,
-  },
-  page: {
-    alignItems: "center",
-    justifyContent: "flex-start",
-    paddingHorizontal: space.lg,
-    paddingTop: space.lg,
-  },
-  heroWrap: {
-    width: 140,
-    height: 140,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: space.lg,
-  },
-  heroRing: {
-    position: "absolute",
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-  },
-  heroCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.18,
-        shadowRadius: 14,
+      card: {
+        borderRadius: 28,
+        width: "100%",
+        maxWidth: 440,
+        paddingTop: space.lg,
+        paddingBottom: space.sm,
+        overflow: "hidden",
+        ...Platform.select({
+          ios: {
+            shadowColor: palette.text,
+            shadowOffset: { width: 0, height: 18 },
+            shadowOpacity: 0.28,
+            shadowRadius: 36,
+          },
+          android: { elevation: 24 },
+        }),
       },
-      android: { elevation: 6 },
-    }),
-  },
-  body: {
-    alignItems: "center",
-    paddingHorizontal: space.sm,
-  },
-  title: {
-    ...typography.titleMd,
-    textAlign: "center",
-    marginBottom: space.sm,
-  },
-  desc: {
-    ...typography.bodyMd,
-    textAlign: "center",
-    lineHeight: 22,
-    maxWidth: 340,
-  },
-  tipBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-    marginTop: space.md,
-  },
-  tipDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  tipText: {
-    ...typography.label,
-  },
-  dotRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 8,
-    marginTop: space.sm,
-    marginBottom: space.md,
-  },
-  dot: {
-    height: 8,
-    borderRadius: 4,
-    zIndex: 2,
-  },
-  dotBase: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    opacity: 1,
-    zIndex: 1,
-  },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: space.lg,
-    paddingTop: space.md,
-    paddingBottom: space.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: 12,
-  },
-  ghostBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 4,
-  },
-  primaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: radii.pill,
-  },
-});
+      closeBtn: {
+        position: "absolute",
+        top: space.md,
+        right: space.md,
+        zIndex: 10,
+        padding: 6,
+        borderRadius: 10,
+      },
+      pagerWrap: {
+        height: 360,
+      },
+      page: {
+        alignItems: "center",
+        justifyContent: "flex-start",
+        paddingHorizontal: space.lg,
+        paddingTop: space.lg,
+      },
+      heroWrap: {
+        width: 140,
+        height: 140,
+        alignItems: "center",
+        justifyContent: "center",
+        marginBottom: space.lg,
+      },
+      heroRing: {
+        position: "absolute",
+        width: 140,
+        height: 140,
+        borderRadius: 70,
+      },
+      heroCircle: {
+        width: 96,
+        height: 96,
+        borderRadius: 48,
+        alignItems: "center",
+        justifyContent: "center",
+        ...Platform.select({
+          ios: {
+            shadowColor: palette.text,
+            shadowOffset: { width: 0, height: 8 },
+            shadowOpacity: 0.18,
+            shadowRadius: 14,
+          },
+          android: { elevation: 6 },
+        }),
+      },
+      body: {
+        alignItems: "center",
+        paddingHorizontal: space.sm,
+      },
+      title: {
+        ...typography.titleMd,
+        textAlign: "center",
+        marginBottom: space.sm,
+      },
+      desc: {
+        ...typography.bodyMd,
+        textAlign: "center",
+        lineHeight: 22,
+        maxWidth: 340,
+      },
+      tipBadge: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        borderWidth: 1,
+        paddingHorizontal: 14,
+        paddingVertical: 6,
+        borderRadius: radii.pill,
+        marginTop: space.md,
+      },
+      tipDot: {
+        width: 8,
+        height: 8,
+        borderRadius: 4,
+      },
+      tipText: {
+        ...typography.label,
+      },
+      dotRow: {
+        flexDirection: "row",
+        justifyContent: "center",
+        alignItems: "center",
+        gap: 8,
+        marginTop: space.sm,
+        marginBottom: space.md,
+      },
+      dot: {
+        height: 8,
+        borderRadius: 4,
+        zIndex: 2,
+      },
+      dotBase: {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: 8,
+        height: 8,
+        borderRadius: 4,
+        opacity: 1,
+        zIndex: 1,
+      },
+      footer: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: space.lg,
+        paddingTop: space.md,
+        paddingBottom: space.sm,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        gap: 12,
+      },
+      ghostBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingVertical: 10,
+        paddingHorizontal: 4,
+      },
+      primaryBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingVertical: 12,
+        paddingHorizontal: 18,
+        borderRadius: radii.pill,
+      },
+    })
+  );
+}

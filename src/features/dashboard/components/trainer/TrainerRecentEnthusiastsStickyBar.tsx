@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { floatingTabBarBottomInset } from "../../../../navigation/FloatingTabBar";
-import { radii, space, useThemeColors, useThemedStyles } from "../../../../theme";
+import { radii, space, useTheme, themedShadow, useThemeColors, useThemedStyles } from "../../../../theme";
 import { TrainerRecentTraineesSection } from "./TrainerRecentTraineesSection";
 
 type Props = {
@@ -46,6 +46,8 @@ export function TrainerRecentEnthusiastsStickyBar({ trainees, onSelectTrainee }:
 }
 
 function useStyles() {
+  const { scheme } = useTheme();
+  const isDark = scheme === "dark";
   return useThemedStyles((palette) =>
     StyleSheet.create({
       host: {
@@ -60,11 +62,7 @@ function useStyles() {
         borderWidth: 1,
         paddingTop: space.sm,
         paddingBottom: space.xs,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: -2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 6,
+        ...themedShadow("md", isDark),
       },
     })
   );

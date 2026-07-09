@@ -19,6 +19,8 @@ import {
   radii,
   space,
   typography,
+  useTheme,
+  themedShadow,
   useThemeColors,
   useThemedStyles,
 } from "../../../theme";
@@ -445,7 +447,7 @@ export function InviteFriendsScreen() {
                 icon="logo-whatsapp"
                 label={t("invites.shareWhatsapp", { defaultValue: "WhatsApp" })}
                 onPress={handleShareWhatsApp}
-                tint="#25D366"
+                tint={c.success}
               />
               <ShareAction
                 icon="chatbox-outline"
@@ -870,6 +872,8 @@ function ShareAction({
 }
 
 function useInviteStyles() {
+  const { scheme } = useTheme();
+  const isDark = scheme === "dark";
   return useThemedStyles((palette) =>
     StyleSheet.create({
       root: { flex: 1, backgroundColor: palette.background },
@@ -894,11 +898,7 @@ function useInviteStyles() {
       },
       mainTabBtnActive: {
         backgroundColor: palette.background,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.08,
-        shadowRadius: 2,
-        elevation: 1.5,
+        ...themedShadow("sm", isDark),
       },
       mainTabText: {
         ...typography.caption,

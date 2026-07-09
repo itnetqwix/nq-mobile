@@ -1,0 +1,19 @@
+---
+description: Mobile UI/UX design — use frontend-design skill for screens and components
+globs:
+  - src/features/**/*.tsx
+  - src/components/**/*.tsx
+  - src/theme/**/*.ts
+  - src/theme/**/*.tsx
+alwaysApply: false
+---
+
+# Frontend design (NetQwix mobile)
+
+When creating or materially changing UI in matched files:
+
+1. **Read** `.cursor/skills/frontend-design/SKILL.md` (and `mobile-reference.md` if you need tokens or primitives).
+2. **Reuse** `src/components/ui` and `src/theme` before adding bespoke styles.
+3. **Apply** upstream aesthetic discipline from `.agents/skills/frontend-design/SKILL.md` within NetQwix brand constraints — professional coaching app, not a generic marketing site.
+
+Hard rules: `useThemeColors()` for colors, i18n for copy, 44px tap targets, skeletons for loading lists, one signature visual moment per screen.

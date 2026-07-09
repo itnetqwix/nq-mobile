@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { space, typography, useThemeColors } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
 import { setQuietHours } from "../api/notificationsPrefsApi";
 
@@ -56,11 +56,12 @@ function TimePickerModal({
   onClose: () => void;
 }) {
   const c = useThemeColors();
+  const styles = useQuietHoursStyles();
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.timeSheet, { backgroundColor: c.surfaceElevated }]}>
-        <Text style={[typography.titleSm, { color: c.text, marginBottom: 8 }]}>{title}</Text>
+      <View style={styles.timeSheet}>
+        <Text style={[typography.titleSm, styles.timeSheetTitle]}>{title}</Text>
         <FlatList
           data={TIME_OPTIONS}
           keyExtractor={(it) => String(it.value)}
@@ -79,11 +80,16 @@ function TimePickerModal({
                 }}
                 style={({ pressed }) => [
                   styles.timeRow,
-                  selected && { backgroundColor: c.brandAccentSubtle },
-                  pressed && { opacity: 0.7 },
+                  selected && styles.timeRowSelected,
+                  pressed && styles.timeRowPressed,
                 ]}
               >
-                <Text style={{ color: selected ? c.brandAccent : c.text, fontWeight: selected ? "700" : "500" }}>
+                <Text
+                  style={[
+                    styles.timeRowLabel,
+                    selected && styles.timeRowLabelSelected,
+                  ]}
+                >
                   {item.label}
                 </Text>
                 {selected ? <Ionicons name="checkmark" size={18} color={c.brandAccent} /> : null}
@@ -98,6 +104,7 @@ function TimePickerModal({
 
 export function QuietHoursSheet({ visible, initial, onClose, onApplied }: Props) {
   const c = useThemeColors();
+  const styles = useQuietHoursStyles();
   const [enabled, setEnabled] = useState(initial.enabled);
   const [start, setStart] = useState(initial.start_minutes);
   const [end, setEnd] = useState(initial.end_minutes);
@@ -144,16 +151,16 @@ export function QuietHoursSheet({ visible, initial, onClose, onApplied }: Props)
   return (
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.sheet, { backgroundColor: c.surfaceElevated }]}>
+      <View style={styles.sheet}>
         <View style={styles.handle} />
-        <Text style={[typography.titleMd, { color: c.text }]}>Quiet hours</Text>
-        <Text style={[typography.bodySm, { color: c.textMuted, marginBottom: space.md }]}>
+        <Text style={[typography.titleMd, styles.sheetTitle]}>Quiet hours</Text>
+        <Text style={[typography.bodySm, styles.sheetDescription]}>
           We'll silence non-urgent push & SMS broadcasts during this window. Calls,
           incoming instant lessons and session-start alerts always come through.
         </Text>
 
         <View style={styles.toggleRow}>
-          <Text style={[typography.bodyMd, { color: c.text }]}>Enable quiet hours</Text>
+          <Text style={[typography.bodyMd, styles.toggleLabel]}>Enable quiet hours</Text>
           <Switch
             value={enabled}
             onValueChange={(v) => {
@@ -167,40 +174,30 @@ export function QuietHoursSheet({ visible, initial, onClose, onApplied }: Props)
 
         <Pressable
           onPress={() => setPicker("start")}
-          style={[styles.pickerRow, { borderColor: c.border, opacity: enabled ? 1 : 0.45 }]}
+          style={[styles.pickerRow, !enabled && styles.pickerRowDisabled]}
           disabled={!enabled}
         >
-          <Text style={[typography.bodyMd, { color: c.text }]}>From</Text>
-          <Text style={[typography.bodyMd, { color: c.brandAccent, fontWeight: "700" }]}>
-            {fmt(start)}
-          </Text>
+          <Text style={[typography.bodyMd, styles.pickerLabel]}>From</Text>
+          <Text style={[typography.bodyMd, styles.pickerValue]}>{fmt(start)}</Text>
         </Pressable>
         <Pressable
           onPress={() => setPicker("end")}
-          style={[styles.pickerRow, { borderColor: c.border, opacity: enabled ? 1 : 0.45 }]}
+          style={[styles.pickerRow, !enabled && styles.pickerRowDisabled]}
           disabled={!enabled}
         >
-          <Text style={[typography.bodyMd, { color: c.text }]}>To</Text>
-          <Text style={[typography.bodyMd, { color: c.brandAccent, fontWeight: "700" }]}>
-            {fmt(end)}
-          </Text>
+          <Text style={[typography.bodyMd, styles.pickerLabel]}>To</Text>
+          <Text style={[typography.bodyMd, styles.pickerValue]}>{fmt(end)}</Text>
         </Pressable>
 
-        <Text style={[typography.bodySm, { color: c.textMuted, marginTop: space.md }]}>
-          Timezone · {tz}
-        </Text>
+        <Text style={[typography.bodySm, styles.timezoneNote]}>Timezone · {tz}</Text>
 
         <Pressable
           onPress={() => void handleSave()}
-          style={({ pressed }) => [
-            styles.cta,
-            { backgroundColor: c.brandAccent },
-            (pressed || saving) && { opacity: 0.85 },
-          ]}
+          style={({ pressed }) => [styles.cta, (pressed || saving) && styles.ctaPressed]}
           disabled={saving}
         >
           {saving ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={c.brandTextOn} />
           ) : (
             <Text style={styles.ctaLabel}>Save</Text>
           )}
@@ -231,68 +228,92 @@ export function QuietHoursSheet({ visible, initial, onClose, onApplied }: Props)
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.32)" },
-  sheet: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 18,
-    paddingBottom: 32,
-    maxHeight: "80%",
-  },
-  handle: {
-    alignSelf: "center",
-    width: 44,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "#E5E7EB",
-    marginBottom: 14,
-  },
-  toggleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 10,
-  },
-  pickerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    marginTop: 10,
-  },
-  cta: {
-    height: 48,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: space.lg,
-  },
-  ctaLabel: { color: "#FFFFFF", fontWeight: "700", fontSize: 15 },
-  timeSheet: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 18,
-    paddingBottom: 30,
-    maxHeight: "70%",
-  },
-  timeRow: {
-    height: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    borderRadius: 10,
-  },
-});
+function useQuietHoursStyles() {
+  return useThemedStyles((palette) =>
+    StyleSheet.create({
+      backdrop: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: palette.scrim,
+      },
+      sheet: {
+        position: "absolute",
+        bottom: 0,
+        left: 0,
+        right: 0,
+        borderTopLeftRadius: radii.xl,
+        borderTopRightRadius: radii.xl,
+        padding: 18,
+        paddingBottom: 32,
+        maxHeight: "80%",
+        backgroundColor: palette.surfaceElevated,
+      },
+      handle: {
+        alignSelf: "center",
+        width: 44,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: palette.neutral300,
+        marginBottom: 14,
+      },
+      sheetTitle: { color: palette.text },
+      sheetDescription: { color: palette.textMuted, marginBottom: space.md },
+      toggleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingVertical: 10,
+      },
+      toggleLabel: { color: palette.text },
+      pickerRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: 14,
+        paddingVertical: 14,
+        borderRadius: radii.md,
+        borderWidth: StyleSheet.hairlineWidth,
+        marginTop: 10,
+        borderColor: palette.border,
+      },
+      pickerRowDisabled: { opacity: 0.45 },
+      pickerLabel: { color: palette.text },
+      pickerValue: { color: palette.brandAccent, fontWeight: "700" },
+      timezoneNote: { color: palette.textMuted, marginTop: space.md },
+      cta: {
+        height: 48,
+        borderRadius: radii.md,
+        alignItems: "center",
+        justifyContent: "center",
+        marginTop: space.lg,
+        backgroundColor: palette.brandAccent,
+      },
+      ctaPressed: { opacity: 0.85 },
+      ctaLabel: { color: palette.brandTextOn, fontWeight: "700", fontSize: 15 },
+      timeSheet: {
+        position: "absolute",
+        bottom: 0,
+        left: 0,
+        right: 0,
+        borderTopLeftRadius: radii.xl,
+        borderTopRightRadius: radii.xl,
+        padding: 18,
+        paddingBottom: 30,
+        maxHeight: "70%",
+        backgroundColor: palette.surfaceElevated,
+      },
+      timeSheetTitle: { color: palette.text, marginBottom: 8 },
+      timeRow: {
+        height: 44,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: 14,
+        borderRadius: radii.sm,
+      },
+      timeRowSelected: { backgroundColor: palette.brandAccentSubtle },
+      timeRowPressed: { opacity: 0.7 },
+      timeRowLabel: { color: palette.text, fontWeight: "500" },
+      timeRowLabelSelected: { color: palette.brandAccent, fontWeight: "700" },
+    })
+  );
+}

@@ -76,7 +76,7 @@ export function TimeRemaining({
   leadingTools,
   statusHint,
 }: Props) {
-  const [color, setColor] = useState("#28a745");
+  const [color, setColor] = useState(meetingTheme.success);
   const [warning, setWarning] = useState<Warning>(null);
   const lastSeconds = useRef<number | null>(null);
 
@@ -84,13 +84,13 @@ export function TimeRemaining({
     const hasAuth =
       typeof remainingSeconds === "number" && !Number.isNaN(remainingSeconds);
     if (!hasAuth) {
-      setColor(bothUsersJoined ? "#28a745" : "#6c757d");
+      setColor(bothUsersJoined ? meetingTheme.success : meetingTheme.timerWaiting);
       return;
     }
     const s = Math.max(0, Math.floor(remainingSeconds!));
-    if (s > FIVE_MIN) setColor("#28a745");
-    else if (s > ONE_MIN) setColor("#ff9800");
-    else setColor("#f44336");
+    if (s > FIVE_MIN) setColor(meetingTheme.success);
+    else if (s > ONE_MIN) setColor(meetingTheme.warning);
+    else setColor(meetingTheme.danger);
 
     const prev = lastSeconds.current;
     lastSeconds.current = s;
@@ -148,22 +148,22 @@ export function TimeRemaining({
         {statusHint ? <Text style={styles.statusHint}>{statusHint}</Text> : null}
 
         {showCoachControls && status === "waiting" && (
-          <CoachBtn label="Start" color="#28a745" onPress={onStart} />
+          <CoachBtn label="Start" color={meetingTheme.success} onPress={onStart} />
         )}
         {showCoachControls && status === "running" && (
           <CoachBtn
             label={variant === "instant" ? "Stop" : "Pause"}
-            color={variant === "instant" ? "#d32f2f" : "#ff9800"}
+            color={variant === "instant" ? meetingTheme.timerStop : meetingTheme.warning}
             onPress={onPause}
           />
         )}
         {showCoachControls && status === "paused" && (
-          <CoachBtn label="Resume" color="#1e88e5" onPress={onResume} />
+          <CoachBtn label="Resume" color={meetingTheme.infoBlue} onPress={onResume} />
         )}
       </View>
 
       {warning === "thirty" && (
-        <View style={[styles.toast, { backgroundColor: "#f44336" }]}>
+        <View style={[styles.toast, { backgroundColor: meetingTheme.danger }]}>
           <Text style={styles.toastText}>Session ending in about 30 seconds.</Text>
         </View>
       )}
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   },
   syncHint: {
     fontSize: 11,
-    color: "#9aa1ab",
+    color: meetingTheme.syncHint,
     fontStyle: "italic",
     marginLeft: 4,
   },
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
   coachBtnText: {
-    color: "#fff",
+    color: meetingTheme.white,
     fontWeight: "700",
     fontSize: 12,
   },
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   toastText: {
-    color: "#fff",
+    color: meetingTheme.white,
     fontSize: 13,
   },
 });

@@ -13,6 +13,8 @@ import React, {
 import { Image, View } from "react-native";
 import { captureRef as captureViewToImage } from "react-native-view-shot";
 
+import { meetingTheme } from "../meetingTheme";
+
 import type { AnnotationProjectionOptions } from "../annotationRenderUtils";
 import type { RemoteStroke } from "../useDrawingSync";
 import { StaticAnnotationCanvas } from "./StaticAnnotationCanvas";
@@ -112,12 +114,12 @@ export function AnnotationBurnInHost({ ref }: Props) {
         top: 0,
         width: EXPORT_WIDTH,
         height: job.height,
-        backgroundColor: "#0a0a12",
+        backgroundColor: meetingTheme.captureBg,
       }}
     >
       <Image
         source={{ uri: job.baseUri }}
-        style={{ width: EXPORT_WIDTH, height: job.height, backgroundColor: "#0a0a12" }}
+        style={{ width: EXPORT_WIDTH, height: job.height, backgroundColor: meetingTheme.captureBg }}
         resizeMode={job.projection?.contentFit === "contain" ? "contain" : "cover"}
         onLoadEnd={() => {
           imageReadyRef.current = true;

@@ -158,9 +158,7 @@ export function PlatformPayButtonRow({
         type={PlatformPay.ButtonType.Pay}
         onPress={handlePress}
         appearance={
-          c.background === "#FFFFFF"
-            ? PlatformPay.ButtonStyle.Black
-            : PlatformPay.ButtonStyle.WhiteOutline
+          !c.isDark ? PlatformPay.ButtonStyle.Black : PlatformPay.ButtonStyle.WhiteOutline
         }
         style={styles.button}
         disabled={busy}

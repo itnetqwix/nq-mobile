@@ -231,7 +231,7 @@ export function ClipPlaybackControls({
                     left: thumbLeft,
                     top: metrics.trackRowHeight / 2,
                     marginTop: -metrics.thumbSize / 2,
-                    borderColor: light ? "#000080" : meetingTheme.navy,
+                    borderColor: light ? meetingTheme.clipAccent : meetingTheme.navy,
                   },
                 ]}
               />
@@ -310,23 +310,23 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderWidth: 1,
     borderColor: meetingTheme.border,
-    shadowColor: "#000",
+    shadowColor: meetingTheme.black,
     shadowOpacity: 0.08,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
   timelineCardInline: {
-    backgroundColor: "rgba(248,249,252,0.98)",
-    borderColor: "rgba(0,0,0,0.08)",
+    backgroundColor: meetingTheme.clipTimelineInlineBg,
+    borderColor: meetingTheme.clipTimelineInlineBorder,
     shadowOpacity: 0,
     elevation: 0,
     marginHorizontal: 4,
     borderRadius: 12,
   },
   timelineCardLight: {
-    backgroundColor: "#f0f3f8",
-    borderColor: "rgba(0,0,8,0.12)",
+    backgroundColor: meetingTheme.clipTimelineLightBg,
+    borderColor: meetingTheme.clipTimelineLightBorder,
   },
   timelineCardScrubbing: {
     borderColor: meetingTheme.navy,
@@ -374,11 +374,11 @@ const styles = StyleSheet.create({
   track: {
     width: "100%",
     borderRadius: 3,
-    backgroundColor: "rgba(0,0,0,0.12)",
+    backgroundColor: meetingTheme.trackBg,
     overflow: "hidden",
   },
   trackLight: {
-    backgroundColor: "rgba(0,0,8,0.14)",
+    backgroundColor: meetingTheme.trackBgLight,
   },
   fill: {
     position: "absolute",
@@ -389,13 +389,13 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   fillLight: {
-    backgroundColor: "#000080",
+    backgroundColor: meetingTheme.clipAccent,
   },
   thumb: {
     position: "absolute",
-    backgroundColor: "#fff",
+    backgroundColor: meetingTheme.white,
     borderWidth: 2,
-    shadowColor: "#000",
+    shadowColor: meetingTheme.black,
     shadowOpacity: 0.2,
     shadowRadius: 2,
     shadowOffset: { width: 0, height: 1 },
@@ -426,16 +426,16 @@ const styles = StyleSheet.create({
     fontSize: 9,
   },
   timeTextLight: {
-    color: "#1a1a2e",
+    color: meetingTheme.clipTimeLight,
   },
   timeMutedLight: {
-    color: "#5c6370",
+    color: meetingTheme.clipTimeMutedLight,
   },
   expandBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "rgba(0,0,0,0.06)",
+    backgroundColor: meetingTheme.expandBtnBg,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,

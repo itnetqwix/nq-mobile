@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 200,
-    backgroundColor: "rgba(0,0,0,0.72)",
+    backgroundColor: meetingTheme.overlayStrong,
     justifyContent: "center",
     padding: 24,
   },
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   primaryText: {
-    color: "#fff",
+    color: meetingTheme.white,
     fontWeight: "700",
     fontSize: 16,
   },

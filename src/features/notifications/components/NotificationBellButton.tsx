@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "../../../theme";
+import { useThemeColors, useThemedStyles } from "../../../theme";
 
 type Props = {
   onPress: () => void;
@@ -13,10 +13,13 @@ type Props = {
 /** Bell icon with optional unread dot for the locker / dashboard header. */
 export function NotificationBellButton({
   onPress,
-  color = colors.brandNavy,
+  color,
   unreadCount = 0,
   accessibilityLabel,
 }: Props) {
+  const c = useThemeColors();
+  const styles = useStyles();
+  const iconColor = color ?? c.brandNavy;
   const showDot = unreadCount > 0;
 
   return (
@@ -27,23 +30,27 @@ export function NotificationBellButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
     >
-      <Ionicons name="notifications-outline" size={24} color={color} />
+      <Ionicons name="notifications-outline" size={24} color={iconColor} />
       {showDot ? <View style={styles.dot} /> : null}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  hit: { padding: 4, position: "relative" },
-  dot: {
-    position: "absolute",
-    top: 4,
-    right: 4,
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: colors.danger,
-    borderWidth: 1.5,
-    borderColor: colors.surfaceElevated,
-  },
-});
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      hit: { padding: 4, position: "relative" },
+      dot: {
+        position: "absolute",
+        top: 4,
+        right: 4,
+        width: 9,
+        height: 9,
+        borderRadius: 5,
+        backgroundColor: c.danger,
+        borderWidth: 1.5,
+        borderColor: c.surfaceElevated,
+      },
+    })
+  );
+}

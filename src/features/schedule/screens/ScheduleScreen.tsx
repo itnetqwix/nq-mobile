@@ -17,7 +17,7 @@ import { Button, EmptyState, MorphRefreshHeader, Pill, TrainerScheduleSkeleton, 
 import { useCombinedScroll } from "../../../lib/refresh/useCombinedScroll";
 import { useMorphRefreshBundle } from "../../../lib/refresh/useMorphRefreshBundle";
 import { TabScreenShell } from "../../../lib/layout";
-import { colors, radii, space, typography } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
 import { queryKeys } from "../../../lib/queryKeys";
 import { fetchTrainerSlots } from "../../home/api/homeApi";
@@ -60,6 +60,8 @@ type DaySection = {
 
 function TrainerSchedule() {
   const { t } = useTranslation();
+  const c = useThemeColors();
+  const styles = useStyles();
   const { user } = useAuth();
   const homeScroll = useHomeScrollHandler();
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
@@ -154,7 +156,7 @@ function TrainerSchedule() {
           <RefreshControl
             refreshing={morph.refreshing}
             onRefresh={morph.onRefreshControl}
-            tintColor={colors.brandNavy}
+            tintColor={c.brandNavy}
           />
         }
         contentContainerStyle={
@@ -167,7 +169,7 @@ function TrainerSchedule() {
         )}
         renderItem={({ item }) => (
           <View style={styles.slotCard}>
-            <Ionicons name="time-outline" size={20} color={colors.brandNavy} />
+            <Ionicons name="time-outline" size={20} color={c.brandNavy} />
             <Text style={styles.slotTime}>
               {t("schedule.timeRange", {
                 start: item.start_time ?? t("schedule.timePlaceholder"),
@@ -196,6 +198,7 @@ type TrainerSegment = "sessions" | "availability";
 /** Same UI as the Schedule bottom tab — use from dashboard deep links for parity. */
 export function TrainerScheduleTabs() {
   const { t } = useTranslation();
+  const styles = useStyles();
   const [segment, setSegment] = useState<TrainerSegment>("sessions");
 
   return (
@@ -232,47 +235,51 @@ export function ScheduleScreen(_props: MainTabScreenProps<"Schedule">) {
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      flex: { flex: 1 },
+      center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
-  header: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: space.sm,
-    backgroundColor: colors.surfaceElevated,
-    paddingHorizontal: space.md,
-    paddingVertical: space.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  headerTitle: { ...typography.titleSm, color: colors.brandNavy, fontSize: 18 },
+      header: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: space.sm,
+        backgroundColor: c.surfaceElevated,
+        paddingHorizontal: space.md,
+        paddingVertical: space.md,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: c.border,
+      },
+      headerTitle: { ...typography.titleSm, color: c.brandNavy, fontSize: 18 },
 
-  listContent: { padding: space.md },
-  listEmptyGrow: { flexGrow: 1, padding: space.md },
-  skeletonSection: { paddingHorizontal: space.md, paddingTop: space.md },
+      listContent: { padding: space.md },
+      listEmptyGrow: { flexGrow: 1, padding: space.md },
+      skeletonSection: { paddingHorizontal: space.md, paddingTop: space.md },
 
-  sectionTitle: {
-    ...typography.subtitle,
-    color: colors.text,
-    marginBottom: 8,
-    marginTop: 4,
-  },
-  slotCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.md,
-    padding: space.md,
-    marginBottom: space.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  slotTime: { flex: 1, ...typography.subtitle, color: colors.textSecondary },
+      sectionTitle: {
+        ...typography.subtitle,
+        color: c.text,
+        marginBottom: 8,
+        marginTop: 4,
+      },
+      slotCard: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        backgroundColor: c.surfaceElevated,
+        borderRadius: radii.md,
+        padding: space.md,
+        marginBottom: space.sm,
+        borderWidth: 1,
+        borderColor: c.border,
+      },
+      slotTime: { flex: 1, ...typography.subtitle, color: c.textSecondary },
 
-  calendarSection: { gap: space.md, marginBottom: space.sm },
-  weeklyHeading: { ...typography.subtitle, color: colors.text, marginTop: space.xs },
+      calendarSection: { gap: space.md, marginBottom: space.sm },
+      weeklyHeading: { ...typography.subtitle, color: c.text, marginTop: space.xs },
 
-  segmentBody: { flex: 1 },
-});
+      segmentBody: { flex: 1 },
+    })
+  );
+}
