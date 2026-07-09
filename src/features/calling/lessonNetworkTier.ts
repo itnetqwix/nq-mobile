@@ -12,6 +12,10 @@ export type LessonNetworkTierConfig = {
   maxFps: number;
   /** Min ms between clip progress socket emits (trainer). */
   clipProgressEmitMs: number;
+  /** Interval for trainer playback heartbeat emits while clips play. */
+  clipHeartbeatEmitMs: number;
+  /** Trainee drift (seconds) before heartbeat forces a re-seek. */
+  clipDriftResyncSec: number;
   /** Min ms between DRAW emits (trainer); 0 = no extra throttle. */
   drawingEmitMinMs: number;
   /** Auto-hide local PIP in clip mode to reduce decode/upload pressure. */
@@ -30,6 +34,8 @@ export const LESSON_NETWORK_TIER_CONFIG: Record<
     videoHeight: 1280,
     maxFps: 24,
     clipProgressEmitMs: 2500,
+    clipHeartbeatEmitMs: 3000,
+    clipDriftResyncSec: 1.2,
     drawingEmitMinMs: 16,
     hideLocalPipInClipMode: false,
     iceRecoveryMs: 28_000,
@@ -39,7 +45,9 @@ export const LESSON_NETWORK_TIER_CONFIG: Record<
     videoWidth: 480,
     videoHeight: 640,
     maxFps: 20,
-    clipProgressEmitMs: 5000,
+    clipProgressEmitMs: 3500,
+    clipHeartbeatEmitMs: 2500,
+    clipDriftResyncSec: 0.85,
     drawingEmitMinMs: 48,
     hideLocalPipInClipMode: true,
     iceRecoveryMs: 14_000,
@@ -49,7 +57,9 @@ export const LESSON_NETWORK_TIER_CONFIG: Record<
     videoWidth: 320,
     videoHeight: 480,
     maxFps: 15,
-    clipProgressEmitMs: 8000,
+    clipProgressEmitMs: 4500,
+    clipHeartbeatEmitMs: 2000,
+    clipDriftResyncSec: 0.65,
     drawingEmitMinMs: 120,
     hideLocalPipInClipMode: true,
     iceRecoveryMs: 10_000,
@@ -59,7 +69,9 @@ export const LESSON_NETWORK_TIER_CONFIG: Record<
     videoWidth: 320,
     videoHeight: 480,
     maxFps: 12,
-    clipProgressEmitMs: 12_000,
+    clipProgressEmitMs: 6000,
+    clipHeartbeatEmitMs: 2000,
+    clipDriftResyncSec: 0.55,
     drawingEmitMinMs: 200,
     hideLocalPipInClipMode: true,
     iceRecoveryMs: 8_000,

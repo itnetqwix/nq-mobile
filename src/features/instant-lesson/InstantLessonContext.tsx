@@ -110,7 +110,7 @@ export function InstantLessonProvider({
   onNavigateToMeeting,
 }: {
   children: React.ReactNode;
-  onNavigateToMeeting: (lessonId: string) => void;
+  onNavigateToMeeting: (lessonId: string, options?: { skipLobby?: boolean }) => void;
 }) {
   const { socket } = useSocket();
   const queryClient = useQueryClient();
@@ -530,7 +530,7 @@ export function InstantLessonProvider({
     trainerAutoMeetingLessonRef.current = lid;
     clearExpiryTimer();
     void stopRinging();
-    onNavigateToMeeting(lid);
+    onNavigateToMeeting(lid, { skipLobby: true });
     setTrainerIncoming((prev) =>
       prev?.step === "accepted" ? { ...prev, minimized: true } : prev
     );
@@ -689,7 +689,7 @@ export function InstantLessonProvider({
     if (traineeAutoMeetingLessonRef.current === lid) return;
     traineeAutoMeetingLessonRef.current = lid;
     clearExpiryTimer();
-    onNavigateToMeeting(lid);
+    onNavigateToMeeting(lid, { skipLobby: true });
     setTraineeBooking(null);
   }, [traineeBooking, onNavigateToMeeting, clearExpiryTimer]);
 

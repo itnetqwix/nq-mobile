@@ -6,10 +6,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ActivityIndicator, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
-import { ResizeMode, Video, type AVPlaybackStatus } from "expo-av";
+import { useEventListener } from "expo";
+import { useVideoPlayer, VideoView } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
 import { clampPanForFrame, type PanPoint } from "../clipZoomPanUtils";
 import { getObjectFitContainRect } from "../annotationCoords";
+import { CLIP_PLAYER_TIME_UPDATE_SEC } from "../clipSeekSync";
 
 export type ClipPlayerHandle = {
   play: () => Promise<void> | void;
@@ -69,7 +71,6 @@ export function ClipPlayer({
   onNaturalSize,
   onAnnotationVideoRect,
 }: Props) {
-  const videoRef = React.useRef<Video>(null);
   const [initialLoading, setInitialLoading] = useState(true);
   const [playbackError, setPlaybackError] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
@@ -84,6 +85,11 @@ export function ClipPlayer({
   const liveZoom = useRef(1);
   const livePan = useRef<PanPoint>({ x: 0, y: 0 });
   const naturalSizeRef = useRef<{ width: number; height: number } | null>(null);
+
+  const player = useVideoPlayer(uri ? { uri } : null, (p) => {
+    p.loop = false;
+    p.timeUpdateEventInterval = CLIP_PLAYER_TIME_UPDATE_SEC;
+  });
 
   const reportAnnotationRect = useCallback(() => {
     if (!onAnnotationVideoRect) return;
@@ -137,26 +143,22 @@ export function ClipPlayer({
     pendingSeekMsRef.current = seekTargetMs ?? null;
   }, [uri, retryKey]);
 
-  const applyPlayState = useCallback(async (playing: boolean) => {
-    const player = videoRef.current;
-    if (!player) return;
+  const applyPlayState = useCallback((playing: boolean) => {
     try {
-      if (playing) await player.playAsync();
-      else await player.pauseAsync();
+      if (playing) player.play();
+      else player.pause();
     } catch {
       /* retry when loaded */
     }
-  }, []);
+  }, [player]);
 
-  const applySeek = useCallback(async (ms: number) => {
-    const player = videoRef.current;
-    if (!player) return;
+  const applySeek = useCallback((ms: number) => {
     try {
-      await player.setPositionAsync(Math.max(0, ms));
+      player.currentTime = Math.max(0, ms) / 1000;
     } catch {
       /* retry when loaded */
     }
-  }, []);
+  }, [player]);
 
   const flushPending = useCallback(() => {
     if (!loadedRef.current) return;
@@ -188,6 +190,44 @@ export function ClipPlayer({
     if (!loadedRef.current) return;
     flushPending();
   }, [flushPending, uri]);
+
+  useEventListener(player, "statusChange", ({ status }) => {
+    if (status === "error") {
+      setInitialLoading(false);
+      setPlaybackError(true);
+      return;
+    }
+    if (status === "readyToPlay") {
+      if (!loadedRef.current) {
+        loadedRef.current = true;
+        if (!readyNotifiedRef.current) {
+          readyNotifiedRef.current = true;
+          onReady?.();
+        }
+        setInitialLoading(false);
+        flushPending();
+      } else if (initialLoading) {
+        setInitialLoading(false);
+        flushPending();
+      }
+      if (player.duration > 0) onDurationSeconds?.(player.duration);
+      const size = player.videoTrack?.size;
+      if (size && size.width > 0 && size.height > 0) {
+        naturalSizeRef.current = { width: size.width, height: size.height };
+        onNaturalSize?.(size.width, size.height);
+        reportAnnotationRect();
+      }
+    }
+  });
+
+  useEventListener(player, "timeUpdate", ({ currentTime }) => {
+    if (onProgressSeconds) onProgressSeconds(currentTime || 0);
+    if (player.duration > 0) onDurationSeconds?.(player.duration);
+  });
+
+  useEventListener(player, "playToEnd", () => {
+    onEnded?.();
+  });
 
   const onLayout = useCallback(
     (e: LayoutChangeEvent) => {
@@ -352,60 +392,12 @@ export function ClipPlayer({
               },
             ]}
           >
-            <Video
+            <VideoView
               key={`${uri}-${retryKey}`}
-              ref={videoRef}
-              source={{ uri }}
+              player={player}
               style={styles.player}
-              resizeMode={ResizeMode.CONTAIN}
-              shouldPlay={isPlaying}
-              isLooping={false}
-              useNativeControls={false}
-              onPlaybackStatusUpdate={(status: AVPlaybackStatus) => {
-                if (!status.isLoaded) return;
-                if (!loadedRef.current) {
-                  loadedRef.current = true;
-                  if (!readyNotifiedRef.current) {
-                    readyNotifiedRef.current = true;
-                    onReady?.();
-                  }
-                  setInitialLoading(false);
-                  flushPending();
-                } else if (
-                  initialLoading &&
-                  (status.durationMillis != null ||
-                    (status.positionMillis ?? 0) > 0 ||
-                    status.isPlaying ||
-                    pendingPlayRef.current)
-                ) {
-                  setInitialLoading(false);
-                  flushPending();
-                }
-                if (status.didJustFinish) onEnded?.();
-                if (
-                  typeof status.durationMillis === "number" &&
-                  status.durationMillis > 0
-                ) {
-                  onDurationSeconds?.(status.durationMillis / 1000);
-                }
-                const ns = (status as { naturalSize?: { width: number; height: number } })
-                  .naturalSize;
-                if (ns && ns.width > 0 && ns.height > 0) {
-                  naturalSizeRef.current = { width: ns.width, height: ns.height };
-                  onNaturalSize?.(ns.width, ns.height);
-                  reportAnnotationRect();
-                }
-                if (onProgressSeconds && typeof status.positionMillis === "number") {
-                  onProgressSeconds(status.positionMillis / 1000);
-                }
-              }}
-              onError={(e) => {
-                setInitialLoading(false);
-                setPlaybackError(true);
-                if (__DEV__) {
-                  console.warn("[ClipPlayer] playback failed", { uri, error: e });
-                }
-              }}
+              contentFit="contain"
+              nativeControls={false}
             />
           </View>
         </View>

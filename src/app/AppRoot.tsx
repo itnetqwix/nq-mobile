@@ -112,10 +112,13 @@ export function AppRoot() {
     })();
   }, []);
 
-  const navigateToMeeting = useCallback((lessonId: string) => {
+  const navigateToMeeting = useCallback((lessonId: string, options?: { skipLobby?: boolean }) => {
     const go = () => {
       if (!navigationRef.isReady()) return false;
-      navigationRef.navigate("Meeting", { lessonId });
+      navigationRef.navigate("Meeting", {
+        lessonId,
+        skipLobby: options?.skipLobby,
+      });
       return true;
     };
     if (go()) return;

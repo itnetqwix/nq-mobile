@@ -273,10 +273,13 @@ export function useMeetingScreenshot({
 
         if (clipSources?.length) {
           localUri = await captureFromClipSources(clipSources);
-          if (!localUri) {
-            localUri = await captureViewShot(captureTargetRef);
-          }
-        } else {
+        }
+
+        if (!localUri && captureLiveFrame && isLiveVideoReady?.()) {
+          localUri = await captureLiveFrame();
+        }
+
+        if (!localUri) {
           localUri = await captureViewShot(captureTargetRef);
         }
 
@@ -317,6 +320,8 @@ export function useMeetingScreenshot({
     [
       captureFromClipSources,
       captureViewShot,
+      captureLiveFrame,
+      isLiveVideoReady,
       disposePendingPreview,
       isTrainer,
       onCaptured,

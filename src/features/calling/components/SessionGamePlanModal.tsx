@@ -53,7 +53,7 @@ import {
   toReportDataPayload,
 } from "../reportDataUtils";
 import { buildGamePlanPdfHtml } from "../gamePlanPdfHtml";
-import { shouldUseServerGamePlanPdfStitch } from "../gamePlanPdfStrategy";
+import { shouldGenerateClientGamePlanPdf, shouldUseServerGamePlanPdfStitch } from "../gamePlanPdfStrategy";
 import { isPdfPrintAvailable, printHtmlToPdfFile } from "../pdfPrint";
 import { sendChatTextMessage } from "../../chats/lib/sendChatText";
 import { meetingTheme } from "../meetingTheme";
@@ -334,10 +334,11 @@ export function SessionGamePlanModal({
       let pdfAttached = false;
       const payloadItems = toReportDataPayload(reportItems);
       const serverStitchFallback = shouldUseServerGamePlanPdfStitch(payloadItems);
+      const tryClientPdf = shouldGenerateClientGamePlanPdf(payloadItems);
 
       if (publish && payloadItems.length > 0) {
         setSaveStep("pdf");
-        if (!serverStitchFallback && isPdfPrintAvailable()) {
+        if (tryClientPdf) {
           try {
             const { uri: pdfUri } = await buildPlanPdf();
             let pdfBytes = 0;
@@ -372,9 +373,11 @@ export function SessionGamePlanModal({
             const msg = e instanceof Error ? e.message : "PDF export failed.";
             if (!serverStitchFallback) {
               Alert.alert("PDF export failed", `${msg} Screenshots will still be saved.`);
+            } else if (__DEV__) {
+              console.warn("[game-plan] client PDF failed; server stitch fallback", msg);
             }
           }
-        } else if (!serverStitchFallback) {
+        } else if (!serverStitchFallback && !tryClientPdf) {
           Alert.alert(
             "Rebuild required for PDF",
             "This app build does not include PDF export. Run npm run ios:device or android:install-dev after pulling latest code, then try again. Screenshots will still be saved."
@@ -437,7 +440,9 @@ export function SessionGamePlanModal({
           alsoSendToChat
             ? "Your trainee received a chat message and can open Game plans in their locker."
             : stitchPending
-              ? "Screenshots saved. PDF is being generated and will appear in locker shortly."
+              ? Platform.OS === "android"
+                ? "Screenshots saved. PDF is being generated on the server — it will appear in locker shortly. If it does not, open this plan and tap Retry PDF."
+                : "Screenshots saved. PDF is being generated and will appear in locker shortly."
               : pdfAttached
                 ? "PDF and screenshots are in your locker under Game plans."
                 : payloadItems.length > 0

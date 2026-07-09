@@ -1,0 +1,127 @@
+/**
+ * Live lesson architecture — wiring + payment/extension edge-case smoke.
+ */
+import fs from "fs";
+import path from "path";
+import { LIVE_LESSON_QA_MATRIX } from "../liveLessonQaMatrix";
+import { shouldCancelExtensionOnPaymentFailure } from "../extensionPaymentRecoverability";
+import { phaseFromExtensionStatus, shouldRehydrateExtensionFromSync } from "../sessionExtensionFlowLogic";
+
+const ROOT = path.join(__dirname, "..");
+
+function read(rel: string): string {
+  return fs.readFileSync(path.join(ROOT, rel), "utf8");
+}
+
+describe("live lesson architecture", () => {
+  it("documents 26 QA scenarios covering payments, extensions, departure", () => {
+    const ids = LIVE_LESSON_QA_MATRIX.map((r) => r.id);
+    expect(ids).toEqual([...Array(26)].map((_, i) => i + 1));
+    expect(LIVE_LESSON_QA_MATRIX.some((r) => r.scenario.includes("Extension"))).toBe(true);
+    expect(LIVE_LESSON_QA_MATRIX.some((r) => r.scenario.includes("payment"))).toBe(true);
+  });
+
+  it("MeetingRouter runs join-readiness preflight for instant skip-lobby", () => {
+    const src = read("screens/MeetingRouter.tsx");
+    expect(src).toContain("fetchSessionJoinReadiness");
+    expect(src).toContain("departure_rejoin_blocked");
+    expect(src).toContain("SessionRejoinBlockedModal");
+  });
+
+  it("NativeMeetingScreen composes timer, extension, departure, and UX state", () => {
+    const src = read("screens/NativeMeetingScreen.tsx");
+    expect(src).toContain("useLessonTimer");
+    expect(src).toContain("useSessionExtensionFlow");
+    expect(src).toContain("useSessionDeparture");
+    expect(src).toContain("useLiveLessonUxState");
+    expect(src).toContain("shouldDeferPostCallOnLessonEnd");
+    expect(src).toContain("openPostCallFlow");
+  });
+
+  it("extension API uses idempotency on all mutating routes", () => {
+    const src = read("sessionExtensionApi.ts");
+    for (const route of [
+      "sessionExtensionRequest",
+      "sessionExtensionRespond",
+      "sessionExtensionCancel",
+      "sessionExtensionPaymentIntent",
+      "sessionExtensionConfirm",
+    ]) {
+      expect(src).toContain(route);
+    }
+    expect(src).toContain("postWithIdempotencyRetry");
+    expect(src).toContain("stableIdempotencyKey");
+    expect(src).toContain("isIdempotencyConflict");
+  });
+
+  it("extension payment recoverability distinguishes terminal vs retryable errors", () => {
+    expect(shouldCancelExtensionOnPaymentFailure("Quote expired")).toBe(true);
+    expect(shouldCancelExtensionOnPaymentFailure("Your card was declined")).toBe(false);
+    expect(shouldCancelExtensionOnPaymentFailure("already applied")).toBe(false);
+  });
+
+  it("extension state machine rehydrates after socket reconnect", () => {
+    expect(
+      shouldRehydrateExtensionFromSync({
+        pendingRequestId: null,
+        currentPhase: "idle",
+        syncRequestId: "req-1",
+      })
+    ).toBe(true);
+    expect(phaseFromExtensionStatus("accepted", { paying: true })).toBe("paying");
+    expect(phaseFromExtensionStatus("rejected")).toBe("rejected");
+  });
+
+  it("SessionExtensionModal confirms dismiss during paying phase", () => {
+    const src = read("components/SessionExtensionModal.tsx");
+    expect(src).toContain("extensionDismissPrompt");
+    expect(src).toContain('cancelRequest("user_dismissed_modal")');
+    expect(src).toContain("Timer paused");
+  });
+
+  it("useSessionDeparture polls booked end while partner stayed", () => {
+    const src = read("useSessionDeparture.ts");
+    expect(src).toContain("bookedEndAt");
+    expect(src).toContain("onAcceptedRef.current()");
+  });
+
+  it("useSessionExtensionFlow handles stripe cancel without server cancel", () => {
+    const src = read("useSessionExtensionFlow.ts");
+    expect(src).toContain('payErr.code === "Canceled"');
+    expect(src).toContain("shouldCancelExtensionOnPaymentFailure");
+    expect(src).toContain("pendingFromSync");
+  });
+
+  it("initiator skip-waiting is gated for QA #25", () => {
+    const src = read("screens/NativeMeetingScreen.tsx");
+    expect(src).toContain("canInitiatorSkipWaiting");
+    expect(src).toContain("disabled={!initiatorCanSkipWaiting}");
+    expect(src).toContain("stashPendingSessionRating(lessonId)");
+  });
+
+  it("dashboard wires departed-stay rejoin + post-call rating banners", () => {
+    const home = fs.readFileSync(
+      path.join(__dirname, "../../dashboard/screens/DashboardHomeScreen.tsx"),
+      "utf8"
+    );
+    const unified = read("components/LiveLessonDashboardBanners.tsx");
+    const banners = read("components/DepartedSessionDashboardBanners.tsx");
+    expect(home).toContain("LiveLessonDashboardBanners");
+    expect(unified).toContain("CallRejoinBanner");
+    expect(unified).toContain("DepartedSessionDashboardBanners");
+    expect(banners).toContain("SessionRejoinReminderBanner");
+    expect(banners).toContain("stashPendingSessionRating");
+  });
+
+  it("lesson timer listens for LESSON_TIME_RESUMED after extension reject (QA #18)", () => {
+    const src = read("useLessonTimer.ts");
+    expect(src).toContain("LESSON_TIME_RESUMED");
+    expect(src).toContain("RESUMED");
+  });
+
+  it("foreground recovery re-requests lesson state after app kill (QA #12)", () => {
+    const src = read("hooks/useCallForegroundRecovery.ts");
+    expect(src).toContain("LESSON_STATE_REQUEST");
+    expect(src).toContain('next !== "active"');
+  });
+});

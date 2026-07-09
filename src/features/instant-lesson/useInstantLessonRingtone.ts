@@ -2,41 +2,43 @@
  * Loops bundled caller-tune (dual-tone ring-ring) for incoming instant-lesson requests.
  */
 
-import { Audio } from "expo-av";
+import {
+  createAudioPlayer,
+  setAudioModeAsync,
+  type AudioPlayer,
+} from "expo-audio";
 import { useCallback, useEffect, useRef } from "react";
 
 const RING_SOURCE = require("../../../assets/sounds/instant_lesson_ring.wav");
 
 export function useInstantLessonRingtone() {
-  const soundRef = useRef<Audio.Sound | null>(null);
+  const playerRef = useRef<AudioPlayer | null>(null);
   const ringingRef = useRef(false);
 
   useEffect(() => {
     return () => {
-      void (async () => {
-        const s = soundRef.current;
-        soundRef.current = null;
-        ringingRef.current = false;
-        if (s) {
-          try {
-            await s.stopAsync();
-            await s.unloadAsync();
-          } catch {
-            /* ignore */
-          }
+      ringingRef.current = false;
+      const player = playerRef.current;
+      playerRef.current = null;
+      if (player) {
+        try {
+          player.pause();
+          player.remove();
+        } catch {
+          /* ignore */
         }
-      })();
+      }
     };
   }, []);
 
   const stopRinging = useCallback(async () => {
     ringingRef.current = false;
-    const s = soundRef.current;
-    soundRef.current = null;
-    if (!s) return;
+    const player = playerRef.current;
+    playerRef.current = null;
+    if (!player) return;
     try {
-      await s.stopAsync();
-      await s.unloadAsync();
+      player.pause();
+      player.remove();
     } catch {
       /* ignore */
     }
@@ -47,22 +49,21 @@ export function useInstantLessonRingtone() {
     ringingRef.current = true;
     try {
       await stopRinging();
-      await Audio.setAudioModeAsync({
-        playsInSilentModeIOS: true,
-        staysActiveInBackground: false,
-        shouldDuckAndroid: true,
-        playThroughEarpieceAndroid: false,
+      ringingRef.current = true;
+      await setAudioModeAsync({
+        playsInSilentMode: true,
+        allowsRecording: false,
+        shouldPlayInBackground: false,
       });
-      const { sound } = await Audio.Sound.createAsync(RING_SOURCE, {
-        isLooping: true,
-        volume: 0.72,
-        shouldPlay: true,
-      });
+      const player = createAudioPlayer(RING_SOURCE);
+      player.loop = true;
+      player.volume = 0.72;
       if (!ringingRef.current) {
-        await sound.unloadAsync();
+        player.remove();
         return;
       }
-      soundRef.current = sound;
+      playerRef.current = player;
+      player.play();
     } catch {
       ringingRef.current = false;
     }

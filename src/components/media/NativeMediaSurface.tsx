@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
-import { ResizeMode, Video, type AVPlaybackStatus } from "expo-av";
+import { useEventListener } from "expo";
+import { useVideoPlayer, VideoView } from "expo-video";
 import { Skeleton } from "../ui/Skeleton";
 import { MediaLoadingOverlay } from "./MediaLoadingOverlay";
 import { NetQwixVideoControls } from "./NetQwixVideoControls";
@@ -50,7 +51,6 @@ export function NativeMediaSurface({
   onError,
   loadingOverlayVariant = "branded",
 }: NativeMediaSurfaceProps) {
-  const videoRef = useRef<Video>(null);
   const readyOnce = useRef(false);
   const [imageLoading, setImageLoading] = useState(mode === "image");
   const [videoInitialLoading, setVideoInitialLoading] = useState(mode === "video");
@@ -58,6 +58,11 @@ export function NativeMediaSurface({
   const [userPaused, setUserPaused] = useState(startPaused);
   const [progressSeconds, setProgressSeconds] = useState(0);
   const [durationSeconds, setDurationSeconds] = useState(0);
+
+  const player = useVideoPlayer(mode === "video" && uri ? { uri } : null, (p) => {
+    p.loop = false;
+    p.timeUpdateEventInterval = 0.25;
+  });
 
   const showInternalOverlay =
     loadingMode === "internal" && mode === "video" && videoInitialLoading;
@@ -91,14 +96,6 @@ export function NativeMediaSurface({
     publishLoading,
   ]);
 
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v || mode !== "video") return;
-    const shouldPlay = isActive && !userPaused;
-    if (shouldPlay) void v.playAsync().catch(() => undefined);
-    else void v.pauseAsync().catch(() => undefined);
-  }, [isActive, mode, userPaused]);
-
   const finishInitialLoad = useCallback(() => {
     if (readyOnce.current) return;
     readyOnce.current = true;
@@ -107,44 +104,66 @@ export function NativeMediaSurface({
       setVideoInitialLoading(false);
       if (isActive && !startPaused) {
         setUserPaused(false);
-        void videoRef.current?.playAsync().catch(() => undefined);
+        try {
+          player.play();
+        } catch {
+          /* ignore */
+        }
       }
     }
     onReady?.();
-  }, [mode, onReady, isActive, startPaused]);
+  }, [mode, onReady, isActive, startPaused, player]);
 
-  const onPlaybackStatus = useCallback(
-    (status: AVPlaybackStatus) => {
-      if (!status.isLoaded) {
-        if (status.error) onError?.();
-        return;
-      }
-      setIsBuffering(!!status.isBuffering);
-      if (typeof status.durationMillis === "number" && status.durationMillis > 0) {
-        setDurationSeconds(status.durationMillis / 1000);
-      }
-      if (typeof status.positionMillis === "number") {
-        setProgressSeconds(status.positionMillis / 1000);
-      }
-      if (!readyOnce.current && status.durationMillis != null) {
-        finishInitialLoad();
-      } else if (!readyOnce.current && !status.isBuffering) {
-        finishInitialLoad();
-      }
-    },
-    [finishInitialLoad, onError]
-  );
+  useEventListener(player, "statusChange", ({ status, error }) => {
+    if (mode !== "video") return;
+    if (status === "error") {
+      onError?.();
+      return;
+    }
+    if (status === "loading") {
+      setIsBuffering(true);
+      return;
+    }
+    if (status === "readyToPlay") {
+      setIsBuffering(false);
+      setDurationSeconds(player.duration || 0);
+      finishInitialLoad();
+    }
+  });
+
+  useEventListener(player, "timeUpdate", ({ currentTime }) => {
+    if (mode !== "video") return;
+    setProgressSeconds(currentTime || 0);
+    if (player.duration > 0) setDurationSeconds(player.duration);
+  });
+
+  useEventListener(player, "playingChange", ({ isPlaying }) => {
+    if (mode !== "video") return;
+    if (!readyOnce.current && isPlaying) finishInitialLoad();
+  });
+
+  useEffect(() => {
+    if (mode !== "video") return;
+    const shouldPlay = isActive && !userPaused;
+    try {
+      if (shouldPlay) player.play();
+      else player.pause();
+    } catch {
+      /* ignore */
+    }
+  }, [isActive, mode, userPaused, player]);
 
   const togglePlay = useCallback(() => {
     setUserPaused((p) => !p);
   }, []);
 
-  const seekTo = useCallback((seconds: number) => {
-    videoRef.current
-      ?.setPositionAsync(Math.max(0, seconds * 1000))
-      .catch(() => undefined);
-    setProgressSeconds(seconds);
-  }, []);
+  const seekTo = useCallback(
+    (seconds: number) => {
+      player.currentTime = Math.max(0, seconds);
+      setProgressSeconds(seconds);
+    },
+    [player]
+  );
 
   if (!uri?.trim()) {
     onError?.();
@@ -163,16 +182,11 @@ export function NativeMediaSurface({
           accessibilityRole={customControls ? "button" : undefined}
           accessibilityLabel={customControls ? "Toggle playback" : undefined}
         >
-          <Video
-            ref={videoRef}
-            source={{ uri }}
+          <VideoView
+            player={player}
             style={styles.fill}
-            resizeMode={ResizeMode.CONTAIN}
-            useNativeControls={useNativeVideoControls}
-            shouldPlay={isActive && !userPaused}
-            isLooping={false}
-            onPlaybackStatusUpdate={onPlaybackStatus}
-            onError={() => onError?.()}
+            contentFit="contain"
+            nativeControls={useNativeVideoControls}
           />
         </Pressable>
         {customControls ? (

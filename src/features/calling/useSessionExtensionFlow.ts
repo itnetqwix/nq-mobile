@@ -46,6 +46,10 @@ import {
 } from "./sessionExtensionApi";
 import { fetchWalletBalance } from "../wallet/walletApi";
 import { shouldCancelExtensionOnPaymentFailure } from "./extensionPaymentRecoverability";
+import {
+  phaseFromExtensionStatus,
+  type ExtensionPhase,
+} from "./sessionExtensionFlowLogic";
 import { useStripe } from "@stripe/stripe-react-native";
 import type { PendingExtensionRequestSnapshot } from "./useLessonTimer";
 
@@ -59,17 +63,7 @@ const EXTENSION_EVENTS = {
   APPLIED: "SESSION_EXTENSION_APPLIED",
 } as const;
 
-export type ExtensionPhase =
-  | "idle"
-  | "requesting"
-  | "awaiting_trainer"
-  | "awaiting_payment"
-  | "paying"
-  | "applied"
-  | "rejected"
-  | "cancelled"
-  | "expired"
-  | "error";
+export type { ExtensionPhase } from "./sessionExtensionFlowLogic";
 
 export type ExtensionFlowState = {
   phase: ExtensionPhase;
@@ -118,25 +112,9 @@ export function useSessionExtensionFlow({
 
   /** Map a server-side snapshot into the right local phase. */
   const phaseFromRequest = useCallback(
-    (req: ExtensionRequestSnapshot, paying = false): ExtensionPhase => {
-      switch (req.status) {
-        case "pending":
-          return isTrainer ? "awaiting_trainer" : "awaiting_trainer";
-        case "accepted":
-          return paying ? "paying" : "awaiting_payment";
-        case "paid":
-          return "applied";
-        case "rejected":
-          return "rejected";
-        case "cancelled":
-          return "cancelled";
-        case "expired":
-          return "expired";
-        default:
-          return "idle";
-      }
-    },
-    [isTrainer]
+    (req: ExtensionRequestSnapshot, paying = false): ExtensionPhase =>
+      phaseFromExtensionStatus(req.status, { paying }),
+    []
   );
 
   /** Rehydrate from LESSON_STATE_SYNC after a reconnect / late mount. */
@@ -432,7 +410,7 @@ export function useSessionExtensionFlow({
                   ...prev,
                   phase: "awaiting_payment",
                   message:
-                    "Payment cancelled — you can try again before the timer runs out.",
+                    "Payment cancelled. The lesson timer stays paused until you pay or cancel the extension request.",
                 }));
                 return false;
               }

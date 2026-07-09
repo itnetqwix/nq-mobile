@@ -75,6 +75,11 @@ import { ensureCallPermissions } from "../permissions";
 import { useLessonTimer } from "../useLessonTimer";
 import { useAudioRoute } from "../useAudioRoute";
 import { useClipSync } from "../useClipSync";
+import {
+  computeSeekTargetMsForPane,
+  shouldDebounceTraineeSeek,
+  TRAINEE_SEEK_DEBOUNCE_MS,
+} from "../clipSeekSync";
 import type { CallParticipant, SessionRole } from "../types";
 import {
   NOTIFICATION_TITLES,
@@ -118,6 +123,8 @@ import {
   markSessionRatingShown,
   stashPendingSessionRating,
 } from "../postSessionRatingStore";
+import { stashDepartedStaySession } from "../departedStaySessionStore";
+import { setLastInterruptedSession } from "../callRejoinStore";
 import { MeetingLiveStage } from "../components/MeetingLiveStage";
 import { MeetingPaymentSummaryChip } from "../components/MeetingPaymentSummaryChip";
 import { ClipMiniPip } from "../components/ClipMiniPip";
@@ -203,6 +210,7 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { reportOpsEvent } from "../../ops/opsEventsApi";
 import { meetingTheme } from "../meetingTheme";
 import { useSessionExtensionFlow } from "../useSessionExtensionFlow";
+import { canInitiatorSkipWaiting, shouldDeferPostCallOnLessonEnd } from "../liveLessonPostCallLogic";
 import { SessionExtensionModal } from "../components/SessionExtensionModal";
 import { TrainerExtensionRequestModal } from "../components/TrainerExtensionRequestModal";
 import {
@@ -1379,6 +1387,24 @@ function MeetingSurface({
     });
   }, [clipSync.seekHint, clipSync.lockMode, clipSync.selectedClips, isTrainer]);
 
+  const [debouncedSeekHint, setDebouncedSeekHint] = useState(clipSync.seekHint);
+
+  useEffect(() => {
+    const hint = clipSync.seekHint;
+    if (!hint || isTrainer) {
+      setDebouncedSeekHint(hint);
+      return;
+    }
+    if (!shouldDebounceTraineeSeek(hint)) {
+      setDebouncedSeekHint(hint);
+      return;
+    }
+    const id = setTimeout(() => {
+      setDebouncedSeekHint(clipSync.seekHint);
+    }, TRAINEE_SEEK_DEBOUNCE_MS);
+    return () => clearTimeout(id);
+  }, [clipSync.seekHint, isTrainer]);
+
   const dualClip = clipPaneUris.length >= 2;
 
   const clipScreenshotLabels = useMemo((): [string, string] => {
@@ -1565,25 +1591,13 @@ function MeetingSurface({
     const clip = clipSync.selectedClips[paneIndex];
     const clipId = clip ? clipIdOf(clip) : null;
     const zoomPan = clipId ? clipSync.zoomPanByVideoId[String(clipId)] : undefined;
-    const seekForPane = (() => {
-      if (!clipSync.seekHint) return null;
-      const { progress, videoId, lockProgresses } = clipSync.seekHint;
-      if (clipSync.lockMode && lockProgresses) {
-        return Math.floor(lockProgresses[paneIndex] * 1000);
-      }
-      if (
-        !videoId ||
-        videoId === clipId ||
-        (clipSync.lockMode && !videoId)
-      ) {
-        return Math.floor(progress * 1000);
-      }
-      if (videoId === clipId) {
-        return Math.floor(progress * 1000);
-      }
-      return null;
-    })();
-    const seekNonce = clipSync.seekHint?.receivedAt ?? null;
+    const seekForPane = computeSeekTargetMsForPane(
+      debouncedSeekHint,
+      paneIndex,
+      clipId,
+      clipSync.lockMode
+    );
+    const seekNonce = debouncedSeekHint?.receivedAt ?? null;
     return {
       isPlaying: clipSync.lockMode
         ? clipSync.isPlaying && !clipEndedRef.current[paneIndex]
@@ -1691,6 +1705,21 @@ function MeetingSurface({
       clipSync.seek(sec, { forceEmit: commit, videoId: id ?? undefined });
     },
     [clipSync]
+  );
+
+  const handleLockedClipSeek = useCallback(
+    (sec: number, commit = true) => {
+      const d0 = clipDurations[0];
+      const d1 = clipDurations[1];
+      const clamped = Math.max(0, sec);
+      const p0 = d0 > 0 ? Math.min(clamped, d0) : clamped;
+      const p1 = d1 > 0 ? Math.min(clamped, d1) : clamped;
+      clipEndedRef.current = [false, false];
+      clipProgressRefs.current = [p0, p1];
+      setClipProgresses([p0, p1]);
+      clipSync.seekLocked([p0, p1], { forceEmit: commit });
+    },
+    [clipDurations, clipSync]
   );
 
   const handleClipTogglePlay = useCallback(
@@ -1962,7 +1991,7 @@ function MeetingSurface({
     };
   }, [awaitingPartnerEnd, lessonId, openPostCallFlow]);
 
-  /** After ~30s waiting for partner, allow initiator to continue post-call anyway. */
+  /** After ~12s waiting for partner, allow initiator to continue post-call anyway (QA #25). */
   useEffect(() => {
     if (!awaitingPartnerEnd || postCallFlowStarted) {
       setAwaitingPartnerTimedOut(false);
@@ -1971,6 +2000,11 @@ function MeetingSurface({
     const id = setTimeout(() => setAwaitingPartnerTimedOut(true), 12_000);
     return () => clearTimeout(id);
   }, [awaitingPartnerEnd, postCallFlowStarted]);
+
+  const initiatorCanSkipWaiting = canInitiatorSkipWaiting({
+    awaitingPartnerTimedOut,
+    partnerStayedAfterDeparture,
+  });
 
   const [rejoinBlockedDismissed, setRejoinBlockedDismissed] = useState(false);
 
@@ -2806,8 +2840,17 @@ function MeetingSurface({
       extensionResetRef.current();
     }
     if (endedNotifiedRef.current) return;
-    if (departure.prompt || departure.waitingAfterDecline) return;
-    if (awaitingPartnerEnd && !postCallFlowStartedRef.current) return;
+    if (
+      shouldDeferPostCallOnLessonEnd({
+        hasDeparturePrompt: !!departure.prompt,
+        waitingAfterDecline: departure.waitingAfterDecline,
+        timerStatus: lessonTimer.status,
+        awaitingPartnerEnd,
+        postCallAlreadyStarted: postCallFlowStartedRef.current,
+      })
+    ) {
+      return;
+    }
     endedNotifiedRef.current = true;
     void (async () => {
       const skipToast = postCallFlowStartedRef.current;
@@ -3061,8 +3104,8 @@ function MeetingSurface({
                 progressSeconds={lockedProgress}
                 durationSeconds={lockedDuration}
                 onTogglePlay={handleLockedClipTogglePlay}
-                onSeek={(sec, commit) => handleClipSeek(0, sec, commit)}
-                seekEnabled={false}
+                onSeek={handleLockedClipSeek}
+                seekEnabled={isTrainer}
                 onPaneLayout={handleAnnotationPaneLayout}
                 capturing={screenshot.capturing}
                 focusPaneIndex={lockedAnnotating ? lockedAnnotPane : null}
@@ -3777,7 +3820,15 @@ function MeetingSurface({
             The lesson timer continues until the booked end time. Leave now or rejoin later from
             your schedule.
           </Text>
-          <Pressable style={styles.departureConcernBtn} onPress={onExit}>
+          <Pressable
+            style={styles.departureConcernBtn}
+            onPress={() => {
+              void stashPendingSessionRating(lessonId);
+              void stashDepartedStaySession(lessonId);
+              setLastInterruptedSession(null);
+              onExit();
+            }}
+          >
             <Text style={styles.departureConcernBtnText}>Leave lesson</Text>
           </Pressable>
         </View>
@@ -3789,17 +3840,22 @@ function MeetingSurface({
             <Text style={styles.departureWaitTitle}>Waiting for your partner</Text>
             <Text style={styles.departureWaitBody}>
               Your partner will be asked to end the session or stay until the booked time
-              ends. You will continue to ratings and recap once they confirm.
+              ends. You will continue to ratings and recap once they confirm or the booked
+              window ends.
             </Text>
             <Pressable
               style={[
                 styles.departureConcernBtn,
-                !awaitingPartnerTimedOut && styles.departureConcernBtnMuted,
+                !initiatorCanSkipWaiting && styles.departureConcernBtnMuted,
               ]}
-              onPress={() => void openPostCallFlow()}
+              disabled={!initiatorCanSkipWaiting}
+              onPress={() => {
+                if (!initiatorCanSkipWaiting) return;
+                void openPostCallFlow();
+              }}
             >
               <Text style={styles.departureConcernBtnText}>
-                {awaitingPartnerTimedOut ? "Continue without partner" : "Skip waiting"}
+                {initiatorCanSkipWaiting ? "Continue without partner" : "Skip waiting (12s)"}
               </Text>
             </Pressable>
           </View>

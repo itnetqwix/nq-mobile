@@ -19,6 +19,16 @@ import React, {
 import { Appearance, useColorScheme } from "react-native";
 import { type AppColors, colorsDark, colorsLight } from "./colors";
 
+/** RN 0.83+ Android rejects `null`; use `unspecified` to follow the OS theme. */
+function appearanceSchemeForMode(mode: ThemeMode): "light" | "dark" | "unspecified" {
+  if (mode === "system") return "unspecified";
+  return mode;
+}
+
+function applyAppearanceMode(mode: ThemeMode): void {
+  Appearance.setColorScheme(appearanceSchemeForMode(mode));
+}
+
 function resolveColors(scheme: "light" | "dark" | null | undefined): AppColors {
   return scheme === "dark" ? colorsDark : colorsLight;
 }
@@ -64,14 +74,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next);
     SecureStore.setItemAsync(STORAGE_KEY, next).catch(() => undefined);
-    Appearance.setColorScheme(next === "system" ? null : next);
+    applyAppearanceMode(next);
   }, []);
 
   const scheme: "light" | "dark" =
     mode === "system" ? (system === "dark" ? "dark" : "light") : mode;
 
   useEffect(() => {
-    Appearance.setColorScheme(mode === "system" ? null : mode);
+    applyAppearanceMode(mode);
   }, [mode]);
 
   const value = useMemo<ThemeContextValue>(

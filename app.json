@@ -165,7 +165,9 @@
           }
         }
       ],
-      "@logrocket/react-native"
+      "@logrocket/react-native",
+      "expo-video",
+      "expo-audio"
     ],
     "extra": {
       "eas": {

@@ -23,6 +23,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 
 import { AccountType } from "../../constants/accountType";
+import {
+  computeFallbackRemainingSeconds,
+  computeTimerRemainingAtTick,
+  deriveDurationSeconds,
+  shouldAutoStartInstantTimer,
+  TIMER_BUFFER_SECONDS,
+  type LessonTimerSessionInput,
+} from "./lessonTimerLogic";
+
+export type { LessonTimerSessionInput } from "./lessonTimerLogic";
+export type LessonTimerStatus = "waiting" | "running" | "paused" | "ended";
 
 const TIMER_EVENTS = {
   STATE_SYNC: "LESSON_STATE_SYNC",
@@ -38,8 +49,6 @@ const TIMER_EVENTS = {
   PAUSE_REQUEST: "LESSON_TIMER_PAUSE_REQUEST",
   RESUME_REQUEST: "LESSON_TIMER_RESUME_REQUEST",
 } as const;
-
-export type LessonTimerStatus = "waiting" | "running" | "paused" | "ended";
 
 export type LessonTimerSnapshot = {
   sessionId: string;
@@ -64,15 +73,6 @@ export type PendingExtensionRequestSnapshot = {
 /** Minimal shape of a booked-session row we read for the fallback countdown.
  *  Matches what the backend returns on `/sessions/*` lookups — every field is
  *  optional so we can degrade gracefully whatever the caller has in hand. */
-export type LessonTimerSessionInput = {
-  start_time?: string | Date | null;
-  end_time?: string | Date | null;
-  session_start_time?: string | null;
-  session_end_time?: string | null;
-  extended_session_end_time?: string | null;
-  is_instant?: boolean;
-  duration?: number | string | null;
-} | null;
 
 type Args = {
   socket: Socket | null;
@@ -89,76 +89,7 @@ type Args = {
   onServerTimeWarning?: (kind: "five" | "two" | "one" | "thirty") => void;
 };
 
-const TIMER_BUFFER_SECONDS = 5;
-
-function parseHHMMToMinutes(value: unknown): number | null {
-  if (typeof value !== "string") return null;
-  const match = value.match(/^(\d{1,2}):(\d{2})$/);
-  if (!match) return null;
-  const h = Number(match[1]);
-  const m = Number(match[2]);
-  if (Number.isNaN(h) || Number.isNaN(m)) return null;
-  if (h < 0 || h > 23 || m < 0 || m > 59) return null;
-  return h * 60 + m;
-}
-
-function toDate(value: string | Date | null | undefined): Date | null {
-  if (!value) return null;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
-
-/** Derive a duration (seconds) for the fallback countdown. We try the most
- *  reliable signals first: explicit Date `start_time`/`end_time`, then HH:mm
- *  pairs in `session_start_time`/`session_end_time`, then an explicit
- *  `duration` field. Returns null when nothing usable is present. */
-function deriveDurationSeconds(session: LessonTimerSessionInput): number | null {
-  if (!session) return null;
-
-  const durationMinutes =
-    (session as { duration_minutes?: number }).duration_minutes ??
-    (session as { durationMinutes?: number }).durationMinutes;
-
-  if ((session as { is_instant?: boolean }).is_instant) {
-    if (typeof durationMinutes === "number" && durationMinutes > 0) {
-      return Math.floor(durationMinutes * 60);
-    }
-  }
-
-  const start = toDate(session.start_time);
-  const end = toDate(session.extended_session_end_time) ?? toDate(session.end_time);
-  if (start && end && end.getTime() > start.getTime()) {
-    return Math.floor((end.getTime() - start.getTime()) / 1000);
-  }
-  const startMins = parseHHMMToMinutes(session.session_start_time);
-  const endMins = parseHHMMToMinutes(
-    session.extended_session_end_time ?? session.session_end_time
-  );
-  if (startMins != null && endMins != null) {
-    let minutes = endMins - startMins;
-    if (minutes < 0) minutes += 24 * 60;
-    return Math.max(0, Math.floor(minutes * 60));
-  }
-  if (typeof session.duration === "number" && session.duration > 0) {
-    return Math.floor(session.duration * 60);
-  }
-  if (typeof session.duration === "string") {
-    const n = Number(session.duration);
-    if (!Number.isNaN(n) && n > 0) return Math.floor(n * 60);
-  }
-  return null;
-}
-
 export function useLessonTimer({
-  socket,
-  sessionId,
-  bothUsersJoined,
-  timerBufferElapsed,
-  accountType,
-  session,
-  onServerTimeWarning,
-}: Args) {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fallbackIntervalRef = useRef<ReturnType<typeof setInterval> | null>(
     null
@@ -230,8 +161,11 @@ export function useLessonTimer({
       });
 
       intervalRef.current = setInterval(() => {
-        const elapsed = Math.floor((Date.now() - tickStart) / 1000);
-        const current = Math.max(0, baseRemaining - elapsed);
+        const current = computeTimerRemainingAtTick({
+          baseRemainingSeconds: baseRemaining,
+          tickStartMs: tickStart,
+          nowMs: Date.now(),
+        });
         setAuthoritativeTimer((prev) =>
           prev
             ? { ...prev, remainingSeconds: current }
@@ -450,13 +384,21 @@ export function useLessonTimer({
   /** Instant lessons: trainer may request start once both are in (backend also auto-starts).
    *  Scheduled lessons: trainer starts manually unless backend auto-starts (late trainee). */
   useEffect(() => {
-    if (accountType !== AccountType.TRAINER) return;
-    if (!session?.is_instant) return;
-    if (!socket?.connected || !sessionId) return;
-    if (!(bothUsersJoined || participantsConnected) || !timerBufferElapsed) return;
-    if (status !== "waiting") return;
-    if (authoritativeTimer?.remainingSeconds != null) return;
-    if (autoStartedRef.current) return;
+    const isTrainer = accountType === AccountType.TRAINER;
+    if (
+      !shouldAutoStartInstantTimer({
+        isTrainer,
+        isInstant: !!session?.is_instant,
+        socketConnected: !!(socket?.connected && sessionId),
+        bothJoined: !!(bothUsersJoined || participantsConnected),
+        timerBufferElapsed,
+        status,
+        hasAuthoritativeRemaining: authoritativeTimer?.remainingSeconds != null,
+        alreadyAutoStarted: autoStartedRef.current,
+      })
+    ) {
+      return;
+    }
     autoStartedRef.current = true;
     requestStart();
   }, [
@@ -517,11 +459,11 @@ export function useLessonTimer({
       (bothJoinedAtRef.current ?? Date.now()) + TIMER_BUFFER_SECONDS * 1000;
 
     const tick = () => {
-      const elapsed = Math.floor((Date.now() - anchor) / 1000);
-      const remaining = Math.max(
-        0,
-        Math.min(durationSeconds, durationSeconds - elapsed)
-      );
+      const remaining = computeFallbackRemainingSeconds({
+        durationSeconds,
+        bothJoinedAtMs: anchor - TIMER_BUFFER_SECONDS * 1000,
+        nowMs: Date.now(),
+      });
       setFallbackRemainingSeconds(remaining);
       if (remaining <= 0) stopFallback();
     };

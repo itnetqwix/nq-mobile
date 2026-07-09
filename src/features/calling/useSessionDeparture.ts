@@ -222,6 +222,22 @@ export function useSessionDeparture({
   const waitingAfterDecline =
     !!status?.stayedActiveAt && !status?.pendingForUserId;
 
+  useEffect(() => {
+    const bookedEnd = status?.bookedEndAt;
+    if (!waitingAfterDecline || !bookedEnd) return;
+    const bookedEndMs = new Date(bookedEnd).getTime();
+    if (Number.isNaN(bookedEndMs)) return;
+
+    const check = () => {
+      if (Date.now() >= bookedEndMs) {
+        onAcceptedRef.current();
+      }
+    };
+    check();
+    const id = setInterval(check, 2000);
+    return () => clearInterval(id);
+  }, [waitingAfterDecline, status?.bookedEndAt]);
+
   return {
     prompt,
     status,

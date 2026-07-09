@@ -64,8 +64,25 @@ See `docs/CROSS_CLIENT_ANNOTATION_AND_RECORDING.md`.
 
 Precall may show `mixed_client_warning` only when the **peer is on web** — not for mobile↔mobile.
 
-## Deferred
+## Deferred (not in current mobile matrix)
 
-- **Web in the same lesson** — not a supported matrix row; native-only lessons recommended.
-- **OS-level screen recording** — ReplayKit / MediaProjection (separate native epic).
-- **PiP multi-tile** (coach + trainee composite in PiP window)
+| Epic | Status | Notes |
+|------|--------|--------|
+| Web client in same native lesson | Deferred | `mixed_client_warning` in precall only when peer is on web |
+| OS-level screen recording | Deferred | ReplayKit / MediaProjection — separate native epic |
+| PiP multi-tile composite | Deferred | Coach + trainee composite in PiP window |
+| `MeetingClipToolbar` | Deferred | Tools live on `TimeRemaining` toolbar |
+
+## Edge-case QA coverage (automated smoke)
+
+| QA IDs | Area | Mobile wiring |
+|--------|------|----------------|
+| 4–6, 9, 16, 26 | Departure symmetry | `useSessionDeparture`, `SessionDepartureModal`, concern CTA, AppState poll |
+| 7–8, 14 | Rejoin / slot | `MeetingRouter`, `CallRejoinBanner`, `LiveLessonDashboardBanners`, `CallSlotTakenOverModal` |
+| 1–3, 13, 15, 19 | Network / media | `useLessonNetworkOutagePause`, `ReconnectFailedOverlay`, `CallContext` reconnect dedupe |
+| 20–23 | Clips / screenshots | `clipSeekSync`, `LiveVideoCaptureHost`, `AnnotationBurnInHost` |
+| 11–12 | Extension payments | `payAndConfirm` wallet/card/mixed + `pendingFromSync` rehydrate |
+
+Run: `npm test -- liveLessonEdgeCoverage liveLessonArchitecture liveLessonPostCallLogic`
+
+Manual device pass still required for WebRTC timing, Stripe sheet, and two-device departure flows.

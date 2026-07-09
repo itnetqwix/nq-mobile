@@ -10,6 +10,7 @@ import {
   getInstantAcceptDeadlineMs,
   getInstantJoinDeadlineMs,
   getJoinDisabledReason,
+  getOtherParty,
   isInstantLesson,
   isPendingBooking,
   normalizeSessionStatus,
@@ -98,10 +99,8 @@ export function SessionPreviewRow({
   );
 
   const isTrainer = accountType === AccountType.TRAINER;
-  const other = (isTrainer ? session.trainee_info : session.trainer_info) as
-    | Record<string, unknown>
-    | undefined;
-  const name = String(other?.fullname ?? other?.fullName ?? "Unknown");
+  const other = getOtherParty(session as any, isTrainer) as Record<string, unknown> | null;
+  const name = String(other?.fullname ?? other?.fullName ?? other?.name ?? "Unknown");
   const { dateLabel, timeLabel } = formatSessionWhen(session);
   const pending = isPendingBooking(session);
   const status = normalizeSessionStatus(session.status as string);

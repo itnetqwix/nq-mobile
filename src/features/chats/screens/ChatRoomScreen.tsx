@@ -1,5 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Audio } from "expo-av";
+import {
+  AudioModule,
+  createAudioPlayer,
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  type AudioPlayer,
+  type AudioRecorder,
+} from "expo-audio";
 import * as ImagePicker from "expo-image-picker";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -527,39 +535,53 @@ function useChatRoomStyles() {
 
 function VoicePlayer({ uri, isMine }: { uri: string; isMine: boolean }) {
   const themeColors = useThemeColors();
-  const [sound, setSound] = useState<Audio.Sound | null>(null);
+  const [player, setPlayer] = useState<AudioPlayer | null>(null);
   const [playing, setPlaying] = useState(false);
   const [pos, setPos] = useState(0);
   const [dur, setDur] = useState(0);
 
   useEffect(() => {
     return () => {
-      sound?.setOnPlaybackStatusUpdate(null);
-      sound?.unloadAsync();
+      if (!player) return;
+      try {
+        player.pause();
+        player.remove();
+      } catch {
+        /* ignore */
+      }
     };
-  }, [sound]);
+  }, [player]);
 
   const toggle = useCallback(async () => {
-    if (playing && sound) { await sound.pauseAsync(); setPlaying(false); return; }
-    if (sound) { await sound.playAsync(); setPlaying(true); return; }
+    if (playing && player) {
+      player.pause();
+      setPlaying(false);
+      return;
+    }
+    if (player) {
+      player.play();
+      setPlaying(true);
+      return;
+    }
     try {
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
-      const { sound: s } = await Audio.Sound.createAsync(
-        { uri },
-        { shouldPlay: true },
-        (st) => {
-          if (!st.isLoaded) return;
-          setPos(st.positionMillis);
-          setDur(st.durationMillis ?? 0);
-          if (st.didJustFinish) { setPlaying(false); s.setPositionAsync(0); }
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      const p = createAudioPlayer({ uri });
+      p.addListener("playbackStatusUpdate", (st) => {
+        setPos((st.currentTime ?? 0) * 1000);
+        setDur((st.duration ?? 0) * 1000);
+        setPlaying(!!st.playing);
+        if (st.didJustFinish) {
+          setPlaying(false);
+          void p.seekTo(0);
         }
-      );
-      setSound(s);
+      });
+      setPlayer(p);
+      p.play();
       setPlaying(true);
     } catch {
       Alert.alert("Error", "Could not play audio.");
     }
-  }, [uri, sound, playing]);
+  }, [uri, player, playing]);
 
   const progress = dur > 0 ? pos / dur : 0;
   const fg = isMine ? themeColors.chatBubbleOutgoingText : themeColors.primary;
@@ -610,7 +632,7 @@ export function ChatRoomScreen({
   const [showAttach, setShowAttach] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
-  const [recording, setRecording] = useState<Audio.Recording | null>(null);
+  const [recording, setRecording] = useState<AudioRecorder | null>(null);
   const [recordSecs, setRecordSecs] = useState(0);
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [mediaViewer, setMediaViewer] = useState<{ index: number } | null>(null);
@@ -1201,10 +1223,12 @@ export function ChatRoomScreen({
     setShowAttach(false);
     await delay(400);
     try {
-      const perm = await Audio.requestPermissionsAsync();
+      const perm = await requestRecordingPermissionsAsync();
       if (!perm.granted) { Alert.alert("Permission", "Microphone access is required."); return; }
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
-      const { recording: rec } = await Audio.Recording.createAsync(Audio.RecordingOptionsPresets.HIGH_QUALITY);
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      const rec = new AudioModule.AudioRecorder(RecordingPresets.HIGH_QUALITY);
+      await rec.prepareToRecordAsync();
+      rec.record();
       setRecording(rec);
       setRecordSecs(0);
       recordTimerRef.current = setInterval(() => setRecordSecs((s) => s + 1), 1000);
@@ -1215,7 +1239,7 @@ export function ChatRoomScreen({
 
   const cancelRecording = useCallback(async () => {
     if (recordTimerRef.current) clearInterval(recordTimerRef.current);
-    try { await recording?.stopAndUnloadAsync(); } catch { /* already stopped */ }
+    try { await recording?.stop(); } catch { /* already stopped */ }
     setRecording(null);
     setRecordSecs(0);
   }, [recording]);
@@ -1224,9 +1248,9 @@ export function ChatRoomScreen({
     if (recordTimerRef.current) clearInterval(recordTimerRef.current);
     if (!recording) return;
     try {
-      await recording.stopAndUnloadAsync();
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
-      const uri = recording.getURI();
+      await recording.stop();
+      await setAudioModeAsync({ allowsRecording: false });
+      const uri = recording.uri;
       setRecording(null);
       setRecordSecs(0);
       if (!uri) return;

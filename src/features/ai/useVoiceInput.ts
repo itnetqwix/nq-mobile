@@ -4,21 +4,15 @@
  *
  * Lifecycle:
  *   `idle` → `recording` → `processing` → `idle` (with transcript)
- *
- * Why an internal state machine?
- *   - The UI button needs to flip between mic / stop / spinner; tracking
- *     `isRecording` + `isTranscribing` separately leads to flicker bugs
- *     when one async settles slightly before the other.
- *
- * Failure modes:
- *   - Permission denied → state returns to `idle`, callback fires with
- *     `error: "permission"`. Caller can show an alert.
- *   - Backend transcribe failure / not implemented → state returns to
- *     `idle`, callback fires with `error: "transcribe"`. Caller can
- *     prompt user to type.
  */
 
-import { Audio } from "expo-av";
+import {
+  AudioModule,
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  type AudioRecorder,
+} from "expo-audio";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
@@ -43,7 +37,7 @@ export type UseVoiceInputOptions = {
 export function useVoiceInput(opts: UseVoiceInputOptions = {}) {
   const { maxDurationMs = 30_000, onResult } = opts;
   const [state, setState] = useState<VoiceInputState>("idle");
-  const recordingRef = useRef<Audio.Recording | null>(null);
+  const recordingRef = useRef<AudioRecorder | null>(null);
   const autoStopRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const aliveRef = useRef(true);
 
@@ -54,7 +48,7 @@ export function useVoiceInput(opts: UseVoiceInputOptions = {}) {
       if (autoStopRef.current) clearTimeout(autoStopRef.current);
       const rec = recordingRef.current;
       if (rec) {
-        rec.stopAndUnloadAsync().catch(() => undefined);
+        void rec.stop().catch(() => undefined);
         recordingRef.current = null;
       }
     };
@@ -69,37 +63,6 @@ export function useVoiceInput(opts: UseVoiceInputOptions = {}) {
     [onResult]
   );
 
-  const start = useCallback(async () => {
-    if (state !== "idle") return;
-    try {
-      const perm = await Audio.requestPermissionsAsync();
-      if (!perm.granted) {
-        haptics.warning();
-        resolve({ error: "permission" });
-        return;
-      }
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
-      const { recording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
-      recordingRef.current = recording;
-      setState("recording");
-      haptics.impact();
-
-      if (autoStopRef.current) clearTimeout(autoStopRef.current);
-      autoStopRef.current = setTimeout(() => {
-        void stop();
-      }, maxDurationMs);
-    } catch (e: unknown) {
-      haptics.error();
-      resolve({
-        error: "record",
-        message: e instanceof Error ? e.message : "Couldn't start recording",
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [maxDurationMs, resolve, state]);
-
   const stop = useCallback(async () => {
     if (autoStopRef.current) {
       clearTimeout(autoStopRef.current);
@@ -113,9 +76,9 @@ export function useVoiceInput(opts: UseVoiceInputOptions = {}) {
     setState("processing");
     haptics.tap();
     try {
-      await rec.stopAndUnloadAsync();
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
-      const uri = rec.getURI();
+      await rec.stop();
+      await setAudioModeAsync({ allowsRecording: false });
+      const uri = rec.uri;
       recordingRef.current = null;
       if (!uri) {
         resolve({ error: "record", message: "No audio captured" });
@@ -164,6 +127,36 @@ export function useVoiceInput(opts: UseVoiceInputOptions = {}) {
     }
   }, [resolve]);
 
+  const start = useCallback(async () => {
+    if (state !== "idle") return;
+    try {
+      const perm = await requestRecordingPermissionsAsync();
+      if (!perm.granted) {
+        haptics.warning();
+        resolve({ error: "permission" });
+        return;
+      }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      const recording = new AudioModule.AudioRecorder(RecordingPresets.HIGH_QUALITY);
+      await recording.prepareToRecordAsync();
+      recording.record();
+      recordingRef.current = recording;
+      setState("recording");
+      haptics.impact();
+
+      if (autoStopRef.current) clearTimeout(autoStopRef.current);
+      autoStopRef.current = setTimeout(() => {
+        void stop();
+      }, maxDurationMs);
+    } catch (e: unknown) {
+      haptics.error();
+      resolve({
+        error: "record",
+        message: e instanceof Error ? e.message : "Couldn't start recording",
+      });
+    }
+  }, [maxDurationMs, resolve, state, stop]);
+
   const cancel = useCallback(async () => {
     if (autoStopRef.current) {
       clearTimeout(autoStopRef.current);
@@ -172,7 +165,7 @@ export function useVoiceInput(opts: UseVoiceInputOptions = {}) {
     const rec = recordingRef.current;
     if (rec) {
       try {
-        await rec.stopAndUnloadAsync();
+        await rec.stop();
       } catch {
         /* already stopped */
       }

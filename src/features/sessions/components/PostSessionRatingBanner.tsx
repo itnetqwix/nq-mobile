@@ -23,6 +23,8 @@ type Props = {
   otherPartyName?: string;
   /** Upcoming / live sessions — suppress rating while any lesson is in progress. */
   activeSessions?: Array<Record<string, unknown>>;
+  /** When set, show even if the session row is not yet marked completed (departed-stay flow). */
+  pendingStashSessionId?: string | null;
 };
 
 /**
@@ -34,6 +36,7 @@ export function PostSessionRatingBanner({
   accountType,
   otherPartyName,
   activeSessions,
+  pendingStashSessionId,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -43,6 +46,8 @@ export function PostSessionRatingBanner({
   const isTrainer = accountType === AccountType.TRAINER;
   const alreadyRated = hasViewerRated(session, isTrainer);
   const eligible = shouldOfferSessionRating(session, isTrainer, { activeSessions });
+  const forcedFromDepartedStay =
+    !!pendingStashSessionId && pendingStashSessionId === sessionId;
 
   const [hidden, setHidden] = useState(alreadyRated);
   const [modalOpen, setModalOpen] = useState(false);
@@ -79,7 +84,8 @@ export function PostSessionRatingBanner({
     void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
   }, [queryClient, sessionId]);
 
-  if (hidden || !eligible || !sessionId) return null;
+  if (hidden || !sessionId) return null;
+  if (!eligible && !forcedFromDepartedStay) return null;
 
   const name = otherPartyName?.trim() || t("postSessionRating.coachFallback", { defaultValue: "your coach" });
 

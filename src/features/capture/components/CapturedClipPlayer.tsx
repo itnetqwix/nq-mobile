@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { AVPlaybackStatus, ResizeMode, Video } from "expo-av";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useEventListener } from "expo";
+import { useVideoPlayer, VideoView } from "expo-video";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -19,54 +20,72 @@ type Props = {
 };
 
 export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
-  const videoRef = useRef<Video>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [positionSec, setPositionSec] = useState(0);
   const [durationSec, setDurationSec] = useState(0);
 
+  const player = useVideoPlayer(clip?.uri ? { uri: clip.uri } : null, (p) => {
+    p.loop = false;
+    p.timeUpdateEventInterval = 0.25;
+  });
+
   useEffect(() => {
     setIsPlaying(false);
     setPositionSec(0);
     setDurationSec(0);
-    void videoRef.current?.stopAsync();
-  }, [clip?.id]);
+    try {
+      player.pause();
+      player.currentTime = 0;
+    } catch {
+      /* ignore */
+    }
+  }, [clip?.id, player]);
 
-  const onPlaybackStatusUpdate = useCallback((status: AVPlaybackStatus) => {
-    if (!status.isLoaded) {
-      setIsLoading(!!status.isBuffering);
-      return;
+  useEventListener(player, "statusChange", ({ status }) => {
+    setIsLoading(status === "loading");
+    if (status === "readyToPlay" && player.duration > 0) {
+      setDurationSec(player.duration);
     }
-    setIsLoading(false);
-    setIsPlaying(status.isPlaying);
-    setPositionSec(status.positionMillis / 1000);
-    if (typeof status.durationMillis === "number" && status.durationMillis > 0) {
-      setDurationSec(status.durationMillis / 1000);
-    }
-    if (status.didJustFinish) {
-      void videoRef.current?.setPositionAsync(0);
-      setIsPlaying(false);
-      setPositionSec(0);
-    }
-  }, []);
+  });
 
-  const togglePlay = useCallback(async () => {
-    if (!clip || !videoRef.current) return;
-    const status = await videoRef.current.getStatusAsync();
-    if (!status.isLoaded) return;
-    if (status.isPlaying) {
-      await videoRef.current.pauseAsync();
-    } else {
-      await videoRef.current.playAsync();
-    }
-  }, [clip]);
+  useEventListener(player, "playingChange", ({ isPlaying: playing }) => {
+    setIsPlaying(playing);
+  });
 
-  const seekTo = useCallback((seconds: number) => {
-    videoRef.current
-      ?.setPositionAsync(Math.max(0, seconds * 1000))
-      .catch(() => undefined);
-    setPositionSec(seconds);
-  }, []);
+  useEventListener(player, "timeUpdate", ({ currentTime }) => {
+    setPositionSec(currentTime || 0);
+    if (player.duration > 0) setDurationSec(player.duration);
+  });
+
+  useEventListener(player, "playToEnd", () => {
+    try {
+      player.currentTime = 0;
+      player.pause();
+    } catch {
+      /* ignore */
+    }
+    setIsPlaying(false);
+    setPositionSec(0);
+  });
+
+  const togglePlay = useCallback(() => {
+    if (!clip) return;
+    try {
+      if (player.playing) player.pause();
+      else player.play();
+    } catch {
+      /* ignore */
+    }
+  }, [clip, player]);
+
+  const seekTo = useCallback(
+    (seconds: number) => {
+      player.currentTime = Math.max(0, seconds);
+      setPositionSec(seconds);
+    },
+    [player]
+  );
 
   if (!clip) {
     return (
@@ -86,15 +105,11 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
   return (
     <View style={styles.shell}>
       <View style={styles.videoWrap}>
-        <Video
-          ref={videoRef}
-          source={{ uri: clip.uri }}
+        <VideoView
+          player={player}
           style={styles.video}
-          resizeMode={ResizeMode.CONTAIN}
-          shouldPlay={false}
-          isLooping={false}
-          useNativeControls={false}
-          onPlaybackStatusUpdate={onPlaybackStatusUpdate}
+          contentFit="contain"
+          nativeControls={false}
         />
 
         {(isLoading || !isPlaying) && (

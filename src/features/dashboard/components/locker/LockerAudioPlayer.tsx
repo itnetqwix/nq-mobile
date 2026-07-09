@@ -1,7 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
+import {
+  setAudioModeAsync,
+  useAudioPlayer,
+  useAudioPlayerStatus,
+} from "expo-audio";
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Audio } from "expo-av";
 import { colors, space } from "../../../../theme";
 
 type Props = {
@@ -9,66 +13,53 @@ type Props = {
   title?: string;
 };
 
-function formatMs(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000));
+function formatSec(sec: number): string {
+  const total = Math.max(0, Math.floor(sec));
   const m = Math.floor(total / 60);
   const s = total % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 export function LockerAudioPlayer({ uri, title }: Props) {
-  const [sound, setSound] = useState<Audio.Sound | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [pos, setPos] = useState(0);
-  const [dur, setDur] = useState(0);
+  const player = useAudioPlayer(uri ? { uri } : null);
+  const status = useAudioPlayerStatus(player);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    return () => {
-      void sound?.unloadAsync();
-    };
-  }, [sound]);
+    void setAudioModeAsync({
+      allowsRecording: false,
+      playsInSilentMode: true,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (status.didJustFinish) {
+      void player.seekTo(0);
+    }
+  }, [status.didJustFinish, player]);
 
   const toggle = useCallback(async () => {
-    if (playing && sound) {
-      await sound.pauseAsync();
-      setPlaying(false);
-      return;
-    }
-    if (sound) {
-      await sound.playAsync();
-      setPlaying(true);
+    if (status.playing) {
+      player.pause();
       return;
     }
     setLoading(true);
     try {
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: false,
-        playsInSilentModeIOS: true,
-      });
-      const { sound: s } = await Audio.Sound.createAsync(
-        { uri },
-        { shouldPlay: true },
-        (st) => {
-          if (!st.isLoaded) return;
-          setPos(st.positionMillis);
-          setDur(st.durationMillis ?? 0);
-          if (st.didJustFinish) {
-            setPlaying(false);
-            void s.setPositionAsync(0);
-          }
-        }
-      );
-      setSound(s);
-      setPlaying(true);
+      if (status.didJustFinish || status.currentTime >= status.duration) {
+        await player.seekTo(0);
+      }
+      player.play();
     } catch {
       Alert.alert("Playback error", "Could not play this recording.");
     } finally {
       setLoading(false);
     }
-  }, [playing, sound, uri]);
+  }, [player, status.currentTime, status.didJustFinish, status.duration, status.playing]);
 
+  const pos = status.currentTime ?? 0;
+  const dur = status.duration ?? 0;
   const progress = dur > 0 ? Math.min(1, pos / dur) : 0;
+  const playing = status.playing;
 
   return (
     <View style={styles.wrap}>
@@ -93,8 +84,8 @@ export function LockerAudioPlayer({ uri, title }: Props) {
           <View style={[styles.barFill, { width: `${progress * 100}%` }]} />
         </View>
         <Text style={styles.time}>
-          {formatMs(pos)}
-          {dur > 0 ? ` / ${formatMs(dur)}` : ""}
+          {formatSec(pos)}
+          {dur > 0 ? ` / ${formatSec(dur)}` : ""}
         </Text>
       </View>
     </View>

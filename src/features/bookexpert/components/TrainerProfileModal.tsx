@@ -11,8 +11,12 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
-import { Button, ImageWithSkeleton } from "../../../components/ui";
-import { getS3ImageUrl } from "../../../lib/imageUtils";
+import {
+  Button,
+  OnlinePulseBorder,
+  ProfileAvatar,
+  VerifiedBadge,
+} from "../../../components/ui";
 import { fetchTrainersWithSlots } from "../../home/api/homeApi";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import { type AppColors, radii, space, typography, useThemeColors } from "../../../theme";
@@ -22,20 +26,21 @@ import {
   getTrainerBio,
   getTrainerCategories,
   getTrainerCertificates,
+  getTrainerCompletedSessionCount,
   getTrainerDegrees,
   getTrainerExtraSection,
   getTrainerHourlyRate,
-  getTrainerWorkExperience,
   getTrainerId,
   getTrainerName,
+  getTrainerNextSlots,
+  getTrainerReviewCount,
+  getTrainerTodaySlotsCount,
+  getTrainerWorkExperience,
+  isTrainerVerified,
 } from "../lib/trainerUtils";
 import { useAuth } from "../../auth/context/AuthContext";
 import { useGuestMode } from "../../auth/hooks/useGuestMode";
 import { resolveTraineeTimeZone } from "../../../lib/user/resolveTraineeTimeZone";
-import {
-  getTrainerNextSlots,
-  getTrainerTodaySlotsCount,
-} from "../lib/trainerUtils";
 import { useRequireAuth } from "../../auth/hooks/useRequireAuth";
 import { useFavoriteTrainers } from "../../dashboard/hooks/useFavoriteTrainers";
 import { FavoriteHeartButton } from "../../dashboard/components/trainee/FavoriteHeartButton";
@@ -51,33 +56,20 @@ type Props = {
   onSchedule: (trainer: Record<string, unknown>) => void;
 };
 
-function ProfileAvatar({
-  uri,
-  name,
+function ProfileSection({
+  title,
+  children,
   styles,
 }: {
-  uri?: string;
-  name: string;
+  title: string;
+  children: React.ReactNode;
   styles: ReturnType<typeof makeStyles>;
 }) {
-  const [failed, setFailed] = React.useState(false);
-  const url = getS3ImageUrl(uri);
-  if (!url || failed) {
-    return (
-      <View style={styles.avatarFallback}>
-        <Text style={styles.avatarInitial}>{name[0]?.toUpperCase() ?? "?"}</Text>
-      </View>
-    );
-  }
   return (
-    <ImageWithSkeleton
-      uri={url}
-      width={72}
-      height={72}
-      borderRadius={36}
-      style={styles.avatar}
-      onLoadError={() => setFailed(true)}
-    />
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {children}
+    </View>
   );
 }
 
@@ -126,9 +118,12 @@ export function TrainerProfileModal({
   const categories = getTrainerCategories(data);
   const hourly = getTrainerHourlyRate(data);
   const avgRating = getTrainerAvgRating(data);
+  const reviewCount = getTrainerReviewCount(data);
+  const completedCount = getTrainerCompletedSessionCount(data);
+  const verified = isTrainerVerified(data);
   const bio = getTrainerBio(data);
   const reviews = extractTrainerReviews(data);
-  const online = isOnline(trainerId) || !!(data as any)?.is_online;
+  const online = isOnline(trainerId) || !!(data as { is_online?: boolean })?.is_online;
   const teachingStyle = getTrainerExtraSection(data, "teaching_style");
   const credentials = getTrainerExtraSection(data, "credentials_and_affiliations");
   const curriculum = getTrainerExtraSection(data, "curriculum");
@@ -141,34 +136,55 @@ export function TrainerProfileModal({
   const todaySlotsCount = getTrainerTodaySlotsCount(data);
   const todaySlotPreviews = getTrainerNextSlots(data, 4);
 
+  const openSchedule = () => {
+    requireAuth(() => {
+      onSchedule(data);
+      onDismiss();
+    }, {
+      intent: "book",
+      messageKey: "guest.signInToBook",
+      trainer: data,
+      bookMode: "schedule",
+    });
+  };
+
+  const openInstant = () => {
+    if (!online) return;
+    requireAuth(() => {
+      onInstant(data);
+      onDismiss();
+    }, {
+      intent: "book",
+      messageKey: "guest.signInToBook",
+      trainer: data,
+      bookMode: "instant",
+    });
+  };
+
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onDismiss}>
       <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
         <View style={styles.header}>
-          <Pressable onPress={onDismiss} hitSlop={12}>
+          <Pressable onPress={onDismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="chevron-down" size={28} color={themeColors.text} />
           </Pressable>
-          <Text style={styles.headerTitle}>Coach profile</Text>
-          {data ? (
-            <FavoriteHeartButton
-              active={isGuest ? false : isFavorite(data)}
-              onPress={() => {
-                if (isGuest) {
-                  requireAuth(undefined, {
-                    intent: "favorite",
-                    messageKey: "guest.signInToContinue",
-                    screen: "SignUp",
-                  });
-                  return;
-                }
-                toggleFavorite(data);
-              }}
-              accessibilityLabel={t("traineeDiscover.favoriteA11y", { name })}
-              size={24}
-            />
-          ) : (
-            <View style={{ width: 44 }} />
-          )}
+          <Text style={styles.headerTitle}>{t("expertProfile.title")}</Text>
+          <FavoriteHeartButton
+            active={isGuest ? false : isFavorite(data)}
+            onPress={() => {
+              if (isGuest) {
+                requireAuth(undefined, {
+                  intent: "favorite",
+                  messageKey: "guest.signInToContinue",
+                  screen: "SignUp",
+                });
+                return;
+              }
+              toggleFavorite(data);
+            }}
+            accessibilityLabel={t("traineeDiscover.favoriteA11y", { name })}
+            size={24}
+          />
         </View>
 
         {isLoading ? (
@@ -178,81 +194,116 @@ export function TrainerProfileModal({
         ) : (
           <ScrollView
             style={styles.scroll}
-            contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 88 }]}
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingBottom: insets.bottom + (online ? 100 : 128) },
+            ]}
             showsVerticalScrollIndicator={false}
           >
-            <View style={styles.hero}>
-              <ProfileAvatar uri={data.profile_picture as string} name={name} styles={styles} />
-              <View style={styles.heroBody}>
-                <Text style={styles.name}>{name}</Text>
-                <View style={styles.statsRow}>
-                  {online && (
-                    <View style={styles.onlinePill}>
-                      <View style={styles.onlineDot} />
-                      <Text style={styles.onlineText}>Online</Text>
-                    </View>
-                  )}
-                  {avgRating != null && (
-                    <View style={styles.statChip}>
-                      <Ionicons name="star" size={14} color={themeColors.warning} />
-                      <Text style={styles.statChipText}>{avgRating.toFixed(1)}</Text>
-                      <Text style={styles.statChipMuted}>({reviews.length})</Text>
-                    </View>
-                  )}
-                  {hourly != null && (
-                    <View style={styles.statChip}>
-                      <Text style={styles.statChipText}>${hourly.toFixed(0)}</Text>
-                      <Text style={styles.statChipMuted}>/hr</Text>
-                    </View>
-                  )}
+            <View style={styles.heroCard}>
+              <OnlinePulseBorder active={online} borderRadius={radii.xl}>
+                <View style={[styles.heroInner, online && styles.heroInnerLive]}>
+                  <ProfileAvatar user={data} name={name} size={96} />
+                  <View style={[styles.presencePill, online ? styles.presencePillLive : styles.presencePillOffline]}>
+                    {online ? <View style={styles.liveDot} /> : null}
+                    <Text style={[styles.presenceText, online ? styles.presenceTextLive : styles.presenceTextOffline]}>
+                      {online ? t("expertProfile.onlineNow") : t("expertProfile.offline")}
+                    </Text>
+                  </View>
                 </View>
-                <PublicSocialLinksRow user={data} size="sm" />
-                <FriendSocialStrip trainer={data} />
+              </OnlinePulseBorder>
+
+              <View style={styles.nameRow}>
+                <Text style={styles.name} numberOfLines={2}>
+                  {name}
+                </Text>
+                {verified ? (
+                  <View style={styles.verifiedBadge}>
+                    <VerifiedBadge size={14} tint={themeColors.success} />
+                    <Text style={styles.verifiedText}>{t("traineeDiscover.verified")}</Text>
+                  </View>
+                ) : null}
               </View>
+
+              {categories.length > 0 ? (
+                <Text style={styles.categoryLine} numberOfLines={2}>
+                  {categories.slice(0, 3).join(" · ")}
+                </Text>
+              ) : null}
+
+              <View style={styles.statsGrid}>
+                {avgRating != null ? (
+                  <View style={styles.statTile}>
+                    <Ionicons name="star" size={16} color={themeColors.warning} />
+                    <Text style={styles.statValue}>{avgRating.toFixed(1)}</Text>
+                    <Text style={styles.statLabel}>
+                      {t("traineeDiscover.reviewCount", { count: reviewCount || reviews.length })}
+                    </Text>
+                  </View>
+                ) : null}
+                {hourly != null ? (
+                  <View style={styles.statTile}>
+                    <Ionicons name="cash-outline" size={16} color={themeColors.brandNavy} />
+                    <Text style={styles.statValue}>${hourly.toFixed(0)}</Text>
+                    <Text style={styles.statLabel}>/hr</Text>
+                  </View>
+                ) : null}
+                {completedCount > 0 ? (
+                  <View style={styles.statTile}>
+                    <Ionicons name="checkmark-circle-outline" size={16} color={themeColors.success} />
+                    <Text style={styles.statValue}>{completedCount}</Text>
+                    <Text style={styles.statLabel}>
+                      {t("traineeDiscover.sessionsCompleted", { count: completedCount })}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+
+              <PublicSocialLinksRow user={data} size="sm" />
+              <FriendSocialStrip trainer={data} />
             </View>
 
-            <View style={styles.block}>
-              <Text style={styles.blockTitle}>Today&apos;s availability</Text>
+            <ProfileSection title={t("expertProfile.todayAvailability")} styles={styles}>
               {todaySlotsCount != null && todaySlotsCount > 0 ? (
                 <>
                   <Text style={styles.bodyText}>
-                    {todaySlotsCount} bookable time{todaySlotsCount !== 1 ? "s" : ""} left today.
+                    {t("expertProfile.slotsLeftToday", { count: todaySlotsCount })}
                   </Text>
                   <View style={styles.todaySlotsRow}>
                     {todaySlotPreviews.map((slot) => (
                       <Pressable
                         key={slot.iso ?? `${slot.time}`}
                         style={styles.todaySlotChip}
-                        onPress={() => {
-                          requireAuth(() => {
-                            onSchedule(data);
-                            onDismiss();
-                          }, {
-                            intent: "book",
-                            messageKey: "guest.signInToBook",
-                            trainer: data,
-                            bookMode: "schedule",
-                          });
-                        }}
+                        onPress={openSchedule}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("bookExpert.bookSlotA11y", {
+                          day: slot.label,
+                          time: slot.time,
+                        })}
                       >
+                        <Text style={styles.todaySlotDay}>{slot.label}</Text>
                         <Text style={styles.todaySlotTime}>{slot.time}</Text>
                       </Pressable>
                     ))}
                   </View>
-                  <Text style={styles.availHint}>
-                    Open Schedule for the full calendar and more dates.
-                  </Text>
+                  <Pressable onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
+                    <Text style={styles.calendarLinkText}>{t("expertProfile.openFullCalendar")}</Text>
+                    <Ionicons name="chevron-forward" size={14} color={themeColors.brandNavy} />
+                  </Pressable>
                 </>
               ) : (
-                <Text style={styles.bodyText}>
-                  No times left today. Use Schedule to pick another day.
-                </Text>
+                <>
+                  <Text style={styles.bodyText}>{t("expertProfile.noSlotsToday")}</Text>
+                  <Pressable onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
+                    <Text style={styles.calendarLinkText}>{t("expertProfile.schedule")}</Text>
+                    <Ionicons name="calendar-outline" size={14} color={themeColors.brandNavy} />
+                  </Pressable>
+                </>
               )}
-            </View>
+            </ProfileSection>
 
             {categories.length > 0 && (
-              <View style={styles.block}>
-                <Text style={styles.blockTitle}>Specialties</Text>
+              <ProfileSection title={t("expertProfile.specialties")} styles={styles}>
                 <View style={styles.catWrap}>
                   {categories.map((cat) => (
                     <View key={cat} style={styles.catChip}>
@@ -260,26 +311,23 @@ export function TrainerProfileModal({
                     </View>
                   ))}
                 </View>
-              </View>
+              </ProfileSection>
             )}
 
             {!!bio && (
-              <View style={styles.block}>
-                <Text style={styles.blockTitle}>About</Text>
+              <ProfileSection title={t("expertProfile.about")} styles={styles}>
                 <Text style={styles.bodyText}>{bio}</Text>
-              </View>
+              </ProfileSection>
             )}
 
             {!!teachingStyle && (
-              <View style={styles.block}>
-                <Text style={styles.blockTitle}>Teaching style</Text>
+              <ProfileSection title={t("expertProfile.teachingStyle")} styles={styles}>
                 <Text style={styles.bodyText}>{teachingStyle}</Text>
-              </View>
+              </ProfileSection>
             )}
 
             {certificateRows.length > 0 && (
-              <View style={styles.block}>
-                <Text style={styles.blockTitle}>{t("trainerProfile.certificatesTitle")}</Text>
+              <ProfileSection title={t("trainerProfile.certificatesTitle")} styles={styles}>
                 {certificateRows.map((cert) => (
                   <View key={cert.id} style={styles.credentialCard}>
                     <Text style={styles.credentialTitle}>{cert.title}</Text>
@@ -292,12 +340,11 @@ export function TrainerProfileModal({
                     ) : null}
                   </View>
                 ))}
-              </View>
+              </ProfileSection>
             )}
 
             {workRows.length > 0 && (
-              <View style={styles.block}>
-                <Text style={styles.blockTitle}>{t("trainerProfile.workTitle")}</Text>
+              <ProfileSection title={t("trainerProfile.workTitle")} styles={styles}>
                 {workRows.map((job) => (
                   <View key={job.id} style={styles.credentialCard}>
                     <Text style={styles.credentialTitle}>{job.title}</Text>
@@ -313,12 +360,11 @@ export function TrainerProfileModal({
                     {job.description ? <Text style={styles.bodyText}>{job.description}</Text> : null}
                   </View>
                 ))}
-              </View>
+              </ProfileSection>
             )}
 
             {degreeRows.length > 0 && (
-              <View style={styles.block}>
-                <Text style={styles.blockTitle}>{t("trainerProfile.degreesTitle")}</Text>
+              <ProfileSection title={t("trainerProfile.degreesTitle")} styles={styles}>
                 {degreeRows.map((deg) => (
                   <View key={deg.id} style={styles.credentialCard}>
                     <Text style={styles.credentialTitle}>{deg.degree}</Text>
@@ -333,100 +379,85 @@ export function TrainerProfileModal({
                     )}
                   </View>
                 ))}
-              </View>
+              </ProfileSection>
             )}
 
             {!!credentials && (
-              <View style={styles.block}>
-                <Text style={styles.blockTitle}>Credentials & affiliations</Text>
+              <ProfileSection title={t("expertProfile.credentials")} styles={styles}>
                 <Text style={styles.bodyText}>{credentials}</Text>
-              </View>
+              </ProfileSection>
             )}
 
             {!!curriculum && (
-              <View style={styles.block}>
-                <Text style={styles.blockTitle}>Curriculum</Text>
+              <ProfileSection title={t("expertProfile.curriculum")} styles={styles}>
                 <Text style={styles.bodyText}>{curriculum}</Text>
-              </View>
+              </ProfileSection>
             )}
 
-            <View style={styles.block}>
-              <Text style={styles.blockTitle}>Reviews</Text>
+            <ProfileSection title={t("expertProfile.reviews")} styles={styles}>
               {reviews.length === 0 ? (
                 <View style={styles.emptyReviewBox}>
                   <Ionicons name="chatbubble-ellipses-outline" size={18} color={themeColors.textMuted} />
-                  <Text style={styles.emptyReviews}>No reviews yet - be the first to book a session.</Text>
+                  <Text style={styles.emptyReviews}>{t("expertProfile.noReviews")}</Text>
                 </View>
               ) : (
                 <>
-                  <View style={styles.reviewMetaRow}>
-                    <Text style={styles.reviewMetaText}>
-                      Showing {Math.min(visibleReviews.length, reviews.length)} of {reviews.length} reviews
-                    </Text>
-                  </View>
-                {visibleReviews.map((r) => (
-                  <View key={r.id} style={styles.reviewCard}>
-                    <View style={styles.reviewTop}>
-                      <Text style={styles.reviewName}>{r.traineeName}</Text>
-                      <View style={styles.reviewStars}>
-                        <Ionicons name="star" size={14} color={themeColors.warning} />
-                        <Text style={styles.reviewScore}>{r.sessionRating.toFixed(1)}</Text>
+                  <Text style={styles.reviewMetaText}>
+                    {t("expertProfile.showingReviews", {
+                      shown: Math.min(visibleReviews.length, reviews.length),
+                      count: reviews.length,
+                    })}
+                  </Text>
+                  {visibleReviews.map((r) => (
+                    <View key={r.id} style={styles.reviewCard}>
+                      <View style={styles.reviewTop}>
+                        <Text style={styles.reviewName}>{r.traineeName}</Text>
+                        <View style={styles.reviewStars}>
+                          <Ionicons name="star" size={14} color={themeColors.warning} />
+                          <Text style={styles.reviewScore}>{r.sessionRating.toFixed(1)}</Text>
+                        </View>
                       </View>
+                      {!!r.title && <Text style={styles.reviewTitle}>{r.title}</Text>}
+                      {!!r.remarks && <Text style={styles.reviewBody}>{r.remarks}</Text>}
                     </View>
-                    {!!r.title && <Text style={styles.reviewTitle}>{r.title}</Text>}
-                    {!!r.remarks && <Text style={styles.reviewBody}>{r.remarks}</Text>}
-                  </View>
-                ))}
+                  ))}
                   {hiddenReviewCount > 0 ? (
                     <Pressable style={styles.viewMoreBtn} onPress={() => setShowAllReviews(true)}>
-                      <Text style={styles.viewMoreText}>View more reviews ({hiddenReviewCount})</Text>
+                      <Text style={styles.viewMoreText}>
+                        {t("expertProfile.viewMoreReviews", { count: hiddenReviewCount })}
+                      </Text>
                     </Pressable>
                   ) : reviews.length > 5 ? (
                     <Pressable style={styles.viewMoreBtn} onPress={() => setShowAllReviews(false)}>
-                      <Text style={styles.viewMoreText}>Show less</Text>
+                      <Text style={styles.viewMoreText}>{t("expertProfile.showLess")}</Text>
                     </Pressable>
                   ) : null}
                 </>
               )}
-            </View>
+            </ProfileSection>
           </ScrollView>
         )}
 
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+          {!online ? (
+            <Text style={styles.footerHint}>{t("expertProfile.instantOfflineHint")}</Text>
+          ) : null}
           <View style={styles.footerBtns}>
             <View style={{ flex: 1 }}>
               <Button
-                label="Instant lesson"
+                label={t("expertProfile.instantLesson")}
                 leftIcon="flash"
-                onPress={() => {
-                  requireAuth(() => {
-                    onInstant(data);
-                    onDismiss();
-                  }, {
-                    intent: "book",
-                    messageKey: "guest.signInToBook",
-                    trainer: data,
-                    bookMode: "instant",
-                  });
-                }}
+                disabled={!online}
+                onPress={openInstant}
+                accessibilityState={{ disabled: !online }}
               />
             </View>
             <View style={{ flex: 1 }}>
               <Button
-                label="Schedule"
+                label={t("expertProfile.schedule")}
                 variant="secondary"
                 leftIcon="calendar-outline"
-                onPress={() => {
-                  requireAuth(() => {
-                    onSchedule(data);
-                    onDismiss();
-                  }, {
-                    intent: "book",
-                    messageKey: "guest.signInToBook",
-                    trainer: data,
-                    bookMode: "schedule",
-                  });
-                }}
+                onPress={openSchedule}
               />
             </View>
           </View>
@@ -448,37 +479,58 @@ function makeStyles(colors: AppColors) {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
     },
-    headerTitle: { ...typography.titleSm, color: colors.text },
+    headerTitle: { ...typography.titleSm, color: colors.text, fontWeight: "700" },
     loading: { flex: 1, alignItems: "center", justifyContent: "center" },
     scroll: { flex: 1 },
-    scrollContent: { paddingHorizontal: space.md, paddingTop: space.sm },
-    hero: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      gap: space.md,
-      paddingVertical: space.sm,
-      marginBottom: space.sm,
-    },
-    heroBody: { flex: 1, minWidth: 0 },
-    avatar: { width: 72, height: 72, borderRadius: 36 },
-    avatarFallback: {
-      width: 72,
-      height: 72,
-      borderRadius: 36,
-      backgroundColor: colors.brandNavy,
+    scrollContent: { paddingHorizontal: space.md, paddingTop: space.md, gap: space.sm },
+    heroCard: {
       alignItems: "center",
-      justifyContent: "center",
+      padding: space.md,
+      marginBottom: space.xs,
+      backgroundColor: colors.surfaceElevated,
+      borderRadius: radii.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
-    avatarInitial: { color: colors.brandTextOn, fontSize: 28, fontWeight: "700" },
-    name: { ...typography.titleSm, color: colors.text, fontWeight: "700" },
-    statsRow: {
+    heroInner: {
+      alignItems: "center",
+      padding: space.md,
+      borderRadius: radii.xl,
+      backgroundColor: colors.surface,
+    },
+    heroInnerLive: {
+      backgroundColor: colors.surface,
+    },
+    presencePill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      marginTop: space.sm,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: radii.pill,
+    },
+    presencePillLive: { backgroundColor: `${colors.success}18` },
+    presencePillOffline: { backgroundColor: colors.surfaceMuted },
+    liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success },
+    presenceText: { ...typography.caption, fontWeight: "700" },
+    presenceTextLive: { color: colors.success },
+    presenceTextOffline: { color: colors.textMuted },
+    nameRow: {
       flexDirection: "row",
       flexWrap: "wrap",
       alignItems: "center",
-      gap: 6,
-      marginTop: 6,
+      justifyContent: "center",
+      gap: 8,
+      marginTop: space.md,
     },
-    onlinePill: {
+    name: {
+      ...typography.titleMd,
+      color: colors.text,
+      fontWeight: "800",
+      textAlign: "center",
+    },
+    verifiedBadge: {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
@@ -487,30 +539,52 @@ function makeStyles(colors: AppColors) {
       borderRadius: radii.pill,
       backgroundColor: `${colors.success}18`,
     },
-    onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success },
-    onlineText: { ...typography.caption, color: colors.success, fontWeight: "700" },
-    statChip: {
+    verifiedText: { ...typography.caption, color: colors.success, fontWeight: "700" },
+    categoryLine: {
+      ...typography.bodySm,
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 4,
+    },
+    statsGrid: {
       flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "center",
+      gap: space.sm,
+      marginTop: space.md,
+      width: "100%",
+    },
+    statTile: {
       alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 10,
-      paddingVertical: 5,
-      borderRadius: radii.pill,
-      backgroundColor: colors.surfaceElevated,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    statChipText: { ...typography.caption, color: colors.text, fontWeight: "800" },
-    statChipMuted: { ...typography.caption, color: colors.textMuted, fontWeight: "600" },
-    block: {
-      marginBottom: space.sm,
-      padding: space.sm,
-      backgroundColor: colors.surfaceElevated,
+      minWidth: 88,
+      paddingHorizontal: space.sm,
+      paddingVertical: space.sm,
       borderRadius: radii.md,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.borderSubtle,
+    },
+    statValue: { ...typography.bodyMd, color: colors.text, fontWeight: "800", marginTop: 4 },
+    statLabel: {
+      ...typography.caption,
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 2,
+      fontSize: 10,
+    },
+    section: {
+      padding: space.md,
+      backgroundColor: colors.surfaceElevated,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.border,
     },
-    blockTitle: { ...typography.bodyMd, color: colors.text, marginBottom: 6, fontWeight: "700" },
+    sectionTitle: {
+      ...typography.bodyMd,
+      color: colors.text,
+      marginBottom: space.sm,
+      fontWeight: "700",
+    },
     bodyText: { ...typography.bodyMd, color: colors.textSecondary, lineHeight: 22 },
     todaySlotsRow: {
       flexDirection: "row",
@@ -519,6 +593,9 @@ function makeStyles(colors: AppColors) {
       marginTop: space.sm,
     },
     todaySlotChip: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      gap: 4,
       paddingHorizontal: 12,
       paddingVertical: 8,
       borderRadius: radii.pill,
@@ -526,11 +603,25 @@ function makeStyles(colors: AppColors) {
       borderWidth: 1,
       borderColor: colors.brandAccent,
     },
+    todaySlotDay: {
+      fontSize: 10,
+      fontWeight: "700",
+      color: colors.brandNavy,
+      textTransform: "uppercase",
+      letterSpacing: 0.3,
+    },
     todaySlotTime: { fontSize: 13, fontWeight: "600", color: colors.brandNavy },
-    availHint: {
-      ...typography.caption,
-      color: colors.textMuted,
+    calendarLink: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
       marginTop: space.sm,
+      alignSelf: "flex-start",
+    },
+    calendarLinkText: {
+      ...typography.bodySm,
+      color: colors.brandNavy,
+      fontWeight: "700",
     },
     catWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     catChip: {
@@ -540,20 +631,18 @@ function makeStyles(colors: AppColors) {
       backgroundColor: `${colors.brandNavy}10`,
     },
     catChipText: { ...typography.caption, color: colors.brandNavy, fontWeight: "600" },
-    emptyReviews: { ...typography.bodySm, color: colors.textMuted, fontStyle: "italic" },
+    emptyReviews: { ...typography.bodySm, color: colors.textMuted, fontStyle: "italic", flex: 1 },
     emptyReviewBox: {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
       paddingVertical: 4,
     },
-    reviewMetaRow: {
-      marginBottom: 8,
-    },
     reviewMetaText: {
       ...typography.caption,
       color: colors.textMuted,
       fontWeight: "600",
+      marginBottom: 8,
     },
     reviewCard: {
       paddingVertical: space.sm,
@@ -599,6 +688,13 @@ function makeStyles(colors: AppColors) {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.border,
       backgroundColor: colors.surfaceElevated,
+    },
+    footerHint: {
+      ...typography.caption,
+      color: colors.textMuted,
+      textAlign: "center",
+      marginBottom: 8,
+      lineHeight: 16,
     },
     footerBtns: { flexDirection: "row", gap: 8 },
   });

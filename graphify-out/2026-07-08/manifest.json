@@ -40,8 +40,8 @@
     "semantic_hash": "6d51d67e46e2ed85073ef89d33a3062c"
   },
   "src/app/AppRoot.tsx": {
-    "mtime": 1783492664.1125677,
-    "ast_hash": "11f8cb0aeb6ef7e79ec0f47b78d40e48",
+    "mtime": 1783493092.9369588,
+    "ast_hash": "d86f75051085d6d02472d84d2cf2dd43",
     "semantic_hash": ""
   },
   "src/app/ThemedNavigationContainer.tsx": {
@@ -105,8 +105,8 @@
     "semantic_hash": ""
   },
   "src/components/media/NativeMediaSurface.tsx": {
-    "mtime": 1782294011.0680087,
-    "ast_hash": "489bb66c8113543cf5afb5a9988dbb69",
+    "mtime": 1783509797.0183737,
+    "ast_hash": "8fbdb0a6f99e2e6b7700ed7b454359c8",
     "semantic_hash": ""
   },
   "src/components/media/NetQwixVideoControls.tsx": {
@@ -430,9 +430,9 @@
     "semantic_hash": "28a196760a1e05ce899e558898432322"
   },
   "src/features/ai/useVoiceInput.ts": {
-    "mtime": 1779706707.1341364,
-    "ast_hash": "eba57482852fa7d55a966873a7765797",
-    "semantic_hash": "eba57482852fa7d55a966873a7765797"
+    "mtime": 1783509751.0901194,
+    "ast_hash": "bd15b26e310b4ee3d7006296feb7d776",
+    "semantic_hash": ""
   },
   "src/features/auth/AuthSessionSocketBridge.tsx": {
     "mtime": 1780118462.5657926,
@@ -820,8 +820,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1781854411.2075248,
-    "ast_hash": "1a7dead08a884e6ff464e4c1a3c3d846",
+    "mtime": 1783509823.4434996,
+    "ast_hash": "79f7d68cece63ec9f5f7a594a03276f1",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipZoomControls.tsx": {
@@ -1100,9 +1100,9 @@
     "semantic_hash": ""
   },
   "src/features/calling/instantLessonRecordingCapture.ts": {
-    "mtime": 1780218880.0709054,
-    "ast_hash": "97bbaf419d82338dde16b1feb5307e75",
-    "semantic_hash": "97bbaf419d82338dde16b1feb5307e75"
+    "mtime": 1783509751.0889897,
+    "ast_hash": "a47310302a28570ec56c712bf770b524",
+    "semantic_hash": ""
   },
   "src/features/calling/lessonNetworkTier.ts": {
     "mtime": 1781434761.8198695,
@@ -1465,8 +1465,8 @@
     "semantic_hash": ""
   },
   "src/features/chats/screens/ChatRoomScreen.tsx": {
-    "mtime": 1782384131.0492618,
-    "ast_hash": "6343a5da657b35a07bbc850af214cc34",
+    "mtime": 1783509855.6556728,
+    "ast_hash": "ec05ed92b6ca1f33a55e08b08ad8c588",
     "semantic_hash": ""
   },
   "src/features/chats/screens/ChatsScreen.tsx": {
@@ -1710,14 +1710,14 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/locker/ClipUploadPrepareModal.tsx": {
-    "mtime": 1783444875.472968,
-    "ast_hash": "a76c73f12e4f6ceffb2a0d29e658cc2f",
+    "mtime": 1783509846.5858629,
+    "ast_hash": "cdb5c00b425331e59e7ecf14463dfda9",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/locker/LockerAudioPlayer.tsx": {
-    "mtime": 1780222752.1942847,
-    "ast_hash": "f269d71d4ab74bb29f30e1e73ed31c5b",
-    "semantic_hash": "f269d71d4ab74bb29f30e1e73ed31c5b"
+    "mtime": 1783509741.8989196,
+    "ast_hash": "4d4a054d08fee4b25155731746dac3f0",
+    "semantic_hash": ""
   },
   "src/features/dashboard/components/locker/LockerListShell.tsx": {
     "mtime": 1783422277.3807862,
@@ -2325,8 +2325,8 @@
     "semantic_hash": "ffa081cacafb2b78e99c5ce9112bab62"
   },
   "src/features/instant-lesson/useInstantLessonRingtone.ts": {
-    "mtime": 1781337519.6499488,
-    "ast_hash": "044dd367f1127bdbfc31bd5722e72e28",
+    "mtime": 1783509729.6901712,
+    "ast_hash": "6e206feae47715705a1cf4e5513e06cc",
     "semantic_hash": ""
   },
   "src/features/instant-lesson/useNativeIncomingCallUi.ts": {
@@ -3700,8 +3700,8 @@
     "semantic_hash": ""
   },
   "app.json": {
-    "mtime": 1783493008.8235428,
-    "ast_hash": "abe482ba53252a9c119aba887290b032",
+    "mtime": 1783509219.250295,
+    "ast_hash": "4d3861598d96f8931f161971d652f566",
     "semantic_hash": ""
   },
   "babel.config.js": {
@@ -3780,8 +3780,8 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1783493010.5185366,
-    "ast_hash": "007d1ce63009506501d8679d84a46dd1",
+    "mtime": 1783509222.3301592,
+    "ast_hash": "3080c377ca555f6400e93ee29ffc01e0",
     "semantic_hash": ""
   },
   "scripts/android-dev-env.sh": {
@@ -3990,8 +3990,8 @@
     "semantic_hash": ""
   },
   "src/features/capture/components/CapturedClipPlayer.tsx": {
-    "mtime": 1781342059.0466044,
-    "ast_hash": "350546b37c471b4566ff33de08b31451",
+    "mtime": 1783509838.422637,
+    "ast_hash": "42de112d1ab57ca548dca68e90c10db0",
     "semantic_hash": ""
   },
   "src/features/capture/components/CapturedShareSheet.tsx": {
@@ -4835,8 +4835,8 @@
     "semantic_hash": ""
   },
   "src/lib/logrocket.ts": {
-    "mtime": 1783492721.1024377,
-    "ast_hash": "3c6f5b68b55eeb067d17defd8e6b742a",
+    "mtime": 1783493095.4785676,
+    "ast_hash": "bf85ca1f3b32bfd879f7ef61e8a51179",
     "semantic_hash": ""
   },
   "src/app/LogRocketAuthBridge.tsx": {

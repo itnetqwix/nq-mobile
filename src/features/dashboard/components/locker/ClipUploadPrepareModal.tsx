@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { ResizeMode, Video } from "expo-av";
+import { useVideoPlayer, VideoView } from "expo-video";
 import * as ImagePicker from "expo-image-picker";
 import React, { useMemo, useState } from "react";
 import {
@@ -51,6 +51,12 @@ export function ClipUploadPrepareModal({
   const c = useThemeColors();
   const styles = useStyles();
   const [cropVisible, setCropVisible] = useState(false);
+  const previewPlayer = useVideoPlayer(
+    visible && video?.uri ? { uri: video.uri } : null,
+    (p) => {
+      p.loop = false;
+    }
+  );
 
   const pickCustomThumb = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -107,12 +113,11 @@ export function ClipUploadPrepareModal({
 
           {video?.uri ? (
             <View style={styles.videoWrap}>
-              <Video
-                source={{ uri: video.uri }}
+              <VideoView
+                player={previewPlayer}
                 style={styles.video}
-                resizeMode={ResizeMode.CONTAIN}
-                useNativeControls
-                shouldPlay={false}
+                contentFit="contain"
+                nativeControls
               />
               {durationLabel ? (
                 <View style={styles.durationBadge}>

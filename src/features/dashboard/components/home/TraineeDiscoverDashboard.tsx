@@ -408,14 +408,13 @@ export function TraineeDiscoverDashboard({
             {t("traineeDiscover.hasOpenSlots")}
           </Text>
         </Pressable>
-        {activeFilterCount > 0 ? (
-          <Pressable style={styles.filterChip} onPress={() => setFiltersOpen(true)}>
-            <Ionicons name="options-outline" size={14} color={themeColors.brandNavy} />
-            <Text style={[styles.filterChipText, styles.filterChipTextOn]}>
-              {t("traineeDiscover.filters")} ({activeFilterCount})
-            </Text>
-          </Pressable>
-        ) : null}
+        <Pressable style={styles.filterChip} onPress={() => setFiltersOpen(true)}>
+          <Ionicons name="options-outline" size={14} color={themeColors.brandNavy} />
+          <Text style={[styles.filterChipText, styles.filterChipTextOn]}>
+            {t("traineeDiscover.filters")}
+            {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+          </Text>
+        </Pressable>
       </View>
       ) : null}
 

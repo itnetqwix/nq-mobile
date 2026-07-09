@@ -8,7 +8,6 @@ export type LiveLessonModalKind =
   | "departure_prompt"
   | "rejoin_blocked"
   | "extension_waiting_coach"
-  | "booked_window_ended"
   | null;
 
 export type LiveLessonUxState = {

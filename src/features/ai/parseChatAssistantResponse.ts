@@ -36,6 +36,16 @@ export function parseChatAssistantPayload(data: unknown): {
     return { reply: null, actions: [] };
   }
 
+  const pickText = (node: unknown): string | null => {
+    if (!node || typeof node !== "object") return null;
+    const obj = node as Record<string, unknown>;
+    const candidates = [obj.reply, obj.message, obj.text, obj.content];
+    for (const c of candidates) {
+      if (typeof c === "string" && c.trim()) return c;
+    }
+    return null;
+  };
+
   const root = data as Record<string, unknown>;
   const result = root.result;
   const nested =
@@ -48,9 +58,11 @@ export function parseChatAssistantPayload(data: unknown): {
       : null;
 
   const reply =
-    (typeof nested?.reply === "string" && nested.reply) ||
-    (typeof dataNode?.reply === "string" && dataNode.reply) ||
-    (typeof root.reply === "string" && root.reply) ||
+    pickText(nested) ||
+    pickText(dataNode) ||
+    pickText(root) ||
+    (nested ? pickText(nested.result) : null) ||
+    (dataNode ? pickText(dataNode.result) : null) ||
     null;
 
   const actionsRaw = nested?.actions ?? dataNode?.actions ?? root.actions;

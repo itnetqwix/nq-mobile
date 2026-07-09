@@ -74,7 +74,7 @@ import {
 import { PostLessonConcernBanner } from "../../sessions/components/PostLessonConcernBanner";
 import { ProfilePhotoRequiredBanner } from "../components/shared/ProfilePhotoRequiredBanner";
 import { ReferFriendsBanner } from "../components/shared/ReferFriendsBanner";
-import { CallRejoinBanner } from "../../calling/components/CallRejoinBanner";
+import { LiveLessonDashboardBanners } from "../../calling/components/LiveLessonDashboardBanners";
 import { TrainerProfileModal } from "../../bookexpert/components/TrainerProfileModal";
 import { InstantLessonBookingWizardModal } from "../../instant-lesson/booking-wizard";
 import { ScheduledBookingWizardModal } from "../../scheduled-booking/ScheduledBookingWizardModal";
@@ -728,7 +728,12 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
           }
           footer={
             <>
-              <CallRejoinBanner />
+              <LiveLessonDashboardBanners
+                activeSessions={nowSessions}
+                completedSessions={completedSessions}
+                accountType={accountType}
+                isTrainer={isTrainer}
+              />
 
               {!hasProfilePhoto && (
                 <ProfilePhotoRequiredBanner onAddPhoto={openEditProfile} />
@@ -823,7 +828,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
                 </HomeSection>
               ) : null}
 
-              {upcomingConfirmed.length > 0 && nowSessions.length === 0 && (
+              {isTrainer && upcomingConfirmed.length > 0 && nowSessions.length === 0 && (
                 <SessionListSection
                   title={t("dashboardHome.upcomingSessions")}
                   subtitle={t("dashboardHome.upcomingSessionsSub")}
@@ -886,6 +891,12 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
             {!hasProfilePhoto && (
               <ProfilePhotoRequiredBanner onAddPhoto={openEditProfile} />
             )}
+            <LiveLessonDashboardBanners
+              activeSessions={nowSessions}
+              completedSessions={completedSessions}
+              accountType={accountType}
+              isTrainer={isTrainer}
+            />
             <TrainerDashboardHub
               marketplaceHeader
               name={name}

@@ -30,7 +30,7 @@ type Props = {
   focusPaneIndex?: 0 | 1 | null;
   /** Hide shared timeline while annotating so controls do not overlap. */
   hideTimeline?: boolean;
-  /** Locked playback — play/pause only, no shared scrub. */
+  /** Locked playback — shared timeline scrubs both panes via lockProgresses. */
   seekEnabled?: boolean;
   paneLabels?: [string, string];
 };

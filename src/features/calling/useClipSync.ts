@@ -36,6 +36,12 @@ import {
   type PanPoint,
 } from "./clipZoomPanUtils";
 import {
+  buildLockedSeekSocketPayload,
+  shouldEmitTrainerScrub,
+  shouldApplyTraineeSeekOnTimeEvent,
+  shouldResyncClipOnDrift,
+} from "./clipSeekSync";
+import {
   LESSON_NETWORK_TIER_CONFIG,
   type LessonNetworkTier,
 } from "./lessonNetworkTier";
@@ -376,20 +382,30 @@ export function useClipSync({
       lastProgressByClipId.current[vid] = progressRaw;
       const isScrubbing = payload?.scrubbing === true;
       const playingHeartbeat = payload?.playing === true || payload?.heartbeat === true;
-      if (!isTrainer && (isScrubbing || !playingHeartbeat)) {
+      const lockFromPayload =
+        Array.isArray(payload?.lockProgresses) && payload.lockProgresses.length >= 2
+          ? ([
+              Number(payload.lockProgresses[0]) || 0,
+              Number(payload.lockProgresses[1]) || 0,
+            ] as [number, number])
+          : undefined;
+      if (
+        !isTrainer &&
+        shouldApplyTraineeSeekOnTimeEvent({ isScrubbing, playingHeartbeat })
+      ) {
         setSeekHint({
           videoId: vid,
           progress: progressRaw,
           receivedAt: Date.now(),
+          lockProgresses: lockFromPayload,
         });
         return;
       }
       if (!isTrainer && playingHeartbeat) {
         const localProgress = lastLocalProgressRef.current[vid];
-        if (
-          typeof localProgress === "number" &&
-          Math.abs(progressRaw - localProgress) > 1.2
-        ) {
+        const driftSec =
+          LESSON_NETWORK_TIER_CONFIG[networkTierRef.current].clipDriftResyncSec;
+        if (shouldResyncClipOnDrift(progressRaw, localProgress, driftSec)) {
           setSeekHint({
             videoId: vid,
             progress: progressRaw,
@@ -960,11 +976,54 @@ export function useClipSync({
         socket.emit(CLIP_EVENTS.ON_VIDEO_TIME, payload);
         return;
       }
-      if (now - lastScrubSeekEmit.current < 80) return;
+      if (!shouldEmitTrainerScrub(now, lastScrubSeekEmit.current)) return;
       lastScrubSeekEmit.current = now;
       socket.emit(CLIP_EVENTS.ON_VIDEO_TIME, payload);
     },
     [activeClipId, isTrainer, lockMode, selectedClips.length, sessionId, socket, userInfo]
+  );
+
+  /** Shared locked dual-clip timeline — updates both panes and syncs lockProgresses. */
+  const seekLocked = useCallback(
+    (progresses: [number, number], options?: { forceEmit?: boolean }) => {
+      if (!isTrainer || !lockMode || selectedClips.length < 2) return;
+      const [p0, p1] = progresses;
+      const now = Date.now();
+      const clip0 = selectedClips[0];
+      const clip1 = selectedClips[1];
+      const id0 = clip0 ? clipIdOf(clip0) : null;
+      const id1 = clip1 ? clipIdOf(clip1) : null;
+      if (id0) lastProgressByClipId.current[id0] = p0;
+      if (id1) lastProgressByClipId.current[id1] = p1;
+      setLockProgresses([p0, p1]);
+      setLockPoint(p0);
+      setSeekHint({
+        videoId: id0 ?? id1 ?? "",
+        progress: p0,
+        receivedAt: now,
+        lockProgresses: [p0, p1],
+      });
+      if (!socket) return;
+      const isCommit = options?.forceEmit !== false;
+      const payload = buildLockedSeekSocketPayload({
+        videoId: id0 ?? id1 ?? undefined,
+        progress: p0,
+        lockProgresses: [p0, p1],
+        scrubbing: !isCommit,
+        userInfo,
+        sessionId,
+      });
+      if (isCommit) {
+        lastSeekEmit.current = now;
+        lastScrubSeekEmit.current = now;
+        socket.emit(CLIP_EVENTS.ON_VIDEO_TIME, payload);
+        return;
+      }
+      if (!shouldEmitTrainerScrub(now, lastScrubSeekEmit.current)) return;
+      lastScrubSeekEmit.current = now;
+      socket.emit(CLIP_EVENTS.ON_VIDEO_TIME, payload);
+    },
+    [isTrainer, lockMode, selectedClips, sessionId, socket, userInfo]
   );
 
   const setVideoHidden = useCallback(
@@ -1259,7 +1318,9 @@ export function useClipSync({
         sessionId,
       });
     };
-    const id = setInterval(tick, 3000);
+    const heartbeatMs =
+      LESSON_NETWORK_TIER_CONFIG[networkTierRef.current].clipHeartbeatEmitMs;
+    const id = setInterval(tick, heartbeatMs);
     return () => clearInterval(id);
   }, [
     activeClipId,
@@ -1301,6 +1362,7 @@ export function useClipSync({
     preloadBookingClips,
     togglePlay,
     seek,
+    seekLocked,
     setVideoHidden,
     hideLiveCamera,
     toggleLockMode,

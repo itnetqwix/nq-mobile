@@ -51,6 +51,7 @@ import {
   getSessionOutcomeI18nKey,
   isInstantLesson,
   isPendingBooking,
+  isSessionInProgress,
   isSessionTerminalForUI,
   normalizeSessionStatus,
 } from "../../../lib/sessions/sessionUtils";
@@ -65,6 +66,7 @@ import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTab
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { FadeInView } from "../../../lib/motion/FadeInView";
+import { LiveLessonDashboardBanners } from "../../calling/components/LiveLessonDashboardBanners";
 
 const CALENDAR_COLLAPSED_KEY = "nq.sessions-calendar-collapsed";
 
@@ -396,6 +398,17 @@ export function UpcomingSessionsScreen() {
     staleTime: 60_000,
   });
 
+  const { data: completedSessions = [] } = useQuery({
+    queryKey: queryKeys.sessions.completed,
+    queryFn: () => fetchScheduledMeetings("completed"),
+    staleTime: 120_000,
+  });
+
+  const activeSessions = useMemo(
+    () => rawSessions.filter((s: Record<string, unknown>) => isSessionInProgress(s)),
+    [rawSessions]
+  );
+
   const [, setTick] = useState(0);
   useEffect(() => {
     const id = setInterval(() => setTick((n) => n + 1), 30_000);
@@ -564,6 +577,14 @@ export function UpcomingSessionsScreen() {
             />
           }
           ListEmptyComponent={sessionsEmpty}
+          ListHeaderComponent={
+            <LiveLessonDashboardBanners
+              activeSessions={activeSessions}
+              completedSessions={completedSessions}
+              accountType={accountType}
+              isTrainer={isTrainerOuter}
+            />
+          }
           {...FLASHLIST_PERF_DEFAULTS}
         />
       )}

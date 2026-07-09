@@ -41,6 +41,7 @@ import { WalletPinSetupBanner } from "../../wallet/components/WalletPinSetupBann
 import { resolveWalletPinSessionForPayment } from "../../wallet/security/walletPinPaymentFlow";
 import { navigateToWalletSecurity } from "../../../navigation/navigationRef";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
+import { extensionDismissPrompt } from "../sessionExtensionFlowLogic";
 
 const FALLBACK_EXTENSION_DURATIONS = [5, 10, 15, 30] as const;
 
@@ -256,22 +257,19 @@ export function SessionExtensionModal({
   /** When the trainee dismisses while still pending/awaiting payment, surface
    *  a confirm step instead of silently abandoning a server-side row. */
   const handleClose = useCallback(() => {
-    if (phase === "awaiting_trainer" || phase === "awaiting_payment") {
-      Alert.alert(
-        "Cancel extension?",
-        "Closing now will cancel your request and resume the timer.",
-        [
-          { text: "Keep waiting", style: "cancel" },
-          {
-            text: "Cancel request",
-            style: "destructive",
-            onPress: async () => {
-              await cancelRequest("user_dismissed_modal");
-              onDismiss();
-            },
+    const dismiss = extensionDismissPrompt(phase);
+    if (dismiss) {
+      Alert.alert(dismiss.title, dismiss.body, [
+        { text: "Keep waiting", style: "cancel" },
+        {
+          text: "Cancel request",
+          style: "destructive",
+          onPress: async () => {
+            await cancelRequest("user_dismissed_modal");
+            onDismiss();
           },
-        ]
-      );
+        },
+      ]);
       return;
     }
     onDismiss();
@@ -450,9 +448,16 @@ export function SessionExtensionModal({
       <>
         {renderHeader("Pay to extend")}
         <Text style={styles.sub}>
-          Coach approved. Complete payment in the next {formatCountdown(expiryCountdown)} to add{" "}
-          {request?.minutes ?? minutes} minutes to your lesson.
+          Coach approved. The lesson timer is paused until you pay or cancel this request.
+          Complete payment in the next {formatCountdown(expiryCountdown)} to add{" "}
+          {request?.minutes ?? minutes} minutes.
         </Text>
+        <View style={styles.timerPausedBanner}>
+          <Ionicons name="pause-circle-outline" size={18} color={colors.brandNavy} />
+          <Text style={styles.timerPausedText}>
+            Timer paused — pay to extend, or tap Cancel to resume without extra time.
+          </Text>
+        </View>
         <PricingBreakdownSummary
           sessionSubtotal={Number(request?.amount ?? quote?.amount ?? 0)}
           pricingQuote={quote?.pricingQuote ?? null}
@@ -521,7 +526,7 @@ export function SessionExtensionModal({
           fullWidth
         />
         <Button
-          label="Cancel"
+          label="Cancel extension"
           onPress={() => cancelRequest("user_cancelled_payment")}
           variant="ghost"
           fullWidth
@@ -652,6 +657,22 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: space.sm },
   title: { ...typography.titleSm, color: colors.text, flex: 1 },
   sub: { ...typography.bodySm, color: colors.textMuted },
+  timerPausedBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    padding: space.sm,
+    borderRadius: radii.md,
+    backgroundColor: colors.brandAccentSubtle,
+    borderWidth: 1,
+    borderColor: colors.brandAccent,
+  },
+  timerPausedText: {
+    ...typography.bodySm,
+    color: colors.brandNavy,
+    flex: 1,
+    lineHeight: 20,
+  },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: space.sm },
   chip: {
     paddingHorizontal: 14,
