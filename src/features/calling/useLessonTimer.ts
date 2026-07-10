@@ -90,6 +90,14 @@ type Args = {
 };
 
 export function useLessonTimer({
+  socket,
+  sessionId,
+  bothUsersJoined,
+  timerBufferElapsed,
+  accountType,
+  session,
+  onServerTimeWarning,
+}: Args) {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fallbackIntervalRef = useRef<ReturnType<typeof setInterval> | null>(
     null

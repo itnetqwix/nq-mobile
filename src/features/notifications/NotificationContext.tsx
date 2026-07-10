@@ -335,7 +335,11 @@ export function NotificationProvider({
       } else if (
         kind === "instant_lesson_declined" ||
         kind === "instant_lesson_join_expired" ||
-        kind === "instant_lesson_accept_expired"
+        kind === "instant_lesson_join_expired_trainer" ||
+        kind === "instant_lesson_accept_expired" ||
+        kind === "instant_lesson_accept_expired_trainer" ||
+        kind === "scheduled_cancelled" ||
+        kind === "scheduled_cancelled_trainer"
       ) {
         /* wallet/session refresh handled by SocketQueryInvalidationBridge */
       }

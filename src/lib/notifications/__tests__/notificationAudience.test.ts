@@ -36,9 +36,23 @@ describe("notificationAudience", () => {
     expect(shouldDeliverNotification("Trainee", { kind: "session_reminder" })).toBe(true);
   });
 
-  it("honours explicit audience in payload", () => {
+  it("routes join-expired refund copy to trainees only", () => {
+    expect(shouldDeliverNotification("Trainee", { kind: "instant_lesson_join_expired" })).toBe(
+      true
+    );
+    expect(shouldDeliverNotification("Trainer", { kind: "instant_lesson_join_expired" })).toBe(
+      false
+    );
     expect(
-      resolveNotificationAudience({ kind: "notification", audience: "trainee" })
-    ).toBe("trainee");
+      shouldDeliverNotification("Trainer", { kind: "instant_lesson_join_expired_trainer" })
+    ).toBe(true);
+    expect(
+      shouldDeliverNotification("Trainee", { kind: "instant_lesson_join_expired_trainer" })
+    ).toBe(false);
+  });
+
+  it("routes refund processed to trainees only", () => {
+    expect(shouldDeliverNotification("Trainee", { kind: "instant_lesson_refund" })).toBe(true);
+    expect(shouldDeliverNotification("Trainer", { kind: "instant_lesson_refund" })).toBe(false);
   });
 });
