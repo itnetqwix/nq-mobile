@@ -975,8 +975,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionExtensionModal.tsx": {
-    "mtime": 1783622059.0061243,
-    "ast_hash": "1e58ecfac5177329ef49350982e9604b",
+    "mtime": 1783661480.9970605,
+    "ast_hash": "8b767351130bd2d548c58a7b51525861",
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionGamePlanModal.tsx": {
@@ -1290,8 +1290,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useSessionExtensionFlow.ts": {
-    "mtime": 1783612042.0484374,
-    "ast_hash": "c7914b422e04fbd707af5cd6d99140df",
+    "mtime": 1783661269.180146,
+    "ast_hash": "460c0021b5d686401cf3c9df6d4ec4bb",
     "semantic_hash": ""
   },
   "src/features/calling/useSessionPresence.ts": {
@@ -2185,8 +2185,8 @@
     "semantic_hash": ""
   },
   "src/features/instant-lesson/booking-wizard/InstantLessonBookingWizardModal.tsx": {
-    "mtime": 1783621924.6623511,
-    "ast_hash": "17b92a725903ebf187b3bd18e24f9ceb",
+    "mtime": 1783661587.7993913,
+    "ast_hash": "f90bed38909100f065627c53847e9534",
     "semantic_hash": ""
   },
   "src/features/instant-lesson/booking-wizard/WizardHeader.tsx": {
@@ -2225,9 +2225,9 @@
     "semantic_hash": ""
   },
   "src/features/instant-lesson/booking-wizard/steps/WizardStepConfirm.tsx": {
-    "mtime": 1780568813.1871932,
-    "ast_hash": "4b3996344790d81c18648b2c0d414dcc",
-    "semantic_hash": "4b3996344790d81c18648b2c0d414dcc"
+    "mtime": 1783661597.3532367,
+    "ast_hash": "239ccbfe2c334f7a44f40a7dc5bf1b0c",
+    "semantic_hash": ""
   },
   "src/features/instant-lesson/booking-wizard/steps/WizardStepDuration.tsx": {
     "mtime": 1783623244.033962,
@@ -2240,8 +2240,8 @@
     "semantic_hash": "12cf85068b4de9aadfc14b00aea1e71d"
   },
   "src/features/instant-lesson/booking-wizard/steps/WizardStepPayment.tsx": {
-    "mtime": 1782386283.4665577,
-    "ast_hash": "0a0ecb87d502cf20b4fcf77ccba1dedb",
+    "mtime": 1783661564.9069269,
+    "ast_hash": "763b3293f9559d1bb1a87103ea15a085",
     "semantic_hash": ""
   },
   "src/features/instant-lesson/booking-wizard/types.ts": {
@@ -2250,8 +2250,8 @@
     "semantic_hash": "558d1fb55f20a089ba8b660196bd1fe4"
   },
   "src/features/instant-lesson/booking-wizard/useInstantLessonBookingWizard.ts": {
-    "mtime": 1781951946.9125566,
-    "ast_hash": "952ee4f47c6b30091338217dee5f8647",
+    "mtime": 1783661589.6149359,
+    "ast_hash": "addb9349ff48c74cc3397666ddc1ce85",
     "semantic_hash": ""
   },
   "src/features/instant-lesson/cancelInstantLessonApi.ts": {
@@ -2510,8 +2510,8 @@
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/ScheduledBookingWizardModal.tsx": {
-    "mtime": 1783622349.3634005,
-    "ast_hash": "6e050b64f5e96bf3ad69f396b31a68ff",
+    "mtime": 1783661641.0353663,
+    "ast_hash": "984d35cdbe4bf5e7e83c6c4619c61221",
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/constants.ts": {
@@ -2525,8 +2525,8 @@
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/steps/ScheduleStepConfirm.tsx": {
-    "mtime": 1782387165.6080124,
-    "ast_hash": "54735032e83efd955c22e3b4c351ccf5",
+    "mtime": 1783661654.1328547,
+    "ast_hash": "1de0b2ac5da26cea757abe9e3266f48c",
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/steps/ScheduleStepDateTime.tsx": {
@@ -2555,8 +2555,8 @@
     "semantic_hash": "384bdbb2c671734f662e2481ea30c12b"
   },
   "src/features/scheduled-booking/useScheduledBookingWizard.ts": {
-    "mtime": 1782386304.7195566,
-    "ast_hash": "d9ddd10b9a9689202c48ae2bacfe0140",
+    "mtime": 1783661641.0851293,
+    "ast_hash": "b9b0154bea6bf11ef48b5b0669e4efd7",
     "semantic_hash": ""
   },
   "src/features/sessions/SessionActionModal.tsx": {
@@ -2880,13 +2880,13 @@
     "semantic_hash": ""
   },
   "src/features/wallet/screens/AutoTopUpScreen.tsx": {
-    "mtime": 1782384171.4009886,
-    "ast_hash": "0e85a770f9cc37d7ba1f2c1e1d33b069",
+    "mtime": 1783661713.803011,
+    "ast_hash": "9d26c13f3fd0087a600b5aefbdab74a8",
     "semantic_hash": ""
   },
   "src/features/wallet/screens/SavedPaymentMethodsScreen.tsx": {
-    "mtime": 1783623443.598211,
-    "ast_hash": "9e24b1071dd3cdc0126bacfec0f13800",
+    "mtime": 1783661813.6359031,
+    "ast_hash": "eda5d5f2dc885b83e77d3915bb2ec895",
     "semantic_hash": ""
   },
   "src/features/wallet/screens/TrainerEarningsScreen.tsx": {
@@ -3000,8 +3000,8 @@
     "semantic_hash": ""
   },
   "src/i18n/locales/en.json": {
-    "mtime": 1783660644.6954575,
-    "ast_hash": "bb8e1d3711c055a67137c39dfb858446",
+    "mtime": 1783661813.310845,
+    "ast_hash": "d8124d2495c5e6b842a5d13121b8304f",
     "semantic_hash": ""
   },
   "src/i18n/locales/es.json": {
@@ -3845,8 +3845,8 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1780213674.0192997,
-    "ast_hash": "ae42695a8ea5898d8c899c0977d554e1",
+    "mtime": 1783661054.6046426,
+    "ast_hash": "f09524350795d5b3ee9778d0e7f5d343",
     "semantic_hash": ""
   },
   "docs/MOBILE_UI_PHASES.md": {
@@ -4450,13 +4450,13 @@
     "semantic_hash": ""
   },
   "src/features/payments/__tests__/wizardPaymentLogic.test.ts": {
-    "mtime": 1781718707.1323254,
-    "ast_hash": "375bc2c36592ffc6c5042a2c2000af4d",
+    "mtime": 1783661955.559534,
+    "ast_hash": "077c2b92b7169d8921f8cedfa2e46ae9",
     "semantic_hash": ""
   },
   "src/features/payments/wizardPaymentLogic.ts": {
-    "mtime": 1781721101.610798,
-    "ast_hash": "ba60ae77c65680327970b07ac24a4ea7",
+    "mtime": 1783661232.8501935,
+    "ast_hash": "2df70d1fc583cc218fed08671cd2d526",
     "semantic_hash": ""
   },
   "src/features/wallet/__tests__/stripeConnectLogic.test.ts": {
@@ -4525,8 +4525,8 @@
     "semantic_hash": ""
   },
   "src/features/wallet/hooks/useDefaultSavedCard.ts": {
-    "mtime": 1781799237.3661642,
-    "ast_hash": "052ff9f7d6f3642c78e8daf237f5d27d",
+    "mtime": 1783661684.0360909,
+    "ast_hash": "feec16c4134203ac8796b9cc3a046a2e",
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanSessionMeta.ts": {
@@ -4545,13 +4545,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/extensionPaymentRecoverability.ts": {
-    "mtime": 1781951606.706185,
-    "ast_hash": "ec83e866981e1fc8adad8e0a9d18e4fd",
+    "mtime": 1783661232.8642182,
+    "ast_hash": "6efb39671eabefeb2f1bc10a3eb6cfa4",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/extensionPaymentRecoverability.test.ts": {
-    "mtime": 1782287810.2486491,
-    "ast_hash": "34354fbf12c02f9612b1287fd74ce859",
+    "mtime": 1783661924.3416927,
+    "ast_hash": "ff1b71864a77bb732c39ede114de21c0",
     "semantic_hash": ""
   },
   "src/features/payments/TrainerEarningsBreakdown.tsx": {
@@ -5087,6 +5087,11 @@
   "src/features/wallet/lib/buildPaymentReceiptText.ts": {
     "mtime": 1783660287.643098,
     "ast_hash": "770f471a2fc66c95450f67653fbf177c",
+    "semantic_hash": ""
+  },
+  "docs/APPLICATION_SYSTEM_DOCUMENTATION.md": {
+    "mtime": 1783660835.6640997,
+    "ast_hash": "9ac1bdc9179657d67343068feb4b9a82",
     "semantic_hash": ""
   }
 }

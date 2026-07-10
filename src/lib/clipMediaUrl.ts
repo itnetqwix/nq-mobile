@@ -20,7 +20,12 @@ function playbackUrlFromFileKey(fileKey: string): string {
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
     return trimmed;
   }
-  return s3ProdUrl(normalizeObjectKey(trimmed));
+  const objectKey = normalizeObjectKey(trimmed);
+  // Locker clips are public on the data CDN (web `getSignedURL` / admin parity).
+  if (objectKey.startsWith("clips/")) {
+    return dataCdnUrl(objectKey);
+  }
+  return s3ProdUrl(objectKey);
 }
 
 function pickClipFileKey(clip: any): string {
@@ -56,7 +61,9 @@ function resolveClipThumbnailUrlFromKey(key: string): string {
     return `https://${key}`;
   }
   const objectKey = key.startsWith("/") ? key.slice(1) : key;
-  // Thumbnails are uploaded to S3 prod (`clipPresignService`); web uses the same host.
+  if (objectKey.startsWith("thumbnails/") || objectKey.startsWith("clips/")) {
+    return dataCdnUrl(objectKey);
+  }
   return s3ProdUrl(objectKey);
 }
 

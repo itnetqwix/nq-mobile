@@ -246,11 +246,13 @@ export function TraineeDiscoverDashboard({
 
   const mergedRows = useMemo(() => {
     const apiOnlineIds = new Set(onlineRaw.map((row: { _id?: string }) => String(row._id)));
-    const isTrainerOnline = (id: string) => apiOnlineIds.has(id) || isOnline(id);
-    let rows = directoryRows.map((row: Record<string, unknown>) => ({
-      ...row,
-      is_online: isTrainerOnline(String(row._id ?? "")),
-    })) as Array<Record<string, unknown> & { is_online: boolean }>;
+    let rows = directoryRows.map((row: Record<string, unknown>) => {
+      const id = String(row._id ?? "");
+      return {
+        ...row,
+        is_online: apiOnlineIds.has(id) || isOnline(id),
+      };
+    }) as Array<Record<string, unknown> & { is_online: boolean }>;
     if (browseFilters.onlineOnly) rows = rows.filter((r) => r.is_online);
     if (browseFilters.hasOpenSlots) {
       rows = rows.filter((r) => trainerHasOpenSlots(r));

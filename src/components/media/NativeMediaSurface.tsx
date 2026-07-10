@@ -33,6 +33,163 @@ export type NativeMediaSurfaceProps = {
   loadingOverlayVariant?: "branded" | "minimal";
 };
 
+type NativeVideoPlayerProps = Omit<
+  NativeMediaSurfaceProps,
+  "mode" | "uri"
+> & {
+  uri: string;
+};
+
+/** Remounts when `uri` changes so expo-video always loads the active source. */
+function NativeVideoPlayer({
+  uri,
+  width,
+  height,
+  isActive = true,
+  startPaused = false,
+  loadingMode = "internal",
+  onLoadingChange,
+  useNativeVideoControls = false,
+  showCustomControls = true,
+  onReady,
+  onError,
+  loadingOverlayVariant = "branded",
+}: NativeVideoPlayerProps) {
+  const readyOnce = useRef(false);
+  const [videoInitialLoading, setVideoInitialLoading] = useState(true);
+  const [isBuffering, setIsBuffering] = useState(false);
+  const [userPaused, setUserPaused] = useState(startPaused);
+  const [progressSeconds, setProgressSeconds] = useState(0);
+  const [durationSeconds, setDurationSeconds] = useState(0);
+
+  const player = useVideoPlayer({ uri }, (p) => {
+    p.loop = false;
+    p.timeUpdateEventInterval = 0.25;
+  });
+
+  const showInternalOverlay =
+    loadingMode === "internal" && videoInitialLoading;
+
+  const publishLoading = useCallback(
+    (loading: boolean) => {
+      onLoadingChange?.(loading);
+    },
+    [onLoadingChange]
+  );
+
+  useEffect(() => {
+    readyOnce.current = false;
+    setVideoInitialLoading(true);
+    setIsBuffering(false);
+    setUserPaused(startPaused);
+    setProgressSeconds(0);
+    setDurationSeconds(0);
+  }, [uri, startPaused]);
+
+  useEffect(() => {
+    if (loadingMode === "parent") publishLoading(videoInitialLoading);
+  }, [videoInitialLoading, loadingMode, publishLoading]);
+
+  const finishInitialLoad = useCallback(() => {
+    if (readyOnce.current) return;
+    readyOnce.current = true;
+    setVideoInitialLoading(false);
+    if (isActive && !startPaused) {
+      setUserPaused(false);
+      try {
+        player.play();
+      } catch {
+        /* ignore */
+      }
+    }
+    onReady?.();
+  }, [onReady, isActive, startPaused, player]);
+
+  useEventListener(player, "statusChange", ({ status }) => {
+    if (status === "error") {
+      onError?.();
+      return;
+    }
+    if (status === "loading") {
+      setIsBuffering(true);
+      return;
+    }
+    if (status === "readyToPlay") {
+      setIsBuffering(false);
+      setDurationSeconds(player.duration || 0);
+      finishInitialLoad();
+    }
+  });
+
+  useEventListener(player, "timeUpdate", ({ currentTime }) => {
+    setProgressSeconds(currentTime || 0);
+    if (player.duration > 0) setDurationSeconds(player.duration);
+  });
+
+  useEventListener(player, "playingChange", ({ isPlaying }) => {
+    if (!readyOnce.current && isPlaying) finishInitialLoad();
+  });
+
+  useEffect(() => {
+    const shouldPlay = isActive && !userPaused;
+    try {
+      if (shouldPlay) player.play();
+      else player.pause();
+    } catch {
+      /* ignore */
+    }
+  }, [isActive, userPaused, player]);
+
+  const togglePlay = useCallback(() => {
+    setUserPaused((p) => !p);
+  }, []);
+
+  const seekTo = useCallback(
+    (seconds: number) => {
+      player.currentTime = Math.max(0, seconds);
+      setProgressSeconds(seconds);
+    },
+    [player]
+  );
+
+  const customControls =
+    showCustomControls && !useNativeVideoControls && !videoInitialLoading;
+
+  return (
+    <View style={[styles.box, { width, height }]}>
+      <Pressable
+        style={styles.fill}
+        onPress={customControls ? togglePlay : undefined}
+        accessibilityRole={customControls ? "button" : undefined}
+        accessibilityLabel={customControls ? "Toggle playback" : undefined}
+      >
+        <VideoView
+          player={player}
+          style={styles.fill}
+          contentFit="contain"
+          nativeControls={useNativeVideoControls}
+        />
+      </Pressable>
+      {customControls ? (
+        <NetQwixVideoControls
+          isPlaying={isActive && !userPaused}
+          progressSeconds={progressSeconds}
+          durationSeconds={durationSeconds}
+          isBuffering={isBuffering && !videoInitialLoading}
+          onTogglePlay={togglePlay}
+          onSeek={seekTo}
+        />
+      ) : null}
+      {showInternalOverlay ? (
+        <MediaLoadingOverlay
+          message="Loading video"
+          variant={loadingOverlayVariant}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 /**
  * Unified image/video surface — branded loading, optional custom controls,
  * single loading signal for parents (fixes double-spinner viewers).
@@ -54,19 +211,6 @@ export function NativeMediaSurface({
 }: NativeMediaSurfaceProps) {
   const readyOnce = useRef(false);
   const [imageLoading, setImageLoading] = useState(mode === "image");
-  const [videoInitialLoading, setVideoInitialLoading] = useState(mode === "video");
-  const [isBuffering, setIsBuffering] = useState(false);
-  const [userPaused, setUserPaused] = useState(startPaused);
-  const [progressSeconds, setProgressSeconds] = useState(0);
-  const [durationSeconds, setDurationSeconds] = useState(0);
-
-  const player = useVideoPlayer(mode === "video" && uri ? { uri } : null, (p) => {
-    p.loop = false;
-    p.timeUpdateEventInterval = 0.25;
-  });
-
-  const showInternalOverlay =
-    loadingMode === "internal" && mode === "video" && videoInitialLoading;
 
   const publishLoading = useCallback(
     (loading: boolean) => {
@@ -76,142 +220,52 @@ export function NativeMediaSurface({
   );
 
   useEffect(() => {
-    readyOnce.current = false;
-    setImageLoading(mode === "image");
-    setVideoInitialLoading(mode === "video");
-    setIsBuffering(false);
-    setUserPaused(startPaused);
-    setProgressSeconds(0);
-    setDurationSeconds(0);
-  }, [uri, mode, startPaused]);
+    if (!uri?.trim()) onError?.();
+  }, [uri, onError]);
 
   useEffect(() => {
-    const loading =
-      mode === "image" ? imageLoading : videoInitialLoading;
-    if (loadingMode === "parent") publishLoading(loading);
-  }, [
-    imageLoading,
-    videoInitialLoading,
-    loadingMode,
-    mode,
-    publishLoading,
-  ]);
+    readyOnce.current = false;
+    setImageLoading(mode === "image");
+  }, [uri, mode]);
+
+  useEffect(() => {
+    if (loadingMode === "parent" && mode === "image") {
+      publishLoading(imageLoading);
+    }
+  }, [imageLoading, loadingMode, mode, publishLoading]);
 
   const finishInitialLoad = useCallback(() => {
     if (readyOnce.current) return;
     readyOnce.current = true;
-    if (mode === "image") setImageLoading(false);
-    else {
-      setVideoInitialLoading(false);
-      if (isActive && !startPaused) {
-        setUserPaused(false);
-        try {
-          player.play();
-        } catch {
-          /* ignore */
-        }
-      }
-    }
+    setImageLoading(false);
     onReady?.();
-  }, [mode, onReady, isActive, startPaused, player]);
-
-  useEventListener(player, "statusChange", ({ status, error }) => {
-    if (mode !== "video") return;
-    if (status === "error") {
-      onError?.();
-      return;
-    }
-    if (status === "loading") {
-      setIsBuffering(true);
-      return;
-    }
-    if (status === "readyToPlay") {
-      setIsBuffering(false);
-      setDurationSeconds(player.duration || 0);
-      finishInitialLoad();
-    }
-  });
-
-  useEventListener(player, "timeUpdate", ({ currentTime }) => {
-    if (mode !== "video") return;
-    setProgressSeconds(currentTime || 0);
-    if (player.duration > 0) setDurationSeconds(player.duration);
-  });
-
-  useEventListener(player, "playingChange", ({ isPlaying }) => {
-    if (mode !== "video") return;
-    if (!readyOnce.current && isPlaying) finishInitialLoad();
-  });
-
-  useEffect(() => {
-    if (mode !== "video") return;
-    const shouldPlay = isActive && !userPaused;
-    try {
-      if (shouldPlay) player.play();
-      else player.pause();
-    } catch {
-      /* ignore */
-    }
-  }, [isActive, mode, userPaused, player]);
-
-  const togglePlay = useCallback(() => {
-    setUserPaused((p) => !p);
-  }, []);
-
-  const seekTo = useCallback(
-    (seconds: number) => {
-      player.currentTime = Math.max(0, seconds);
-      setProgressSeconds(seconds);
-    },
-    [player]
-  );
+  }, [onReady]);
 
   if (!uri?.trim()) {
-    onError?.();
     return <View style={[styles.box, { width, height }]} />;
   }
 
   if (mode === "video") {
-    const customControls =
-      showCustomControls && !useNativeVideoControls && !videoInitialLoading;
-
     return (
-      <View style={[styles.box, { width, height }]}>
-        <Pressable
-          style={styles.fill}
-          onPress={customControls ? togglePlay : undefined}
-          accessibilityRole={customControls ? "button" : undefined}
-          accessibilityLabel={customControls ? "Toggle playback" : undefined}
-        >
-          <VideoView
-            player={player}
-            style={styles.fill}
-            contentFit="contain"
-            nativeControls={useNativeVideoControls}
-          />
-        </Pressable>
-        {customControls ? (
-          <NetQwixVideoControls
-            isPlaying={isActive && !userPaused}
-            progressSeconds={progressSeconds}
-            durationSeconds={durationSeconds}
-            isBuffering={isBuffering && !videoInitialLoading}
-            onTogglePlay={togglePlay}
-            onSeek={seekTo}
-          />
-        ) : null}
-        {showInternalOverlay ? (
-          <MediaLoadingOverlay
-            message="Loading video"
-            variant={loadingOverlayVariant}
-          />
-        ) : null}
-      </View>
+      <NativeVideoPlayer
+        key={uri}
+        uri={uri}
+        width={width}
+        height={height}
+        isActive={isActive}
+        startPaused={startPaused}
+        loadingMode={loadingMode}
+        onLoadingChange={onLoadingChange}
+        useNativeVideoControls={useNativeVideoControls}
+        showCustomControls={showCustomControls}
+        onReady={onReady}
+        onError={onError}
+        loadingOverlayVariant={loadingOverlayVariant}
+      />
     );
   }
 
-  const showImageSkeleton =
-    imageLoading && loadingMode === "internal";
+  const showImageSkeleton = imageLoading && loadingMode === "internal";
 
   return (
     <View style={[styles.box, { width, height }]}>

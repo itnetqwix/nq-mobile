@@ -17,6 +17,7 @@ function normalizeOnlineTrainerRows(raw: unknown): any[] {
     const t = (row as any)?.trainer_info ?? row;
     const id = t?._id ?? (row as any)?.trainer_id;
     if (!id) continue;
+    const listedOnline = (row as any)?.is_online ?? true;
     out.push({
       _id: String(id),
       id: String(id),
@@ -28,6 +29,7 @@ function normalizeOnlineTrainerRows(raw: unknown): any[] {
       extraInfo: t.extraInfo,
       stripe_account_id: t.stripe_account_id,
       commission: t.commission,
+      is_online: listedOnline,
     });
   }
   return dedupeTrainersById(out);
