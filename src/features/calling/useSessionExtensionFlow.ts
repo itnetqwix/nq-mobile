@@ -48,6 +48,7 @@ import { fetchWalletBalance } from "../wallet/walletApi";
 import { shouldCancelExtensionOnPaymentFailure } from "./extensionPaymentRecoverability";
 import {
   phaseFromExtensionStatus,
+  stripeCancelExtensionMessage,
   type ExtensionPhase,
 } from "./sessionExtensionFlowLogic";
 import { useStripe } from "@stripe/stripe-react-native";
@@ -409,8 +410,7 @@ export function useSessionExtensionFlow({
                 setState((prev) => ({
                   ...prev,
                   phase: "awaiting_payment",
-                  message:
-                    "Payment cancelled. The lesson timer stays paused until you pay or cancel the extension request.",
+                  message: stripeCancelExtensionMessage(),
                 }));
                 return false;
               }

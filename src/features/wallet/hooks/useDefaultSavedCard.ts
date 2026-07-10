@@ -18,6 +18,12 @@ export function formatSavedCardLabel(card: SavedPaymentMethod): string {
   return `${formatBrand(card.brand)} •••• ${card.last4}`;
 }
 
+export function pickDefaultPaymentMethod(
+  methods: SavedPaymentMethod[] | undefined
+): SavedPaymentMethod | undefined {
+  return methods?.find((c) => c.isDefault) ?? (methods && methods.length > 0 ? methods[0] : undefined);
+}
+
 /** Default saved PM for checkout hints (does not pre-select Payment Sheet). */
 export function useDefaultSavedCard(enabled = true) {
   const { data, isLoading } = useQuery({
@@ -26,8 +32,7 @@ export function useDefaultSavedCard(enabled = true) {
     enabled,
     staleTime: 120_000,
   });
-  const defaultCard =
-    data?.find((c) => c.isDefault) ?? (data && data.length > 0 ? data[0] : undefined);
+  const defaultCard = pickDefaultPaymentMethod(data);
   return {
     defaultCard,
     label: defaultCard ? formatSavedCardLabel(defaultCard) : null,

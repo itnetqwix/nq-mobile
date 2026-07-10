@@ -37,6 +37,7 @@ import { PricingBreakdownSummary } from "../../../payments/PricingBreakdownSumma
 import type { PricingQuote } from "../../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../../payments/pricingTypes";
 import {
+  resolveMixedPortions,
   resolveWizardPayableAmount,
   shouldSkipPaymentIntent,
 } from "../../../payments/wizardPaymentLogic";
@@ -154,12 +155,12 @@ export function WizardStepPayment({
   const totalToCharge =
     chargeTotalDollars(wallet.canPayWithWallet ? walletPricingQuote ?? pricingQuote : pricingQuote) ??
     (priceInfo?.amount ?? payableAmount);
+  const mixedSplit = useMemo(
+    () => resolveMixedPortions(totalToCharge, wallet.available),
+    [totalToCharge, wallet.available]
+  );
   const savedCard = useDefaultSavedCard(payableAmount > 0);
-  const canPayMixed =
-    wallet.walletPayEnabled &&
-    payableAmount > 0 &&
-    wallet.available > 0 &&
-    wallet.shortfall > 0;
+  const canPayMixed = wallet.walletPayEnabled && mixedSplit.canPayMixed;
   const lengthLabel =
     durationLabel ??
     INSTANT_LESSON_DURATIONS.find((d) => d.minutes === durationMinutes)?.label ??
@@ -193,16 +194,9 @@ export function WizardStepPayment({
         setPricingQuote(quote);
 
         const isMixedCardLeg =
-          amountDollars < payableAmount &&
-          wallet.available > 0 &&
-          payableAmount > 0 &&
-          quote?.chargeTotalCents != null;
+          mixedSplit.canPayMixed && quote?.chargeTotalCents != null;
         const chargePortionCents = isMixedCardLeg
-          ? Math.max(
-              0,
-              quote.chargeTotalCents -
-                Math.round(quote.chargeTotalCents * (wallet.available / payableAmount))
-            )
+          ? Math.round(mixedSplit.cardPortion * 100)
           : undefined;
 
         const res = await apiClient.post(API_ROUTES.transaction.createPaymentIntent, {
@@ -271,7 +265,7 @@ export function WizardStepPayment({
       trainer,
       promoDiscountAmount,
       promoSponsorType,
-      wallet.available,
+      mixedSplit,
     ]
   );
 
@@ -378,7 +372,7 @@ export function WizardStepPayment({
           availableDollars: wallet.available,
           walletPayEnabled: wallet.walletPayEnabled,
           pinSet: wallet.pinSet,
-          pinCheckDollars: wallet.available,
+          pinCheckDollars: mixedSplit.walletPortion,
         }),
       };
       const gate = await resolveWalletPinSessionForPayment(
@@ -394,14 +388,14 @@ export function WizardStepPayment({
         setPin("");
       }
       setPaymentReady(false);
-      const setup = await setupCardPayment(wallet.shortfall);
+      const setup = await setupCardPayment(mixedSplit.cardPortion);
       if (!setup) return;
       if (setup.skip) {
         completePayment({
           paymentIntentId: null,
           chargingPrice: totalToCharge,
           paymentMethod: "mixed",
-          walletAmount: wallet.available,
+          walletAmount: mixedSplit.walletPortion,
           pinSessionToken: token,
           quoteId: setup.quoteId ?? pricingQuote?.quoteId,
           pricingQuote,
@@ -420,7 +414,7 @@ export function WizardStepPayment({
         paymentIntentId: intentId,
         chargingPrice: totalToCharge,
         paymentMethod: "mixed",
-        walletAmount: wallet.available,
+        walletAmount: mixedSplit.walletPortion,
         pinSessionToken: token,
         quoteId: setup.quoteId ?? pricingQuote?.quoteId,
         pricingQuote,
@@ -435,8 +429,7 @@ export function WizardStepPayment({
     pin,
     pinSessionToken,
     onSetupPin,
-    wallet.shortfall,
-    wallet.available,
+    mixedSplit,
     setupCardPayment,
     presentPaymentSheet,
     completePayment,
@@ -525,7 +518,7 @@ export function WizardStepPayment({
           currency={activeCurrency}
           promoDiscount={promoDiscountAmount > 0 ? promoDiscountAmount : undefined}
           promoLabel={promoLabel}
-          walletPortionDollars={canPayMixed ? wallet.available : undefined}
+          walletPortionDollars={canPayMixed ? mixedSplit.walletPortion : undefined}
         />
       ) : null}
 
@@ -636,8 +629,8 @@ export function WizardStepPayment({
               <>
                 <Ionicons name="wallet-outline" size={18} color={c.brandTextOn} />
                 <Text style={sharedStepStyles.primaryBtnText}>
-                  Pay {fmt(wallet.available, { currency: activeCurrency })} wallet +{" "}
-                  {fmt(wallet.shortfall, { currency: activeCurrency })} card
+                  Pay {fmt(mixedSplit.walletPortion, { currency: activeCurrency })} wallet +{" "}
+                  {fmt(mixedSplit.cardPortion, { currency: activeCurrency })} card
                 </Text>
               </>
             )}

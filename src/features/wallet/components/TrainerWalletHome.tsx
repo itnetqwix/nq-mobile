@@ -146,7 +146,7 @@ export function TrainerWalletHome({ navigation }: Props) {
         <Text style={[styles.sectionTitle, { marginTop: 0 }]}>
           {t("wallet.earningsSection", { defaultValue: "Earnings" })}
         </Text>
-        <TrainerEarningsPanel />
+        <TrainerEarningsPanel onNavigateConnect={() => navigation.navigate("StripeConnect")} />
 
         <TrainerPaymentExplainer />
 

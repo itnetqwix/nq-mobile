@@ -543,5 +543,7 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     expectedPrice,
     eligibility: eligibilityQuery.data,
     eligibilityLoading: eligibilityQuery.isLoading,
+    paymentMethod,
+    walletAmount,
   };
 }

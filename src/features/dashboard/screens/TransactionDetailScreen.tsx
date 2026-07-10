@@ -23,8 +23,9 @@ import {
 import { useCurrencyFormatter } from "../../../lib/intl";
 import { queryKeys } from "../../../lib/queryKeys";
 import { SessionTimelineCard } from "../../support/SessionTimelineCard";
-import { TrainerEarningsBreakdown } from "../../payments/TrainerEarningsBreakdown";
 import { TraineeChargeBreakdown } from "../../payments/TraineeChargeBreakdown";
+import { TrainerEarningsBreakdown } from "../../payments/TrainerEarningsBreakdown";
+import { buildPaymentReceiptText } from "../../wallet/lib/buildPaymentReceiptText";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
 import { AccountType } from "../../../constants/accountType";
@@ -190,6 +191,30 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
     await Share.share({ message: String(id) });
   };
 
+  const shareReceipt = async () => {
+    const currency =
+      data?.currency ?? data?.amounts?.currency ?? data?.payment_summary?.currency ?? "USD";
+    const receipt = buildPaymentReceiptText(
+      {
+        role: isTrainer ? "trainer" : "trainee",
+        currency,
+        transactionId: data?.payment?.transaction_id ?? supportBookingId ?? ledgerEntryId,
+        paymentMethod: paymentMethod ? String(paymentMethod) : null,
+        status: status ? String(status) : null,
+        session: data.session ?? null,
+        parties: data.parties ?? null,
+        traineeBreakdown: !isTrainer ? data.payment_summary ?? null : null,
+        trainerBreakdown: isTrainer ? data.trainer_earnings_breakdown ?? null : null,
+        trainerNetMinor: isTrainer
+          ? Math.round((data?.amounts?.trainer_net ?? 0) * 100)
+          : undefined,
+        holds: data.escrow_holds ?? null,
+      },
+      fmt
+    );
+    await Share.share({ message: receipt, title: t("transactionDetail.shareReceiptTitle") });
+  };
+
   const reportIssue = () => {
     const subject = t("transactionDetail.reportSubject", { id: supportBookingId ?? "" });
     const description = [
@@ -312,6 +337,7 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
             taxMinor: data.payment_summary.taxMinor,
             chargeTotalMinor: data.payment_summary.chargeTotalMinor,
           }}
+          holds={data.escrow_holds}
           currency={data?.amounts?.currency ?? data?.payment_summary?.currency}
         />
       ) : null}
@@ -376,6 +402,12 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
         {data.support?.reportAllowed !== false ? (
           <Button label={t("transactionDetail.reportIssue")} onPress={reportIssue} variant="secondary" fullWidth />
         ) : null}
+        <Button
+          label={t("transactionDetail.shareReceipt", { defaultValue: "Share receipt" })}
+          onPress={() => void shareReceipt()}
+          variant="secondary"
+          fullWidth
+        />
         <Button label={t("transactionDetail.copyTransactionId")} onPress={copyId} variant="secondary" fullWidth />
       </View>
     </ScrollView>

@@ -300,10 +300,11 @@ export function NotificationProvider({
           payload.title,
           payload.description,
           {
-            kind: "inbox",
-            notificationId: payload._id,
+            ...bookingInfo,
+            kind: bookingInfo.kind ?? "inbox",
             audience: inboxData.audience,
             category: inboxData.category,
+            notificationId: payload._id,
           }
         );
       }

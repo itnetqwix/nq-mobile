@@ -13,6 +13,11 @@ describe("extensionPaymentRecoverability", () => {
     expect(shouldCancelExtensionOnPaymentFailure("Insufficient wallet balance")).toBe(false);
   });
 
+  it("treats quote mismatch as terminal", () => {
+    expect(shouldCancelExtensionOnPaymentFailure("Quote no longer matches payment amount")).toBe(true);
+    expect(shouldCancelExtensionOnPaymentFailure("Please refresh checkout")).toBe(true);
+  });
+
   it("does not cancel when extension already applied", () => {
     expect(shouldCancelExtensionOnPaymentFailure("already applied")).toBe(false);
   });

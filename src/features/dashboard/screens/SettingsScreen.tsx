@@ -52,11 +52,9 @@ import {
   fetchFriends,
   postAccountPrivacy,
   putProfile,
-  type BookingReminderCadence,
   type UserNotificationPrefs,
 } from "../../home/api/homeApi";
 import { setReadReceiptsEnabled } from "../../chats/api/chatActionsApi";
-import { requestPushPermissionForReason } from "../../notifications/pushTokens";
 import {
   readProfileVisibility,
   readFriendContentSettings,
@@ -70,21 +68,8 @@ import { OnboardingWalkthrough, resetCoachMarks } from "../../onboarding";
 import { fuzzySearch } from "../../../lib/search/fuzzyMatch";
 import { useDebouncedValue } from "../../../lib/search/useDebouncedValue";
 
-const REMINDER_CADENCES: BookingReminderCadence[] = [
-  "standard",
-  "minimal",
-  "aggressive",
-  "off",
-];
-
 function readNotificationPrefs(user: Record<string, unknown> | null): UserNotificationPrefs {
   const n = (user?.notifications ?? {}) as Partial<UserNotificationPrefs>;
-  const cadence = n.bookingReminderCadence;
-  const validCadence = (
-    cadence && REMINDER_CADENCES.includes(cadence as BookingReminderCadence)
-      ? (cadence as BookingReminderCadence)
-      : "standard"
-  );
   return {
     promotional: {
       email: n.promotional?.email !== false,
@@ -94,7 +79,7 @@ function readNotificationPrefs(user: Record<string, unknown> | null): UserNotifi
       email: n.transactional?.email !== false,
       sms: n.transactional?.sms !== false,
     },
-    bookingReminderCadence: validCadence,
+    bookingReminderCadence: n.bookingReminderCadence ?? "standard",
   };
 }
 
@@ -356,34 +341,6 @@ export function SettingsScreen() {
     } catch (e: any) {
       setNotif(prev);
       saved.fail(`notif.${key}`);
-      Alert.alert(
-        t("settings.notificationsAlertTitle"),
-        e?.message ?? t("settings.notificationsUpdateError")
-      );
-    } finally {
-      setNotifBusy(null);
-    }
-  };
-
-  const handleCadenceChange = async (cadence: BookingReminderCadence) => {
-    if (notif.bookingReminderCadence === cadence) return;
-    /**
-     * Just-in-time push permission prompt: enabling reminders is a
-     * direct opt-in to receiving pushes, so this is the right moment
-     * to ask the OS for permission.
-     */
-    if (cadence !== "off" && notif.bookingReminderCadence === "off") {
-      void requestPushPermissionForReason("booking_reminder");
-    }
-    const prev = notif;
-    const updated: UserNotificationPrefs = { ...notif, bookingReminderCadence: cadence };
-    setNotif(updated);
-    setNotifBusy("cadence");
-    try {
-      await patchUserNotificationSettings(updated);
-      patchUser({ notifications: updated });
-    } catch (e: any) {
-      setNotif(prev);
       Alert.alert(
         t("settings.notificationsAlertTitle"),
         e?.message ?? t("settings.notificationsUpdateError")
@@ -1308,44 +1265,10 @@ export function SettingsScreen() {
             defaultValue: "Notification preferences",
           })}
           subtitle={t("settings.notificationPreferencesHint", {
-            defaultValue: "Categories, channels, mute, quiet hours",
+            defaultValue: "Categories, channels, mute, quiet hours, session reminders",
           })}
           onPress={() => openHomeStackScreen(navigation, "NotificationPreferences")}
         />
-      </Card>
-
-      <SectionHeader label={t("settings.bookingReminders")} />
-      <Card variant="outlined" padding={0} style={styles.sectionCard}>
-        {REMINDER_CADENCES.map((cadence, i) => {
-          const selected = notif.bookingReminderCadence === cadence;
-          return (
-            <React.Fragment key={cadence}>
-              {i > 0 ? <Divider /> : null}
-              <ListRow
-                icon={
-                  cadence === "off"
-                    ? "notifications-off-outline"
-                    : cadence === "aggressive"
-                    ? "alarm-outline"
-                    : "notifications-outline"
-                }
-                title={t(`settings.reminderCadence.${cadence}.title`)}
-                subtitle={t(`settings.reminderCadence.${cadence}.subtitle`)}
-                rightAdornment={
-                  notifBusy === "cadence" && selected ? (
-                    <ActivityIndicator size="small" color={c.brandAccent} />
-                  ) : selected ? (
-                    <Ionicons name="checkmark-circle" size={22} color={c.brandAccent} />
-                  ) : (
-                    <Ionicons name="ellipse-outline" size={22} color={c.neutral300} />
-                  )
-                }
-                onPress={() => void handleCadenceChange(cadence)}
-                hideChevron
-              />
-            </React.Fragment>
-          );
-        })}
       </Card>
 
       <SectionHeader label={t("settings.emailSmsPreferences")} />

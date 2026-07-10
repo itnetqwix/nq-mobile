@@ -24,6 +24,7 @@ export async function presentInboxNotification(
 ): Promise<void> {
   if (!Device.isDevice) return;
   if (AppState.currentState === "active") return;
+  if (!shouldDeliverOnThisDevice(data)) return;
 
   const perm = await Notifications.getPermissionsAsync();
   if (!perm.granted) return;

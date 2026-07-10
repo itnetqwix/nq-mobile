@@ -18,6 +18,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   Alert,
   Pressable,
@@ -40,15 +42,14 @@ import {
   type AutoTopUpRule,
   type SavedPaymentMethod,
 } from "../walletApi";
+import type { WalletStackParamList } from "../navigation/WalletNavigator";
+import { pickDefaultPaymentMethod } from "../hooks/useDefaultSavedCard";
 
 const PRESET_THRESHOLDS = [5, 10, 20, 50];
 const PRESET_RELOADS = [25, 50, 100, 200];
 
-function findDefaultMethod(methods: SavedPaymentMethod[]): SavedPaymentMethod | undefined {
-  return methods.find((m) => m.isDefault) ?? methods[0];
-}
-
 export function AutoTopUpScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<WalletStackParamList>>();
   const c = useThemeColors();
   const styles = useStyles();
   const { t } = useTranslation();
@@ -72,7 +73,16 @@ export function AutoTopUpScreen() {
     queryFn: fetchWalletBalance,
   });
 
-  const defaultMethod = useMemo(() => findDefaultMethod(methods), [methods]);
+  const defaultMethod = useMemo(() => pickDefaultPaymentMethod(methods), [methods]);
+  const ruleLinkedMethod = useMemo(() => {
+    if (!rule?.paymentMethodId) return defaultMethod;
+    return methods.find((m) => m.id === rule.paymentMethodId) ?? defaultMethod;
+  }, [rule?.paymentMethodId, methods, defaultMethod]);
+  const cardMismatch =
+    !!rule?.enabled &&
+    !!rule.paymentMethodId &&
+    !!defaultMethod?.id &&
+    rule.paymentMethodId !== defaultMethod.id;
   /**
    * Always render through the live wallet currency (server-authoritative)
    * with a fallback to the persisted rule currency. This means the rule
@@ -175,10 +185,12 @@ export function AutoTopUpScreen() {
             label={
               ruleLoading
                 ? t("common.loading")
-                : t("wallet.autoTopUp.save", { defaultValue: "Save changes" })
+                : defaultMethod
+                  ? t("wallet.autoTopUp.save", { defaultValue: "Save changes" })
+                  : t("wallet.autoTopUp.addCardCta", { defaultValue: "Add a card to continue" })
             }
-            onPress={handleSave}
-            disabled={saveMut.isPending || !defaultMethod}
+            onPress={defaultMethod ? handleSave : () => navigation.navigate("WalletTopUp")}
+            disabled={saveMut.isPending}
             loading={saveMut.isPending}
             fullWidth
             size="lg"
@@ -271,6 +283,7 @@ export function AutoTopUpScreen() {
         <Pressable
           style={({ pressed }) => [styles.methodRow, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
+          onPress={() => navigation.navigate("WalletPaymentMethods")}
         >
           <Ionicons
             name={defaultMethod ? "card-outline" : "alert-circle-outline"}
@@ -281,12 +294,18 @@ export function AutoTopUpScreen() {
             {defaultMethod ? (
               <>
                 <Text style={styles.methodLabel}>
-                  {defaultMethod.brand.toUpperCase()} •••• {defaultMethod.last4}
+                  {(ruleLinkedMethod ?? defaultMethod).brand.toUpperCase()} ••••{" "}
+                  {(ruleLinkedMethod ?? defaultMethod).last4}
                 </Text>
                 <Text style={styles.methodSub}>
-                  {t("wallet.autoTopUp.methodHint", {
-                    defaultValue: "Manage cards from the wallet settings",
-                  })}
+                  {cardMismatch
+                    ? t("wallet.autoTopUp.cardMismatch", {
+                        defaultValue:
+                          "Your default card changed — save to update auto top-up billing.",
+                      })
+                    : t("wallet.autoTopUp.methodHint", {
+                        defaultValue: "Tap to manage saved cards",
+                      })}
                 </Text>
               </>
             ) : (
@@ -296,7 +315,7 @@ export function AutoTopUpScreen() {
                 </Text>
                 <Text style={styles.methodSub}>
                   {t("wallet.autoTopUp.noMethodHint", {
-                    defaultValue: "Add one from the wallet settings to enable auto top-up.",
+                    defaultValue: "Tap to add a card for auto top-up.",
                   })}
                 </Text>
               </>

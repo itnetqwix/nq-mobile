@@ -191,6 +191,43 @@ export function PushNotificationBridge() {
     };
   }, []);
 
+  /** Recover a tap that launched the app from a killed state. */
+  useEffect(() => {
+    if (status !== "signedIn") return;
+    let cancelled = false;
+
+    void (async () => {
+      const last = await Notifications.getLastNotificationResponseAsync();
+      if (!last || cancelled) return;
+
+      const content = last.notification.request.content;
+      const data = (content.data ?? {}) as Record<string, unknown>;
+      if (!shouldDeliverOnThisDevice(data)) return;
+
+      const actionId = last.actionIdentifier;
+      if (
+        actionId === INSTANT_LESSON_NOTIFICATION_ACTIONS.ACCEPT ||
+        actionId === INSTANT_LESSON_NOTIFICATION_ACTIONS.DECLINE
+      ) {
+        void handleInstantLessonNotificationAction(actionId, data);
+        return;
+      }
+
+      if (Notifications.DEFAULT_ACTION_IDENTIFIER === actionId) {
+        const payload = parseInstantLessonNotificationData(data);
+        if (payload) {
+          emitInstantLessonIncomingRequest(payload);
+        }
+      }
+
+      handlePushTap(String(content.title ?? ""), data);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [status]);
+
   return null;
 }
 

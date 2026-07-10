@@ -2,6 +2,13 @@
 
 React Native (Expo) app for NetQwix.
 
+## System documentation
+
+- [Cross-repository architecture, roles, API ownership, and user flows](docs/APPLICATION_SYSTEM_DOCUMENTATION.md)
+- [Mobile feature and screen inventory](PROJECT_DOCUMENTATION.md)
+- [Backend implementation guide](../nq-backend/docs/SYSTEM_IMPLEMENTATION.md)
+- [Web/admin-facing implementation guide](../nq-frontend/docs/SYSTEM_IMPLEMENTATION.md)
+
 ## Open next to `nq-frontend` / `nq-backend` in Cursor... edited
 
 1. **Multi-root workspace (recommended):** in Cursor use **File → Open Workspace from File…** and choose  

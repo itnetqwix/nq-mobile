@@ -35,3 +35,20 @@ export function resolveWizardChargeTotal(
   if (quoteChargeTotalCents != null) return quoteChargeTotalCents / 100;
   return priceInfoAmount ?? payableAmount;
 }
+
+/** Split a charge total across wallet balance and card when partially funded. */
+export function resolveMixedPortions(
+  chargeTotalDollars: number,
+  walletAvailableDollars: number
+): { walletPortion: number; cardPortion: number; canPayMixed: boolean } {
+  if (chargeTotalDollars <= 0 || walletAvailableDollars <= 0) {
+    return { walletPortion: 0, cardPortion: Math.max(0, chargeTotalDollars), canPayMixed: false };
+  }
+  const walletPortion = Math.min(walletAvailableDollars, chargeTotalDollars);
+  const cardPortion = Math.max(0, chargeTotalDollars - walletPortion);
+  return {
+    walletPortion,
+    cardPortion,
+    canPayMixed: walletPortion > 0 && cardPortion > 0.009,
+  };
+}

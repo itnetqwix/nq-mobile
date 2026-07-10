@@ -1,4 +1,5 @@
 import {
+  resolveMixedPortions,
   resolveWizardChargeTotal,
   resolveWizardPayableAmount,
   resolveWizardPaymentMethodHint,
@@ -59,6 +60,20 @@ describe("wizardPaymentLogic", () => {
     it("falls back to price info then payable", () => {
       expect(resolveWizardChargeTotal(undefined, 48, 50)).toBe(48);
       expect(resolveWizardChargeTotal(undefined, undefined, 50)).toBe(50);
+    });
+  });
+
+  describe("resolveMixedPortions", () => {
+    it("splits charge across wallet and card when balance is partial", () => {
+      expect(resolveMixedPortions(52.5, 20)).toEqual({
+        walletPortion: 20,
+        cardPortion: 32.5,
+        canPayMixed: true,
+      });
+    });
+
+    it("returns no mixed pay when wallet covers full charge", () => {
+      expect(resolveMixedPortions(40, 100).canPayMixed).toBe(false);
     });
   });
 });

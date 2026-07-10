@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { radii, space, useStaticStyles } from "../../theme";
 import { useActiveCurrency, useCurrencyFormatter } from "../../lib/intl";
+import { useAppTranslation } from "../../i18n/useAppTranslation";
 
 export type TrainerEarningsData = {
   sessionSubtotalCents?: number;
@@ -39,6 +40,7 @@ export function TrainerEarningsBreakdown({ data, holds, currency = "USD", compac
   const styles = useStyles();
   const fmt = useCurrencyFormatter();
   const activeCurrency = useActiveCurrency(currency);
+  const { t } = useAppTranslation();
 
   if (!data) return null;
 
@@ -59,36 +61,60 @@ export function TrainerEarningsBreakdown({ data, holds, currency = "USD", compac
 
   return (
     <View style={[styles.box, compact && styles.compact]}>
-      <Text style={styles.title}>Your earnings</Text>
+      <Text style={styles.title}>
+        {t("payment.breakdown.earningsTitle", { defaultValue: "Your earnings" })}
+      </Text>
       {session != null ? (
-        <Line label="Session gross" value={fmt(session, { currency: activeCurrency })} />
+        <Line
+          label={t("payment.breakdown.sessionGross", { defaultValue: "Session gross" })}
+          value={fmt(session, { currency: activeCurrency })}
+        />
       ) : null}
       {surge != null && surge > 0 ? (
-        <Line label="Peak pricing" value={fmt(surge, { currency: activeCurrency })} accent />
+        <Line
+          label={t("payment.breakdown.peakPricing", { defaultValue: "Peak pricing" })}
+          value={fmt(surge, { currency: activeCurrency })}
+          accent
+        />
       ) : null}
       {commission != null && commission > 0 ? (
         <Line
-          label={ratePct ? `Commission (${ratePct}%)` : "Commission"}
+          label={
+            ratePct
+              ? t("payment.breakdown.commissionRate", {
+                  defaultValue: "Commission ({{rate}}%)",
+                  rate: ratePct,
+                })
+              : t("payment.breakdown.commission", { defaultValue: "Commission" })
+          }
           value={`-${fmt(commission, { currency: activeCurrency })}`}
         />
       ) : null}
       {platformFee != null && platformFee > 0 ? (
         <Line
-          label="Platform fee"
+          label={t("payment.breakdown.platformFee", { defaultValue: "Platform fee" })}
           value={`-${fmt(platformFee, { currency: activeCurrency })}`}
         />
       ) : null}
       {net != null ? (
         <Line
-          label="You earn"
+          label={t("payment.breakdown.youEarn", { defaultValue: "You earn" })}
           value={fmt(net, { currency: activeCurrency })}
           bold
         />
       ) : null}
       {data.escrowStatus ? (
         <Text style={styles.hint}>
-          Escrow: {String(data.escrowStatus)}
-          {data.holdCount && data.holdCount > 1 ? ` · ${data.holdCount} payments` : ""}
+          {t("payment.breakdown.escrowStatus", {
+            defaultValue: "Escrow: {{status}}",
+            status: String(data.escrowStatus),
+          })}
+          {data.holdCount && data.holdCount > 1
+            ? t("payment.breakdown.holdCount", {
+                defaultValue: " · {{count}} payments",
+                count: data.holdCount,
+              })
+            : ""}
         </Text>
       ) : null}
       {holds && holds.length > 1 ? (
@@ -97,12 +123,18 @@ export function TrainerEarningsBreakdown({ data, holds, currency = "USD", compac
             const legNet = centsToDollars(leg.trainerNetMinor);
             const legLabel =
               leg.kind === "extension"
-                ? `Extension ${idx + 1}`
+                ? t("payment.breakdown.extensionLeg", {
+                    defaultValue: "Extension {{n}}",
+                    n: idx + 1,
+                  })
                 : leg.funding_source === "wallet"
-                  ? "Wallet leg"
+                  ? t("payment.breakdown.walletLeg", { defaultValue: "Wallet leg" })
                   : leg.funding_source === "mixed"
-                    ? "Card leg"
-                    : `Payment ${idx + 1}`;
+                    ? t("payment.breakdown.cardLeg", { defaultValue: "Card leg" })
+                    : t("payment.breakdown.paymentLeg", {
+                        defaultValue: "Payment {{n}}",
+                        n: idx + 1,
+                      });
             if (legNet == null) return null;
             return (
               <Line

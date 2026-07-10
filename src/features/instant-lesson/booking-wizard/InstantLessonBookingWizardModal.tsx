@@ -100,6 +100,8 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
               promoLabel={w.promoLabel}
               chargingPrice={w.chargingPrice}
               pricingQuote={w.pricingQuote}
+              paymentMethod={w.paymentMethod}
+              walletAmount={w.walletAmount}
               isSubmitting={w.submitIsPending}
               onSubmit={w.handleSendRequest}
             />

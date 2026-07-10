@@ -177,6 +177,8 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
               promoLabel={w.promoLabel}
               chargingPrice={w.chargingPrice}
               pricingQuote={w.pricingQuote}
+              paymentMethod={w.paymentMethod}
+              walletAmount={w.walletAmount}
               couponCode={w.couponCode}
               selectedClipIds={w.selectedClipIds}
               isSubmitting={w.submitIsPending}

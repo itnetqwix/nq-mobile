@@ -163,10 +163,18 @@ export async function updatePayoutPreference(preference: "wallet_fast" | "bank_s
   return res.data;
 }
 
-export async function requestWithdraw(amountMinor: number, method: "bank" | "wallet_internal") {
+export async function requestWithdraw(
+  amountMinor: number,
+  method: "bank" | "wallet_internal",
+  pinSessionToken?: string
+) {
   const res = await apiClient.post(
     API_ROUTES.wallet.withdraw,
-    { amount_minor: amountMinor, method },
+    {
+      amount_minor: amountMinor,
+      method,
+      ...(pinSessionToken ? { pin_session_token: pinSessionToken } : {}),
+    },
     { headers: idempotencyHeaders(newIdempotencyKey("withdraw")) }
   );
   return res.data;

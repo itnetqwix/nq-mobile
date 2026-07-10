@@ -6,6 +6,9 @@ export function shouldCancelExtensionOnPaymentFailure(message: string): boolean 
   if (m.includes("not ready for payment")) return true;
   if (m.includes("conflict")) return true;
   if (m.includes("invalid minutes")) return true;
+  if (m.includes("no longer matches")) return true;
+  if (m.includes("refresh checkout")) return true;
+  if (m.includes("quote") && m.includes("invalid")) return true;
   if (m.includes("already applied")) return false;
   return false;
 }

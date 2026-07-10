@@ -7,6 +7,7 @@ import { useActiveCurrency, useCurrencyFormatter } from "../../../lib/intl";
 import { PricingBreakdownSummary } from "../../payments/PricingBreakdownSummary";
 import type { PricingQuote } from "../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../payments/pricingTypes";
+import { resolveMixedPortions } from "../../payments/wizardPaymentLogic";
 import {
   ScheduleActionFooter,
   ScheduleInfoChip,
@@ -31,6 +32,8 @@ type Props = {
   promoLabel?: string;
   chargingPrice: number;
   pricingQuote?: PricingQuote | null;
+  paymentMethod?: "wallet" | "card" | "mixed";
+  walletAmount?: number;
   couponCode: string;
   selectedClipIds: string[];
   isSubmitting: boolean;
@@ -48,6 +51,8 @@ export function ScheduleStepConfirm({
   promoLabel,
   chargingPrice,
   pricingQuote,
+  paymentMethod,
+  walletAmount,
   couponCode,
   selectedClipIds,
   isSubmitting,
@@ -58,6 +63,12 @@ export function ScheduleStepConfirm({
   const styles = useStyles();
   const fmt = useCurrencyFormatter();
   const currency = useActiveCurrency();
+  const chargeTotal =
+    chargeTotalDollars(pricingQuote) ?? (chargingPrice > 0 ? chargingPrice : undefined);
+  const mixedSplit =
+    paymentMethod === "mixed" && walletAmount != null && chargeTotal != null
+      ? resolveMixedPortions(chargeTotal, walletAmount)
+      : null;
 
   const clipsLabel =
     selectedClipIds.length === 0
@@ -124,9 +135,7 @@ export function ScheduleStepConfirm({
       <PricingBreakdownSummary
         sessionSubtotal={expectedPrice}
         pricingQuote={pricingQuote}
-        chargeTotal={
-          chargeTotalDollars(pricingQuote) ?? (chargingPrice > 0 ? chargingPrice : undefined)
-        }
+        chargeTotal={chargeTotal}
         promoDiscount={
           promoDiscountAmount > 0
             ? promoDiscountAmount
@@ -135,7 +144,17 @@ export function ScheduleStepConfirm({
               : undefined
         }
         promoLabel={promoLabel ?? promoResult?.display_label}
+        walletPortionDollars={mixedSplit?.canPayMixed ? mixedSplit.walletPortion : undefined}
       />
+      {mixedSplit?.canPayMixed ? (
+        <Text style={styles.mixedPayNote}>
+          {t("pricing.breakdown.mixedPayNote", {
+            defaultValue: "Paid {{wallet}} from wallet + {{card}} from card.",
+            wallet: fmt(mixedSplit.walletPortion, { currency }),
+            card: fmt(mixedSplit.cardPortion, { currency }),
+          })}
+        </Text>
+      ) : null}
 
       <ScheduleInfoChip
         icon="information-circle-outline"
@@ -216,6 +235,11 @@ function useStyles() {
         fontWeight: "700",
         color: palette.text,
         lineHeight: 20,
+      },
+      mixedPayNote: {
+        ...typography.bodySm,
+        color: palette.textMuted,
+        marginTop: -space.sm,
       },
     })
   );

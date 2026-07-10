@@ -37,11 +37,12 @@ import { fetchSessionExtensionOptions } from "../sessionExtensionApi";
 import type { UseSessionExtensionFlow } from "../useSessionExtensionFlow";
 import { SavedCardHint } from "../../../components/payments/SavedCardHint";
 import { useDefaultSavedCard } from "../../wallet/hooks/useDefaultSavedCard";
-import { useWalletPaymentOption } from "../../wallet/hooks/useWalletPaymentOption";
+import { computeWalletPaymentOption } from "../../wallet/hooks/walletPaymentOptionLogic";
 import { WalletPinSetupBanner } from "../../wallet/components/WalletPinSetupBanner";
 import { resolveWalletPinSessionForPayment } from "../../wallet/security/walletPinPaymentFlow";
 import { navigateToWalletSecurity } from "../../../navigation/navigationRef";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
+import { resolveMixedPortions } from "../../payments/wizardPaymentLogic";
 import { extensionDismissPrompt } from "../sessionExtensionFlowLogic";
 
 const FALLBACK_EXTENSION_DURATIONS = [5, 10, 15, 30] as const;
@@ -131,12 +132,18 @@ export function SessionExtensionModal({
   );
 
   const wallet = useWalletPaymentOption(extensionChargeTotal, paymentMethod === "wallet", billingAddress.country);
+  const mixedSplit = useMemo(
+    () => resolveMixedPortions(extensionChargeTotal, wallet.available),
+    [extensionChargeTotal, wallet.available]
+  );
+  const canPayExtensionMixed = wallet.walletPayEnabled && mixedSplit.canPayMixed;
   const payDisabled =
     phase === "paying" ||
     wallet.needsPinSetup ||
     (paymentMethod === "wallet" &&
       extensionChargeTotal > 0 &&
-      !wallet.canPayWithWallet);
+      !wallet.canPayWithWallet &&
+      !canPayExtensionMixed);
   const savedCard = useDefaultSavedCard(
     (phase === "awaiting_payment" || phase === "paying") && extensionChargeTotal > 0
   );
@@ -297,12 +304,19 @@ export function SessionExtensionModal({
     }
 
     if (paymentMethod === "wallet" && extensionChargeMinor > 0) {
-      const availableDollars = wallet.available ?? 0;
-      const chargeDollars = extensionChargeMinor / 100;
-
-      if (!wallet.canPayWithWallet && availableDollars > 0 && availableDollars < chargeDollars) {
+      if (canPayExtensionMixed) {
         let token = pinSessionToken ?? wallet.storedPinToken ?? undefined;
-        const gate = await resolveWalletPinSessionForPayment(wallet, pin, token, {
+        const mixedPinWallet = {
+          ...wallet,
+          ...computeWalletPaymentOption({
+            priceDollars: extensionChargeTotal,
+            availableDollars: wallet.available,
+            walletPayEnabled: wallet.walletPayEnabled,
+            pinSet: wallet.pinSet,
+            pinCheckDollars: mixedSplit.walletPortion,
+          }),
+        };
+        const gate = await resolveWalletPinSessionForPayment(mixedPinWallet, pin, token, {
           onSetupPin: navigateToWalletSecurity,
         });
         if (!gate.ok) return;
@@ -313,7 +327,7 @@ export function SessionExtensionModal({
         }
         await payAndConfirm({
           method: "mixed",
-          walletAmountDollars: availableDollars,
+          walletAmountDollars: mixedSplit.walletPortion,
           pinSessionToken: token,
           customer: userStripeId || undefined,
           quoteId: quote?.pricingQuote?.quoteId,
@@ -392,6 +406,39 @@ export function SessionExtensionModal({
     pinSessionToken,
     onAddFunds,
     billingAddress,
+    canPayExtensionMixed,
+    mixedSplit.walletPortion,
+  ]);
+
+  const handleRetryPayment = useCallback(async () => {
+    const mins = request?.minutes ?? minutes;
+    try {
+      const q = await fetchQuote(mins);
+      let enriched = q;
+      if (q.allowed && trainerId && q.amount > 0) {
+        const pricingQuote = await fetchSessionPricingQuote({
+          productType: "session_extension",
+          sessionSubtotalCents: Math.round(q.amount * 100),
+          trainerId,
+          user: user as Record<string, unknown>,
+          paymentMethodHint: canPayExtensionMixed ? "card_domestic_us" : paymentMethod === "wallet" ? "wallet_us" : "card_domestic_us",
+        });
+        enriched = { ...q, pricingQuote };
+      }
+      setQuote(enriched);
+    } catch {
+      /* keep existing quote */
+    }
+    await handlePay();
+  }, [
+    request?.minutes,
+    minutes,
+    fetchQuote,
+    trainerId,
+    user,
+    paymentMethod,
+    canPayExtensionMixed,
+    handlePay,
   ]);
 
   // Auto-dismiss on terminal success.
@@ -463,6 +510,7 @@ export function SessionExtensionModal({
           sessionSubtotal={Number(request?.amount ?? quote?.amount ?? 0)}
           pricingQuote={quote?.pricingQuote ?? null}
           chargeTotal={extensionChargeTotal}
+          walletPortionDollars={canPayExtensionMixed ? mixedSplit.walletPortion : undefined}
         />
         {request && extensionChargeTotal > 0 ? (
           <View style={styles.payRow}>
@@ -501,7 +549,7 @@ export function SessionExtensionModal({
             <Text style={styles.walletHint}>
               Spendable balance: ${wallet.available.toFixed(2)}
             </Text>
-            {!wallet.canPayWithWallet && wallet.shortfall > 0 ? (
+            {!wallet.canPayWithWallet && wallet.shortfall > 0 && !canPayExtensionMixed ? (
               <View style={styles.shortfallRow}>
                 <Text style={styles.shortfallText}>
                   Need ${wallet.shortfall.toFixed(2)} more for wallet pay.
@@ -512,15 +560,34 @@ export function SessionExtensionModal({
                   </Pressable>
                 ) : null}
               </View>
+            ) : canPayExtensionMixed ? (
+              <Text style={styles.walletHint}>
+                Pay ${mixedSplit.walletPortion.toFixed(2)} from wallet + $
+                {mixedSplit.cardPortion.toFixed(2)} from card.
+              </Text>
             ) : null}
           </>
         ) : null}
-        {message ? <Text style={styles.error}>{message}</Text> : null}
+        {message ? (
+          <View style={styles.recoveryBanner}>
+            <Text style={styles.error}>{message}</Text>
+            {phase === "awaiting_payment" ? (
+              <Button
+                label="Try again"
+                variant="secondary"
+                onPress={() => void handleRetryPayment()}
+                fullWidth
+              />
+            ) : null}
+          </View>
+        ) : null}
         <Button
           label={
             phase === "paying"
               ? "Processing…"
-              : `Pay $${extensionChargeTotal.toFixed(2)}`
+              : canPayExtensionMixed && paymentMethod === "wallet"
+                ? `Pay $${mixedSplit.walletPortion.toFixed(2)} wallet + $${mixedSplit.cardPortion.toFixed(2)} card`
+                : `Pay $${extensionChargeTotal.toFixed(2)}`
           }
           onPress={handlePay}
           disabled={payDisabled}
@@ -723,4 +790,5 @@ const styles = StyleSheet.create({
   shortfallRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   shortfallText: { ...typography.caption, color: meetingTheme.danger },
   addFundsLink: { ...typography.caption, color: meetingTheme.primary, fontWeight: "700" },
+  recoveryBanner: { gap: space.sm, marginTop: space.xs },
 });

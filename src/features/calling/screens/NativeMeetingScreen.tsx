@@ -295,7 +295,7 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
   const startWithCameraOff = Boolean(joinAudioOnlyParam);
   const { accountType, user } = useAuth();
   const { session, isLoading } = useSessionLookup(lessonId);
-  const { pushLocalToast } = useNotifications();
+  const { pushLocalToast, clearToasts } = useNotifications();
   const [permState, setPermState] = useState<
     "checking" | "granted" | "denied"
   >("checking");
@@ -310,6 +310,10 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
   useEffect(() => {
     void requestPermissions();
   }, [requestPermissions]);
+
+  useEffect(() => {
+    clearToasts();
+  }, [clearToasts]);
 
   /** When the trainer ends the call we want the PDF game-plan / ratings modal
    *  to render BEFORE navigating away. `postCallActiveRef` is flipped by

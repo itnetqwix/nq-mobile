@@ -7,6 +7,7 @@ import { useSharedStepStyles } from "../sharedStepStyles";
 import { PricingBreakdownSummary } from "../../../payments/PricingBreakdownSummary";
 import type { PricingQuote } from "../../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../../payments/pricingTypes";
+import { resolveMixedPortions } from "../../../payments/wizardPaymentLogic";
 
 type PromoResultShape = {
   valid: boolean;
@@ -26,6 +27,8 @@ type Props = {
   promoLabel?: string;
   chargingPrice: number;
   pricingQuote?: PricingQuote | null;
+  paymentMethod?: "wallet" | "card" | "mixed";
+  walletAmount?: number;
   isSubmitting: boolean;
   onSubmit: () => void;
 };
@@ -41,6 +44,8 @@ export function WizardStepConfirm({
   promoLabel,
   chargingPrice,
   pricingQuote,
+  paymentMethod,
+  walletAmount,
   isSubmitting,
   onSubmit,
 }: Props) {
@@ -49,6 +54,12 @@ export function WizardStepConfirm({
   const styles = useConfirmStyles();
   const lengthLabel =
     INSTANT_LESSON_DURATIONS.find((d) => d.minutes === durationMinutes)?.label ?? `${durationMinutes} min`;
+  const chargeTotal =
+    chargeTotalDollars(pricingQuote) ?? (chargingPrice > 0 ? chargingPrice : undefined);
+  const mixedSplit =
+    paymentMethod === "mixed" && walletAmount != null && chargeTotal != null
+      ? resolveMixedPortions(chargeTotal, walletAmount)
+      : null;
 
   return (
     <View style={sharedStepStyles.card}>
@@ -92,9 +103,7 @@ export function WizardStepConfirm({
       <PricingBreakdownSummary
         sessionSubtotal={expectedPrice}
         pricingQuote={pricingQuote}
-        chargeTotal={
-          chargeTotalDollars(pricingQuote) ?? (chargingPrice > 0 ? chargingPrice : undefined)
-        }
+        chargeTotal={chargeTotal}
         promoDiscount={
           promoDiscountAmount > 0
             ? promoDiscountAmount
@@ -103,7 +112,14 @@ export function WizardStepConfirm({
               : undefined
         }
         promoLabel={promoLabel ?? promoResult?.display_label}
+        walletPortionDollars={mixedSplit?.canPayMixed ? mixedSplit.walletPortion : undefined}
       />
+      {mixedSplit?.canPayMixed ? (
+        <Text style={sharedStepStyles.muted}>
+          Paid ${mixedSplit.walletPortion.toFixed(2)} from wallet + $
+          {mixedSplit.cardPortion.toFixed(2)} from card.
+        </Text>
+      ) : null}
       <Text style={sharedStepStyles.muted}>
         We create the instant booking, attach any clips you choose, then send the request to the coach.
       </Text>

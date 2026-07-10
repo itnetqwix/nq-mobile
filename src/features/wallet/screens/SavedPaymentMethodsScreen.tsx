@@ -37,6 +37,7 @@ import { radii, space, typography, useThemeColors, useThemedStyles } from "../..
 import { queryKeys } from "../../../lib/queryKeys";
 import {
   deleteSavedPaymentMethod,
+  fetchAutoTopUpRule,
   fetchSavedPaymentMethods,
   makePaymentMethodDefault,
   type SavedPaymentMethod,
@@ -95,7 +96,7 @@ function PaymentRow({
 }: {
   method: SavedPaymentMethod;
   onMakeDefault: (id: string) => void;
-  onRemove: (id: string) => void;
+  onRemove: (id: string, isDefault: boolean) => void;
 }) {
   const styles = usePaymentMethodStyles();
   const c = useThemeColors();
@@ -147,7 +148,7 @@ function PaymentRow({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("wallet.cards.remove")}
-          onPress={() => onRemove(method.id)}
+          onPress={() => onRemove(method.id, !!method.isDefault)}
           style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
         >
           <Ionicons name="trash-outline" size={18} color={c.danger} />
@@ -219,12 +220,18 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
 
   const makeDefaultMut = useMutation({
     mutationFn: makePaymentMethodDefault,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.wallet.paymentMethods }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.wallet.paymentMethods });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.wallet.autoTopUp });
+    },
   });
 
   const removeMut = useMutation({
     mutationFn: deleteSavedPaymentMethod,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.wallet.paymentMethods }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.wallet.paymentMethods });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.wallet.autoTopUp });
+    },
   });
 
   const handleMakeDefault = useCallback(
@@ -235,21 +242,51 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
   );
 
   const handleRemove = useCallback(
-    (id: string) => {
-      Alert.alert(
-        t("wallet.cards.removeTitle"),
-        t("wallet.cards.removeBody"),
-        [
-          { text: t("common.cancel"), style: "cancel" },
-          {
-            text: t("wallet.cards.remove"),
-            style: "destructive",
-            onPress: () => removeMut.mutate(id),
-          },
-        ]
-      );
+    (id: string, isDefault: boolean) => {
+      const runRemove = () => {
+        Alert.alert(
+          t("wallet.cards.removeTitle"),
+          t("wallet.cards.removeBody"),
+          [
+            { text: t("common.cancel"), style: "cancel" },
+            {
+              text: t("wallet.cards.remove"),
+              style: "destructive",
+              onPress: () => removeMut.mutate(id),
+            },
+          ]
+        );
+      };
+
+      if (!isDefault) {
+        runRemove();
+        return;
+      }
+
+      void fetchAutoTopUpRule()
+        .then((rule) => {
+          if (rule?.enabled && rule.paymentMethodId === id) {
+            Alert.alert(
+              t("wallet.autoTopUp.removeDefaultTitle", { defaultValue: "Card used for auto top-up" }),
+              t("wallet.autoTopUp.removeDefaultBody", {
+                defaultValue:
+                  "This card is linked to auto top-up. Set another default card first, or turn off auto top-up.",
+              }),
+              [
+                { text: t("common.cancel"), style: "cancel" },
+                {
+                  text: t("wallet.autoTopUp.disable", { defaultValue: "Turn off auto top-up" }),
+                  onPress: () => navigation.navigate("WalletAutoTopUp"),
+                },
+              ]
+            );
+            return;
+          }
+          runRemove();
+        })
+        .catch(() => runRemove());
     },
-    [removeMut, t]
+    [removeMut, t, navigation]
   );
 
   if (isLoading) {

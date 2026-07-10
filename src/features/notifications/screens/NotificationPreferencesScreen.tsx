@@ -6,6 +6,8 @@ import {
   Switch,
   Text,
   View,
+  Linking,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
@@ -47,6 +49,9 @@ const CATEGORY_ICONS: Record<
 
 const CHANNEL_IDS = ["push", "email", "sms"] as const;
 
+const REMINDER_CADENCES = ["standard", "minimal", "aggressive", "off"] as const;
+type ReminderCadence = (typeof REMINDER_CADENCES)[number];
+
 function formatTimeRange(startMin: number, endMin: number): string {
   const fmt = (m: number) => {
     const h = Math.floor(m / 60);
@@ -78,9 +83,11 @@ export function NotificationPreferencesScreen() {
   const queryClient = useQueryClient();
 
   const { data: prefs, isLoading } = useQuery({
-    queryKey: queryKeys.notifications?.preferences ?? ["notificationPreferences"],
+    queryKey: queryKeys.notifications.preferences,
     queryFn: fetchNotificationPreferences,
   });
+
+  const [cadenceBusy, setCadenceBusy] = useState(false);
 
   const [pushPermStatus, setPushPermStatus] = useState<"granted" | "denied" | "undetermined">(
     "undetermined"
@@ -127,7 +134,7 @@ export function NotificationPreferencesScreen() {
     }
     const previous = prefs?.channels[category];
     queryClient.setQueryData(
-      queryKeys.notifications?.preferences ?? ["notificationPreferences"],
+      queryKeys.notifications.preferences,
       (old: any) => {
         if (!old) return old;
         return {
@@ -151,7 +158,7 @@ export function NotificationPreferencesScreen() {
     } catch {
       haptics.error();
       queryClient.setQueryData(
-        queryKeys.notifications?.preferences ?? ["notificationPreferences"],
+        queryKeys.notifications.preferences,
         (old: any) => {
           if (!old) return old;
           return {
@@ -163,6 +170,34 @@ export function NotificationPreferencesScreen() {
           };
         }
       );
+    }
+  };
+
+  const handleCadenceChange = async (cadence: ReminderCadence) => {
+    if (!prefs || prefs.bookingReminderCadence === cadence) return;
+    haptics.select();
+    if (cadence !== "off" && pushPermStatus !== "granted") {
+      const ok = await requestPushPermissionForReason("booking_reminder");
+      if (!ok) {
+        setPushPermStatus("denied");
+        return;
+      }
+      setPushPermStatus("granted");
+    }
+    setCadenceBusy(true);
+    const previous = prefs.bookingReminderCadence ?? "standard";
+    queryClient.setQueryData(queryKeys.notifications.preferences, (old: any) =>
+      old ? { ...old, bookingReminderCadence: cadence } : old
+    );
+    try {
+      await updateNotificationPreferences({ bookingReminderCadence: cadence });
+    } catch {
+      haptics.error();
+      queryClient.setQueryData(queryKeys.notifications.preferences, (old: any) =>
+        old ? { ...old, bookingReminderCadence: previous } : old
+      );
+    } finally {
+      setCadenceBusy(false);
     }
   };
 
@@ -194,6 +229,12 @@ export function NotificationPreferencesScreen() {
               tone="warning"
               title={t("notifications.preferences.pushDenied.title")}
               description={t("notifications.preferences.pushDenied.description")}
+              action={{
+                label: t("notifications.preferences.pushDenied.openSettings", {
+                  defaultValue: "Open Settings",
+                }),
+                onPress: () => void Linking.openSettings(),
+              }}
             />
           ) : null}
 
@@ -212,7 +253,7 @@ export function NotificationPreferencesScreen() {
                       haptics.tap();
                       await setMuteUntil(null);
                       void queryClient.invalidateQueries({
-                        queryKey: queryKeys.notifications?.preferences ?? ["notificationPreferences"],
+                        queryKey: queryKeys.notifications.preferences,
                       });
                     }}
                   >
@@ -284,6 +325,40 @@ export function NotificationPreferencesScreen() {
               );
             })}
           </Card>
+
+          <SectionHeader label={t("settings.bookingReminders", { defaultValue: "Session reminders" })} />
+          <Card variant="outlined" padding={0} style={styles.sectionCard}>
+            {REMINDER_CADENCES.map((cadence, idx) => {
+              const selected = (prefs.bookingReminderCadence ?? "standard") === cadence;
+              return (
+                <View key={cadence}>
+                  {idx > 0 ? <View style={styles.divider} /> : null}
+                  <ListRow
+                    icon={
+                      cadence === "off"
+                        ? "notifications-off-outline"
+                        : cadence === "aggressive"
+                        ? "alarm-outline"
+                        : "notifications-outline"
+                    }
+                    title={t(`settings.reminderCadence.${cadence}.title`)}
+                    subtitle={t(`settings.reminderCadence.${cadence}.subtitle`)}
+                    rightAdornment={
+                      cadenceBusy && selected ? (
+                        <ActivityIndicator size="small" color={c.brandAccent} />
+                      ) : selected ? (
+                        <Ionicons name="checkmark-circle" size={22} color={c.brandAccent} />
+                      ) : (
+                        <Ionicons name="ellipse-outline" size={22} color={c.neutral300} />
+                      )
+                    }
+                    onPress={() => void handleCadenceChange(cadence)}
+                    hideChevron
+                  />
+                </View>
+              );
+            })}
+          </Card>
         </ScrollView>
       )}
 
@@ -292,7 +367,7 @@ export function NotificationPreferencesScreen() {
         onClose={() => setMuteSheetOpen(false)}
         onApplied={() => {
           void queryClient.invalidateQueries({
-            queryKey: queryKeys.notifications?.preferences ?? ["notificationPreferences"],
+            queryKey: queryKeys.notifications.preferences,
           });
         }}
       />
@@ -302,7 +377,7 @@ export function NotificationPreferencesScreen() {
         onClose={() => setQuietSheetOpen(false)}
         onApplied={() => {
           void queryClient.invalidateQueries({
-            queryKey: queryKeys.notifications?.preferences ?? ["notificationPreferences"],
+            queryKey: queryKeys.notifications.preferences,
           });
         }}
       />

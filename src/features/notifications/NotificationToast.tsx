@@ -12,6 +12,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ImageWithSkeleton } from "../../components/ui";
 import { getS3ImageUrl } from "../../lib/imageUtils";
+import {
+  buildNotificationRoute,
+  navigateNotificationRoute,
+} from "../../lib/notifications/notificationRouting";
 import { navigateToNotifications } from "../../navigation/navigationRef";
 import { listItemKey } from "../../lib/lists/trainerListUtils";
 import {
@@ -36,7 +40,8 @@ const AUTO_DISMISS_MS = 5500;
  * proper queue (max 3) so rapid lifecycle events (booking confirmed + peer
  * joined + 5-min warning) no longer clobber each other.
  *
- * Tapping a row deep-links to the inbox; the close button drops just that
+ * Tapping a row deep-links to the relevant screen when routing metadata is
+ * available; otherwise it opens the inbox. The close button drops just that
  * entry. Each toast auto-dismisses after `AUTO_DISMISS_MS`.
  */
 export function NotificationToast() {
@@ -111,6 +116,25 @@ function ToastRow({
 
   const handleOpen = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
+    const bookingInfo = (toast.bookingInfo ?? {}) as Record<string, unknown>;
+    const route = buildNotificationRoute({
+      title: toast.title,
+      bookingInfo,
+      data: {
+        ...bookingInfo,
+        kind: bookingInfo.kind,
+        category: bookingInfo.category,
+        lessonId:
+          bookingInfo.lessonId ?? bookingInfo.bookingId ?? bookingInfo.booking_id,
+        conversationId: bookingInfo.conversationId,
+        senderId: toast.sender?._id ?? bookingInfo.senderId,
+        senderName: toast.sender?.name ?? bookingInfo.senderName,
+      },
+    });
+    if (route && navigateNotificationRoute(route)) {
+      onDismiss();
+      return;
+    }
     navigateToNotifications();
     onDismiss();
   };

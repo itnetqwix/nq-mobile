@@ -1041,6 +1041,8 @@
     "transactionId": "Transaction ID",
     "reportIssue": "Report an issue",
     "copyTransactionId": "Copy transaction ID",
+    "shareReceipt": "Share receipt",
+    "shareReceiptTitle": "NetQwix receipt",
     "reportSubject": "Issue with transaction {{id}}",
     "reportLineId": "Transaction ID: {{id}}",
     "reportLineAmount": "Amount: ${{amount}}",
@@ -1174,7 +1176,11 @@
       "payWith": "Charge to",
       "methodHint": "Manage cards from the wallet settings",
       "noMethod": "No saved card",
-      "noMethodHint": "Add one from the wallet settings to enable auto top-up.",
+      "noMethodHint": "Tap to add a card for auto top-up.",
+      "addCardCta": "Add a card to continue",
+      "cardMismatch": "Your default card changed — save to update auto top-up billing.",
+      "removeDefaultTitle": "Card used for auto top-up",
+      "removeDefaultBody": "This card is linked to auto top-up. Set another default card first, or turn off auto top-up.",
       "lastFired": "Last reload",
       "save": "Save changes",
       "disable": "Turn off auto top-up",
@@ -1191,6 +1197,54 @@
         "failed": "Failed",
         "pending": "Pending"
       }
+    },
+    "withdraw": {
+      "availableLabel": "Available to withdraw",
+      "pendingRelease": "Pending release",
+      "pendingPayout": "Pending payout",
+      "title": "Withdraw",
+      "amountPlaceholder": "Amount (USD)",
+      "submit": "Request withdrawal",
+      "preferenceTitle": "Payout preference",
+      "preferenceSavedTitle": "Saved",
+      "fastWallet": "Fast wallet",
+      "bank": "Bank",
+      "fastWalletHint": "Fast wallet settlement (~24h after session clearance).",
+      "bankHint": "Bank payout (typically 7–10 business days).",
+      "submittedTitle": "Submitted",
+      "submittedBody": "Withdrawal request submitted.",
+      "invalidTitle": "Invalid amount",
+      "invalidBody": "Enter a valid withdrawal amount (minimum $1).",
+      "connectRequiredTitle": "Bank account required",
+      "connectRequiredBody": "Connect your bank account in Stripe before requesting a bank payout.",
+      "connectCta": "Connect bank",
+      "pinRequiredTitle": "Wallet PIN required",
+      "pinRequiredBody": "Withdrawals of $100 or more require a 6-digit wallet PIN. Set one under Wallet → Security.",
+      "pinModalTitle": "Confirm withdrawal"
+    }
+  },
+  "payment": {
+    "breakdown": {
+      "chargeTitle": "Charge breakdown",
+      "sessionPrice": "Session price",
+      "peakPricing": "Peak pricing",
+      "platformFee": "Platform fee",
+      "processingFee": "Processing fee",
+      "tax": "Tax",
+      "totalPaid": "Total paid",
+      "extensionLeg": "Extension {{n}}",
+      "lessonLeg": "Lesson",
+      "paymentLeg": "Payment {{n}}",
+      "mixedPayNote": "Paid {{wallet}} from wallet + {{card}} from card.",
+      "earningsTitle": "Your earnings",
+      "sessionGross": "Session gross",
+      "commission": "Commission",
+      "commissionRate": "Commission ({{rate}}%)",
+      "youEarn": "You earn",
+      "escrowStatus": "Escrow: {{status}}",
+      "holdCount": " · {{count}} payments",
+      "walletLeg": "Wallet leg",
+      "cardLeg": "Card leg"
     }
   },
   "trainerAvailability": {
@@ -2074,7 +2128,8 @@
       "title": "Notifications",
       "pushDenied": {
         "title": "Push notifications blocked",
-        "description": "Push notifications are blocked in iOS/Android settings. Enable them at the OS level to receive pushes."
+        "description": "Push notifications are blocked in iOS/Android settings. Enable them at the OS level to receive pushes.",
+        "openSettings": "Open Settings"
       },
       "categories": {
         "messages": {

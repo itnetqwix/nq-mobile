@@ -993,5 +993,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     trainerId: tid,
     applySmartSuggestion,
     parseSlotTimeOnDate: (label: string) => parseSlotTimeOnDate(bookedDateIso, label, traineeTz),
+    paymentMethod,
+    walletAmount,
   };
 }

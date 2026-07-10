@@ -1190,8 +1190,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/screens/NativeMeetingScreen.tsx": {
-    "mtime": 1783621965.8854368,
-    "ast_hash": "881be92ce2c8508ba7814a4940f5233a",
+    "mtime": 1783627519.198831,
+    "ast_hash": "86239300275fd9726c6e277cf85aa23f",
     "semantic_hash": ""
   },
   "src/features/calling/screens/PrecallLobbyScreen.tsx": {
@@ -2045,8 +2045,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/SettingsScreen.tsx": {
-    "mtime": 1783620998.6579363,
-    "ast_hash": "a4d11e5a9eee323bdd9fe4a5e49cc21b",
+    "mtime": 1783659466.76555,
+    "ast_hash": "282b42ce8fda7c79f594268075c057dc",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/ShellSurfaceScreen.tsx": {
@@ -2065,8 +2065,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/TransactionDetailScreen.tsx": {
-    "mtime": 1783623090.1854272,
-    "ast_hash": "09ab035a3b0d8febf9798be0af8a76c9",
+    "mtime": 1783660390.5878553,
+    "ast_hash": "e170a587c777ec98250359f6d145b6bc",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/TransactionsScreen.tsx": {
@@ -2300,8 +2300,8 @@
     "semantic_hash": "314698d0581fc1c268166924eddbe3cf"
   },
   "src/features/instant-lesson/instantLessonIncomingNotifications.ts": {
-    "mtime": 1781337519.663244,
-    "ast_hash": "16e5280b57a143c41df33b6f62e5791a",
+    "mtime": 1783623571.2174354,
+    "ast_hash": "112d8a56d4aa5ba1c47dea291f6fce37",
     "semantic_hash": ""
   },
   "src/features/instant-lesson/instantLessonPendingAction.ts": {
@@ -2360,18 +2360,18 @@
     "semantic_hash": ""
   },
   "src/features/notifications/NotificationContext.tsx": {
-    "mtime": 1783443219.5872097,
-    "ast_hash": "9e980ee0cdfefe370d71bacc045b9f56",
+    "mtime": 1783627501.6970081,
+    "ast_hash": "cf971c6b42ac5844fa759edd0f0cc99c",
     "semantic_hash": ""
   },
   "src/features/notifications/NotificationToast.tsx": {
-    "mtime": 1783622413.861442,
-    "ast_hash": "993aa120cb9cc9b3dfd64d84ff4da57b",
+    "mtime": 1783627505.6730392,
+    "ast_hash": "5c8d64ff5bb634c17f017b558c4aadd9",
     "semantic_hash": ""
   },
   "src/features/notifications/PushNotificationBridge.tsx": {
-    "mtime": 1783445274.1570072,
-    "ast_hash": "be3d8c3f0816f51d0020c80cb931c085",
+    "mtime": 1783627530.707845,
+    "ast_hash": "3c6cc72e0a97ce1f24826836762a6a0b",
     "semantic_hash": ""
   },
   "src/features/notifications/api/notificationsPrefsApi.ts": {
@@ -2395,8 +2395,8 @@
     "semantic_hash": "4d844659a4d29c478f62edbe6e636174"
   },
   "src/features/notifications/screens/NotificationPreferencesScreen.tsx": {
-    "mtime": 1783620759.361977,
-    "ast_hash": "b54be97a6a3e6f7f9d258f4e5811cf5a",
+    "mtime": 1783627578.575887,
+    "ast_hash": "81f32eac808d812962b6cae8128d0fea",
     "semantic_hash": ""
   },
   "src/features/notifications/screens/NotificationsScreen.tsx": {
@@ -2845,13 +2845,13 @@
     "semantic_hash": "e9d1371f3bebabae89236bd8636565a0"
   },
   "src/features/wallet/components/TrainerEarningsPanel.tsx": {
-    "mtime": 1781788810.3616583,
-    "ast_hash": "eec38639c7a4a39648850daab203a6d7",
+    "mtime": 1783660668.6185563,
+    "ast_hash": "0c3fdc9bb0baac5e608f692c26054860",
     "semantic_hash": ""
   },
   "src/features/wallet/components/TrainerWalletHome.tsx": {
-    "mtime": 1781788810.3610706,
-    "ast_hash": "9cc1075bcef2598e17fb4f7cb334d6ec",
+    "mtime": 1783660356.5494344,
+    "ast_hash": "bba171db59c79ab0c755bb1e7205423d",
     "semantic_hash": ""
   },
   "src/features/wallet/hooks/useWalletBalance.ts": {
@@ -2890,8 +2890,8 @@
     "semantic_hash": ""
   },
   "src/features/wallet/screens/TrainerEarningsScreen.tsx": {
-    "mtime": 1782284264.2071614,
-    "ast_hash": "e73075949702b726d42ab533bbbc8591",
+    "mtime": 1783660303.1495528,
+    "ast_hash": "b660bb9fd7dc301979a7d7fe4bbbff16",
     "semantic_hash": ""
   },
   "src/features/wallet/screens/WalletActivityScreen.tsx": {
@@ -2935,8 +2935,8 @@
     "semantic_hash": "c2c69bf2a03644a2666ec1fc278d3d38"
   },
   "src/features/wallet/walletApi.ts": {
-    "mtime": 1781936203.6400044,
-    "ast_hash": "fad53c1eab56fe7250e7d79fa4117d39",
+    "mtime": 1783660287.637552,
+    "ast_hash": "b637a301d8e96e08e9d47bb38663f4e6",
     "semantic_hash": ""
   },
   "src/features/webrtc/buildIceConfiguration.ts": {
@@ -3000,8 +3000,8 @@
     "semantic_hash": ""
   },
   "src/i18n/locales/en.json": {
-    "mtime": 1783623297.332543,
-    "ast_hash": "d9b46a709b1892335c6e9fc0cedaa5ea",
+    "mtime": 1783660644.6954575,
+    "ast_hash": "bb8e1d3711c055a67137c39dfb858446",
     "semantic_hash": ""
   },
   "src/i18n/locales/es.json": {
@@ -3275,8 +3275,8 @@
     "semantic_hash": ""
   },
   "src/lib/queryKeys.ts": {
-    "mtime": 1783615305.6858819,
-    "ast_hash": "d1244c4ebc57d0bca7ecad40b5d5aba8",
+    "mtime": 1783627497.1750755,
+    "ast_hash": "fbcd934c8fdff3c555ce4700ea5561de",
     "semantic_hash": ""
   },
   "src/lib/queryPersist.ts": {
@@ -4365,8 +4365,8 @@
     "semantic_hash": ""
   },
   "src/features/notifications/inboxLocalNotification.ts": {
-    "mtime": 1783612042.0531776,
-    "ast_hash": "b0cd266183414f79a162bd3095550932",
+    "mtime": 1783627499.8085675,
+    "ast_hash": "c07da111117a5018e260a3d135281917",
     "semantic_hash": ""
   },
   "src/features/wallet/components/TrainerPaymentExplainer.tsx": {
@@ -4555,8 +4555,8 @@
     "semantic_hash": ""
   },
   "src/features/payments/TrainerEarningsBreakdown.tsx": {
-    "mtime": 1782366124.4342258,
-    "ast_hash": "7cc8d94b8b9adb63054dc065763f9506",
+    "mtime": 1783660676.9108872,
+    "ast_hash": "a973e5ece3b35c7ff7d160fec9fee2bf",
     "semantic_hash": ""
   },
   "releases/README.md": {
@@ -4670,8 +4670,8 @@
     "semantic_hash": ""
   },
   "src/features/payments/TraineeChargeBreakdown.tsx": {
-    "mtime": 1782366735.9358673,
-    "ast_hash": "b5566d588e658efa9782978fc2dcf00f",
+    "mtime": 1783660374.3593476,
+    "ast_hash": "b9861d277757e07a3dbe6fbdd765b6bc",
     "semantic_hash": ""
   },
   "src/components/system/AppErrorBoundary.tsx": {
@@ -5035,8 +5035,8 @@
     "semantic_hash": ""
   },
   ".cursor/skills/frontend-design/mobile-reference.md": {
-    "mtime": 1783619831.8959506,
-    "ast_hash": "d3c3cc63fb0332e0bbc1f5bb3c1e773f",
+    "mtime": 1783623567.9561982,
+    "ast_hash": "27c865cc88ccf0692aa7a182368a23ab",
     "semantic_hash": ""
   },
   "src/theme/meetingColors.ts": {
@@ -5062,6 +5062,31 @@
   "src/theme/splashColors.ts": {
     "mtime": 1783623364.2218504,
     "ast_hash": "190541587dc4cc30b7deff794dec99ab",
+    "semantic_hash": ""
+  },
+  "src/features/wallet/components/TrainerWithdrawSection.tsx": {
+    "mtime": 1783660272.3971035,
+    "ast_hash": "bedb3bfd2c8bd8a1b1486b799ed512e2",
+    "semantic_hash": ""
+  },
+  "src/features/wallet/hooks/__tests__/walletWithdrawFlowLogic.test.ts": {
+    "mtime": 1783660689.294318,
+    "ast_hash": "6aa95648ebbf7950781f9f01c6a61457",
+    "semantic_hash": ""
+  },
+  "src/features/wallet/hooks/walletWithdrawFlowLogic.ts": {
+    "mtime": 1783660264.8193338,
+    "ast_hash": "862032873525f0e0f80624caed8a5442",
+    "semantic_hash": ""
+  },
+  "src/features/wallet/lib/__tests__/buildPaymentReceiptText.test.ts": {
+    "mtime": 1783660693.499469,
+    "ast_hash": "c3463075b932f18b31dd853da1dc31ca",
+    "semantic_hash": ""
+  },
+  "src/features/wallet/lib/buildPaymentReceiptText.ts": {
+    "mtime": 1783660287.643098,
+    "ast_hash": "770f471a2fc66c95450f67653fbf177c",
     "semantic_hash": ""
   }
 }
