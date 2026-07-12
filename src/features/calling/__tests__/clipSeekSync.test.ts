@@ -12,22 +12,30 @@ import {
 } from "../clipSeekSync";
 
 describe("clipSeekSync", () => {
-  it("uses 100ms trainee debounce and 100ms player time updates", () => {
+  it("uses 100ms trainee debounce and ~30fps scrub emits", () => {
     expect(TRAINEE_SEEK_DEBOUNCE_MS).toBe(100);
     expect(CLIP_PLAYER_TIME_UPDATE_SEC).toBe(0.1);
-    expect(TRAINER_SCRUB_EMIT_MS).toBe(80);
+    expect(TRAINER_SCRUB_EMIT_MS).toBe(33);
   });
 
-  it("debounces single-pane trainee seeks but not locked dual scrub", () => {
+  it("applies trainee seeks immediately (scrub emit already throttled)", () => {
     expect(
       shouldDebounceTraineeSeek({ progress: 0.5, videoId: "a", receivedAt: 1 })
-    ).toBe(true);
+    ).toBe(false);
     expect(
       shouldDebounceTraineeSeek({
         progress: 0.5,
         videoId: "a",
         receivedAt: 1,
         lockProgresses: [1, 2],
+      })
+    ).toBe(false);
+    expect(
+      shouldDebounceTraineeSeek({
+        progress: 0.5,
+        videoId: "a",
+        receivedAt: 1,
+        scrubbing: true,
       })
     ).toBe(false);
   });

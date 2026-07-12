@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   LayoutChangeEvent,
   PanResponder,
@@ -96,16 +96,36 @@ export function ClipPlaybackControls({
   const metrics = useMemo(() => getControlMetrics(size), [size]);
   const light = onLightBackground;
   const trackWidthRef = useRef(1);
+  const trackPageXRef = useRef(0);
+  const trackRef = useRef<View>(null);
   const [trackWidthPx, setTrackWidthPx] = useState(1);
   const [scrubbing, setScrubbing] = useState(false);
+  /** Optimistic thumb while dragging — avoids jumps from async player timeUpdate. */
+  const [scrubSeconds, setScrubSeconds] = useState<number | null>(null);
   const max = Math.max(durationSeconds, 0.01);
-  const value = Math.min(Math.max(progressSeconds, 0), max);
+  const value = Math.min(Math.max(scrubSeconds ?? progressSeconds, 0), max);
   const ratio = value / max;
 
-  const seekFromX = (locationX: number, commit = true) => {
-    const w = trackWidthRef.current || 1;
-    onSeek(Math.max(0, Math.min(max, (locationX / w) * max)), commit);
-  };
+  const measureTrack = useCallback(() => {
+    trackRef.current?.measureInWindow((x, _y, width) => {
+      if (Number.isFinite(x)) trackPageXRef.current = x;
+      if (width > 0) {
+        trackWidthRef.current = width;
+        setTrackWidthPx(width);
+      }
+    });
+  }, []);
+
+  const seekFromPageX = useCallback(
+    (pageX: number, commit: boolean) => {
+      const w = trackWidthRef.current || 1;
+      const x = pageX - trackPageXRef.current;
+      const sec = Math.max(0, Math.min(max, (x / w) * max));
+      setScrubSeconds(sec);
+      onSeek(sec, commit);
+    },
+    [max, onSeek]
+  );
 
   const panResponder = useMemo(
     () =>
@@ -113,17 +133,22 @@ export function ClipPlaybackControls({
         onStartShouldSetPanResponder: () => !disabled && seekEnabled,
         onMoveShouldSetPanResponder: () => !disabled && seekEnabled,
         onPanResponderGrant: (evt) => {
+          measureTrack();
           setScrubbing(true);
-          seekFromX(evt.nativeEvent.locationX, false);
+          seekFromPageX(evt.nativeEvent.pageX, false);
         },
-        onPanResponderMove: (evt) => seekFromX(evt.nativeEvent.locationX, false),
+        onPanResponderMove: (evt) => seekFromPageX(evt.nativeEvent.pageX, false),
         onPanResponderRelease: (evt) => {
-          seekFromX(evt.nativeEvent.locationX, true);
+          seekFromPageX(evt.nativeEvent.pageX, true);
           setScrubbing(false);
+          setScrubSeconds(null);
         },
-        onPanResponderTerminate: () => setScrubbing(false),
+        onPanResponderTerminate: () => {
+          setScrubbing(false);
+          setScrubSeconds(null);
+        },
       }),
-    [disabled, max, onSeek, seekEnabled]
+    [disabled, measureTrack, seekEnabled, seekFromPageX]
   );
 
   const thumbLeft = Math.max(
@@ -180,10 +205,12 @@ export function ClipPlaybackControls({
 
         <View style={styles.timelineCol}>
           <View
+            ref={trackRef}
             onLayout={(e: LayoutChangeEvent) => {
               const w = e.nativeEvent.layout.width;
               trackWidthRef.current = w;
               setTrackWidthPx(w);
+              measureTrack();
             }}
             {...panResponder.panHandlers}
             style={[

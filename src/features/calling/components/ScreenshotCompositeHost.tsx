@@ -10,6 +10,9 @@ type Props = {
   onFramesReady?: () => void;
 };
 
+const COMPOSITE_WIDTH = 1080;
+const COMPOSITE_PANE_HEIGHT = 720;
+
 /** Off-screen stack used to merge dual-clip thumbnails before upload. */
 export function ScreenshotCompositeHost({
   frameUris,
@@ -39,15 +42,20 @@ export function ScreenshotCompositeHost({
         position: "absolute",
         left: -4000,
         top: 0,
-        width: 360,
-        backgroundColor: meetingTheme.captureBg,
+        width: COMPOSITE_WIDTH,
+        // Match on-screen clip stage — never dark meeting chrome.
+        backgroundColor: meetingTheme.clipStage,
       }}
     >
       {frameUris.map((uri, i) => (
         <Image
           key={`${uri}-${i}`}
           source={{ uri }}
-          style={{ width: 360, height: 240, backgroundColor: meetingTheme.captureBg }}
+          style={{
+            width: COMPOSITE_WIDTH,
+            height: COMPOSITE_PANE_HEIGHT,
+            backgroundColor: meetingTheme.clipStage,
+          }}
           resizeMode="contain"
           onLoadEnd={() => setLoadedCount((n) => n + 1)}
         />

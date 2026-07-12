@@ -1,6 +1,14 @@
 import React, { useEffect } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import type { SessionDeparturePrompt } from "../useSessionDeparture";
+import {
+  departureEndHint,
+  departureEndLabel,
+  departureModalBody,
+  departureModalTitle,
+  departureStayHint,
+  departureStayLabel,
+} from "../lessonExitCopy";
 import { meetingTheme } from "../meetingTheme";
 
 type Props = {
@@ -8,16 +16,11 @@ type Props = {
   prompt: SessionDeparturePrompt | null;
   isTrainer: boolean;
   responding: boolean;
-  /** Auto-choose "Stay in session" after this many ms (default 5s). 0 disables. */
+  /** Auto-choose "Stay in lesson" after this many ms (default 5s). 0 disables. */
   autoStayMs?: number;
   onStay: () => void;
   onEndSession: () => void;
 };
-
-function roleLabel(role: "trainer" | "trainee", isTrainer: boolean): string {
-  if (role === "trainer") return isTrainer ? "the trainee" : "your coach";
-  return isTrainer ? "the trainee" : "your trainee";
-}
 
 function formatTime(iso: string | null): string | null {
   if (!iso) return null;
@@ -27,7 +30,6 @@ function formatTime(iso: string | null): string | null {
     return null;
   }
 }
-
 
 export function SessionDepartureModal({
   visible,
@@ -46,7 +48,6 @@ export function SessionDepartureModal({
 
   if (!prompt) return null;
 
-  const who = roleLabel(prompt.departedRole, isTrainer);
   const rejoinTime = formatTime(prompt.rejoinDeadlineAt);
   const bookedEndTime = formatTime(prompt.bookedEndAt);
 
@@ -54,10 +55,13 @@ export function SessionDepartureModal({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onStay}>
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.title}>Call ended</Text>
+          <Text style={styles.title}>{departureModalTitle()}</Text>
           <Text style={styles.body}>
-            {prompt.departedDisplayName} ({who}) ended the call. Do you also want to end this
-            session?
+            {departureModalBody({
+              departedDisplayName: prompt.departedDisplayName,
+              departedRole: prompt.departedRole,
+              isTrainer,
+            })}
           </Text>
           {rejoinTime ? (
             <Text style={styles.meta}>
@@ -67,27 +71,27 @@ export function SessionDepartureModal({
           ) : bookedEndTime ? (
             <Text style={styles.meta}>Booked session ends at {bookedEndTime}.</Text>
           ) : null}
-          <Text style={styles.hint}>
-            If you stay, the timer stays paused until they rejoin or the booked session time ends.
-            {!isTrainer && prompt.departedRole === "trainer"
-              ? " If they do not return within 2 minutes, you can report a concern."
-              : ""}
-          </Text>
+          <Text style={styles.hint}>{departureStayHint(prompt.departedRole)}</Text>
+          <Text style={styles.hint}>{departureEndHint()}</Text>
           <View style={styles.actions}>
             <Pressable
               style={[styles.btn, styles.btnSecondary]}
               onPress={onStay}
               disabled={responding}
+              accessibilityRole="button"
+              accessibilityLabel={departureStayLabel()}
             >
-              <Text style={styles.btnSecondaryText}>Stay in session</Text>
+              <Text style={styles.btnSecondaryText}>{departureStayLabel()}</Text>
             </Pressable>
             <Pressable
               style={[styles.btn, styles.btnPrimary]}
               onPress={onEndSession}
               disabled={responding}
+              accessibilityRole="button"
+              accessibilityLabel={departureEndLabel()}
             >
               <Text style={styles.btnPrimaryText}>
-                {responding ? "Ending…" : "End session"}
+                {responding ? "Ending…" : departureEndLabel()}
               </Text>
             </Pressable>
           </View>

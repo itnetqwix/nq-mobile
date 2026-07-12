@@ -52,8 +52,22 @@ import { invalidateSessions } from "../../../lib/queryInvalidation";
 import { fetchMeetingSession, fetchScheduledMeetings } from "../../home/api/homeApi";
 import { parseIceServersFromSession } from "../meetingIceServers";
 import { sanitizeIceServers } from "../iceServers";
-import { fetchSessionReport } from "../meetingReportApi";
-import { parseReportScreenshotItems } from "../reportDataUtils";
+import { RatingsModal } from "../components/RatingsModal";
+import { MeetingJoinBanner } from "../components/MeetingJoinBanner";
+import { CallSlotTakenOverModal } from "../components/CallSlotTakenOverModal";
+import {
+  navigateToBookTrainer,
+  navigateToMyLocker,
+  navigateToWalletTopUp,
+} from "../../../navigation/navigationRef";
+import { SessionHandoffScreen } from "../components/SessionHandoffScreen";
+import { GamePlanStatusPill } from "../components/GamePlanStatusPill";
+import { useLessonLiveState } from "../hooks/useLessonLiveState";
+import {
+  fetchSessionHandoffSummary,
+  fetchSessionJoinReadiness,
+  type SessionHandoffSummary,
+} from "../sessionLiveApi";
 import { getClipPlaybackUrl } from "../../../lib/clipMediaUrl";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import {
@@ -167,6 +181,22 @@ import {
   captureLiveVideoFrame,
   isMediaStreamVideoReady,
 } from "../captureLiveVideoFrame";
+import { composeAnnotationBurnInJpeg } from "../annotationBurnInCompose";
+import { resolveScreenshotClipPanes } from "../screenshotLayout";
+import {
+  initiatorWaitingBody,
+  initiatorWaitingTitle,
+  leaveLessonConfirmBody,
+  leaveLessonConfirmCancel,
+  leaveLessonConfirmPrimary,
+  leaveLessonConfirmTitle,
+  partnerChoseStayToastBody,
+  partnerStayedBody,
+  partnerStayedLeaveLabel,
+  partnerStayedTitle,
+  stayedActiveToastBody,
+} from "../lessonExitCopy";
+import { TrainerLessonWrapUpSheet } from "../components/TrainerLessonWrapUpSheet";
 import { useScreenshotUploadRetry } from "../useScreenshotUploadRetry";
 import {
   enqueueScreenshotUpload,
@@ -177,23 +207,6 @@ import { RecordingBar } from "../components/RecordingBar";
 import { useInstantLessonRecording } from "../useInstantLessonRecording";
 import { persistTraineeClipsOnBooking } from "../traineeMidLessonClips";
 import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
-import { RatingsModal } from "../components/RatingsModal";
-import { MeetingJoinBanner } from "../components/MeetingJoinBanner";
-import { SessionRecapSheet } from "../components/SessionRecapSheet";
-import { CallSlotTakenOverModal } from "../components/CallSlotTakenOverModal";
-import {
-  navigateToBookTrainer,
-  navigateToMyLocker,
-  navigateToWalletTopUp,
-} from "../../../navigation/navigationRef";
-import { SessionHandoffScreen } from "../components/SessionHandoffScreen";
-import { GamePlanStatusPill } from "../components/GamePlanStatusPill";
-import { useLessonLiveState } from "../hooks/useLessonLiveState";
-import {
-  fetchSessionHandoffSummary,
-  fetchSessionJoinReadiness,
-  type SessionHandoffSummary,
-} from "../sessionLiveApi";
 import { DualLiveStage } from "../components/DualLiveStage";
 import { useSessionPresence } from "../useSessionPresence";
 import { useSessionDeparture } from "../useSessionDeparture";
@@ -720,7 +733,9 @@ function MeetingSurface({
   const [handoffOpen, setHandoffOpen] = useState(false);
   const [handoffSummary, setHandoffSummary] = useState<SessionHandoffSummary | null>(null);
   const [handoffLoading, setHandoffLoading] = useState(false);
-  const [recapSheetOpen, setRecapSheetOpen] = useState(false);
+  const [wrapUpOpen, setWrapUpOpen] = useState(false);
+  const [ratingDoneThisSession, setRatingDoneThisSession] = useState(false);
+  const gamePlanOpenedFromWrapUpRef = useRef(false);
   const postCallFlowStartedRef = useRef(false);
   const [postCallFlowStarted, setPostCallFlowStarted] = useState(false);
 
@@ -1089,13 +1104,18 @@ function MeetingSurface({
       const { hasClipStage: clipStage, inLiveFocus: liveFocus } =
         annotationCaptureContextRef.current;
       const captureFit = clipStage && !liveFocus ? ("contain" as const) : ("cover" as const);
+      const projection = { ...burnInProjectionRef.current, contentFit: captureFit };
+      // Prefer Skia offscreen compose — view-shot often drops Skia GPU layers.
+      const offscreen = await composeAnnotationBurnInJpeg({
+        baseUri: localUri,
+        strokes: projected,
+        canvasSize,
+        projection,
+      });
+      if (offscreen) return offscreen;
       return (
-        burnInHostRef.current?.composite(
-          localUri,
-          projected,
-          canvasSize,
-          { ...burnInProjectionRef.current, contentFit: captureFit }
-        ) ?? null
+        burnInHostRef.current?.composite(localUri, projected, canvasSize, projection) ??
+        null
       );
     },
     [drawingSync]
@@ -1434,13 +1454,17 @@ function MeetingSurface({
   const handleTakeScreenshot = useCallback(() => {
     if (hasClipStage && clipPaneUris.length > 0) {
       const progressForPane = (paneIndex: 0 | 1) => clipProgresses[paneIndex] ?? 0;
-      const sources = clipPaneUris
-        .slice(0, 2)
-        .map((uri, i) => ({
-          uri,
-          progressSeconds: progressForPane(i === 1 ? 1 : 0),
-        }))
-        .filter((s) => !!s.uri);
+      const paneIndexes = resolveScreenshotClipPanes({
+        clipCount: clipPaneUris.length,
+        clipFocusIndex: clipSync.clipFocusIndex,
+      });
+      const sources = paneIndexes
+        .map((paneIndex) => {
+          const uri = clipPaneUris[paneIndex];
+          if (!uri) return null;
+          return { uri, progressSeconds: progressForPane(paneIndex) };
+        })
+        .filter((s): s is { uri: string; progressSeconds: number } => !!s);
       if (sources.length > 0) {
         void screenshot.takeScreenshot(sources);
         return;
@@ -1450,6 +1474,7 @@ function MeetingSurface({
   }, [
     clipPaneUris,
     clipProgresses,
+    clipSync.clipFocusIndex,
     hasClipStage,
     screenshot,
   ]);
@@ -1601,12 +1626,14 @@ function MeetingSurface({
       clipSync.lockMode
     );
     const seekNonce = debouncedSeekHint?.receivedAt ?? null;
+    const isScrubbingSeek = debouncedSeekHint?.scrubbing === true;
     return {
       isPlaying: clipSync.lockMode
         ? clipSync.isPlaying && !clipEndedRef.current[paneIndex]
         : clipSync.isClipPlaying(clipId),
       seekTargetMs: seekForPane,
       seekNonce,
+      scrubbing: isScrubbingSeek,
       zoom: zoomPan?.zoom,
       pan: zoomPan?.pan,
       zoomGesturesEnabled: isTrainer && !!clipId,
@@ -1818,43 +1845,16 @@ function MeetingSurface({
     [handleTakeScreenshot, handleToggleLock, instantRecording, openAudioOutputPicker, screenshot]
   );
 
-  const continueAfterRecap = useCallback(async () => {
-    /** Open game plan when screenshots exist on the server or were captured this session. */
-    try {
-      const res = await fetchSessionReport({
-        sessions: lessonId,
-        trainer: myId,
-        trainee: peerId,
-      });
-      const data = res?.data ?? res;
-      const items = parseReportScreenshotItems(data?.reportData);
-      if (
-        items.length > 0 ||
-        screenshot.screenshotKeys.length > 0 ||
-        !!pendingScreenshotPreviewRef.current
-      ) {
-        setGamePlanOpen(true);
-        return;
-      }
-    } catch {
-      if (screenshot.screenshotKeys.length > 0 || pendingScreenshotPreviewRef.current) {
-        setGamePlanOpen(true);
-        return;
-      }
+  const continueAfterWrapUp = useCallback(async () => {
+    setWrapUpOpen(false);
+    const already = await hasShownSessionRating(lessonId);
+    if (already) {
+      setRatingDoneThisSession(true);
+      void openHandoff();
+      return;
     }
     setRatingsOpen(true);
-  }, [lessonId, myId, peerId, screenshot.screenshotKeys.length]);
-
-  /**
-   * Safety valve: if the trainer skips/dismisses the game plan without the
-   * normal onClose path (e.g. back button, modal error), we still ensure
-   * ratings open. Called as fallback from RecapSheet directly when the
-   * trainer taps "Skip game plan".
-   */
-  const openTrainerRatingsDirectly = useCallback(() => {
-    setGamePlanOpen(false);
-    setRatingsOpen(true);
-  }, []);
+  }, [lessonId, openHandoff]);
 
   const openPostCallFlow = useCallback(async () => {
     if (postCallFlowStartedRef.current) return;
@@ -1865,16 +1865,13 @@ function MeetingSurface({
     onPostCallFlowStart();
     if (!isTrainer) {
       const already = await hasShownSessionRating(lessonId);
+      if (already) setRatingDoneThisSession(true);
       if (!already) setRatingsOpen(true);
       else void openHandoff();
       return;
     }
-    /**
-     * Trainers see the recap composer FIRST (skippable). Once they send
-     * or skip, we fall through to the existing screenshots / ratings
-     * post-call flow via `continueAfterRecap`.
-     */
-    setRecapSheetOpen(true);
+    // Trainer: one wrap-up (recap + game plan) → rating → summary Done.
+    setWrapUpOpen(true);
   }, [isTrainer, lessonId, onPostCallFlowStart, openHandoff, refreshSessionsAfterLessonEnd]);
 
   const departure = useSessionDeparture({
@@ -1895,10 +1892,8 @@ function MeetingSurface({
         title: "Partner stayed after departure",
       });
       pushLocalToast({
-        title: "Session still active",
-        description: isTrainer
-          ? "Timer paused. Rejoin from your dashboard if your schedule allows."
-          : "Timer paused. Waiting for your coach to rejoin…",
+        title: "Lesson still active",
+        description: stayedActiveToastBody(isTrainer),
         type: NOTIFICATION_TYPES.TRANSCATIONAL,
       });
     },
@@ -1920,10 +1915,8 @@ function MeetingSurface({
       setPartnerStayedAfterDeparture(true);
       void departure.refreshStatus();
       pushLocalToast({
-        title: "Session still active",
-        description: isTrainer
-          ? "Your trainee chose to stay until the booked time ends."
-          : "Your coach chose to stay. You can wait for them to rejoin.",
+        title: "Lesson still active",
+        description: partnerChoseStayToastBody(isTrainer),
         type: NOTIFICATION_TYPES.TRANSCATIONAL,
       });
     };
@@ -2039,16 +2032,15 @@ function MeetingSurface({
   const meetingStatusBanner = liveLessonUx.statusBanner;
   const timerStatusHint = liveLessonUx.timerHint;
 
-  /** Show ratings after the call ends — initiator leaves via departure API;
-   *  partner decides via SessionDepartureModal before post-call flow opens. */
+  /** Initiator leaves the call; partner chooses Stay vs End lesson. */
   const confirmExit = useCallback(() => {
     Alert.alert(
-      "End session?",
-      "Are you sure you want to leave this lesson?",
+      leaveLessonConfirmTitle(),
+      leaveLessonConfirmBody(isTrainer),
       [
-        { text: "Stay", style: "cancel" },
+        { text: leaveLessonConfirmCancel(), style: "cancel" },
         {
-          text: "End",
+          text: leaveLessonConfirmPrimary(),
           style: "destructive",
           onPress: () => {
             void (async () => {
@@ -2074,7 +2066,7 @@ function MeetingSurface({
                 setAwaitingPartnerEnd(false);
                 const msg = getApiErrorMessage(
                   err,
-                  "Could not start session end. Check your connection and try again."
+                  "Could not leave the lesson. Check your connection and try again."
                 );
                 const terminal =
                   /cancelled|already ended|session has ended|session not found/i.test(msg);
@@ -2089,7 +2081,7 @@ function MeetingSurface({
                   return;
                 }
                 pushLocalToast({
-                  title: "Couldn't end session",
+                  title: "Couldn't leave lesson",
                   description: msg,
                   type: NOTIFICATION_TYPES.TRANSCATIONAL,
                 });
@@ -2099,7 +2091,7 @@ function MeetingSurface({
         },
       ]
     );
-  }, [endCall, lessonId, onDepartureInitiated, openPostCallFlow, pushLocalToast]);
+  }, [endCall, isTrainer, lessonId, onDepartureInitiated, openPostCallFlow, pushLocalToast]);
 
   const pipBounds = meetingBounds ?? { width: winW, height: winH };
 
@@ -3763,6 +3755,12 @@ function MeetingSurface({
             }
             onClose={() => {
               setGamePlanOpen(false);
+              // Opened from wrap-up → return to wrap-up; otherwise fall through to rating.
+              if (gamePlanOpenedFromWrapUpRef.current) {
+                gamePlanOpenedFromWrapUpRef.current = false;
+                setWrapUpOpen(true);
+                return;
+              }
               setRatingsOpen(true);
             }}
           />
@@ -3809,7 +3807,7 @@ function MeetingSurface({
             event_type: "SESSION_DEPARTURE_ENDED",
             category: "call",
             session_id: lessonId,
-            title: "Partner chose to end session",
+            title: "Partner chose to end lesson",
           });
           setPartnerStayedAfterDeparture(false);
           void departure.respond(true);
@@ -3818,11 +3816,8 @@ function MeetingSurface({
 
       {partnerStayedAfterDeparture && !departure.prompt && !awaitingPartnerEnd ? (
         <View style={styles.departureWaitBanner} pointerEvents="box-none">
-          <Text style={styles.departureWaitTitle}>Partner chose to stay</Text>
-          <Text style={styles.departureWaitBody}>
-            The lesson timer continues until the booked end time. Leave now or rejoin later from
-            your schedule.
-          </Text>
+          <Text style={styles.departureWaitTitle}>{partnerStayedTitle()}</Text>
+          <Text style={styles.departureWaitBody}>{partnerStayedBody(isTrainer)}</Text>
           <Pressable
             style={styles.departureConcernBtn}
             onPress={() => {
@@ -3832,7 +3827,7 @@ function MeetingSurface({
               onExit();
             }}
           >
-            <Text style={styles.departureConcernBtnText}>Leave lesson</Text>
+            <Text style={styles.departureConcernBtnText}>{partnerStayedLeaveLabel()}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -3840,12 +3835,8 @@ function MeetingSurface({
       {awaitingPartnerEnd && !departure.prompt && !postCallFlowStarted ? (
         <View style={styles.departureWaitOverlay} pointerEvents="box-none">
           <View style={styles.departureWaitCard}>
-            <Text style={styles.departureWaitTitle}>Waiting for your partner</Text>
-            <Text style={styles.departureWaitBody}>
-              Your partner will be asked to end the session or stay until the booked time
-              ends. You will continue to ratings and recap once they confirm or the booked
-              window ends.
-            </Text>
+            <Text style={styles.departureWaitTitle}>{initiatorWaitingTitle()}</Text>
+            <Text style={styles.departureWaitBody}>{initiatorWaitingBody(isTrainer)}</Text>
             <Pressable
               style={[
                 styles.departureConcernBtn,
@@ -3956,14 +3947,14 @@ function MeetingSurface({
         }}
         onSkip={() => {
           void markSessionRatingShown(lessonId);
+          setRatingDoneThisSession(true);
           if (!isTrainer && (endedNotifiedRef.current || lessonTimer.status === "ended")) {
             void stashPendingSessionRating(lessonId);
           }
-          // onClose fires immediately after onSkip in RatingsModal — it handles
-          // setRatingsOpen(false) + openHandoff() for both roles.
         }}
         onSubmitted={() => {
           void markSessionRatingShown(lessonId);
+          setRatingDoneThisSession(true);
           setRatingsOpen(false);
           void openHandoff();
         }}
@@ -3973,19 +3964,20 @@ function MeetingSurface({
       />
 
       {isTrainer ? (
-        <SessionRecapSheet
-          visible={recapSheetOpen}
+        <TrainerLessonWrapUpSheet
+          visible={wrapUpOpen}
           sessionId={String(lessonId)}
           traineeId={peerId}
           traineeName={peerDisplayName}
-          onClose={() => {
-            setRecapSheetOpen(false);
-            void continueAfterRecap();
+          screenshotCount={
+            screenshot.screenshotKeys.length + (pendingScreenshotPreviewUri ? 1 : 0)
+          }
+          onOpenGamePlan={() => {
+            gamePlanOpenedFromWrapUpRef.current = true;
+            setWrapUpOpen(false);
+            setGamePlanOpen(true);
           }}
-          onSent={() => {
-            setRecapSheetOpen(false);
-            void continueAfterRecap();
-          }}
+          onContinue={continueAfterWrapUp}
         />
       ) : null}
 
@@ -3994,6 +3986,7 @@ function MeetingSurface({
         loading={handoffLoading}
         summary={handoffSummary}
         isTrainer={isTrainer}
+        ratingAlreadyDone={ratingDoneThisSession}
         onRate={() => {
           setHandoffOpen(false);
           setRatingsOpen(true);

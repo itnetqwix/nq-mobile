@@ -23,8 +23,8 @@ describe("live lesson edge coverage (QA #7–12)", () => {
       expect(meeting).toContain("onStay={() =>");
       expect(meeting).toContain("onEndSession={() =>");
       expect(meeting).toContain("initiateSessionDeparture");
-      expect(modal).toContain("Stay in session");
-      expect(modal).toContain("End session");
+      expect(modal).toContain("departureStayLabel");
+      expect(modal).toContain("departureEndLabel");
       expect(meeting).not.toMatch(/onEndCall=\{isTrainer \? confirmExit/);
     });
 
@@ -174,7 +174,7 @@ describe("live lesson edge coverage (QA #7–12)", () => {
     it("both roles reach post-call when partner accepts end", () => {
       const meeting = read("screens/NativeMeetingScreen.tsx");
       expect(meeting).toContain("onPartnerAcceptedEnd");
-      expect(meeting).toContain("setRecapSheetOpen(true)");
+      expect(meeting).toContain("setWrapUpOpen(true)");
       expect(meeting).toContain("setRatingsOpen(true)");
       expect(meeting).toContain("openPostCallFlow");
     });

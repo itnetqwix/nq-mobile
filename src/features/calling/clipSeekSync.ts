@@ -3,21 +3,28 @@
  */
 
 export const CLIP_PLAYER_TIME_UPDATE_SEC = 0.1;
+/** Non-scrub remote seeks only — live scrub applies immediately. */
 export const TRAINEE_SEEK_DEBOUNCE_MS = 100;
-export const TRAINER_SCRUB_EMIT_MS = 80;
+/** ~30fps scrub emits so trainee frames track the trainer thumb. */
+export const TRAINER_SCRUB_EMIT_MS = 33;
+/** Wider tolerance while dragging — exact seek on release. */
+export const SCRUB_SEEK_TOLERANCE_SEC = 0.35;
 
 export type SeekHintLike = {
   progress: number;
   videoId?: string;
   receivedAt?: number;
   lockProgresses?: [number, number];
+  /** Live drag — skip debounce + enable player scrubbing mode. */
+  scrubbing?: boolean;
 } | null;
 
-/** Locked dual-clip scrub applies both panes immediately — no debounce. */
+/** Locked dual-clip / live scrub / commit apply immediately — emit side already throttles. */
 export function shouldDebounceTraineeSeek(hint: SeekHintLike): boolean {
   if (!hint) return false;
-  if (hint.lockProgresses && hint.lockProgresses.length >= 2) return false;
-  return true;
+  // ponytail: debounce used to batch scrub floods; trainer emit is now ~33ms + scrubbing flag.
+  // Returning true here only delayed the final commit seek and made trainee frames lag.
+  return false;
 }
 
 export function computeSeekTargetMsForPane(

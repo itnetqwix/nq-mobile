@@ -77,10 +77,26 @@ async function remoteImageToDataUrl(url: string, attempt = 0): Promise<string | 
       }
       return null;
     }
-    const b64 = await FileSystem.readAsStringAsync(dl.uri, {
+    // Downscale before base64 embed — large data-URLs OOM expo-print WebViews.
+    let readUri = dl.uri;
+    try {
+      const { manipulateAsync, SaveFormat } = await import("expo-image-manipulator");
+      const resized = await manipulateAsync(
+        dl.uri,
+        [{ resize: { width: 960 } }],
+        { compress: 0.82, format: SaveFormat.JPEG }
+      );
+      readUri = resized.uri;
+    } catch {
+      /* keep original if manipulator unavailable */
+    }
+    const b64 = await FileSystem.readAsStringAsync(readUri, {
       encoding: FileSystem.EncodingType.Base64,
     });
     await FileSystem.deleteAsync(dl.uri, { idempotent: true }).catch(() => {});
+    if (readUri !== dl.uri) {
+      await FileSystem.deleteAsync(readUri, { idempotent: true }).catch(() => {});
+    }
     return `data:image/jpeg;base64,${b64}`;
   } catch {
     if (attempt < 2) {

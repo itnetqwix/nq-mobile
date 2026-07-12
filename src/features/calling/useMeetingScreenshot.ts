@@ -47,7 +47,7 @@ type Args = {
 };
 
 const CAPTURE_SETTLE_MS = 32;
-const COMPOSITE_LAYOUT_DELAY_MS = 100;
+const COMPOSITE_LAYOUT_DELAY_MS = 220;
 const MIN_CAPTURE_BYTES = 6_000;
 const UPLOAD_MIME = "image/jpeg";
 const CAPTURE_JPEG_QUALITY = 0.96;

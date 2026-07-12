@@ -11,7 +11,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
 import { clampPanForFrame, type PanPoint } from "../clipZoomPanUtils";
 import { getObjectFitContainRect } from "../annotationCoords";
-import { CLIP_PLAYER_TIME_UPDATE_SEC } from "../clipSeekSync";
+import { CLIP_PLAYER_TIME_UPDATE_SEC, SCRUB_SEEK_TOLERANCE_SEC } from "../clipSeekSync";
 import { meetingTheme } from "../meetingTheme";
 
 export type ClipPlayerHandle = {
@@ -28,6 +28,8 @@ type Props = {
   seekTargetMs?: number | null;
   /** Changes whenever a remote/local seek is requested — forces re-seek even at same ms. */
   seekNonce?: number | null;
+  /** Live timeline drag — enables expo-video scrubbing optimizations. */
+  scrubbing?: boolean;
   zoom?: number;
   pan?: PanPoint;
   /** Trainer can pinch-zoom and drag within the clip frame. */
@@ -58,6 +60,7 @@ export function ClipPlayer({
   isPlaying,
   seekTargetMs,
   seekNonce,
+  scrubbing = false,
   zoom = 1,
   pan,
   zoomGesturesEnabled = false,
@@ -78,6 +81,9 @@ export function ClipPlayer({
   const readyNotifiedRef = useRef(false);
   const pendingPlayRef = useRef(isPlaying);
   const pendingSeekMsRef = useRef<number | null>(null);
+  const scrubbingRef = useRef(scrubbing);
+  const seekRafRef = useRef<number | null>(null);
+  const latestScrubMsRef = useRef<number | null>(null);
   const frameSize = useRef({ w: 0, h: 0 });
   const gesturingRef = useRef(false);
   const pinchStartZoom = useRef(1);
@@ -89,7 +95,11 @@ export function ClipPlayer({
   const player = useVideoPlayer(uri ? { uri } : null, (p) => {
     p.loop = false;
     p.timeUpdateEventInterval = CLIP_PLAYER_TIME_UPDATE_SEC;
+    p.seekTolerance = { toleranceBefore: 0, toleranceAfter: 0 };
+    p.scrubbingModeOptions = { scrubbingModeEnabled: false };
   });
+
+  scrubbingRef.current = scrubbing;
 
   const reportAnnotationRect = useCallback(() => {
     if (!onAnnotationVideoRect) return;
@@ -167,14 +177,86 @@ export function ClipPlayer({
       pendingSeekMsRef.current = null;
       void applySeek(ms);
     }
-    void applyPlayState(pendingPlayRef.current);
+    if (!scrubbingRef.current) {
+      void applyPlayState(pendingPlayRef.current);
+    }
   }, [applyPlayState, applySeek]);
+
+  const setScrubbingMode = useCallback(
+    (enabled: boolean) => {
+      try {
+        player.scrubbingModeOptions = {
+          scrubbingModeEnabled: enabled,
+          increaseCodecOperatingRate: true,
+          enableDynamicScheduling: true,
+          useDecodeOnlyFlag: true,
+          allowSkippingMediaCodecFlush: true,
+        };
+        player.seekTolerance = enabled
+          ? {
+              toleranceBefore: SCRUB_SEEK_TOLERANCE_SEC,
+              toleranceAfter: SCRUB_SEEK_TOLERANCE_SEC,
+            }
+          : { toleranceBefore: 0, toleranceAfter: 0 };
+      } catch {
+        /* older native builds */
+      }
+    },
+    [player]
+  );
+
+  const queueSeek = useCallback(
+    (ms: number, coalesce: boolean) => {
+      if (!loadedRef.current) {
+        pendingSeekMsRef.current = ms;
+        return;
+      }
+      if (!coalesce) {
+        if (seekRafRef.current != null) {
+          cancelAnimationFrame(seekRafRef.current);
+          seekRafRef.current = null;
+        }
+        latestScrubMsRef.current = null;
+        void applySeek(ms);
+        return;
+      }
+      latestScrubMsRef.current = ms;
+      if (seekRafRef.current != null) return;
+      seekRafRef.current = requestAnimationFrame(() => {
+        seekRafRef.current = null;
+        const next = latestScrubMsRef.current;
+        latestScrubMsRef.current = null;
+        if (next != null) void applySeek(next);
+      });
+    },
+    [applySeek]
+  );
 
   useEffect(() => {
     pendingPlayRef.current = isPlaying;
-    if (!loadedRef.current) return;
+    if (!loadedRef.current || scrubbingRef.current) return;
     void applyPlayState(isPlaying);
   }, [applyPlayState, isPlaying]);
+
+  useEffect(() => {
+    setScrubbingMode(scrubbing);
+    if (scrubbing) {
+      // expo-video: pause while scrubbing (iOS); Android suppresses playback in scrub mode.
+      void applyPlayState(false);
+      return;
+    }
+    if (seekRafRef.current != null) {
+      cancelAnimationFrame(seekRafRef.current);
+      seekRafRef.current = null;
+    }
+    if (latestScrubMsRef.current != null) {
+      void applySeek(latestScrubMsRef.current);
+      latestScrubMsRef.current = null;
+    }
+    if (loadedRef.current) {
+      void applyPlayState(pendingPlayRef.current);
+    }
+  }, [applyPlayState, applySeek, scrubbing, setScrubbingMode]);
 
   useEffect(() => {
     if (seekTargetMs == null) return;
@@ -183,13 +265,19 @@ export function ClipPlayer({
       return;
     }
     pendingSeekMsRef.current = null;
-    void applySeek(seekTargetMs);
-  }, [applySeek, seekTargetMs, seekNonce]);
+    queueSeek(seekTargetMs, scrubbingRef.current);
+  }, [queueSeek, seekTargetMs, seekNonce]);
 
   useEffect(() => {
     if (!loadedRef.current) return;
     flushPending();
   }, [flushPending, uri]);
+
+  useEffect(() => {
+    return () => {
+      if (seekRafRef.current != null) cancelAnimationFrame(seekRafRef.current);
+    };
+  }, []);
 
   useEventListener(player, "statusChange", ({ status }) => {
     if (status === "error") {
@@ -221,6 +309,8 @@ export function ClipPlayer({
   });
 
   useEventListener(player, "timeUpdate", ({ currentTime }) => {
+    // Don't fight the scrub thumb / remote scrub with stale decoder timestamps.
+    if (scrubbingRef.current) return;
     if (onProgressSeconds) onProgressSeconds(currentTime || 0);
     if (player.duration > 0) onDurationSeconds?.(player.duration);
   });

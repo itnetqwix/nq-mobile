@@ -1,6 +1,7 @@
 /**
- * Off-screen compositor: base frame + scaled annotations → view-shot JPEG.
- * Reliable on iOS where Skia inside the live capture wrapper often misses GPU layers.
+ * Off-screen compositor fallback: base frame + annotations → view-shot JPEG.
+ * Prefer `composeAnnotationBurnInJpeg` (Skia offscreen) — this host is used only
+ * when offscreen compose returns null.
  */
 
 import React, {
@@ -21,6 +22,7 @@ import { StaticAnnotationCanvas } from "./StaticAnnotationCanvas";
 
 const EXPORT_WIDTH = 1080;
 const EXPORT_JPEG_QUALITY = 0.96;
+const SKIA_SETTLE_MS = 120;
 
 export type AnnotationBurnInHostHandle = {
   composite: (
@@ -53,34 +55,41 @@ export function AnnotationBurnInHost({ ref }: Props) {
   const [job, setJob] = useState<BurnState | null>(null);
   const resolverRef = useRef<((uri: string | null) => void) | null>(null);
   const imageReadyRef = useRef(false);
+  const jobGenRef = useRef(0);
 
-  const finish = useCallback(async () => {
-    if (!captureRefView.current || !job) {
+  const finish = useCallback(async (gen: number) => {
+    if (gen !== jobGenRef.current) return;
+    if (!captureRefView.current) {
       resolverRef.current?.(null);
       resolverRef.current = null;
       setJob(null);
       return;
     }
-    await delay(48);
+    // Skia paints a frame after Image onLoad — wait past one vsync.
+    await delay(SKIA_SETTLE_MS);
+    if (gen !== jobGenRef.current) return;
     try {
       const uri = await captureViewToImage(captureRefView, {
         format: "jpg",
         quality: EXPORT_JPEG_QUALITY,
         result: "tmpfile",
+        width: EXPORT_WIDTH,
       });
-      resolverRef.current?.(uri);
+      if (gen === jobGenRef.current) resolverRef.current?.(uri);
     } catch {
-      resolverRef.current?.(null);
+      if (gen === jobGenRef.current) resolverRef.current?.(null);
     } finally {
-      resolverRef.current = null;
-      setJob(null);
-      imageReadyRef.current = false;
+      if (gen === jobGenRef.current) {
+        resolverRef.current = null;
+        setJob(null);
+        imageReadyRef.current = false;
+      }
     }
-  }, [job]);
+  }, []);
 
   const tryFinish = useCallback(() => {
     if (!job || !imageReadyRef.current) return;
-    void finish();
+    void finish(jobGenRef.current);
   }, [finish, job]);
 
   useImperativeHandle(
@@ -92,14 +101,23 @@ export function AnnotationBurnInHost({ ref }: Props) {
             resolve(null);
             return;
           }
+          const gen = ++jobGenRef.current;
           resolverRef.current = resolve;
           imageReadyRef.current = false;
           const aspect = canvasSize.height / canvasSize.width;
           const height = Math.max(1, Math.round(EXPORT_WIDTH * aspect));
           setJob({ baseUri, strokes, canvasSize, projection, height });
+          // Safety timeout if Image never fires onLoadEnd (cached URI edge cases).
+          void delay(800).then(() => {
+            if (gen !== jobGenRef.current || !resolverRef.current) return;
+            if (!imageReadyRef.current) {
+              imageReadyRef.current = true;
+              void finish(gen);
+            }
+          });
         }),
     }),
-    []
+    [finish]
   );
 
   if (!job) return null;
@@ -114,12 +132,16 @@ export function AnnotationBurnInHost({ ref }: Props) {
         top: 0,
         width: EXPORT_WIDTH,
         height: job.height,
-        backgroundColor: meetingTheme.captureBg,
+        backgroundColor: meetingTheme.clipStage,
       }}
     >
       <Image
         source={{ uri: job.baseUri }}
-        style={{ width: EXPORT_WIDTH, height: job.height, backgroundColor: meetingTheme.captureBg }}
+        style={{
+          width: EXPORT_WIDTH,
+          height: job.height,
+          backgroundColor: meetingTheme.clipStage,
+        }}
         resizeMode={job.projection?.contentFit === "contain" ? "contain" : "cover"}
         onLoadEnd={() => {
           imageReadyRef.current = true;

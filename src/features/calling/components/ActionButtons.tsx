@@ -8,6 +8,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { haptics, type HapticKind } from "../../../lib/haptics";
 import { useCall } from "../CallContext";
+import { leaveLessonHangupLabel } from "../lessonExitCopy";
 import { meetingTheme } from "../meetingTheme";
 import { ACTION_BAR_HEIGHT } from "../useMeetingChromeInsets";
 
@@ -186,7 +187,13 @@ export function ActionButtons({
           </RoundButton>
         ) : null}
 
-        <RoundButton onPress={hangUp} accessibilityLabel="End call" danger large haptic="warning">
+        <RoundButton
+          onPress={hangUp}
+          accessibilityLabel={leaveLessonHangupLabel(!!isTrainer)}
+          danger
+          large
+          haptic="warning"
+        >
           <MaterialCommunityIcons name="phone-hangup" size={ICON + 2} color={meetingTheme.white} />
         </RoundButton>
       </View>

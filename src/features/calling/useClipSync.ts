@@ -51,6 +51,7 @@ type SeekHint = {
   progress: number;
   receivedAt: number;
   lockProgresses?: [number, number];
+  scrubbing?: boolean;
 } | null;
 
 type ZoomPan = {
@@ -398,6 +399,7 @@ export function useClipSync({
           progress: progressRaw,
           receivedAt: Date.now(),
           lockProgresses: lockFromPayload,
+          scrubbing: isScrubbing,
         });
         return;
       }
@@ -410,6 +412,7 @@ export function useClipSync({
             videoId: vid,
             progress: progressRaw,
             receivedAt: Date.now(),
+            scrubbing: false,
           });
           return;
         }
@@ -418,6 +421,7 @@ export function useClipSync({
         videoId: vid,
         progress: progressRaw,
         receivedAt: Date.now(),
+        scrubbing: isScrubbing,
       });
     };
 
@@ -937,6 +941,7 @@ export function useClipSync({
       const vid = options?.videoId ?? activeClipId;
       if (!vid && !bothLocked) return;
       const now = Date.now();
+      const isCommit = options?.forceEmit !== false;
       if (bothLocked) {
         const paneIdx = options?.videoId
           ? selectedClips.findIndex((c) => clipIdOf(c) === String(options.videoId))
@@ -952,16 +957,17 @@ export function useClipSync({
           videoId: vid ?? "",
           progress: progressSeconds,
           receivedAt: now,
+          scrubbing: !isCommit,
         });
       } else {
         setSeekHint({
           videoId: vid ?? "",
           progress: progressSeconds,
           receivedAt: now,
+          scrubbing: !isCommit,
         });
       }
       if (!socket) return;
-      const isCommit = options?.forceEmit !== false;
       const payload = {
         videoId: bothLocked ? (options?.videoId ?? vid ?? undefined) : (vid ?? undefined),
         progress: progressSeconds,
@@ -993,6 +999,7 @@ export function useClipSync({
       const clip1 = selectedClips[1];
       const id0 = clip0 ? clipIdOf(clip0) : null;
       const id1 = clip1 ? clipIdOf(clip1) : null;
+      const isCommit = options?.forceEmit !== false;
       if (id0) lastProgressByClipId.current[id0] = p0;
       if (id1) lastProgressByClipId.current[id1] = p1;
       setLockProgresses([p0, p1]);
@@ -1002,9 +1009,9 @@ export function useClipSync({
         progress: p0,
         receivedAt: now,
         lockProgresses: [p0, p1],
+        scrubbing: !isCommit,
       });
       if (!socket) return;
-      const isCommit = options?.forceEmit !== false;
       const payload = buildLockedSeekSocketPayload({
         videoId: id0 ?? id1 ?? undefined,
         progress: p0,

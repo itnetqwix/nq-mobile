@@ -107,7 +107,7 @@ export const LIVE_LESSON_QA_STATUS: QaMatrixStatusRow[] = [
   {
     id: 16,
     coverage: "code",
-    mobile: "confirmExit for trainee + trainer (no role gate on End call)",
+    mobile: "Leave lesson hangup + End lesson after partner confirm (lessonExitCopy)",
     backend: "initiateSessionDeparture symmetric by role",
   },
   {
@@ -155,14 +155,14 @@ export const LIVE_LESSON_QA_STATUS: QaMatrixStatusRow[] = [
   {
     id: 24,
     coverage: "device",
-    mobile: "openPostCallFlow: trainee ratings + trainer recapSheet",
+    mobile: "openPostCallFlow: trainee ratings + trainer wrap-up (recap|game plan) → rating → Done",
     backend: "endLessonEarly for both participants",
   },
   {
     id: 25,
     coverage: "device",
-    mobile: "canInitiatorSkipWaiting + DepartedSessionDashboardBanners",
-    backend: "stayed active until booked end; no early actual_end_at",
+    mobile: "timer-policy Stay banners + ratingAlreadyDone handoff shrink",
+    backend: "trainer leave pauses timer; trainee leave keeps timer; stayed until booked end",
   },
   {
     id: 26,

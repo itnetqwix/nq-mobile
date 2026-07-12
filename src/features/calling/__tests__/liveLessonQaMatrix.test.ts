@@ -51,6 +51,21 @@ describe("live lesson structural smoke", () => {
     expect(src).toContain("payload?.scrubbing === true");
   });
 
+  it("ClipPlayer enables expo-video scrubbing mode during live drag", () => {
+    const src = read("components/ClipPlayer.tsx");
+    expect(src).toContain("scrubbingModeOptions");
+    expect(src).toContain("scrubbingModeEnabled");
+    expect(src).toContain("SCRUB_SEEK_TOLERANCE_SEC");
+    expect(src).toContain("requestAnimationFrame");
+  });
+
+  it("ClipPlaybackControls uses pageX + optimistic scrub thumb", () => {
+    const src = read("components/ClipPlaybackControls.tsx");
+    expect(src).toContain("pageX");
+    expect(src).toContain("measureInWindow");
+    expect(src).toContain("scrubSeconds");
+  });
+
   it("ClipPlaybackControls exposes slim inline timeline tier", () => {
     const src = read("components/ClipPlaybackControls.tsx");
     expect(src).toContain('"slim"');
@@ -78,6 +93,15 @@ describe("live lesson structural smoke", () => {
     expect(shotHook).toContain("await captureLiveFrame()");
   });
 
+  it("screenshot capture prefers focused clip pane over stale dual layout", () => {
+    const meeting = read("screens/NativeMeetingScreen.tsx");
+    expect(meeting).toContain("resolveScreenshotClipPanes");
+    expect(meeting).toContain("screenshot.takeScreenshot(sources)");
+    expect(meeting).toContain("composeAnnotationBurnInJpeg");
+    const capture = read("screenshotLayout.ts");
+    expect(capture).toContain("export function resolveScreenshotClipPanes");
+  });
+
   it("locked dual-clip scrub is enabled for trainer with seekLocked sync", () => {
     const meeting = read("screens/NativeMeetingScreen.tsx");
     expect(meeting).toContain("handleLockedClipSeek");
@@ -88,5 +112,27 @@ describe("live lesson structural smoke", () => {
     expect(sync).toContain("seekLocked");
     expect(sync).toContain("lockProgresses: [p0, p1]");
     expect(sync).toContain("lockProgresses: lockFromPayload");
+  });
+
+  it("leave lesson copy + trainer wrap-up + shrunk handoff when rated", () => {
+    const copy = read("lessonExitCopy.ts");
+    expect(copy).toContain("leaveLessonHangupLabel");
+    expect(copy).toContain("leaveLessonConfirmTitle");
+    expect(copy).toContain("departureEndLabel");
+    expect(copy).toContain("departureStayHint");
+    expect(copy).toMatch(/timer pauses|keeps counting/);
+    const meeting = read("screens/NativeMeetingScreen.tsx");
+    expect(meeting).toContain("TrainerLessonWrapUpSheet");
+    expect(meeting).toContain("wrapUpOpen");
+    expect(meeting).toContain("ratingDoneThisSession");
+    const wrap = read("components/TrainerLessonWrapUpSheet.tsx");
+    expect(wrap).toContain("Continue");
+    const handoff = read("components/SessionHandoffScreen.tsx");
+    expect(handoff).toContain("ratingAlreadyDone");
+    const actions = read("components/ActionButtons.tsx");
+    expect(actions).toContain("leaveLessonHangupLabel");
+    const depart = read("components/SessionDepartureModal.tsx");
+    expect(depart).toContain("departureEndLabel");
+    expect(depart).toContain("departureStayLabel");
   });
 });

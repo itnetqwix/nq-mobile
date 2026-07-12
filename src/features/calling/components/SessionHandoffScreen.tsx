@@ -20,6 +20,8 @@ type Props = {
   loading: boolean;
   summary: SessionHandoffSummary | null;
   isTrainer: boolean;
+  /** When true, hide Rate — rating already completed this session. */
+  ratingAlreadyDone?: boolean;
   onRate: () => void;
   onRebook?: () => void;
   onRetry?: () => void;
@@ -31,6 +33,7 @@ export function SessionHandoffScreen({
   loading,
   summary,
   isTrainer,
+  ratingAlreadyDone = false,
   onRate,
   onRebook,
   onRetry,
@@ -151,13 +154,18 @@ export function SessionHandoffScreen({
           {!loading && !summary && onRetry ? (
             <Button label="Try again" variant="secondary" onPress={onRetry} />
           ) : null}
-          {summary?.can_rate ? (
+          {summary?.can_rate && !ratingAlreadyDone ? (
             <Button label="Rate session" leftIcon="star-outline" onPress={onRate} />
+          ) : null}
+          {ratingAlreadyDone ? (
+            <Text style={[styles.sub, { color: c.textMuted, marginBottom: 0 }]}>
+              Thanks — your rating was saved.
+            </Text>
           ) : null}
           {!isTrainer && summary?.can_rebook && onRebook ? (
             <Button label="Book again" variant="secondary" leftIcon="calendar-outline" onPress={onRebook} />
           ) : null}
-          <Button label="Done" variant="ghost" onPress={onDone} />
+          <Button label="Done" variant={ratingAlreadyDone ? "primary" : "ghost"} onPress={onDone} />
         </View>
       </View>
     </Modal>

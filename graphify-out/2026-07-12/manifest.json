@@ -225,8 +225,8 @@
     "semantic_hash": ""
   },
   "src/components/ui/ListRow.tsx": {
-    "mtime": 1781499281.6065657,
-    "ast_hash": "bca9a8857ebc9fd70cf30adb609dcda8",
+    "mtime": 1783681292.039526,
+    "ast_hash": "65cebe15ff3d72e2ccb18eaecacb097c",
     "semantic_hash": ""
   },
   "src/components/ui/MorphRefreshHeader.tsx": {
@@ -265,8 +265,8 @@
     "semantic_hash": "171f68e86d53b61141154161bd438991"
   },
   "src/components/ui/ScreenContainer.tsx": {
-    "mtime": 1782382908.3298862,
-    "ast_hash": "9f9836c396c612fdac95f73c74a438b2",
+    "mtime": 1783681480.84661,
+    "ast_hash": "07af46fa1d8b35c44d690397323869b7",
     "semantic_hash": ""
   },
   "src/components/ui/ScreenLoadingState.tsx": {
@@ -310,8 +310,8 @@
     "semantic_hash": "5733d66578a47a867c809c8a0131455f"
   },
   "src/components/ui/index.ts": {
-    "mtime": 1783441925.5206878,
-    "ast_hash": "83b6245132c82873c402f96b9185d9a2",
+    "mtime": 1783681337.3593497,
+    "ast_hash": "29704f8e964ea027d006f8c54402c6b9",
     "semantic_hash": ""
   },
   "src/config/apiRoutes.ts": {
@@ -495,8 +495,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/components/AuthScreenLayout.tsx": {
-    "mtime": 1781346254.7475185,
-    "ast_hash": "549dbb9d9f13191d03f20fa60f969b1a",
+    "mtime": 1783681530.701851,
+    "ast_hash": "1d9b8b88f9502b0d922c3e52a62275df",
     "semantic_hash": ""
   },
   "src/features/auth/components/GoogleSignInButton.tsx": {
@@ -580,9 +580,9 @@
     "semantic_hash": "369ae49c4fe11fe8b4afbea73f433a1e"
   },
   "src/features/auth/screens/ActiveSessionsScreen.tsx": {
-    "mtime": 1780639998.745457,
-    "ast_hash": "23a1a1aec879b6495dd45f406f0071da",
-    "semantic_hash": "23a1a1aec879b6495dd45f406f0071da"
+    "mtime": 1783854711.2711823,
+    "ast_hash": "ad3544804686ee4e9fa7d80f823c28d5",
+    "semantic_hash": ""
   },
   "src/features/auth/screens/ForgotPasswordScreen.tsx": {
     "mtime": 1783621881.8215096,
@@ -815,13 +815,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlaybackControls.tsx": {
-    "mtime": 1783622204.5656838,
-    "ast_hash": "b6a6ec2daf2dd8453865f0fd71a445f1",
+    "mtime": 1783879703.1252558,
+    "ast_hash": "ae0bfed1d196f8860805d1679a93dc32",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1783622356.5000966,
-    "ast_hash": "d17715cbe752fe05c11bb8e0fbbf193f",
+    "mtime": 1783879675.8081963,
+    "ast_hash": "db148fa9cf7f0804364d14d003331cdf",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipZoomControls.tsx": {
@@ -1190,8 +1190,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/screens/NativeMeetingScreen.tsx": {
-    "mtime": 1783627519.198831,
-    "ast_hash": "86239300275fd9726c6e277cf85aa23f",
+    "mtime": 1783879725.6260138,
+    "ast_hash": "c4508e8e5c2dca66075f81d8591bf550",
     "semantic_hash": ""
   },
   "src/features/calling/screens/PrecallLobbyScreen.tsx": {
@@ -1245,8 +1245,8 @@
     "semantic_hash": "4f5ba480f07ab34b8ff39d45a4872438"
   },
   "src/features/calling/useClipSync.ts": {
-    "mtime": 1783612042.0492556,
-    "ast_hash": "59f6ff196a61ea880fdf1fb168132556",
+    "mtime": 1783879648.2447734,
+    "ast_hash": "66a36320d3314383bf1473025d935831",
     "semantic_hash": ""
   },
   "src/features/calling/useDrawingSync.ts": {
@@ -1675,8 +1675,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/home/TraineeDiscoverDashboard.tsx": {
-    "mtime": 1783667113.4646091,
-    "ast_hash": "b6f6cd60018530e25f09552e3070098c",
+    "mtime": 1783854755.7583144,
+    "ast_hash": "0b97e9696d7974736e0dd506c86ed0dd",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/home/TraineeProfileSection.tsx": {
@@ -2045,8 +2045,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/SettingsScreen.tsx": {
-    "mtime": 1783659466.76555,
-    "ast_hash": "282b42ce8fda7c79f594268075c057dc",
+    "mtime": 1783681530.6967864,
+    "ast_hash": "01a001e938ec460bf09737f9a4e790db",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/ShellSurfaceScreen.tsx": {
@@ -4260,8 +4260,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonQaMatrix.test.ts": {
-    "mtime": 1783612042.0533898,
-    "ast_hash": "5a2d977f880768318b2448da6a3d8306",
+    "mtime": 1783879747.5845032,
+    "ast_hash": "2893db1f150ded67d1e56e2594717021",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/useLiveLessonUxState.test.ts": {
@@ -4855,8 +4855,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/clipSeekSync.test.ts": {
-    "mtime": 1783612042.0464482,
-    "ast_hash": "04b8ac6b10de145fff7986c1c5d8dfae",
+    "mtime": 1783879725.6497293,
+    "ast_hash": "3f76d4561c154282b17a453d2d520aac",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/lessonTimerLogic.test.ts": {
@@ -4870,8 +4870,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/clipSeekSync.ts": {
-    "mtime": 1783612042.0532262,
-    "ast_hash": "faae20d8b267573e86be7ed2fac89971",
+    "mtime": 1783879635.844555,
+    "ast_hash": "312dff2fd94583620b24f90b29aab14c",
     "semantic_hash": ""
   },
   "src/features/calling/lessonTimerLogic.ts": {
@@ -5097,6 +5097,11 @@
   "src/lib/__tests__/clipMediaUrl.test.ts": {
     "mtime": 1783666990.154973,
     "ast_hash": "e8654403ddff44e9ea29ebb1297f848f",
+    "semantic_hash": ""
+  },
+  "src/components/ui/SettingsAccordion.tsx": {
+    "mtime": 1783681291.929412,
+    "ast_hash": "54cffd600adec324e5deac9a93aaf0a9",
     "semantic_hash": ""
   }
 }
