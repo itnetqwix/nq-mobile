@@ -42,6 +42,7 @@ export function AuthScreenLayout({ title, subtitle, children, footer, style }: P
       dismissKeyboardOnTap
       applyTopInset={false}
       applyBottomInset={false}
+      clearFloatingTabBar={false}
       padding="lg"
       background={c.background}
       style={style}

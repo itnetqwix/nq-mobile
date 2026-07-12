@@ -22,7 +22,7 @@ import {
   ListRow,
   Pill,
   ScreenContainer,
-  SectionHeader,
+  SettingsAccordion,
   SettingsSectionSkeleton,
   SkeletonGroup,
   TimeZoneSearchModal,
@@ -629,7 +629,12 @@ export function SettingsScreen() {
 
   return (
     <ScreenContainer scroll padding="md" background={c.surface} clearFloatingTabBar>
-      <Pressable onPress={() => openShell("editProfile")}>
+      <Pressable
+        onPress={() => {
+          haptics.tap();
+          openShell("editProfile");
+        }}
+      >
         <View style={styles.profileHeroCard}>
           <View style={[styles.profileHeroAccent, { borderColor: c.warning }]} />
 
@@ -762,6 +767,7 @@ export function SettingsScreen() {
             <React.Fragment key={row.key}>
               {idx > 0 ? <Divider /> : null}
               <ListRow
+                density="compact"
                 icon={row.icon}
                 title={row.title}
                 subtitle={row.subtitle}
@@ -773,39 +779,42 @@ export function SettingsScreen() {
         </Card>
       ) : null}
 
-      <SectionHeader label={t("settings.account")} />
-      <Card variant="outlined" padding={0} style={styles.sectionCard}>
+      <SettingsAccordion label={t("settings.account")} defaultOpen>
         <ListRow
+          density="compact"
           icon="person-outline"
           title={t("settings.name")}
           subtitle={name}
-          onPress={() => openShell("editProfile")}
+          hideChevron
         />
         <Divider />
-        <ListRow icon="mail-outline" title={t("settings.email")} subtitle={email} hideChevron />
+        <ListRow
+          density="compact"
+          icon="mail-outline"
+          title={t("settings.email")}
+          subtitle={email}
+          hideChevron
+        />
         <Divider />
         <ListRow
+          density="compact"
           icon="shield-outline"
           title={t("settings.accountType")}
           subtitle={accountType ?? ""}
           hideChevron
         />
-        <Divider />
-        <ListRow
-          icon="create-outline"
-          title={t("settings.editProfile")}
-          onPress={() => openShell("editProfile")}
-        />
         {isTrainer && (
           <>
             <Divider />
             <ListRow
+              density="compact"
               icon="calendar-outline"
               title={t("settings.mySchedule")}
               onPress={() => openShell("trainerSchedule")}
             />
             <Divider />
             <ListRow
+              density="compact"
               icon="pricetag-outline"
               title={t("settings.coachPromoCodes")}
               subtitle={t("settings.coachPromoCodesSubtitle")}
@@ -813,10 +822,18 @@ export function SettingsScreen() {
             />
           </>
         )}
-      </Card>
+      </SettingsAccordion>
 
-      <SectionHeader label={t("settings.appearance")} />
-      <Card variant="outlined" padding={0} style={styles.sectionCard}>
+      <SettingsAccordion
+        label={t("settings.appearance")}
+        summary={
+          themeMode === "system"
+            ? t("settings.themeMatchSystem")
+            : themeMode === "light"
+              ? t("settings.themeLight")
+              : t("settings.themeDark")
+        }
+      >
         {(
           [
             ["system", t("settings.themeMatchSystem"), "phone-portrait-outline"],
@@ -827,6 +844,7 @@ export function SettingsScreen() {
           <React.Fragment key={id}>
             {i > 0 ? <Divider /> : null}
             <ListRow
+              density="compact"
               icon={icon}
               title={label}
               accessibilityLabel={t("settings.themeAccessibility", {
@@ -835,9 +853,9 @@ export function SettingsScreen() {
               })}
               rightAdornment={
                 themeMode === id ? (
-                  <Ionicons name="checkmark-circle" size={22} color={c.brandAccent} />
+                  <Ionicons name="checkmark-circle" size={20} color={c.brandAccent} />
                 ) : (
-                  <Ionicons name="ellipse-outline" size={22} color={c.neutral300} />
+                  <Ionicons name="ellipse-outline" size={20} color={c.neutral300} />
                 )
               }
               onPress={() => setThemeMode(id as ThemeMode)}
@@ -848,6 +866,7 @@ export function SettingsScreen() {
         ))}
         <Divider />
         <ListRow
+          density="compact"
           icon="phone-portrait-outline"
           title={t("settings.hapticFeedback")}
           subtitle={t("settings.hapticFeedbackSubtitle")}
@@ -866,21 +885,24 @@ export function SettingsScreen() {
             />
           }
         />
-      </Card>
+      </SettingsAccordion>
 
-      <SectionHeader label={t("settings.storage")} />
-      <Card variant="outlined" padding={0} style={styles.sectionCard}>
+      <SettingsAccordion
+        label={t("settings.storage")}
+        summary={t("settings.storagePlan")}
+      >
         <ListRow
+          density="compact"
           icon="cloud-outline"
           title={t("settings.storagePlan")}
           subtitle={t("settings.storagePlanSubtitle")}
           onPress={() => openHomeStackScreen(navigation, "StoragePlan")}
         />
-      </Card>
+      </SettingsAccordion>
 
-      <SectionHeader label={t("settings.regionalTitle")} />
-      <Card variant="outlined" padding={0} style={styles.sectionCard}>
+      <SettingsAccordion label={t("settings.regionalTitle")} summary={tzDraft}>
         <ListRow
+          density="compact"
           icon="globe-outline"
           title={t("settings.timezone")}
           subtitle={tzDraft}
@@ -899,7 +921,7 @@ export function SettingsScreen() {
             </View>
           </>
         ) : null}
-      </Card>
+      </SettingsAccordion>
 
       <TimeZoneSearchModal
         visible={tzOpen}
@@ -908,9 +930,9 @@ export function SettingsScreen() {
         onConfirm={(iana) => setTzDraft(iana)}
       />
 
-      <SectionHeader label={t("settings.security")} />
-      <Card variant="outlined" padding={0} style={styles.sectionCard}>
+      <SettingsAccordion label={t("settings.security")} defaultOpen>
         <ListRow
+          density="compact"
           icon="finger-print-outline"
           title={t("settings.appUnlockTitle", { label: unlockLabel })}
           subtitle={t("settings.appUnlockSubtitle")}
@@ -918,6 +940,7 @@ export function SettingsScreen() {
             <Switch
               value={appUnlockOn}
               onValueChange={async (v) => {
+                haptics.select();
                 await setAppUnlockEnabled(v);
                 setAppUnlockOn(v);
               }}
@@ -929,6 +952,7 @@ export function SettingsScreen() {
         />
         <Divider />
         <ListRow
+          density="compact"
           icon="laptop-outline"
           title={t("settings.activeSessions")}
           subtitle={t("settings.activeSessionsSubtitle")}
@@ -936,15 +960,16 @@ export function SettingsScreen() {
         />
         <Divider />
         <ListRow
+          density="compact"
           icon="wallet-outline"
           title={t("settings.walletSecurity")}
           onPress={() => openShellSurface(navigation, { surfaceId: "wallet" })}
         />
-      </Card>
+      </SettingsAccordion>
 
-      <SectionHeader label={t("settings.privacy")} />
-      <Card variant="outlined" padding={0} style={styles.sectionCard}>
+      <SettingsAccordion label={t("settings.privacy")} summary={isPrivate ? t("settings.privateAccount") : undefined}>
         <ListRow
+          density="compact"
           icon="eye-off-outline"
           title={t("settings.privateAccount")}
           rightAdornment={
@@ -963,6 +988,7 @@ export function SettingsScreen() {
         />
         <Divider />
         <ListRow
+          density="compact"
           icon="checkmark-done-outline"
           title={t("settings.readReceipts", { defaultValue: "Read receipts" })}
           subtitle={t("settings.readReceiptsHint", {
@@ -1007,6 +1033,7 @@ export function SettingsScreen() {
         />
         <Divider />
         <ListRow
+          density="compact"
           icon="time-outline"
           title={t("settings.showLastActive", { defaultValue: "Show last active" })}
           subtitle={t("settings.showLastActiveHint", {
@@ -1034,6 +1061,7 @@ export function SettingsScreen() {
         />
         <Divider />
         <ListRow
+          density="compact"
           icon="radio-button-on-outline"
           title={t("settings.showOnlineStatus", { defaultValue: "Show online status" })}
           subtitle={t("settings.showOnlineStatusHint", {
@@ -1061,6 +1089,7 @@ export function SettingsScreen() {
         />
         <Divider />
         <ListRow
+          density="compact"
           icon="search-outline"
           title={t("settings.showInCommunitySearch", {
             defaultValue: "Show in community search",
@@ -1094,6 +1123,7 @@ export function SettingsScreen() {
         />
         <Divider />
         <ListRow
+          density="compact"
           icon="chatbox-ellipses-outline"
           title={t("settings.allowMessageRequests", {
             defaultValue: "Allow message requests from non-friends",
@@ -1135,6 +1165,7 @@ export function SettingsScreen() {
         />
         <Divider />
         <ListRow
+          density="compact"
           icon="ban-outline"
           title={t("settings.blockedAccounts", { defaultValue: "Blocked accounts" })}
           subtitle={t("settings.blockedAccountsSubtitle", {
@@ -1144,6 +1175,7 @@ export function SettingsScreen() {
         />
         <Divider />
         <ListRow
+          density="compact"
           icon="cloud-download-outline"
           title={t("settings.exportMyData", { defaultValue: "Export my data" })}
           subtitle={t("settings.exportMyDataSubtitle", {
@@ -1155,6 +1187,7 @@ export function SettingsScreen() {
           <>
             <Divider />
             <ListRow
+              density="compact"
               icon="shield-checkmark-outline"
               title={t("settings.twoFactor", { defaultValue: "Two-factor authentication" })}
               subtitle={t("settings.twoFactorSubtitle", {
@@ -1164,11 +1197,13 @@ export function SettingsScreen() {
             />
           </>
         ) : null}
-      </Card>
+      </SettingsAccordion>
 
-      <SectionHeader label={t("friends.privacy.title", { defaultValue: "Friend content sharing" })} />
-      <Card variant="outlined" padding={0} style={styles.sectionCard}>
+      <SettingsAccordion
+        label={t("friends.privacy.title", { defaultValue: "Friend content sharing" })}
+      >
         <ListRow
+          density="compact"
           icon="videocam-outline"
           title={t("friends.privacy.allowViewMyClips", {
             defaultValue: "Allow friends to view my clips",
@@ -1191,6 +1226,7 @@ export function SettingsScreen() {
         />
         <Divider />
         <ListRow
+          density="compact"
           icon="cloud-upload-outline"
           title={t("friends.privacy.allowUploadToMe", {
             defaultValue: "Allow friends to upload clips to my account",
@@ -1253,13 +1289,13 @@ export function SettingsScreen() {
             </React.Fragment>
           );
         })}
-      </Card>
+      </SettingsAccordion>
 
-      <SectionHeader
+      <SettingsAccordion
         label={t("settings.notificationsHeader", { defaultValue: "Notifications" })}
-      />
-      <Card variant="outlined" padding={0} style={styles.sectionCard}>
+      >
         <ListRow
+          density="compact"
           icon="notifications-circle-outline"
           title={t("settings.notificationPreferencesTitle", {
             defaultValue: "Notification preferences",
@@ -1269,10 +1305,6 @@ export function SettingsScreen() {
           })}
           onPress={() => openHomeStackScreen(navigation, "NotificationPreferences")}
         />
-      </Card>
-
-      <SectionHeader label={t("settings.emailSmsPreferences")} />
-      <Card variant="outlined" padding={0} style={styles.sectionCard}>
         {(
           [
             ["promotional", "email", t("settings.promotionalEmail")],
@@ -1280,13 +1312,14 @@ export function SettingsScreen() {
             ["transactional", "email", t("settings.transactionalEmail")],
             ["transactional", "sms", t("settings.transactionalSms")],
           ] as const
-        ).map(([cat, ch, label], i) => {
+        ).map(([cat, ch, label]) => {
           const busy = notifBusy === `${cat}.${ch}`;
           const on = notif[cat][ch];
           return (
             <React.Fragment key={`${cat}-${ch}`}>
-              {i > 0 ? <Divider /> : null}
+              <Divider />
               <ListRow
+                density="compact"
                 icon="notifications-outline"
                 title={label}
                 rightAdornment={
@@ -1305,24 +1338,20 @@ export function SettingsScreen() {
             </React.Fragment>
           );
         })}
-        {/* <Text style={styles.hint}>
-          Same payload as the website (PATCH /user/update-notifications-settings with a full
-          notifications object).
-        </Text>  */}
-      </Card>
+      </SettingsAccordion>
 
-      <SectionHeader label={t("settings.supportInvites")} />
-      <Card variant="outlined" padding={0} style={styles.sectionCard}>
+      <SettingsAccordion label={t("settings.supportInvites")}>
         {supportRows.map((row, idx) => (
           <React.Fragment key={row.label}>
             {idx > 0 ? <Divider /> : null}
-            <ListRow icon={row.icon} title={row.label} onPress={row.onPress} />
+            <ListRow density="compact" icon={row.icon} title={row.label} onPress={row.onPress} />
           </React.Fragment>
         ))}
-      </Card>
+      </SettingsAccordion>
 
       <Card variant="outlined" padding={0} style={styles.sectionCard}>
         <ListRow
+          density="compact"
           icon="log-out-outline"
           title={t("settings.signOut")}
           destructive
@@ -1331,6 +1360,7 @@ export function SettingsScreen() {
         />
         <Divider />
         <ListRow
+          density="compact"
           icon="globe-outline"
           title={t("auth.signOutAll")}
           subtitle={t("settings.signOutAllSubtitle")}
@@ -1340,9 +1370,9 @@ export function SettingsScreen() {
         />
       </Card>
 
-      <SectionHeader label={t("settings.dangerZone")} />
-      <Card variant="outlined" padding={0} style={styles.sectionCard}>
+      <SettingsAccordion label={t("settings.dangerZone")}>
         <ListRow
+          density="compact"
           icon="moon-outline"
           title={t("settings.hibernateAccount", { defaultValue: "Pause my account" })}
           subtitle={t("settings.hibernateSubtitle", {
@@ -1353,13 +1383,14 @@ export function SettingsScreen() {
         />
         <Divider />
         <ListRow
+          density="compact"
           icon="trash-outline"
           title={t("settings.deleteAccount")}
           subtitle={t("settings.deleteAccountSubtitle")}
           destructive
           onPress={handleDeleteAccount}
         />
-      </Card>
+      </SettingsAccordion>
 
       <Text
         style={{
@@ -1438,7 +1469,7 @@ function Divider() {
       style={{
         height: StyleSheet.hairlineWidth,
         backgroundColor: c.border,
-        marginLeft: space.md + 36 + space.md,
+        marginLeft: space.md + 28 + space.sm,
       }}
     />
   );

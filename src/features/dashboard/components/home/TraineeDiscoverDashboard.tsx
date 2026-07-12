@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  findNodeHandle,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -12,6 +13,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { haptics } from "../../../../lib/haptics";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { SkeletonGroup, TrainerBrowseCardSkeleton } from "../../../../components/ui";
@@ -142,6 +144,65 @@ export function TraineeDiscoverDashboard({
   const [browseFilters, setBrowseFilters] = useState<TrainerBrowseFilters>(DEFAULT_BROWSE_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(TRAINEE_COACH_PREVIEW_COUNT);
+  const homeScrollRef = useRef<ScrollView>(null);
+  const scrollContentRef = useRef<View>(null);
+  const trainersSectionRef = useRef<View>(null);
+  const trainersYRef = useRef(0);
+
+  const scrollToTrainersList = useCallback(() => {
+    const child = trainersSectionRef.current;
+    const parent = scrollContentRef.current;
+    if (!child || !parent) {
+      homeScrollRef.current?.scrollTo({
+        y: Math.max(0, trainersYRef.current - 12),
+        animated: true,
+      });
+      return;
+    }
+    const parentNode = findNodeHandle(parent);
+    if (parentNode == null) return;
+    child.measureLayout(
+      parentNode,
+      (_x, y) => {
+        trainersYRef.current = y;
+        homeScrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+      },
+      () => {
+        homeScrollRef.current?.scrollTo({
+          y: Math.max(0, trainersYRef.current - 12),
+          animated: true,
+        });
+      }
+    );
+  }, []);
+
+  const handleSelectCategory = useCallback(
+    (id: string | null) => {
+      haptics.select();
+      setSelectedCategory(id);
+      requestAnimationFrame(() => {
+        setTimeout(scrollToTrainersList, 80);
+      });
+    },
+    [scrollToTrainersList]
+  );
+
+  const captureTrainersY = useCallback(() => {
+    const child = trainersSectionRef.current;
+    const parent = scrollContentRef.current;
+    if (!child || !parent) return;
+    const parentNode = findNodeHandle(parent);
+    if (parentNode == null) return;
+    child.measureLayout(
+      parentNode,
+      (_x, y) => {
+        trainersYRef.current = y;
+      },
+      () => {
+        /* ignore measure failures */
+      }
+    );
+  }, []);
 
   const { nextSession, pendingSessions } = useDashboardSessions(isGuest ? null : accountType);
   const { data: walletBalance } = useWalletBalance(!isGuest);
@@ -353,7 +414,12 @@ export function TraineeDiscoverDashboard({
         <DashboardClipsPreviewSection onViewMore={onOpenClips} />
       ) : null}
 
-      <View style={styles.listHeaderRow}>
+      <View
+        ref={trainersSectionRef}
+        collapsable={false}
+        style={styles.listHeaderRow}
+        onLayout={captureTrainersY}
+      >
         <View style={{ flex: 1 }}>
           <Text style={styles.listTitle}>{listTitle}</Text>
           {!isLoading && mergedRows.length > 0 && (
@@ -431,7 +497,7 @@ export function TraineeDiscoverDashboard({
           <CategoryEmptySuggestions
             category={selectedCategory}
             alternatives={altCategories}
-            onPick={setSelectedCategory}
+            onPick={handleSelectCategory}
           />
         ) : (
           <View style={styles.empty}>
@@ -523,6 +589,7 @@ export function TraineeDiscoverDashboard({
   return (
     <View style={{ flex: 1 }}>
       <ScrollView
+        ref={homeScrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: marketplaceScrollBottom }}
         keyboardShouldPersistTaps="handled"
@@ -531,6 +598,7 @@ export function TraineeDiscoverDashboard({
         scrollEventThrottle={scrollEventThrottleProp ?? homeScroll.scrollEventThrottle}
         refreshControl={refreshControl}
       >
+        <View ref={scrollContentRef} collapsable={false}>
         <DiscoverHomeChrome
           compactTop
           role={isGuest ? "guest" : AccountType.TRAINEE}
@@ -551,7 +619,7 @@ export function TraineeDiscoverDashboard({
           activeFilterCount={isGuest ? 0 : activeFilterCount}
           categoryChips={!isGuest && !searchActive ? categoryStripItems : undefined}
           selectedCategoryId={selectedCategory ?? "__all__"}
-          onSelectCategory={isGuest ? undefined : (id) => setSelectedCategory(id)}
+          onSelectCategory={isGuest ? undefined : handleSelectCategory}
           voiceState={isGuest ? undefined : voice.state}
           onVoicePress={isGuest ? undefined : toggleVoice}
           showSearch
@@ -570,6 +638,7 @@ export function TraineeDiscoverDashboard({
           </Text>
         ) : null}
         {marketplaceScrollContent}
+        </View>
       </ScrollView>
       {!isGuest ? <StickyBottomPromoBar guest={isGuest} onDeepLink={onDeepLink} /> : null}
     </View>

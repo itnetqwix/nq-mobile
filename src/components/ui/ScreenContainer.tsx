@@ -10,6 +10,7 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   computeScrollKeyboardPadding,
@@ -21,6 +22,21 @@ import { useMorphRefreshBundle } from "../../lib/refresh/useMorphRefreshBundle";
 import { space, useThemeColors } from "../../theme";
 import { floatingTabBarBottomInset } from "../../navigation/FloatingTabBar";
 import { MorphRefreshHeader } from "./MorphRefreshHeader";
+
+/** True when a parent navigator is a bottom tab (floating pill is visible). */
+function useInsideTabNavigator(): boolean {
+  const navigation = useNavigation();
+  return useMemo(() => {
+    let nav: { getState?: () => { type?: string } | undefined; getParent?: () => unknown } | null =
+      navigation as any;
+    while (nav) {
+      const type = nav.getState?.()?.type;
+      if (type === "tab") return true;
+      nav = (nav.getParent?.() as typeof nav) ?? null;
+    }
+    return false;
+  }, [navigation]);
+}
 
 export type ScreenContainerProps = {
   /** Render mode — scroll wraps a `ScrollView`, plain skips it for flex
@@ -39,7 +55,11 @@ export type ScreenContainerProps = {
   dismissKeyboardOnTap?: boolean;
   contentStyle?: ViewStyle;
   style?: ViewStyle;
-  /** Extra bottom padding for floating MainTabs pill (~76px + safe area). */
+  /**
+   * Extra bottom padding for floating MainTabs pill.
+   * Default: auto — clears the tab bar when this screen sits under tabs.
+   * Pass `false` on auth / full-screen flows without the tab bar.
+   */
   clearFloatingTabBar?: boolean;
   /** Pinned footer outside scroll (submit buttons) — stays above keyboard. */
   footer?: React.ReactNode;
@@ -62,15 +82,17 @@ export function ScreenContainer({
   dismissKeyboardOnTap,
   contentStyle,
   style,
-  clearFloatingTabBar = false,
+  clearFloatingTabBar,
   footer,
   children,
 }: ScreenContainerProps) {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
+  const insideTabs = useInsideTabNavigator();
+  const clearTabBar = clearFloatingTabBar ?? insideTabs;
   const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
   const padValue = padding === 0 ? 0 : space[padding];
-  const tabBarPad = clearFloatingTabBar ? floatingTabBarBottomInset(insets.bottom) : 0;
+  const tabBarPad = clearTabBar ? floatingTabBarBottomInset(insets.bottom) : 0;
 
   const morphOnRefresh = useCallback(async () => {
     onRefresh?.();
@@ -104,7 +126,7 @@ export function ScreenContainer({
     backgroundColor: background ?? c.surface,
     paddingTop: applyTopInset ? insets.top : 0,
     paddingBottom:
-      applyBottomInset && !clearFloatingTabBar && !footer && !keyboardOpen ? insets.bottom : 0,
+      applyBottomInset && !clearTabBar && !footer && !keyboardOpen ? insets.bottom : 0,
   };
 
   const innerPadding: ViewStyle = {
@@ -152,7 +174,17 @@ export function ScreenContainer({
         body
       )}
       {footer ? (
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
+        <View
+          style={[
+            styles.footer,
+            {
+              paddingBottom: Math.max(
+                insets.bottom,
+                space.sm
+              ) + (clearTabBar ? floatingTabBarBottomInset(0) : 0),
+            },
+          ]}
+        >
           {footer}
         </View>
       ) : null}

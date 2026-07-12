@@ -23,6 +23,7 @@ export { ClipThumbnailImage, type ClipThumbnailImageProps } from "./ClipThumbnai
 export { LanguagePickerModal } from "./LanguagePickerModal";
 export { Header, type HeaderAction, type HeaderProps } from "./Header";
 export { ListRow, type ListRowProps } from "./ListRow";
+export { SettingsAccordion } from "./SettingsAccordion";
 export { Pill, type PillProps, type PillTone } from "./Pill";
 export { PresenceDot, type PresenceDotProps, type PresenceState } from "./PresenceDot";
 export { VerifiedBadge, type VerifiedBadgeProps } from "./VerifiedBadge";

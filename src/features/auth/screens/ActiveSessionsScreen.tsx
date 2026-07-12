@@ -176,7 +176,6 @@ export function ActiveSessionsScreen() {
     error: { ...typography.body, color: c.error, textAlign: "center", marginBottom: space.md },
     retry: { ...typography.bodySm, color: c.brandAccent, fontWeight: "600" },
     footerBtn: {
-      marginTop: space.lg,
       padding: space.md,
       borderRadius: 12,
       borderWidth: 1,
@@ -187,7 +186,25 @@ export function ActiveSessionsScreen() {
   });
 
   return (
-    <ScreenContainer scroll={false}>
+    <ScreenContainer
+      scroll={false}
+      clearFloatingTabBar
+      footer={
+        sessions.some((s) => !s.isCurrent) ? (
+          <Pressable
+            style={styles.footerBtn}
+            onPress={handleRevokeOthers}
+            disabled={revokingOthers}
+          >
+            {revokingOthers ? (
+              <ActivityIndicator color={c.error} />
+            ) : (
+              <Text style={styles.footerBtnText}>Sign out all other devices</Text>
+            )}
+          </Pressable>
+        ) : null
+      }
+    >
       <MorphRefreshScrollSurface
         onRefresh={() => void load(true)}
         externalRefreshing={refreshing}
@@ -195,7 +212,7 @@ export function ActiveSessionsScreen() {
       >
         {({ refreshControl, onScroll, scrollEventThrottle }) => (
       <ScrollView
-        contentContainerStyle={{ padding: space.md, paddingBottom: space.xxl }}
+        contentContainerStyle={{ padding: space.md, paddingBottom: space.lg }}
         refreshControl={refreshControl}
         onScroll={onScroll}
         scrollEventThrottle={scrollEventThrottle}
@@ -254,20 +271,6 @@ export function ActiveSessionsScreen() {
                 </View>
               </Card>
             ))}
-
-            {sessions.some((s) => !s.isCurrent) ? (
-              <Pressable
-                style={styles.footerBtn}
-                onPress={handleRevokeOthers}
-                disabled={revokingOthers}
-              >
-                {revokingOthers ? (
-                  <ActivityIndicator color={c.error} />
-                ) : (
-                  <Text style={styles.footerBtnText}>Sign out all other devices</Text>
-                )}
-              </Pressable>
-            ) : null}
           </>
         )}
       </ScrollView>

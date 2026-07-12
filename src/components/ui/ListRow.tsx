@@ -24,6 +24,8 @@ export type ListRowProps = {
   accessibilityLabel?: string;
   /** Haptic on row tap. Defaults to `tap` when `onPress` is set; pass `none` to opt out. */
   haptic?: HapticKind | "none";
+  /** Tighter row for dense settings lists. */
+  density?: "default" | "compact";
 };
 
 export function ListRow({
@@ -37,44 +39,48 @@ export function ListRow({
   hideChevron,
   accessibilityLabel,
   haptic = "tap",
+  density = "default",
 }: ListRowProps) {
   const c = useThemeColors();
+  const compact = density === "compact";
   const styles = useThemedStyles((colors) =>
     StyleSheet.create({
       row: {
         flexDirection: "row",
         alignItems: "center",
-        minHeight: layout.minTapTarget,
+        minHeight: compact ? 40 : layout.minTapTarget,
         paddingHorizontal: space.md,
-        paddingVertical: 10,
-        gap: space.md,
+        paddingVertical: compact ? 6 : 10,
+        gap: compact ? space.sm : space.md,
       },
       iconBox: {
-        width: 36,
-        height: 36,
+        width: compact ? 28 : 36,
+        height: compact ? 28 : 36,
         borderRadius: radii.sm,
         backgroundColor: colors.brandSubtle,
         alignItems: "center",
         justifyContent: "center",
       },
-      text: { flex: 1, gap: 2 },
+      text: { flex: 1, gap: compact ? 0 : 2 },
       right: { marginLeft: "auto", flexShrink: 0 },
     })
   );
 
   const titleColor = destructive ? c.danger : c.text;
   const tint = iconTint ?? (destructive ? c.danger : c.brandNavy);
+  const titleStyle = compact ? typography.bodySm : typography.subtitle;
+  const subtitleStyle = compact ? typography.caption : typography.bodySm;
 
   const content = (
     <>
       {icon ? (
         <View style={[styles.iconBox, destructive && { backgroundColor: c.dangerSubtle }]}>
-          <Ionicons name={icon} size={20} color={tint} />
+          <Ionicons name={icon} size={compact ? 16 : 20} color={tint} />
         </View>
       ) : null}
       <View style={[styles.text, { minWidth: 0 }]}>
         <Text
-          style={[typography.subtitle, { color: titleColor, flexShrink: 1 }]}
+          style={[titleStyle, { color: titleColor, flexShrink: 1, fontWeight: compact ? "600" : undefined }]}
           numberOfLines={2}
           ellipsizeMode="tail"
         >
@@ -82,8 +88,8 @@ export function ListRow({
         </Text>
         {subtitle ? (
           <Text
-            style={[typography.bodySm, { color: c.textMuted, flexShrink: 1 }]}
-            numberOfLines={2}
+            style={[subtitleStyle, { color: c.textMuted, flexShrink: 1 }]}
+            numberOfLines={compact ? 1 : 2}
             ellipsizeMode="tail"
           >
             {subtitle}
@@ -93,7 +99,7 @@ export function ListRow({
       {rightAdornment ? (
         <View style={styles.right}>{rightAdornment}</View>
       ) : onPress && !hideChevron ? (
-        <Ionicons name="chevron-forward" size={16} color={c.textMuted} />
+        <Ionicons name="chevron-forward" size={compact ? 14 : 16} color={c.textMuted} />
       ) : null}
     </>
   );
