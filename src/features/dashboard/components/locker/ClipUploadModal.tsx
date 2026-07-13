@@ -439,17 +439,23 @@ export function ClipUploadModal({
     requestAnimationFrame(() => {
       setTimeout(() => {
         if (emailPanelY > 0) {
-          scrollRef.current?.scrollTo({ y: Math.max(0, emailPanelY - 16), animated: true });
+          // Pull the email field well above the keyboard + footer.
+          scrollRef.current?.scrollTo({
+            y: Math.max(0, emailPanelY - 24),
+            animated: true,
+          });
         } else {
           scrollRef.current?.scrollToEnd({ animated: true });
         }
-      }, Platform.OS === "ios" ? 120 : 280);
+      }, Platform.OS === "ios" ? 80 : 120);
     });
   }, [emailPanelY]);
 
   useEffect(() => {
     if (!keyboardOpen || shareTarget !== SHARE_EMAIL) return;
     scrollEmailIntoView();
+    const t = setTimeout(scrollEmailIntoView, Platform.OS === "android" ? 220 : 160);
+    return () => clearTimeout(t);
   }, [keyboardOpen, shareTarget, keyboardHeight, scrollEmailIntoView]);
 
   useEffect(() => {
@@ -991,13 +997,27 @@ export function ClipUploadModal({
   };
 
   const footerBottomPad = keyboardOpen
-    ? Math.max(insets.bottom, space.xs)
+    ? Platform.OS === "android"
+      ? keyboardHeight + Math.max(insets.bottom, space.xs)
+      : Math.max(insets.bottom, space.xs)
     : renderAsScreen
       ? insets.bottom + FLOATING_TAB_BAR_HEIGHT
       : Math.max(insets.bottom, space.md);
-  /** Room for the fixed footer — keyboard lift is handled by KeyboardAvoidingView only. */
+  /**
+   * Footer sits outside ScrollView. On Android Modals the window often does not
+   * resize with the keyboard, so pad scroll + lift footer by keyboardHeight.
+   * iOS uses KeyboardAvoidingView; keep a modest extra so the email field clears.
+   */
   const FOOTER_SCROLL_CLEARANCE = 96;
-  const scrollBottomPad = space.md + FOOTER_SCROLL_CLEARANCE;
+  const keyboardScrollLift =
+    keyboardOpen && shareTarget === SHARE_EMAIL
+      ? Platform.OS === "android"
+        ? keyboardHeight
+        : Math.min(keyboardHeight * 0.35, 160)
+      : keyboardOpen && Platform.OS === "android"
+        ? keyboardHeight
+        : 0;
+  const scrollBottomPad = space.md + FOOTER_SCROLL_CLEARANCE + keyboardScrollLift;
   const keyboardVerticalOffset = renderAsScreen ? 0 : insets.top + 8;
 
   const shell = (

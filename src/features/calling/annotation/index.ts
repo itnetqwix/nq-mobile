@@ -24,4 +24,8 @@ export { AnnotationCanvas } from "./AnnotationCanvas";
 export { AnnotationLayer } from "./AnnotationLayer";
 export { AnnotationToolbar } from "./AnnotationToolbar";
 export { useAnnotationSync } from "./useAnnotationSync";
-export { projectAnnotationStrokesForBurnIn, annotationStrokeToAbsolute } from "./burnIn";
+export {
+  projectAnnotationStrokesForBurnIn,
+  annotationStrokeToAbsolute,
+  annotationStrokesToBurnInRemote,
+} from "./burnIn";

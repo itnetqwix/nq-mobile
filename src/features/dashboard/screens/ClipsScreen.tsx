@@ -36,6 +36,7 @@ import { ClipShareFriendsModal } from "../../clips/components/ClipShareFriendsMo
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { dedupeClipsById } from "../../../lib/lists/clipListUtils";
+import { sortClipsByCreatedAtDesc } from "../../clips/sortClipsByCreatedAt";
 import { ClipShareInboxBanner } from "../../clips/components/ClipShareInboxBanner";
 import { shareClipExternally } from "../../clips/lib/shareClipExternally";
 import { SharedClipInfoSheet } from "../../clips/components/SharedClipInfoSheet";
@@ -54,8 +55,10 @@ function isSharedClip(clip: Record<string, unknown>): boolean {
 }
 
 function flattenNestedGroups(groups: NestedCategoryGroup[]): LockerClip[] {
-  return groups.flatMap((group) =>
-    group.subcategories.flatMap((sub) => dedupeClipsById(sub.clips))
+  return sortClipsByCreatedAtDesc(
+    groups.flatMap((group) =>
+      group.subcategories.flatMap((sub) => dedupeClipsById(sub.clips))
+    )
   );
 }
 
@@ -190,9 +193,26 @@ function NestedTaxonomySections({
 
   if (groups.length === 0) return null;
 
+  const orderedGroups = [...groups].sort((a, b) => {
+    const newest = (g: NestedCategoryGroup) =>
+      Math.max(
+        0,
+        ...g.subcategories.flatMap((s) =>
+          s.clips.map((c) => {
+            const raw = c.createdAt;
+            const t = raw ? new Date(String(raw)).getTime() : 0;
+            return Number.isFinite(t) ? t : 0;
+          })
+        )
+      );
+    const diff = newest(b) - newest(a);
+    if (diff !== 0) return diff;
+    return String(a.categoryName).localeCompare(String(b.categoryName));
+  });
+
   return (
     <>
-      {groups.map((cat, ci) => {
+      {orderedGroups.map((cat, ci) => {
         const catTitle = cat.categoryName || uncategorizedLabel;
         const totalClips = cat.subcategories.reduce((n, s) => n + s.clips.length, 0);
         return (
@@ -203,7 +223,7 @@ function NestedTaxonomySections({
             defaultOpen={ci === 0}
           >
             {cat.subcategories.map((sub, si) => {
-              const clips = dedupeClipsById(sub.clips);
+              const clips = sortClipsByCreatedAtDesc(dedupeClipsById(sub.clips));
               if (clips.length === 0) return null;
               return (
                 <View key={`sub-${sub.subcategoryId ?? si}`} style={styles.nestedSection}>

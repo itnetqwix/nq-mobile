@@ -15,10 +15,14 @@ import {
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
 import { useEventListener } from "expo";
+import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
 import { clampPanForFrame, type PanPoint } from "../clipZoomPanUtils";
-import { getObjectFitContainRect } from "../annotationCoords";
+import {
+  getObjectFitContainRect,
+  resolveDisplayNaturalSize,
+} from "../annotationCoords";
 import {
   ANDROID_SCRUB_CHASE_MS,
   CLIP_PLAYER_TIME_UPDATE_SEC,
@@ -27,6 +31,11 @@ import {
   shouldQueueAndroidScrubChase,
 } from "../clipSeekSync";
 import { subscribeClipScrub } from "../clipScrubBus";
+import {
+  createScrubThumbnailPump,
+  type ScrubThumb,
+  type ScrubThumbnailPump,
+} from "../clipScrubThumbnailPump";
 import { meetingTheme } from "../meetingTheme";
 
 export type ClipPlayerHandle = {
@@ -115,6 +124,11 @@ export function ClipPlayer({
     width: number;
     height: number;
   } | null>(null);
+  /** Full player rect — used until natural size arrives so annotate isn't stuck in a tiny box. */
+  const [frameRect, setFrameRect] = useState<{ width: number; height: number }>({
+    width: 0,
+    height: 0,
+  });
   const [retryKey, setRetryKey] = useState(0);
   const loadedRef = useRef(false);
   const readyNotifiedRef = useRef(false);
@@ -137,6 +151,15 @@ export function ClipPlayer({
   const liveZoom = useRef(1);
   const livePan = useRef<PanPoint>({ x: 0, y: 0 });
   const naturalSizeRef = useRef<{ width: number; height: number } | null>(null);
+  /** Codec size before rotation heuristic — re-resolved when the player frame lays out. */
+  const rawNaturalSizeRef = useRef<{ width: number; height: number } | null>(null);
+  const [scrubThumb, setScrubThumb] = useState<ScrubThumb | null>(null);
+  const scrubThumbPumpRef = useRef<ScrubThumbnailPump | null>(null);
+  const applySeekRef = useRef<(ms: number, opts?: { force?: boolean }) => void>(
+    () => undefined
+  );
+  const enableScrubModeRef = useRef<(enabled: boolean) => void>(() => undefined);
+  const applyPlayStateRef = useRef<(playing: boolean) => void>(() => undefined);
 
   const player = useVideoPlayer(uri ? { uri } : null, (p) => {
     p.loop = false;
@@ -145,18 +168,39 @@ export function ClipPlayer({
     p.scrubbingModeOptions = { scrubbingModeEnabled: false };
   });
 
-  scrubbingRef.current = scrubbing;
-
   const reportAnnotationRect = useCallback(() => {
     const { w, h } = frameSize.current;
-    const ns = naturalSizeRef.current;
-    if (w <= 0 || h <= 0 || !ns || ns.width <= 0 || ns.height <= 0) return;
-    const base = getObjectFitContainRect(w, h, ns.width, ns.height);
+    const raw = rawNaturalSizeRef.current;
+    if (w <= 0 || h <= 0 || !raw || raw.width <= 0 || raw.height <= 0) return;
+    const resolved = resolveDisplayNaturalSize(w, h, raw.width, raw.height);
+    naturalSizeRef.current = resolved;
+    const base = getObjectFitContainRect(w, h, resolved.width, resolved.height);
     if (!base) return;
     // Always report / mount on the unzoomed contain box — zoom is the parent transform.
     setBaseContainRect(base);
     onAnnotationVideoRect?.(base);
   }, [onAnnotationVideoRect]);
+
+  const applyNaturalSize = useCallback(
+    (rawW: number, rawH: number) => {
+      if (rawW <= 16 || rawH <= 16) return;
+      const prev = rawNaturalSizeRef.current;
+      if (prev && prev.width === rawW && prev.height === rawH) {
+        reportAnnotationRect();
+        return;
+      }
+      rawNaturalSizeRef.current = { width: rawW, height: rawH };
+      const { w, h } = frameSize.current;
+      const resolved =
+        w > 0 && h > 0
+          ? resolveDisplayNaturalSize(w, h, rawW, rawH)
+          : { width: rawW, height: rawH };
+      naturalSizeRef.current = resolved;
+      onNaturalSize?.(resolved.width, resolved.height);
+      reportAnnotationRect();
+    },
+    [onNaturalSize, reportAnnotationRect]
+  );
 
   const propZoom = clampZoom(Number.isFinite(zoom) ? zoom : 1);
   const propPanX = typeof pan?.x === "number" ? pan.x : 0;
@@ -188,6 +232,9 @@ export function ClipPlayer({
     lastAppliedSeekSecRef.current = null;
     androidChaseInFlightRef.current = false;
     androidChaseMsRef.current = null;
+    naturalSizeRef.current = null;
+    rawNaturalSizeRef.current = null;
+    setBaseContainRect(null);
     if (androidChaseTimerRef.current != null) {
       clearTimeout(androidChaseTimerRef.current);
       androidChaseTimerRef.current = null;
@@ -202,6 +249,7 @@ export function ClipPlayer({
       /* retry when loaded */
     }
   }, [player]);
+  applyPlayStateRef.current = applyPlayState;
 
   const writeCurrentTime = useCallback(
     (ms: number, opts?: { force?: boolean }) => {
@@ -254,12 +302,16 @@ export function ClipPlayer({
    * Web portrait-calling parity: `video.currentTime = progress` on every drag tick.
    * Do not read `player.currentTime` here — Android getter uses runBlocking and
    * floods the main queue so seeks never paint while scrubbing.
-   * Android: chase-seek (iOS VideoPlayerSeeker parity) so ExoPlayer can paint frames.
+   * Android: chase-seek + generateThumbnailsAsync overlay (Exo often won't paint
+   * seek-while-paused under RN transforms).
    */
   const applySeek = useCallback(
     (ms: number, opts?: { force?: boolean }) => {
       liveScrubMsRef.current = ms;
       latestScrubMsRef.current = ms;
+      if (scrubbingRef.current) {
+        scrubThumbPumpRef.current?.request(Math.max(0, ms) / 1000);
+      }
       if (
         shouldQueueAndroidScrubChase({
           platform: Platform.OS,
@@ -271,7 +323,6 @@ export function ClipPlayer({
         flushAndroidChaseSeek();
         return;
       }
-      // Commit / iOS / non-scrub: apply now. Cancel any pending chase.
       androidChaseMsRef.current = null;
       writeCurrentTime(ms, opts);
     },
@@ -281,9 +332,6 @@ export function ClipPlayer({
   const enableScrubMode = useCallback(
     (enabled: boolean) => {
       try {
-        // Match expo-video defaults for scrubbing (and web HTML5 currentTime throughput):
-        // decode-only + skip flush = ExoPlayer paints target frames while dragging.
-        // We previously forced those off and mid-drag frames froze on Android.
         player.scrubbingModeOptions = {
           scrubbingModeEnabled: enabled,
           increaseCodecOperatingRate: true,
@@ -303,6 +351,30 @@ export function ClipPlayer({
     },
     [player]
   );
+
+  applySeekRef.current = applySeek;
+  enableScrubModeRef.current = enableScrubMode;
+
+  // Thumbnail pump — paints scrub frames when ExoPlayer TextureView stays frozen.
+  useEffect(() => {
+    const pump = createScrubThumbnailPump({
+      player,
+      isActive: () => scrubbingRef.current,
+      onThumb: (thumb) => {
+        if (!scrubbingRef.current) {
+          setScrubThumb(null);
+          return;
+        }
+        setScrubThumb(thumb);
+      },
+    });
+    scrubThumbPumpRef.current = pump;
+    return () => {
+      pump.dispose();
+      scrubThumbPumpRef.current = null;
+      setScrubThumb(null);
+    };
+  }, [player]);
 
   // Web portrait-calling parity: apply currentTime in the same tick as drag / socket.
   useEffect(() => {
@@ -324,7 +396,6 @@ export function ClipPlayer({
       } else if (scrubVideoId) {
         const vid = event.videoId ?? "";
         if (vid && vid !== scrubVideoId) return;
-        // Empty videoId without both → ignore (don't seek every pane).
         if (!vid && !event.both) return;
         progressSec = event.progressSec;
       } else {
@@ -335,7 +406,7 @@ export function ClipPlayer({
       scrubbingRef.current = event.scrubbing;
       if (event.scrubbing) {
         if (!wasScrubbing) {
-          enableScrubMode(true);
+          enableScrubModeRef.current(true);
           try {
             player.pause();
           } catch {
@@ -346,22 +417,14 @@ export function ClipPlayer({
       const ms = Math.max(0, progressSec) * 1000;
       liveScrubMsRef.current = ms;
       latestScrubMsRef.current = ms;
-      // Same tick as web range `onChange` → `video.currentTime = progress`.
-      void applySeek(ms, { force: !event.scrubbing });
+      applySeekRef.current(ms, { force: !event.scrubbing });
       if (!event.scrubbing) {
-        enableScrubMode(false);
-        void applyPlayState(pendingPlayRef.current);
+        enableScrubModeRef.current(false);
+        scrubThumbPumpRef.current?.clear();
+        applyPlayStateRef.current(pendingPlayRef.current);
       }
     });
-  }, [
-    applyPlayState,
-    applySeek,
-    enableScrubMode,
-    player,
-    scrubAcceptLocked,
-    scrubPaneIndex,
-    scrubVideoId,
-  ]);
+  }, [player, scrubAcceptLocked, scrubPaneIndex, scrubVideoId]);
 
   const flushPending = useCallback(() => {
     if (!loadedRef.current) return;
@@ -395,11 +458,13 @@ export function ClipPlayer({
     void applyPlayState(isPlaying);
   }, [applyPlayState, isPlaying]);
 
+  // ONLY keyed on `scrubbing` — other dep changes used to re-enter the "scrub ended"
+  // path and disable scrubbingMode mid-drag (frames froze).
   useEffect(() => {
-    enableScrubMode(scrubbing);
+    enableScrubModeRef.current(scrubbing);
+    scrubbingRef.current = scrubbing;
     if (scrubbing) {
-      void applyPlayState(false);
-      // Backup pump: if React seekTargetMs batches, still chase the latest thumb target.
+      applyPlayStateRef.current(false);
       let cancelled = false;
       let raf = 0;
       let lastQueued = Number.NaN;
@@ -408,7 +473,7 @@ export function ClipPlayer({
         const next = liveScrubMsRef.current;
         if (next != null && next !== lastQueued) {
           lastQueued = next;
-          void applySeek(next);
+          applySeekRef.current(next);
         }
         raf = requestAnimationFrame(tick);
         seekRafRef.current = raf;
@@ -422,19 +487,21 @@ export function ClipPlayer({
       };
     }
     // Scrub ended — force the final frame (flush Android chase).
+    scrubThumbPumpRef.current?.clear();
     androidChaseMsRef.current = null;
     androidChaseInFlightRef.current = false;
     if (androidChaseTimerRef.current != null) {
       clearTimeout(androidChaseTimerRef.current);
       androidChaseTimerRef.current = null;
     }
+    const finalMs = latestScrubMsRef.current ?? liveScrubMsRef.current;
     liveScrubMsRef.current = null;
     if (seekRafRef.current != null) {
       cancelAnimationFrame(seekRafRef.current);
       seekRafRef.current = null;
     }
-    if (latestScrubMsRef.current != null) {
-      void applySeek(latestScrubMsRef.current, { force: true });
+    if (finalMs != null) {
+      applySeekRef.current(finalMs, { force: true });
       latestScrubMsRef.current = null;
     }
     try {
@@ -443,9 +510,9 @@ export function ClipPlayer({
       /* ignore */
     }
     if (loadedRef.current) {
-      void applyPlayState(pendingPlayRef.current);
+      applyPlayStateRef.current(pendingPlayRef.current);
     }
-  }, [applyPlayState, applySeek, enableScrubMode, player, scrubbing]);
+  }, [player, scrubbing]);
 
   useEffect(() => {
     if (seekTargetMs == null) return;
@@ -494,12 +561,34 @@ export function ClipPlayer({
       if (player.duration > 0) onDurationSeconds?.(player.duration);
       const size = player.videoTrack?.size;
       if (size && size.width > 0 && size.height > 0) {
-        naturalSizeRef.current = { width: size.width, height: size.height };
-        onNaturalSize?.(size.width, size.height);
-        reportAnnotationRect();
+        applyNaturalSize(size.width, size.height);
       }
     }
   });
+
+  useEventListener(player, "videoTrackChange", ({ videoTrack }) => {
+    const size = videoTrack?.size;
+    if (size && size.width > 0 && size.height > 0) {
+      applyNaturalSize(size.width, size.height);
+    }
+  });
+
+  // Some Android builds report videoTrack.size after the first readyToPlay — poll briefly.
+  useEffect(() => {
+    if (playbackError) return;
+    let ticks = 0;
+    const id = setInterval(() => {
+      ticks += 1;
+      const size = player.videoTrack?.size;
+      if (size && size.width > 16 && size.height > 16) {
+        applyNaturalSize(size.width, size.height);
+        clearInterval(id);
+        return;
+      }
+      if (ticks >= 20) clearInterval(id);
+    }, 250);
+    return () => clearInterval(id);
+  }, [applyNaturalSize, playbackError, player, retryKey, uri]);
 
   useEventListener(player, "timeUpdate", ({ currentTime }) => {
     // Don't fight the scrub thumb / remote scrub with stale decoder timestamps.
@@ -517,6 +606,7 @@ export function ClipPlayer({
       const { width, height } = e.nativeEvent.layout;
       frameSize.current = { w: width, h: height };
       if (width > 0 && height > 0) {
+        setFrameRect({ width, height });
         onFrameLayout?.(width, height);
         reportAnnotationRect();
       }
@@ -689,16 +779,33 @@ export function ClipPlayer({
                 surfaceType={Platform.OS === "android" ? "textureView" : undefined}
                 useExoShutter={false}
               />
-              {annotationOverlay && baseContainRect && baseContainRect.width > 0 ? (
+              {scrubThumb?.native ? (
+                <Image
+                  source={scrubThumb.native as never}
+                  style={styles.scrubPreview}
+                  contentFit="contain"
+                  pointerEvents="none"
+                />
+              ) : null}
+              {annotationOverlay ? (
                 <View
-                  style={{
-                    position: "absolute",
-                    left: baseContainRect.x,
-                    top: baseContainRect.y,
-                    width: baseContainRect.width,
-                    height: baseContainRect.height,
-                    zIndex: 4,
-                  }}
+                  style={
+                    baseContainRect && baseContainRect.width > 0
+                      ? {
+                          position: "absolute",
+                          left: baseContainRect.x,
+                          top: baseContainRect.y,
+                          width: baseContainRect.width,
+                          height: baseContainRect.height,
+                          zIndex: 4,
+                        }
+                      : frameRect.width > 0
+                        ? {
+                            ...StyleSheet.absoluteFillObject,
+                            zIndex: 4,
+                          }
+                        : { display: "none" }
+                  }
                   pointerEvents="box-none"
                   collapsable={false}
                 >
@@ -742,6 +849,11 @@ const styles = StyleSheet.create({
   player: {
     width: "100%",
     height: "100%",
+    backgroundColor: meetingTheme.clipStage,
+  },
+  scrubPreview: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 3,
     backgroundColor: meetingTheme.clipStage,
   },
   loadingOverlay: {

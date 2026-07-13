@@ -60,6 +60,8 @@ import { isPdfPrintAvailable, printHtmlToPdfFile } from "../pdfPrint";
 import { sendChatTextMessage } from "../../chats/lib/sendChatText";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import { keyboardAvoidingBehavior } from "../../../lib/keyboard";
+import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";
 import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
 
 type Props = {
@@ -93,6 +95,7 @@ export function SessionGamePlanModal({
   const isDark = scheme === "dark";
   const overlay = useOverlaySheetStyles();
   const insets = useSafeAreaInsets();
+  const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       flex: { flex: 1 },
@@ -643,7 +646,8 @@ export function SessionGamePlanModal({
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={keyboardAvoidingBehavior()}
+        keyboardVerticalOffset={insets.top + 8}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <View style={[overlay.root, { paddingTop: insets.top }]}>
@@ -665,8 +669,21 @@ export function SessionGamePlanModal({
 
             <ScrollView
               style={styles.scroll}
-              contentContainerStyle={styles.scrollContent}
+              contentContainerStyle={[
+                styles.scrollContent,
+                {
+                  paddingBottom:
+                    200 +
+                    (keyboardOpen
+                      ? Platform.OS === "android"
+                        ? keyboardHeight
+                        : Math.min(keyboardHeight * 0.35, 160)
+                      : 0),
+                },
+              ]}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
             >
               <Text style={styles.sectionLabel}>{t("calling.gamePlan.planDetails")}</Text>
               <TextInput
@@ -767,7 +784,18 @@ export function SessionGamePlanModal({
               )}
             </ScrollView>
 
-            <View style={[styles.footer, { paddingBottom: insets.bottom + space.sm + 4 }]}>
+            <View
+              style={[
+                styles.footer,
+                {
+                  paddingBottom: keyboardOpen
+                    ? Platform.OS === "android"
+                      ? keyboardHeight + Math.max(insets.bottom, space.xs)
+                      : insets.bottom + space.sm + 4
+                    : insets.bottom + space.sm + 4,
+                },
+              ]}
+            >
               <Pressable
                 style={[styles.btnPreview, (saving || previewBusy) && styles.btnDisabled]}
                 onPress={() => void previewPdf()}

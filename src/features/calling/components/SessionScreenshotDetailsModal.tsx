@@ -37,6 +37,8 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { ReportImageCropModal } from "./ReportImageCropModal";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import { keyboardAvoidingBehavior } from "../../../lib/keyboard";
+import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 
 type Props = {
@@ -79,6 +81,7 @@ export function SessionScreenshotDetailsModal({
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const overlay = useOverlaySheetStyles();
+  const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       flex: { flex: 1 },
@@ -318,13 +321,21 @@ export function SessionScreenshotDetailsModal({
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={keyboardAvoidingBehavior()}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 0}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <View
             style={[
               overlay.backdrop,
-              { justifyContent: "center", padding: space.md },
+              {
+                justifyContent: "center",
+                padding: space.md,
+                paddingBottom:
+                  keyboardOpen && Platform.OS === "android"
+                    ? Math.max(space.md, keyboardHeight * 0.08)
+                    : space.md,
+              },
             ]}
           >
             <Pressable style={styles.closeBtn} onPress={handleClose} hitSlop={12}>
@@ -333,7 +344,19 @@ export function SessionScreenshotDetailsModal({
 
             <ScrollView
               keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.scrollContent}
+              keyboardDismissMode="on-drag"
+              contentContainerStyle={[
+                styles.scrollContent,
+                {
+                  paddingBottom:
+                    space.md +
+                    (keyboardOpen
+                      ? Platform.OS === "android"
+                        ? Math.min(keyboardHeight * 0.45, 280)
+                        : Math.min(keyboardHeight * 0.25, 140)
+                      : 0),
+                },
+              ]}
             >
               <View style={styles.body}>
                 {previewUri ? (

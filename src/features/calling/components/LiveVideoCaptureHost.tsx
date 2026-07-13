@@ -10,7 +10,8 @@ import { RTCView, type MediaStream } from "react-native-webrtc";
 import { meetingTheme } from "../meetingTheme";
 
 const HOST_WIDTH = 1080;
-const HOST_HEIGHT = 720;
+/** Portrait host so cover crop matches the on-screen live stage on phones. */
+const HOST_HEIGHT = 1920;
 
 type Props = {
   stream: MediaStream | null;
@@ -35,7 +36,7 @@ export function LiveVideoCaptureHost({ stream, captureRef }: Props) {
         <RTCView
           key={rtcKey}
           streamURL={streamId}
-          objectFit="contain"
+          objectFit="cover"
           style={styles.rtc}
           zOrder={0}
         />

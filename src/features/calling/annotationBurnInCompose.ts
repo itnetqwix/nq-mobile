@@ -1,6 +1,10 @@
 /**
  * CPU/GPU offscreen burn-in — draws the base frame + annotations without view-shot.
  * Avoids Skia layers being dropped by react-native-view-shot on iOS.
+ *
+ * Critical: the capture JPEG is the raw media frame. Annotation UVs are relative to the
+ * on-screen media content box. We fill the image edge-to-edge and map UV → image pixels
+ * (never letterbox the JPEG under absolute layer coords — that put strokes at random offsets).
  */
 
 import {
@@ -11,12 +15,15 @@ import {
 } from "@shopify/react-native-skia";
 import * as FileSystem from "expo-file-system/legacy";
 
+import { mapStrokesToImagePixels } from "./annotationBurnInMap";
 import {
   projectStrokesForTarget,
   remoteStrokePath,
   type AnnotationProjectionOptions,
 } from "./annotationRenderUtils";
 import type { RemoteStroke } from "./useDrawingSync";
+
+export { mapStrokesToImagePixels, strokeLooksLikeUv } from "./annotationBurnInMap";
 
 const EXPORT_WIDTH = 1080;
 const JPEG_QUALITY = 92;
@@ -30,8 +37,11 @@ function uint8ToBase64(bytes: Uint8Array): string {
     }
     return globalThis.btoa(binary);
   }
-  // Hermes / RN without btoa — use Buffer if present
-  const Buf = (globalThis as { Buffer?: { from: (b: Uint8Array) => { toString: (e: string) => string } } }).Buffer;
+  const Buf = (
+    globalThis as {
+      Buffer?: { from: (b: Uint8Array) => { toString: (e: string) => string } };
+    }
+  ).Buffer;
   if (Buf) return Buf.from(bytes).toString("base64");
   throw new Error("No base64 encoder available");
 }
@@ -45,49 +55,37 @@ export async function composeAnnotationBurnInJpeg(args: {
   const { baseUri, strokes, canvasSize, projection } = args;
   if (!strokes.length || canvasSize.width < 2 || canvasSize.height < 2) return null;
 
-  const aspect = canvasSize.height / canvasSize.width;
-  const width = EXPORT_WIDTH;
-  const height = Math.max(1, Math.round(EXPORT_WIDTH * aspect));
-  const target = { width, height };
-
-  const scaled = projection
-    ? projectStrokesForTarget(strokes, canvasSize, target, projection)
-    : strokes;
-
   try {
     const data = await Skia.Data.fromURI(baseUri);
     const baseImage = Skia.Image.MakeImageFromEncoded(data);
     if (!baseImage) return null;
+
+    const imgW = baseImage.width();
+    const imgH = baseImage.height();
+    if (imgW < 1 || imgH < 1) return null;
+
+    // Export matches the capture pixel aspect (not the on-screen layer aspect).
+    const width = EXPORT_WIDTH;
+    const height = Math.max(1, Math.round(EXPORT_WIDTH * (imgH / imgW)));
+    const imageSize = { width, height };
 
     const surface =
       Skia.Surface.MakeOffscreen(width, height) ?? Skia.Surface.Make(width, height);
     if (!surface) return null;
 
     const canvas = surface.getCanvas();
-    // Neutral stage — never the dark meeting chrome (#0a0a12).
     canvas.clear(Skia.Color("#FFFFFF"));
 
-    const src = {
-      x: 0,
-      y: 0,
-      width: baseImage.width(),
-      height: baseImage.height(),
-    };
-    const fit = projection?.contentFit ?? "contain";
-    let dst = { x: 0, y: 0, width, height };
-    if (fit === "contain" && src.width > 0 && src.height > 0) {
-      const scale = Math.min(width / src.width, height / src.height);
-      const dw = src.width * scale;
-      const dh = src.height * scale;
-      dst = {
-        x: (width - dw) / 2,
-        y: (height - dh) / 2,
-        width: dw,
-        height: dh,
-      };
-    }
-    const imagePaint = Skia.Paint();
-    canvas.drawImageRect(baseImage, src, dst, imagePaint);
+    const src = { x: 0, y: 0, width: imgW, height: imgH };
+    const dst = { x: 0, y: 0, width, height };
+    canvas.drawImageRect(baseImage, src, dst, Skia.Paint());
+
+    const scaled = projection
+      ? projectStrokesForTarget(strokes, canvasSize, imageSize, {
+          ...projection,
+          contentFit: projection.contentFit ?? "cover",
+        })
+      : mapStrokesToImagePixels(strokes, canvasSize, imageSize);
 
     for (const stroke of scaled) {
       if (stroke.kind === "text" && stroke.text) {

@@ -3,7 +3,8 @@ import { View } from "react-native";
 import type { MediaStream } from "react-native-webrtc";
 
 import {
-  annotationStrokeToAbsolute,
+  annotationStrokesToBurnInRemote,
+  type AnnotationStroke,
 } from "../annotation";
 import { type AnnotationBurnInHostHandle } from "../components/AnnotationBurnInHost";
 import { composeAnnotationBurnInJpeg } from "../annotationBurnInCompose";
@@ -23,9 +24,19 @@ import {
 } from "../../notifications/NotificationContext";
 
 type DrawingSyncCapture = {
-  getCaptureStrokes: () => any[];
+  getCaptureStrokes: () => AnnotationStroke[];
   getLastCanvasSize: () => { width: number; height: number };
 };
+
+function isAnnotationStroke(s: unknown): s is AnnotationStroke {
+  if (!s || typeof s !== "object") return false;
+  const pts = (s as AnnotationStroke).points;
+  if (!Array.isArray(pts) || pts.length === 0) {
+    return typeof (s as AnnotationStroke).shapeBounds?.u0 === "number";
+  }
+  const p0 = pts[0];
+  return typeof p0?.u === "number" && typeof p0?.v === "number";
+}
 
 /** Burn-in + live capture + upload queue wiring for meeting screenshots.
  *  Kept beside clip/annotation ownership (geometry + stroke capture). */
@@ -74,35 +85,45 @@ export function useMeetingScreenshotGlue(args: {
       const strokes = drawingSync.getCaptureStrokes();
       if (!strokes.length) return null;
       const canvasSize = drawingSync.getLastCanvasSize();
-      const exportSize = {
-        width: 1080,
-        height: Math.max(
-          1,
-          Math.round((1080 * canvasSize.height) / Math.max(1, canvasSize.width))
-        ),
-      };
-      // Layer UV → absolute px on export canvas (no object-fit / zoom projection).
-      const absolute = strokes.map((s) => {
-        const a = annotationStrokeToAbsolute(s, exportSize);
-        return {
-          points: a.points,
-          color: a.color,
-          width: a.width,
-          kind: a.kind,
-          text: a.text,
-          shapeBounds: a.shapeBounds,
-          coordSpace: "canvasPx" as const,
-        };
+      if (canvasSize.width < 2 || canvasSize.height < 2) return null;
+
+      const ctx = annotationCaptureContextRef.current;
+      const wantStage: "clip" | "live" =
+        ctx.hasClipStage && !ctx.inLiveFocus ? "clip" : "live";
+      const focusPane = clipFocusIndex;
+
+      const relevant = strokes.filter((s) => {
+        if (s.stage && s.stage !== wantStage) return false;
+        if (
+          wantStage === "clip" &&
+          focusPane != null &&
+          s.paneIndex != null &&
+          s.paneIndex !== focusPane
+        ) {
+          return false;
+        }
+        return true;
       });
+      if (!relevant.length) return null;
+
+      // AnnotationStroke uses {u,v}; burn-in compose expects {x,y} UV remotes.
+      // Passing raw AnnotationStroke left x/y undefined → NaN → random burn-in.
+      const prepared = isAnnotationStroke(relevant[0])
+        ? annotationStrokesToBurnInRemote(relevant)
+        : relevant.map((s) => ({
+            ...s,
+            sourceCanvasSize: s.sourceCanvasSize ?? canvasSize,
+          }));
+
       const offscreen = await composeAnnotationBurnInJpeg({
         baseUri: localUri,
-        strokes: absolute,
+        strokes: prepared as any,
         canvasSize,
       });
       if (offscreen) return offscreen;
-      return burnInHostRef.current?.composite(localUri, absolute, canvasSize) ?? null;
+      return burnInHostRef.current?.composite(localUri, prepared as any, canvasSize) ?? null;
     },
-    [drawingSync]
+    [clipFocusIndex, drawingSync]
   );
 
   const pendingScreenshotPreviewRef = useRef<string | null>(null);

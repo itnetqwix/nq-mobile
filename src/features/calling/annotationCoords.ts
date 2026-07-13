@@ -41,6 +41,27 @@ export function getObjectFitContainRect(
   };
 }
 
+/**
+ * expo-video `videoTrack.size` sometimes ignores rotation metadata.
+ * Pick the orientation whose contain box fills more of the player frame
+ * (matches what VideoView actually paints).
+ */
+export function resolveDisplayNaturalSize(
+  frameW: number,
+  frameH: number,
+  contentW: number,
+  contentH: number
+): { width: number; height: number } {
+  if (contentW <= 0 || contentH <= 0) return { width: contentW, height: contentH };
+  if (frameW <= 0 || frameH <= 0) return { width: contentW, height: contentH };
+  const a = getObjectFitContainRect(frameW, frameH, contentW, contentH);
+  const b = getObjectFitContainRect(frameW, frameH, contentH, contentW);
+  const areaA = a ? a.width * a.height : 0;
+  const areaB = b ? b.width * b.height : 0;
+  if (areaB > areaA * 1.02) return { width: contentH, height: contentW };
+  return { width: contentW, height: contentH };
+}
+
 /** Visible video region for object-fit: cover (live WebRTC tiles). */
 export function getObjectFitCoverRect(
   frameW: number,

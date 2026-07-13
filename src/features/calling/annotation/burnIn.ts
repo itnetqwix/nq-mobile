@@ -23,17 +23,51 @@ export function projectAnnotationStrokesForBurnIn(
           u1: b.x / target.width,
           v1: b.y / target.height,
         },
-        // Store absolute in points for consumers that only read points — also keep bounds as UV of target (identity).
-        // Burn-in compose uses a parallel adapter; keep UV valid for AnnotationCanvas-style render.
       };
     }
-    // Points already UV — identity for any target size when drawn via uvToLayerPoint(target).
     return {
       ...stroke,
       points: stroke.points,
       sourceCanvasSize: target,
     };
   });
+}
+
+/**
+ * Pack layer-UV AnnotationStroke into RemoteStroke for composeAnnotationBurnInJpeg.
+ * Keeps normalized UVs so burn-in can map onto the capture JPEG aspect.
+ */
+export function annotationStrokesToBurnInRemote(
+  strokes: AnnotationStroke[]
+): Array<{
+  points: Array<{ x: number; y: number }>;
+  color: string;
+  width: number;
+  kind?: AnnotationStroke["kind"];
+  text?: string;
+  shapeBounds?: { x0: number; y0: number; x1: number; y1: number };
+  coordSpace: "contentUv";
+  paneIndex?: 0 | 1;
+  stage?: "clip" | "live";
+}> {
+  return strokes.map((s) => ({
+    points: (s.points ?? []).map((p) => ({ x: p.u, y: p.v })),
+    color: s.color,
+    width: s.width,
+    kind: s.kind,
+    text: s.text,
+    shapeBounds: s.shapeBounds
+      ? {
+          x0: s.shapeBounds.u0,
+          y0: s.shapeBounds.v0,
+          x1: s.shapeBounds.u1,
+          y1: s.shapeBounds.v1,
+        }
+      : undefined,
+    coordSpace: "contentUv" as const,
+    paneIndex: s.paneIndex,
+    stage: s.stage,
+  }));
 }
 
 /** Absolute pixel points for offscreen drawing helpers. */

@@ -12,12 +12,12 @@ export const TRAINER_SCRUB_EMIT_MS = 16;
  * expo-video: raise tolerance during scrub for throughput; commit uses 0 for accuracy.
  * Web HTML5 `currentTime = progress` is effectively unconstrained mid-drag.
  */
-export const SCRUB_SEEK_TOLERANCE_SEC = 0.05;
+export const SCRUB_SEEK_TOLERANCE_SEC = 0.35;
 /**
- * Android ExoPlayer `seekTo` is async. Chase the latest thumb (~60fps like web range).
- * Flooding every JS event still cancels in-flight seeks; 16ms keeps frames moving.
+ * Android ExoPlayer `seekTo` is async. Coalesce mid-drag seeks so the decoder
+ * can finish painting (~20fps chase; thumbnails cover the visual gap).
  */
-export const ANDROID_SCRUB_CHASE_MS = 16;
+export const ANDROID_SCRUB_CHASE_MS = 48;
 
 /** Skip re-applying the same scrub target (seconds). */
 export function shouldApplyScrubSeekSec(

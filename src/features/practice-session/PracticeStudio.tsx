@@ -32,7 +32,7 @@ import { ensureCallPermissions } from "../calling/permissions";
 import {
   AnnotationLayer,
   AnnotationToolbar,
-  annotationStrokeToAbsolute,
+  annotationStrokesToBurnInRemote,
   type AnnotationStroke,
   type AnnotationTool,
   type CanvasSize,
@@ -555,33 +555,31 @@ export function PracticeStudio({ onExit }: Props) {
       if (!strokes.length) return baseUri;
       const canvasSize = lastCanvasSizeRef.current;
       if (canvasSize.width < 2 || canvasSize.height < 2) return baseUri;
-      const exportSize = {
-        width: 1080,
-        height: Math.max(
-          1,
-          Math.round((1080 * canvasSize.height) / Math.max(1, canvasSize.width))
-        ),
-      };
-      const absolute = strokes.map((s) => {
-        const a = annotationStrokeToAbsolute(s, exportSize);
-        return {
-          points: a.points,
-          color: a.color,
-          width: a.width,
-          kind: a.kind,
-          text: a.text,
-          shapeBounds: a.shapeBounds,
-          coordSpace: "canvasPx" as const,
-        };
+
+      // Only burn strokes for the active stage / focused clip pane.
+      const relevant = strokes.filter((s) => {
+        if (stage === "clips") {
+          if (s.stage && s.stage !== "clip") return false;
+          if (clipFocusIndex != null && s.paneIndex != null && s.paneIndex !== clipFocusIndex) {
+            return false;
+          }
+          return true;
+        }
+        if (stage === "video") return !s.stage || s.stage === "live";
+        if (stage === "board") return !s.stage || s.stage === "live";
+        return true;
       });
+      if (!relevant.length) return baseUri;
+
+      // Keep layer UVs — compose maps them onto the capture JPEG aspect.
       const burned = await composeAnnotationBurnInJpeg({
         baseUri,
-        strokes: absolute,
+        strokes: annotationStrokesToBurnInRemote(relevant),
         canvasSize,
       });
       return burned ?? baseUri;
     },
-    [strokes]
+    [clipFocusIndex, stage, strokes]
   );
 
   const takeScreenshot = useCallback(async () => {
@@ -654,7 +652,7 @@ export function PracticeStudio({ onExit }: Props) {
       const burned = await burnInAnnotations(uri);
       uri = (await acceptNonBlankCapture(burned)) ?? uri;
 
-      setLocalScreenshots((prev) => [uri!, ...prev]);
+      setLocalScreenshots((prev) => [...prev, uri!]);
       Alert.alert(
         "Screenshot saved",
         "Added to this practice session. Edit titles in the PDF plan anytime.",

@@ -3,12 +3,14 @@
  * Saves only to practice history (not Game Plans locker).
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -24,6 +26,8 @@ import { getNetQwixLogoDataUrl } from "../calling/gamePlanBrandLogo";
 import { isPdfPrintAvailable, printHtmlToPdfFile } from "../calling/pdfPrint";
 import type { ReportScreenshotItem } from "../calling/reportDataUtils";
 import { resolveBase64DataUrlsForPdf } from "../calling/reportDataUtils";
+import { keyboardAvoidingBehavior } from "../../lib/keyboard";
+import { useKeyboardSheetInsets } from "../../lib/keyboard/useKeyboardSheetInsets";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import {
   localImageUriToDataUrl,
@@ -43,7 +47,7 @@ type Props = {
   onClose: () => void;
   userId: string | null | undefined;
   durationMin: 15 | 30;
-  /** Live screenshot URIs from the current practice run (newest first). */
+  /** Live screenshot URIs from the current practice run (oldest / first capture first). */
   screenshotUris: string[];
   clips: PracticeHistoryClip[];
   sessionStartedAt?: string | null;
@@ -74,10 +78,34 @@ export function PracticeGamePlanSheet({
   const c = useThemeColors();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
+  const scrollRef = useRef<ScrollView>(null);
+  const frameYRef = useRef<Record<string, number>>({});
   const [planTitle, setPlanTitle] = useState("Practice plan");
   const [planNotes, setPlanNotes] = useState("");
   const [frames, setFrames] = useState<FrameDraft[]>([]);
   const [busy, setBusy] = useState(false);
+
+  const scrollToFrame = useCallback((uri?: string) => {
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        if (uri && frameYRef.current[uri] != null) {
+          scrollRef.current?.scrollTo({
+            y: Math.max(0, frameYRef.current[uri]! - 24),
+            animated: true,
+          });
+        } else {
+          scrollRef.current?.scrollToEnd({ animated: true });
+        }
+      }, Platform.OS === "ios" ? 80 : 120);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!keyboardOpen) return;
+    const t = setTimeout(() => scrollToFrame(), Platform.OS === "android" ? 220 : 160);
+    return () => clearTimeout(t);
+  }, [keyboardOpen, keyboardHeight, scrollToFrame]);
 
   // Keep frame drafts in sync as screenshots are added/removed mid-session.
   useEffect(() => {
@@ -226,9 +254,26 @@ export function PracticeGamePlanSheet({
     userId,
   ]);
 
+  const footerPad = keyboardOpen
+    ? Platform.OS === "android"
+      ? keyboardHeight + Math.max(insets.bottom, 12)
+      : Math.max(insets.bottom, 12)
+    : insets.bottom + 12;
+  const scrollBottomPad =
+    100 +
+    (keyboardOpen
+      ? Platform.OS === "android"
+        ? keyboardHeight
+        : Math.min(keyboardHeight * 0.4, 180)
+      : 0);
+
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.root, { backgroundColor: c.surface, paddingTop: insets.top }]}>
+      <KeyboardAvoidingView
+        style={[styles.root, { backgroundColor: c.surface, paddingTop: insets.top }]}
+        behavior={keyboardAvoidingBehavior()}
+        keyboardVerticalOffset={insets.top + 8}
+      >
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.heading, { color: c.text }]}>Practice PDF plan</Text>
@@ -245,8 +290,11 @@ export function PracticeGamePlanSheet({
           screenshot with its own title and description. Saved under Past practice only.
         </Text>
         <ScrollView
-          contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 100 }]}
+          ref={scrollRef}
+          contentContainerStyle={[styles.body, { paddingBottom: scrollBottomPad }]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
         >
           <Text style={[styles.label, { color: c.textMuted }]}>Plan title</Text>
           <TextInput
@@ -255,6 +303,7 @@ export function PracticeGamePlanSheet({
             placeholder="e.g. Serve drill review"
             placeholderTextColor={c.textMuted}
             style={[styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.surfaceElevated }]}
+            onFocus={() => scrollToFrame()}
           />
           <Text style={[styles.label, { color: c.textMuted }]}>Plan notes</Text>
           <TextInput
@@ -263,6 +312,7 @@ export function PracticeGamePlanSheet({
             placeholder="What to reinforce next lesson…"
             placeholderTextColor={c.textMuted}
             multiline
+            onFocus={() => scrollToFrame()}
             style={[
               styles.input,
               styles.notes,
@@ -282,6 +332,9 @@ export function PracticeGamePlanSheet({
               <View
                 key={frame.uri}
                 style={[styles.shotCard, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}
+                onLayout={(e) => {
+                  frameYRef.current[frame.uri] = e.nativeEvent.layout.y;
+                }}
               >
                 <View style={styles.shotHeader}>
                   <Text style={[styles.shotIndex, { color: c.brandNavy }]}>Frame {index + 1}</Text>
@@ -300,6 +353,7 @@ export function PracticeGamePlanSheet({
                   onChangeText={(title) => updateFrame(frame.uri, { title })}
                   placeholder="Frame title"
                   placeholderTextColor={c.textMuted}
+                  onFocus={() => scrollToFrame(frame.uri)}
                   style={[styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.surface }]}
                 />
                 <TextInput
@@ -308,6 +362,7 @@ export function PracticeGamePlanSheet({
                   placeholder="Notes for this frame…"
                   placeholderTextColor={c.textMuted}
                   multiline
+                  onFocus={() => scrollToFrame(frame.uri)}
                   style={[
                     styles.input,
                     styles.frameNotes,
@@ -322,7 +377,7 @@ export function PracticeGamePlanSheet({
           style={[
             styles.footer,
             {
-              paddingBottom: insets.bottom + 12,
+              paddingBottom: footerPad,
               backgroundColor: c.surface,
               borderTopColor: c.border,
             },
@@ -349,7 +404,7 @@ export function PracticeGamePlanSheet({
             )}
           </Pressable>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
