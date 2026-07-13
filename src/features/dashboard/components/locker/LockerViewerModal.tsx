@@ -5,6 +5,7 @@ import {
   Alert,
   Linking,
   Modal,
+  Platform,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -136,6 +137,8 @@ export function LockerViewerModal({
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [pdfLocalUri, setPdfLocalUri] = useState<string | null>(null);
   const [pdfAccessUrl, setPdfAccessUrl] = useState<string | null>(null);
+  const [pdfFileUri, setPdfFileUri] = useState<string | null>(null);
+  const [pdfReadAccessDir, setPdfReadAccessDir] = useState<string | undefined>(undefined);
 
   const items = useMemo<LockerViewerPlaylistItem[]>(() => {
     if (playlist?.length) return playlist;
@@ -182,12 +185,16 @@ export function LockerViewerModal({
     if (!visible || resolvedMode !== "pdf" || !currentUri) {
       setPdfLocalUri(null);
       setPdfAccessUrl(null);
+      setPdfFileUri(null);
+      setPdfReadAccessDir(undefined);
       return;
     }
 
     let cancelled = false;
     setPdfLocalUri(null);
     setPdfAccessUrl(null);
+    setPdfFileUri(null);
+    setPdfReadAccessDir(undefined);
     setLoading(true);
     setError(false);
 
@@ -197,6 +204,8 @@ export function LockerViewerModal({
         if (cancelled) return;
         setPdfLocalUri(resolved.localUri);
         setPdfAccessUrl(resolved.accessUrl);
+        setPdfFileUri(resolved.fileUri);
+        setPdfReadAccessDir(resolved.readAccessDir);
         setLoading(false);
       } catch {
         if (!cancelled) {
@@ -226,7 +235,8 @@ export function LockerViewerModal({
       const opened = await openPdfWithSystemFallback(
         pdfLocalUri,
         pdfAccessUrl,
-        currentUri
+        currentUri,
+        pdfFileUri
       );
       if (opened) return;
       Alert.alert(
@@ -255,7 +265,7 @@ export function LockerViewerModal({
         t("locker.viewer.failedOpenBrowser")
       );
     }
-  }, [resolvedMode, pdfLocalUri, pdfAccessUrl, currentUri, currentClipId, t]);
+  }, [resolvedMode, pdfLocalUri, pdfAccessUrl, pdfFileUri, currentUri, currentClipId, t]);
 
   const confirmDownload = useCallback(() => {
     Alert.alert(
@@ -437,36 +447,66 @@ export function LockerViewerModal({
           ) : resolvedMode === "pdf" ? (
             <View style={styles.fill}>
               {pdfLocalUri ? (
-                <WebView
-                  source={{ uri: pdfLocalUri }}
-                  style={styles.fill}
-                  onLoadStart={() => {
-                    setLoading(true);
-                    setError(false);
-                  }}
-                  onLoadEnd={() => setLoading(false)}
-                  onError={() => {
-                    setLoading(false);
-                    void openPdfWithSystemFallback(pdfLocalUri, pdfAccessUrl, currentUri).then(
-                      (opened) => {
-                        if (!opened) setError(true);
+                Platform.OS === "android" ? (
+                  // Android System WebView cannot render local PDFs reliably.
+                  // Same Open PDF flow on every Android OEM via content://.
+                  <View style={styles.center}>
+                    <Ionicons name="document-text-outline" size={52} color={c.brand} />
+                    <Text style={styles.errTitle}>{currentTitle || "PDF"}</Text>
+                    <Text style={styles.errBody}>
+                      Open with your device PDF viewer to read this plan.
+                    </Text>
+                    <Pressable
+                      onPress={() => void openExternally()}
+                      style={styles.primaryBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel="Open PDF"
+                    >
+                      <Ionicons name="open-outline" size={18} color={c.brandTextOn} />
+                      <Text style={styles.primaryBtnText}>Open PDF</Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <View style={styles.fill}>
+                    <WebView
+                      source={{ uri: pdfFileUri || pdfLocalUri }}
+                      style={styles.fill}
+                      onLoadStart={() => {
+                        setLoading(true);
+                        setError(false);
+                      }}
+                      onLoadEnd={() => setLoading(false)}
+                      onError={() => {
+                        setLoading(false);
+                        setError(true);
+                      }}
+                      onHttpError={() => {
+                        setLoading(false);
+                        setError(true);
+                      }}
+                      originWhitelist={["*"]}
+                      javaScriptEnabled
+                      domStorageEnabled
+                      allowFileAccess
+                      allowFileAccessFromFileURLs
+                      allowUniversalAccessFromFileURLs
+                      allowingReadAccessToURL={
+                        pdfReadAccessDir || pdfFileUri || pdfLocalUri
                       }
-                    );
-                  }}
-                  onHttpError={() => {
-                    setLoading(false);
-                    void openPdfWithSystemFallback(pdfLocalUri, pdfAccessUrl, currentUri).then(
-                      (opened) => {
-                        if (!opened) setError(true);
-                      }
-                    );
-                  }}
-                  allowsInlineMediaPlayback
-                  mediaPlaybackRequiresUserAction={false}
-                  originWhitelist={["*"]}
-                  javaScriptEnabled
-                  domStorageEnabled
-                />
+                    />
+                    <View style={styles.pdfIosOpenRow} pointerEvents="box-none">
+                      <Pressable
+                        onPress={() => void openExternally()}
+                        style={styles.primaryBtn}
+                        accessibilityRole="button"
+                        accessibilityLabel="Share or open PDF"
+                      >
+                        <Ionicons name="share-outline" size={18} color={c.brandTextOn} />
+                        <Text style={styles.primaryBtnText}>Share / Open</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                )
               ) : null}
             </View>
           ) : canSwipe && mediaHeight > 0 ? (
@@ -634,6 +674,13 @@ function useStyles() {
         color: palette.brandTextOn,
         fontWeight: "700",
         fontSize: 15,
+      },
+      pdfIosOpenRow: {
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: space.lg,
+        alignItems: "center",
       },
       actions: { flexDirection: "row", gap: 2, alignItems: "center" },
       iconBtn: { padding: 4 },

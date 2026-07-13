@@ -222,6 +222,7 @@ export function PracticeStudio({ onExit }: Props) {
     [pushStroke, stage]
   );
 
+  /** End the live run and return to the Practice Session landing (not dashboard). */
   const endSession = useCallback(() => {
     stopStream();
     resetCanvas();
@@ -229,8 +230,26 @@ export function PracticeStudio({ onExit }: Props) {
     setToolbarOpen(false);
     setSessionStartedAt(null);
     setPlanSavedThisSession(false);
-    onExit();
-  }, [onExit, resetCanvas, stopStream]);
+    setCapturing(false);
+    setLocalScreenshots([]);
+    setGamePlanOpen(false);
+    setSavedPdfViewer(null);
+    setStage("video");
+    setSelectedClips([]);
+    setLockMode(false);
+    setClipFocusIndex(null);
+    setPlayingByPane([false, false]);
+    setProgress([0, 0]);
+    setDurations([0, 0]);
+    setSeekTargetMs([null, null]);
+    setSeekNonce([0, 0]);
+    setScrubbingByPane([false, false]);
+    setCameraStripCollapsed(false);
+    setSecondsLeft(durationMin * 60);
+    setTimerPaused(false);
+    setStarted(false);
+    setHistoryRefreshKey((k) => k + 1);
+  }, [durationMin, resetCanvas, stopStream]);
 
   const confirmExit = useCallback(() => {
     const finish = () => endSession();

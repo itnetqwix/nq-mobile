@@ -1,34 +1,55 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { Linking, Platform, Share } from "react-native";
 
-/** Open a PDF via the system share sheet or browser — no optional native modules. */
+/**
+ * Open a PDF with the OS viewer / share sheet.
+ * Android: content:// → Linking (PDF app) → Share fallback
+ * iOS: Share sheet with file:// (Quick Look / Books / Files)
+ */
 export async function openPdfWithSystemFallback(
   localUri: string | null,
   accessUrl: string | null,
-  fallbackUri: string
+  fallbackUri: string,
+  fileUri?: string | null
 ): Promise<boolean> {
-  if (localUri) {
+  const preferredLocal = fileUri || localUri;
+
+  if (preferredLocal || localUri) {
     try {
-      let shareUrl = localUri;
-      if (Platform.OS === "android" && localUri.startsWith("file://")) {
-        try {
-          shareUrl = await FileSystem.getContentUriAsync(localUri);
-        } catch {
-          shareUrl = localUri;
+      if (Platform.OS === "android") {
+        let contentUrl = localUri ?? preferredLocal!;
+        if (contentUrl.startsWith("file://")) {
+          contentUrl = await FileSystem.getContentUriAsync(contentUrl);
         }
+        try {
+          const can = await Linking.canOpenURL(contentUrl);
+          if (can) {
+            await Linking.openURL(contentUrl);
+            return true;
+          }
+        } catch {
+          /* Share below */
+        }
+        await Share.share({ message: contentUrl, url: contentUrl });
+        return true;
       }
-      await Share.share(
-        Platform.OS === "ios"
-          ? { url: shareUrl }
-          : { message: shareUrl, url: shareUrl }
-      );
+
+      // iOS — Share with file URL opens Quick Look / Apps that handle PDFs.
+      const iosUrl =
+        (preferredLocal && preferredLocal.startsWith("file://")
+          ? preferredLocal
+          : localUri) || preferredLocal!;
+      await Share.share({ url: iosUrl });
       return true;
     } catch {
-      /* fall through to Linking */
+      /* fall through to remote URL */
     }
   }
 
   const target = accessUrl ?? fallbackUri;
+  if (!target || target.startsWith("file://") || target.startsWith("content://")) {
+    return false;
+  }
   try {
     const can = await Linking.canOpenURL(target);
     if (!can) return false;

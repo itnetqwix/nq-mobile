@@ -855,8 +855,8 @@
     "semantic_hash": "1e5d190a6340e5e2a05916e53dd1cef1"
   },
   "src/features/calling/components/LiveVideoCaptureHost.tsx": {
-    "mtime": 1783939118.1206806,
-    "ast_hash": "962d57d91a318acd24ffd265458acecb",
+    "mtime": 1783940344.5392783,
+    "ast_hash": "32eb8051e0850ac27a183e1d5c0b4ad1",
     "semantic_hash": ""
   },
   "src/features/calling/components/LockedDualClipStage.tsx": {
@@ -1720,8 +1720,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/locker/LockerViewerModal.tsx": {
-    "mtime": 1783621445.5657196,
-    "ast_hash": "aafe841e9e66a4f549120025a97a1adb",
+    "mtime": 1783940341.3635092,
+    "ast_hash": "b5dea811fb13ddf8bf79d13f628ded98",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/shared/DashboardPressableRow.tsx": {
@@ -4505,13 +4505,13 @@
     "semantic_hash": ""
   },
   "src/lib/resolvePdfForViewing.ts": {
-    "mtime": 1781779220.2936654,
-    "ast_hash": "b89b68e7ca21a130a58f6e6abb3b0e75",
+    "mtime": 1783940390.413461,
+    "ast_hash": "ae3ae3c3e572aae830dc41a93fe8a265",
     "semantic_hash": ""
   },
   "src/lib/openPdfExternally.ts": {
-    "mtime": 1781780743.3810012,
-    "ast_hash": "24d9e54e1331d2c5c2e899a01d412e90",
+    "mtime": 1783940308.3960476,
+    "ast_hash": "616006bebc0f6fd7bb3bdbcd89431571",
     "semantic_hash": ""
   },
   "src/components/payments/SavedCardHint.tsx": {
@@ -5185,13 +5185,13 @@
     "semantic_hash": ""
   },
   "src/features/practice-session/PracticeStudio.tsx": {
-    "mtime": 1783939544.469456,
-    "ast_hash": "81031d1a4ed55ce6f8766ae7ca56534a",
+    "mtime": 1783940440.0664945,
+    "ast_hash": "4e384ed1e70164ab51a06fba383cc7fe",
     "semantic_hash": ""
   },
   "src/features/practice-session/__tests__/practiceStudio.smoke.test.ts": {
-    "mtime": 1783939559.122106,
-    "ast_hash": "a922e81492bd644a67619551758549f9",
+    "mtime": 1783940449.206905,
+    "ast_hash": "4566d29ece8c4d0accf3a69644a42e8d",
     "semantic_hash": ""
   },
   "src/features/practice-session/__tests__/usePracticeStrokes.test.ts": {
@@ -5327,6 +5327,16 @@
   "src/features/calling/clipScrubBus.ts": {
     "mtime": 1783939421.783988,
     "ast_hash": "1f65ea3942a6062f1ecdc00c19411e23",
+    "semantic_hash": ""
+  },
+  "src/lib/__tests__/resolvePdfForViewing.test.ts": {
+    "mtime": 1783940357.5279973,
+    "ast_hash": "f106773885afe025c4508a915c6d6a40",
+    "semantic_hash": ""
+  },
+  "src/lib/pdfPathUtils.ts": {
+    "mtime": 1783940353.657028,
+    "ast_hash": "1f0a8e7dba9f3ee1e57eb50e07597dbc",
     "semantic_hash": ""
   }
 }

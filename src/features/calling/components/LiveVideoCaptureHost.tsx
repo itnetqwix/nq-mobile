@@ -46,17 +46,20 @@ export function LiveVideoCaptureHost({ stream, captureRef }: Props) {
   );
 }
 
+/**
+ * Android WebView skips far off-screen surfaces (black captures).
+ * Keep the host on-screen at near-zero opacity on **both** platforms.
+ */
 const styles = StyleSheet.create({
   host: {
     position: "absolute",
-    // On-screen (not left:-6000) — off-screen hosts capture black on Android.
     left: 0,
     top: 0,
     width: HOST_WIDTH,
     height: HOST_HEIGHT,
     backgroundColor: meetingTheme.captureBg,
     overflow: "hidden",
-    opacity: Platform.OS === "android" ? 0.02 : 0.01,
+    opacity: 0.02,
     zIndex: -1,
     elevation: 0,
   },

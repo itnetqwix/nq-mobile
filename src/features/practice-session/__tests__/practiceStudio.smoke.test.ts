@@ -94,4 +94,18 @@ describe("practice session studio", () => {
     expect(stage).toContain("scrubVideoId");
     expect(stage).toContain("scrubbing={scrubbingByPane[0]}");
   });
+
+  it("ending a live practice returns to practice landing, not dashboard", () => {
+    const studio = read("PracticeStudio.tsx");
+    const screen = read(
+      path.join("..", "dashboard", "screens", "PracticeSessionScreen.tsx")
+    );
+    // Live end resets to landing inside the studio…
+    expect(studio).toContain("setStarted(false)");
+    expect(studio).toMatch(/const endSession = useCallback\(\(\) => \{[\s\S]*setStarted\(false\)/);
+    expect(studio).not.toMatch(/const endSession = useCallback\(\(\) => \{[\s\S]*onExit\(\)/);
+    // …while the landing close button still leaves the feature via onExit/goBack.
+    expect(studio).toContain("onPress={onExit}");
+    expect(screen).toContain("navigation.goBack()");
+  });
 });
