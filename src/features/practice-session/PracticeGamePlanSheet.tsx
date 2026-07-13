@@ -23,6 +23,7 @@ import { buildGamePlanPdfHtml } from "../calling/gamePlanPdfHtml";
 import { getNetQwixLogoDataUrl } from "../calling/gamePlanBrandLogo";
 import { isPdfPrintAvailable, printHtmlToPdfFile } from "../calling/pdfPrint";
 import type { ReportScreenshotItem } from "../calling/reportDataUtils";
+import { resolveBase64DataUrlsForPdf } from "../calling/reportDataUtils";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import {
   localImageUriToDataUrl,
@@ -48,6 +49,8 @@ type Props = {
   sessionStartedAt?: string | null;
   trainerName?: string;
   trainerAbout?: string;
+  trainerSpecialty?: string;
+  trainerImageKey?: string | null;
   onSaved?: (pdfUri: string) => void;
   /** Remove a frame from the live practice gallery. */
   onRemoveScreenshot?: (uri: string) => void;
@@ -63,6 +66,8 @@ export function PracticeGamePlanSheet({
   sessionStartedAt = null,
   trainerName,
   trainerAbout,
+  trainerSpecialty,
+  trainerImageKey,
   onSaved,
   onRemoveScreenshot,
 }: Props) {
@@ -151,6 +156,16 @@ export function PracticeGamePlanSheet({
         description: f.description.trim(),
       }));
       const logoDataUrl = await getNetQwixLogoDataUrl();
+      let trainerImageDataUrl: string | null = null;
+      const imgKey = trainerImageKey?.trim();
+      if (imgKey) {
+        if (imgKey.startsWith("file://") || imgKey.startsWith("content://")) {
+          trainerImageDataUrl = await localImageUriToDataUrl(imgKey);
+        } else {
+          trainerImageDataUrl =
+            (await resolveBase64DataUrlsForPdf([imgKey]))[0] ?? null;
+        }
+      }
       const html = buildGamePlanPdfHtml(
         dataUrls,
         planTitle.trim(),
@@ -159,6 +174,8 @@ export function PracticeGamePlanSheet({
         {
           trainerName: trainerName?.trim() || "Practice session",
           trainerAbout: trainerAbout?.trim() || undefined,
+          trainerSpecialty: trainerSpecialty?.trim() || undefined,
+          trainerImageDataUrl,
           traineeName: "Solo practice",
           durationMinutes: durationMin,
           startTime: sessionStartedAt,
@@ -203,7 +220,9 @@ export function PracticeGamePlanSheet({
     planTitle,
     sessionStartedAt,
     trainerAbout,
+    trainerImageKey,
     trainerName,
+    trainerSpecialty,
     userId,
   ]);
 

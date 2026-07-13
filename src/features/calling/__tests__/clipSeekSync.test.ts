@@ -1,21 +1,58 @@
 import {
+  ANDROID_SCRUB_CHASE_MS,
   buildLockedSeekSocketPayload,
   CLIP_PLAYER_TIME_UPDATE_SEC,
   computeSeekTargetMsForPane,
   resolveLockedSeekProgresses,
+  SCRUB_SEEK_TOLERANCE_SEC,
+  shouldApplyScrubSeekSec,
   shouldApplyTraineeSeekOnTimeEvent,
   shouldDebounceTraineeSeek,
   shouldEmitTrainerScrub,
+  shouldQueueAndroidScrubChase,
   shouldResyncClipOnDrift,
   TRAINEE_SEEK_DEBOUNCE_MS,
   TRAINER_SCRUB_EMIT_MS,
 } from "../clipSeekSync";
 
 describe("clipSeekSync", () => {
-  it("uses 100ms trainee debounce and ~30fps scrub emits", () => {
+  it("uses near-frame scrub seek tolerance (web currentTime parity)", () => {
     expect(TRAINEE_SEEK_DEBOUNCE_MS).toBe(100);
     expect(CLIP_PLAYER_TIME_UPDATE_SEC).toBe(0.1);
     expect(TRAINER_SCRUB_EMIT_MS).toBe(16);
+    expect(SCRUB_SEEK_TOLERANCE_SEC).toBeCloseTo(1 / 30);
+    expect(ANDROID_SCRUB_CHASE_MS).toBe(48);
+  });
+
+  it("queues Android chase seeks while scrubbing", () => {
+    expect(
+      shouldQueueAndroidScrubChase({
+        platform: "android",
+        scrubbing: true,
+        force: false,
+      })
+    ).toBe(true);
+    expect(
+      shouldQueueAndroidScrubChase({
+        platform: "android",
+        scrubbing: true,
+        force: true,
+      })
+    ).toBe(false);
+    expect(
+      shouldQueueAndroidScrubChase({
+        platform: "ios",
+        scrubbing: true,
+        force: false,
+      })
+    ).toBe(false);
+  });
+
+  it("skips duplicate scrub seeks without reading native currentTime", () => {
+    expect(shouldApplyScrubSeekSec(1.25, null)).toBe(true);
+    expect(shouldApplyScrubSeekSec(1.25, 1.25)).toBe(false);
+    expect(shouldApplyScrubSeekSec(1.26, 1.25)).toBe(true);
+    expect(shouldApplyScrubSeekSec(Number.NaN, 1)).toBe(false);
   });
 
   it("applies trainee seeks immediately (scrub emit already throttled)", () => {

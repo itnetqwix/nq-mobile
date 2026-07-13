@@ -31,22 +31,21 @@ export async function resolveSessionGamePlanViewer(params: {
     | { report?: string; sessionRecordingUrl?: string; game_plan_pdf_version?: number }
     | undefined;
   const pdfName = session?.report ?? (typeof data?.report === "string" ? data.report : null);
-  const pdfVersion = session?.game_plan_pdf_version;
   const recording =
     session?.sessionRecordingUrl ??
     (typeof data?.sessionRecordingUrl === "string" ? data.sessionRecordingUrl : null);
 
   const fromImg = reportData?.imageUrl ? getS3ImageUrl(reportData.imageUrl) : "";
-  const fromPdf = pdfName
-    ? `${getS3ImageUrl(pdfName)}${pdfVersion ? `?v=${pdfVersion}` : ""}`
-    : "";
+  // Pass the raw S3 key for PDFs so the viewer can request a signed GET.
+  // Public bucket URLs often download AccessDenied XML that looks like a "broken PDF".
+  const fromPdf = pdfName ? String(pdfName).trim() : "";
   const fromRec = typeof recording === "string" && recording.length > 0 ? getS3ImageUrl(recording) : "";
   const uri = fromPdf || fromImg || fromRec;
   if (!uri) return null;
 
   let mode: LockerViewerMode;
-  if (fromImg && !isLikelyPdf(fromImg)) mode = "image";
-  else if (fromPdf || isLikelyPdf(uri)) mode = "pdf";
+  if (fromPdf || isLikelyPdf(uri)) mode = "pdf";
+  else if (fromImg && !isLikelyPdf(fromImg)) mode = "image";
   else mode = "video";
   return { uri, title, mode };
 }

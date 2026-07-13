@@ -3,7 +3,15 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  LayoutChangeEvent,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
 import { useEventListener } from "expo";
@@ -11,7 +19,13 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
 import { clampPanForFrame, type PanPoint } from "../clipZoomPanUtils";
 import { getObjectFitContainRect } from "../annotationCoords";
-import { CLIP_PLAYER_TIME_UPDATE_SEC, SCRUB_SEEK_TOLERANCE_SEC } from "../clipSeekSync";
+import {
+  ANDROID_SCRUB_CHASE_MS,
+  CLIP_PLAYER_TIME_UPDATE_SEC,
+  SCRUB_SEEK_TOLERANCE_SEC,
+  shouldApplyScrubSeekSec,
+  shouldQueueAndroidScrubChase,
+} from "../clipSeekSync";
 import { subscribeClipScrub } from "../clipScrubBus";
 import { meetingTheme } from "../meetingTheme";
 
@@ -110,6 +124,12 @@ export function ClipPlayer({
   const seekRafRef = useRef<number | null>(null);
   const latestScrubMsRef = useRef<number | null>(null);
   const liveScrubMsRef = useRef<number | null>(null);
+  /** Last applied seek (sec) — avoid Android `currentTime` getter (runBlocking). */
+  const lastAppliedSeekSecRef = useRef<number | null>(null);
+  /** Android chase-seek: in-flight seek + latest thumb target. */
+  const androidChaseInFlightRef = useRef(false);
+  const androidChaseMsRef = useRef<number | null>(null);
+  const androidChaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const frameSize = useRef({ w: 0, h: 0 });
   const gesturingRef = useRef(false);
   const pinchStartZoom = useRef(1);
@@ -165,6 +185,13 @@ export function ClipPlayer({
     readyNotifiedRef.current = false;
     pendingPlayRef.current = isPlayingRef.current;
     pendingSeekMsRef.current = seekTargetMs ?? null;
+    lastAppliedSeekSecRef.current = null;
+    androidChaseInFlightRef.current = false;
+    androidChaseMsRef.current = null;
+    if (androidChaseTimerRef.current != null) {
+      clearTimeout(androidChaseTimerRef.current);
+      androidChaseTimerRef.current = null;
+    }
   }, [uri, retryKey]);
 
   const applyPlayState = useCallback((playing: boolean) => {
@@ -176,26 +203,108 @@ export function ClipPlayer({
     }
   }, [player]);
 
-  const applySeek = useCallback((ms: number) => {
-    try {
-      const t = Math.max(0, ms) / 1000;
-      // Native scrubber feel: hold pause while dragging so each seek paints a frame.
-      if (scrubbingRef.current) {
-        try {
-          player.pause();
-        } catch {
-          /* ignore */
+  const writeCurrentTime = useCallback(
+    (ms: number, opts?: { force?: boolean }) => {
+      try {
+        const t = Math.max(0, ms) / 1000;
+        if (
+          !opts?.force &&
+          !shouldApplyScrubSeekSec(t, lastAppliedSeekSecRef.current)
+        ) {
+          return false;
         }
+        // Same-position force (commit): micro-nudge then settle so the decoder refreshes.
+        if (
+          opts?.force &&
+          lastAppliedSeekSecRef.current != null &&
+          Math.abs(lastAppliedSeekSecRef.current - t) < 0.001
+        ) {
+          player.currentTime = Math.max(0, t + (t > 0.02 ? -0.02 : 0.02));
+        }
+        player.currentTime = t;
+        lastAppliedSeekSecRef.current = t;
+        return true;
+      } catch {
+        return false;
       }
-      const cur = Number(player.currentTime) || 0;
-      if (Math.abs(cur - t) < 0.0005) {
-        player.currentTime = Math.max(0, t + (t > 0.02 ? -0.02 : 0.02));
-      }
-      player.currentTime = t;
-    } catch {
-      /* retry when loaded */
+    },
+    [player]
+  );
+
+  const flushAndroidChaseSeek = useCallback(() => {
+    if (androidChaseInFlightRef.current) return;
+    const ms = androidChaseMsRef.current;
+    if (ms == null) return;
+    androidChaseMsRef.current = null;
+    androidChaseInFlightRef.current = true;
+    writeCurrentTime(ms);
+    if (androidChaseTimerRef.current != null) {
+      clearTimeout(androidChaseTimerRef.current);
     }
-  }, [player]);
+    androidChaseTimerRef.current = setTimeout(() => {
+      androidChaseTimerRef.current = null;
+      androidChaseInFlightRef.current = false;
+      if (androidChaseMsRef.current != null) {
+        flushAndroidChaseSeek();
+      }
+    }, ANDROID_SCRUB_CHASE_MS);
+  }, [writeCurrentTime]);
+
+  /**
+   * Web portrait-calling parity: `video.currentTime = progress` on every drag tick.
+   * Do not read `player.currentTime` here — Android getter uses runBlocking and
+   * floods the main queue so seeks never paint while scrubbing.
+   * Android: chase-seek (iOS VideoPlayerSeeker parity) so ExoPlayer can paint frames.
+   */
+  const applySeek = useCallback(
+    (ms: number, opts?: { force?: boolean }) => {
+      liveScrubMsRef.current = ms;
+      latestScrubMsRef.current = ms;
+      if (
+        shouldQueueAndroidScrubChase({
+          platform: Platform.OS,
+          scrubbing: scrubbingRef.current,
+          force: opts?.force,
+        })
+      ) {
+        androidChaseMsRef.current = ms;
+        flushAndroidChaseSeek();
+        return;
+      }
+      // Commit / iOS / non-scrub: apply now. Cancel any pending chase.
+      androidChaseMsRef.current = null;
+      writeCurrentTime(ms, opts);
+    },
+    [flushAndroidChaseSeek, writeCurrentTime]
+  );
+
+  const enableScrubMode = useCallback(
+    (enabled: boolean) => {
+      try {
+        // iOS chase-seek shows more frames while dragging; Android needs scrubbing
+        // mode + decoder flush so VideoView paints the target frame while paused.
+        player.scrubbingModeOptions = {
+          scrubbingModeEnabled: enabled,
+          increaseCodecOperatingRate: true,
+          enableDynamicScheduling: true,
+          // ponytail: decode-only speeds seeks but can leave VideoView on a stale frame
+          // on Android while paused — web HTML5 always paints currentTime.
+          useDecodeOnlyFlag: false,
+          // Flush between seeks so each chase paints (skipping flush = sticky keyframe).
+          allowSkippingMediaCodecFlush: false,
+        };
+        player.seekTolerance = enabled
+          ? {
+              toleranceBefore: SCRUB_SEEK_TOLERANCE_SEC,
+              toleranceAfter: SCRUB_SEEK_TOLERANCE_SEC,
+            }
+          : { toleranceBefore: 0, toleranceAfter: 0 };
+      } catch {
+        /* older native builds */
+      }
+    },
+    [player]
+  );
 
   // Web portrait-calling parity: apply currentTime in the same tick as drag / socket.
   useEffect(() => {
@@ -224,77 +333,49 @@ export function ClipPlayer({
         return;
       }
       if (progressSec == null || !Number.isFinite(progressSec)) return;
+      const wasScrubbing = scrubbingRef.current;
       scrubbingRef.current = event.scrubbing;
       if (event.scrubbing) {
-        try {
-          player.scrubbingModeOptions = {
-            scrubbingModeEnabled: true,
-            increaseCodecOperatingRate: true,
-            enableDynamicScheduling: true,
-            useDecodeOnlyFlag: true,
-            allowSkippingMediaCodecFlush: true,
-          };
-          player.seekTolerance = {
-            toleranceBefore: SCRUB_SEEK_TOLERANCE_SEC,
-            toleranceAfter: SCRUB_SEEK_TOLERANCE_SEC,
-          };
-          player.pause();
-        } catch {
-          /* older native builds */
+        if (!wasScrubbing) {
+          enableScrubMode(true);
+          try {
+            player.pause();
+          } catch {
+            /* ignore */
+          }
         }
       }
       const ms = Math.max(0, progressSec) * 1000;
       liveScrubMsRef.current = ms;
       latestScrubMsRef.current = ms;
-      void applySeek(ms);
+      // Same tick as web range `onChange` → `video.currentTime = progress`.
+      void applySeek(ms, { force: !event.scrubbing });
       if (!event.scrubbing) {
-        try {
-          player.seekTolerance = { toleranceBefore: 0, toleranceAfter: 0 };
-          player.scrubbingModeOptions = { scrubbingModeEnabled: false };
-        } catch {
-          /* ignore */
-        }
+        enableScrubMode(false);
         void applyPlayState(pendingPlayRef.current);
       }
     });
-  }, [applyPlayState, applySeek, player, scrubAcceptLocked, scrubPaneIndex, scrubVideoId]);
+  }, [
+    applyPlayState,
+    applySeek,
+    enableScrubMode,
+    player,
+    scrubAcceptLocked,
+    scrubPaneIndex,
+    scrubVideoId,
+  ]);
 
   const flushPending = useCallback(() => {
     if (!loadedRef.current) return;
     if (pendingSeekMsRef.current != null) {
       const ms = pendingSeekMsRef.current;
       pendingSeekMsRef.current = null;
-      void applySeek(ms);
+      void applySeek(ms, { force: true });
     }
     if (!scrubbingRef.current) {
       void applyPlayState(pendingPlayRef.current);
     }
   }, [applyPlayState, applySeek]);
-
-  const setScrubbingMode = useCallback(
-    (enabled: boolean) => {
-      try {
-        // Scrubbing mode + tight tolerance → decoder paints frames while dragging.
-        // (Wide tolerance previously made the thumb move without visible frame changes.)
-        player.scrubbingModeOptions = {
-          scrubbingModeEnabled: enabled,
-          increaseCodecOperatingRate: true,
-          enableDynamicScheduling: true,
-          useDecodeOnlyFlag: true,
-          allowSkippingMediaCodecFlush: true,
-        };
-        player.seekTolerance = enabled
-          ? {
-              toleranceBefore: SCRUB_SEEK_TOLERANCE_SEC,
-              toleranceAfter: SCRUB_SEEK_TOLERANCE_SEC,
-            }
-          : { toleranceBefore: 0, toleranceAfter: 0 };
-      } catch {
-        /* older native builds */
-      }
-    },
-    [player]
-  );
 
   const queueSeek = useCallback(
     (ms: number, coalesce: boolean) => {
@@ -302,19 +383,10 @@ export function ClipPlayer({
         pendingSeekMsRef.current = ms;
         return;
       }
-      if (coalesce) {
-        // Latest target is applied by the scrub rAF loop for continuous frame updates.
-        liveScrubMsRef.current = ms;
-        latestScrubMsRef.current = ms;
-        return;
-      }
-      if (seekRafRef.current != null) {
-        cancelAnimationFrame(seekRafRef.current);
-        seekRafRef.current = null;
-      }
-      liveScrubMsRef.current = null;
-      latestScrubMsRef.current = null;
-      void applySeek(ms);
+      liveScrubMsRef.current = ms;
+      latestScrubMsRef.current = ms;
+      // Always apply now (web onChange). Coalesce only skips identical targets via applySeek.
+      void applySeek(ms, { force: !coalesce });
     },
     [applySeek]
   );
@@ -326,18 +398,18 @@ export function ClipPlayer({
   }, [applyPlayState, isPlaying]);
 
   useEffect(() => {
-    setScrubbingMode(scrubbing);
+    enableScrubMode(scrubbing);
     if (scrubbing) {
       void applyPlayState(false);
-      // Paint frames on every display tick from the latest scrub target.
+      // Backup pump: if React seekTargetMs batches, still chase the latest thumb target.
       let cancelled = false;
       let raf = 0;
-      let lastApplied = Number.NaN;
+      let lastQueued = Number.NaN;
       const tick = () => {
         if (cancelled) return;
         const next = liveScrubMsRef.current;
-        if (next != null && next !== lastApplied) {
-          lastApplied = next;
+        if (next != null && next !== lastQueued) {
+          lastQueued = next;
           void applySeek(next);
         }
         raf = requestAnimationFrame(tick);
@@ -351,16 +423,22 @@ export function ClipPlayer({
         if (seekRafRef.current === raf) seekRafRef.current = null;
       };
     }
+    // Scrub ended — force the final frame (flush Android chase).
+    androidChaseMsRef.current = null;
+    androidChaseInFlightRef.current = false;
+    if (androidChaseTimerRef.current != null) {
+      clearTimeout(androidChaseTimerRef.current);
+      androidChaseTimerRef.current = null;
+    }
     liveScrubMsRef.current = null;
     if (seekRafRef.current != null) {
       cancelAnimationFrame(seekRafRef.current);
       seekRafRef.current = null;
     }
     if (latestScrubMsRef.current != null) {
-      void applySeek(latestScrubMsRef.current);
+      void applySeek(latestScrubMsRef.current, { force: true });
       latestScrubMsRef.current = null;
     }
-    // Exact frame on release.
     try {
       player.seekTolerance = { toleranceBefore: 0, toleranceAfter: 0 };
     } catch {
@@ -369,7 +447,7 @@ export function ClipPlayer({
     if (loadedRef.current) {
       void applyPlayState(pendingPlayRef.current);
     }
-  }, [applyPlayState, applySeek, player, scrubbing, setScrubbingMode]);
+  }, [applyPlayState, applySeek, enableScrubMode, player, scrubbing]);
 
   useEffect(() => {
     if (seekTargetMs == null) return;
@@ -389,6 +467,10 @@ export function ClipPlayer({
   useEffect(() => {
     return () => {
       if (seekRafRef.current != null) cancelAnimationFrame(seekRafRef.current);
+      if (androidChaseTimerRef.current != null) {
+        clearTimeout(androidChaseTimerRef.current);
+        androidChaseTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -604,6 +686,10 @@ export function ClipPlayer({
                 style={styles.player}
                 contentFit="contain"
                 nativeControls={false}
+                // Android SurfaceView often won't repaint seek-while-paused under
+                // parent transforms (zoom/pan). TextureView matches web frame updates.
+                surfaceType={Platform.OS === "android" ? "textureView" : undefined}
+                useExoShutter={false}
               />
               {annotationOverlay && baseContainRect && baseContainRect.width > 0 ? (
                 <View

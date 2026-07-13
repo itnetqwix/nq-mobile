@@ -142,17 +142,22 @@ describe("annotationCoords", () => {
 });
 
 describe("buildGamePlanPdfHtml layout", () => {
-  it("renders cover + one-frame-per-page GAME PLAN skeleton", async () => {
+  it("renders cover + two-frames-per-page GAME PLAN skeleton with expert card", async () => {
     const { buildGamePlanPdfHtml } = await import("../gamePlanPdfHtml");
     const html = buildGamePlanPdfHtml(
-      ["data:image/jpeg;base64,abc"],
+      ["data:image/jpeg;base64,abc", "data:image/jpeg;base64,def"],
       "Forehand topspin",
       "Session focus notes",
-      [{ imageUrl: "k1", title: "Contact", description: "Contact point" }],
+      [
+        { imageUrl: "k1", title: "Contact", description: "Contact point" },
+        { imageUrl: "k2", title: "Follow through", description: "Finish high" },
+      ],
       {
         traineeName: "Alex Trainee",
         trainerName: "Coach Pat",
         trainerAbout: "USPTA certified",
+        trainerSpecialty: "Tennis · Swing path",
+        trainerImageDataUrl: "data:image/jpeg;base64,photo",
         purpose: "Created after live lesson review.",
       }
     );
@@ -164,12 +169,20 @@ describe("buildGamePlanPdfHtml layout", () => {
     expect(html).toContain("Created for");
     expect(html).toContain("Alex Trainee");
     expect(html).toContain("Frames");
-    expect(html).toContain("framePage");
+    expect(html).toContain("framesPage");
+    expect(html).toContain("frameRow");
+    expect(html).toContain("frameImgCol");
+    expect(html).toContain("frameTextCol");
     expect(html).toContain("pageLogo");
     expect(html).toContain("Contact point");
-    expect(html).toContain("page-break-before: always");
+    expect(html).toContain("Finish high");
+    expect(html).toContain("Session frames");
+    expect(html).toContain("expertCard");
+    expect(html).toContain("expertPhotoImg");
+    expect(html).toContain("USPTA certified");
+    expect(html).toContain("Tennis · Swing path");
     expect(html).toContain("Expert");
     expect(html).not.toContain("Topic:");
-    expect(html).not.toContain("Session frames");
+    expect(html).not.toContain("framePageNotes");
   });
 });

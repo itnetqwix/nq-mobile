@@ -6,6 +6,8 @@
 import * as Print from "expo-print";
 import { Platform } from "react-native";
 
+import { assertLocalFileIsPdf } from "../../lib/pdfFileUtils";
+
 export type PdfPrintResult = {
   uri: string;
 };
@@ -41,5 +43,7 @@ export async function printHtmlToPdfFile(html: string): Promise<PdfPrintResult> 
   if (!result?.uri) {
     throw new Error("PDF export failed — no file was created.");
   }
-  return { uri: result.uri };
+  const uri = result.uri.startsWith("file://") ? result.uri : `file://${result.uri}`;
+  await assertLocalFileIsPdf(uri);
+  return { uri };
 }

@@ -241,13 +241,11 @@ export function GamePlansScreen() {
     const title = reportData?.title ?? String(item.title ?? t("gamePlans.planDefault", { defaultValue: "Game Plan" }));
     const session = item.session as SessionPlanMeta | undefined;
     const pdfName = session?.report;
-    const pdfVersion = session?.game_plan_pdf_version;
     const recording = session?.sessionRecordingUrl ?? (item.sessionRecordingUrl as string | undefined);
 
     const fromImg = img ? getS3ImageUrl(img) : "";
-    const fromPdf = pdfName
-      ? `${getS3ImageUrl(pdfName)}${pdfVersion ? `?v=${pdfVersion}` : ""}`
-      : "";
+    // Raw S3 key → signed download in LockerViewer (public URLs often return XML errors).
+    const fromPdf = pdfName ? String(pdfName).trim() : "";
     const fromRec = typeof recording === "string" && recording.length > 0 ? getS3ImageUrl(recording) : "";
 
     const uri = fromPdf || fromImg || fromRec;
@@ -257,8 +255,8 @@ export function GamePlansScreen() {
     }
 
     let mode: LockerViewerMode;
-    if (fromImg && !isLikelyPdf(fromImg)) mode = "image";
-    else if (fromPdf || isLikelyPdf(uri)) mode = "pdf";
+    if (fromPdf || isLikelyPdf(uri)) mode = "pdf";
+    else if (fromImg && !isLikelyPdf(fromImg)) mode = "image";
     else mode = "video";
     setViewer({ uri, title, mode });
   };

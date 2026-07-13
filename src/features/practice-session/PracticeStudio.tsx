@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Alert,
   BackHandler,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -16,6 +17,7 @@ import {
   Text,
   View,
 } from "react-native";
+import InCallManager from "react-native-incall-manager";
 import {
   RTCView,
   mediaDevices,
@@ -26,6 +28,8 @@ import { captureRef } from "react-native-view-shot";
 import { haptics } from "../../lib/haptics";
 import { getClipPlaybackUrl } from "../../lib/clipMediaUrl";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
+import { UserBox } from "../calling/components/UserBox";
+import { resolveClipPlayback } from "../calling/clipSyncUtils";
 import {
   AnnotationLayer,
   AnnotationToolbar,
@@ -60,6 +64,7 @@ import { PracticeClipStage } from "./PracticeClipStage";
 import { PracticeGamePlanSheet } from "./PracticeGamePlanSheet";
 import { PracticeHistoryList } from "./PracticeHistoryList";
 import { useAuth } from "../auth/context/AuthContext";
+import { pickProfileImageKey } from "../../lib/profileImage";
 import { LockerViewerModal } from "../dashboard/components/locker/LockerViewerModal";
 
 export type PracticeStage = "board" | "video" | "clips";
@@ -151,6 +156,11 @@ export function PracticeStudio({ onExit }: Props) {
     });
     streamRef.current = null;
     setStream(null);
+    try {
+      InCallManager.stop();
+    } catch {
+      /* ignore */
+    }
   }, []);
 
   const resetCanvas = useCallback(() => {
@@ -162,9 +172,16 @@ export function PracticeStudio({ onExit }: Props) {
     async (facing: "user" | "environment" = facingMode) => {
       try {
         stopStream();
+        // Match precall / live-lesson constraints — bare facingMode often yields
+        // a black or non-rendering track on Android devices.
         const s = (await mediaDevices.getUserMedia({
           audio: true,
-          video: { facingMode: facing },
+          video: {
+            facingMode: facing,
+            width: { ideal: 720 },
+            height: { ideal: 1280 },
+            frameRate: { ideal: 24, max: 30 },
+          },
         })) as MediaStream;
         streamRef.current = s;
         setStream(s);
@@ -174,6 +191,15 @@ export function PracticeStudio({ onExit }: Props) {
         setMicOn(false);
         setCameraOn(true);
         setFacingMode(facing);
+        try {
+          InCallManager.start({ media: "video" });
+          InCallManager.setKeepScreenOn(true);
+          if (Platform.OS === "android") {
+            InCallManager.setSpeakerphoneOn(true);
+          }
+        } catch {
+          /* optional — preview can still work without it */
+        }
       } catch {
         Alert.alert(
           "Camera unavailable",
@@ -351,10 +377,20 @@ export function PracticeStudio({ onExit }: Props) {
     () =>
       selectedClips
         .slice(0, 2)
-        .map((clip) => getClipPlaybackUrl(clip) ?? "")
+        .map((clip) => resolveClipPlayback(clip).url || getClipPlaybackUrl(clip) || "")
         .filter(Boolean),
     [selectedClips]
   );
+
+  const streamUrl = useMemo(() => {
+    try {
+      return stream?.toURL?.() ?? null;
+    } catch {
+      return null;
+    }
+  }, [stream]);
+  const videoTrackCount = stream?.getVideoTracks?.()?.length ?? 0;
+  const practiceRtcKey = streamUrl ? `${streamUrl}-v${videoTrackCount}` : "no-stream";
 
   const handleAnnotationToggle = useCallback(() => {
     if (toolbarOpen) {
@@ -452,12 +488,15 @@ export function PracticeStudio({ onExit }: Props) {
       if (lockMode) return [sec * 1000, sec * 1000];
       return next;
     });
-    setSeekNonce((n) => {
-      const next: [number, number] = [...n];
-      next[pane] = next[pane] + 1;
-      if (lockMode) return [next[0], next[0]];
-      return next;
-    });
+    // Nonce only on commit — bus already paints mid-drag; avoid React seek thrash.
+    if (commit) {
+      setSeekNonce((n) => {
+        const next: [number, number] = [...n];
+        next[pane] = next[pane] + 1;
+        if (lockMode) return [next[0], next[0]];
+        return next;
+      });
+    }
   }, [lockMode]);
 
   const handleLockedTogglePlay = useCallback(() => {
@@ -485,7 +524,9 @@ export function PracticeStudio({ onExit }: Props) {
         both: true,
       });
       setSeekTargetMs([p0 * 1000, p1 * 1000]);
-      setSeekNonce((n) => [n[0] + 1, n[1] + 1]);
+      if (commit) {
+        setSeekNonce((n) => [n[0] + 1, n[1] + 1]);
+      }
     },
     [durations]
   );
@@ -643,8 +684,24 @@ export function PracticeStudio({ onExit }: Props) {
   }, [authUser]);
   const practiceTrainerAbout = useMemo(() => {
     const u = authUser as Record<string, unknown> | null;
-    return String(u?.about ?? u?.bio ?? "").trim();
+    const extra =
+      u?.extraInfo && typeof u.extraInfo === "object"
+        ? (u.extraInfo as Record<string, unknown>)
+        : null;
+    return String(extra?.about ?? u?.about ?? u?.bio ?? "").trim();
   }, [authUser]);
+  const practiceTrainerSpecialty = useMemo(() => {
+    const u = authUser as Record<string, unknown> | null;
+    const extra =
+      u?.extraInfo && typeof u.extraInfo === "object"
+        ? (u.extraInfo as Record<string, unknown>)
+        : null;
+    return String(u?.category ?? extra?.specialty ?? extra?.speciality ?? "").trim();
+  }, [authUser]);
+  const practiceTrainerImageKey = useMemo(
+    () => pickProfileImageKey(authUser) ?? null,
+    [authUser]
+  );
 
   const begin = () => {
     haptics.success();
@@ -882,14 +939,17 @@ export function PracticeStudio({ onExit }: Props) {
 
         {stage === "video" ? (
           <View style={styles.videoStage}>
-            {stream && cameraOn ? (
-              <RTCView streamURL={stream.toURL()} style={StyleSheet.absoluteFill} objectFit="cover" />
-            ) : (
-              <View style={styles.cameraOff}>
-                <Ionicons name="videocam-off" size={40} color={meetingTheme.clipMuted} />
-                <Text style={styles.cameraOffText}>Camera off</Text>
-              </View>
-            )}
+            <UserBox
+              user={null}
+              stream={stream}
+              isStreamOff={!cameraOn || !stream}
+              muted
+              mirrorPreview={facingMode === "user"}
+              zOrder={1}
+              fallbackLabel="You"
+              streamOffHint={stream ? "Camera off" : "Starting camera…"}
+              style={StyleSheet.absoluteFillObject}
+            />
             <AnnotationLayer
               key={`video-${canvasEpoch}`}
               enabled={annotationArmed}
@@ -966,13 +1026,21 @@ export function PracticeStudio({ onExit }: Props) {
       </View>
 
       {/* Local camera strip during clips — mirrors live-lesson video strip. */}
-      {inClipMode && stream && cameraOn && !cameraStripCollapsed ? (
+      {inClipMode && streamUrl && cameraOn && !cameraStripCollapsed ? (
         <View
           style={[styles.clipPip, { bottom: chrome.pipSafeBottom }]}
           pointerEvents="box-none"
         >
           <View style={styles.pip}>
-            <RTCView streamURL={stream.toURL()} style={styles.pipVideo} objectFit="cover" />
+            <RTCView
+              key={`pip-${practiceRtcKey}`}
+              streamURL={streamUrl}
+              style={styles.pipVideo}
+              objectFit="cover"
+              mirror={facingMode === "user"}
+              // Above LiveVideoCaptureHost (zOrder 0) so Android paints this surface.
+              zOrder={2}
+            />
           </View>
         </View>
       ) : null}
@@ -1075,6 +1143,8 @@ export function PracticeStudio({ onExit }: Props) {
         sessionStartedAt={sessionStartedAt}
         trainerName={practiceTrainerName}
         trainerAbout={practiceTrainerAbout}
+        trainerSpecialty={practiceTrainerSpecialty}
+        trainerImageKey={practiceTrainerImageKey}
         onRemoveScreenshot={(uri) =>
           setLocalScreenshots((prev) => prev.filter((u) => u !== uri))
         }
@@ -1097,8 +1167,11 @@ export function PracticeStudio({ onExit }: Props) {
         onClose={() => setSavedPdfViewer(null)}
       />
 
-      {/* Off-screen capture hosts — bright stage, no dark meeting chrome. */}
-      <LiveVideoCaptureHost stream={stream} captureRef={liveCaptureRef} />
+      {/* Capture host only on live video stage — a second RTCView of the same
+          stream while clips/PIP are visible blacks out Android SurfaceViews. */}
+      {stage === "video" ? (
+        <LiveVideoCaptureHost stream={stream} captureRef={liveCaptureRef} />
+      ) : null}
       <ScreenshotCompositeHost
         frameUris={compositeFrameUris}
         captureRef={compositeHostRef}
@@ -1224,7 +1297,8 @@ function useStyles() {
       videoStage: {
         flex: 1,
         borderRadius: 16,
-        overflow: "hidden",
+        // Android RTCView (SurfaceView) goes black under overflow:hidden + radius.
+        overflow: Platform.OS === "ios" ? "hidden" : "visible",
         backgroundColor: meetingTheme.surface,
       },
       cameraOff: {
@@ -1239,14 +1313,16 @@ function useStyles() {
         position: "absolute",
         right: 14,
         zIndex: 30,
+        elevation: 30,
       },
       pip: {
         width: 96,
         height: 128,
         borderRadius: 10,
-        overflow: "hidden",
+        overflow: Platform.OS === "ios" ? "hidden" : "visible",
         borderWidth: 1,
         borderColor: meetingTheme.border,
+        backgroundColor: meetingTheme.surface,
       },
       pipVideo: { width: "100%", height: "100%" },
       clipsStage: { flex: 1 },

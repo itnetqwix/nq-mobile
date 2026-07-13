@@ -6,6 +6,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
 
+import { assertLocalFileIsPdf } from "../../lib/pdfFileUtils";
+
 export type PracticeHistoryClip = {
   id: string;
   title: string;
@@ -43,17 +45,32 @@ async function ensureDir(): Promise<void> {
   await FileSystem.makeDirectoryAsync(DIR, { intermediates: true });
 }
 
+function ensureFileUri(uri: string): string {
+  const raw = String(uri ?? "").trim();
+  if (!raw) return raw;
+  if (
+    raw.startsWith("file://") ||
+    raw.startsWith("content://") ||
+    raw.startsWith("http://") ||
+    raw.startsWith("https://")
+  ) {
+    return raw;
+  }
+  return `file://${raw}`;
+}
+
 async function copyIntoSandbox(src: string, destName: string): Promise<string> {
   await ensureDir();
-  const dest = `${DIR}${destName}`;
-  if (!src || src.startsWith(DIR)) return src || dest;
+  const dest = ensureFileUri(`${DIR}${destName}`);
+  const from = ensureFileUri(src);
+  if (!from || from.startsWith(DIR) || from === dest) return from || dest;
   try {
     const info = await FileSystem.getInfoAsync(dest);
     if (info.exists) return dest;
-    await FileSystem.copyAsync({ from: src, to: dest });
+    await FileSystem.copyAsync({ from, to: dest });
     return dest;
   } catch {
-    return src;
+    return from;
   }
 }
 
@@ -141,6 +158,7 @@ export async function savePracticeHistoryRecord(
   let pdfUri: string | null = null;
   if (input.pdfUri) {
     pdfUri = await copyIntoSandbox(input.pdfUri, `${id}_plan.pdf`);
+    await assertLocalFileIsPdf(pdfUri);
   }
   const record: PracticeHistoryRecord = {
     id,

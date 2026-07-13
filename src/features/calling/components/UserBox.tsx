@@ -16,6 +16,7 @@ import {
   Animated,
   Image,
   PanResponder,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -45,6 +46,11 @@ export type UserBoxProps = {
   muted?: boolean;
   /** Local preview mirror (default false in live lessons for WYSIWYG coaching). */
   mirrorPreview?: boolean;
+  /**
+   * Android SurfaceView stacking. Raise above capture hosts / other RTCViews
+   * when multiple views share a stream (practice + LiveVideoCaptureHost).
+   */
+  zOrder?: number;
   selected?: boolean;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
@@ -60,6 +66,7 @@ export function UserBox({
   isStreamOff,
   muted = false,
   mirrorPreview = false,
+  zOrder,
   style,
   fallbackLabel,
   streamOffHint,
@@ -83,6 +90,7 @@ export function UserBox({
       streamURL={streamId}
       objectFit="cover"
       mirror={mirrorPreview && muted}
+      zOrder={zOrder}
       style={StyleSheet.absoluteFill}
     />
   ) : (
@@ -179,7 +187,8 @@ const styles = StyleSheet.create({
     width: "100%",
     backgroundColor: meetingTheme.videoPlaceholder,
     borderRadius: 16,
-    overflow: "hidden",
+    // SurfaceView + overflow:hidden → black preview on many Android devices.
+    overflow: Platform.OS === "ios" ? "hidden" : "visible",
     borderWidth: 1,
     borderColor: meetingTheme.border,
   },

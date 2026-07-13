@@ -87,6 +87,10 @@ export async function saveSessionGamePlan(payload: {
   topic: string;
   reportData: Array<{ imageUrl: string; title?: string; description?: string }>;
   publish: boolean;
+  /** True when the client already uploaded a PDF via pdf-upload-url. */
+  clientPdfUploaded?: boolean;
+  /** S3 object key for the uploaded PDF (pdf-plan/...). */
+  pdfKey?: string;
 }) {
   return postWithRetry(API_ROUTES.report.create, payload);
 }

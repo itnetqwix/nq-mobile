@@ -8,10 +8,39 @@ export const TRAINEE_SEEK_DEBOUNCE_MS = 100;
 /** ~60fps scrub emits so trainee frames track the trainer thumb (web range onChange). */
 export const TRAINER_SCRUB_EMIT_MS = 16;
 /**
- * Seek precision while dragging. Keep small so frames update as the thumb moves
- * (native scrubber feel). Exact commit seek still uses 0 in ClipPlayer.
+ * Scrub seek tolerance (seconds). Exact 0 forces expensive seeks that starve the
+ * Android main-queue / never paint mid-drag. ~1 frame @ 30fps keeps thumb tracking
+ * without snapping back to a distant keyframe (the old large-tolerance bug).
  */
-export const SCRUB_SEEK_TOLERANCE_SEC = 0.04;
+export const SCRUB_SEEK_TOLERANCE_SEC = 1 / 30;
+/**
+ * Android ExoPlayer `seekTo` is async on the main queue. Flooding it at 60Hz cancels
+ * in-flight seeks before a frame paints. Chase like iOS VideoPlayerSeeker (~20fps).
+ */
+export const ANDROID_SCRUB_CHASE_MS = 48;
+
+/** Skip re-applying the same scrub target (seconds). */
+export function shouldApplyScrubSeekSec(
+  nextSec: number,
+  lastAppliedSec: number | null,
+  epsilonSec = 0.001
+): boolean {
+  if (!Number.isFinite(nextSec)) return false;
+  if (lastAppliedSec == null) return true;
+  return Math.abs(lastAppliedSec - nextSec) >= epsilonSec;
+}
+
+/**
+ * Whether to queue an Android chase seek instead of applying immediately.
+ * Force commits always apply now; live scrub chases the latest thumb target.
+ */
+export function shouldQueueAndroidScrubChase(opts: {
+  platform: string;
+  scrubbing: boolean;
+  force?: boolean;
+}): boolean {
+  return opts.platform === "android" && opts.scrubbing && !opts.force;
+}
 
 export type SeekHintLike = {
   progress: number;

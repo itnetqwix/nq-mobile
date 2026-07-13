@@ -26,7 +26,9 @@ import * as FileSystem from "expo-file-system/legacy";
 import { apiClient } from "../../../api/client";
 import { fetchStorageInfo } from "../../home/api/homeApi";
 import { API_ROUTES } from "../../../config/apiRoutes";
+import { useAuth } from "../../auth/context/AuthContext";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
+import { pickProfileImageKey } from "../../../lib/profileImage";
 import { putFileToPresignedUrl } from "../../../lib/presignedPut";
 import {
   extractPresignedFilename,
@@ -85,6 +87,7 @@ export function SessionGamePlanModal({
   onClose,
 }: Props) {
   const { t } = useAppTranslation();
+  const { user: authUser } = useAuth();
   const c = useThemeColors();
   const { scheme } = useTheme();
   const isDark = scheme === "dark";
@@ -378,6 +381,21 @@ export function SessionGamePlanModal({
       (url) => url ?? PDF_FRAME_IMAGE_MISSING_PLACEHOLDER
     );
     const logoDataUrl = await getNetQwixLogoDataUrl();
+    const u = authUser as Record<string, unknown> | null | undefined;
+    const extra =
+      u?.extraInfo && typeof u.extraInfo === "object"
+        ? (u.extraInfo as Record<string, unknown>)
+        : null;
+    const trainerAbout = String(
+      extra?.about ?? u?.about ?? u?.bio ?? ""
+    ).trim();
+    const trainerSpecialty = String(
+      u?.category ?? extra?.specialty ?? extra?.speciality ?? ""
+    ).trim();
+    const photoKey = pickProfileImageKey(authUser);
+    const trainerImageDataUrl = photoKey
+      ? (await resolveBase64DataUrlsForPdf([photoKey]))[0]
+      : null;
     const html = buildGamePlanPdfHtml(
       dataUrls,
       title.trim() || "Session",
@@ -388,11 +406,14 @@ export function SessionGamePlanModal({
         sessionId,
         trainerName,
         traineeName,
+        trainerAbout: trainerAbout || undefined,
+        trainerSpecialty: trainerSpecialty || undefined,
+        trainerImageDataUrl,
         logoDataUrl,
       }
     );
     return printHtmlToPdfFile(html);
-  }, [reportItems, title, topic, trainerName, traineeName, sessionMeta, sessionId]);
+  }, [reportItems, title, topic, trainerName, traineeName, sessionMeta, sessionId, authUser]);
 
   const runServerPdfRetry = useCallback(async () => {
     try {
@@ -468,6 +489,7 @@ export function SessionGamePlanModal({
     setSavingAction(action);
     try {
       let pdfAttached = false;
+      let uploadedPdfKey: string | null = null;
       const payloadItems = toReportDataPayload(reportItems);
       const serverStitchFallback = shouldUseServerGamePlanPdfStitch(payloadItems);
       const tryClientPdf = shouldGenerateClientGamePlanPdf(payloadItems);
@@ -504,6 +526,7 @@ export function SessionGamePlanModal({
             const uploadUrl = extractPresignedPutUrl(sign.data);
             if (!uploadUrl) throw new Error("Could not prepare PDF upload.");
             await putFileToPresignedUrl(uploadUrl, pdfUri, "application/pdf");
+            uploadedPdfKey = extractPresignedFilename(sign.data);
             pdfAttached = true;
           } catch (e) {
             const msg = e instanceof Error ? e.message : "PDF export failed.";
@@ -533,6 +556,12 @@ export function SessionGamePlanModal({
         topic: topic.trim() || title.trim(),
         reportData: payloadItems,
         publish,
+        ...(pdfAttached
+          ? {
+              clientPdfUploaded: true,
+              ...(uploadedPdfKey ? { pdfKey: uploadedPdfKey } : {}),
+            }
+          : {}),
       });
       const saveData = (saveRes as { data?: Record<string, unknown> })?.data ?? saveRes;
       const stitchPending =

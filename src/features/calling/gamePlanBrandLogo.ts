@@ -5,11 +5,15 @@ import { brandImages } from "../../constants/images";
 
 let cachedLogoDataUrl: string | null = null;
 
-/** Inline NetQwix wordmark for expo-print HTML (remote URLs are not loaded). */
+/**
+ * Inline NetQwix wordmark for expo-print HTML.
+ * Uses the slim PDF asset — the full 1.5k-wide logo (~485KB) embedded
+ * multiple times routinely yields blank/corrupt PDFs on Android WebView print.
+ */
 export async function getNetQwixLogoDataUrl(): Promise<string | null> {
   if (cachedLogoDataUrl) return cachedLogoDataUrl;
   try {
-    const asset = Asset.fromModule(brandImages.netqwixFullLogo);
+    const asset = Asset.fromModule(brandImages.netqwixPdfLogo);
     await asset.downloadAsync();
     const localUri = asset.localUri ?? asset.uri;
     if (!localUri) return null;

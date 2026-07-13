@@ -77,6 +77,7 @@ describe("practice session studio", () => {
     expect(history).toContain("Open PDF plan");
     expect(storage).toContain("nq.practiceHistory.");
     expect(storage).toContain("PracticeHistoryShot");
+    expect(storage).toContain("assertLocalFileIsPdf");
     expect(storage).not.toContain("saveSessionGamePlan");
     expect(studio).toContain("planSavedThisSession");
     expect(studio).toContain("already saved under Past practice");
@@ -85,6 +86,10 @@ describe("practice session studio", () => {
   it("practice timeline seeks video while scrubbing", () => {
     const studio = read("PracticeStudio.tsx");
     const stage = read("PracticeClipStage.tsx");
+    const player = fs.readFileSync(
+      path.join(ROOT, "..", "calling", "components", "ClipPlayer.tsx"),
+      "utf8"
+    );
     expect(studio).toContain("scrubbingByPane");
     expect(studio).toMatch(/setSeekTargetMs[\s\S]*sec \* 1000/);
     expect(studio).not.toMatch(/if \(!commit\) return;\s*setSeekTargetMs/);
@@ -93,6 +98,24 @@ describe("practice session studio", () => {
     expect(studio).toContain("practiceScrubVideoId");
     expect(stage).toContain("scrubVideoId");
     expect(stage).toContain("scrubbing={scrubbingByPane[0]}");
+    expect(player).toContain('surfaceType={Platform.OS === "android" ? "textureView" : undefined}');
+    expect(player).toContain("useDecodeOnlyFlag: false");
+  });
+
+  it("practice camera preview uses live-lesson UserBox + InCallManager", () => {
+    const studio = read("PracticeStudio.tsx");
+    expect(studio).toContain("UserBox");
+    expect(studio).toContain("InCallManager.start");
+    expect(studio).toContain("width: { ideal: 720 }");
+    expect(studio).toContain("zOrder={1}");
+    expect(studio).toContain("zOrder={2}");
+    expect(studio).toContain('stage === "video"');
+    expect(studio).toContain("LiveVideoCaptureHost");
+    // Capture host only on video stage — avoids dual RTCView black preview on Android.
+    expect(studio).toMatch(
+      /\{stage === "video" \? \(\s*<LiveVideoCaptureHost/
+    );
+    expect(studio).toContain("resolveClipPlayback");
   });
 
   it("ending a live practice returns to practice landing, not dashboard", () => {
@@ -100,11 +123,9 @@ describe("practice session studio", () => {
     const screen = read(
       path.join("..", "dashboard", "screens", "PracticeSessionScreen.tsx")
     );
-    // Live end resets to landing inside the studio…
     expect(studio).toContain("setStarted(false)");
     expect(studio).toMatch(/const endSession = useCallback\(\(\) => \{[\s\S]*setStarted\(false\)/);
     expect(studio).not.toMatch(/const endSession = useCallback\(\(\) => \{[\s\S]*onExit\(\)/);
-    // …while the landing close button still leaves the feature via onExit/goBack.
     expect(studio).toContain("onPress={onExit}");
     expect(screen).toContain("navigation.goBack()");
   });

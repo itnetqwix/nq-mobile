@@ -3,31 +3,13 @@ import { Platform } from "react-native";
 import { apiClient } from "../api/client";
 import { API_ROUTES } from "../config/apiRoutes";
 import { extractPresignedPutUrl } from "./http/extractPresignedUrl";
-import { pdfReadAccessDirectoryFromFileUri } from "./pdfPathUtils";
+import { assertLocalFileIsPdf } from "./pdfFileUtils";
+import {
+  pdfReadAccessDirectoryFromFileUri,
+  s3KeyFromMediaUri,
+} from "./pdfPathUtils";
 
-export { pdfReadAccessDirectoryFromFileUri } from "./pdfPathUtils";
-
-/** Extract bare S3 object key from a stored key or public URL. */
-export function s3KeyFromMediaUri(uri: string): string | null {
-  const raw = String(uri ?? "").trim();
-  if (
-    !raw ||
-    raw.startsWith("file://") ||
-    raw.startsWith("data:") ||
-    raw.startsWith("content://")
-  ) {
-    return null;
-  }
-  if (raw.startsWith("http://") || raw.startsWith("https://")) {
-    try {
-      const pathname = new URL(raw).pathname.replace(/^\/+/, "");
-      return pathname || null;
-    } catch {
-      return null;
-    }
-  }
-  return raw.replace(/^\/+/, "") || null;
-}
+export { pdfReadAccessDirectoryFromFileUri, s3KeyFromMediaUri } from "./pdfPathUtils";
 
 /** iOS WKWebView allowingReadAccessToURL directory for a local PDF. */
 export function pdfReadAccessDirectory(fileUri: string): string | undefined {
@@ -79,6 +61,7 @@ export async function resolvePdfForViewing(sourceUri: string): Promise<ResolvedP
   }
 
   if (accessUrl.startsWith("file://")) {
+    await assertLocalFileIsPdf(accessUrl);
     return {
       localUri: await toPlatformAccessiblePdfUri(accessUrl),
       accessUrl,
@@ -102,6 +85,16 @@ export async function resolvePdfForViewing(sourceUri: string): Promise<ResolvedP
     throw new Error("Could not download PDF.");
   }
   const fileUri = dl.uri.startsWith("file://") ? dl.uri : `file://${dl.uri}`;
+  try {
+    await assertLocalFileIsPdf(fileUri);
+  } catch (err) {
+    try {
+      await FileSystem.deleteAsync(fileUri, { idempotent: true });
+    } catch {
+      /* ignore */
+    }
+    throw err;
+  }
   return {
     localUri: await toPlatformAccessiblePdfUri(fileUri),
     accessUrl,
