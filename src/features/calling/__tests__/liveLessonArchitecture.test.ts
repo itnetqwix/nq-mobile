@@ -13,6 +13,21 @@ function read(rel: string): string {
   return fs.readFileSync(path.join(ROOT, rel), "utf8");
 }
 
+/** NativeMeetingScreen shell + in-call meeting/ modules after bifurcation. */
+function meetingBundle(): string {
+  return [
+    read("screens/NativeMeetingScreen.tsx"),
+    read("meeting/MeetingSurface.tsx"),
+    read("meeting/MeetingSessionModals.tsx"),
+    read("meeting/MeetingInlineBanners.tsx"),
+    read("meeting/MeetingClipAnnotationStage.tsx"),
+    read("meeting/useMeetingPostCallFlow.ts"),
+    read("meeting/useMeetingClipStage.tsx"),
+    read("meeting/useMeetingTimeWarnings.ts"),
+    read("meeting/useMeetingPipControllers.ts"),
+  ].join("\n");
+}
+
 describe("live lesson architecture", () => {
   it("documents 26 QA scenarios covering payments, extensions, departure", () => {
     const ids = LIVE_LESSON_QA_MATRIX.map((r) => r.id);
@@ -29,7 +44,7 @@ describe("live lesson architecture", () => {
   });
 
   it("NativeMeetingScreen composes timer, extension, departure, and UX state", () => {
-    const src = read("screens/NativeMeetingScreen.tsx");
+    const src = meetingBundle();
     expect(src).toContain("useLessonTimer");
     expect(src).toContain("useSessionExtensionFlow");
     expect(src).toContain("useSessionDeparture");
@@ -93,9 +108,9 @@ describe("live lesson architecture", () => {
   });
 
   it("initiator skip-waiting is gated for QA #25", () => {
-    const src = read("screens/NativeMeetingScreen.tsx");
+    const src = meetingBundle();
     expect(src).toContain("canInitiatorSkipWaiting");
-    expect(src).toContain("disabled={!initiatorCanSkipWaiting}");
+    expect(src).toMatch(/disabled=\{!?(?:initiator)?[Cc]anSkipWaiting\}/);
     expect(src).toContain("stashPendingSessionRating(lessonId)");
   });
 

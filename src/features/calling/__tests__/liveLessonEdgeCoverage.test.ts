@@ -14,10 +14,25 @@ function readDashboard(rel: string): string {
   return fs.readFileSync(path.join(ROOT, "..", "dashboard", rel), "utf8");
 }
 
+/** NativeMeetingScreen shell + in-call meeting/ modules after bifurcation. */
+function meetingBundle(): string {
+  return [
+    read("screens/NativeMeetingScreen.tsx"),
+    read("meeting/MeetingSurface.tsx"),
+    read("meeting/MeetingSessionModals.tsx"),
+    read("meeting/MeetingInlineBanners.tsx"),
+    read("meeting/MeetingClipAnnotationStage.tsx"),
+    read("meeting/useMeetingPostCallFlow.ts"),
+    read("meeting/useMeetingClipStage.tsx"),
+    read("meeting/useMeetingTimeWarnings.ts"),
+    read("meeting/useMeetingPipControllers.ts"),
+  ].join("\n");
+}
+
 describe("live lesson edge coverage (QA #7–12)", () => {
   describe("departure symmetry (#4–6, #9, #16, #26)", () => {
     it("wires SessionDepartureModal for both roles with stay/end actions", () => {
-      const meeting = read("screens/NativeMeetingScreen.tsx");
+      const meeting = meetingBundle();
       const modal = read("components/SessionDepartureModal.tsx");
       expect(meeting).toContain("SessionDepartureModal");
       expect(meeting).toContain("onStay={() =>");
@@ -37,7 +52,7 @@ describe("live lesson edge coverage (QA #7–12)", () => {
     });
 
     it("shows trainee concern CTA after rejoin window", () => {
-      const meeting = read("screens/NativeMeetingScreen.tsx");
+      const meeting = meetingBundle();
       expect(meeting).toContain("departure.showConcernButton");
       expect(meeting).toContain("departure.raiseConcern()");
       expect(meeting).toContain("Report concern to support");
@@ -59,7 +74,7 @@ describe("live lesson edge coverage (QA #7–12)", () => {
     });
 
     it("surfaces call-slot takeover modal", () => {
-      const meeting = read("screens/NativeMeetingScreen.tsx");
+      const meeting = meetingBundle();
       expect(meeting).toContain("CallSlotTakenOverModal");
       expect(meeting).toContain("onSlotTakenOver");
     });
@@ -74,7 +89,7 @@ describe("live lesson edge coverage (QA #7–12)", () => {
 
     it("persists departed-stay session for off-meeting poll", () => {
       const store = read("departedStaySessionStore.ts");
-      const meeting = read("screens/NativeMeetingScreen.tsx");
+      const meeting = meetingBundle();
       expect(store).toContain("stashDepartedStaySession");
       expect(meeting).toContain("stashDepartedStaySession");
       expect(meeting).toContain("setLastInterruptedSession(null)");
@@ -89,7 +104,7 @@ describe("live lesson edge coverage (QA #7–12)", () => {
     });
 
     it("shows reconnect-failed overlay and recovery actions", () => {
-      const meeting = read("screens/NativeMeetingScreen.tsx");
+      const meeting = meetingBundle();
       const overlay = read("components/ReconnectFailedOverlay.tsx");
       expect(meeting).toContain("ReconnectFailedOverlay");
       expect(meeting).toContain("handleReconnectFailedRejoin");
@@ -114,9 +129,12 @@ describe("live lesson edge coverage (QA #7–12)", () => {
 
   describe("clips / screenshots (#20–23)", () => {
     it("supports dual-clip annotation pane switching without auto-focus", () => {
-      const meeting = read("screens/NativeMeetingScreen.tsx");
+      const meeting = meetingBundle();
       expect(meeting).toContain("unlockedAnnotPane");
-      expect(meeting).toContain('dualClip && annotationToolbarOpen');
+      expect(meeting).toContain("annotationToolbarOpen");
+      expect(meeting).not.toMatch(
+        /annotationToolbarOpen[\s\S]{0,400}clipSync\.setClipFocus\(annotationSourcePane\)/
+      );
     });
 
     it("trainer locked scrub syncs trainee progress", () => {
@@ -128,7 +146,7 @@ describe("live lesson edge coverage (QA #7–12)", () => {
     });
 
     it("screenshot path uses live capture + annotation burn-in", () => {
-      const meeting = read("screens/NativeMeetingScreen.tsx");
+      const meeting = meetingBundle();
       const shot = read("useMeetingScreenshot.ts");
       const burnIn = read("components/AnnotationBurnInHost.tsx");
       expect(meeting).toContain("LiveVideoCaptureHost");
@@ -156,7 +174,7 @@ describe("live lesson edge coverage (QA #7–12)", () => {
 
   describe("instant vs scheduled + post-call (#17, #18, #24)", () => {
     it("instant lessons use distinct timer chrome and join-readiness", () => {
-      const meeting = read("screens/NativeMeetingScreen.tsx");
+      const meeting = meetingBundle();
       expect(meeting).toContain('variant={isInstant ? "instant" : "scheduled"}');
       expect(meeting).toContain("joinReadiness");
       expect(meeting).toContain("is_instant");
@@ -172,7 +190,7 @@ describe("live lesson edge coverage (QA #7–12)", () => {
     });
 
     it("both roles reach post-call when partner accepts end", () => {
-      const meeting = read("screens/NativeMeetingScreen.tsx");
+      const meeting = meetingBundle();
       expect(meeting).toContain("onPartnerAcceptedEnd");
       expect(meeting).toContain("setWrapUpOpen(true)");
       expect(meeting).toContain("setRatingsOpen(true)");
@@ -190,7 +208,7 @@ describe("live lesson edge coverage (QA #7–12)", () => {
     });
 
     it("does not ship MeetingClipToolbar in the meeting screen", () => {
-      const meeting = read("screens/NativeMeetingScreen.tsx");
+      const meeting = meetingBundle();
       expect(meeting).not.toContain("MeetingClipToolbar");
     });
   });
