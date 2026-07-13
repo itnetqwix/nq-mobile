@@ -205,6 +205,7 @@ export function GamePlansScreen() {
     uri: string;
     title: string;
     mode: LockerViewerMode;
+    planId?: string;
   } | null>(null);
 
   const [editPlan, setEditPlan] = useState<{
@@ -258,7 +259,8 @@ export function GamePlansScreen() {
     if (fromPdf || isLikelyPdf(uri)) mode = "pdf";
     else if (fromImg && !isLikelyPdf(fromImg)) mode = "image";
     else mode = "video";
-    setViewer({ uri, title, mode });
+    const planId = String(item._id ?? "").trim() || undefined;
+    setViewer({ uri, title, mode, planId });
   };
 
   const onRefresh = useCallback(() => { void reportsQ.refetch(); }, [reportsQ]);
@@ -648,6 +650,7 @@ export function GamePlansScreen() {
         uri={viewer?.uri ?? ""}
         title={viewer?.title}
         mode={viewer?.mode ?? "pdf"}
+        planId={viewer?.planId}
       />
     </>
   );

@@ -725,6 +725,7 @@
     "sendToNetqwixFriends": "Send to NetQwix friends",
     "sendToNetqwixFriendsSub": "Share directly with your connections",
     "externalShareMessage": "Check out this video on NetQwix: {{title}}\n{{link}}",
+    "externalPdfShareMessage": "Check out this game plan on NetQwix: {{title}}\n{{link}}",
     "prepareStepTrim": "Trim",
     "prepareStepThumbnail": "Thumbnail",
     "prepareStepDetails": "Details",

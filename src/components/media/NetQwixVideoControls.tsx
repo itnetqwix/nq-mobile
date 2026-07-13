@@ -21,7 +21,11 @@ type Props = {
   durationSeconds: number;
   isBuffering?: boolean;
   onTogglePlay: () => void;
-  onSeek?: (seconds: number) => void;
+  /**
+   * Seek callback. `commit` is false while dragging, true on release.
+   * Callers that ignore the second arg still work.
+   */
+  onSeek?: (seconds: number, commit?: boolean) => void;
   /** Overlay on video (default) or docked bar below the frame. */
   variant?: "overlay" | "dock";
   size?: "default" | "large";
@@ -56,7 +60,7 @@ export function NetQwixVideoControls({
   const throttledSeek = useMemo(
     () =>
       throttle((seconds: number) => {
-        onSeekRef.current?.(seconds);
+        onSeekRef.current?.(seconds, false);
       }, VIDEO_SEEK_THROTTLE_MS),
     []
   );
@@ -69,13 +73,13 @@ export function NetQwixVideoControls({
   const canSeek = !!onSeek && durationSeconds > 0 && !disabled;
 
   const seekFromX = useCallback(
-    (locationX: number, immediate = false) => {
+    (locationX: number, commit = false) => {
       if (!canSeek) return;
       const next = (locationX / trackW.current) * max;
       const clamped = Math.max(0, Math.min(max, next));
-      if (immediate) {
+      if (commit) {
         throttledSeek.cancel();
-        onSeekRef.current?.(clamped);
+        onSeekRef.current?.(clamped, true);
       } else {
         throttledSeek(clamped);
       }
@@ -84,8 +88,8 @@ export function NetQwixVideoControls({
   );
 
   const seekFromEvent = useCallback(
-    (e: GestureResponderEvent, immediate = false) => {
-      seekFromX(e.nativeEvent.locationX, immediate);
+    (e: GestureResponderEvent, commit = false) => {
+      seekFromX(e.nativeEvent.locationX, commit);
     },
     [seekFromX]
   );
@@ -95,9 +99,10 @@ export function NetQwixVideoControls({
       PanResponder.create({
         onStartShouldSetPanResponder: () => canSeek,
         onMoveShouldSetPanResponder: () => canSeek,
-        onPanResponderGrant: (evt) => seekFromX(evt.nativeEvent.locationX),
-        onPanResponderMove: (evt) => seekFromX(evt.nativeEvent.locationX),
+        onPanResponderGrant: (evt) => seekFromX(evt.nativeEvent.locationX, false),
+        onPanResponderMove: (evt) => seekFromX(evt.nativeEvent.locationX, false),
         onPanResponderRelease: (evt) => seekFromX(evt.nativeEvent.locationX, true),
+        onPanResponderTerminate: (evt) => seekFromX(evt.nativeEvent.locationX, true),
       }),
     [canSeek, seekFromX]
   );
@@ -143,13 +148,13 @@ export function NetQwixVideoControls({
           onLayout={onTrackLayout}
           style={[styles.trackHit, large && styles.trackHitLarge]}
         >
-          <Pressable
-            onPress={seekFromEvent}
-            disabled={!canSeek}
-            style={styles.trackPress}
-            accessibilityRole="adjustable"
-            accessibilityLabel="Seek"
-          >
+            <Pressable
+              onPress={(e) => seekFromEvent(e, true)}
+              disabled={!canSeek}
+              style={styles.trackPress}
+              accessibilityRole="adjustable"
+              accessibilityLabel="Seek"
+            >
             <View style={[styles.track, large && styles.trackLarge]}>
               <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
               {canSeek ? (

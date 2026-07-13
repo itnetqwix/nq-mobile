@@ -19,6 +19,8 @@ import { requestScreenshotUpload, fetchSessionReport } from "./meetingReportApi"
 export type ScreenshotCaptureSource = {
   uri: string;
   progressSeconds: number;
+  /** Dual-clip pane this frame belongs to (for per-pane annotation burn-in). */
+  paneIndex?: 0 | 1;
 };
 
 export type ScreenshotCapturedPayload = {
@@ -38,8 +40,15 @@ type Args = {
   /** Called when background upload completes so UI can enable Save. */
   onUploadReady?: (imageKey: string) => void;
   onUploadFailed?: (message: string) => void;
-  /** Burn Skia annotations onto clip thumbnails / unreliable view-shot frames. */
-  applyAnnotationBurnIn?: (localUri: string) => Promise<string | null>;
+  /**
+   * Burn annotations onto a capture.
+   * Pass `paneIndex` for dual-clip frames so UV maps to that clip only
+   * (never burn both panes onto a stacked composite).
+   */
+  applyAnnotationBurnIn?: (
+    localUri: string,
+    paneIndex?: 0 | 1 | null
+  ) => Promise<string | null>;
   /** Dedicated off-screen RTCView capture (live lesson, no clips). */
   captureLiveFrame?: () => Promise<string | null>;
   isLiveVideoReady?: () => boolean;
@@ -217,20 +226,43 @@ export function useMeetingScreenshot({
         const ok = await acceptNonBlankCapture(frame);
         if (ok) acceptedFrames.push(ok);
       }
+
+      // Burn each pane onto its own frame before stacking — UV is per-clip content.
+      const burnPane = async (uri: string, index: number) => {
+        if (!applyAnnotationBurnIn) return uri;
+        const pane =
+          valid[index]?.paneIndex === 0 || valid[index]?.paneIndex === 1
+            ? valid[index]!.paneIndex
+            : ((index === 0 ? 0 : 1) as 0 | 1);
+        try {
+          const burned = await applyAnnotationBurnIn(uri, pane);
+          const ok = await acceptNonBlankCapture(burned);
+          return ok ?? uri;
+        } catch (e) {
+          if (__DEV__) console.warn("[meeting] pane burn-in failed", e);
+          return uri;
+        }
+      };
+
       if (acceptedFrames.length >= 2) {
-        const composite = await captureCompositeFromFrames(acceptedFrames);
+        const burned0 = await burnPane(acceptedFrames[0]!, 0);
+        const burned1 = await burnPane(acceptedFrames[1]!, 1);
+        const composite = await captureCompositeFromFrames([burned0, burned1]);
         return acceptNonBlankCapture(composite);
       }
-      if (acceptedFrames.length === 1) return acceptedFrames[0];
+      if (acceptedFrames.length === 1) {
+        return burnPane(acceptedFrames[0]!, 0);
+      }
 
-      for (const src of valid) {
+      for (let i = 0; i < valid.length; i++) {
+        const src = valid[i]!;
         const frame = await captureClipFrameUri(src.uri, src.progressSeconds);
         const ok = await acceptNonBlankCapture(frame);
-        if (ok) return ok;
+        if (ok) return burnPane(ok, i);
       }
       return null;
     },
-    [captureCompositeFromFrames]
+    [applyAnnotationBurnIn, captureCompositeFromFrames]
   );
 
   const runBackgroundUpload = useCallback(
@@ -297,9 +329,10 @@ export function useMeetingScreenshot({
           );
         }
 
-        if (applyAnnotationBurnIn) {
+        // Clip path already burns per-pane inside captureFromClipSources.
+        if (!clipSources?.length && applyAnnotationBurnIn) {
           try {
-            const burned = await applyAnnotationBurnIn(localUri);
+            const burned = await applyAnnotationBurnIn(localUri, null);
             const ok = await acceptNonBlankCapture(burned);
             if (ok) localUri = ok;
           } catch (e) {

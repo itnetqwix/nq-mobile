@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEventListener } from "expo";
+import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -13,6 +15,13 @@ import { Button } from "../../../components/ui";
 import { NetQwixVideoControls } from "../../../components/media/NetQwixVideoControls";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import {
+  createScrubThumbnailPump,
+  createUriScrubThumbFallback,
+  scrubThumbImageSource,
+  type ScrubThumb,
+  type ScrubThumbnailPump,
+} from "../../calling/clipScrubThumbnailPump";
 import type { CapturedClip } from "../screens/CaptureScreen";
 
 type Props = {
@@ -64,11 +73,17 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
         position: "relative",
       },
       video: { width: "100%", height: "100%" },
+      scrubPreview: {
+        ...StyleSheet.absoluteFillObject,
+        zIndex: 3,
+        backgroundColor: palette.overlayVideo,
+      },
       centerTap: {
         ...StyleSheet.absoluteFillObject,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: palette.mediaScrimLight,
+        zIndex: 4,
       },
       centerPlay: {
         width: 72,
@@ -109,16 +124,27 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
   const [isLoading, setIsLoading] = useState(false);
   const [positionSec, setPositionSec] = useState(0);
   const [durationSec, setDurationSec] = useState(0);
+  const [scrubbing, setScrubbing] = useState(false);
+  const [scrubThumb, setScrubThumb] = useState<ScrubThumb | null>(null);
+  const scrubbingRef = useRef(false);
+  const scrubThumbPumpRef = useRef<ScrubThumbnailPump | null>(null);
+  const uri = clip?.uri ?? "";
 
-  const player = useVideoPlayer(clip?.uri ? { uri: clip.uri } : null, (p) => {
+  const player = useVideoPlayer(uri ? { uri } : null, (p) => {
     p.loop = false;
     p.timeUpdateEventInterval = 0.25;
   });
 
   useEffect(() => {
+    scrubbingRef.current = scrubbing;
+  }, [scrubbing]);
+
+  useEffect(() => {
     setIsPlaying(false);
     setPositionSec(0);
     setDurationSec(0);
+    setScrubbing(false);
+    setScrubThumb(null);
     try {
       player.pause();
       player.currentTime = 0;
@@ -126,6 +152,44 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
       /* ignore */
     }
   }, [clip?.id, player]);
+
+  useEffect(() => {
+    const pump = createScrubThumbnailPump({
+      player,
+      fallbackFetch: createUriScrubThumbFallback(uri || null),
+      isActive: () => scrubbingRef.current,
+      onThumb: (thumb) => {
+        if (!scrubbingRef.current) {
+          setScrubThumb(null);
+          return;
+        }
+        setScrubThumb(thumb);
+      },
+    });
+    scrubThumbPumpRef.current = pump;
+    return () => {
+      pump.dispose();
+      scrubThumbPumpRef.current = null;
+      setScrubThumb(null);
+    };
+  }, [player, uri]);
+
+  const enableScrubMode = useCallback(
+    (enabled: boolean) => {
+      try {
+        player.scrubbingModeOptions = {
+          scrubbingModeEnabled: enabled,
+          increaseCodecOperatingRate: true,
+          enableDynamicScheduling: true,
+          useDecodeOnlyFlag: true,
+          allowSkippingMediaCodecFlush: true,
+        };
+      } catch {
+        /* older native builds */
+      }
+    },
+    [player]
+  );
 
   useEventListener(player, "statusChange", ({ status }) => {
     setIsLoading(status === "loading");
@@ -139,6 +203,7 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
   });
 
   useEventListener(player, "timeUpdate", ({ currentTime }) => {
+    if (scrubbingRef.current) return;
     setPositionSec(currentTime || 0);
     if (player.duration > 0) setDurationSec(player.duration);
   });
@@ -165,11 +230,39 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
   }, [clip, player]);
 
   const seekTo = useCallback(
-    (seconds: number) => {
-      player.currentTime = Math.max(0, seconds);
-      setPositionSec(seconds);
+    (seconds: number, commit = true) => {
+      const next = Math.max(0, seconds);
+      setPositionSec(next);
+      if (!commit) {
+        if (!scrubbingRef.current) {
+          scrubbingRef.current = true;
+          setScrubbing(true);
+          enableScrubMode(true);
+          try {
+            player.pause();
+          } catch {
+            /* ignore */
+          }
+        }
+        scrubThumbPumpRef.current?.request(next);
+        try {
+          player.currentTime = next;
+        } catch {
+          /* ignore */
+        }
+        return;
+      }
+      scrubbingRef.current = false;
+      setScrubbing(false);
+      enableScrubMode(false);
+      scrubThumbPumpRef.current?.clear();
+      try {
+        player.currentTime = next;
+      } catch {
+        /* ignore */
+      }
     },
-    [player]
+    [enableScrubMode, player]
   );
 
   if (!clip) {
@@ -186,6 +279,7 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
 
   const displayDuration =
     durationSec > 0 ? durationSec : clip.durationSecs ?? 0;
+  const scrubSrc = scrubThumbImageSource(scrubThumb);
 
   return (
     <View style={styles.shell}>
@@ -195,9 +289,19 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
           style={styles.video}
           contentFit="contain"
           nativeControls={false}
+          surfaceType={Platform.OS === "android" ? "textureView" : undefined}
         />
+        {scrubSrc ? (
+          <Image
+            source={scrubSrc as never}
+            style={styles.scrubPreview}
+            contentFit="contain"
+            recyclingKey={`capture-scrub-${scrubThumb?.atSec ?? 0}`}
+            pointerEvents="none"
+          />
+        ) : null}
 
-        {(isLoading || !isPlaying) && (
+        {(isLoading || (!isPlaying && !scrubbing)) && (
           <Pressable style={styles.centerTap} onPress={togglePlay}>
             {isLoading ? (
               <ActivityIndicator size="large" color={c.brandTextOn} />

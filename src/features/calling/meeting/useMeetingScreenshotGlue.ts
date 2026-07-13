@@ -81,7 +81,7 @@ export function useMeetingScreenshotGlue(args: {
   });
 
   const applyAnnotationBurnIn = useCallback(
-    async (localUri: string) => {
+    async (localUri: string, paneIndex?: 0 | 1 | null) => {
       const strokes = drawingSync.getCaptureStrokes();
       if (!strokes.length) return null;
       const canvasSize = drawingSync.getLastCanvasSize();
@@ -90,7 +90,8 @@ export function useMeetingScreenshotGlue(args: {
       const ctx = annotationCaptureContextRef.current;
       const wantStage: "clip" | "live" =
         ctx.hasClipStage && !ctx.inLiveFocus ? "clip" : "live";
-      const focusPane = clipFocusIndex;
+      const focusPane =
+        paneIndex === 0 || paneIndex === 1 ? paneIndex : clipFocusIndex;
 
       const relevant = strokes.filter((s) => {
         if (s.stage && s.stage !== wantStage) return false;
@@ -230,9 +231,9 @@ export function useMeetingScreenshotGlue(args: {
         .map((paneIndex) => {
           const uri = clipPaneUris[paneIndex];
           if (!uri) return null;
-          return { uri, progressSeconds: progressForPane(paneIndex) };
+          return { uri, progressSeconds: progressForPane(paneIndex), paneIndex };
         })
-        .filter((s): s is { uri: string; progressSeconds: number } => !!s);
+        .filter((s): s is { uri: string; progressSeconds: number; paneIndex: 0 | 1 } => !!s);
       if (sources.length > 0) {
         void screenshot.takeScreenshot(sources);
         return;

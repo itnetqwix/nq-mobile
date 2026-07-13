@@ -1,11 +1,16 @@
 /**
- * While dragging the timeline, ExoPlayer often won't paint under RN transforms.
- * Pump frames via the loaded player's generateThumbnailsAsync (expo-image source).
+ * While dragging the timeline, ExoPlayer/AVPlayer often won't paint under RN transforms.
+ * Prefer player.generateThumbnailsAsync; fall back to a URI thumbnail fetcher when provided.
+ *
+ * Jest-safe: no expo imports at module top level — callers pass `fallbackFetch`.
  */
 
 export type ScrubThumb = {
-  native: unknown;
   atSec: number;
+  /** SharedRef from generateThumbnailsAsync (expo-image source). */
+  native?: unknown;
+  /** file:// / https:// from URI thumbnail fallback. */
+  uri?: string;
 };
 
 type PlayerLike = {
@@ -26,6 +31,36 @@ export type ScrubThumbnailPump = {
   dispose: () => void;
 };
 
+export type ScrubThumbFallbackFetch = (
+  sec: number
+) => Promise<{ uri: string } | null>;
+
+async function fetchScrubThumb(args: {
+  player: PlayerLike;
+  fallbackFetch?: ScrubThumbFallbackFetch | null;
+  sec: number;
+}): Promise<ScrubThumb | null> {
+  const target = Math.max(0, args.sec);
+  try {
+    const thumbs = await args.player.generateThumbnailsAsync(target, {
+      maxWidth: THUMB_MAX_WIDTH,
+    });
+    const native = thumbs?.[0];
+    if (native) return { native, atSec: target };
+  } catch {
+    /* fall through — remote/HLS often throws here while paused */
+  }
+
+  if (!args.fallbackFetch) return null;
+  try {
+    const result = await args.fallbackFetch(target);
+    if (result?.uri) return { uri: result.uri, atSec: target };
+  } catch {
+    /* native may throw while source reloads */
+  }
+  return null;
+}
+
 /**
  * Serial thumbnail pump: always converges on the latest requested second.
  */
@@ -33,6 +68,8 @@ export function createScrubThumbnailPump(args: {
   player: PlayerLike;
   isActive: () => boolean;
   onThumb: (thumb: ScrubThumb | null) => void;
+  /** Optional URI/file thumbnail fetch when player thumbs fail. */
+  fallbackFetch?: ScrubThumbFallbackFetch | null;
 }): ScrubThumbnailPump {
   let disposed = false;
   let inFlight = false;
@@ -46,12 +83,13 @@ export function createScrubThumbnailPump(args: {
     try {
       for (;;) {
         if (disposed || !args.isActive()) break;
-        const thumbs = await args.player.generateThumbnailsAsync(target, {
-          maxWidth: THUMB_MAX_WIDTH,
+        const thumb = await fetchScrubThumb({
+          player: args.player,
+          fallbackFetch: args.fallbackFetch,
+          sec: target,
         });
         if (disposed || !args.isActive()) break;
-        const native = thumbs?.[0];
-        if (native) args.onThumb({ native, atSec: target });
+        if (thumb) args.onThumb(thumb);
         if (
           wantedSec == null ||
           !Number.isFinite(wantedSec) ||
@@ -61,8 +99,6 @@ export function createScrubThumbnailPump(args: {
         }
         target = wantedSec;
       }
-    } catch {
-      /* native may throw while source reloads */
     } finally {
       inFlight = false;
       if (
@@ -92,5 +128,31 @@ export function createScrubThumbnailPump(args: {
       wantedSec = null;
       args.onThumb(null);
     },
+  };
+}
+
+/** Jest-safe: pick Image source for a scrub thumb. */
+export function scrubThumbImageSource(
+  thumb: ScrubThumb | null | undefined
+): unknown | { uri: string } | null {
+  if (!thumb) return null;
+  if (thumb.uri) return { uri: thumb.uri };
+  if (thumb.native != null) return thumb.native;
+  return null;
+}
+
+/** Build a fallbackFetch bound to a clip media URI (uses expo-video-thumbnails). */
+export function createUriScrubThumbFallback(
+  mediaUri: string | null | undefined
+): ScrubThumbFallbackFetch | null {
+  const uri = String(mediaUri ?? "").trim();
+  if (!uri || uri.startsWith("content://")) return null;
+  return async (sec: number) => {
+    const VideoThumbnails = await import("expo-video-thumbnails");
+    const result = await VideoThumbnails.getThumbnailAsync(uri, {
+      time: Math.floor(Math.max(0, sec) * 1000),
+      quality: 0.7,
+    });
+    return result?.uri ? { uri: result.uri } : null;
   };
 }

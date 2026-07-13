@@ -33,6 +33,8 @@ import {
 import { subscribeClipScrub } from "../clipScrubBus";
 import {
   createScrubThumbnailPump,
+  createUriScrubThumbFallback,
+  scrubThumbImageSource,
   type ScrubThumb,
   type ScrubThumbnailPump,
 } from "../clipScrubThumbnailPump";
@@ -172,14 +174,20 @@ export function ClipPlayer({
     const { w, h } = frameSize.current;
     const raw = rawNaturalSizeRef.current;
     if (w <= 0 || h <= 0 || !raw || raw.width <= 0 || raw.height <= 0) return;
-    const resolved = resolveDisplayNaturalSize(w, h, raw.width, raw.height);
-    naturalSizeRef.current = resolved;
+    // Lock orientation after first resolve — re-running the contain-area heuristic
+    // on dual→expand flips landscape↔portrait and shifts annotation UV mapping.
+    let resolved = naturalSizeRef.current;
+    if (!resolved) {
+      resolved = resolveDisplayNaturalSize(w, h, raw.width, raw.height);
+      naturalSizeRef.current = resolved;
+      onNaturalSize?.(resolved.width, resolved.height);
+    }
     const base = getObjectFitContainRect(w, h, resolved.width, resolved.height);
     if (!base) return;
     // Always report / mount on the unzoomed contain box — zoom is the parent transform.
     setBaseContainRect(base);
     onAnnotationVideoRect?.(base);
-  }, [onAnnotationVideoRect]);
+  }, [onAnnotationVideoRect, onNaturalSize]);
 
   const applyNaturalSize = useCallback(
     (rawW: number, rawH: number) => {
@@ -190,14 +198,15 @@ export function ClipPlayer({
         return;
       }
       rawNaturalSizeRef.current = { width: rawW, height: rawH };
+      // New codec size → allow orientation to be chosen once for this track.
+      naturalSizeRef.current = null;
       const { w, h } = frameSize.current;
-      const resolved =
-        w > 0 && h > 0
-          ? resolveDisplayNaturalSize(w, h, rawW, rawH)
-          : { width: rawW, height: rawH };
-      naturalSizeRef.current = resolved;
-      onNaturalSize?.(resolved.width, resolved.height);
-      reportAnnotationRect();
+      if (w > 0 && h > 0) {
+        reportAnnotationRect();
+      } else {
+        naturalSizeRef.current = { width: rawW, height: rawH };
+        onNaturalSize?.(rawW, rawH);
+      }
     },
     [onNaturalSize, reportAnnotationRect]
   );
@@ -355,10 +364,11 @@ export function ClipPlayer({
   applySeekRef.current = applySeek;
   enableScrubModeRef.current = enableScrubMode;
 
-  // Thumbnail pump — paints scrub frames when ExoPlayer TextureView stays frozen.
+  // Thumbnail pump — paints scrub frames when the decoder stays frozen while paused.
   useEffect(() => {
     const pump = createScrubThumbnailPump({
       player,
+      fallbackFetch: createUriScrubThumbFallback(uri),
       isActive: () => scrubbingRef.current,
       onThumb: (thumb) => {
         if (!scrubbingRef.current) {
@@ -374,7 +384,7 @@ export function ClipPlayer({
       scrubThumbPumpRef.current = null;
       setScrubThumb(null);
     };
-  }, [player]);
+  }, [player, uri]);
 
   // Web portrait-calling parity: apply currentTime in the same tick as drag / socket.
   useEffect(() => {
@@ -512,7 +522,9 @@ export function ClipPlayer({
     if (loadedRef.current) {
       applyPlayStateRef.current(pendingPlayRef.current);
     }
-  }, [player, scrubbing]);
+    // ponytail: intentionally omit `player` — remount mid-drag was clearing thumbs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scrubbing]);
 
   useEffect(() => {
     if (seekTargetMs == null) return;
@@ -779,14 +791,6 @@ export function ClipPlayer({
                 surfaceType={Platform.OS === "android" ? "textureView" : undefined}
                 useExoShutter={false}
               />
-              {scrubThumb?.native ? (
-                <Image
-                  source={scrubThumb.native as never}
-                  style={styles.scrubPreview}
-                  contentFit="contain"
-                  pointerEvents="none"
-                />
-              ) : null}
               {annotationOverlay ? (
                 <View
                   style={
@@ -814,6 +818,20 @@ export function ClipPlayer({
               ) : null}
             </View>
           </View>
+          {/* Scrub preview outside zoom/pan — decoder often freezes under transforms. */}
+          {(() => {
+            const src = scrubThumbImageSource(scrubThumb);
+            if (!src) return null;
+            return (
+              <Image
+                source={src as never}
+                style={styles.scrubPreview}
+                contentFit="contain"
+                recyclingKey={`scrub-${uri}-${scrubThumb?.atSec ?? 0}`}
+                pointerEvents="none"
+              />
+            );
+          })()}
         </View>
         {initialLoading ? (
           <View style={styles.loadingOverlay} pointerEvents="none">
@@ -853,7 +871,7 @@ const styles = StyleSheet.create({
   },
   scrubPreview: {
     ...StyleSheet.absoluteFillObject,
-    zIndex: 3,
+    zIndex: 6,
     backgroundColor: meetingTheme.clipStage,
   },
   loadingOverlay: {

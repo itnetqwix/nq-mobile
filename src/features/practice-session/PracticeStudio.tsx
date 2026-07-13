@@ -551,16 +551,19 @@ export function PracticeStudio({ onExit }: Props) {
   );
 
   const burnInAnnotations = useCallback(
-    async (baseUri: string): Promise<string> => {
+    async (baseUri: string, paneIndex?: 0 | 1 | null): Promise<string> => {
       if (!strokes.length) return baseUri;
       const canvasSize = lastCanvasSizeRef.current;
       if (canvasSize.width < 2 || canvasSize.height < 2) return baseUri;
+
+      const focusPane =
+        paneIndex === 0 || paneIndex === 1 ? paneIndex : clipFocusIndex;
 
       // Only burn strokes for the active stage / focused clip pane.
       const relevant = strokes.filter((s) => {
         if (stage === "clips") {
           if (s.stage && s.stage !== "clip") return false;
-          if (clipFocusIndex != null && s.paneIndex != null && s.paneIndex !== clipFocusIndex) {
+          if (focusPane != null && s.paneIndex != null && s.paneIndex !== focusPane) {
             return false;
           }
           return true;
@@ -588,6 +591,7 @@ export function PracticeStudio({ onExit }: Props) {
     haptics.tap();
     try {
       let uri: string | null = null;
+      let clipAlreadyBurned = false;
 
       // Clips: thumbnail at scrub time (never view-shot the dark stage + Skia).
       if (stage === "clips" && clipUris.length > 0) {
@@ -599,9 +603,11 @@ export function PracticeStudio({ onExit }: Props) {
           .map((pane) => {
             const clipUri = clipUris[pane];
             if (!clipUri) return null;
-            return { uri: clipUri, progressSeconds: progress[pane] ?? 0 };
+            return { uri: clipUri, progressSeconds: progress[pane] ?? 0, paneIndex: pane };
           })
-          .filter((s): s is { uri: string; progressSeconds: number } => !!s);
+          .filter(
+            (s): s is { uri: string; progressSeconds: number; paneIndex: 0 | 1 } => !!s
+          );
         const frames = await captureClipFrames(sources);
         const accepted: string[] = [];
         for (const frame of frames) {
@@ -609,10 +615,13 @@ export function PracticeStudio({ onExit }: Props) {
           if (ok) accepted.push(ok);
         }
         if (accepted.length >= 2) {
+          // Burn each pane onto its own frame, then stack — UV is per-clip.
+          const burned0 = await burnInAnnotations(accepted[0]!, sources[0]?.paneIndex ?? 0);
+          const burned1 = await burnInAnnotations(accepted[1]!, sources[1]?.paneIndex ?? 1);
           const ready = new Promise<void>((resolve) => {
             compositeReadyResolveRef.current = resolve;
           });
-          setCompositeFrameUris(accepted.slice(0, 2));
+          setCompositeFrameUris([burned0, burned1]);
           await Promise.race([
             ready,
             new Promise<void>((r) => setTimeout(r, 280)),
@@ -630,8 +639,12 @@ export function PracticeStudio({ onExit }: Props) {
           }
           setCompositeFrameUris([]);
           compositeReadyResolveRef.current = null;
+          clipAlreadyBurned = true;
         } else {
-          uri = accepted[0] ?? null;
+          const pane = sources[0]?.paneIndex ?? 0;
+          const raw = accepted[0] ?? null;
+          uri = raw ? await burnInAnnotations(raw, pane) : null;
+          clipAlreadyBurned = true;
         }
       } else if (stage === "video" && isMediaStreamVideoReady(stream)) {
         // Capture host mounts only while capturing — wait for SurfaceView to paint.
@@ -649,8 +662,10 @@ export function PracticeStudio({ onExit }: Props) {
       }
       if (!uri) throw new Error("empty capture");
 
-      const burned = await burnInAnnotations(uri);
-      uri = (await acceptNonBlankCapture(burned)) ?? uri;
+      if (!clipAlreadyBurned) {
+        const burned = await burnInAnnotations(uri);
+        uri = (await acceptNonBlankCapture(burned)) ?? uri;
+      }
 
       setLocalScreenshots((prev) => [...prev, uri!]);
       Alert.alert(

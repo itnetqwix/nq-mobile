@@ -24,6 +24,8 @@ import {
 import { getAlternatePlaybackUrl, isLikelyAudio, isLikelyPdf } from "../../../../lib/clipMediaUrl";
 import { downloadVideoToLibrary } from "../../../../lib/media/downloadVideoToLibrary";
 import { openPdfWithSystemFallback } from "../../../../lib/openPdfExternally";
+import { gamePlanShareUrl } from "../../../../lib/publicPdfShareUrl";
+import { WEB_APP_ORIGIN } from "../../../../config/env";
 import { resolvePdfForViewing } from "../../../../lib/resolvePdfForViewing";
 import { LockerAudioPlayer } from "./LockerAudioPlayer";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
@@ -61,6 +63,8 @@ type Props = {
   shareAccessibilityLabel?: string;
   onShareFriends?: () => void;
   shareFriendsAccessibilityLabel?: string;
+  /** Game-plan / report id → https://netqwix.com/game-plans/{id} in Open/Share. */
+  planId?: string;
   /** Capture library: require explicit play tap instead of auto-playing on open. */
   videoStartPaused?: boolean;
 };
@@ -117,6 +121,7 @@ export function LockerViewerModal({
   shareAccessibilityLabel,
   onShareFriends,
   shareFriendsAccessibilityLabel,
+  planId,
   videoStartPaused = false,
 }: Props) {
   const { t } = useAppTranslation();
@@ -235,7 +240,11 @@ export function LockerViewerModal({
         pdfLocalUri,
         pdfAccessUrl,
         currentUri,
-        pdfFileUri
+        pdfFileUri,
+        {
+          title: currentTitle,
+          planIdShareUrl: planId ? gamePlanShareUrl(planId, WEB_APP_ORIGIN) : null,
+        }
       );
       if (opened) return;
       Alert.alert(
@@ -264,7 +273,17 @@ export function LockerViewerModal({
         t("locker.viewer.failedOpenBrowser")
       );
     }
-  }, [resolvedMode, pdfLocalUri, pdfAccessUrl, pdfFileUri, currentUri, currentClipId, t]);
+  }, [
+    resolvedMode,
+    pdfLocalUri,
+    pdfAccessUrl,
+    pdfFileUri,
+    currentUri,
+    currentClipId,
+    currentTitle,
+    planId,
+    t,
+  ]);
 
   const confirmDownload = useCallback(() => {
     Alert.alert(

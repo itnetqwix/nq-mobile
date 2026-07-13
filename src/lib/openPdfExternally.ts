@@ -2,19 +2,42 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as WebBrowser from "expo-web-browser";
 import { Linking, Platform, Share } from "react-native";
 
+import { publicPdfShareUrl } from "./publicPdfShareUrl";
+
 /**
  * Open a PDF with the OS viewer / share sheet / in-app browser.
- * Android: content:// → Share sheet (Linking often fails for content://)
- * iOS: Share sheet with file://
- * https: Chrome Custom Tabs / SFSafariViewController (native PDF paint)
+ * Prefer a renamed public HTTPS link (data.netqwix.com / netqwix.com) in the
+ * share message — never share bare "Open PDF" or a raw S3 URL alone.
  */
 export async function openPdfWithSystemFallback(
   localUri: string | null,
   accessUrl: string | null,
   fallbackUri: string,
-  fileUri?: string | null
+  fileUri?: string | null,
+  options?: { title?: string; planIdShareUrl?: string | null }
 ): Promise<boolean> {
   const preferredLocal = fileUri || localUri;
+  const title = options?.title?.trim() || "Game plan PDF";
+  const shareLink =
+    options?.planIdShareUrl?.trim() ||
+    publicPdfShareUrl(accessUrl) ||
+    publicPdfShareUrl(fallbackUri);
+  const shareMessage = shareLink
+    ? `Check out this game plan on NetQwix: ${title}\n${shareLink}`
+    : title;
+
+  if (shareLink) {
+    try {
+      await Share.share({
+        title,
+        message: shareMessage,
+        url: shareLink,
+      });
+      return true;
+    } catch {
+      /* fall through to local / browser */
+    }
+  }
 
   if (preferredLocal || localUri) {
     try {
@@ -25,11 +48,10 @@ export async function openPdfWithSystemFallback(
             preferredLocal?.startsWith("file://") ? preferredLocal : contentUrl
           );
         }
-        // Share sheet reliably offers Drive / PDF viewers; Linking.canOpenURL(content://) is often false.
         try {
           await Share.share({
-            title: "Game plan PDF",
-            message: "Open PDF",
+            title,
+            message: shareMessage,
             url: contentUrl,
           });
           return true;
@@ -47,7 +69,11 @@ export async function openPdfWithSystemFallback(
           (preferredLocal && preferredLocal.startsWith("file://")
             ? preferredLocal
             : localUri) || preferredLocal!;
-        await Share.share({ url: iosUrl });
+        await Share.share({
+          title,
+          message: shareMessage,
+          url: shareLink || iosUrl,
+        });
         return true;
       }
     } catch {
@@ -55,7 +81,7 @@ export async function openPdfWithSystemFallback(
     }
   }
 
-  const target = accessUrl ?? fallbackUri;
+  const target = shareLink || accessUrl || fallbackUri;
   if (!target || target.startsWith("file://") || target.startsWith("content://")) {
     return false;
   }

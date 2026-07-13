@@ -58,7 +58,7 @@ function flattenNestedGroups(groups: NestedCategoryGroup[]): LockerClip[] {
   return sortClipsByCreatedAtDesc(
     groups.flatMap((group) =>
       group.subcategories.flatMap((sub) => dedupeClipsById(sub.clips))
-    )
+    ) as LockerClip[]
   );
 }
 
@@ -223,7 +223,9 @@ function NestedTaxonomySections({
             defaultOpen={ci === 0}
           >
             {cat.subcategories.map((sub, si) => {
-              const clips = sortClipsByCreatedAtDesc(dedupeClipsById(sub.clips));
+              const clips = sortClipsByCreatedAtDesc(
+                dedupeClipsById(sub.clips) as LockerClip[]
+              ) as LockerClip[];
               if (clips.length === 0) return null;
               return (
                 <View key={`sub-${sub.subcategoryId ?? si}`} style={styles.nestedSection}>
