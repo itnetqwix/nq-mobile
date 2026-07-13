@@ -98,7 +98,7 @@ export const meetingColors = {
   controlBorderStrong: "rgba(255, 255, 255, 0.35)",
   infoBlue: "#1e88e5",
   /** Off-screen capture / composite hosts. */
-  captureBg: "#0a0a12",
+  captureBg: "#ffffff",
   overlayStrong: "rgba(0,0,0,0.72)",
   overlayHeavy: "rgba(0,0,0,0.82)",
   overlaySoft: "rgba(0,0,0,0.16)",

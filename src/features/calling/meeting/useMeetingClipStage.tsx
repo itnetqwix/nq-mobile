@@ -203,11 +203,15 @@ export function useMeetingClipStage(args: {
     (paneIndex: 0 | 1, sec: number, commit = true) => {
       clipEndedRef.current[paneIndex] = false;
       clipProgressRefs.current[paneIndex] = sec;
-      setClipProgresses((prev) => {
-        const next: [number, number] = [...prev];
-        next[paneIndex] = sec;
-        return next;
-      });
+      // Thumb already tracks via ClipPlaybackControls scrubSeconds — skip React
+      // progress churn while dragging so seeks stay smooth.
+      if (commit) {
+        setClipProgresses((prev) => {
+          const next: [number, number] = [...prev];
+          next[paneIndex] = sec;
+          return next;
+        });
+      }
       const clip = clipSync.selectedClips[paneIndex];
       const id = clip ? clipIdOf(clip) : null;
       clipSync.seek(sec, { forceEmit: commit, videoId: id ?? undefined });
@@ -224,7 +228,9 @@ export function useMeetingClipStage(args: {
       const p1 = d1 > 0 ? Math.min(clamped, d1) : clamped;
       clipEndedRef.current = [false, false];
       clipProgressRefs.current = [p0, p1];
-      setClipProgresses([p0, p1]);
+      if (commit) {
+        setClipProgresses([p0, p1]);
+      }
       clipSync.seekLocked([p0, p1], { forceEmit: commit });
     },
     [clipDurations, clipSync]

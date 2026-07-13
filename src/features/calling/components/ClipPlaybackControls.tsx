@@ -127,6 +127,36 @@ export function ClipPlaybackControls({
     [max, onSeek]
   );
 
+  const pendingScrubPageXRef = useRef<number | null>(null);
+  const scrubEmitRafRef = useRef<number | null>(null);
+
+  const queueScrubFromPageX = useCallback(
+    (pageX: number, commit: boolean) => {
+      if (commit) {
+        if (scrubEmitRafRef.current != null) {
+          cancelAnimationFrame(scrubEmitRafRef.current);
+          scrubEmitRafRef.current = null;
+        }
+        pendingScrubPageXRef.current = null;
+        seekFromPageX(pageX, true);
+        return;
+      }
+      // Thumb updates every move; seek emits coalesce to display refresh (~60fps).
+      const w = trackWidthRef.current || 1;
+      const x = pageX - trackPageXRef.current;
+      const sec = Math.max(0, Math.min(max, (x / w) * max));
+      setScrubSeconds(sec);
+      pendingScrubPageXRef.current = pageX;
+      if (scrubEmitRafRef.current != null) return;
+      scrubEmitRafRef.current = requestAnimationFrame(() => {
+        scrubEmitRafRef.current = null;
+        const next = pendingScrubPageXRef.current;
+        if (next != null) seekFromPageX(next, false);
+      });
+    },
+    [max, seekFromPageX]
+  );
+
   const panResponder = useMemo(
     () =>
       PanResponder.create({
@@ -135,20 +165,21 @@ export function ClipPlaybackControls({
         onPanResponderGrant: (evt) => {
           measureTrack();
           setScrubbing(true);
-          seekFromPageX(evt.nativeEvent.pageX, false);
+          queueScrubFromPageX(evt.nativeEvent.pageX, false);
         },
-        onPanResponderMove: (evt) => seekFromPageX(evt.nativeEvent.pageX, false),
+        onPanResponderMove: (evt) => queueScrubFromPageX(evt.nativeEvent.pageX, false),
         onPanResponderRelease: (evt) => {
-          seekFromPageX(evt.nativeEvent.pageX, true);
+          queueScrubFromPageX(evt.nativeEvent.pageX, true);
           setScrubbing(false);
           setScrubSeconds(null);
         },
-        onPanResponderTerminate: () => {
+        onPanResponderTerminate: (evt) => {
+          queueScrubFromPageX(evt.nativeEvent.pageX, true);
           setScrubbing(false);
           setScrubSeconds(null);
         },
       }),
-    [disabled, measureTrack, seekEnabled, seekFromPageX]
+    [disabled, measureTrack, queueScrubFromPageX, seekEnabled]
   );
 
   const thumbLeft = Math.max(

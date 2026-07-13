@@ -11,7 +11,6 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -49,7 +48,7 @@ type Props = {
   sessionStartedAt?: string | null;
   trainerName?: string;
   trainerAbout?: string;
-  onSaved?: () => void;
+  onSaved?: (pdfUri: string) => void;
   /** Remove a frame from the live practice gallery. */
   onRemoveScreenshot?: (uri: string) => void;
 };
@@ -166,6 +165,9 @@ export function PracticeGamePlanSheet({
           endTime: new Date().toISOString(),
           clipsReviewedCount: clips.length,
           sessionKindLabel: "Practice session",
+          purpose:
+            planNotes.trim() ||
+            "Practice session game plan with annotated frames for solo rehearsal.",
           logoDataUrl,
         }
       );
@@ -179,17 +181,12 @@ export function PracticeGamePlanSheet({
         shots,
         pdfUri,
       });
-      onSaved?.();
+      onSaved?.(pdfUri);
+      onClose();
       Alert.alert(
         "Practice plan saved",
-        "Saved under Past practice on this screen — not in Game Plans.",
-        [
-          {
-            text: "Share PDF",
-            onPress: () => void Share.share({ url: pdfUri, message: planTitle.trim() }),
-          },
-          { text: "Done", onPress: onClose },
-        ]
+        "Saved under Past practice. Ending the session won't ask you to create another PDF.",
+        [{ text: "OK" }]
       );
     } catch (e) {
       Alert.alert("PDF failed", e instanceof Error ? e.message : "Could not create practice plan.");

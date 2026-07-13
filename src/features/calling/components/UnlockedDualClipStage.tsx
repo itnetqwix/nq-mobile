@@ -14,6 +14,8 @@ export type ClipPlayerPaneProps = {
   isPlaying: boolean;
   seekTargetMs: number | null;
   seekNonce?: number | null;
+  /** Live timeline drag — player pauses and paints frames with the thumb. */
+  scrubbing?: boolean;
   zoom?: number;
   pan?: { x: number; y: number };
   zoomGesturesEnabled?: boolean;

@@ -18,6 +18,9 @@ describe("practice session studio", () => {
     expect(studio).toContain("MeetingTrainerOverflowMenu");
     expect(studio).toContain("PracticeClipStage");
     expect(studio).toContain("takeScreenshot");
+    expect(studio).toContain("captureClipFrames");
+    expect(studio).toContain("LiveVideoCaptureHost");
+    expect(studio).toContain("composeAnnotationBurnInJpeg");
     expect(studio).toContain("PracticeGamePlanSheet");
     expect(studio).toContain("setGamePlanOpen");
     expect(studio).toContain("PracticeHistoryList");
@@ -59,17 +62,22 @@ describe("practice session studio", () => {
     const sheet = read("PracticeGamePlanSheet.tsx");
     const history = read("PracticeHistoryList.tsx");
     const storage = read("practiceHistoryStorage.ts");
+    const studio = read("PracticeStudio.tsx");
     expect(sheet).toContain("buildGamePlanPdfHtml");
     expect(sheet).toContain("getNetQwixLogoDataUrl");
     expect(sheet).toContain("updateFrame");
     expect(sheet).toContain("Frame title");
     expect(sheet).toContain("sessionKindLabel");
-    expect(sheet).toContain("Past practice");
+    expect(sheet).toContain("purpose:");
     expect(history).toContain("Past practice");
-    expect(history).toContain("separate from Game Plans");
+    expect(history).toContain("LockerViewerModal");
+    expect(history).toContain('mode="pdf"');
+    expect(history).toContain("Open PDF plan");
     expect(storage).toContain("nq.practiceHistory.");
     expect(storage).toContain("PracticeHistoryShot");
     expect(storage).not.toContain("saveSessionGamePlan");
+    expect(studio).toContain("planSavedThisSession");
+    expect(studio).toContain("already saved under Past practice");
   });
 
   it("practice timeline seeks video while scrubbing", () => {

@@ -3,7 +3,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
 import { useEventListener } from "expo";
@@ -165,11 +165,17 @@ export function ClipPlayer({
   const applySeek = useCallback((ms: number) => {
     try {
       const t = Math.max(0, ms) / 1000;
-      // Assign twice with a 1ms nudge when already near target — some Android
-      // decoders skip redrawing if currentTime is set to an equal/nearby value.
+      // Native scrubber feel: hold pause while dragging so each seek paints a frame.
+      if (scrubbingRef.current) {
+        try {
+          player.pause();
+        } catch {
+          /* ignore */
+        }
+      }
       const cur = Number(player.currentTime) || 0;
-      if (Math.abs(cur - t) < 0.001) {
-        player.currentTime = Math.max(0, t + (t > 0.01 ? -0.01 : 0.01));
+      if (Math.abs(cur - t) < 0.0005) {
+        player.currentTime = Math.max(0, t + (t > 0.02 ? -0.02 : 0.02));
       }
       player.currentTime = t;
     } catch {
@@ -192,10 +198,10 @@ export function ClipPlayer({
   const setScrubbingMode = useCallback(
     (enabled: boolean) => {
       try {
-        // Android: scrubbingModeEnabled often freezes decoded frames while dragging —
-        // pause + currentTime seeks update the picture; keep wider tolerance only.
+        // Scrubbing mode + tight tolerance → decoder paints frames while dragging.
+        // (Wide tolerance previously made the thumb move without visible frame changes.)
         player.scrubbingModeOptions = {
-          scrubbingModeEnabled: enabled && Platform.OS === "ios",
+          scrubbingModeEnabled: enabled,
           increaseCodecOperatingRate: true,
           enableDynamicScheduling: true,
           useDecodeOnlyFlag: true,
@@ -214,29 +220,27 @@ export function ClipPlayer({
     [player]
   );
 
+  const liveScrubMsRef = useRef<number | null>(null);
+
   const queueSeek = useCallback(
     (ms: number, coalesce: boolean) => {
       if (!loadedRef.current) {
         pendingSeekMsRef.current = ms;
         return;
       }
-      if (!coalesce) {
-        if (seekRafRef.current != null) {
-          cancelAnimationFrame(seekRafRef.current);
-          seekRafRef.current = null;
-        }
-        latestScrubMsRef.current = null;
-        void applySeek(ms);
+      if (coalesce) {
+        // Latest target is applied by the scrub rAF loop for continuous frame updates.
+        liveScrubMsRef.current = ms;
+        latestScrubMsRef.current = ms;
         return;
       }
-      latestScrubMsRef.current = ms;
-      if (seekRafRef.current != null) return;
-      seekRafRef.current = requestAnimationFrame(() => {
+      if (seekRafRef.current != null) {
+        cancelAnimationFrame(seekRafRef.current);
         seekRafRef.current = null;
-        const next = latestScrubMsRef.current;
-        latestScrubMsRef.current = null;
-        if (next != null) void applySeek(next);
-      });
+      }
+      liveScrubMsRef.current = null;
+      latestScrubMsRef.current = null;
+      void applySeek(ms);
     },
     [applySeek]
   );
@@ -250,10 +254,30 @@ export function ClipPlayer({
   useEffect(() => {
     setScrubbingMode(scrubbing);
     if (scrubbing) {
-      // expo-video: pause while scrubbing (iOS); Android suppresses playback in scrub mode.
       void applyPlayState(false);
-      return;
+      // Paint frames on every display tick from the latest scrub target.
+      let cancelled = false;
+      let raf = 0;
+      let lastApplied = Number.NaN;
+      const tick = () => {
+        if (cancelled) return;
+        const next = liveScrubMsRef.current;
+        if (next != null && next !== lastApplied) {
+          lastApplied = next;
+          void applySeek(next);
+        }
+        raf = requestAnimationFrame(tick);
+        seekRafRef.current = raf;
+      };
+      raf = requestAnimationFrame(tick);
+      seekRafRef.current = raf;
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(raf);
+        if (seekRafRef.current === raf) seekRafRef.current = null;
+      };
     }
+    liveScrubMsRef.current = null;
     if (seekRafRef.current != null) {
       cancelAnimationFrame(seekRafRef.current);
       seekRafRef.current = null;
@@ -262,10 +286,16 @@ export function ClipPlayer({
       void applySeek(latestScrubMsRef.current);
       latestScrubMsRef.current = null;
     }
+    // Exact frame on release.
+    try {
+      player.seekTolerance = { toleranceBefore: 0, toleranceAfter: 0 };
+    } catch {
+      /* ignore */
+    }
     if (loadedRef.current) {
       void applyPlayState(pendingPlayRef.current);
     }
-  }, [applyPlayState, applySeek, scrubbing, setScrubbingMode]);
+  }, [applyPlayState, applySeek, player, scrubbing, setScrubbingMode]);
 
   useEffect(() => {
     if (seekTargetMs == null) return;

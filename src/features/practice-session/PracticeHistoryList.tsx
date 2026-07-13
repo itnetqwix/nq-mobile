@@ -1,20 +1,19 @@
 /**
- * Past practice sessions — date, clips, frames, open PDF. Practice-scoped only.
+ * Past practice sessions — open full PDF plan in-app (LockerViewer), not just frames.
  */
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Alert,
   Image,
-  Linking,
   Pressable,
-  Share,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
+import { LockerViewerModal } from "../dashboard/components/locker/LockerViewerModal";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import {
   deletePracticeHistoryRecord,
@@ -47,6 +46,7 @@ export function PracticeHistoryList({ userId, refreshKey = 0 }: Props) {
   const styles = useStyles();
   const [rows, setRows] = useState<PracticeHistoryRecord[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [pdfViewer, setPdfViewer] = useState<{ uri: string; title: string } | null>(null);
 
   const reload = useCallback(async () => {
     setRows(await listPracticeHistory(userId));
@@ -56,21 +56,13 @@ export function PracticeHistoryList({ userId, refreshKey = 0 }: Props) {
     void reload();
   }, [reload, refreshKey]);
 
-  const openPdf = async (row: PracticeHistoryRecord) => {
+  const openPdf = useCallback((row: PracticeHistoryRecord) => {
     if (!row.pdfUri) {
-      Alert.alert("No PDF", "This practice run has no saved PDF plan.");
+      Alert.alert("No PDF", "This practice run has no saved PDF plan yet.");
       return;
     }
-    try {
-      await Share.share({ url: row.pdfUri, message: row.planTitle });
-    } catch {
-      try {
-        await Linking.openURL(row.pdfUri);
-      } catch {
-        Alert.alert("Could not open PDF");
-      }
-    }
-  };
+    setPdfViewer({ uri: row.pdfUri, title: row.planTitle || "Practice PDF plan" });
+  }, []);
 
   const remove = (row: PracticeHistoryRecord) => {
     Alert.alert("Delete practice run?", row.planTitle, [
@@ -90,8 +82,8 @@ export function PracticeHistoryList({ userId, refreshKey = 0 }: Props) {
       <View style={[styles.wrap, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
         <Text style={[styles.heading, { color: c.text }]}>Past practice</Text>
         <Text style={[styles.empty, { color: c.textMuted }]}>
-          Finished practice plans appear here with the timer, clips you loaded, frame notes, and the
-          PDF you created — separate from Game Plans.
+          Saved practice PDF plans appear here. Open the full PDF (logo, session info, frame titles)
+          in the app — separate from Game Plans.
         </Text>
       </View>
     );
@@ -106,13 +98,27 @@ export function PracticeHistoryList({ userId, refreshKey = 0 }: Props) {
             ? row.clips.map((x) => x.title).join(" · ")
             : "No clips selected";
         const open = expandedId === row.id;
+        const hasPdf = !!row.pdfUri;
         return (
           <View key={row.id} style={[styles.card, { borderColor: c.border }]}>
             <Pressable
-              onPress={() => setExpandedId(open ? null : row.id)}
+              onPress={() => (hasPdf ? openPdf(row) : setExpandedId(open ? null : row.id))}
               accessibilityRole="button"
+              accessibilityLabel={
+                hasPdf ? `Open PDF plan ${row.planTitle}` : `Practice ${row.planTitle}`
+              }
             >
-              <Text style={[styles.title, { color: c.text }]}>{row.planTitle}</Text>
+              <View style={styles.titleRow}>
+                <Text style={[styles.title, { color: c.text, flex: 1 }]} numberOfLines={2}>
+                  {row.planTitle}
+                </Text>
+                {hasPdf ? (
+                  <View style={[styles.pdfBadge, { backgroundColor: c.brandNavy }]}>
+                    <Ionicons name="document-text" size={12} color={c.brandTextOn} />
+                    <Text style={[styles.pdfBadgeText, { color: c.brandTextOn }]}>PDF</Text>
+                  </View>
+                ) : null}
+              </View>
               <Text style={[styles.meta, { color: c.textMuted }]}>
                 {formatWhen(row.createdAt)} · {row.durationMin} min · {row.shots.length} frame
                 {row.shots.length === 1 ? "" : "s"}
@@ -121,14 +127,22 @@ export function PracticeHistoryList({ userId, refreshKey = 0 }: Props) {
                 Clips: {clipLabel}
               </Text>
               {row.planNotes ? (
-                <Text style={[styles.notes, { color: c.textMuted }]} numberOfLines={open ? 8 : 2}>
+                <Text style={[styles.notes, { color: c.textMuted }]} numberOfLines={2}>
                   {row.planNotes}
+                </Text>
+              ) : null}
+              {hasPdf ? (
+                <Text style={[styles.openHint, { color: c.brandNavy }]}>
+                  Tap to open full PDF plan
                 </Text>
               ) : null}
             </Pressable>
 
             {open ? (
               <View style={styles.frames}>
+                <Text style={[styles.framesLabel, { color: c.textMuted }]}>
+                  Frame notes (PDF has full layout)
+                </Text>
                 {row.shots.map((shot, i) => (
                   <View key={`${row.id}_${i}`} style={styles.frameRow}>
                     <Image source={{ uri: shot.uri }} style={styles.thumb} />
@@ -149,13 +163,29 @@ export function PracticeHistoryList({ userId, refreshKey = 0 }: Props) {
 
             <View style={styles.actions}>
               <Pressable
-                onPress={() => void openPdf(row)}
-                style={[styles.btn, { backgroundColor: c.brandNavy }]}
+                onPress={() => openPdf(row)}
+                disabled={!hasPdf}
+                style={[
+                  styles.btn,
+                  {
+                    backgroundColor: hasPdf ? c.brandNavy : c.surfaceMuted,
+                    opacity: hasPdf ? 1 : 0.6,
+                  },
+                ]}
                 accessibilityRole="button"
               >
-                <Ionicons name="document-text-outline" size={16} color={c.brandTextOn} />
-                <Text style={[styles.btnText, { color: c.brandTextOn }]}>
-                  {row.pdfUri ? "PDF plan" : "No PDF"}
+                <Ionicons
+                  name="document-text-outline"
+                  size={16}
+                  color={hasPdf ? c.brandTextOn : c.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.btnText,
+                    { color: hasPdf ? c.brandTextOn : c.textMuted },
+                  ]}
+                >
+                  {hasPdf ? "Open PDF plan" : "No PDF"}
                 </Text>
               </Pressable>
               <Pressable
@@ -164,7 +194,7 @@ export function PracticeHistoryList({ userId, refreshKey = 0 }: Props) {
                 accessibilityRole="button"
               >
                 <Text style={{ color: c.textMuted, fontWeight: "700" }}>
-                  {open ? "Hide frames" : "Frames"}
+                  {open ? "Hide notes" : "Frame notes"}
                 </Text>
               </Pressable>
               <Pressable
@@ -178,6 +208,14 @@ export function PracticeHistoryList({ userId, refreshKey = 0 }: Props) {
           </View>
         );
       })}
+
+      <LockerViewerModal
+        visible={!!pdfViewer}
+        uri={pdfViewer?.uri ?? ""}
+        title={pdfViewer?.title ?? "Practice PDF plan"}
+        mode="pdf"
+        onClose={() => setPdfViewer(null)}
+      />
     </View>
   );
 }
@@ -200,10 +238,30 @@ function useStyles() {
         paddingTop: space.md,
         gap: 6,
       },
+      titleRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 8,
+      },
       title: { ...typography.bodyMd, fontWeight: "800" },
+      pdfBadge: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: radii.sm,
+      },
+      pdfBadgeText: { fontSize: 11, fontWeight: "800" },
       meta: { ...typography.bodySm, lineHeight: 18 },
       notes: { ...typography.bodySm, lineHeight: 18, marginTop: 2 },
+      openHint: {
+        ...typography.bodySm,
+        fontWeight: "700",
+        marginTop: 4,
+      },
       frames: { gap: 10, marginTop: 8 },
+      framesLabel: { ...typography.caption, fontWeight: "700" },
       frameRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
       thumb: {
         width: 56,

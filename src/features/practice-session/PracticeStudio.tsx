@@ -29,14 +29,25 @@ import { radii, space, typography, useThemeColors, useThemedStyles } from "../..
 import {
   AnnotationLayer,
   AnnotationToolbar,
+  annotationStrokeToAbsolute,
   type AnnotationStroke,
   type AnnotationTool,
+  type CanvasSize,
 } from "../calling/annotation";
+import { composeAnnotationBurnInJpeg } from "../calling/annotationBurnInCompose";
+import { captureClipFrames } from "../calling/captureClipScreenshot";
+import {
+  captureLiveVideoFrame,
+  isMediaStreamVideoReady,
+} from "../calling/captureLiveVideoFrame";
 import { ActionButtons } from "../calling/components/ActionButtons";
 import { ClipPickerModal } from "../calling/components/ClipPickerModal";
+import { LiveVideoCaptureHost } from "../calling/components/LiveVideoCaptureHost";
 import { MeetingTrainerOverflowMenu } from "../calling/components/MeetingTrainerOverflowMenu";
+import { ScreenshotCompositeHost } from "../calling/components/ScreenshotCompositeHost";
 import { TimeRemaining } from "../calling/components/TimeRemaining";
 import { meetingTheme } from "../calling/meetingTheme";
+import { resolveScreenshotClipPanes } from "../calling/screenshotLayout";
 import { useMeetingChromeInsets, ACTION_BAR_HEIGHT } from "../calling/useMeetingChromeInsets";
 import type { ClipRow } from "../instant-lesson/instantLessonClipsApi";
 import { clipIdOf } from "../calling/clipSyncUtils";
@@ -47,6 +58,7 @@ import { PracticeClipStage } from "./PracticeClipStage";
 import { PracticeGamePlanSheet } from "./PracticeGamePlanSheet";
 import { PracticeHistoryList } from "./PracticeHistoryList";
 import { useAuth } from "../auth/context/AuthContext";
+import { LockerViewerModal } from "../dashboard/components/locker/LockerViewerModal";
 
 export type PracticeStage = "board" | "video" | "clips";
 
@@ -71,6 +83,11 @@ export function PracticeStudio({ onExit }: Props) {
   const [gamePlanOpen, setGamePlanOpen] = useState(false);
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
   const [sessionStartedAt, setSessionStartedAt] = useState<string | null>(null);
+  /** Set after a practice PDF is saved this run — skip "create PDF?" on exit. */
+  const [planSavedThisSession, setPlanSavedThisSession] = useState(false);
+  const [savedPdfViewer, setSavedPdfViewer] = useState<{ uri: string; title: string } | null>(
+    null
+  );
   const [secondsLeft, setSecondsLeft] = useState(30 * 60);
   const [timerPaused, setTimerPaused] = useState(false);
 
@@ -103,6 +120,11 @@ export function PracticeStudio({ onExit }: Props) {
 
   const streamRef = useRef<MediaStream | null>(null);
   const captureTargetRef = useRef<View>(null);
+  const liveCaptureRef = useRef<View>(null);
+  const compositeHostRef = useRef<View>(null);
+  const lastCanvasSizeRef = useRef<CanvasSize>({ width: 1, height: 1 });
+  const compositeReadyResolveRef = useRef<(() => void) | null>(null);
+  const [compositeFrameUris, setCompositeFrameUris] = useState<string[]>([]);
   const timerAlertShownRef = useRef(false);
   const inClipMode = stage === "clips";
   const dualClip = selectedClips.length >= 2;
@@ -179,7 +201,10 @@ export function PracticeStudio({ onExit }: Props) {
   }, [started, timerPaused]);
 
   const onStrokeComplete = useCallback(
-    (stroke: AnnotationStroke) => {
+    (stroke: AnnotationStroke, canvasSize: CanvasSize) => {
+      if (canvasSize?.width > 1 && canvasSize?.height > 1) {
+        lastCanvasSizeRef.current = canvasSize;
+      }
       pushStroke({
         ...stroke,
         stage: stage === "clips" ? "clip" : "live",
@@ -189,6 +214,7 @@ export function PracticeStudio({ onExit }: Props) {
               ? stroke.paneIndex
               : undefined
             : undefined,
+        sourceCanvasSize: canvasSize,
       });
     },
     [pushStroke, stage]
@@ -200,11 +226,20 @@ export function PracticeStudio({ onExit }: Props) {
     setAnnotationArmed(false);
     setToolbarOpen(false);
     setSessionStartedAt(null);
+    setPlanSavedThisSession(false);
     onExit();
   }, [onExit, resetCanvas, stopStream]);
 
   const confirmExit = useCallback(() => {
     const finish = () => endSession();
+    // PDF already saved this run — don't nag about creating one again.
+    if (planSavedThisSession) {
+      Alert.alert("End practice?", "Your practice PDF plan is already saved under Past practice.", [
+        { text: "Stay", style: "cancel" },
+        { text: "End", style: "destructive", onPress: finish },
+      ]);
+      return;
+    }
     if (localScreenshots.length > 0) {
       Alert.alert(
         "End practice?",
@@ -232,7 +267,7 @@ export function PracticeStudio({ onExit }: Props) {
         onPress: finish,
       },
     ]);
-  }, [endSession, localScreenshots.length]);
+  }, [endSession, localScreenshots.length, planSavedThisSession]);
 
   useEffect(() => {
     if (!started) return;
@@ -360,11 +395,14 @@ export function PracticeStudio({ onExit }: Props) {
   }, []);
 
   const handleSeek = useCallback((pane: 0 | 1, sec: number, commit = true) => {
-    setProgress((p) => {
-      const next: [number, number] = [...p];
-      next[pane] = sec;
-      return next;
-    });
+    // Timeline thumb uses local scrubSeconds; only commit updates shared progress.
+    if (commit) {
+      setProgress((p) => {
+        const next: [number, number] = [...p];
+        next[pane] = sec;
+        return next;
+      });
+    }
     setScrubbingByPane((prev) => {
       const next: [boolean, boolean] = [...prev];
       next[pane] = !commit;
@@ -400,7 +438,9 @@ export function PracticeStudio({ onExit }: Props) {
       const clamped = Math.max(0, sec);
       const p0 = d0 > 0 ? Math.min(clamped, d0) : clamped;
       const p1 = d1 > 0 ? Math.min(clamped, d1) : clamped;
-      setProgress([p0, p1]);
+      if (commit) {
+        setProgress([p0, p1]);
+      }
       setScrubbingByPane([!commit, !commit]);
       setSeekTargetMs([p0 * 1000, p1 * 1000]);
       setSeekNonce((n) => [n[0] + 1, n[1] + 1]);
@@ -408,36 +448,133 @@ export function PracticeStudio({ onExit }: Props) {
     [durations]
   );
 
+  const burnInAnnotations = useCallback(
+    async (baseUri: string): Promise<string> => {
+      if (!strokes.length) return baseUri;
+      const canvasSize = lastCanvasSizeRef.current;
+      if (canvasSize.width < 2 || canvasSize.height < 2) return baseUri;
+      const exportSize = {
+        width: 1080,
+        height: Math.max(
+          1,
+          Math.round((1080 * canvasSize.height) / Math.max(1, canvasSize.width))
+        ),
+      };
+      const absolute = strokes.map((s) => {
+        const a = annotationStrokeToAbsolute(s, exportSize);
+        return {
+          points: a.points,
+          color: a.color,
+          width: a.width,
+          kind: a.kind,
+          text: a.text,
+          shapeBounds: a.shapeBounds,
+          coordSpace: "canvasPx" as const,
+        };
+      });
+      const burned = await composeAnnotationBurnInJpeg({
+        baseUri,
+        strokes: absolute,
+        canvasSize,
+      });
+      return burned ?? baseUri;
+    },
+    [strokes]
+  );
+
   const takeScreenshot = useCallback(async () => {
-    if (capturing || !captureTargetRef.current) return;
+    if (capturing) return;
     setCapturing(true);
     haptics.tap();
     try {
-      const uri = await captureRef(captureTargetRef, {
-        format: "jpg",
-        quality: 0.92,
-        result: "tmpfile",
-      });
-      setLocalScreenshots((prev) => [uri, ...prev]);
-      Alert.alert("Screenshot saved", "Added to this practice session. Edit titles in the PDF plan anytime.", [
-        { text: "OK" },
-        {
-          text: "Open PDF plan",
-          onPress: () => setGamePlanOpen(true),
-        },
-        {
-          text: "Share",
-          onPress: () => {
-            void Share.share({ url: uri, message: "Practice session screenshot" });
+      let uri: string | null = null;
+
+      // Clips: thumbnail at scrub time (never view-shot the dark stage + Skia).
+      if (stage === "clips" && clipUris.length > 0) {
+        const panes = resolveScreenshotClipPanes({
+          clipCount: clipUris.length,
+          clipFocusIndex,
+        });
+        const sources = panes
+          .map((pane) => {
+            const clipUri = clipUris[pane];
+            if (!clipUri) return null;
+            return { uri: clipUri, progressSeconds: progress[pane] ?? 0 };
+          })
+          .filter((s): s is { uri: string; progressSeconds: number } => !!s);
+        const frames = await captureClipFrames(sources);
+        if (frames.length >= 2) {
+          const ready = new Promise<void>((resolve) => {
+            compositeReadyResolveRef.current = resolve;
+          });
+          setCompositeFrameUris(frames.slice(0, 2));
+          await Promise.race([
+            ready,
+            new Promise<void>((r) => setTimeout(r, 280)),
+          ]);
+          await new Promise<void>((r) => setTimeout(r, 24));
+          if (compositeHostRef.current) {
+            uri = await captureRef(compositeHostRef, {
+              format: "jpg",
+              quality: 0.96,
+              result: "tmpfile",
+              width: 1080,
+            });
+          }
+          setCompositeFrameUris([]);
+          compositeReadyResolveRef.current = null;
+        } else {
+          uri = frames[0] ?? null;
+        }
+      } else if (stage === "video" && isMediaStreamVideoReady(stream)) {
+        uri = await captureLiveVideoFrame(liveCaptureRef);
+      }
+
+      // Board / fallback: view-shot the stage (board is white; avoid for annotated clips).
+      if (!uri && captureTargetRef.current) {
+        uri = await captureRef(captureTargetRef, {
+          format: "jpg",
+          quality: 0.92,
+          result: "tmpfile",
+        });
+      }
+      if (!uri) throw new Error("empty capture");
+
+      uri = await burnInAnnotations(uri);
+
+      setLocalScreenshots((prev) => [uri!, ...prev]);
+      Alert.alert(
+        "Screenshot saved",
+        "Added to this practice session. Edit titles in the PDF plan anytime.",
+        [
+          { text: "OK" },
+          {
+            text: "Open PDF plan",
+            onPress: () => setGamePlanOpen(true),
           },
-        },
-      ]);
+          {
+            text: "Share",
+            onPress: () => {
+              void Share.share({ url: uri!, message: "Practice session screenshot" });
+            },
+          },
+        ]
+      );
     } catch {
+      setCompositeFrameUris([]);
       Alert.alert("Screenshot failed", "Could not capture the current stage.");
     } finally {
       setCapturing(false);
     }
-  }, [capturing]);
+  }, [
+    burnInAnnotations,
+    capturing,
+    clipFocusIndex,
+    clipUris,
+    progress,
+    stage,
+    stream,
+  ]);
 
   const practiceClipsMeta = useMemo(
     () =>
@@ -471,6 +608,7 @@ export function PracticeStudio({ onExit }: Props) {
     setLockMode(false);
     setClipFocusIndex(null);
     setLocalScreenshots([]);
+    setPlanSavedThisSession(false);
     void startCamera("user");
   };
 
@@ -890,8 +1028,34 @@ export function PracticeStudio({ onExit }: Props) {
         onRemoveScreenshot={(uri) =>
           setLocalScreenshots((prev) => prev.filter((u) => u !== uri))
         }
-        onSaved={() => {
+        onSaved={(pdfUri) => {
+          setPlanSavedThisSession(true);
           setHistoryRefreshKey((k) => k + 1);
+          setSavedPdfViewer({
+            uri: pdfUri,
+            title: "Practice PDF plan",
+          });
+          setGamePlanOpen(false);
+        }}
+      />
+
+      <LockerViewerModal
+        visible={!!savedPdfViewer && !gamePlanOpen}
+        uri={savedPdfViewer?.uri ?? ""}
+        title={savedPdfViewer?.title ?? "Practice PDF plan"}
+        mode="pdf"
+        onClose={() => setSavedPdfViewer(null)}
+      />
+
+      {/* Off-screen capture hosts — bright stage, no dark meeting chrome. */}
+      <LiveVideoCaptureHost stream={stream} captureRef={liveCaptureRef} />
+      <ScreenshotCompositeHost
+        frameUris={compositeFrameUris}
+        captureRef={compositeHostRef}
+        onLayout={() => undefined}
+        onFramesReady={() => {
+          compositeReadyResolveRef.current?.();
+          compositeReadyResolveRef.current = null;
         }}
       />
     </View>
