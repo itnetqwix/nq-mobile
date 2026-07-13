@@ -19,8 +19,10 @@ describe("practice session studio", () => {
     expect(studio).toContain("PracticeClipStage");
     expect(studio).toContain("takeScreenshot");
     expect(studio).toContain("captureClipFrames");
+    expect(studio).toContain("acceptNonBlankCapture");
     expect(studio).toContain("LiveVideoCaptureHost");
     expect(studio).toContain("composeAnnotationBurnInJpeg");
+    expect(studio).toContain('stage === "board"');
     expect(studio).toContain("PracticeGamePlanSheet");
     expect(studio).toContain("setGamePlanOpen");
     expect(studio).toContain("PracticeHistoryList");
@@ -87,6 +89,9 @@ describe("practice session studio", () => {
     expect(studio).toMatch(/setSeekTargetMs[\s\S]*sec \* 1000/);
     expect(studio).not.toMatch(/if \(!commit\) return;\s*setSeekTargetMs/);
     expect(stage).toContain("scrubbing:");
+    expect(studio).toContain("publishClipScrub");
+    expect(studio).toContain("practiceScrubVideoId");
+    expect(stage).toContain("scrubVideoId");
     expect(stage).toContain("scrubbing={scrubbingByPane[0]}");
   });
 });

@@ -15,7 +15,7 @@ describe("clipSeekSync", () => {
   it("uses 100ms trainee debounce and ~30fps scrub emits", () => {
     expect(TRAINEE_SEEK_DEBOUNCE_MS).toBe(100);
     expect(CLIP_PLAYER_TIME_UPDATE_SEC).toBe(0.1);
-    expect(TRAINER_SCRUB_EMIT_MS).toBe(33);
+    expect(TRAINER_SCRUB_EMIT_MS).toBe(16);
   });
 
   it("applies trainee seeks immediately (scrub emit already throttled)", () => {

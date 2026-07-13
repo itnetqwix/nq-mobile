@@ -16,6 +16,9 @@ export type ClipPlayerPaneProps = {
   seekNonce?: number | null;
   /** Live timeline drag — player pauses and paints frames with the thumb. */
   scrubbing?: boolean;
+  scrubVideoId?: string | null;
+  scrubAcceptLocked?: boolean;
+  scrubPaneIndex?: 0 | 1;
   zoom?: number;
   pan?: { x: number; y: number };
   zoomGesturesEnabled?: boolean;

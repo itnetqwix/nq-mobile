@@ -41,6 +41,7 @@ import {
   shouldApplyTraineeSeekOnTimeEvent,
   shouldResyncClipOnDrift,
 } from "./clipSeekSync";
+import { publishClipScrub } from "./clipScrubBus";
 import {
   LESSON_NETWORK_TIER_CONFIG,
   type LessonNetworkTier,
@@ -390,16 +391,27 @@ export function useClipSync({
               Number(payload.lockProgresses[1]) || 0,
             ] as [number, number])
           : undefined;
+      // Web portrait-calling has no scrubbing flag — treat non-heartbeat seeks as scrub
+      // so expo-video paints frames while the trainer drags (same as HTML currentTime).
+      const scrubLikeWeb = isScrubbing || (!isTrainer && !playingHeartbeat);
+      const both = payload?.both === true || !!lockFromPayload;
       if (
         !isTrainer &&
-        shouldApplyTraineeSeekOnTimeEvent({ isScrubbing, playingHeartbeat })
+        shouldApplyTraineeSeekOnTimeEvent({ isScrubbing: scrubLikeWeb, playingHeartbeat })
       ) {
+        publishClipScrub({
+          videoId: vid,
+          progressSec: progressRaw,
+          scrubbing: scrubLikeWeb,
+          lockProgresses: lockFromPayload,
+          both,
+        });
         setSeekHint({
           videoId: vid,
           progress: progressRaw,
           receivedAt: Date.now(),
           lockProgresses: lockFromPayload,
-          scrubbing: isScrubbing,
+          scrubbing: scrubLikeWeb,
         });
         return;
       }
@@ -408,6 +420,11 @@ export function useClipSync({
         const driftSec =
           LESSON_NETWORK_TIER_CONFIG[networkTierRef.current].clipDriftResyncSec;
         if (shouldResyncClipOnDrift(progressRaw, localProgress, driftSec)) {
+          publishClipScrub({
+            videoId: vid,
+            progressSec: progressRaw,
+            scrubbing: false,
+          });
           setSeekHint({
             videoId: vid,
             progress: progressRaw,
@@ -417,11 +434,18 @@ export function useClipSync({
           return;
         }
       }
+      publishClipScrub({
+        videoId: vid,
+        progressSec: progressRaw,
+        scrubbing: scrubLikeWeb,
+        lockProgresses: lockFromPayload,
+        both,
+      });
       setSeekHint({
         videoId: vid,
         progress: progressRaw,
         receivedAt: Date.now(),
-        scrubbing: isScrubbing,
+        scrubbing: scrubLikeWeb,
       });
     };
 
@@ -967,6 +991,12 @@ export function useClipSync({
           scrubbing: !isCommit,
         });
       }
+      // Same tick as web `video.currentTime = progress` before socket emit.
+      publishClipScrub({
+        videoId: vid ?? "",
+        progressSec: progressSeconds,
+        scrubbing: !isCommit,
+      });
       if (!socket) return;
       const payload = {
         videoId: bothLocked ? (options?.videoId ?? vid ?? undefined) : (vid ?? undefined),
@@ -1010,6 +1040,13 @@ export function useClipSync({
         receivedAt: now,
         lockProgresses: [p0, p1],
         scrubbing: !isCommit,
+      });
+      publishClipScrub({
+        videoId: id0 ?? id1 ?? "",
+        progressSec: p0,
+        scrubbing: !isCommit,
+        lockProgresses: [p0, p1],
+        both: true,
       });
       if (!socket) return;
       const payload = buildLockedSeekSocketPayload({

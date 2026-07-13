@@ -5,8 +5,8 @@
 export const CLIP_PLAYER_TIME_UPDATE_SEC = 0.1;
 /** Non-scrub remote seeks only — live scrub applies immediately. */
 export const TRAINEE_SEEK_DEBOUNCE_MS = 100;
-/** ~30fps scrub emits so trainee frames track the trainer thumb. */
-export const TRAINER_SCRUB_EMIT_MS = 33;
+/** ~60fps scrub emits so trainee frames track the trainer thumb (web range onChange). */
+export const TRAINER_SCRUB_EMIT_MS = 16;
 /**
  * Seek precision while dragging. Keep small so frames update as the thumb moves
  * (native scrubber feel). Exact commit seek still uses 0 in ClipPlayer.

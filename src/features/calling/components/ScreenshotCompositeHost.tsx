@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Image, View, type LayoutChangeEvent } from "react-native";
+import { Image, Platform, View, type LayoutChangeEvent } from "react-native";
 import { meetingTheme } from "../meetingTheme";
 
 type Props = {
@@ -13,7 +13,7 @@ type Props = {
 const COMPOSITE_WIDTH = 1080;
 const COMPOSITE_PANE_HEIGHT = 720;
 
-/** Off-screen stack used to merge dual-clip thumbnails before upload. */
+/** On-screen (near-invisible) stack to merge dual-clip thumbnails before upload. */
 export function ScreenshotCompositeHost({
   frameUris,
   captureRef,
@@ -38,13 +38,15 @@ export function ScreenshotCompositeHost({
       ref={captureRef}
       collapsable={false}
       onLayout={onLayout}
+      pointerEvents="none"
       style={{
         position: "absolute",
-        left: -4000,
+        left: 0,
         top: 0,
         width: COMPOSITE_WIDTH,
-        // Match on-screen clip stage — never dark meeting chrome.
         backgroundColor: meetingTheme.clipStage,
+        opacity: Platform.OS === "android" ? 0.02 : 0.01,
+        zIndex: -1,
       }}
     >
       {frameUris.map((uri, i) => (

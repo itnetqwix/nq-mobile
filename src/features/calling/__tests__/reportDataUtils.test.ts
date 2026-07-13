@@ -33,4 +33,12 @@ describe("reportDataUtils", () => {
     ]);
     expect(payload[0].description).toBe("note");
   });
+
+  it("resolves bare report keys via S3 (not data CDN)", async () => {
+    const { reportScreenshotUrl } = await import("../reportDataUtils");
+    const url = reportScreenshotUrl("file-123.jpg");
+    expect(url).toContain("netqwix-prod.s3");
+    expect(url).toContain("file-123.jpg");
+    expect(url).not.toContain("data.netqwix.com");
+  });
 });

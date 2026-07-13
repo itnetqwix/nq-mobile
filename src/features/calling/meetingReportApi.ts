@@ -31,8 +31,13 @@ export async function requestScreenshotUpload(payload: {
   sessions: string;
   trainer: string;
   trainee: string;
+  /** Must match the PUT Content-Type (mobile captures are JPEG). */
+  contentType?: string;
 }): Promise<{ data?: { url?: string } }> {
-  return postWithRetry(API_ROUTES.report.addImage, payload);
+  return postWithRetry(API_ROUTES.report.addImage, {
+    ...payload,
+    contentType: payload.contentType ?? "image/jpeg",
+  });
 }
 
 export async function fetchSessionReport(payload: {
@@ -50,8 +55,12 @@ export async function requestCropImageUpload(payload: {
   trainer: string;
   trainee: string;
   oldFile: string;
+  contentType?: string;
 }) {
-  const res = await apiClient.post(API_ROUTES.report.cropImage, payload);
+  const res = await apiClient.post(API_ROUTES.report.cropImage, {
+    ...payload,
+    contentType: payload.contentType ?? "image/jpeg",
+  });
   return res.data;
 }
 

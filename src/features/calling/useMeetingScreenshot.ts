@@ -12,6 +12,7 @@ import {
   captureClipFrameUri,
   captureClipFrames,
 } from "./captureClipScreenshot";
+import { acceptNonBlankCapture } from "./captureQuality";
 import { normalizeReportImageKeys } from "./reportDataUtils";
 import { requestScreenshotUpload, fetchSessionReport } from "./meetingReportApi";
 
@@ -211,14 +212,21 @@ export function useMeetingScreenshot({
       if (!valid.length) return null;
 
       const frames = await captureClipFrames(valid);
-      if (frames.length >= 2) {
-        return captureCompositeFromFrames(frames);
+      const acceptedFrames: string[] = [];
+      for (const frame of frames) {
+        const ok = await acceptNonBlankCapture(frame);
+        if (ok) acceptedFrames.push(ok);
       }
-      if (frames.length === 1) return frames[0];
+      if (acceptedFrames.length >= 2) {
+        const composite = await captureCompositeFromFrames(acceptedFrames);
+        return acceptNonBlankCapture(composite);
+      }
+      if (acceptedFrames.length === 1) return acceptedFrames[0];
 
       for (const src of valid) {
         const frame = await captureClipFrameUri(src.uri, src.progressSeconds);
-        if (frame) return frame;
+        const ok = await acceptNonBlankCapture(frame);
+        if (ok) return ok;
       }
       return null;
     },
@@ -276,23 +284,24 @@ export function useMeetingScreenshot({
         }
 
         if (!localUri && captureLiveFrame && isLiveVideoReady?.()) {
-          localUri = await captureLiveFrame();
+          localUri = await acceptNonBlankCapture(await captureLiveFrame());
         }
 
-        if (!localUri) {
-          localUri = await captureViewShot(captureTargetRef);
-        }
+        // Never fall back to the dark meeting stage / Skia overlay — that yields black JPEGs.
 
         if (!localUri) {
           throw new Error(
-            "Could not capture this frame. Wait until the lesson view is visible and try again."
+            clipSources?.length
+              ? "Could not capture this clip frame. Wait for the clip to load and try again."
+              : "Could not capture the live video frame. Make sure the camera feed is visible and try again."
           );
         }
 
         if (applyAnnotationBurnIn) {
           try {
             const burned = await applyAnnotationBurnIn(localUri);
-            if (burned) localUri = burned;
+            const ok = await acceptNonBlankCapture(burned);
+            if (ok) localUri = ok;
           } catch (e) {
             if (__DEV__) console.warn("[meeting] annotation burn-in failed", e);
           }
@@ -319,7 +328,6 @@ export function useMeetingScreenshot({
     },
     [
       captureFromClipSources,
-      captureViewShot,
       captureLiveFrame,
       isLiveVideoReady,
       disposePendingPreview,

@@ -36,6 +36,7 @@ import {
 } from "../calling/annotation";
 import { composeAnnotationBurnInJpeg } from "../calling/annotationBurnInCompose";
 import { captureClipFrames } from "../calling/captureClipScreenshot";
+import { acceptNonBlankCapture } from "../calling/captureQuality";
 import {
   captureLiveVideoFrame,
   isMediaStreamVideoReady,
@@ -48,6 +49,7 @@ import { ScreenshotCompositeHost } from "../calling/components/ScreenshotComposi
 import { TimeRemaining } from "../calling/components/TimeRemaining";
 import { meetingTheme } from "../calling/meetingTheme";
 import { resolveScreenshotClipPanes } from "../calling/screenshotLayout";
+import { publishClipScrub, practiceScrubVideoId } from "../calling/clipScrubBus";
 import { useMeetingChromeInsets, ACTION_BAR_HEIGHT } from "../calling/useMeetingChromeInsets";
 import type { ClipRow } from "../instant-lesson/instantLessonClipsApi";
 import { clipIdOf } from "../calling/clipSyncUtils";
@@ -409,6 +411,21 @@ export function PracticeStudio({ onExit }: Props) {
       if (lockMode) return [!commit, !commit];
       return next;
     });
+    // Web-parity: paint frames in the same tick as the drag (before React re-render).
+    if (lockMode) {
+      publishClipScrub({
+        progressSec: sec,
+        scrubbing: !commit,
+        lockProgresses: [sec, sec],
+        both: true,
+      });
+    } else {
+      publishClipScrub({
+        videoId: practiceScrubVideoId(pane),
+        progressSec: sec,
+        scrubbing: !commit,
+      });
+    }
     // Seek video on every drag tick — not only on release.
     setSeekTargetMs((t) => {
       const next: [number | null, number | null] = [...t];
@@ -442,6 +459,12 @@ export function PracticeStudio({ onExit }: Props) {
         setProgress([p0, p1]);
       }
       setScrubbingByPane([!commit, !commit]);
+      publishClipScrub({
+        progressSec: p0,
+        scrubbing: !commit,
+        lockProgresses: [p0, p1],
+        both: true,
+      });
       setSeekTargetMs([p0 * 1000, p1 * 1000]);
       setSeekNonce((n) => [n[0] + 1, n[1] + 1]);
     },
@@ -503,44 +526,52 @@ export function PracticeStudio({ onExit }: Props) {
           })
           .filter((s): s is { uri: string; progressSeconds: number } => !!s);
         const frames = await captureClipFrames(sources);
-        if (frames.length >= 2) {
+        const accepted: string[] = [];
+        for (const frame of frames) {
+          const ok = await acceptNonBlankCapture(frame);
+          if (ok) accepted.push(ok);
+        }
+        if (accepted.length >= 2) {
           const ready = new Promise<void>((resolve) => {
             compositeReadyResolveRef.current = resolve;
           });
-          setCompositeFrameUris(frames.slice(0, 2));
+          setCompositeFrameUris(accepted.slice(0, 2));
           await Promise.race([
             ready,
             new Promise<void>((r) => setTimeout(r, 280)),
           ]);
-          await new Promise<void>((r) => setTimeout(r, 24));
+          await new Promise<void>((r) => setTimeout(r, 40));
           if (compositeHostRef.current) {
-            uri = await captureRef(compositeHostRef, {
-              format: "jpg",
-              quality: 0.96,
-              result: "tmpfile",
-              width: 1080,
-            });
+            uri = await acceptNonBlankCapture(
+              await captureRef(compositeHostRef, {
+                format: "jpg",
+                quality: 0.96,
+                result: "tmpfile",
+                width: 1080,
+              })
+            );
           }
           setCompositeFrameUris([]);
           compositeReadyResolveRef.current = null;
         } else {
-          uri = frames[0] ?? null;
+          uri = accepted[0] ?? null;
         }
       } else if (stage === "video" && isMediaStreamVideoReady(stream)) {
         uri = await captureLiveVideoFrame(liveCaptureRef);
-      }
-
-      // Board / fallback: view-shot the stage (board is white; avoid for annotated clips).
-      if (!uri && captureTargetRef.current) {
-        uri = await captureRef(captureTargetRef, {
-          format: "jpg",
-          quality: 0.92,
-          result: "tmpfile",
-        });
+      } else if (stage === "board" && captureTargetRef.current) {
+        // White board only — never fall back to dark video/clip stage.
+        uri = await acceptNonBlankCapture(
+          await captureRef(captureTargetRef, {
+            format: "jpg",
+            quality: 0.92,
+            result: "tmpfile",
+          })
+        );
       }
       if (!uri) throw new Error("empty capture");
 
-      uri = await burnInAnnotations(uri);
+      const burned = await burnInAnnotations(uri);
+      uri = (await acceptNonBlankCapture(burned)) ?? uri;
 
       setLocalScreenshots((prev) => [uri!, ...prev]);
       Alert.alert(

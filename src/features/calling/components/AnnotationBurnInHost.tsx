@@ -142,12 +142,15 @@ export function AnnotationBurnInHost({ ref }: Props) {
       collapsable={false}
       style={{
         position: "absolute",
-        left: -5000,
+        left: 0,
         top: 0,
         width: EXPORT_WIDTH,
         height: job.height,
         backgroundColor: "#ffffff",
+        opacity: 0.02,
+        zIndex: -1,
       }}
+      pointerEvents="none"
     >
       <Image
         source={{ uri: job.baseUri }}

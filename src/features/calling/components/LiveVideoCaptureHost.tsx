@@ -1,10 +1,11 @@
 /**
- * Dedicated off-screen RTCView for live lesson screenshots.
- * Isolated from Skia/overlays so view-shot is more reliable than the main stage.
+ * Dedicated RTCView for live screenshots.
+ * Android skips compositing far off-screen surfaces → black JPEGs.
+ * Keep the host on-screen at near-zero opacity so the decoder still paints.
  */
 
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { RTCView, type MediaStream } from "react-native-webrtc";
 import { meetingTheme } from "../meetingTheme";
 
@@ -27,13 +28,16 @@ export function LiveVideoCaptureHost({ stream, captureRef }: Props) {
       collapsable={false}
       style={styles.host}
       pointerEvents="none"
+      // Android: tiny opacity keeps the SurfaceView in the compositor.
+      needsOffscreenAlphaCompositing={Platform.OS === "android"}
     >
       {streamId ? (
         <RTCView
           key={rtcKey}
           streamURL={streamId}
-          objectFit="cover"
+          objectFit="contain"
           style={styles.rtc}
+          zOrder={0}
         />
       ) : (
         <View style={styles.placeholder} />
@@ -45,19 +49,24 @@ export function LiveVideoCaptureHost({ stream, captureRef }: Props) {
 const styles = StyleSheet.create({
   host: {
     position: "absolute",
-    left: -6000,
+    // On-screen (not left:-6000) — off-screen hosts capture black on Android.
+    left: 0,
     top: 0,
     width: HOST_WIDTH,
     height: HOST_HEIGHT,
     backgroundColor: meetingTheme.captureBg,
     overflow: "hidden",
+    opacity: Platform.OS === "android" ? 0.02 : 0.01,
+    zIndex: -1,
+    elevation: 0,
   },
   rtc: {
     width: HOST_WIDTH,
     height: HOST_HEIGHT,
+    backgroundColor: meetingTheme.captureBg,
   },
   placeholder: {
     flex: 1,
-    backgroundColor: meetingTheme.clipTimeLight,
+    backgroundColor: meetingTheme.captureBg,
   },
 });

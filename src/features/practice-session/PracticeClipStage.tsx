@@ -15,6 +15,7 @@ import { ClipPlayer } from "../calling/components/ClipPlayer";
 import { ClipPlaybackControls } from "../calling/components/ClipPlaybackControls";
 import { LockedDualClipStage } from "../calling/components/LockedDualClipStage";
 import { UnlockedDualClipStage } from "../calling/components/UnlockedDualClipStage";
+import { practiceScrubVideoId } from "../calling/clipScrubBus";
 import { meetingTheme } from "../calling/meetingTheme";
 
 type Props = {
@@ -94,6 +95,9 @@ export function PracticeClipStage({
       seekTargetMs: seekTargetMs[paneIndex],
       seekNonce: seekNonce[paneIndex],
       scrubbing: lockMode ? scrubbingByPane[0] : scrubbingByPane[paneIndex],
+      scrubVideoId: practiceScrubVideoId(paneIndex),
+      scrubAcceptLocked: lockMode,
+      scrubPaneIndex: paneIndex,
       zoomGesturesEnabled: zoomGesturesEnabled && !annotationArmed,
       onProgressSeconds: (sec: number) => onProgress(paneIndex, sec),
       onDurationSeconds: (sec: number) => onDuration(paneIndex, sec),
@@ -165,6 +169,9 @@ export function PracticeClipStage({
           seekTargetMs={seekTargetMs[0]}
           seekNonce={seekNonce[0]}
           scrubbing={scrubbingByPane[0]}
+          scrubVideoId={practiceScrubVideoId(0)}
+          scrubAcceptLocked={false}
+          scrubPaneIndex={0}
           zoomGesturesEnabled={zoomGesturesEnabled && !annotationArmed}
           onProgressSeconds={(sec) => onProgress(0, sec)}
           onDurationSeconds={(sec) => onDuration(0, sec)}

@@ -1,5 +1,8 @@
 import * as FileSystem from "expo-file-system/legacy";
-import { ASSET_R2_BASE } from "../../lib/clipMediaUrl";
+import {
+  getProfileImageUrl,
+  getProfileImageUrlFallback,
+} from "../../lib/imageUtils";
 import { colorsLight } from "../../theme/colors";
 
 /** Backend report item shape from `/report/add-image` and `/report/create`. */
@@ -77,6 +80,12 @@ async function remoteImageToDataUrl(url: string, attempt = 0): Promise<string | 
       }
       return null;
     }
+    const mime = String((dl as { mimeType?: string }).mimeType ?? "").toLowerCase();
+    // CDN 404 pages are often text/html — never embed those as PDF frames.
+    if (mime.includes("html") || mime.includes("text/")) {
+      await FileSystem.deleteAsync(dl.uri, { idempotent: true }).catch(() => {});
+      return null;
+    }
     // Downscale before base64 embed — large data-URLs OOM expo-print WebViews.
     let readUri = dl.uri;
     try {
@@ -107,23 +116,27 @@ async function remoteImageToDataUrl(url: string, attempt = 0): Promise<string | 
   }
 }
 
-function reportScreenshotUrl(key: string): string {
+/** Same host rules as in-app Image — S3 for bare report keys (not data CDN). */
+export function reportScreenshotUrl(key: string): string {
   if (!key?.trim()) return "";
-  if (key.startsWith("http://") || key.startsWith("https://")) return key;
-  return `${ASSET_R2_BASE}${key.replace(/^\//, "")}`;
+  return getProfileImageUrl(key);
 }
 
-/** Fetch R2 screenshots as base64; returns one entry per key (`null` when load fails after retries). */
+async function resolveOneKeyToDataUrl(key: string): Promise<string | null> {
+  const primary = reportScreenshotUrl(key);
+  if (!primary) return null;
+  const first = await remoteImageToDataUrl(primary);
+  if (first) return first;
+  const alt = getProfileImageUrlFallback(key);
+  if (!alt || alt === primary) return null;
+  return remoteImageToDataUrl(alt);
+}
+
+/** Fetch screenshots as base64; returns one entry per key (`null` when load fails after retries). */
 export async function resolveBase64DataUrlsForPdf(
   keys: string[]
 ): Promise<Array<string | null>> {
-  return Promise.all(
-    keys.map(async (key) => {
-      const url = reportScreenshotUrl(key);
-      if (!url) return null;
-      return remoteImageToDataUrl(url);
-    })
-  );
+  return Promise.all(keys.map((key) => resolveOneKeyToDataUrl(key)));
 }
 
 /** Fetch S3 images and return base64 data URLs for PDF HTML embedding. */

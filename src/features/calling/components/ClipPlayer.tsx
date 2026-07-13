@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { clampPanForFrame, type PanPoint } from "../clipZoomPanUtils";
 import { getObjectFitContainRect } from "../annotationCoords";
 import { CLIP_PLAYER_TIME_UPDATE_SEC, SCRUB_SEEK_TOLERANCE_SEC } from "../clipSeekSync";
+import { subscribeClipScrub } from "../clipScrubBus";
 import { meetingTheme } from "../meetingTheme";
 
 export type ClipPlayerHandle = {
@@ -30,6 +31,15 @@ type Props = {
   seekNonce?: number | null;
   /** Live timeline drag — enables expo-video scrubbing optimizations. */
   scrubbing?: boolean;
+  /**
+   * When set, listens to `publishClipScrub` for web-parity immediate seeks
+   * (bypasses React seekHint lag on trainer + trainee).
+   */
+  scrubVideoId?: string | null;
+  /** When true, also applies locked dual scrub events (`both` / lockProgresses). */
+  scrubAcceptLocked?: boolean;
+  /** Pane index for locked dual lockProgresses[pane]. */
+  scrubPaneIndex?: 0 | 1;
   zoom?: number;
   pan?: PanPoint;
   /** Trainer can pinch-zoom and drag within the clip frame. */
@@ -66,6 +76,9 @@ export function ClipPlayer({
   seekTargetMs,
   seekNonce,
   scrubbing = false,
+  scrubVideoId = null,
+  scrubAcceptLocked = false,
+  scrubPaneIndex = 0,
   zoom = 1,
   pan,
   zoomGesturesEnabled = false,
@@ -96,6 +109,7 @@ export function ClipPlayer({
   const scrubbingRef = useRef(scrubbing);
   const seekRafRef = useRef<number | null>(null);
   const latestScrubMsRef = useRef<number | null>(null);
+  const liveScrubMsRef = useRef<number | null>(null);
   const frameSize = useRef({ w: 0, h: 0 });
   const gesturingRef = useRef(false);
   const pinchStartZoom = useRef(1);
@@ -183,6 +197,68 @@ export function ClipPlayer({
     }
   }, [player]);
 
+  // Web portrait-calling parity: apply currentTime in the same tick as drag / socket.
+  useEffect(() => {
+    if (!scrubVideoId && !scrubAcceptLocked) return;
+    return subscribeClipScrub((event) => {
+      if (!loadedRef.current) {
+        const ms =
+          event.lockProgresses && scrubAcceptLocked
+            ? event.lockProgresses[scrubPaneIndex] * 1000
+            : event.progressSec * 1000;
+        pendingSeekMsRef.current = ms;
+        return;
+      }
+      let progressSec: number | null = null;
+      if (event.lockProgresses && (event.both || scrubAcceptLocked)) {
+        progressSec = event.lockProgresses[scrubPaneIndex] ?? event.progressSec;
+      } else if (event.both && scrubAcceptLocked) {
+        progressSec = event.progressSec;
+      } else if (scrubVideoId) {
+        const vid = event.videoId ?? "";
+        if (vid && vid !== scrubVideoId) return;
+        // Empty videoId without both → ignore (don't seek every pane).
+        if (!vid && !event.both) return;
+        progressSec = event.progressSec;
+      } else {
+        return;
+      }
+      if (progressSec == null || !Number.isFinite(progressSec)) return;
+      scrubbingRef.current = event.scrubbing;
+      if (event.scrubbing) {
+        try {
+          player.scrubbingModeOptions = {
+            scrubbingModeEnabled: true,
+            increaseCodecOperatingRate: true,
+            enableDynamicScheduling: true,
+            useDecodeOnlyFlag: true,
+            allowSkippingMediaCodecFlush: true,
+          };
+          player.seekTolerance = {
+            toleranceBefore: SCRUB_SEEK_TOLERANCE_SEC,
+            toleranceAfter: SCRUB_SEEK_TOLERANCE_SEC,
+          };
+          player.pause();
+        } catch {
+          /* older native builds */
+        }
+      }
+      const ms = Math.max(0, progressSec) * 1000;
+      liveScrubMsRef.current = ms;
+      latestScrubMsRef.current = ms;
+      void applySeek(ms);
+      if (!event.scrubbing) {
+        try {
+          player.seekTolerance = { toleranceBefore: 0, toleranceAfter: 0 };
+          player.scrubbingModeOptions = { scrubbingModeEnabled: false };
+        } catch {
+          /* ignore */
+        }
+        void applyPlayState(pendingPlayRef.current);
+      }
+    });
+  }, [applyPlayState, applySeek, player, scrubAcceptLocked, scrubPaneIndex, scrubVideoId]);
+
   const flushPending = useCallback(() => {
     if (!loadedRef.current) return;
     if (pendingSeekMsRef.current != null) {
@@ -219,8 +295,6 @@ export function ClipPlayer({
     },
     [player]
   );
-
-  const liveScrubMsRef = useRef<number | null>(null);
 
   const queueSeek = useCallback(
     (ms: number, coalesce: boolean) => {

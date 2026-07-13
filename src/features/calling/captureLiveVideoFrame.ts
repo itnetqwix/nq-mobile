@@ -4,6 +4,8 @@ import type { View } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import type { MediaStream } from "react-native-webrtc";
 
+import { acceptNonBlankCapture } from "./captureQuality";
+
 const MIN_CAPTURE_BYTES = 6_000;
 const LIVE_CAPTURE_WIDTH = 1080;
 const LIVE_CAPTURE_JPEG_QUALITY = 0.96;
@@ -36,7 +38,9 @@ async function tryCaptureRef(
     const normalized = uri.split("?")[0];
     const info = await FileSystem.getInfoAsync(normalized);
     if (info.exists && "size" in info && typeof info.size === "number") {
-      if (info.size >= MIN_CAPTURE_BYTES) return uri;
+      if (info.size >= MIN_CAPTURE_BYTES) {
+        return acceptNonBlankCapture(uri);
+      }
     }
   } catch (e) {
     if (__DEV__) console.warn("[meeting] live view-shot attempt failed", e);
@@ -47,13 +51,14 @@ async function tryCaptureRef(
 /**
  * Multi-strategy capture for RTCView — iOS often needs several attempts and
  * `renderInContext` when `texture` returns a white frame.
+ * Rejects solid-black frames so callers can fall back cleanly.
  */
 export async function captureLiveVideoFrame(
   ref: RefObject<View | null>,
   options?: { maxAttempts?: number; settleMs?: number }
 ): Promise<string | null> {
-  const maxAttempts = options?.maxAttempts ?? 4;
-  const settleMs = options?.settleMs ?? 72;
+  const maxAttempts = options?.maxAttempts ?? (Platform.OS === "android" ? 6 : 4);
+  const settleMs = options?.settleMs ?? (Platform.OS === "android" ? 120 : 72);
 
   const strategies: Record<string, unknown>[] =
     Platform.OS === "ios"
@@ -62,10 +67,10 @@ export async function captureLiveVideoFrame(
           { snapshotContent: "renderInContext" },
           {},
         ]
-      : [{}, { snapshotContent: "texture" }];
+      : [{}, { snapshotContent: "texture" }, { snapshotContent: "renderInContext" }];
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    await delay(settleMs + attempt * 48);
+    await delay(settleMs + attempt * 60);
     for (const strategy of strategies) {
       const uri = await tryCaptureRef(ref, strategy);
       if (uri) return uri;
