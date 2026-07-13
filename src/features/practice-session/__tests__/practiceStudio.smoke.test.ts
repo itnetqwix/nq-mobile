@@ -99,7 +99,8 @@ describe("practice session studio", () => {
     expect(stage).toContain("scrubVideoId");
     expect(stage).toContain("scrubbing={scrubbingByPane[0]}");
     expect(player).toContain('surfaceType={Platform.OS === "android" ? "textureView" : undefined}');
-    expect(player).toContain("useDecodeOnlyFlag: false");
+    expect(player).toContain("useDecodeOnlyFlag: true");
+    expect(player).toContain("allowSkippingMediaCodecFlush: true");
   });
 
   it("practice camera preview uses bare RTCView with zOrder above capture host", () => {

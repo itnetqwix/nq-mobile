@@ -474,14 +474,13 @@ export function PracticeStudio({ onExit }: Props) {
   }, []);
 
   const handleSeek = useCallback((pane: 0 | 1, sec: number, commit = true) => {
-    // Timeline thumb uses local scrubSeconds; only commit updates shared progress.
-    if (commit) {
-      setProgress((p) => {
-        const next: [number, number] = [...p];
-        next[pane] = sec;
-        return next;
-      });
-    }
+    // Web clip-mode: setCurrentTime(progress) on every range tick (not only commit).
+    setProgress((p) => {
+      const next: [number, number] = [...p];
+      next[pane] = sec;
+      if (lockMode) return [sec, sec];
+      return next;
+    });
     setScrubbingByPane((prev) => {
       const next: [boolean, boolean] = [...prev];
       next[pane] = !commit;
@@ -503,7 +502,6 @@ export function PracticeStudio({ onExit }: Props) {
         scrubbing: !commit,
       });
     }
-    // Seek video on every drag tick — not only on release.
     setSeekTargetMs((t) => {
       const next: [number | null, number | null] = [...t];
       next[pane] = sec * 1000;
@@ -535,9 +533,8 @@ export function PracticeStudio({ onExit }: Props) {
       const clamped = Math.max(0, sec);
       const p0 = d0 > 0 ? Math.min(clamped, d0) : clamped;
       const p1 = d1 > 0 ? Math.min(clamped, d1) : clamped;
-      if (commit) {
-        setProgress([p0, p1]);
-      }
+      // Web dual-clip: setCurrentTime on both videos every tick.
+      setProgress([p0, p1]);
       setScrubbingByPane([!commit, !commit]);
       publishClipScrub({
         progressSec: p0,

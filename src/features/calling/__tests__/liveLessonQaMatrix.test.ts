@@ -71,8 +71,8 @@ describe("live lesson structural smoke", () => {
     expect(src).toContain("requestAnimationFrame");
     // Web-parity frame paint while dragging (Android SurfaceView + decode-only were stale).
     expect(src).toContain('surfaceType={Platform.OS === "android" ? "textureView" : undefined}');
-    expect(src).toContain("useDecodeOnlyFlag: false");
-    expect(src).toContain("allowSkippingMediaCodecFlush: false");
+    expect(src).toContain("useDecodeOnlyFlag: true");
+    expect(src).toContain("allowSkippingMediaCodecFlush: true");
     expect(src).toContain("shouldApplyScrubSeekSec");
     expect(src).toContain("shouldQueueAndroidScrubChase");
     expect(src).toContain("ANDROID_SCRUB_CHASE_MS");

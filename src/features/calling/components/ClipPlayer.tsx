@@ -281,17 +281,15 @@ export function ClipPlayer({
   const enableScrubMode = useCallback(
     (enabled: boolean) => {
       try {
-        // iOS chase-seek shows more frames while dragging; Android needs scrubbing
-        // mode + decoder flush so VideoView paints the target frame while paused.
+        // Match expo-video defaults for scrubbing (and web HTML5 currentTime throughput):
+        // decode-only + skip flush = ExoPlayer paints target frames while dragging.
+        // We previously forced those off and mid-drag frames froze on Android.
         player.scrubbingModeOptions = {
           scrubbingModeEnabled: enabled,
           increaseCodecOperatingRate: true,
           enableDynamicScheduling: true,
-          // ponytail: decode-only speeds seeks but can leave VideoView on a stale frame
-          // on Android while paused — web HTML5 always paints currentTime.
-          useDecodeOnlyFlag: false,
-          // Flush between seeks so each chase paints (skipping flush = sticky keyframe).
-          allowSkippingMediaCodecFlush: false,
+          useDecodeOnlyFlag: true,
+          allowSkippingMediaCodecFlush: true,
         };
         player.seekTolerance = enabled
           ? {

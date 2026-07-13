@@ -815,13 +815,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlaybackControls.tsx": {
-    "mtime": 1783936787.7844794,
-    "ast_hash": "40187b62a6b87423a8256e08a6414189",
+    "mtime": 1783950575.4183664,
+    "ast_hash": "0e13ad78738b5e436d2743b609a55610",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1783948027.3039024,
-    "ast_hash": "aa637d673c03eb951a8382071b2eb133",
+    "mtime": 1783950558.3553498,
+    "ast_hash": "8fdc6968a7068a4e344a9dd5c32c0e88",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipZoomControls.tsx": {
@@ -4255,8 +4255,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonQaMatrix.test.ts": {
-    "mtime": 1783948048.7065554,
-    "ast_hash": "ea48529394da811782f06656f1c4792d",
+    "mtime": 1783950597.9148076,
+    "ast_hash": "7960014728c77c67e72a66e454013a04",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/useLiveLessonUxState.test.ts": {
@@ -4850,8 +4850,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/clipSeekSync.test.ts": {
-    "mtime": 1783948048.4681933,
-    "ast_hash": "8037ba89347c631c43fc76663107016e",
+    "mtime": 1783950589.884614,
+    "ast_hash": "63efd787b8652eabd901f5920ed80bcc",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/lessonTimerLogic.test.ts": {
@@ -4865,8 +4865,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/clipSeekSync.ts": {
-    "mtime": 1783947991.5648072,
-    "ast_hash": "31d3c10e60324d243707d93a813bb7be",
+    "mtime": 1783950557.9350502,
+    "ast_hash": "7f0941da37c3321691ebca051da39ffe",
     "semantic_hash": ""
   },
   "src/features/calling/lessonTimerLogic.ts": {
@@ -5185,13 +5185,13 @@
     "semantic_hash": ""
   },
   "src/features/practice-session/PracticeStudio.tsx": {
-    "mtime": 1783949537.8291073,
-    "ast_hash": "7666c542bec1aab9d39d1a33a632a01d",
+    "mtime": 1783950578.6515133,
+    "ast_hash": "155e47dac0a4a4b5432435585f96eed6",
     "semantic_hash": ""
   },
   "src/features/practice-session/__tests__/practiceStudio.smoke.test.ts": {
-    "mtime": 1783949493.4724667,
-    "ast_hash": "21b55f32ff8ed10cdf8522ba1eee96c2",
+    "mtime": 1783950591.9982648,
+    "ast_hash": "1464e5d7ed0816e823f58bef92b9aae8",
     "semantic_hash": ""
   },
   "src/features/practice-session/__tests__/usePracticeStrokes.test.ts": {

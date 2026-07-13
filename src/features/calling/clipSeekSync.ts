@@ -8,16 +8,16 @@ export const TRAINEE_SEEK_DEBOUNCE_MS = 100;
 /** ~60fps scrub emits so trainee frames track the trainer thumb (web range onChange). */
 export const TRAINER_SCRUB_EMIT_MS = 16;
 /**
- * Scrub seek tolerance (seconds). Exact 0 forces expensive seeks that starve the
- * Android main-queue / never paint mid-drag. ~1 frame @ 30fps keeps thumb tracking
- * without snapping back to a distant keyframe (the old large-tolerance bug).
+ * Scrub seek tolerance (seconds) while dragging.
+ * expo-video: raise tolerance during scrub for throughput; commit uses 0 for accuracy.
+ * Web HTML5 `currentTime = progress` is effectively unconstrained mid-drag.
  */
-export const SCRUB_SEEK_TOLERANCE_SEC = 1 / 30;
+export const SCRUB_SEEK_TOLERANCE_SEC = 0.05;
 /**
- * Android ExoPlayer `seekTo` is async on the main queue. Flooding it at 60Hz cancels
- * in-flight seeks before a frame paints. Chase like iOS VideoPlayerSeeker (~20fps).
+ * Android ExoPlayer `seekTo` is async. Chase the latest thumb (~60fps like web range).
+ * Flooding every JS event still cancels in-flight seeks; 16ms keeps frames moving.
  */
-export const ANDROID_SCRUB_CHASE_MS = 48;
+export const ANDROID_SCRUB_CHASE_MS = 16;
 
 /** Skip re-applying the same scrub target (seconds). */
 export function shouldApplyScrubSeekSec(
