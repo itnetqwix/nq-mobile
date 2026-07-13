@@ -5185,13 +5185,13 @@
     "semantic_hash": ""
   },
   "src/features/practice-session/PracticeStudio.tsx": {
-    "mtime": 1783948064.0290236,
-    "ast_hash": "0ebea836b51da03cadb6db45d5aac878",
+    "mtime": 1783949537.8291073,
+    "ast_hash": "7666c542bec1aab9d39d1a33a632a01d",
     "semantic_hash": ""
   },
   "src/features/practice-session/__tests__/practiceStudio.smoke.test.ts": {
-    "mtime": 1783947516.9518688,
-    "ast_hash": "024d103f1f4328392599d4eed2ae6f34",
+    "mtime": 1783949493.4724667,
+    "ast_hash": "21b55f32ff8ed10cdf8522ba1eee96c2",
     "semantic_hash": ""
   },
   "src/features/practice-session/__tests__/usePracticeStrokes.test.ts": {

@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import * as FileSystem from "expo-file-system/legacy";
 
 import { LockerViewerModal } from "../dashboard/components/locker/LockerViewerModal";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
@@ -61,7 +62,21 @@ export function PracticeHistoryList({ userId, refreshKey = 0 }: Props) {
       Alert.alert("No PDF", "This practice run has no saved PDF plan yet.");
       return;
     }
-    setPdfViewer({ uri: row.pdfUri, title: row.planTitle || "Practice PDF plan" });
+    void (async () => {
+      try {
+        const info = await FileSystem.getInfoAsync(row.pdfUri!);
+        if (!info.exists) {
+          Alert.alert(
+            "PDF missing",
+            "The saved PDF file is no longer on this device. Create the practice plan again."
+          );
+          return;
+        }
+        setPdfViewer({ uri: row.pdfUri!, title: row.planTitle || "Practice PDF plan" });
+      } catch {
+        setPdfViewer({ uri: row.pdfUri!, title: row.planTitle || "Practice PDF plan" });
+      }
+    })();
   }, []);
 
   const remove = (row: PracticeHistoryRecord) => {

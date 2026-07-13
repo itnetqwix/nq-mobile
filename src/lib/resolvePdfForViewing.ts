@@ -49,7 +49,14 @@ export type ResolvedPdfForViewing = {
 /** Presigned GET when possible, then cache locally for in-app PDF preview. */
 export async function resolvePdfForViewing(sourceUri: string): Promise<ResolvedPdfForViewing> {
   let accessUrl = sourceUri;
-  const key = s3KeyFromMediaUri(sourceUri);
+  let key = s3KeyFromMediaUri(sourceUri);
+  if (key) {
+    try {
+      key = decodeURIComponent(key);
+    } catch {
+      /* keep raw key */
+    }
+  }
   if (key && !sourceUri.startsWith("file://") && !sourceUri.startsWith("content://")) {
     try {
       const res = await apiClient.post(API_ROUTES.common.fileDownloadUrl, { key });
@@ -82,7 +89,9 @@ export async function resolvePdfForViewing(sourceUri: string): Promise<ResolvedP
   const dest = `${FileSystem.cacheDirectory}locker-pdf-${Date.now()}.pdf`;
   const dl = await FileSystem.downloadAsync(accessUrl, dest);
   if (dl.status < 200 || dl.status >= 300) {
-    throw new Error("Could not download PDF.");
+    throw new Error(
+      `Could not download PDF (HTTP ${dl.status}). Re-save the game plan, or check your connection.`
+    );
   }
   const fileUri = dl.uri.startsWith("file://") ? dl.uri : `file://${dl.uri}`;
   try {

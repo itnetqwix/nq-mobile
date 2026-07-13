@@ -5,7 +5,6 @@ import {
   Alert,
   Linking,
   Modal,
-  Platform,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -15,11 +14,11 @@ import {
 } from "react-native";
 import PagerView from "react-native-pager-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { WebView } from "react-native-webview";
 import {
   MediaLoadingOverlay,
   MediaViewerChrome,
   NativeMediaSurface,
+  InAppPdfWebView,
   type NativeMediaSurfaceProps,
 } from "../../../../components/media";
 import { getAlternatePlaybackUrl, isLikelyAudio, isLikelyPdf } from "../../../../lib/clipMediaUrl";
@@ -133,12 +132,12 @@ export function LockerViewerModal({
   const [mediaHeight, setMediaHeight] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [pdfLocalUri, setPdfLocalUri] = useState<string | null>(null);
   const [pdfAccessUrl, setPdfAccessUrl] = useState<string | null>(null);
   const [pdfFileUri, setPdfFileUri] = useState<string | null>(null);
-  const [pdfReadAccessDir, setPdfReadAccessDir] = useState<string | undefined>(undefined);
 
   const items = useMemo<LockerViewerPlaylistItem[]>(() => {
     if (playlist?.length) return playlist;
@@ -171,6 +170,7 @@ export function LockerViewerModal({
       setActiveIndex(next);
       pagerRef.current?.setPageWithoutAnimation?.(next);
       setError(false);
+      setErrorDetail(null);
       setLoading(currentMode !== "audio" && !isLikelyAudio(currentUri));
     }
   }, [visible, initialIndex, items.length, currentUri, currentMode]);
@@ -186,7 +186,6 @@ export function LockerViewerModal({
       setPdfLocalUri(null);
       setPdfAccessUrl(null);
       setPdfFileUri(null);
-      setPdfReadAccessDir(undefined);
       return;
     }
 
@@ -194,9 +193,9 @@ export function LockerViewerModal({
     setPdfLocalUri(null);
     setPdfAccessUrl(null);
     setPdfFileUri(null);
-    setPdfReadAccessDir(undefined);
     setLoading(true);
     setError(false);
+    setErrorDetail(null);
 
     void (async () => {
       try {
@@ -205,12 +204,12 @@ export function LockerViewerModal({
         setPdfLocalUri(resolved.localUri);
         setPdfAccessUrl(resolved.accessUrl);
         setPdfFileUri(resolved.fileUri);
-        setPdfReadAccessDir(resolved.readAccessDir);
         setLoading(false);
-      } catch {
+      } catch (e) {
         if (!cancelled) {
           setLoading(false);
           setError(true);
+          setErrorDetail(e instanceof Error ? e.message : null);
         }
       }
     })();
@@ -434,7 +433,9 @@ export function LockerViewerModal({
             <View style={styles.center}>
               <Ionicons name="alert-circle-outline" size={44} color={c.danger} />
               <Text style={styles.errTitle}>{t("locker.viewer.loadErrorTitle")}</Text>
-              <Text style={styles.errBody}>{t("locker.viewer.loadErrorBody")}</Text>
+              <Text style={styles.errBody}>
+                {errorDetail || t("locker.viewer.loadErrorBody")}
+              </Text>
               <Pressable onPress={openExternally} style={styles.primaryBtn}>
                 <Ionicons name="open-outline" size={18} color={c.brandTextOn} />
                 <Text style={styles.primaryBtnText}>{t("locker.viewer.openInBrowser")}</Text>
@@ -446,67 +447,46 @@ export function LockerViewerModal({
             </View>
           ) : resolvedMode === "pdf" ? (
             <View style={styles.fill}>
-              {pdfLocalUri ? (
-                Platform.OS === "android" ? (
-                  // Android System WebView cannot render local PDFs reliably.
-                  // Same Open PDF flow on every Android OEM via content://.
-                  <View style={styles.center}>
-                    <Ionicons name="document-text-outline" size={52} color={c.brand} />
-                    <Text style={styles.errTitle}>{currentTitle || "PDF"}</Text>
-                    <Text style={styles.errBody}>
-                      Open with your device PDF viewer to read this plan.
-                    </Text>
+              {pdfFileUri || (pdfLocalUri && pdfLocalUri.startsWith("file://")) ? (
+                <View style={styles.fill}>
+                  <InAppPdfWebView
+                    fileUri={pdfFileUri || pdfLocalUri!}
+                    onReady={() => setLoading(false)}
+                    onError={() => {
+                      // Keep Open PDF available — in-app render can fail offline (CDN).
+                      setLoading(false);
+                    }}
+                  />
+                  <View style={styles.pdfIosOpenRow} pointerEvents="box-none">
                     <Pressable
                       onPress={() => void openExternally()}
                       style={styles.primaryBtn}
                       accessibilityRole="button"
-                      accessibilityLabel="Open PDF"
+                      accessibilityLabel="Open or share PDF"
                     >
-                      <Ionicons name="open-outline" size={18} color={c.brandTextOn} />
-                      <Text style={styles.primaryBtnText}>Open PDF</Text>
+                      <Ionicons name="share-outline" size={18} color={c.brandTextOn} />
+                      <Text style={styles.primaryBtnText}>Open / Share</Text>
                     </Pressable>
                   </View>
-                ) : (
-                  <View style={styles.fill}>
-                    <WebView
-                      source={{ uri: pdfFileUri || pdfLocalUri }}
-                      style={styles.fill}
-                      onLoadStart={() => {
-                        setLoading(true);
-                        setError(false);
-                      }}
-                      onLoadEnd={() => setLoading(false)}
-                      onError={() => {
-                        setLoading(false);
-                        setError(true);
-                      }}
-                      onHttpError={() => {
-                        setLoading(false);
-                        setError(true);
-                      }}
-                      originWhitelist={["*"]}
-                      javaScriptEnabled
-                      domStorageEnabled
-                      allowFileAccess
-                      allowFileAccessFromFileURLs
-                      allowUniversalAccessFromFileURLs
-                      allowingReadAccessToURL={
-                        pdfReadAccessDir || pdfFileUri || pdfLocalUri
-                      }
-                    />
-                    <View style={styles.pdfIosOpenRow} pointerEvents="box-none">
-                      <Pressable
-                        onPress={() => void openExternally()}
-                        style={styles.primaryBtn}
-                        accessibilityRole="button"
-                        accessibilityLabel="Share or open PDF"
-                      >
-                        <Ionicons name="share-outline" size={18} color={c.brandTextOn} />
-                        <Text style={styles.primaryBtnText}>Share / Open</Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                )
+                </View>
+              ) : pdfLocalUri ? (
+                // content:// without a file copy — open with the system viewer.
+                <View style={styles.center}>
+                  <Ionicons name="document-text-outline" size={52} color={c.brand} />
+                  <Text style={styles.errTitle}>{currentTitle || "PDF"}</Text>
+                  <Text style={styles.errBody}>
+                    Open with your device PDF viewer to read this plan.
+                  </Text>
+                  <Pressable
+                    onPress={() => void openExternally()}
+                    style={styles.primaryBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Open PDF"
+                  >
+                    <Ionicons name="open-outline" size={18} color={c.brandTextOn} />
+                    <Text style={styles.primaryBtnText}>Open PDF</Text>
+                  </Pressable>
+                </View>
               ) : null}
             </View>
           ) : canSwipe && mediaHeight > 0 ? (

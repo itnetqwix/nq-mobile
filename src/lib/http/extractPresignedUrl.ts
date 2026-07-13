@@ -19,13 +19,17 @@ export function extractPresignedPutUrl(body: unknown): string | null {
 export function extractPresignedFilename(body: unknown): string | null {
   if (!body || typeof body !== "object") return null;
   const root = body as Record<string, unknown>;
-  if (typeof root.filename === "string" && root.filename.trim()) {
-    return root.filename.trim();
+  for (const field of ["filename", "key"] as const) {
+    const v = root[field];
+    if (typeof v === "string" && v.trim()) return v.trim();
   }
   const nested = root.data;
   if (nested && typeof nested === "object" && !Array.isArray(nested)) {
-    const filename = (nested as Record<string, unknown>).filename;
-    if (typeof filename === "string" && filename.trim()) return filename.trim();
+    const obj = nested as Record<string, unknown>;
+    for (const field of ["filename", "key"] as const) {
+      const v = obj[field];
+      if (typeof v === "string" && v.trim()) return v.trim();
+    }
   }
   return null;
 }

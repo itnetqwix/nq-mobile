@@ -17,7 +17,6 @@ import {
   Text,
   View,
 } from "react-native";
-import InCallManager from "react-native-incall-manager";
 import {
   RTCView,
   mediaDevices,
@@ -28,8 +27,8 @@ import { captureRef } from "react-native-view-shot";
 import { haptics } from "../../lib/haptics";
 import { getClipPlaybackUrl } from "../../lib/clipMediaUrl";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
-import { UserBox } from "../calling/components/UserBox";
 import { resolveClipPlayback } from "../calling/clipSyncUtils";
+import { ensureCallPermissions } from "../calling/permissions";
 import {
   AnnotationLayer,
   AnnotationToolbar,
@@ -156,11 +155,6 @@ export function PracticeStudio({ onExit }: Props) {
     });
     streamRef.current = null;
     setStream(null);
-    try {
-      InCallManager.stop();
-    } catch {
-      /* ignore */
-    }
   }, []);
 
   const resetCanvas = useCallback(() => {
@@ -168,21 +162,46 @@ export function PracticeStudio({ onExit }: Props) {
     setCanvasEpoch((e) => e + 1);
   }, [clear]);
 
+  // cea4397 preview path (bare RTCView) + precall stacking (zOrder) + permissions.
+  // LiveVideoCaptureHost also uses RTCView — without higher zOrder, Android paints
+  // the invisible capture surface and the preview looks black.
   const startCamera = useCallback(
     async (facing: "user" | "environment" = facingMode) => {
       try {
+        const perms = await ensureCallPermissions();
+        if (perms.camera !== "granted") {
+          Alert.alert(
+            "Camera permission needed",
+            "Allow camera access in Settings to practice over live video."
+          );
+          return;
+        }
         stopStream();
-        // Match precall / live-lesson constraints — bare facingMode often yields
-        // a black or non-rendering track on Android devices.
-        const s = (await mediaDevices.getUserMedia({
-          audio: true,
-          video: {
-            facingMode: facing,
-            width: { ideal: 720 },
-            height: { ideal: 1280 },
-            frameRate: { ideal: 24, max: 30 },
-          },
-        })) as MediaStream;
+        let s: MediaStream;
+        try {
+          s = (await mediaDevices.getUserMedia({
+            audio: true,
+            video: { facingMode: facing },
+          })) as MediaStream;
+        } catch {
+          // Fallback: some Android builds reject bare facingMode after a prior session.
+          s = (await mediaDevices.getUserMedia({
+            audio: true,
+            video: {
+              facingMode: facing,
+              width: { ideal: 720 },
+              height: { ideal: 1280 },
+              frameRate: { ideal: 24, max: 30 },
+            },
+          })) as MediaStream;
+        }
+        const videoTracks = s.getVideoTracks?.() ?? [];
+        if (videoTracks.length === 0) {
+          throw new Error("No video track");
+        }
+        videoTracks.forEach((t) => {
+          t.enabled = true;
+        });
         streamRef.current = s;
         setStream(s);
         s.getAudioTracks().forEach((t) => {
@@ -191,16 +210,18 @@ export function PracticeStudio({ onExit }: Props) {
         setMicOn(false);
         setCameraOn(true);
         setFacingMode(facing);
-        try {
-          InCallManager.start({ media: "video" });
-          InCallManager.setKeepScreenOn(true);
-          if (Platform.OS === "android") {
-            InCallManager.setSpeakerphoneOn(true);
-          }
-        } catch {
-          /* optional — preview can still work without it */
+        if (__DEV__) {
+          console.log("[practice-camera] stream ready", {
+            url: s.toURL?.(),
+            tracks: videoTracks.map((t) => ({
+              id: t.id,
+              enabled: t.enabled,
+              readyState: t.readyState,
+            })),
+          });
         }
-      } catch {
+      } catch (err) {
+        if (__DEV__) console.warn("[practice-camera] getUserMedia failed", err);
         Alert.alert(
           "Camera unavailable",
           "Allow camera access in Settings to practice over live video."
@@ -389,8 +410,9 @@ export function PracticeStudio({ onExit }: Props) {
       return null;
     }
   }, [stream]);
-  const videoTrackCount = stream?.getVideoTracks?.()?.length ?? 0;
-  const practiceRtcKey = streamUrl ? `${streamUrl}-v${videoTrackCount}` : "no-stream";
+  // Show preview whenever we have a URL + camera on. Don't gate on readyState —
+  // some Android builds briefly report non-"live" while frames are already painting.
+  const showCameraPreview = !!streamUrl && cameraOn && !capturing;
 
   const handleAnnotationToggle = useCallback(() => {
     if (toolbarOpen) {
@@ -617,8 +639,8 @@ export function PracticeStudio({ onExit }: Props) {
           uri = accepted[0] ?? null;
         }
       } else if (stage === "video" && isMediaStreamVideoReady(stream)) {
-        // Capture host mounts only while `capturing` — give SurfaceView a beat to paint.
-        await new Promise<void>((r) => setTimeout(r, Platform.OS === "android" ? 220 : 100));
+        // Capture host mounts only while capturing — wait for SurfaceView to paint.
+        await new Promise<void>((r) => setTimeout(r, Platform.OS === "android" ? 240 : 100));
         uri = await captureLiveVideoFrame(liveCaptureRef);
       } else if (stage === "board" && captureTargetRef.current) {
         // White board only — never fall back to dark video/clip stage.
@@ -940,26 +962,33 @@ export function PracticeStudio({ onExit }: Props) {
         ) : null}
 
         {stage === "video" ? (
-          <View style={styles.videoStage}>
-            <UserBox
-              user={null}
-              stream={stream}
-              // Hide preview RTCView while capturing so LiveVideoCaptureHost is the
-              // only SurfaceView for this stream (dual views → black on Android).
-              isStreamOff={!cameraOn || !stream || capturing}
-              muted
-              mirrorPreview={facingMode === "user"}
-              zOrder={1}
-              fallbackLabel="You"
-              streamOffHint={
-                capturing
-                  ? "Capturing…"
-                  : stream
-                    ? "Camera off"
-                    : "Starting camera…"
-              }
-              style={StyleSheet.absoluteFillObject}
-            />
+          <View style={styles.videoStage} collapsable={false}>
+            {showCameraPreview ? (
+              <RTCView
+                streamURL={streamUrl!}
+                style={StyleSheet.absoluteFill}
+                objectFit="cover"
+                mirror={facingMode === "user"}
+                // Above LiveVideoCaptureHost (default zOrder 0). View zIndex is ignored
+                // by Android SurfaceView — without this the preview goes black.
+                zOrder={1}
+              />
+            ) : (
+              <View style={styles.cameraOff}>
+                <Ionicons
+                  name={capturing ? "camera" : "videocam-off"}
+                  size={40}
+                  color={meetingTheme.clipMuted}
+                />
+                <Text style={styles.cameraOffText}>
+                  {capturing
+                    ? "Capturing…"
+                    : !cameraOn
+                      ? "Camera off"
+                      : "Starting camera…"}
+                </Text>
+              </View>
+            )}
             <AnnotationLayer
               key={`video-${canvasEpoch}`}
               enabled={annotationArmed}
@@ -1041,14 +1070,12 @@ export function PracticeStudio({ onExit }: Props) {
           style={[styles.clipPip, { bottom: chrome.pipSafeBottom }]}
           pointerEvents="box-none"
         >
-          <View style={styles.pip}>
+          <View style={styles.pip} collapsable={false}>
             <RTCView
-              key={`pip-${practiceRtcKey}`}
               streamURL={streamUrl}
               style={styles.pipVideo}
               objectFit="cover"
               mirror={facingMode === "user"}
-              // Above LiveVideoCaptureHost (zOrder 0) so Android paints this surface.
               zOrder={2}
             />
           </View>
@@ -1177,8 +1204,8 @@ export function PracticeStudio({ onExit }: Props) {
         onClose={() => setSavedPdfViewer(null)}
       />
 
-      {/* Only mount capture RTCView while shooting — sharing the stream with
-          UserBox's RTCView blacks out Android camera preview. */}
+      {/* Capture RTCView only while shooting — a second SurfaceView of the same
+          stream sits above the preview (View zIndex is ignored on Android). */}
       {stage === "video" && capturing ? (
         <LiveVideoCaptureHost stream={stream} captureRef={liveCaptureRef} />
       ) : null}
@@ -1307,7 +1334,7 @@ function useStyles() {
       videoStage: {
         flex: 1,
         borderRadius: 16,
-        // Android RTCView (SurfaceView) goes black under overflow:hidden + radius.
+        // SurfaceView + overflow:hidden → black preview on many Android OEMs.
         overflow: Platform.OS === "ios" ? "hidden" : "visible",
         backgroundColor: meetingTheme.surface,
       },

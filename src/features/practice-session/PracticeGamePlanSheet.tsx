@@ -189,7 +189,7 @@ export function PracticeGamePlanSheet({
         }
       );
       const { uri: pdfUri } = await printHtmlToPdfFile(html);
-      await savePracticeHistoryRecord(userId, {
+      const saved = await savePracticeHistoryRecord(userId, {
         durationMin,
         sessionStartedAt,
         planTitle: planTitle.trim(),
@@ -198,7 +198,7 @@ export function PracticeGamePlanSheet({
         shots,
         pdfUri,
       });
-      onSaved?.(pdfUri);
+      onSaved?.(saved.pdfUri || pdfUri);
       onClose();
       Alert.alert(
         "Practice plan saved",

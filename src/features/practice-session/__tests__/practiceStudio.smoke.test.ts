@@ -102,20 +102,20 @@ describe("practice session studio", () => {
     expect(player).toContain("useDecodeOnlyFlag: false");
   });
 
-  it("practice camera preview uses live-lesson UserBox + InCallManager", () => {
+  it("practice camera preview uses bare RTCView with zOrder above capture host", () => {
     const studio = read("PracticeStudio.tsx");
-    expect(studio).toContain("UserBox");
-    expect(studio).toContain("InCallManager.start");
-    expect(studio).toContain("width: { ideal: 720 }");
+    expect(studio).toContain("RTCView");
+    expect(studio).toContain("streamUrl");
+    expect(studio).toContain('video: { facingMode: facing }');
+    expect(studio).toContain("ensureCallPermissions");
+    expect(studio).toContain("LiveVideoCaptureHost");
     expect(studio).toContain("zOrder={1}");
     expect(studio).toContain("zOrder={2}");
-    expect(studio).toContain('stage === "video"');
-    expect(studio).toContain("LiveVideoCaptureHost");
-    // Capture host only while capturing — dual RTCView of same stream = black Android preview.
+    // Capture host only while capturing — dual SurfaceView blacks Android preview.
     expect(studio).toMatch(
       /stage === "video" && capturing \? \(\s*<LiveVideoCaptureHost/
     );
-    expect(studio).toContain("|| capturing");
+    expect(studio).not.toContain("UserBox");
     expect(studio).toContain("resolveClipPlayback");
   });
 
