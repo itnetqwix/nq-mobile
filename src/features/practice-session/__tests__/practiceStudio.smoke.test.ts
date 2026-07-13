@@ -111,10 +111,11 @@ describe("practice session studio", () => {
     expect(studio).toContain("zOrder={2}");
     expect(studio).toContain('stage === "video"');
     expect(studio).toContain("LiveVideoCaptureHost");
-    // Capture host only on video stage — avoids dual RTCView black preview on Android.
+    // Capture host only while capturing — dual RTCView of same stream = black Android preview.
     expect(studio).toMatch(
-      /\{stage === "video" \? \(\s*<LiveVideoCaptureHost/
+      /stage === "video" && capturing \? \(\s*<LiveVideoCaptureHost/
     );
+    expect(studio).toContain("|| capturing");
     expect(studio).toContain("resolveClipPlayback");
   });
 

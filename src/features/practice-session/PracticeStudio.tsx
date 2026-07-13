@@ -617,6 +617,8 @@ export function PracticeStudio({ onExit }: Props) {
           uri = accepted[0] ?? null;
         }
       } else if (stage === "video" && isMediaStreamVideoReady(stream)) {
+        // Capture host mounts only while `capturing` — give SurfaceView a beat to paint.
+        await new Promise<void>((r) => setTimeout(r, Platform.OS === "android" ? 220 : 100));
         uri = await captureLiveVideoFrame(liveCaptureRef);
       } else if (stage === "board" && captureTargetRef.current) {
         // White board only — never fall back to dark video/clip stage.
@@ -942,12 +944,20 @@ export function PracticeStudio({ onExit }: Props) {
             <UserBox
               user={null}
               stream={stream}
-              isStreamOff={!cameraOn || !stream}
+              // Hide preview RTCView while capturing so LiveVideoCaptureHost is the
+              // only SurfaceView for this stream (dual views → black on Android).
+              isStreamOff={!cameraOn || !stream || capturing}
               muted
               mirrorPreview={facingMode === "user"}
               zOrder={1}
               fallbackLabel="You"
-              streamOffHint={stream ? "Camera off" : "Starting camera…"}
+              streamOffHint={
+                capturing
+                  ? "Capturing…"
+                  : stream
+                    ? "Camera off"
+                    : "Starting camera…"
+              }
               style={StyleSheet.absoluteFillObject}
             />
             <AnnotationLayer
@@ -1167,9 +1177,9 @@ export function PracticeStudio({ onExit }: Props) {
         onClose={() => setSavedPdfViewer(null)}
       />
 
-      {/* Capture host only on live video stage — a second RTCView of the same
-          stream while clips/PIP are visible blacks out Android SurfaceViews. */}
-      {stage === "video" ? (
+      {/* Only mount capture RTCView while shooting — sharing the stream with
+          UserBox's RTCView blacks out Android camera preview. */}
+      {stage === "video" && capturing ? (
         <LiveVideoCaptureHost stream={stream} captureRef={liveCaptureRef} />
       ) : null}
       <ScreenshotCompositeHost
