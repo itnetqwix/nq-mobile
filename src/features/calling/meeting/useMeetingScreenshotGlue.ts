@@ -1,0 +1,247 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { View } from "react-native";
+import type { MediaStream } from "react-native-webrtc";
+
+import {
+  annotationStrokeToAbsolute,
+} from "../annotation";
+import { type AnnotationBurnInHostHandle } from "../components/AnnotationBurnInHost";
+import { composeAnnotationBurnInJpeg } from "../annotationBurnInCompose";
+import {
+  captureLiveVideoFrame,
+  isMediaStreamVideoReady,
+} from "../captureLiveVideoFrame";
+import { resolveScreenshotClipPanes } from "../screenshotLayout";
+import {
+  enqueueScreenshotUpload,
+} from "../screenshotUploadQueue";
+import { useMeetingScreenshot } from "../useMeetingScreenshot";
+import { useScreenshotUploadRetry } from "../useScreenshotUploadRetry";
+import {
+  NOTIFICATION_TYPES,
+  type LocalToastPayload,
+} from "../../notifications/NotificationContext";
+
+type DrawingSyncCapture = {
+  getCaptureStrokes: () => any[];
+  getLastCanvasSize: () => { width: number; height: number };
+};
+
+/** Burn-in + live capture + upload queue wiring for meeting screenshots.
+ *  Kept beside clip/annotation ownership (geometry + stroke capture). */
+export function useMeetingScreenshotGlue(args: {
+  lessonId: string;
+  myId: string;
+  peerId: string;
+  isTrainer: boolean;
+  drawingSync: DrawingSyncCapture;
+  localStream: MediaStream | null;
+  remoteStream: MediaStream | null;
+  focusedStreamId: string | null | undefined;
+  hasClipStage: boolean;
+  inLiveFocus: boolean;
+  clipPaneUris: string[];
+  clipProgresses: [number, number];
+  clipFocusIndex: 0 | 1 | null;
+  pushLocalToast: (payload: LocalToastPayload) => void;
+}) {
+  const {
+    lessonId,
+    myId,
+    peerId,
+    isTrainer,
+    drawingSync,
+    localStream,
+    remoteStream,
+    focusedStreamId,
+    hasClipStage,
+    inLiveFocus,
+    clipPaneUris,
+    clipProgresses,
+    clipFocusIndex,
+    pushLocalToast,
+  } = args;
+
+  const burnInHostRef = useRef<AnnotationBurnInHostHandle>(null);
+  const liveCaptureRef = useRef<View>(null);
+  const annotationCaptureContextRef = useRef({
+    hasClipStage: false,
+    inLiveFocus: false,
+  });
+
+  const applyAnnotationBurnIn = useCallback(
+    async (localUri: string) => {
+      const strokes = drawingSync.getCaptureStrokes();
+      if (!strokes.length) return null;
+      const canvasSize = drawingSync.getLastCanvasSize();
+      const exportSize = {
+        width: 1080,
+        height: Math.max(
+          1,
+          Math.round((1080 * canvasSize.height) / Math.max(1, canvasSize.width))
+        ),
+      };
+      // Layer UV → absolute px on export canvas (no object-fit / zoom projection).
+      const absolute = strokes.map((s) => {
+        const a = annotationStrokeToAbsolute(s, exportSize);
+        return {
+          points: a.points,
+          color: a.color,
+          width: a.width,
+          kind: a.kind,
+          text: a.text,
+          shapeBounds: a.shapeBounds,
+          coordSpace: "canvasPx" as const,
+        };
+      });
+      const offscreen = await composeAnnotationBurnInJpeg({
+        baseUri: localUri,
+        strokes: absolute,
+        canvasSize,
+      });
+      if (offscreen) return offscreen;
+      return burnInHostRef.current?.composite(localUri, absolute, canvasSize) ?? null;
+    },
+    [drawingSync]
+  );
+
+  const pendingScreenshotPreviewRef = useRef<string | null>(null);
+  const screenshotLiveStreamRef = useRef<MediaStream | null>(remoteStream);
+  const [screenshotLiveStream, setScreenshotLiveStream] = useState<MediaStream | null>(
+    remoteStream
+  );
+
+  const [screenshotSheetOpen, setScreenshotSheetOpen] = useState(false);
+  const [screenshotDetailsOpen, setScreenshotDetailsOpen] = useState(false);
+  const [pendingScreenshotKey, setPendingScreenshotKey] = useState<string | null>(null);
+  const [pendingScreenshotPreviewUri, setPendingScreenshotPreviewUri] = useState<
+    string | null
+  >(null);
+
+  const captureLiveFrameForScreenshot = useCallback(
+    () => captureLiveVideoFrame(liveCaptureRef),
+    []
+  );
+
+  const isLiveVideoReadyForScreenshot = useCallback(
+    () => isMediaStreamVideoReady(screenshotLiveStreamRef.current),
+    []
+  );
+
+  const screenshot = useMeetingScreenshot({
+    sessionId: lessonId,
+    trainerId: isTrainer ? myId : peerId,
+    traineeId: isTrainer ? peerId : myId,
+    isTrainer,
+    applyAnnotationBurnIn,
+    captureLiveFrame: captureLiveFrameForScreenshot,
+    isLiveVideoReady: isLiveVideoReadyForScreenshot,
+    onUploadRestart: () => setPendingScreenshotKey(null),
+    onCaptured: ({ localUri }) => {
+      pendingScreenshotPreviewRef.current = localUri;
+      setPendingScreenshotPreviewUri(localUri);
+      setPendingScreenshotKey(null);
+      setScreenshotDetailsOpen(true);
+      pushLocalToast({
+        title: "Screenshot captured",
+        description: "Add a description to save it to the game plan.",
+        type: NOTIFICATION_TYPES.DEFAULT,
+      });
+    },
+    onUploadReady: (imageKey) => {
+      setPendingScreenshotKey(imageKey);
+    },
+    onUploadFailed: (message) => {
+      const queuedUri = pendingScreenshotPreviewRef.current;
+      if (queuedUri) {
+        void enqueueScreenshotUpload({
+          localUri: queuedUri,
+          sessionId: lessonId,
+          trainerId: myId,
+          traineeId: peerId,
+        });
+      }
+      pushLocalToast({
+        title: "Upload queued",
+        description: __DEV__
+          ? `${message} — saved locally; we'll retry when you're back online.`
+          : "Saved locally — we'll retry when you're back online.",
+        type: NOTIFICATION_TYPES.DEFAULT,
+      });
+    },
+  });
+
+  useScreenshotUploadRetry(isTrainer, {
+    sessionId: lessonId,
+    onUploaded: (imageKey) => {
+      setPendingScreenshotKey(imageKey);
+      void screenshot.refreshScreenshots();
+    },
+  });
+
+  useEffect(() => {
+    annotationCaptureContextRef.current = { hasClipStage, inLiveFocus };
+  }, [hasClipStage, inLiveFocus]);
+
+  const focusedIsLocal =
+    inLiveFocus && String(focusedStreamId) === String(myId);
+
+  useEffect(() => {
+    const stream = inLiveFocus
+      ? focusedIsLocal
+        ? localStream
+        : remoteStream
+      : isTrainer
+        ? remoteStream
+        : localStream;
+    screenshotLiveStreamRef.current = stream;
+    setScreenshotLiveStream(stream);
+  }, [inLiveFocus, focusedIsLocal, isTrainer, localStream, remoteStream]);
+
+  const handleTakeScreenshot = useCallback(() => {
+    if (hasClipStage && clipPaneUris.length > 0) {
+      const progressForPane = (paneIndex: 0 | 1) => clipProgresses[paneIndex] ?? 0;
+      const paneIndexes = resolveScreenshotClipPanes({
+        clipCount: clipPaneUris.length,
+        clipFocusIndex,
+      });
+      const sources = paneIndexes
+        .map((paneIndex) => {
+          const uri = clipPaneUris[paneIndex];
+          if (!uri) return null;
+          return { uri, progressSeconds: progressForPane(paneIndex) };
+        })
+        .filter((s): s is { uri: string; progressSeconds: number } => !!s);
+      if (sources.length > 0) {
+        void screenshot.takeScreenshot(sources);
+        return;
+      }
+    }
+    void screenshot.takeScreenshot();
+  }, [
+    clipFocusIndex,
+    clipPaneUris,
+    clipProgresses,
+    hasClipStage,
+    screenshot,
+  ]);
+
+  return {
+    burnInHostRef,
+    liveCaptureRef,
+    screenshotLiveStream,
+    screenshot,
+    handleTakeScreenshot,
+    screenshotSheetOpen,
+    setScreenshotSheetOpen,
+    screenshotDetailsOpen,
+    setScreenshotDetailsOpen,
+    pendingScreenshotKey,
+    setPendingScreenshotKey,
+    pendingScreenshotPreviewUri,
+    setPendingScreenshotPreviewUri,
+    pendingScreenshotPreviewRef,
+  };
+}
+
+export type MeetingScreenshotGlue = ReturnType<typeof useMeetingScreenshotGlue>;

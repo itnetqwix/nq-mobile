@@ -7,6 +7,8 @@ export type GamePlanSessionMetaInput = {
   durationMinutes?: number | null;
   totalExtendedMinutes?: number;
   isInstant?: boolean;
+  /** Overrides Instant/Scheduled label (e.g. practice PDF). */
+  sessionKindLabel?: string | null;
   timeZone?: string | null;
   clipsReviewedCount?: number;
   trainerName?: string;
@@ -98,7 +100,9 @@ export function formatGamePlanSessionHeaderLines(meta: GamePlanSessionMetaInput)
     if (parts.length) lines.push(parts.join(" · "));
   }
 
-  const lessonType = meta.isInstant ? "Instant lesson" : "Scheduled lesson";
+  const lessonType =
+    meta.sessionKindLabel?.trim() ||
+    (meta.isInstant ? "Instant lesson" : "Scheduled lesson");
   const baseMin = meta.durationMinutes ?? null;
   const extMin = Number(meta.totalExtendedMinutes ?? 0);
   let durationLine = `Type: ${lessonType}`;

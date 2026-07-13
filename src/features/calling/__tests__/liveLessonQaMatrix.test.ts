@@ -42,6 +42,8 @@ describe("live lesson structural smoke", () => {
       read("meeting/useMeetingClipStage.tsx"),
       read("meeting/MeetingSessionModals.tsx"),
       read("meeting/useMeetingPostCallFlow.ts"),
+      read("meeting/MeetingChrome.tsx"),
+      read("meeting/useMeetingScreenshotGlue.ts"),
     ].join("\n");
 
   it("dual-clip annotation does not auto setClipFocus on toolbar open", () => {

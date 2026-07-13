@@ -19,7 +19,7 @@ const GUIDE: GuideItem[] = [
   {
     id: "timer",
     title: "Timer",
-    body: "Shows remaining practice time. Pause or resume just like a live lesson timer.",
+    body: "Pick 15 or 30 minutes before you start. Pause or resume just like a live lesson timer.",
     ion: "time-outline",
   },
   {
@@ -33,6 +33,12 @@ const GUIDE: GuideItem[] = [
     title: "Clips",
     body: "Open your locker and load up to two clips. Each clip has its own play/pause timeline. Expand a clip from its timeline control.",
     mci: "play-box-multiple-outline",
+  },
+  {
+    id: "zoom",
+    title: "No pinch-zoom in practice",
+    body: "Pinch zoom and pan are live-lesson only (synced with your trainee). In practice, clips stay framed — use expand / lock instead.",
+    ion: "search-outline",
   },
   {
     id: "lock",
@@ -54,8 +60,8 @@ const GUIDE: GuideItem[] = [
   },
   {
     id: "screenshot",
-    title: "Screenshot & PDF",
-    body: "Capture the stage from the bottom bar or ⋮ menu. Review screenshots and export a practice PDF to share.",
+    title: "Screenshot & practice PDF",
+    body: "Capture the stage, then create a practice PDF plan (title + notes). Saved plans appear under Past practice on this screen — not in the Game Plans tab.",
     ion: "camera-outline",
   },
   {
@@ -74,8 +80,9 @@ export function PracticeTrainerGuide() {
     <View style={[styles.wrap, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
       <Text style={[styles.heading, { color: c.text }]}>Live lesson controls</Text>
       <Text style={[styles.intro, { color: c.textMuted }]}>
-        This practice room mirrors a live lesson for trainers. Use every control below the same way
-        you would with a trainee on the call.
+        This practice room mirrors a live lesson for trainers — except pinch zoom, which only
+        works in a real call with a trainee. Use the controls below the same way you would on a live
+        lesson.
       </Text>
       {GUIDE.map((item) => (
         <View key={item.id} style={styles.row}>

@@ -18,7 +18,12 @@ describe("practice session studio", () => {
     expect(studio).toContain("MeetingTrainerOverflowMenu");
     expect(studio).toContain("PracticeClipStage");
     expect(studio).toContain("takeScreenshot");
-    expect(studio).toContain("exportPracticePdf");
+    expect(studio).toContain("PracticeGamePlanSheet");
+    expect(studio).toContain("setGamePlanOpen");
+    expect(studio).toContain("PracticeHistoryList");
+    expect(studio).toContain("DURATIONS_MIN = [15, 30]");
+    expect(studio).toContain("zoomGesturesEnabled={false}");
+    expect(studio).toContain("sessionStartedAt");
     expect(studio).toContain("lockMode");
     expect(studio).not.toContain("clipPaneSwitcher");
   });
@@ -33,12 +38,14 @@ describe("practice session studio", () => {
     expect(screen).not.toContain("comingSoon");
   });
 
-  it("landing explains live-lesson trainer controls", () => {
+  it("landing explains live-lesson trainer controls and no practice zoom", () => {
     const guide = read("PracticeTrainerGuide.tsx");
     expect(guide).toContain("Live lesson controls");
     expect(guide).toContain("Annotate");
     expect(guide).toContain("Lock clips");
     expect(guide).toContain("Screenshot");
+    expect(guide).toContain("No pinch-zoom in practice");
+    expect(guide).toContain("Past practice");
   });
 
   it("clip stage uses unlocked/locked dual timelines", () => {
@@ -46,5 +53,32 @@ describe("practice session studio", () => {
     expect(stage).toContain("UnlockedDualClipStage");
     expect(stage).toContain("LockedDualClipStage");
     expect(stage).toContain("enabled={annotationArmed}");
+  });
+
+  it("practice PDF history stays out of lesson Game Plans", () => {
+    const sheet = read("PracticeGamePlanSheet.tsx");
+    const history = read("PracticeHistoryList.tsx");
+    const storage = read("practiceHistoryStorage.ts");
+    expect(sheet).toContain("buildGamePlanPdfHtml");
+    expect(sheet).toContain("getNetQwixLogoDataUrl");
+    expect(sheet).toContain("updateFrame");
+    expect(sheet).toContain("Frame title");
+    expect(sheet).toContain("sessionKindLabel");
+    expect(sheet).toContain("Past practice");
+    expect(history).toContain("Past practice");
+    expect(history).toContain("separate from Game Plans");
+    expect(storage).toContain("nq.practiceHistory.");
+    expect(storage).toContain("PracticeHistoryShot");
+    expect(storage).not.toContain("saveSessionGamePlan");
+  });
+
+  it("practice timeline seeks video while scrubbing", () => {
+    const studio = read("PracticeStudio.tsx");
+    const stage = read("PracticeClipStage.tsx");
+    expect(studio).toContain("scrubbingByPane");
+    expect(studio).toMatch(/setSeekTargetMs[\s\S]*sec \* 1000/);
+    expect(studio).not.toMatch(/if \(!commit\) return;\s*setSeekTargetMs/);
+    expect(stage).toContain("scrubbing:");
+    expect(stage).toContain("scrubbing={scrubbingByPane[0]}");
   });
 });

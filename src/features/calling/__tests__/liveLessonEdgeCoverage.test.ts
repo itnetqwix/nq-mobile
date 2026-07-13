@@ -26,6 +26,8 @@ function meetingBundle(): string {
     read("meeting/useMeetingClipStage.tsx"),
     read("meeting/useMeetingTimeWarnings.ts"),
     read("meeting/useMeetingPipControllers.ts"),
+    read("meeting/MeetingChrome.tsx"),
+    read("meeting/useMeetingScreenshotGlue.ts"),
   ].join("\n");
 }
 

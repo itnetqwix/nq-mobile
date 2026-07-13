@@ -37,7 +37,6 @@ import { ClipPickerModal } from "../calling/components/ClipPickerModal";
 import { MeetingTrainerOverflowMenu } from "../calling/components/MeetingTrainerOverflowMenu";
 import { TimeRemaining } from "../calling/components/TimeRemaining";
 import { meetingTheme } from "../calling/meetingTheme";
-import { isPdfPrintAvailable, printHtmlToPdfFile } from "../calling/pdfPrint";
 import { useMeetingChromeInsets, ACTION_BAR_HEIGHT } from "../calling/useMeetingChromeInsets";
 import type { ClipRow } from "../instant-lesson/instantLessonClipsApi";
 import { clipIdOf } from "../calling/clipSyncUtils";
@@ -45,10 +44,13 @@ import { useChatRoomChrome } from "../chats/hooks/useChatRoomChrome";
 import { usePracticeStrokes } from "./usePracticeStrokes";
 import { PracticeTrainerGuide } from "./PracticeTrainerGuide";
 import { PracticeClipStage } from "./PracticeClipStage";
+import { PracticeGamePlanSheet } from "./PracticeGamePlanSheet";
+import { PracticeHistoryList } from "./PracticeHistoryList";
+import { useAuth } from "../auth/context/AuthContext";
 
 export type PracticeStage = "board" | "video" | "clips";
 
-const DURATIONS_MIN = [15, 30, 45, 60] as const;
+const DURATIONS_MIN = [15, 30] as const;
 
 type Props = {
   onExit: () => void;
@@ -58,12 +60,17 @@ export function PracticeStudio({ onExit }: Props) {
   const c = useThemeColors();
   const styles = useStyles();
   const { strokes, pushStroke, undo, clear, canUndo } = usePracticeStrokes();
+  const { user: authUser } = useAuth();
+  const userId = authUser?._id != null ? String(authUser._id) : null;
   // Full-bleed like a live lesson — hide app tab bar + stack header.
   useChatRoomChrome(true);
 
   const [stage, setStage] = useState<PracticeStage>("video");
   const [started, setStarted] = useState(false);
   const [durationMin, setDurationMin] = useState<(typeof DURATIONS_MIN)[number]>(30);
+  const [gamePlanOpen, setGamePlanOpen] = useState(false);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+  const [sessionStartedAt, setSessionStartedAt] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(30 * 60);
   const [timerPaused, setTimerPaused] = useState(false);
 
@@ -88,6 +95,7 @@ export function PracticeStudio({ onExit }: Props) {
   const [durations, setDurations] = useState<[number, number]>([0, 0]);
   const [seekTargetMs, setSeekTargetMs] = useState<[number | null, number | null]>([null, null]);
   const [seekNonce, setSeekNonce] = useState<[number, number]>([0, 0]);
+  const [scrubbingByPane, setScrubbingByPane] = useState<[boolean, boolean]>([false, false]);
   const [canvasEpoch, setCanvasEpoch] = useState(0);
   const [capturing, setCapturing] = useState(false);
   const [localScreenshots, setLocalScreenshots] = useState<string[]>([]);
@@ -191,19 +199,40 @@ export function PracticeStudio({ onExit }: Props) {
     resetCanvas();
     setAnnotationArmed(false);
     setToolbarOpen(false);
+    setSessionStartedAt(null);
     onExit();
   }, [onExit, resetCanvas, stopStream]);
 
   const confirmExit = useCallback(() => {
+    const finish = () => endSession();
+    if (localScreenshots.length > 0) {
+      Alert.alert(
+        "End practice?",
+        `You have ${localScreenshots.length} screenshot(s). Create a PDF plan before leaving?`,
+        [
+          { text: "Stay", style: "cancel" },
+          {
+            text: "Create PDF plan",
+            onPress: () => setGamePlanOpen(true),
+          },
+          {
+            text: "End without PDF",
+            style: "destructive",
+            onPress: finish,
+          },
+        ]
+      );
+      return;
+    }
     Alert.alert("End practice?", "Your drawings will be discarded.", [
       { text: "Stay", style: "cancel" },
       {
         text: "End",
         style: "destructive",
-        onPress: endSession,
+        onPress: finish,
       },
     ]);
-  }, [endSession]);
+  }, [endSession, localScreenshots.length]);
 
   useEffect(() => {
     if (!started) return;
@@ -336,18 +365,26 @@ export function PracticeStudio({ onExit }: Props) {
       next[pane] = sec;
       return next;
     });
-    if (!commit) return;
+    setScrubbingByPane((prev) => {
+      const next: [boolean, boolean] = [...prev];
+      next[pane] = !commit;
+      if (lockMode) return [!commit, !commit];
+      return next;
+    });
+    // Seek video on every drag tick — not only on release.
     setSeekTargetMs((t) => {
       const next: [number | null, number | null] = [...t];
       next[pane] = sec * 1000;
+      if (lockMode) return [sec * 1000, sec * 1000];
       return next;
     });
     setSeekNonce((n) => {
       const next: [number, number] = [...n];
       next[pane] = next[pane] + 1;
+      if (lockMode) return [next[0], next[0]];
       return next;
     });
-  }, []);
+  }, [lockMode]);
 
   const handleLockedTogglePlay = useCallback(() => {
     setPlayingByPane((prev) => {
@@ -364,7 +401,7 @@ export function PracticeStudio({ onExit }: Props) {
       const p0 = d0 > 0 ? Math.min(clamped, d0) : clamped;
       const p1 = d1 > 0 ? Math.min(clamped, d1) : clamped;
       setProgress([p0, p1]);
-      if (!commit) return;
+      setScrubbingByPane([!commit, !commit]);
       setSeekTargetMs([p0 * 1000, p1 * 1000]);
       setSeekNonce((n) => [n[0] + 1, n[1] + 1]);
     },
@@ -382,8 +419,12 @@ export function PracticeStudio({ onExit }: Props) {
         result: "tmpfile",
       });
       setLocalScreenshots((prev) => [uri, ...prev]);
-      Alert.alert("Screenshot saved", "Added to this practice session gallery.", [
+      Alert.alert("Screenshot saved", "Added to this practice session. Edit titles in the PDF plan anytime.", [
         { text: "OK" },
+        {
+          text: "Open PDF plan",
+          onPress: () => setGamePlanOpen(true),
+        },
         {
           text: "Share",
           onPress: () => {
@@ -398,45 +439,32 @@ export function PracticeStudio({ onExit }: Props) {
     }
   }, [capturing]);
 
-  const exportPracticePdf = useCallback(async () => {
-    if (localScreenshots.length === 0) {
-      Alert.alert(
-        "No screenshots yet",
-        "Take screenshots first, then export a practice PDF."
-      );
-      return;
-    }
-    if (!isPdfPrintAvailable()) {
-      Alert.alert(
-        "PDF unavailable",
-        "Rebuild the app with expo-print to export practice PDFs."
-      );
-      return;
-    }
-    try {
-      const imgs = localScreenshots
-        .map(
-          (uri) =>
-            `<img src="${uri}" style="width:100%;max-height:360px;object-fit:contain;margin:12px 0;border-radius:8px;" />`
-        )
-        .join("");
-      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Practice session</title>
-        <style>body{font-family:-apple-system,sans-serif;padding:24px;color:#111}h1{font-size:20px}</style></head>
-        <body><h1>NetQwix practice session</h1>
-        <p>${localScreenshots.length} screenshot(s) · ${durationMin} min session</p>
-        ${imgs}</body></html>`;
-      const { uri } = await printHtmlToPdfFile(html);
-      await Share.share({ url: uri, message: "Practice session PDF" });
-    } catch (e) {
-      Alert.alert("PDF failed", e instanceof Error ? e.message : "Could not export PDF.");
-    }
-  }, [durationMin, localScreenshots]);
+  const practiceClipsMeta = useMemo(
+    () =>
+      selectedClips.slice(0, 2).map((clip, i) => ({
+        id: clipIdOf(clip) ?? `clip_${i}`,
+        title: String(clip?.title ?? clip?.name ?? `Clip ${i + 1}`).trim() || `Clip ${i + 1}`,
+      })),
+    [selectedClips]
+  );
+
+  const practiceTrainerName = useMemo(() => {
+    const u = authUser as Record<string, unknown> | null;
+    return (
+      String(u?.fullname ?? u?.fullName ?? u?.name ?? "").trim() || "Coach"
+    );
+  }, [authUser]);
+  const practiceTrainerAbout = useMemo(() => {
+    const u = authUser as Record<string, unknown> | null;
+    return String(u?.about ?? u?.bio ?? "").trim();
+  }, [authUser]);
 
   const begin = () => {
     haptics.success();
     setSecondsLeft(durationMin * 60);
     setTimerPaused(false);
     setStarted(true);
+    setSessionStartedAt(new Date().toISOString());
     setStage("video");
     setAnnotationArmed(false);
     setToolbarOpen(false);
@@ -472,8 +500,8 @@ export function PracticeStudio({ onExit }: Props) {
           </View>
           <Text style={[styles.landingTitle, { color: c.text }]}>Live lesson practice</Text>
           <Text style={[styles.landingSub, { color: c.textMuted }]}>
-            Rehearse the full trainer live-lesson experience solo — camera, board, clips, and
-            annotations. No trainee required.
+            Rehearse the trainer live-lesson experience solo — camera, board, clips, and
+            annotations. Pinch-zoom is live-lesson only. No trainee required.
           </Text>
 
           <Text style={[styles.label, { color: c.textMuted }]}>Session length</Text>
@@ -513,6 +541,7 @@ export function PracticeStudio({ onExit }: Props) {
         </View>
 
         <PracticeTrainerGuide />
+        <PracticeHistoryList userId={userId} refreshKey={historyRefreshKey} />
       </ScrollView>
     );
   }
@@ -578,23 +607,7 @@ export function PracticeStudio({ onExit }: Props) {
               Alert.alert("No screenshots", "Capture screenshots during practice first.");
               return;
             }
-            Alert.alert(
-              "Practice screenshots",
-              `${localScreenshots.length} saved. Export a PDF or share the latest.`,
-              [
-                { text: "Cancel", style: "cancel" },
-                {
-                  text: "Share latest",
-                  onPress: () => {
-                    void Share.share({
-                      url: localScreenshots[0],
-                      message: "Practice screenshot",
-                    });
-                  },
-                },
-                { text: "Export PDF", onPress: () => void exportPracticePdf() },
-              ]
-            );
+            setGamePlanOpen(true);
           }
         }}
         items={[
@@ -620,8 +633,8 @@ export function PracticeStudio({ onExit }: Props) {
             id: "gallery",
             label:
               localScreenshots.length > 0
-                ? `Screenshots (${localScreenshots.length})`
-                : "Screenshots / PDF",
+                ? `Screenshots / PDF plan (${localScreenshots.length})`
+                : "Screenshots / PDF plan",
             icon: "images-outline",
           },
         ]}
@@ -717,11 +730,13 @@ export function PracticeStudio({ onExit }: Props) {
               durations={durations}
               seekTargetMs={seekTargetMs}
               seekNonce={seekNonce}
+              scrubbingByPane={scrubbingByPane}
               onTogglePlay={handleTogglePlay}
               onSeek={handleSeek}
               onLockedTogglePlay={handleLockedTogglePlay}
               onLockedSeek={handleLockedSeek}
               onProgress={(pane, sec) => {
+                if (scrubbingByPane[pane] || (lockMode && scrubbingByPane[0])) return;
                 setProgress((p) => {
                   const next: [number, number] = [...p];
                   next[pane] = sec;
@@ -754,7 +769,7 @@ export function PracticeStudio({ onExit }: Props) {
               strokes={strokes}
               canvasEpoch={canvasEpoch}
               onStrokeComplete={onStrokeComplete}
-              zoomGesturesEnabled
+              zoomGesturesEnabled={false}
               capturing={capturing}
               onOpenPicker={() => setPickerOpen(true)}
             />
@@ -859,6 +874,24 @@ export function PracticeStudio({ onExit }: Props) {
           setClipFocusIndex(null);
           setLockMode(false);
           setStage("clips");
+        }}
+      />
+
+      <PracticeGamePlanSheet
+        visible={gamePlanOpen}
+        onClose={() => setGamePlanOpen(false)}
+        userId={userId}
+        durationMin={durationMin}
+        screenshotUris={localScreenshots}
+        clips={practiceClipsMeta}
+        sessionStartedAt={sessionStartedAt}
+        trainerName={practiceTrainerName}
+        trainerAbout={practiceTrainerAbout}
+        onRemoveScreenshot={(uri) =>
+          setLocalScreenshots((prev) => prev.filter((u) => u !== uri))
+        }
+        onSaved={() => {
+          setHistoryRefreshKey((k) => k + 1);
         }}
       />
     </View>

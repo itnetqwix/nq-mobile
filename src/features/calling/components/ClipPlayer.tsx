@@ -3,7 +3,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
 import { useEventListener } from "expo";
@@ -164,7 +164,14 @@ export function ClipPlayer({
 
   const applySeek = useCallback((ms: number) => {
     try {
-      player.currentTime = Math.max(0, ms) / 1000;
+      const t = Math.max(0, ms) / 1000;
+      // Assign twice with a 1ms nudge when already near target — some Android
+      // decoders skip redrawing if currentTime is set to an equal/nearby value.
+      const cur = Number(player.currentTime) || 0;
+      if (Math.abs(cur - t) < 0.001) {
+        player.currentTime = Math.max(0, t + (t > 0.01 ? -0.01 : 0.01));
+      }
+      player.currentTime = t;
     } catch {
       /* retry when loaded */
     }
@@ -185,8 +192,10 @@ export function ClipPlayer({
   const setScrubbingMode = useCallback(
     (enabled: boolean) => {
       try {
+        // Android: scrubbingModeEnabled often freezes decoded frames while dragging —
+        // pause + currentTime seeks update the picture; keep wider tolerance only.
         player.scrubbingModeOptions = {
-          scrubbingModeEnabled: enabled,
+          scrubbingModeEnabled: enabled && Platform.OS === "ios",
           increaseCodecOperatingRate: true,
           enableDynamicScheduling: true,
           useDecodeOnlyFlag: true,
@@ -385,9 +394,10 @@ export function ClipPlayer({
     (translationX: number, translationY: number) => {
       const zoomNow = liveZoom.current || 1;
       if (zoomNow <= 1.001) return;
+      // Pan is outside the scale layer — gesture deltas are already in frame space.
       const next = {
-        x: panAtGrant.current.x + translationX / zoomNow,
-        y: panAtGrant.current.y + translationY / zoomNow,
+        x: panAtGrant.current.x + translationX,
+        y: panAtGrant.current.y + translationY,
       };
       applyZoomPan(zoomNow, next, "throttle");
     },
@@ -464,13 +474,9 @@ export function ClipPlayer({
 
   return (
     <GestureDetector gesture={clipGestures}>
-      <View style={styles.wrap} onLayout={onLayout}>
-        <View
-          style={[
-            styles.transformLayer,
-            { transform: [{ scale: displayZoom }] },
-          ]}
-        >
+      {/* Pan outside scale so clampPanForFrame max = frame*(z-1)/2 stays correct. */}
+      <View style={styles.wrap} onLayout={onLayout} collapsable={false}>
+        <View style={styles.clipMask} collapsable={false}>
           <View
             style={[
               styles.panLayer,
@@ -482,29 +488,36 @@ export function ClipPlayer({
               },
             ]}
           >
-            <VideoView
-              key={`${uri}-${retryKey}`}
-              player={player}
-              style={styles.player}
-              contentFit="contain"
-              nativeControls={false}
-            />
-            {annotationOverlay && baseContainRect && baseContainRect.width > 0 ? (
-              <View
-                style={{
-                  position: "absolute",
-                  left: baseContainRect.x,
-                  top: baseContainRect.y,
-                  width: baseContainRect.width,
-                  height: baseContainRect.height,
-                  zIndex: 4,
-                }}
-                pointerEvents="box-none"
-                collapsable={false}
-              >
-                {annotationOverlay}
-              </View>
-            ) : null}
+            <View
+              style={[
+                styles.transformLayer,
+                { transform: [{ scale: displayZoom }] },
+              ]}
+            >
+              <VideoView
+                key={`${uri}-${retryKey}`}
+                player={player}
+                style={styles.player}
+                contentFit="contain"
+                nativeControls={false}
+              />
+              {annotationOverlay && baseContainRect && baseContainRect.width > 0 ? (
+                <View
+                  style={{
+                    position: "absolute",
+                    left: baseContainRect.x,
+                    top: baseContainRect.y,
+                    width: baseContainRect.width,
+                    height: baseContainRect.height,
+                    zIndex: 4,
+                  }}
+                  pointerEvents="box-none"
+                  collapsable={false}
+                >
+                  {annotationOverlay}
+                </View>
+              ) : null}
+            </View>
           </View>
         </View>
         {initialLoading ? (
@@ -524,15 +537,23 @@ const styles = StyleSheet.create({
     backgroundColor: meetingTheme.clipStage,
     overflow: "hidden",
   },
-  transformLayer: {
-    flex: 1,
-    backgroundColor: meetingTheme.clipStage,
+  /** Absolute mask — Android often fails to clip scaled flex children without this. */
+  clipMask: {
+    ...StyleSheet.absoluteFillObject,
+    overflow: "hidden",
   },
   panLayer: {
-    flex: 1,
+    width: "100%",
+    height: "100%",
+  },
+  transformLayer: {
+    width: "100%",
+    height: "100%",
+    backgroundColor: meetingTheme.clipStage,
   },
   player: {
-    flex: 1,
+    width: "100%",
+    height: "100%",
     backgroundColor: meetingTheme.clipStage,
   },
   loadingOverlay: {

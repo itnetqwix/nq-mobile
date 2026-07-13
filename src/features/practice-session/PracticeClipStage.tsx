@@ -27,6 +27,7 @@ type Props = {
   durations: [number, number];
   seekTargetMs: [number | null, number | null];
   seekNonce: [number, number];
+  scrubbingByPane?: [boolean, boolean];
   onTogglePlay: (pane: 0 | 1) => void;
   onSeek: (pane: 0 | 1, sec: number, commit?: boolean) => void;
   onLockedTogglePlay: () => void;
@@ -55,6 +56,7 @@ export function PracticeClipStage({
   durations,
   seekTargetMs,
   seekNonce,
+  scrubbingByPane = [false, false],
   onTogglePlay,
   onSeek,
   onLockedTogglePlay,
@@ -91,6 +93,7 @@ export function PracticeClipStage({
       isPlaying: lockMode ? playingByPane[0] : playingByPane[paneIndex],
       seekTargetMs: seekTargetMs[paneIndex],
       seekNonce: seekNonce[paneIndex],
+      scrubbing: lockMode ? scrubbingByPane[0] : scrubbingByPane[paneIndex],
       zoomGesturesEnabled: zoomGesturesEnabled && !annotationArmed,
       onProgressSeconds: (sec: number) => onProgress(paneIndex, sec),
       onDurationSeconds: (sec: number) => onDuration(paneIndex, sec),
@@ -161,6 +164,7 @@ export function PracticeClipStage({
           isPlaying={playingByPane[0]}
           seekTargetMs={seekTargetMs[0]}
           seekNonce={seekNonce[0]}
+          scrubbing={scrubbingByPane[0]}
           zoomGesturesEnabled={zoomGesturesEnabled && !annotationArmed}
           onProgressSeconds={(sec) => onProgress(0, sec)}
           onDurationSeconds={(sec) => onDuration(0, sec)}
