@@ -1,0 +1,464 @@
+/**
+ * Skia drawing surface — Practice-style layer-local gestures; sync in layer UV.
+ */
+
+import React, { useCallback, useMemo, useRef, useState } from "react";
+import {
+  LayoutChangeEvent,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { Canvas, matchFont, Path, Skia, Text as SkiaText, type SkPath } from "@shopify/react-native-skia";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { runOnJS } from "react-native-reanimated";
+
+import { useThemedStyles } from "../../../theme";
+import { meetingTheme } from "../meetingTheme";
+import { layerPointToUV, strokeUVsToLayerPoints, uvToLayerPoint } from "./coords";
+import { annotationStrokePath, freehandPathFromPoints, shapePath } from "./strokePaths";
+import type {
+  AnnotationShapeKind,
+  AnnotationStroke,
+  AnnotationTool,
+  CanvasSize,
+  LayerPoint,
+} from "./types";
+
+type LocalStroke = { path: SkPath; color: string; width: number };
+
+type Props = {
+  enabled: boolean;
+  showRemoteLayer?: boolean;
+  /** Trainer: render only from remoteStrokes (buffer), not local duplicates. */
+  commitToRemoteLayer?: boolean;
+  tool?: AnnotationTool;
+  color?: string;
+  strokeWidth?: number;
+  remoteStrokes?: AnnotationStroke[];
+  paneIndex?: 0 | 1;
+  stage?: "clip" | "live";
+  targetUserId?: string | null;
+  /** Filter remotes to this pane when set. */
+  filterPaneIndex?: 0 | 1 | null;
+  onStrokeComplete?: (stroke: AnnotationStroke, canvasSize: CanvasSize) => void;
+};
+
+export function AnnotationCanvas({
+  enabled,
+  showRemoteLayer = false,
+  commitToRemoteLayer = false,
+  tool = "freehand",
+  color = meetingTheme.danger,
+  strokeWidth = 4,
+  remoteStrokes = [],
+  paneIndex = 0,
+  stage = "clip",
+  targetUserId = null,
+  filterPaneIndex = null,
+  onStrokeComplete,
+}: Props) {
+  const [strokes, setStrokes] = useState<LocalStroke[]>([]);
+  const [textLabels, setTextLabels] = useState<AnnotationStroke[]>([]);
+  const [current, setCurrent] = useState<LocalStroke | null>(null);
+  const pointsRef = useRef<LayerPoint[]>([]);
+  const startRef = useRef<LayerPoint | null>(null);
+  const canvasSizeRef = useRef<CanvasSize>({ width: 1, height: 1 });
+  const [canvasSize, setCanvasSize] = useState<CanvasSize>({ width: 1, height: 1 });
+
+  const [textModalOpen, setTextModalOpen] = useState(false);
+  const [textDraft, setTextDraft] = useState("");
+  const [textAnchor, setTextAnchor] = useState<LayerPoint | null>(null);
+
+  const textModalStyles = useThemedStyles((c) =>
+    StyleSheet.create({
+      textModalBackdrop: {
+        flex: 1,
+        backgroundColor: meetingTheme.scrim,
+        justifyContent: "center",
+        padding: 24,
+      },
+      textModalCard: {
+        backgroundColor: c.surfaceElevated,
+        borderRadius: 12,
+        padding: 16,
+      },
+      textModalTitle: {
+        fontSize: 16,
+        fontWeight: "700",
+        color: c.text,
+        marginBottom: 10,
+      },
+      textInput: {
+        borderWidth: 1,
+        borderColor: c.border,
+        borderRadius: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        fontSize: 15,
+        color: c.text,
+      },
+      textModalActions: {
+        flexDirection: "row",
+        justifyContent: "flex-end",
+        gap: 10,
+        marginTop: 14,
+      },
+      textModalBtnSecondary: { paddingHorizontal: 14, paddingVertical: 8 },
+      textModalBtnSecondaryText: { color: c.textMuted, fontWeight: "600" },
+      textModalBtnPrimary: {
+        backgroundColor: c.brandNavy,
+        borderRadius: 8,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+      },
+      textModalBtnPrimaryText: { color: c.brandTextOn, fontWeight: "600" },
+    })
+  );
+
+  const toolRef = useRef(tool);
+  const colorRef = useRef(color);
+  const strokeWidthRef = useRef(strokeWidth);
+  const paneIndexRef = useRef(paneIndex);
+  const stageRef = useRef(stage);
+  const targetUserIdRef = useRef(targetUserId);
+  toolRef.current = tool;
+  colorRef.current = color;
+  strokeWidthRef.current = strokeWidth;
+  paneIndexRef.current = paneIndex;
+  stageRef.current = stage;
+  targetUserIdRef.current = targetUserId;
+
+  const onLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width <= 0 || height <= 0) return;
+    const size = { width, height };
+    canvasSizeRef.current = size;
+    setCanvasSize(size);
+  }, []);
+
+  const emitStroke = useCallback(
+    (stroke: AnnotationStroke) => {
+      const size = canvasSizeRef.current;
+      onStrokeComplete?.(
+        {
+          ...stroke,
+          paneIndex: stageRef.current === "clip" ? paneIndexRef.current : undefined,
+          stage: stageRef.current,
+          targetUserId: targetUserIdRef.current,
+        },
+        size
+      );
+    },
+    [onStrokeComplete]
+  );
+
+  const toUVStroke = useCallback(
+    (
+      pts: LayerPoint[],
+      kind: AnnotationShapeKind,
+      bounds?: { x0: number; y0: number; x1: number; y1: number },
+      text?: string
+    ): AnnotationStroke => {
+      const size = canvasSizeRef.current;
+      const stroke: AnnotationStroke = {
+        points: pts.map((p) => layerPointToUV(p.x, p.y, size)),
+        color: colorRef.current,
+        width: strokeWidthRef.current,
+        kind,
+        text,
+      };
+      if (bounds) {
+        const a = layerPointToUV(bounds.x0, bounds.y0, size);
+        const b = layerPointToUV(bounds.x1, bounds.y1, size);
+        stroke.shapeBounds = { u0: a.u, v0: a.v, u1: b.u, v1: b.v };
+      }
+      return stroke;
+    },
+    []
+  );
+
+  const finishShape = useCallback(
+    (x0: number, y0: number, x1: number, y1: number) => {
+      const t = toolRef.current;
+      const path = shapePath(t, x0, y0, x1, y1);
+      if (!commitToRemoteLayer) {
+        setStrokes((s) => [...s, { path, color: colorRef.current, width: strokeWidthRef.current }]);
+      }
+      setCurrent(null);
+      emitStroke(
+        toUVStroke([], t as AnnotationShapeKind, { x0, y0, x1, y1 })
+      );
+    },
+    [commitToRemoteLayer, emitStroke, toUVStroke]
+  );
+
+  const finishFreehand = useCallback(() => {
+    const pts = [...pointsRef.current];
+    pointsRef.current = [];
+    startRef.current = null;
+    setCurrent(null);
+    if (pts.length > 1) {
+      if (!commitToRemoteLayer) {
+        const path = freehandPathFromPoints(pts);
+        setStrokes((s) => [
+          ...s,
+          { path, color: colorRef.current, width: strokeWidthRef.current },
+        ]);
+      }
+      emitStroke(toUVStroke(pts, "stroke"));
+    }
+  }, [commitToRemoteLayer, emitStroke, toUVStroke]);
+
+  const openTextModal = useCallback((x: number, y: number) => {
+    setTextAnchor({ x, y });
+    setTextDraft("");
+    setTextModalOpen(true);
+  }, []);
+
+  const confirmText = useCallback(() => {
+    const anchor = textAnchor;
+    const value = textDraft.trim();
+    setTextModalOpen(false);
+    setTextAnchor(null);
+    if (!anchor || !value) return;
+    const stroke = toUVStroke([anchor], "text", undefined, value);
+    setTextLabels((t) => [...t, stroke]);
+    emitStroke(stroke);
+  }, [emitStroke, textAnchor, textDraft, toUVStroke]);
+
+  const updateFreehand = useCallback((x: number, y: number) => {
+    pointsRef.current.push({ x, y });
+    setCurrent({
+      path: freehandPathFromPoints(pointsRef.current),
+      color: colorRef.current,
+      width: strokeWidthRef.current,
+    });
+  }, []);
+
+  const updateShapePreview = useCallback((x0: number, y0: number, x1: number, y1: number) => {
+    setCurrent({
+      path: shapePath(toolRef.current, x0, y0, x1, y1),
+      color: colorRef.current,
+      width: strokeWidthRef.current,
+    });
+  }, []);
+
+  const onPanStart = useCallback(
+    (x: number, y: number) => {
+      const t = toolRef.current;
+      if (t === "text") {
+        openTextModal(x, y);
+        return;
+      }
+      startRef.current = { x, y };
+      pointsRef.current = [{ x, y }];
+      if (t === "freehand") {
+        updateFreehand(x, y);
+      } else {
+        updateShapePreview(x, y, x, y);
+      }
+    },
+    [openTextModal, updateFreehand, updateShapePreview]
+  );
+
+  const onPanUpdate = useCallback(
+    (x: number, y: number) => {
+      const t = toolRef.current;
+      if (t === "text") return;
+      const start = startRef.current;
+      if (!start) return;
+      if (t === "freehand") {
+        updateFreehand(x, y);
+      } else {
+        updateShapePreview(start.x, start.y, x, y);
+      }
+    },
+    [updateFreehand, updateShapePreview]
+  );
+
+  const onPanEnd = useCallback(
+    (x: number, y: number) => {
+      const t = toolRef.current;
+      if (t === "text") return;
+      const start = startRef.current;
+      if (t === "freehand") {
+        finishFreehand();
+        return;
+      }
+      if (start) {
+        finishShape(start.x, start.y, x, y);
+      }
+      startRef.current = null;
+    },
+    [finishFreehand, finishShape]
+  );
+
+  const pan = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(enabled)
+        .minDistance(0)
+        .onStart((e) => {
+          runOnJS(onPanStart)(e.x, e.y);
+        })
+        .onUpdate((e) => {
+          runOnJS(onPanUpdate)(e.x, e.y);
+        })
+        .onEnd((e) => {
+          runOnJS(onPanEnd)(e.x, e.y);
+        }),
+    [enabled, onPanEnd, onPanStart, onPanUpdate]
+  );
+
+  const visibleRemotes = useMemo(() => {
+    return remoteStrokes.filter((s) => {
+      if (filterPaneIndex != null && s.paneIndex != null && s.paneIndex !== filterPaneIndex) {
+        return false;
+      }
+      if (stage === "live" && s.stage === "clip") return false;
+      if (stage === "clip" && s.stage === "live") return false;
+      return true;
+    });
+  }, [filterPaneIndex, remoteStrokes, stage]);
+
+  const remoteRendered = useMemo(() => {
+    return visibleRemotes.map((stroke, i) => {
+      const size = canvasSize;
+      let path: SkPath;
+      let textPos: LayerPoint | null = null;
+      if (stroke.shapeBounds) {
+        const a = uvToLayerPoint(stroke.shapeBounds.u0, stroke.shapeBounds.v0, size);
+        const b = uvToLayerPoint(stroke.shapeBounds.u1, stroke.shapeBounds.v1, size);
+        path = annotationStrokePath(stroke.kind, [], {
+          x0: a.x,
+          y0: a.y,
+          x1: b.x,
+          y1: b.y,
+        });
+      } else {
+        const pts = strokeUVsToLayerPoints(stroke.points, size);
+        path = annotationStrokePath(stroke.kind, pts);
+        if (stroke.kind === "text" && pts[0]) textPos = pts[0];
+      }
+      return { key: `r-${i}`, path, color: stroke.color, width: stroke.width, text: stroke.text, textPos };
+    });
+  }, [canvasSize, visibleRemotes]);
+
+  const showLocal = !commitToRemoteLayer;
+  const visible = enabled || showRemoteLayer;
+  if (!visible) return null;
+
+  const font = matchFont({ fontSize: 16 });
+
+  return (
+    <View style={styles.fill} onLayout={onLayout} pointerEvents={enabled ? "auto" : "none"}>
+      <GestureDetector gesture={pan}>
+        <View style={styles.fill}>
+          <Canvas style={styles.fill}>
+            {showRemoteLayer
+              ? remoteRendered.map((r) => (
+                  <React.Fragment key={r.key}>
+                    {r.text && r.textPos && font ? (
+                      <SkiaText
+                        x={r.textPos.x}
+                        y={r.textPos.y}
+                        text={r.text}
+                        color={r.color}
+                        font={font}
+                      />
+                    ) : (
+                      <Path
+                        path={r.path}
+                        color={r.color}
+                        style="stroke"
+                        strokeWidth={r.width}
+                        strokeCap="round"
+                        strokeJoin="round"
+                      />
+                    )}
+                  </React.Fragment>
+                ))
+              : null}
+            {showLocal
+              ? strokes.map((s, i) => (
+                  <Path
+                    key={`l-${i}`}
+                    path={s.path}
+                    color={s.color}
+                    style="stroke"
+                    strokeWidth={s.width}
+                    strokeCap="round"
+                    strokeJoin="round"
+                  />
+                ))
+              : null}
+            {showLocal
+              ? textLabels.map((t, i) => {
+                  const p = strokeUVsToLayerPoints(t.points, canvasSize)[0];
+                  if (!p || !t.text || !font) return null;
+                  return (
+                    <SkiaText
+                      key={`t-${i}`}
+                      x={p.x}
+                      y={p.y}
+                      text={t.text}
+                      color={t.color}
+                      font={font}
+                    />
+                  );
+                })
+              : null}
+            {current ? (
+              <Path
+                path={current.path}
+                color={current.color}
+                style="stroke"
+                strokeWidth={current.width}
+                strokeCap="round"
+                strokeJoin="round"
+              />
+            ) : null}
+          </Canvas>
+        </View>
+      </GestureDetector>
+
+      <Modal visible={textModalOpen} transparent animationType="fade">
+        <View style={textModalStyles.textModalBackdrop}>
+          <View style={textModalStyles.textModalCard}>
+            <Text style={textModalStyles.textModalTitle}>Add text</Text>
+            <TextInput
+              value={textDraft}
+              onChangeText={setTextDraft}
+              autoFocus
+              style={textModalStyles.textInput}
+              placeholder="Label"
+              placeholderTextColor={meetingTheme.hint}
+            />
+            <View style={textModalStyles.textModalActions}>
+              <Pressable
+                style={textModalStyles.textModalBtnSecondary}
+                onPress={() => {
+                  setTextModalOpen(false);
+                  setTextAnchor(null);
+                }}
+              >
+                <Text style={textModalStyles.textModalBtnSecondaryText}>Cancel</Text>
+              </Pressable>
+              <Pressable style={textModalStyles.textModalBtnPrimary} onPress={confirmText}>
+                <Text style={textModalStyles.textModalBtnPrimaryText}>Add</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { ...StyleSheet.absoluteFillObject },
+});

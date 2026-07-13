@@ -12,6 +12,15 @@ import { leaveLessonHangupLabel } from "../lessonExitCopy";
 import { meetingTheme } from "../meetingTheme";
 import { ACTION_BAR_HEIGHT } from "../useMeetingChromeInsets";
 
+/** Local mic/camera when outside CallProvider (e.g. Practice Studio). */
+export type ActionButtonsMediaOverride = {
+  micEnabled: boolean;
+  cameraEnabled: boolean;
+  toggleMute: () => void;
+  toggleCamera: () => void;
+  switchCamera?: () => void;
+};
+
 type Props = {
   onOpenClipPicker?: () => void;
   isTrainer?: boolean;
@@ -32,6 +41,10 @@ type Props = {
   /** Trainer-only: expand/collapse synced live-camera strip during clip review. */
   onToggleCameraStrip?: () => void;
   cameraStripCollapsed?: boolean;
+  /** Prefer over CallContext — practice / solo rehearsal. */
+  mediaOverride?: ActionButtonsMediaOverride;
+  /** Measured bar height (absolute layout — parent cannot measure this). */
+  onLayoutHeight?: (height: number) => void;
 };
 
 const BTN = 36;
@@ -55,13 +68,26 @@ export function ActionButtons({
   onToggleAudioRoute,
   onToggleCameraStrip,
   cameraStripCollapsed = true,
+  mediaOverride,
+  onLayoutHeight,
 }: Props) {
-  const { micEnabled, cameraEnabled, toggleMute, toggleCamera, switchCamera, endCall } =
-    useCall();
-  const hangUp = onEndCall ?? endCall;
+  const call = useCall();
+  const micEnabled = mediaOverride?.micEnabled ?? call.micEnabled;
+  const cameraEnabled = mediaOverride?.cameraEnabled ?? call.cameraEnabled;
+  const toggleMute = mediaOverride?.toggleMute ?? call.toggleMute;
+  const toggleCamera = mediaOverride?.toggleCamera ?? call.toggleCamera;
+  const switchCamera = mediaOverride?.switchCamera ?? call.switchCamera;
+  const hangUp = onEndCall ?? call.endCall;
 
   return (
-    <View style={[styles.bar, { bottom: bottomInset }]} pointerEvents="box-none">
+    <View
+      style={[styles.bar, { bottom: bottomInset }]}
+      pointerEvents="box-none"
+      onLayout={(e) => {
+        const h = e.nativeEvent.layout.height;
+        if (h > 0) onLayoutHeight?.(h);
+      }}
+    >
       <View style={styles.row}>
         <RoundButton
           onPress={toggleMute}

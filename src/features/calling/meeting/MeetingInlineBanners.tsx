@@ -1,0 +1,311 @@
+import React from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+
+import { meetingTheme } from "../meetingTheme";
+import {
+  initiatorWaitingBody,
+  initiatorWaitingTitle,
+  partnerStayedBody,
+  partnerStayedLeaveLabel,
+  partnerStayedTitle,
+} from "../lessonExitCopy";
+
+export function MeetingRecordingTraineeNotice({
+  top,
+  onDismiss,
+}: {
+  top: number;
+  onDismiss: () => void;
+}) {
+  return (
+    <View style={[styles.recordNotice, { top }]} pointerEvents="box-none">
+      <View style={styles.recordNoticeCard}>
+        <Text style={styles.recordNoticeTitle}>Lesson is being recorded</Text>
+        <Text style={styles.recordNoticeBody}>
+          Your coach enabled session recording for this instant lesson.
+        </Text>
+        <Pressable onPress={onDismiss} style={styles.recordNoticeBtn}>
+          <Text style={styles.recordNoticeBtnText}>Got it</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+export function MeetingRecordingUploadNotice({ top }: { top: number }) {
+  return (
+    <View style={[styles.recordNotice, { top }]}>
+      <View style={styles.recordNoticeCard}>
+        <ActivityIndicator color={meetingTheme.text} />
+        <Text style={[styles.recordNoticeBody, { marginTop: 8 }]}>
+          Uploading session recording…
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+export function MeetingErrorBanner({
+  top,
+  lastError,
+  joinDeniedCanTakeOver,
+  onTakeOver,
+  onDismiss,
+}: {
+  top: number;
+  lastError: string;
+  joinDeniedCanTakeOver: boolean;
+  onTakeOver: () => void;
+  onDismiss: () => void;
+}) {
+  return (
+    <View style={[styles.errorBanner, { top }]}>
+      <View style={styles.errorBannerBody}>
+        <Text style={styles.errorText}>{lastError}</Text>
+        {joinDeniedCanTakeOver ? (
+          <Pressable
+            onPress={onTakeOver}
+            style={styles.takeoverBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Take over lesson on this device"
+          >
+            <Text style={styles.takeoverBtnText}>Take over on this device</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <Pressable
+        onPress={onDismiss}
+        style={styles.errorDismissBtn}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss error"
+      >
+        <Ionicons name="close" size={18} color={meetingTheme.text} />
+      </Pressable>
+    </View>
+  );
+}
+
+export function MeetingPartnerStayedBanner({
+  isTrainer,
+  onLeave,
+}: {
+  isTrainer: boolean;
+  onLeave: () => void;
+}) {
+  return (
+    <View style={styles.departureWaitBanner} pointerEvents="box-none">
+      <Text style={styles.departureWaitTitle}>{partnerStayedTitle()}</Text>
+      <Text style={styles.departureWaitBody}>{partnerStayedBody(isTrainer)}</Text>
+      <Pressable style={styles.departureConcernBtn} onPress={onLeave}>
+        <Text style={styles.departureConcernBtnText}>{partnerStayedLeaveLabel()}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export function MeetingInitiatorWaitingOverlay({
+  isTrainer,
+  canSkipWaiting,
+  onContinue,
+}: {
+  isTrainer: boolean;
+  canSkipWaiting: boolean;
+  onContinue: () => void;
+}) {
+  return (
+    <View style={styles.departureWaitOverlay} pointerEvents="box-none">
+      <View style={styles.departureWaitCard}>
+        <Text style={styles.departureWaitTitle}>{initiatorWaitingTitle()}</Text>
+        <Text style={styles.departureWaitBody}>{initiatorWaitingBody(isTrainer)}</Text>
+        <Pressable
+          style={[
+            styles.departureConcernBtn,
+            !canSkipWaiting && styles.departureConcernBtnMuted,
+          ]}
+          disabled={!canSkipWaiting}
+          onPress={() => {
+            if (!canSkipWaiting) return;
+            onContinue();
+          }}
+        >
+          <Text style={styles.departureConcernBtnText}>
+            {canSkipWaiting ? "Continue without partner" : "Skip waiting (12s)"}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+export function MeetingWaitingAfterDeclineBanner({
+  isTrainer,
+  rejoinSecondsLeft,
+  showConcernButton,
+  raisingConcern,
+  concernRaisedAt,
+  onRaiseConcern,
+}: {
+  isTrainer: boolean;
+  rejoinSecondsLeft: number | null | undefined;
+  showConcernButton: boolean;
+  raisingConcern: boolean;
+  concernRaisedAt?: string | null;
+  onRaiseConcern: () => void;
+}) {
+  return (
+    <View style={styles.departureWaitBanner} pointerEvents="box-none">
+      <Text style={styles.departureWaitTitle}>
+        {isTrainer ? "Trainee chose to stay" : "Waiting for coach to rejoin"}
+      </Text>
+      {rejoinSecondsLeft != null ? (
+        <Text style={styles.departureWaitBody}>
+          Rejoin window: {Math.floor(rejoinSecondsLeft / 60)}:
+          {String(rejoinSecondsLeft % 60).padStart(2, "0")}
+        </Text>
+      ) : null}
+      {showConcernButton ? (
+        <Pressable
+          style={styles.departureConcernBtn}
+          onPress={onRaiseConcern}
+          disabled={raisingConcern}
+        >
+          <Text style={styles.departureConcernBtnText}>
+            {raisingConcern ? "Submitting…" : "Report concern to support"}
+          </Text>
+        </Pressable>
+      ) : null}
+      {concernRaisedAt ? (
+        <Text style={styles.departureWaitBody}>Concern submitted to support.</Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  errorBanner: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    backgroundColor: meetingTheme.errorBannerBg,
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    gap: 8,
+    zIndex: 30,
+    flexDirection: "row",
+    alignItems: "flex-start",
+  },
+  errorText: { color: meetingTheme.text, fontSize: 13 },
+  errorBannerBody: { flex: 1, gap: 8 },
+  errorDismissBtn: {
+    padding: 2,
+    marginLeft: 4,
+  },
+  takeoverBtn: {
+    alignSelf: "flex-start",
+    backgroundColor: meetingTheme.controlBgActive,
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  takeoverBtnText: { color: meetingTheme.text, fontSize: 13, fontWeight: "700" },
+  departureWaitOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 80,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: meetingTheme.pipShadow,
+    padding: 24,
+  },
+  departureWaitCard: {
+    backgroundColor: meetingTheme.modalSurface,
+    borderRadius: 16,
+    padding: 20,
+    gap: 8,
+    maxWidth: 320,
+  },
+  departureWaitTitle: {
+    color: meetingTheme.text,
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  departureWaitBody: {
+    color: meetingTheme.textTertiary,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  recordNotice: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    zIndex: 26,
+    alignItems: "center",
+  },
+  recordNoticeCard: {
+    maxWidth: 340,
+    width: "100%",
+    backgroundColor: meetingTheme.recordNoticeBg,
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: meetingTheme.recordNoticeBorder,
+  },
+  recordNoticeTitle: {
+    color: meetingTheme.text,
+    fontSize: 15,
+    fontWeight: "700",
+    marginBottom: 6,
+  },
+  recordNoticeBody: {
+    color: meetingTheme.bannerBody,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  recordNoticeBtn: {
+    marginTop: 12,
+    alignSelf: "flex-end",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: meetingTheme.accent,
+  },
+  recordNoticeBtnText: {
+    color: meetingTheme.onPrimary,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  departureWaitBanner: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    bottom: 120,
+    backgroundColor: meetingTheme.departureBannerBg,
+    borderRadius: 12,
+    padding: 14,
+    zIndex: 40,
+  },
+  departureConcernBtn: {
+    marginTop: 10,
+    alignSelf: "flex-start",
+    backgroundColor: meetingTheme.danger,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  departureConcernBtnMuted: {
+    backgroundColor: meetingTheme.dangerMuted,
+  },
+  departureConcernBtnText: {
+    color: meetingTheme.text,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+});

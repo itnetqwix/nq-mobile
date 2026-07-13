@@ -54,3 +54,9 @@ modules/*/android/.gradle/
 releases/*.aab
 releases/*.apk
 !releases/README.md
+# Cursor / Claude / local agents (IDE + agent tooling — do not commit)
+.cursor/
+.claude/
+.agents/
+agents/
+

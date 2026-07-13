@@ -1291,8 +1291,12 @@
   "practiceSession": {
     "title": "Practice sessions",
     "subtitle": "Solo practice drills and self-review between coaching sessions. Full guided practice flows are on the roadmap.",
+    "trainerSubtitle": "Rehearse live-lesson annotation on a board, your camera, or locker clips — same tools as a real session.",
+    "studioTitle": "Practice studio",
+    "studioBody": "Draw over video and clips with the same annotation tools you use in live lessons. No trainee required.",
+    "openStudio": "Open practice studio",
     "availableNow": "Available now",
-    "availableBody": "Use your clip library to record, review, and share practice footage with your trainer.",
+    "availableBody": "Use your clip library to record, review, and share practice footage.",
     "openClips": "Open clips",
     "submitToLibrary": "Submit to library",
     "comingSoon": "Coming soon",

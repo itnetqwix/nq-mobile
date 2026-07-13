@@ -34,14 +34,24 @@ describe("live lesson structural smoke", () => {
   const path = require("path");
   const read = (rel: string) =>
     fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
+  /** In-call surface after NativeMeetingScreen bifurcation. */
+  const meetingSurface = () =>
+    [
+      read("meeting/MeetingSurface.tsx"),
+      read("meeting/MeetingClipAnnotationStage.tsx"),
+      read("meeting/useMeetingClipStage.tsx"),
+      read("meeting/MeetingSessionModals.tsx"),
+      read("meeting/useMeetingPostCallFlow.ts"),
+    ].join("\n");
 
   it("dual-clip annotation does not auto setClipFocus on toolbar open", () => {
-    const src = read("screens/NativeMeetingScreen.tsx");
+    const src = meetingSurface();
     expect(src).not.toMatch(
       /annotationToolbarOpen[\s\S]{0,400}clipSync\.setClipFocus\(annotationSourcePane\)/
     );
     expect(src).toContain("unlockedAnnotPane");
-    expect(src).toContain('dualClip && annotationToolbarOpen');
+    // Clip 1 / Clip 2 toolbar pane switcher removed for now.
+    expect(src).not.toContain("clipPaneSwitcher");
   });
 
   it("useClipSync seek emits scrubbing flag for live trainer scrub", () => {
@@ -80,7 +90,7 @@ describe("live lesson structural smoke", () => {
   });
 
   it("screenshot capture hides drawing overlay and prefers clip frames", () => {
-    const meeting = read("screens/NativeMeetingScreen.tsx");
+    const meeting = meetingSurface();
     expect(meeting).toContain("annotationArmed && !screenshot.capturing");
     expect(meeting).toContain("screenshot.takeScreenshot(sources)");
     expect(meeting).toContain("captureLiveFrameForScreenshot");
@@ -94,7 +104,7 @@ describe("live lesson structural smoke", () => {
   });
 
   it("screenshot capture prefers focused clip pane over stale dual layout", () => {
-    const meeting = read("screens/NativeMeetingScreen.tsx");
+    const meeting = meetingSurface();
     expect(meeting).toContain("resolveScreenshotClipPanes");
     expect(meeting).toContain("screenshot.takeScreenshot(sources)");
     expect(meeting).toContain("composeAnnotationBurnInJpeg");
@@ -103,10 +113,10 @@ describe("live lesson structural smoke", () => {
   });
 
   it("locked dual-clip scrub is enabled for trainer with seekLocked sync", () => {
-    const meeting = read("screens/NativeMeetingScreen.tsx");
+    const meeting = meetingSurface();
     expect(meeting).toContain("handleLockedClipSeek");
-    expect(meeting).toContain("onSeek={handleLockedClipSeek}");
-    expect(meeting).toContain("seekEnabled={isTrainer}");
+    expect(meeting).toContain("onLockedSeek={handleLockedClipSeek}");
+    expect(meeting).toMatch(/seekEnabled=\{(?:isTrainer|p\.isTrainer)\}/);
     expect(meeting).not.toContain("seekEnabled={false}");
     const sync = read("useClipSync.ts");
     expect(sync).toContain("seekLocked");
@@ -121,7 +131,7 @@ describe("live lesson structural smoke", () => {
     expect(copy).toContain("departureEndLabel");
     expect(copy).toContain("departureStayHint");
     expect(copy).toMatch(/timer pauses|keeps counting/);
-    const meeting = read("screens/NativeMeetingScreen.tsx");
+    const meeting = meetingSurface();
     expect(meeting).toContain("TrainerLessonWrapUpSheet");
     expect(meeting).toContain("wrapUpOpen");
     expect(meeting).toContain("ratingDoneThisSession");
@@ -134,5 +144,20 @@ describe("live lesson structural smoke", () => {
     const depart = read("components/SessionDepartureModal.tsx");
     expect(depart).toContain("departureEndLabel");
     expect(depart).toContain("departureStayLabel");
+  });
+
+  it("live lesson uses media-anchored AnnotationLayer (not DrawingOverlay UV stack)", () => {
+    const meeting = meetingSurface();
+    expect(meeting).toContain("AnnotationLayer");
+    expect(meeting).toContain("useAnnotationSync");
+    expect(meeting).not.toMatch(/import \{ DrawingOverlay/);
+    expect(meeting).not.toContain("<DrawingOverlay");
+    expect(meeting).not.toContain("resolveStrokeProjection");
+    const coords = read("annotation/coords.ts");
+    expect(coords).toContain("layerPointToUV");
+    expect(coords).toContain("scalePointByCanvasSize");
+    const clip = read("components/ClipPlayer.tsx");
+    expect(clip).toContain("annotationOverlay");
+    expect(clip).toContain("baseContainRect");
   });
 });

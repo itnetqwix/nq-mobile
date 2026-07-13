@@ -1,0 +1,418 @@
+import React from "react";
+
+import { AccountType } from "../../../constants/accountType";
+import { navigateToBookTrainer, navigateToWalletTopUp } from "../../../navigation/navigationRef";
+import { reportOpsEvent } from "../../ops/opsEventsApi";
+import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
+import { clipIdOf } from "../clipSyncUtils";
+import { ClipPickerModal } from "../components/ClipPickerModal";
+import { ExtensionWaitingForCoachModal } from "../components/ExtensionWaitingForCoachModal";
+import { RatingsModal } from "../components/RatingsModal";
+import { SessionDepartureModal } from "../components/SessionDepartureModal";
+import { SessionExtensionModal } from "../components/SessionExtensionModal";
+import { SessionGamePlanModal } from "../components/SessionGamePlanModal";
+import { SessionHandoffScreen } from "../components/SessionHandoffScreen";
+import { SessionRejoinBlockedModal } from "../components/SessionRejoinBlockedModal";
+import { SessionScreenshotDetailsModal } from "../components/SessionScreenshotDetailsModal";
+import { SessionScreenshotSheet } from "../components/SessionScreenshotSheet";
+import {
+  SessionTimeWarningModal,
+  type SessionWarningKind,
+} from "../components/SessionTimeWarningModal";
+import { TrainerExtensionRequestModal } from "../components/TrainerExtensionRequestModal";
+import { TrainerLessonWrapUpSheet } from "../components/TrainerLessonWrapUpSheet";
+import type { SessionHandoffSummary } from "../sessionLiveApi";
+import type { UseSessionExtensionFlow } from "../useSessionExtensionFlow";
+import { markSessionRatingShown, stashPendingSessionRating } from "../postSessionRatingStore";
+import { replaceQueuedUploadUri } from "../screenshotUploadQueue";
+
+type DepartureApi = {
+  prompt: unknown;
+  responding: boolean;
+  respond: (acceptEnd: boolean) => void | Promise<void>;
+};
+
+type ScreenshotApi = {
+  screenshotKeys: string[];
+  disposePendingPreview?: () => void;
+  replacePendingUpload: (uri: string) => void | Promise<void>;
+  refreshScreenshots: () => void | Promise<void>;
+};
+
+type LiveLessonUxApi = {
+  activeModal: string | null;
+  rejoinBlockedReason?: string | null;
+  showExtensionWaitingCoach: boolean;
+};
+
+type ExtensionPreview = {
+  allowed?: boolean;
+  amount?: number;
+} | null | undefined;
+
+export type MeetingSessionModalsProps = {
+  lessonId: string;
+  isTrainer: boolean;
+  accountType: (typeof AccountType)[keyof typeof AccountType] | string | null;
+  myId: string;
+  peerId: string;
+  peerDisplayName: string;
+  authUser: unknown;
+  session: Record<string, any> | null;
+  pickerOpen: boolean;
+  setPickerOpen: (open: boolean) => void;
+  sessionBookingClips: ClipRow[];
+  selectedClips: unknown[];
+  handleClipsPicked: (clips: ClipRow[]) => void;
+  handleTraineeClipsPicked: (clips: ClipRow[]) => void;
+  screenshotSheetOpen: boolean;
+  setScreenshotSheetOpen: (open: boolean) => void;
+  screenshotDetailsOpen: boolean;
+  setScreenshotDetailsOpen: (open: boolean) => void;
+  pendingScreenshotKey: string | null;
+  setPendingScreenshotKey: (key: string | null) => void;
+  pendingScreenshotPreviewUri: string | null;
+  setPendingScreenshotPreviewUri: (uri: string | null) => void;
+  pendingScreenshotPreviewRef: React.MutableRefObject<string | null>;
+  screenshot: ScreenshotApi;
+  gamePlanOpen: boolean;
+  setGamePlanOpen: (open: boolean) => void;
+  gamePlanOpenedFromWrapUpRef: React.MutableRefObject<boolean>;
+  setWrapUpOpen: (open: boolean) => void;
+  setRatingsOpen: (open: boolean) => void;
+  traineeExtendOpen: boolean;
+  setTraineeExtendOpen: (open: boolean) => void;
+  lessonTimerRemainingSeconds: number | null | undefined;
+  lessonTimerStatus: string;
+  extensionFlow: UseSessionExtensionFlow;
+  departure: DepartureApi;
+  setPartnerStayedAfterDeparture: (v: boolean) => void;
+  liveLessonUx: LiveLessonUxApi;
+  rejoinBlockedDismissed: boolean;
+  setRejoinBlockedDismissed: (v: boolean) => void;
+  timeWarningVisible: boolean;
+  activeWarning: SessionWarningKind | null;
+  setActiveWarning: (w: SessionWarningKind | null) => void;
+  joinReadinessExtensionPreview: ExtensionPreview;
+  ratingsOpen: boolean;
+  openHandoff: () => void | Promise<void>;
+  setRatingDoneThisSession: (v: boolean) => void;
+  endedNotifiedRef: React.MutableRefObject<boolean>;
+  wrapUpOpen: boolean;
+  continueAfterWrapUp: () => void | Promise<void>;
+  handoffOpen: boolean;
+  setHandoffOpen: (open: boolean) => void;
+  handoffLoading: boolean;
+  handoffSummary: SessionHandoffSummary | null;
+  ratingDoneThisSession: boolean;
+  onExit: () => void;
+};
+
+export function MeetingSessionModals(props: MeetingSessionModalsProps) {
+  const {
+    lessonId,
+    isTrainer,
+    accountType,
+    myId,
+    peerId,
+    peerDisplayName,
+    authUser,
+    session,
+    pickerOpen,
+    setPickerOpen,
+    sessionBookingClips,
+    selectedClips,
+    handleClipsPicked,
+    handleTraineeClipsPicked,
+    screenshotSheetOpen,
+    setScreenshotSheetOpen,
+    screenshotDetailsOpen,
+    setScreenshotDetailsOpen,
+    pendingScreenshotKey,
+    setPendingScreenshotKey,
+    pendingScreenshotPreviewUri,
+    setPendingScreenshotPreviewUri,
+    pendingScreenshotPreviewRef,
+    screenshot,
+    gamePlanOpen,
+    setGamePlanOpen,
+    gamePlanOpenedFromWrapUpRef,
+    setWrapUpOpen,
+    setRatingsOpen,
+    traineeExtendOpen,
+    setTraineeExtendOpen,
+    lessonTimerRemainingSeconds,
+    lessonTimerStatus,
+    extensionFlow,
+    departure,
+    setPartnerStayedAfterDeparture,
+    liveLessonUx,
+    rejoinBlockedDismissed,
+    setRejoinBlockedDismissed,
+    timeWarningVisible,
+    activeWarning,
+    setActiveWarning,
+    joinReadinessExtensionPreview,
+    ratingsOpen,
+    openHandoff,
+    setRatingDoneThisSession,
+    endedNotifiedRef,
+    wrapUpOpen,
+    continueAfterWrapUp,
+    handoffOpen,
+    setHandoffOpen,
+    handoffLoading,
+    handoffSummary,
+    ratingDoneThisSession,
+    onExit,
+  } = props;
+
+  return (
+    <>
+      <ClipPickerModal
+        visible={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        audience={isTrainer ? "trainer" : "trainee"}
+        onDone={isTrainer ? handleClipsPicked : handleTraineeClipsPicked}
+        bookingClips={sessionBookingClips}
+        traineeId={
+          isTrainer ? String(session?.trainee_info?._id ?? "") : undefined
+        }
+        sessionId={isTrainer ? String(lessonId ?? "") : undefined}
+        selectedClipIds={selectedClips
+          .map((c) => clipIdOf(c as any))
+          .filter((id): id is string => !!id)}
+      />
+
+      {isTrainer ? (
+        <>
+          <SessionScreenshotSheet
+            visible={screenshotSheetOpen}
+            sessionId={lessonId}
+            trainerId={myId}
+            traineeId={peerId}
+            extraKeys={screenshot.screenshotKeys}
+            onClose={() => setScreenshotSheetOpen(false)}
+          />
+          <SessionScreenshotDetailsModal
+            visible={screenshotDetailsOpen}
+            sessionId={lessonId}
+            trainerId={myId}
+            traineeId={peerId}
+            imageKey={pendingScreenshotKey}
+            uploadPending={screenshotDetailsOpen && !pendingScreenshotKey}
+            previewUri={pendingScreenshotPreviewUri}
+            onClose={() => {
+              setScreenshotDetailsOpen(false);
+              setPendingScreenshotKey(null);
+              setPendingScreenshotPreviewUri(null);
+              screenshot.disposePendingPreview?.();
+            }}
+            onPreviewUriChange={(uri) => {
+              const prev = pendingScreenshotPreviewRef.current;
+              pendingScreenshotPreviewRef.current = uri;
+              setPendingScreenshotPreviewUri(uri);
+              if (!pendingScreenshotKey) {
+                void screenshot.replacePendingUpload(uri);
+                if (prev) void replaceQueuedUploadUri(prev, uri);
+              }
+            }}
+            onImageKeyUpdated={(key) => setPendingScreenshotKey(key)}
+            onSaved={() => {
+              void screenshot.refreshScreenshots();
+              setScreenshotSheetOpen(true);
+            }}
+          />
+          <SessionGamePlanModal
+            visible={gamePlanOpen}
+            sessionId={lessonId}
+            trainerId={myId}
+            traineeId={peerId}
+            traineeName={peerDisplayName}
+            trainerName={
+              (authUser as { fullname?: string })?.fullname ??
+              (authUser as { fullName?: string })?.fullName
+            }
+            onClose={() => {
+              setGamePlanOpen(false);
+              if (gamePlanOpenedFromWrapUpRef.current) {
+                gamePlanOpenedFromWrapUpRef.current = false;
+                setWrapUpOpen(true);
+                return;
+              }
+              setRatingsOpen(true);
+            }}
+          />
+        </>
+      ) : null}
+
+      {!isTrainer && traineeExtendOpen ? (
+        <SessionExtensionModal
+          visible={traineeExtendOpen}
+          sessionId={lessonId}
+          trainerId={String(session?.trainer_id ?? session?.trainerId ?? "")}
+          remainingSeconds={lessonTimerRemainingSeconds ?? null}
+          flow={extensionFlow}
+          onDismiss={() => setTraineeExtendOpen(false)}
+          onAddFunds={(shortfall) => navigateToWalletTopUp(shortfall)}
+        />
+      ) : null}
+      {isTrainer ? (
+        <TrainerExtensionRequestModal
+          flow={extensionFlow}
+          traineeName={peerDisplayName}
+        />
+      ) : null}
+
+      <SessionDepartureModal
+        visible={!!departure.prompt}
+        prompt={departure.prompt as any}
+        isTrainer={isTrainer}
+        responding={departure.responding}
+        autoStayMs={0}
+        onStay={() => {
+          reportOpsEvent({
+            event_type: "SESSION_DEPARTURE_STAYED",
+            category: "call",
+            session_id: lessonId,
+            title: "Partner chose to stay",
+          });
+          void departure.respond(false);
+        }}
+        onEndSession={() => {
+          reportOpsEvent({
+            event_type: "SESSION_DEPARTURE_ENDED",
+            category: "call",
+            session_id: lessonId,
+            title: "Partner chose to end lesson",
+          });
+          setPartnerStayedAfterDeparture(false);
+          void departure.respond(true);
+        }}
+      />
+
+      <SessionRejoinBlockedModal
+        visible={
+          liveLessonUx.activeModal === "rejoin_blocked" && !rejoinBlockedDismissed
+        }
+        reason={liveLessonUx.rejoinBlockedReason ?? "You cannot rejoin this session."}
+        onDismiss={() => {
+          setRejoinBlockedDismissed(true);
+          reportOpsEvent({
+            event_type: "REJOIN_BLOCKED",
+            category: "call",
+            session_id: lessonId,
+            title: "Rejoin blocked by schedule conflict",
+          });
+        }}
+      />
+
+      <ExtensionWaitingForCoachModal
+        visible={liveLessonUx.showExtensionWaitingCoach}
+        onDismiss={() => setTraineeExtendOpen(false)}
+        onCancelRequest={() => {
+          void extensionFlow.cancelRequest();
+          setTraineeExtendOpen(false);
+        }}
+      />
+
+      <SessionTimeWarningModal
+        visible={timeWarningVisible}
+        kind={activeWarning ?? "five"}
+        audience={isTrainer ? "trainer" : "trainee"}
+        canExtend={!isTrainer && (activeWarning === "two" || activeWarning === "five")}
+        onExtend={() => {
+          setActiveWarning(null);
+          setTraineeExtendOpen(true);
+        }}
+        onQuickExtendTenMin={
+          !isTrainer &&
+          activeWarning === "two" &&
+          joinReadinessExtensionPreview?.allowed
+            ? async () => {
+                setActiveWarning(null);
+                try {
+                  await extensionFlow.requestExtension(10);
+                  setTraineeExtendOpen(true);
+                } catch {
+                  setTraineeExtendOpen(true);
+                }
+              }
+            : undefined
+        }
+        quickExtendPrice={joinReadinessExtensionPreview?.amount}
+        quickExtendCurrency="$"
+        onDismiss={() => setActiveWarning(null)}
+        autoDismissMs={5000}
+      />
+
+      <RatingsModal
+        visible={ratingsOpen}
+        onClose={() => {
+          setRatingsOpen(false);
+          void openHandoff();
+        }}
+        onSkip={() => {
+          void markSessionRatingShown(lessonId);
+          setRatingDoneThisSession(true);
+          if (!isTrainer && (endedNotifiedRef.current || lessonTimerStatus === "ended")) {
+            void stashPendingSessionRating(lessonId);
+          }
+        }}
+        onSubmitted={() => {
+          void markSessionRatingShown(lessonId);
+          setRatingDoneThisSession(true);
+          setRatingsOpen(false);
+          void openHandoff();
+        }}
+        bookingId={lessonId}
+        accountType={accountType}
+        isFromCall
+      />
+
+      {isTrainer ? (
+        <TrainerLessonWrapUpSheet
+          visible={wrapUpOpen}
+          sessionId={String(lessonId)}
+          traineeId={peerId}
+          traineeName={peerDisplayName}
+          screenshotCount={
+            screenshot.screenshotKeys.length + (pendingScreenshotPreviewUri ? 1 : 0)
+          }
+          onOpenGamePlan={() => {
+            gamePlanOpenedFromWrapUpRef.current = true;
+            setWrapUpOpen(false);
+            setGamePlanOpen(true);
+          }}
+          onContinue={continueAfterWrapUp}
+        />
+      ) : null}
+
+      <SessionHandoffScreen
+        visible={handoffOpen}
+        loading={handoffLoading}
+        summary={handoffSummary}
+        isTrainer={isTrainer}
+        ratingAlreadyDone={ratingDoneThisSession}
+        onRate={() => {
+          setHandoffOpen(false);
+          setRatingsOpen(true);
+        }}
+        onRetry={() => void openHandoff()}
+        onRebook={
+          !isTrainer && handoffSummary?.can_rebook && handoffSummary?.peer?._id
+            ? () => {
+                setHandoffOpen(false);
+                onExit();
+                navigateToBookTrainer(handoffSummary.peer!._id);
+              }
+            : undefined
+        }
+        onDone={() => {
+          setHandoffOpen(false);
+          onExit();
+        }}
+      />
+    </>
+  );
+}

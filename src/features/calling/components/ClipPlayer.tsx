@@ -44,8 +44,13 @@ type Props = {
   onFrameLayout?: (width: number, height: number) => void;
   /** Intrinsic video dimensions (for annotation UV mapping). */
   onNaturalSize?: (width: number, height: number) => void;
-  /** Visible contain-rect inside this player frame (for annotation UV mapping). */
+  /** Visible contain-rect inside this player frame (unzoomed — annotation layer mounts here). */
   onAnnotationVideoRect?: (rect: { x: number; y: number; width: number; height: number }) => void;
+  /**
+   * Media-anchored annotation UI, rendered inside the zoom/pan transform at the
+   * unzoomed contain rect so strokes stay locked to the video (no double zoom).
+   */
+  annotationOverlay?: React.ReactNode;
 };
 
 const MIN_ZOOM = 1;
@@ -73,9 +78,16 @@ export function ClipPlayer({
   onFrameLayout,
   onNaturalSize,
   onAnnotationVideoRect,
+  annotationOverlay,
 }: Props) {
   const [initialLoading, setInitialLoading] = useState(true);
   const [playbackError, setPlaybackError] = useState(false);
+  const [baseContainRect, setBaseContainRect] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const loadedRef = useRef(false);
   const readyNotifiedRef = useRef(false);
@@ -102,26 +114,14 @@ export function ClipPlayer({
   scrubbingRef.current = scrubbing;
 
   const reportAnnotationRect = useCallback(() => {
-    if (!onAnnotationVideoRect) return;
     const { w, h } = frameSize.current;
     const ns = naturalSizeRef.current;
     if (w <= 0 || h <= 0 || !ns || ns.width <= 0 || ns.height <= 0) return;
     const base = getObjectFitContainRect(w, h, ns.width, ns.height);
     if (!base) return;
-    const z = liveZoom.current;
-    const pan = livePan.current;
-    if (z <= 1.001) {
-      onAnnotationVideoRect(base);
-      return;
-    }
-    const cx = base.x + base.width / 2;
-    const cy = base.y + base.height / 2;
-    onAnnotationVideoRect({
-      x: cx - (base.width * z) / 2 + pan.x,
-      y: cy - (base.height * z) / 2 + pan.y,
-      width: base.width * z,
-      height: base.height * z,
-    });
+    // Always report / mount on the unzoomed contain box — zoom is the parent transform.
+    setBaseContainRect(base);
+    onAnnotationVideoRect?.(base);
   }, [onAnnotationVideoRect]);
 
   const propZoom = clampZoom(Number.isFinite(zoom) ? zoom : 1);
@@ -489,6 +489,22 @@ export function ClipPlayer({
               contentFit="contain"
               nativeControls={false}
             />
+            {annotationOverlay && baseContainRect && baseContainRect.width > 0 ? (
+              <View
+                style={{
+                  position: "absolute",
+                  left: baseContainRect.x,
+                  top: baseContainRect.y,
+                  width: baseContainRect.width,
+                  height: baseContainRect.height,
+                  zIndex: 4,
+                }}
+                pointerEvents="box-none"
+                collapsable={false}
+              >
+                {annotationOverlay}
+              </View>
+            ) : null}
           </View>
         </View>
         {initialLoading ? (

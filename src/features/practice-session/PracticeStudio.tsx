@@ -1,0 +1,1008 @@
+/**
+ * Trainer Practice Studio — same chrome as Live Lesson (TimeRemaining, ActionButtons,
+ * AnnotationToolbar) over board / camera / clips. Solo: no peer sync.
+ */
+
+import { Ionicons } from "@expo/vector-icons";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Alert,
+  BackHandler,
+  Pressable,
+  ScrollView,
+  Share,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import {
+  RTCView,
+  mediaDevices,
+  type MediaStream,
+} from "react-native-webrtc";
+import { captureRef } from "react-native-view-shot";
+
+import { haptics } from "../../lib/haptics";
+import { getClipPlaybackUrl } from "../../lib/clipMediaUrl";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
+import {
+  AnnotationLayer,
+  AnnotationToolbar,
+  type AnnotationStroke,
+  type AnnotationTool,
+} from "../calling/annotation";
+import { ActionButtons } from "../calling/components/ActionButtons";
+import { ClipPickerModal } from "../calling/components/ClipPickerModal";
+import { MeetingTrainerOverflowMenu } from "../calling/components/MeetingTrainerOverflowMenu";
+import { TimeRemaining } from "../calling/components/TimeRemaining";
+import { meetingTheme } from "../calling/meetingTheme";
+import { isPdfPrintAvailable, printHtmlToPdfFile } from "../calling/pdfPrint";
+import { useMeetingChromeInsets, ACTION_BAR_HEIGHT } from "../calling/useMeetingChromeInsets";
+import type { ClipRow } from "../instant-lesson/instantLessonClipsApi";
+import { clipIdOf } from "../calling/clipSyncUtils";
+import { useChatRoomChrome } from "../chats/hooks/useChatRoomChrome";
+import { usePracticeStrokes } from "./usePracticeStrokes";
+import { PracticeTrainerGuide } from "./PracticeTrainerGuide";
+import { PracticeClipStage } from "./PracticeClipStage";
+
+export type PracticeStage = "board" | "video" | "clips";
+
+const DURATIONS_MIN = [15, 30, 45, 60] as const;
+
+type Props = {
+  onExit: () => void;
+};
+
+export function PracticeStudio({ onExit }: Props) {
+  const c = useThemeColors();
+  const styles = useStyles();
+  const { strokes, pushStroke, undo, clear, canUndo } = usePracticeStrokes();
+  // Full-bleed like a live lesson — hide app tab bar + stack header.
+  useChatRoomChrome(true);
+
+  const [stage, setStage] = useState<PracticeStage>("video");
+  const [started, setStarted] = useState(false);
+  const [durationMin, setDurationMin] = useState<(typeof DURATIONS_MIN)[number]>(30);
+  const [secondsLeft, setSecondsLeft] = useState(30 * 60);
+  const [timerPaused, setTimerPaused] = useState(false);
+
+  const [tool, setTool] = useState<AnnotationTool>("freehand");
+  const [color, setColor] = useState<string>(meetingTheme.annotationStrokePalette[0]);
+  const [annotationArmed, setAnnotationArmed] = useState(false);
+  const [toolbarOpen, setToolbarOpen] = useState(false);
+  const [toolbarHeight, setToolbarHeight] = useState(72);
+  const [actionBarHeight, setActionBarHeight] = useState(ACTION_BAR_HEIGHT);
+
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [cameraOn, setCameraOn] = useState(true);
+  const [micOn, setMicOn] = useState(false);
+  const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
+
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [selectedClips, setSelectedClips] = useState<ClipRow[]>([]);
+  const [lockMode, setLockMode] = useState(false);
+  const [clipFocusIndex, setClipFocusIndex] = useState<0 | 1 | null>(null);
+  const [playingByPane, setPlayingByPane] = useState<[boolean, boolean]>([false, false]);
+  const [progress, setProgress] = useState<[number, number]>([0, 0]);
+  const [durations, setDurations] = useState<[number, number]>([0, 0]);
+  const [seekTargetMs, setSeekTargetMs] = useState<[number | null, number | null]>([null, null]);
+  const [seekNonce, setSeekNonce] = useState<[number, number]>([0, 0]);
+  const [canvasEpoch, setCanvasEpoch] = useState(0);
+  const [capturing, setCapturing] = useState(false);
+  const [localScreenshots, setLocalScreenshots] = useState<string[]>([]);
+  const [cameraStripCollapsed, setCameraStripCollapsed] = useState(false);
+
+  const streamRef = useRef<MediaStream | null>(null);
+  const captureTargetRef = useRef<View>(null);
+  const timerAlertShownRef = useRef(false);
+  const inClipMode = stage === "clips";
+  const dualClip = selectedClips.length >= 2;
+
+  const chrome = useMeetingChromeInsets({
+    inClipMode,
+    // Clip timelines sit in-flow under the panes (not floating over the stage).
+    inlineClipControls: true,
+    annotationToolbarOpen: toolbarOpen,
+    annotationToolbarHeight: toolbarHeight,
+    actionBarHeight,
+    dualInlineClipControls: false,
+  });
+
+  const stopStream = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => {
+      try {
+        t.stop();
+      } catch {
+        /* ignore */
+      }
+    });
+    streamRef.current = null;
+    setStream(null);
+  }, []);
+
+  const resetCanvas = useCallback(() => {
+    clear();
+    setCanvasEpoch((e) => e + 1);
+  }, [clear]);
+
+  const startCamera = useCallback(
+    async (facing: "user" | "environment" = facingMode) => {
+      try {
+        stopStream();
+        const s = (await mediaDevices.getUserMedia({
+          audio: true,
+          video: { facingMode: facing },
+        })) as MediaStream;
+        streamRef.current = s;
+        setStream(s);
+        s.getAudioTracks().forEach((t) => {
+          t.enabled = false;
+        });
+        setMicOn(false);
+        setCameraOn(true);
+        setFacingMode(facing);
+      } catch {
+        Alert.alert(
+          "Camera unavailable",
+          "Allow camera access in Settings to practice over live video."
+        );
+      }
+    },
+    [facingMode, stopStream]
+  );
+
+  useEffect(() => {
+    return () => stopStream();
+  }, [stopStream]);
+
+  useEffect(() => {
+    if (!started) return;
+    // Keep camera available for PIP during clips (live-lesson strip parity).
+    if (!streamRef.current) void startCamera();
+  }, [started, startCamera]);
+
+  useEffect(() => {
+    if (!started || timerPaused) return;
+    const id = setInterval(() => {
+      setSecondsLeft((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [started, timerPaused]);
+
+  const onStrokeComplete = useCallback(
+    (stroke: AnnotationStroke) => {
+      pushStroke({
+        ...stroke,
+        stage: stage === "clips" ? "clip" : "live",
+        paneIndex:
+          stage === "clips"
+            ? stroke.paneIndex === 0 || stroke.paneIndex === 1
+              ? stroke.paneIndex
+              : undefined
+            : undefined,
+      });
+    },
+    [pushStroke, stage]
+  );
+
+  const endSession = useCallback(() => {
+    stopStream();
+    resetCanvas();
+    setAnnotationArmed(false);
+    setToolbarOpen(false);
+    onExit();
+  }, [onExit, resetCanvas, stopStream]);
+
+  const confirmExit = useCallback(() => {
+    Alert.alert("End practice?", "Your drawings will be discarded.", [
+      { text: "Stay", style: "cancel" },
+      {
+        text: "End",
+        style: "destructive",
+        onPress: endSession,
+      },
+    ]);
+  }, [endSession]);
+
+  useEffect(() => {
+    if (!started) return;
+    if (secondsLeft > 0) {
+      timerAlertShownRef.current = false;
+      return;
+    }
+    if (timerAlertShownRef.current) return;
+    timerAlertShownRef.current = true;
+    setPlayingByPane([false, false]);
+    setTimerPaused(true);
+    Alert.alert("Practice time is up", "End the session or keep reviewing without the timer.", [
+      {
+        text: "Keep practicing",
+        onPress: () => {
+          timerAlertShownRef.current = false;
+          setSecondsLeft(durationMin * 60);
+          setTimerPaused(false);
+        },
+      },
+      {
+        text: "End",
+        style: "destructive",
+        onPress: endSession,
+      },
+    ]);
+  }, [durationMin, endSession, secondsLeft, started]);
+
+  useEffect(() => {
+    if (!started) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      confirmExit();
+      return true;
+    });
+    return () => sub.remove();
+  }, [confirmExit, started]);
+
+  const switchStage = useCallback(
+    (next: PracticeStage) => {
+      if (next === stage) return;
+      haptics.select();
+      const go = () => {
+        resetCanvas();
+        setStage(next);
+        if (next === "clips" && selectedClips.length === 0) setPickerOpen(true);
+      };
+      if (strokes.length > 0) {
+        Alert.alert("Clear drawings?", "Switching stages clears the canvas.", [
+          { text: "Cancel", style: "cancel" },
+          { text: "Switch", style: "destructive", onPress: go },
+        ]);
+        return;
+      }
+      go();
+    },
+    [resetCanvas, selectedClips.length, stage, strokes.length]
+  );
+
+  const clipUris = useMemo(
+    () =>
+      selectedClips
+        .slice(0, 2)
+        .map((clip) => getClipPlaybackUrl(clip) ?? "")
+        .filter(Boolean),
+    [selectedClips]
+  );
+
+  const handleAnnotationToggle = useCallback(() => {
+    if (toolbarOpen) {
+      setToolbarOpen(false);
+      return;
+    }
+    if (annotationArmed) {
+      setAnnotationArmed(false);
+      setToolbarOpen(false);
+      resetCanvas();
+      return;
+    }
+    setAnnotationArmed(true);
+    setToolbarOpen(true);
+  }, [annotationArmed, resetCanvas, toolbarOpen]);
+
+  const handleAnnotationToolbarDrawingToggle = useCallback(() => {
+    if (annotationArmed) {
+      setAnnotationArmed(false);
+      setToolbarOpen(false);
+      return;
+    }
+    setAnnotationArmed(true);
+  }, [annotationArmed]);
+
+  const toggleMute = useCallback(() => {
+    const next = !micOn;
+    stream?.getAudioTracks().forEach((t) => {
+      t.enabled = next;
+    });
+    setMicOn(next);
+  }, [micOn, stream]);
+
+  const toggleCamera = useCallback(() => {
+    const next = !cameraOn;
+    stream?.getVideoTracks().forEach((t) => {
+      t.enabled = next;
+    });
+    setCameraOn(next);
+  }, [cameraOn, stream]);
+
+  const switchCamera = useCallback(() => {
+    const next = facingMode === "user" ? "environment" : "user";
+    void startCamera(next);
+  }, [facingMode, startCamera]);
+
+  const exitClipMode = useCallback(() => {
+    setPlayingByPane([false, false]);
+    setClipFocusIndex(null);
+    switchStage("video");
+  }, [switchStage]);
+
+  const handleTogglePlay = useCallback((pane: 0 | 1) => {
+    setPlayingByPane((prev) => {
+      const next: [boolean, boolean] = [...prev];
+      next[pane] = !next[pane];
+      return next;
+    });
+  }, []);
+
+  const handleSeek = useCallback((pane: 0 | 1, sec: number, commit = true) => {
+    setProgress((p) => {
+      const next: [number, number] = [...p];
+      next[pane] = sec;
+      return next;
+    });
+    if (!commit) return;
+    setSeekTargetMs((t) => {
+      const next: [number | null, number | null] = [...t];
+      next[pane] = sec * 1000;
+      return next;
+    });
+    setSeekNonce((n) => {
+      const next: [number, number] = [...n];
+      next[pane] = next[pane] + 1;
+      return next;
+    });
+  }, []);
+
+  const handleLockedTogglePlay = useCallback(() => {
+    setPlayingByPane((prev) => {
+      const next = !prev[0];
+      return [next, next];
+    });
+  }, []);
+
+  const handleLockedSeek = useCallback(
+    (sec: number, commit = true) => {
+      const d0 = durations[0];
+      const d1 = durations[1];
+      const clamped = Math.max(0, sec);
+      const p0 = d0 > 0 ? Math.min(clamped, d0) : clamped;
+      const p1 = d1 > 0 ? Math.min(clamped, d1) : clamped;
+      setProgress([p0, p1]);
+      if (!commit) return;
+      setSeekTargetMs([p0 * 1000, p1 * 1000]);
+      setSeekNonce((n) => [n[0] + 1, n[1] + 1]);
+    },
+    [durations]
+  );
+
+  const takeScreenshot = useCallback(async () => {
+    if (capturing || !captureTargetRef.current) return;
+    setCapturing(true);
+    haptics.tap();
+    try {
+      const uri = await captureRef(captureTargetRef, {
+        format: "jpg",
+        quality: 0.92,
+        result: "tmpfile",
+      });
+      setLocalScreenshots((prev) => [uri, ...prev]);
+      Alert.alert("Screenshot saved", "Added to this practice session gallery.", [
+        { text: "OK" },
+        {
+          text: "Share",
+          onPress: () => {
+            void Share.share({ url: uri, message: "Practice session screenshot" });
+          },
+        },
+      ]);
+    } catch {
+      Alert.alert("Screenshot failed", "Could not capture the current stage.");
+    } finally {
+      setCapturing(false);
+    }
+  }, [capturing]);
+
+  const exportPracticePdf = useCallback(async () => {
+    if (localScreenshots.length === 0) {
+      Alert.alert(
+        "No screenshots yet",
+        "Take screenshots first, then export a practice PDF."
+      );
+      return;
+    }
+    if (!isPdfPrintAvailable()) {
+      Alert.alert(
+        "PDF unavailable",
+        "Rebuild the app with expo-print to export practice PDFs."
+      );
+      return;
+    }
+    try {
+      const imgs = localScreenshots
+        .map(
+          (uri) =>
+            `<img src="${uri}" style="width:100%;max-height:360px;object-fit:contain;margin:12px 0;border-radius:8px;" />`
+        )
+        .join("");
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Practice session</title>
+        <style>body{font-family:-apple-system,sans-serif;padding:24px;color:#111}h1{font-size:20px}</style></head>
+        <body><h1>NetQwix practice session</h1>
+        <p>${localScreenshots.length} screenshot(s) · ${durationMin} min session</p>
+        ${imgs}</body></html>`;
+      const { uri } = await printHtmlToPdfFile(html);
+      await Share.share({ url: uri, message: "Practice session PDF" });
+    } catch (e) {
+      Alert.alert("PDF failed", e instanceof Error ? e.message : "Could not export PDF.");
+    }
+  }, [durationMin, localScreenshots]);
+
+  const begin = () => {
+    haptics.success();
+    setSecondsLeft(durationMin * 60);
+    setTimerPaused(false);
+    setStarted(true);
+    setStage("video");
+    setAnnotationArmed(false);
+    setToolbarOpen(false);
+    setLockMode(false);
+    setClipFocusIndex(null);
+    setLocalScreenshots([]);
+    void startCamera("user");
+  };
+
+  if (!started) {
+    return (
+      <ScrollView
+        style={[styles.root, { backgroundColor: c.surface }]}
+        contentContainerStyle={[
+          styles.landingScroll,
+          {
+            paddingTop: chrome.insets.top + 16,
+            paddingBottom: chrome.insets.bottom + 32,
+          },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator
+      >
+        <View style={styles.landingHeader}>
+          <Pressable onPress={onExit} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
+            <Ionicons name="close" size={28} color={c.text} />
+          </Pressable>
+        </View>
+
+        <View style={[styles.landingCard, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
+          <View style={[styles.landingIcon, { backgroundColor: c.surfaceMuted }]}>
+            <Ionicons name="videocam-outline" size={28} color={c.brandNavy} />
+          </View>
+          <Text style={[styles.landingTitle, { color: c.text }]}>Live lesson practice</Text>
+          <Text style={[styles.landingSub, { color: c.textMuted }]}>
+            Rehearse the full trainer live-lesson experience solo — camera, board, clips, and
+            annotations. No trainee required.
+          </Text>
+
+          <Text style={[styles.label, { color: c.textMuted }]}>Session length</Text>
+          <View style={styles.durationGrid} accessibilityRole="radiogroup">
+            {DURATIONS_MIN.map((d) => {
+              const active = durationMin === d;
+              return (
+                <Pressable
+                  key={d}
+                  onPress={() => setDurationMin(d)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: active }}
+                  style={[
+                    styles.durationChip,
+                    {
+                      backgroundColor: active ? c.brandNavy : c.surfaceMuted,
+                      borderColor: active ? c.brandNavy : c.border,
+                    },
+                  ]}
+                >
+                  <Text style={{ color: active ? c.brandTextOn : c.text, fontWeight: "700" }}>
+                    {d} min
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Pressable
+            onPress={begin}
+            style={[styles.primaryBtn, { backgroundColor: c.brandNavy }]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="play" size={20} color={c.brandTextOn} />
+            <Text style={[styles.primaryBtnText, { color: c.brandTextOn }]}>Start live practice</Text>
+          </Pressable>
+        </View>
+
+        <PracticeTrainerGuide />
+      </ScrollView>
+    );
+  }
+
+  const timerStatus = timerPaused ? "paused" : secondsLeft <= 0 ? "ended" : "running";
+
+  const leadingTools = (
+    <View style={styles.leadingRow}>
+      {!inClipMode ? (
+        <View style={styles.viewToggle}>
+          {(
+            [
+              { id: "video" as const, label: "Video", icon: "videocam-outline" as const },
+              { id: "board" as const, label: "Board", icon: "grid-outline" as const },
+            ] as const
+          ).map((tab) => {
+            const active = stage === tab.id;
+            return (
+              <Pressable
+                key={tab.id}
+                onPress={() => switchStage(tab.id)}
+                style={[styles.viewToggleBtn, active && styles.viewToggleBtnActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+              >
+                <Ionicons
+                  name={tab.icon}
+                  size={14}
+                  color={active ? meetingTheme.onPrimary : meetingTheme.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.viewToggleText,
+                    { color: active ? meetingTheme.onPrimary : meetingTheme.textSecondary },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+      <MeetingTrainerOverflowMenu
+        disabled={capturing}
+        onSelect={(id) => {
+          if (id === "lock") {
+            if (!dualClip) {
+              Alert.alert("Lock clips", "Select two clips first to lock playback together.");
+              return;
+            }
+            setLockMode((v) => !v);
+            setClipFocusIndex(null);
+            haptics.select();
+            return;
+          }
+          if (id === "screenshot") {
+            void takeScreenshot();
+            return;
+          }
+          if (id === "gallery") {
+            if (localScreenshots.length === 0) {
+              Alert.alert("No screenshots", "Capture screenshots during practice first.");
+              return;
+            }
+            Alert.alert(
+              "Practice screenshots",
+              `${localScreenshots.length} saved. Export a PDF or share the latest.`,
+              [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Share latest",
+                  onPress: () => {
+                    void Share.share({
+                      url: localScreenshots[0],
+                      message: "Practice screenshot",
+                    });
+                  },
+                },
+                { text: "Export PDF", onPress: () => void exportPracticePdf() },
+              ]
+            );
+          }
+        }}
+        items={[
+          ...(dualClip && inClipMode
+            ? [
+                {
+                  id: "lock" as const,
+                  label: lockMode ? "Unlock clips" : "Lock clips",
+                  icon: (lockMode
+                    ? "lock-closed"
+                    : "lock-open-outline") as keyof typeof Ionicons.glyphMap,
+                  active: lockMode,
+                },
+              ]
+            : []),
+          {
+            id: "screenshot",
+            label: capturing ? "Capturing…" : "Take screenshot",
+            icon: "camera-outline",
+            disabled: capturing,
+          },
+          {
+            id: "gallery",
+            label:
+              localScreenshots.length > 0
+                ? `Screenshots (${localScreenshots.length})`
+                : "Screenshots / PDF",
+            icon: "images-outline",
+          },
+        ]}
+      />
+    </View>
+  );
+
+  return (
+    <View style={styles.sessionRoot}>
+      <StatusBar barStyle="light-content" />
+
+      <TimeRemaining
+        remainingSeconds={secondsLeft}
+        isAuthoritative
+        status={timerStatus as "running" | "paused" | "ended" | "waiting"}
+        bothUsersJoined
+        showCoachControls
+        variant="instant"
+        timerLabel="Timer"
+        topInset={chrome.topChrome}
+        alignRight
+        leadingTools={leadingTools}
+        onPause={() => setTimerPaused(true)}
+        onResume={() => setTimerPaused(false)}
+        onStart={() => {
+          setTimerPaused(false);
+          if (secondsLeft <= 0) setSecondsLeft(durationMin * 60);
+        }}
+      />
+
+      <View
+        ref={captureTargetRef}
+        collapsable={false}
+        style={[
+          styles.mainPane,
+          {
+            paddingTop: chrome.mainPaneTop,
+            paddingBottom: chrome.mainPaneBottom,
+          },
+        ]}
+      >
+        {stage === "board" ? (
+          <View style={styles.board}>
+            <AnnotationLayer
+              key={`board-${canvasEpoch}`}
+              enabled={annotationArmed}
+              showRemoteLayer
+              commitToRemoteLayer
+              tool={tool}
+              color={color}
+              remoteStrokes={strokes}
+              stage="live"
+              onStrokeComplete={onStrokeComplete}
+            />
+          </View>
+        ) : null}
+
+        {stage === "video" ? (
+          <View style={styles.videoStage}>
+            {stream && cameraOn ? (
+              <RTCView streamURL={stream.toURL()} style={StyleSheet.absoluteFill} objectFit="cover" />
+            ) : (
+              <View style={styles.cameraOff}>
+                <Ionicons name="videocam-off" size={40} color={meetingTheme.clipMuted} />
+                <Text style={styles.cameraOffText}>Camera off</Text>
+              </View>
+            )}
+            <AnnotationLayer
+              key={`video-${canvasEpoch}`}
+              enabled={annotationArmed}
+              showRemoteLayer
+              commitToRemoteLayer
+              tool={tool}
+              color={color}
+              remoteStrokes={strokes}
+              stage="live"
+              onStrokeComplete={onStrokeComplete}
+            />
+          </View>
+        ) : null}
+
+        {stage === "clips" ? (
+          <View style={styles.clipsStage}>
+            <PracticeClipStage
+              uris={clipUris}
+              lockMode={lockMode && dualClip}
+              clipFocusIndex={clipFocusIndex}
+              onToggleExpand={(pane) =>
+                setClipFocusIndex((prev) => (prev === pane ? null : pane))
+              }
+              playingByPane={playingByPane}
+              progress={progress}
+              durations={durations}
+              seekTargetMs={seekTargetMs}
+              seekNonce={seekNonce}
+              onTogglePlay={handleTogglePlay}
+              onSeek={handleSeek}
+              onLockedTogglePlay={handleLockedTogglePlay}
+              onLockedSeek={handleLockedSeek}
+              onProgress={(pane, sec) => {
+                setProgress((p) => {
+                  const next: [number, number] = [...p];
+                  next[pane] = sec;
+                  return next;
+                });
+              }}
+              onDuration={(pane, sec) => {
+                setDurations((d) => {
+                  const next: [number, number] = [...d];
+                  next[pane] = sec;
+                  return next;
+                });
+              }}
+              onEnded={(pane) => {
+                setPlayingByPane((prev) => {
+                  const next: [boolean, boolean] = [...prev];
+                  if (lockMode) return [false, false];
+                  next[pane] = false;
+                  return next;
+                });
+                setProgress((p) => {
+                  const next: [number, number] = [...p];
+                  next[pane] = durations[pane] || next[pane];
+                  return next;
+                });
+              }}
+              annotationArmed={annotationArmed}
+              tool={tool}
+              color={color}
+              strokes={strokes}
+              canvasEpoch={canvasEpoch}
+              onStrokeComplete={onStrokeComplete}
+              zoomGesturesEnabled
+              capturing={capturing}
+              onOpenPicker={() => setPickerOpen(true)}
+            />
+          </View>
+        ) : null}
+      </View>
+
+      {/* Local camera strip during clips — mirrors live-lesson video strip. */}
+      {inClipMode && stream && cameraOn && !cameraStripCollapsed ? (
+        <View
+          style={[styles.clipPip, { bottom: chrome.pipSafeBottom }]}
+          pointerEvents="box-none"
+        >
+          <View style={styles.pip}>
+            <RTCView streamURL={stream.toURL()} style={styles.pipVideo} objectFit="cover" />
+          </View>
+        </View>
+      ) : null}
+
+      {toolbarOpen ? (
+        <AnnotationToolbar
+          tool={tool}
+          strokeColor={color}
+          onToolChange={setTool}
+          onColorChange={setColor}
+          drawingEnabled={annotationArmed}
+          onToggleDrawing={handleAnnotationToolbarDrawingToggle}
+          onClear={resetCanvas}
+          onUndo={undo}
+          canUndo={canUndo}
+          bottomOffset={chrome.annotationToolbarBottom}
+          onLayoutHeight={setToolbarHeight}
+        />
+      ) : null}
+
+      <ActionButtons
+        isTrainer
+        bottomInset={chrome.bottomChrome}
+        onEndCall={confirmExit}
+        inClipMode={inClipMode}
+        onExitClipMode={inClipMode ? exitClipMode : undefined}
+        onOpenClipPicker={!inClipMode ? () => setPickerOpen(true) : undefined}
+        annotationArmed={annotationArmed}
+        onToggleDrawing={handleAnnotationToggle}
+        onScreenshot={() => void takeScreenshot()}
+        screenshotCapturing={capturing}
+        onToggleBigVideo={
+          dualClip && inClipMode
+            ? () =>
+                setClipFocusIndex((prev) =>
+                  prev == null ? 0 : prev === 0 ? 1 : null
+                )
+            : undefined
+        }
+        bigVideoActive={clipFocusIndex != null}
+        onToggleCameraStrip={
+          inClipMode
+            ? () => setCameraStripCollapsed((v) => !v)
+            : undefined
+        }
+        cameraStripCollapsed={cameraStripCollapsed}
+        onLayoutHeight={(h) => {
+          if (Math.abs(h - actionBarHeight) > 2) setActionBarHeight(h);
+        }}
+        mediaOverride={{
+          micEnabled: micOn,
+          cameraEnabled: cameraOn,
+          toggleMute,
+          toggleCamera,
+          switchCamera,
+        }}
+      />
+
+      <ClipPickerModal
+        visible={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        audience="trainer"
+        selectedClipIds={selectedClips.map((clip) => String(clipIdOf(clip)))}
+        onDone={(clips) => {
+          const withUrl = clips.slice(0, 2).filter((clip) => !!getClipPlaybackUrl(clip));
+          if (withUrl.length === 0) {
+            Alert.alert(
+              "Clips unavailable",
+              "Those clips have no playable URL. Try another clip from your locker."
+            );
+            return;
+          }
+          if (withUrl.length < clips.length) {
+            Alert.alert(
+              "Some clips skipped",
+              "One or more selected clips could not be loaded and were skipped."
+            );
+          }
+          setSelectedClips(withUrl);
+          setPickerOpen(false);
+          resetCanvas();
+          setPlayingByPane([false, false]);
+          setProgress([0, 0]);
+          setDurations([0, 0]);
+          setSeekTargetMs([null, null]);
+          setSeekNonce([0, 0]);
+          setClipFocusIndex(null);
+          setLockMode(false);
+          setStage("clips");
+        }}
+      />
+    </View>
+  );
+}
+
+function useStyles() {
+  return useThemedStyles((theme) =>
+    StyleSheet.create({
+      root: { flex: 1, backgroundColor: theme.surface },
+      landingScroll: {
+        flexGrow: 1,
+        paddingHorizontal: space.md,
+      },
+      landingHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginBottom: space.md,
+      },
+      landingCard: {
+        borderRadius: radii.lg,
+        borderWidth: 1,
+        paddingHorizontal: space.lg,
+        paddingVertical: space.xl,
+        alignItems: "center",
+        gap: space.sm,
+      },
+      landingIcon: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        alignItems: "center",
+        justifyContent: "center",
+        marginBottom: space.xs,
+      },
+      landingTitle: { ...typography.titleMd, fontWeight: "800", textAlign: "center" },
+      landingSub: {
+        ...typography.bodyMd,
+        textAlign: "center",
+        lineHeight: 22,
+        marginBottom: space.md,
+      },
+      label: {
+        ...typography.bodySm,
+        fontWeight: "700",
+        textTransform: "uppercase",
+        alignSelf: "flex-start",
+        marginBottom: space.sm,
+      },
+      durationGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 10,
+        width: "100%",
+        marginBottom: space.lg,
+      },
+      durationChip: {
+        width: "47%",
+        flexGrow: 1,
+        paddingVertical: 14,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        alignItems: "center",
+      },
+      primaryBtn: {
+        width: "100%",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        paddingVertical: 14,
+        borderRadius: radii.md,
+      },
+      primaryBtnText: { fontSize: 16, fontWeight: "700" },
+
+      sessionRoot: {
+        flex: 1,
+        backgroundColor: meetingTheme.background,
+      },
+      mainPane: {
+        flex: 1,
+        paddingHorizontal: 12,
+      },
+      leadingRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+      },
+      viewToggle: {
+        flexDirection: "row",
+        gap: 4,
+        padding: 3,
+        borderRadius: 10,
+        backgroundColor: meetingTheme.scrim,
+      },
+      viewToggleBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: 8,
+      },
+      viewToggleBtnActive: {
+        backgroundColor: meetingTheme.navy,
+      },
+      viewToggleText: { fontSize: 12, fontWeight: "700" },
+      board: {
+        flex: 1,
+        backgroundColor: meetingTheme.white,
+        borderRadius: 16,
+        overflow: "hidden",
+        borderWidth: 1,
+        borderColor: meetingTheme.border,
+      },
+      videoStage: {
+        flex: 1,
+        borderRadius: 16,
+        overflow: "hidden",
+        backgroundColor: meetingTheme.surface,
+      },
+      cameraOff: {
+        ...StyleSheet.absoluteFillObject,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        backgroundColor: meetingTheme.surface,
+      },
+      cameraOffText: { color: meetingTheme.clipMuted, fontWeight: "600" },
+      clipPip: {
+        position: "absolute",
+        right: 14,
+        zIndex: 30,
+      },
+      pip: {
+        width: 96,
+        height: 128,
+        borderRadius: 10,
+        overflow: "hidden",
+        borderWidth: 1,
+        borderColor: meetingTheme.border,
+      },
+      pipVideo: { width: "100%", height: "100%" },
+      clipsStage: { flex: 1 },
+    })
+  );
+}

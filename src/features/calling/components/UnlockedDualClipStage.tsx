@@ -30,6 +30,14 @@ export type ClipPlayerPaneProps = {
   onZoomIn?: () => void;
   onZoomOut?: () => void;
   onFrameLayout?: (width: number, height: number) => void;
+  onNaturalSize?: (width: number, height: number) => void;
+  onAnnotationVideoRect?: (rect: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }) => void;
+  annotationOverlay?: React.ReactNode;
 };
 
 type Props = {

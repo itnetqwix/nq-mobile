@@ -135,6 +135,16 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
     group: "tools",
   },
   {
+    id: "practice-session",
+    label: "Practice Session",
+    icon: "videocam-outline",
+    target: { kind: "feature", featureId: "practice-session" },
+    surfaces: ["drawer", "more"],
+    group: "tools",
+    drawerRoles: [AccountType.TRAINER],
+    roles: [AccountType.TRAINER],
+  },
+  {
     id: "clipSubmissions",
     label: "Library Submissions",
     icon: "library-outline",
@@ -219,14 +229,6 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
   // },
 
   /** Items below are only reachable via the More menu or deep links. */
-  {
-    id: "practice-session",
-    label: "Practice Session",
-    icon: "fitness-outline",
-    target: { kind: "feature", featureId: "practice-session" },
-    surfaces: ["more"],
-    group: "dashboard",
-  },
   {
     id: "savedLessons",
     label: "Saved Sessions",
