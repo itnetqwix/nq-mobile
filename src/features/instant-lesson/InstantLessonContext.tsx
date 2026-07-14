@@ -13,6 +13,7 @@ import { queryKeys } from "../../lib/queryKeys";
 import { haptics } from "../../lib/haptics";
 import { useSocket } from "../socket/SocketContext";
 import { useAuth } from "../auth/context/AuthContext";
+import { AccountType } from "../../constants/accountType";
 import {
   INSTANT_ACCEPT_WINDOW_MS,
   INSTANT_JOIN_AFTER_ACCEPT_MS,
@@ -114,7 +115,7 @@ export function InstantLessonProvider({
 }) {
   const { socket } = useSocket();
   const queryClient = useQueryClient();
-  const { user, status: authStatus } = useAuth();
+  const { user, status: authStatus, accountType } = useAuth();
   const dispatch = useAppDispatch();
   const trainerIncoming = useAppSelector(selectTrainerIncoming);
   const traineeBooking = useAppSelector(selectTraineeBooking);
@@ -221,6 +222,8 @@ export function InstantLessonProvider({
 
   const applyIncomingRequest = useCallback(
     (payload: InstantLessonIncomingPayload) => {
+      // Incoming Accept UI is expert-only — Enthu waits; never show Accept there.
+      if (accountType !== AccountType.TRAINER) return;
       if (dismissedLessonIds.includes(String(payload.lessonId))) {
         return;
       }
@@ -228,7 +231,7 @@ export function InstantLessonProvider({
       setTrainerIncoming({
         lessonId: payload.lessonId,
         coachId: payload.coachId,
-        traineeId: payload.traineeId,
+        traineeId: String(payload.traineeId || payload.traineeInfo?._id || ""),
         traineeInfo: payload.traineeInfo,
         expiresAt: payload.expiresAt,
         step: "incoming",
@@ -255,8 +258,22 @@ export function InstantLessonProvider({
         }
       })();
     },
-    [clearExpiryTimer, scheduleExpiry, startRinging, stopRinging, dismissedLessonIds]
+    [
+      accountType,
+      clearExpiryTimer,
+      scheduleExpiry,
+      startRinging,
+      stopRinging,
+      dismissedLessonIds,
+    ]
   );
+
+  /** Leftover expert Accept UI must not stick on Enthusiast sessions. */
+  useEffect(() => {
+    if (accountType === AccountType.TRAINEE || accountType === "Trainee") {
+      if (trainerIncoming) setTrainerIncoming(null);
+    }
+  }, [accountType, trainerIncoming, setTrainerIncoming]);
 
   useEffect(() => {
     registerInstantLessonHandlers({ onIncomingRequest: applyIncomingRequest });
@@ -695,16 +712,23 @@ export function InstantLessonProvider({
 
   const focusTrainerRequestFromSession = useCallback(
     (session: Record<string, unknown>) => {
+      if (accountType !== AccountType.TRAINER) return;
       const lessonId = String(session._id ?? session.id ?? "");
       if (!lessonId || dismissedLessonIds.includes(lessonId)) return;
 
       const traineeInfo = (session.trainee_info ?? {}) as TrainerIncoming["traineeInfo"];
+      const traineeId = String(
+        session.trainee_id ?? session.traineeId ?? traineeInfo._id ?? ""
+      );
+      const coachId = String(
+        session.trainer_id ?? session.coach_id ?? session.coachId ?? userId
+      );
       const base = {
         lessonId,
-        coachId: String(session.trainer_id ?? userId),
-        traineeId: String(session.trainee_id ?? ""),
+        coachId,
+        traineeId,
         traineeInfo: {
-          _id: String(traineeInfo._id ?? session.trainee_id ?? ""),
+          _id: String(traineeInfo._id ?? traineeId),
           fullname: traineeInfo.fullname ?? "Trainee",
           profile_picture: traineeInfo.profile_picture,
         },
@@ -747,7 +771,7 @@ export function InstantLessonProvider({
         () => setTrainerIncoming(null)
       );
     },
-    [userId, scheduleExpiry, dismissedLessonIds]
+    [accountType, userId, scheduleExpiry, dismissedLessonIds]
   );
 
   const restoreTraineeFlowFromSession = useCallback(
@@ -816,16 +840,19 @@ export function InstantLessonProvider({
       const lessonId = String(session._id ?? session.id ?? "");
       if (!lessonId) return null;
       const traineeInfo = (session.trainee_info ?? {}) as InstantLessonIncomingPayload["traineeInfo"];
+      const traineeId = String(
+        session.trainee_id ?? session.traineeId ?? traineeInfo._id ?? ""
+      );
       const acceptRaw = session.accept_deadline_at ?? session.acceptDeadlineAt;
       const acceptMs = acceptRaw
         ? new Date(String(acceptRaw)).getTime()
         : Date.now() + INSTANT_ACCEPT_WINDOW_MS;
       return {
         lessonId,
-        coachId: String(session.trainer_id ?? userId),
-        traineeId: String(session.trainee_id ?? ""),
+        coachId: String(session.trainer_id ?? session.coach_id ?? userId),
+        traineeId,
         traineeInfo: {
-          _id: String(traineeInfo._id ?? session.trainee_id ?? ""),
+          _id: String(traineeInfo._id ?? traineeId),
           fullname: traineeInfo.fullname ?? "Trainee",
           profile_picture: traineeInfo.profile_picture,
         },
@@ -839,14 +866,42 @@ export function InstantLessonProvider({
 
   const acceptInstantSession = useCallback(
     async (session: Record<string, unknown>) => {
-      const { lessonId, coachId, traineeId } = resolveInstantLessonIds(session, userId);
+      if (accountType !== AccountType.TRAINER) {
+        // Enthu never accepts — coach does. Ignore leftover Accept UI/actions.
+        return;
+      }
+      let { lessonId, coachId, traineeId } = resolveInstantLessonIds(session, userId);
+      if (!traineeId) {
+        const info = session.trainee_info as Record<string, unknown> | undefined;
+        traineeId = String(info?._id ?? session.traineeId ?? "");
+      }
+      if (!coachId) {
+        coachId = String(session.trainer_id ?? session.coach_id ?? userId);
+      }
       if (!lessonId || !coachId || !traineeId) {
+        if (__DEV__) {
+          // eslint-disable-next-line no-console
+          console.warn("[instantLesson] accept missing ids", {
+            lessonId,
+            coachId,
+            traineeId,
+            keys: Object.keys(session ?? {}),
+          });
+        }
         Alert.alert(
           "Cannot accept",
           "This session is missing booking details. Close and reopen the session, then try again."
         );
-        throw new Error("missing_session_ids");
+        // Soft-return: Alert already shown; callers must not see an uncaught rejection.
+        return;
       }
+      // Keep resolved ids on the session for REST/socket emit.
+      session = {
+        ...session,
+        _id: lessonId,
+        trainer_id: coachId,
+        trainee_id: traineeId,
+      };
       focusTrainerRequestFromSession(session);
 
       const applyAcceptSuccess = (joinMs: number) => {
@@ -900,19 +955,34 @@ export function InstantLessonProvider({
         );
       });
     },
-    [socket, userId, focusTrainerRequestFromSession, emitAccept, scheduleExpiry, invalidateSessionLists, applyInstantAcceptToSessionCache]
+    [socket, userId, accountType, focusTrainerRequestFromSession, emitAccept, scheduleExpiry, invalidateSessionLists, applyInstantAcceptToSessionCache]
   );
 
   const declineInstantSession = useCallback(
     async (session: Record<string, unknown>) => {
-      const { lessonId, coachId, traineeId } = resolveInstantLessonIds(session, userId);
+      if (accountType !== AccountType.TRAINER) return;
+      let { lessonId, coachId, traineeId } = resolveInstantLessonIds(session, userId);
+      if (!traineeId) {
+        const info = session.trainee_info as Record<string, unknown> | undefined;
+        traineeId = String(info?._id ?? session.traineeId ?? "");
+      }
+      if (!coachId) {
+        coachId = String(session.trainer_id ?? session.coach_id ?? userId);
+      }
       if (!lessonId || !coachId || !traineeId) {
         Alert.alert(
           "Cannot decline",
           "This session is missing booking details. Close and reopen the session, then try again."
         );
-        throw new Error("missing_session_ids");
+        // Soft-return: Alert already shown; callers must not see an uncaught rejection.
+        return;
       }
+      session = {
+        ...session,
+        _id: lessonId,
+        trainer_id: coachId,
+        trainee_id: traineeId,
+      };
       void stopRinging();
       markLessonDismissed(lessonId);
       try {
@@ -929,28 +999,36 @@ export function InstantLessonProvider({
       setTrainerIncoming(null);
       invalidateSessionLists();
     },
-    [socket, userId, stopRinging, clearExpiryTimer, markLessonDismissed, invalidateSessionLists]
+    [socket, userId, accountType, stopRinging, clearExpiryTimer, markLessonDismissed, invalidateSessionLists]
   );
 
   const acceptRequest = useCallback(() => {
+    if (accountType !== AccountType.TRAINER) return;
     if (!trainerIncoming || trainerIncoming.step !== "incoming") return;
+    const traineeId =
+      trainerIncoming.traineeId || String(trainerIncoming.traineeInfo?._id ?? "");
     void acceptInstantSession({
       _id: trainerIncoming.lessonId,
       id: trainerIncoming.lessonId,
-      coach_id: trainerIncoming.coachId,
-      trainee_id: trainerIncoming.traineeId,
+      trainer_id: trainerIncoming.coachId,
+      trainee_id: traineeId,
+      trainee_info: trainerIncoming.traineeInfo,
     }).catch(() => {});
-  }, [trainerIncoming, acceptInstantSession]);
+  }, [accountType, trainerIncoming, acceptInstantSession]);
 
   const declineRequest = useCallback(() => {
+    if (accountType !== AccountType.TRAINER) return;
     if (!trainerIncoming || trainerIncoming.step !== "incoming") return;
+    const traineeId =
+      trainerIncoming.traineeId || String(trainerIncoming.traineeInfo?._id ?? "");
     void declineInstantSession({
       _id: trainerIncoming.lessonId,
       id: trainerIncoming.lessonId,
-      coach_id: trainerIncoming.coachId,
-      trainee_id: trainerIncoming.traineeId,
+      trainer_id: trainerIncoming.coachId,
+      trainee_id: traineeId,
+      trainee_info: trainerIncoming.traineeInfo,
     }).catch(() => {});
-  }, [trainerIncoming, declineInstantSession]);
+  }, [accountType, trainerIncoming, declineInstantSession]);
 
   const acceptIncomingPayload = useCallback(
     async (payload: InstantLessonIncomingPayload) => {
@@ -1000,15 +1078,27 @@ export function InstantLessonProvider({
 
   useEffect(() => {
     void (async () => {
-      const pending = await consumeInstantLessonNotificationAction();
-      if (!pending) return;
-      if (pending.action === "INSTANT_LESSON_ACCEPT") {
-        await acceptIncomingPayload(pending.payload);
-      } else if (pending.action === "INSTANT_LESSON_DECLINE") {
-        await declineIncomingPayload(pending.payload);
+      try {
+        const pending = await consumeInstantLessonNotificationAction();
+        if (!pending) return;
+        const isTrainer =
+          accountType === AccountType.TRAINER || accountType === "trainer";
+        // Accept/decline from CallKeep/push is expert-only; Enthu must ignore leftovers.
+        if (pending.action === "INSTANT_LESSON_ACCEPT") {
+          if (!isTrainer) return;
+          await acceptIncomingPayload(pending.payload);
+        } else if (pending.action === "INSTANT_LESSON_DECLINE") {
+          if (!isTrainer) return;
+          await declineIncomingPayload(pending.payload);
+        }
+      } catch (err) {
+        if (__DEV__) {
+          // eslint-disable-next-line no-console
+          console.warn("[instantLesson] pending notification action failed", err);
+        }
       }
     })();
-  }, [acceptIncomingPayload, declineIncomingPayload]);
+  }, [acceptIncomingPayload, declineIncomingPayload, accountType]);
 
   const value = useMemo(
     () => ({

@@ -31,6 +31,11 @@ export type TrainerBrowseCardProps = {
   /** When provided, renders a small "compare" pin in the card corner. */
   isComparePinned?: boolean;
   onToggleCompare?: (trainer: Record<string, unknown>) => void;
+  /**
+   * Most liked among the current list (avg rating + review volume).
+   * When omitted, falls back to a simple avg≥4.5 heuristic.
+   */
+  isMostLiked?: boolean;
 };
 
 export function TrainerBrowseCard({
@@ -44,6 +49,7 @@ export function TrainerBrowseCard({
   onToggleFavorite,
   isComparePinned,
   onToggleCompare,
+  isMostLiked,
 }: TrainerBrowseCardProps) {
   const { t } = useAppTranslation();
   const themeColors = useThemeColors();
@@ -62,10 +68,12 @@ export function TrainerBrowseCard({
   const hourly = getTrainerHourlyRate(trainer);
   const todaySlotsCount = getTrainerTodaySlotsCount(trainer);
   const nextSlots = React.useMemo(() => getTrainerNextSlots(trainer, 2), [trainer]);
+  const showMostLiked =
+    isMostLiked ?? (rating != null && rating >= 4.5 && reviewCount > 0);
 
   return (
     <OnlinePulseBorder active={showOnline && !compact} borderRadius={radii.lg}>
-    <View style={[styles.card, compact && styles.cardCompact, showOnline && !compact && { backgroundColor: "transparent", borderWidth: 0 }, showOnline && compact && styles.cardOnline]}>
+    <View style={[styles.card, compact && styles.cardCompact, showOnline && !compact && styles.cardOnlineBorderless, showOnline && compact && styles.cardOnline]}>
       {onToggleCompare && !compact ? (
         <Pressable
           onPress={() => onToggleCompare(trainer)}
@@ -133,7 +141,7 @@ export function TrainerBrowseCard({
                   <Text style={styles.verifiedText}>{t("traineeDiscover.verified")}</Text>
                 </View>
               ) : null}
-              {rating != null && rating >= 4.5 && reviewCount > 0 ? (
+              {showMostLiked ? (
                 <View style={styles.mostLikedBadge}>
                   <Ionicons name="heart" size={10} color={themeColors.danger} />
                   <Text style={styles.mostLikedText}>{t("traineeDiscover.mostLiked")}</Text>
@@ -268,8 +276,15 @@ function useCardStyles() {
     },
     verifiedText: { ...typography.caption, color: colors.success, fontSize: 10, fontWeight: "700" },
     cardCompact: { padding: space.xs },
+    cardOnlineBorderless: {
+      // Outer OnlinePulseBorder supplies the green ring; keep surface fill.
+      borderWidth: 0,
+      backgroundColor: colors.surfaceElevated,
+    },
     cardOnline: {
-      borderColor: "transparent",
+      borderWidth: 3,
+      borderColor: colors.success,
+      backgroundColor: colors.surfaceElevated,
     },
     cardRow: { flexDirection: "row", gap: space.sm, alignItems: "flex-start" },
     cardInfo: { flex: 1, minWidth: 0 },

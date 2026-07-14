@@ -125,15 +125,21 @@ export function PushNotificationBridge() {
        * triggered via `requestPushPermissionForReason` at the moment
        * the user opts into a notify-able feature.
        */
-      (async () => {
-        const result = await registerDevicePushToken();
-        if (cancelled || !result) {
-          const prompted = await AsyncStorage.getItem("nq.push.prompted.v1");
-          if (!prompted && !cancelled) {
-            const ok = await requestPushPermissionForReason("booking_reminder");
-            if (ok) {
-              await AsyncStorage.setItem("nq.push.prompted.v1", "1");
+      void (async () => {
+        try {
+          const result = await registerDevicePushToken();
+          if (cancelled || !result) {
+            const prompted = await AsyncStorage.getItem("nq.push.prompted.v1");
+            if (!prompted && !cancelled) {
+              const ok = await requestPushPermissionForReason("booking_reminder");
+              if (ok) {
+                await AsyncStorage.setItem("nq.push.prompted.v1", "1");
+              }
             }
+          }
+        } catch (err) {
+          if (__DEV__) {
+            console.warn("[pushTokens] launch register/prompt failed", err);
           }
         }
       })();

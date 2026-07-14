@@ -1,8 +1,9 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Avatar, OnlinePulseBorder } from "../../../../components/ui";
 import { getS3ImageUrl } from "../../../../lib/imageUtils";
-import { radii, space, typography, useTheme, themedShadow, useThemedStyles } from "../../../../theme";
+import { radii, space, typography, useTheme, useThemeColors, themedShadow, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "../../../../i18n/useAppTranslation";
 import { HomeUserAvatar } from "../home/HomeUserAvatar";
 
@@ -17,11 +18,16 @@ type Props = {
   style?: StyleProp<ViewStyle>;
   useHomeAvatar?: boolean;
   onlineStatus?: "online" | "offline";
-  /** When true and online, shows a pulsing green ring + "Live" pill. */
+  /** @deprecated Kept for call-site compat; online chrome is always thicker border only. */
   showLiveIllumination?: boolean;
+  /** Average rating (stars). Shown under the name when set. */
+  rating?: number | null;
+  reviewCount?: number;
+  /** Top most-liked (avg + review volume) — shows a compact badge. */
+  mostLiked?: boolean;
 };
 
-/** Compact white person tile — shared by favorite coaches & friends strips. */
+/** Compact person tile — shared by expert / friend strips. */
 export function DashboardPersonTile({
   name,
   avatar,
@@ -30,17 +36,19 @@ export function DashboardPersonTile({
   style,
   useHomeAvatar = false,
   onlineStatus,
-  showLiveIllumination = false,
+  rating,
+  reviewCount,
+  mostLiked = false,
 }: Props) {
   const { t } = useAppTranslation();
+  const c = useThemeColors();
   const styles = useStyles();
   const avatarUri = avatar ? getS3ImageUrl(avatar) : undefined;
   const isLive = onlineStatus === "online";
-  const showOnlineRing = isLive;
-  const pulseLive = showLiveIllumination && isLive;
+  const showRating = rating != null && Number.isFinite(rating) && rating > 0;
 
   const avatarBlock = (
-    <View style={[styles.avatarWrap, showOnlineRing && !pulseLive && styles.avatarWrapOnline]}>
+    <View style={[styles.avatarWrap, isLive && !useHomeAvatar && styles.avatarWrapOnline]}>
       {useHomeAvatar ? (
         <HomeUserAvatar
           uri={avatar}
@@ -52,7 +60,7 @@ export function DashboardPersonTile({
         <Avatar uri={avatarUri} name={name} size="sm" />
       )}
       {badge}
-      {showOnlineRing && !useHomeAvatar ? <View style={styles.onlineDot} /> : null}
+      {isLive && !useHomeAvatar ? <View style={styles.onlineDot} /> : null}
     </View>
   );
 
@@ -63,32 +71,45 @@ export function DashboardPersonTile({
       <Text style={styles.name} numberOfLines={2}>
         {name}
       </Text>
+      {showRating ? (
+        <View style={styles.ratingRow}>
+          <Ionicons name="star" size={11} color={c.warning} />
+          <Text style={styles.ratingText}>{rating!.toFixed(1)}</Text>
+          {reviewCount != null && reviewCount > 0 ? (
+            <Text style={styles.reviewText}>({reviewCount})</Text>
+          ) : null}
+        </View>
+      ) : null}
+      {mostLiked ? (
+        <View style={styles.mostLikedRow}>
+          <Ionicons name="heart" size={10} color={c.danger} />
+          <Text style={styles.mostLikedText}>{t("traineeDiscover.mostLiked")}</Text>
+        </View>
+      ) : null}
     </View>
   );
 
   const mainTile = (
-    <View
-      style={[
-        styles.tile,
-        isLive && { backgroundColor: "transparent", borderWidth: 0, shadowOpacity: 0, elevation: 0, height: "100%" },
-        style,
-      ]}
-    >
+    <View style={[styles.tile, isLive && styles.tileLive, style]}>
       {tileContent}
     </View>
   );
 
   return (
     <Pressable
-      style={({ pressed }) => [
-        pressed && styles.tilePressed,
-      ]}
+      style={({ pressed }) => [pressed && styles.tilePressed]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={isLive ? `${name}, ${t("traineeDiscover.liveNow")}` : name}
+      accessibilityLabel={
+        isLive
+          ? `${name}, ${t("traineeDiscover.liveNow")}${showRating ? `, ${rating!.toFixed(1)}` : ""}`
+          : showRating
+            ? `${name}, ${rating!.toFixed(1)}`
+            : name
+      }
     >
       {isLive ? (
-        <OnlinePulseBorder active borderRadius={radii.lg} style={{ height: 132 }} innerStyle={{ height: "100%" }}>
+        <OnlinePulseBorder active borderRadius={radii.lg} style={{ height: 162 }} innerStyle={{ height: "100%" }}>
           {mainTile}
         </OnlinePulseBorder>
       ) : (
@@ -105,16 +126,22 @@ function useStyles() {
     StyleSheet.create({
       tile: {
         width: PERSON_TILE_WIDTH,
-        height: 132,
+        height: 162,
         alignItems: "center",
         paddingHorizontal: space.sm,
         paddingTop: 8,
         paddingBottom: 8,
-        borderRadius: 16,
+        borderRadius: 13,
         backgroundColor: palette.surfaceElevated,
         borderWidth: 1,
         borderColor: palette.borderSubtle,
         ...themedShadow("sm", isDark),
+      },
+      tileLive: {
+        borderWidth: 0,
+        // Keep surface — outer OnlinePulseBorder is the green chrome only.
+        backgroundColor: palette.surfaceElevated,
+        height: "100%",
       },
       content: {
         alignItems: "center",
@@ -130,9 +157,9 @@ function useStyles() {
         position: "relative",
         alignItems: "center",
         justifyContent: "center",
-        borderWidth: 2,
+        borderWidth: 3,
         borderColor: "transparent",
-        borderRadius: PERSON_TILE_AVATAR / 2 + 4,
+        borderRadius: PERSON_TILE_AVATAR / 2 + 5,
         padding: 2,
       },
       avatarWrapOnline: {
@@ -149,10 +176,6 @@ function useStyles() {
         borderWidth: 1.5,
         borderColor: palette.surfaceElevated,
       },
-      tileLive: {
-        borderColor: palette.success,
-        backgroundColor: palette.surfaceElevated,
-      },
       name: {
         ...typography.caption,
         color: palette.text,
@@ -161,6 +184,37 @@ function useStyles() {
         minHeight: 28,
         lineHeight: 15,
         paddingHorizontal: 2,
+      },
+      ratingRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 3,
+        marginTop: 2,
+      },
+      ratingText: {
+        ...typography.caption,
+        color: palette.text,
+        fontWeight: "700",
+        fontSize: 11,
+      },
+      reviewText: {
+        ...typography.caption,
+        color: palette.textMuted,
+        fontSize: 10,
+        fontWeight: "600",
+      },
+      mostLikedRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 3,
+        marginTop: 3,
+      },
+      mostLikedText: {
+        fontSize: 10,
+        fontWeight: "700",
+        color: palette.danger,
       },
     })
   );

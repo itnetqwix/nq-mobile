@@ -7,51 +7,60 @@ export type CreatePaymentIntentPayload = {
   quoteId?: string;
 };
 
-/** Normalize create-payment-intent API responses (handles nested envelopes + skip). */
+function asRecord(v: unknown): Record<string, unknown> | null {
+  return v != null && typeof v === "object" && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : null;
+}
+
+function readClientSecret(obj: Record<string, unknown>): string | null {
+  const a = typeof obj.client_secret === "string" ? obj.client_secret.trim() : "";
+  if (a) return a;
+  const b = typeof obj.clientSecret === "string" ? obj.clientSecret.trim() : "";
+  return b || null;
+}
+
+/**
+ * Normalize create-payment-intent API responses (handles nested envelopes + skip).
+ * Backend uses ResponseBuilder.`result`; older double-wrap paths nest again under `.result`.
+ */
 export function parseCreatePaymentIntentResponse(res: unknown): CreatePaymentIntentPayload {
-  const data = unwrapApiData<Record<string, unknown>>(res);
-  if (!data || typeof data !== "object") {
+  let cur = asRecord(unwrapApiData(res));
+  if (!cur) {
     throw new Error("Invalid payment response from server.");
   }
 
-  if (data.skip === true) {
-    return { skip: true };
-  }
-
-  const clientSecret =
-    (typeof data.client_secret === "string" && data.client_secret.trim()) ||
-    (typeof data.clientSecret === "string" && data.clientSecret.trim()) ||
-    null;
-
-  if (!clientSecret) {
-    const nested =
-      data.data && typeof data.data === "object"
-        ? (data.data as Record<string, unknown>)
-        : null;
-    const nestedSecret =
-      nested &&
-      ((typeof nested.client_secret === "string" && nested.client_secret.trim()) ||
-        (typeof nested.clientSecret === "string" && nested.clientSecret.trim()));
-    if (nestedSecret) {
+  // Peel axios / ResponseBuilder layers until skip or client_secret appears.
+  for (let i = 0; i < 5; i++) {
+    if (cur.skip === true) {
+      return { skip: true };
+    }
+    const secret = readClientSecret(cur);
+    if (secret) {
       return {
         skip: false,
-        client_secret: nestedSecret,
-        id: typeof nested.id === "string" ? nested.id : undefined,
+        client_secret: secret,
+        id: typeof cur.id === "string" ? cur.id : undefined,
       };
     }
-
-    const serverMsg =
-      (typeof data.error === "string" && data.error) ||
-      (typeof data.message === "string" && data.message) ||
-      null;
-    throw new Error(serverMsg || "Payment could not be started. Please try again.");
+    const next = asRecord(cur.result) ?? asRecord(cur.data);
+    if (!next) break;
+    cur = next;
   }
 
-  return {
-    skip: false,
-    client_secret: clientSecret,
-    id: typeof data.id === "string" ? data.id : undefined,
-  };
+  const serverMsg =
+    (typeof cur.error === "string" && cur.error) ||
+    (typeof cur.message === "string" && cur.message) ||
+    (typeof cur.msg === "string" && cur.msg) ||
+    null;
+  // Don't surface success copy ("Payment step ready.") as a failure reason.
+  const looksLikeSuccessCopy =
+    typeof serverMsg === "string" && /payment step ready/i.test(serverMsg);
+  throw new Error(
+    looksLikeSuccessCopy
+      ? "Payment could not be started. Please try again."
+      : serverMsg || "Payment could not be started. Please try again."
+  );
 }
 
 /** Map mobile booking wizard types to backend payment intent kinds. */

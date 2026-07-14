@@ -65,6 +65,7 @@ export const queryKeys = {
     community: (search: string) => ["communityUsers", search] as const,
     recentTrainees: ["recentTrainees"] as const,
     recentTrainers: ["recentTrainers"] as const,
+    topRatedExperts: ["topRatedExperts"] as const,
     personalizedFeed: (recentIds: readonly string[]) =>
       ["personalizedFeed", recentIds.join(",")] as const,
   },

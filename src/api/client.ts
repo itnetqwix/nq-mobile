@@ -8,6 +8,11 @@ import { assertCertificatePinningAllowed } from "../lib/security/certPinning";
 import { getAccessToken, getSessionId } from "../features/auth/session/tokenStorage";
 import { getClientSessionHeaders } from "../features/auth/session/clientSessionHeaders";
 import { expoFetchForAxios } from "./expoFetchForAxios";
+import {
+  EXPO_FETCH_BODY_HEADER,
+  serializeAxiosData,
+  stashExpoFetchBody,
+} from "./expoFetchBodyBridge";
 import { logHttpErrorDebug, logHttpRequestDebug, logHttpResponseDebug } from "./httpDebug";
 import { recordApiCall } from "../lib/apiCallTelemetry";
 import { attachLogRocketSessionHeader } from "../lib/logrocket";
@@ -94,6 +99,23 @@ apiClient.interceptors.request.use(async (config) => {
     delete config.headers["X-NQ-Session-Id"];
   }
   Object.assign(config.headers, getClientSessionHeaders());
+
+  // Hermes/iOS: axios fetch adapter loses Request body; stash for expoFetchForAxios.
+  if (useExpoNativeFetch && config.data != null) {
+    const method = (config.method ?? "get").toUpperCase();
+    if (method !== "GET" && method !== "HEAD") {
+      const body = serializeAxiosData(config.data);
+      if (body != null) {
+        // Keep axios + Request in sync with what we stash (stringified JSON).
+        if (typeof body === "string" && typeof config.data === "object") {
+          config.data = body;
+        }
+        const id = stashExpoFetchBody(body);
+        config.headers[EXPO_FETCH_BODY_HEADER] = id;
+      }
+    }
+  }
+
   logHttpRequestDebug(config);
   if (__DEV__) {
     const method = (config.method ?? "get").toUpperCase();

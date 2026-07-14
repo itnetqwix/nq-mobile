@@ -331,7 +331,11 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
         to: toHHmm(sessionEnd),
       });
       return hold.held === true;
-    } catch {
+    } catch (err) {
+      if (__DEV__) {
+        // eslint-disable-next-line no-console
+        console.warn("[scheduledBooking] hold slot failed", err);
+      }
       return false;
     }
   }, [tid, selectedStart, sessionEnd, bookedDateIso, traineeTz]);
@@ -639,13 +643,26 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
             return;
           }
           const quoteTotal = chargeTotalDollars(pricingQuote) ?? payableAmount;
+          // Release the transition lock while the wallet Alert is up (Modal + Alert race on iOS).
+          setStepTransitioning(false);
           const ok = await confirmProceedToPaymentIfWalletShort(quoteTotal, (shortfall) => {
             navigateToWalletTopUp(shortfall);
           });
-          if (ok) {
-            await reserveCurrentSlot();
-            setStep("payment");
+          if (!ok) return;
+          setStepTransitioning(true);
+          const held = await reserveCurrentSlot();
+          if (!held) {
+            Alert.alert(
+              t("scheduledBooking.alerts.holdFailedTitle", {
+                defaultValue: "Could not hold this time",
+              }),
+              t("scheduledBooking.alerts.holdFailedBody", {
+                defaultValue: "That slot may have just been taken. Pick another time and try again.",
+              })
+            );
+            return;
           }
+          setStep("payment");
           return;
         }
       }

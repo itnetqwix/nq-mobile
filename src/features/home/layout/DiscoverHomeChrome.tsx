@@ -2,20 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { Pressable, StyleSheet, Text, View, Platform } from "react-native";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withSequence,
-  withTiming,
-  Easing,
-} from "react-native-reanimated";
 import { Skeleton } from "../../../components/ui";
 import { AccountType, type AccountTypeValue } from "../../../constants/accountType";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useCompactA11yGuard } from "../../../lib/layout";
-import { radii, space, useScaledTypography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
+import { radii, space, useScaledTypography, useThemeColors, useThemedStyles } from "../../../theme";
 import { fetchMyTrainerStats } from "../../home/api/homeApi";
 import { HomeUserAvatar } from "../../dashboard/components/home/HomeUserAvatar";
 import { TrainerOnlineToggle } from "../../dashboard/components/TrainerOnlineToggle";
@@ -30,18 +22,6 @@ import { PublicSocialLinksRow } from "../../../components/social/PublicSocialLin
 import { hasPublicSocialLinks, getSocialLinksFromUser } from "../../../lib/social/socialLinks";
 
 const PROFILE_AVATAR_SIZE = 88;
-
-/** Time-aware greeting eyebrow shown above the member name. */
-function useTimeGreeting(isGuest: boolean): string {
-  const { t } = useAppTranslation();
-  if (isGuest) {
-    return t("discoverHome.greetingGuest", { defaultValue: "Welcome to NetQwix" });
-  }
-  const hour = new Date().getHours();
-  if (hour < 12) return t("discoverHome.greetingMorning", { defaultValue: "Good morning" });
-  if (hour < 17) return t("discoverHome.greetingAfternoon", { defaultValue: "Good afternoon" });
-  return t("discoverHome.greetingEvening", { defaultValue: "Good evening" });
-}
 
 type Props = {
   /** @deprecated Use profileName in the profile band. Kept for callers that still pass it. */
@@ -420,8 +400,6 @@ export function DiscoverHomeChrome({
   onPressHourlyRate,
 }: Props) {
   const c = useThemeColors();
-  const { scheme } = useTheme();
-  const isDark = scheme === "dark";
   const text = useScaledTypography();
   const styles = useChromeStyles();
   useCompactA11yGuard();
@@ -432,41 +410,18 @@ export function DiscoverHomeChrome({
   const isGuest = role === "guest";
 
   const displayName = profileName?.trim() || t("dashboardHome.userDefault", { defaultValue: "Member" });
-  const greeting = useTimeGreeting(isGuest);
-  const roleLabel = isTrainer
-    ? t("trainerDashboard.roleTrainer")
-    : isGuest
-      ? t("guest.exploringAsGuest")
-      : t("traineeDiscover.roleTrainee");
-
-  // Only trainers managing their own availability get a live status indicator.
-  const showStatusDot = isTrainer && onAvailabilityToggle != null;
-  const statusColor = showAsOnline ? c.success : c.textMuted;
-
-  const glowOpacity = useSharedValue(0);
-
-  React.useEffect(() => {
-    if (showAsOnline) {
-      glowOpacity.value = withRepeat(
-        withSequence(
-          withTiming(0.45, { duration: 2000, easing: Easing.inOut(Easing.ease) }),
-          withTiming(0.15, { duration: 2000, easing: Easing.inOut(Easing.ease) })
-        ),
-        -1,
-        true
-      );
-    } else {
-      glowOpacity.value = withTiming(0, { duration: 300 });
-    }
-  }, [showAsOnline]);
-
-  const glowStyle = useAnimatedStyle(() => ({
-    opacity: glowOpacity.value,
-  }));
 
   const avatarNode = (
     <View style={styles.avatarWrap}>
-      <View style={[styles.avatarRing, isTrainer && { borderColor: showAsOnline ? c.success : c.danger }]}>
+      <View
+        style={[
+          styles.avatarRing,
+          isTrainer && {
+            borderWidth: showAsOnline ? 3 : 2,
+            borderColor: showAsOnline ? c.success : c.danger,
+          },
+        ]}
+      >
         <HomeUserAvatar uri={profilePicture} name={displayName} size={PROFILE_AVATAR_SIZE} />
       </View>
     </View>
@@ -495,17 +450,6 @@ export function DiscoverHomeChrome({
       ]}
     >
       <View style={styles.profileCard}>
-        {showAsOnline ? (
-          <Animated.View
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                backgroundColor: isDark ? c.successSubtle : c.successSubtle,
-              },
-              glowStyle,
-            ]}
-          />
-        ) : null}
         <View style={styles.topRow}>
           {avatar}
           <View style={styles.profileCol}>

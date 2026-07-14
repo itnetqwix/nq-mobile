@@ -60,7 +60,8 @@ export function ProfileAvatar({
     setFailed(true);
   };
 
-  const avatarSize = onlineStatus ? size - 6 : size;
+  const ringWidth = onlineStatus === "online" ? 3 : 2;
+  const avatarSize = onlineStatus ? size - ringWidth * 2 : size;
 
   const inner =
     !activeUrl || failed ? (
@@ -99,7 +100,7 @@ export function ProfileAvatar({
         width: size,
         height: size,
         borderRadius: size / 2,
-        borderWidth: 2,
+        borderWidth: ringWidth,
         borderColor: onlineStatus === "online" ? c.success : c.danger,
         alignItems: "center",
         justifyContent: "center",

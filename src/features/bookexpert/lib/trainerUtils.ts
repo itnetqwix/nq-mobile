@@ -52,6 +52,53 @@ export function getTrainerReviewCount(trainer: Record<string, unknown> | null | 
   return Array.isArray(rows) ? rows.length : 0;
 }
 
+/**
+ * "Most liked" score: Bayesian-smoothed average squared × log10(reviews).
+ * Needs both quality and volume — a lone 5★ does not beat a 4.7★ with many reviews,
+ * and a huge pile of mediocre ratings does not beat strong averages.
+ */
+export function getTrainerMostLikedScore(
+  trainer: Record<string, unknown> | null | undefined
+): number {
+  const avg = getTrainerAvgRating(trainer) ?? 0;
+  const n = getTrainerReviewCount(trainer);
+  if (avg <= 0 || n <= 0) return 0;
+  const PRIOR_AVG = 3.5;
+  const PRIOR_N = 8;
+  const bayesian = (avg * n + PRIOR_AVG * PRIOR_N) / (n + PRIOR_N);
+  return bayesian * bayesian * Math.log10(n + 1);
+}
+
+/** Higher most-liked score first; ties break on avg, then count, then name. */
+export function compareTrainersByMostLiked(
+  a: Record<string, unknown>,
+  b: Record<string, unknown>
+): number {
+  const scoreDiff = getTrainerMostLikedScore(b) - getTrainerMostLikedScore(a);
+  if (scoreDiff !== 0) return scoreDiff;
+  const avgDiff = (getTrainerAvgRating(b) ?? 0) - (getTrainerAvgRating(a) ?? 0);
+  if (avgDiff !== 0) return avgDiff;
+  const countDiff = getTrainerReviewCount(b) - getTrainerReviewCount(a);
+  if (countDiff !== 0) return countDiff;
+  return getTrainerName(a).localeCompare(getTrainerName(b));
+}
+
+/** Top N trainer ids by most-liked score (both avg + count). */
+export function pickMostLikedTrainerIds(
+  trainers: Array<Record<string, unknown>>,
+  topN = 3
+): Set<string> {
+  const ranked = trainers
+    .filter((t) => getTrainerMostLikedScore(t) > 0)
+    .sort(compareTrainersByMostLiked);
+  const ids = new Set<string>();
+  for (const t of ranked.slice(0, Math.max(0, topN))) {
+    const id = getTrainerId(t);
+    if (id) ids.add(id);
+  }
+  return ids;
+}
+
 export function getTrainerCompletedSessionCount(
   trainer: Record<string, unknown> | null | undefined
 ): number {

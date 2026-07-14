@@ -124,6 +124,8 @@ export function WizardStepPayment({
   } | null>(null);
   const [pricingQuote, setPricingQuote] = useState<PricingQuote | null>(null);
   const [walletPricingQuote, setWalletPricingQuote] = useState<PricingQuote | null>(null);
+  /** Ignore stale createIntent / initPaymentSheet results when deps bounce (wallet mix). */
+  const setupGenRef = React.useRef(0);
 
   const hourlyRate = Number(
     (trainer as any)?.extraInfo?.hourly_rate ??
@@ -170,7 +172,11 @@ export function WizardStepPayment({
     async (
       amountDollars: number
     ): Promise<{ clientSecret?: string; skip?: boolean; quoteId?: string } | null> => {
+      const gen = ++setupGenRef.current;
+      const isStale = () => gen !== setupGenRef.current;
+
       if (shouldSkipPaymentIntent(payableAmount, expectedPrice) || amountDollars <= 0) {
+        if (isStale()) return null;
         setPriceInfo({ amount: 0, skip: true });
         setPaymentReady(true);
         setSetupError(null);
@@ -191,12 +197,17 @@ export function WizardStepPayment({
           user: user as Record<string, unknown>,
           paymentMethodHint: "card_domestic_us",
         });
+        if (isStale()) return null;
         setPricingQuote(quote);
 
-        const isMixedCardLeg =
-          mixedSplit.canPayMixed && quote?.chargeTotalCents != null;
+        // Snapshot mix at call time — don't re-bind setup to wallet flips.
+        const mix = resolveMixedPortions(
+          chargeTotalDollars(quote) ?? amountDollars,
+          wallet.available
+        );
+        const isMixedCardLeg = mix.canPayMixed && quote?.chargeTotalCents != null;
         const chargePortionCents = isMixedCardLeg
-          ? Math.round(mixedSplit.cardPortion * 100)
+          ? Math.round(mix.cardPortion * 100)
           : undefined;
 
         const res = await apiClient.post(API_ROUTES.transaction.createPaymentIntent, {
@@ -210,10 +221,12 @@ export function WizardStepPayment({
           billingAddress: { country: billing.country, state: billing.state },
           ...(chargePortionCents != null ? { chargePortionCents } : {}),
         });
+        if (isStale()) return null;
         const parsed = parseCreatePaymentIntentResponse(res);
         if (parsed.skip) {
           setPriceInfo({ amount: 0, skip: true, quoteId: quote?.quoteId });
           setPaymentReady(true);
+          setSetupError(null);
           return { skip: true, quoteId: quote?.quoteId };
         }
         const clientSecret = parsed.client_secret;
@@ -237,18 +250,25 @@ export function WizardStepPayment({
           paymentIntentClientSecret: clientSecret,
           merchantDisplayName: "NetQwix",
         });
+        if (isStale()) return null;
         if (error) {
-          throw new Error(error.message);
+          throw new Error(error.message || "Could not open card checkout.");
         }
         setPaymentReady(true);
+        setSetupError(null);
         return { clientSecret, quoteId: quote?.quoteId };
       } catch (e: unknown) {
+        if (isStale()) return null;
         const message = getApiErrorMessage(e, "Could not set up payment.");
+        if (__DEV__) {
+          // eslint-disable-next-line no-console
+          console.warn("[WizardStepPayment] setup failed", message, e);
+        }
         setSetupError(message);
         setPaymentReady(false);
         return null;
       } finally {
-        setLoading(false);
+        if (!isStale()) setLoading(false);
       }
     },
     [
@@ -265,7 +285,7 @@ export function WizardStepPayment({
       trainer,
       promoDiscountAmount,
       promoSponsorType,
-      mixedSplit,
+      wallet.available,
     ]
   );
 
@@ -302,9 +322,17 @@ export function WizardStepPayment({
     void setupCardPayment(chargeBase);
   }, [setupCardPayment, payableAmount, expectedPrice]);
 
+  // Bootstrap once per checkout identity (wallet balance snapshot inside setup).
+  const trainerIdKey = String((trainer as any)?._id ?? (trainer as any)?.userInfo?._id ?? "");
+  const bootstrapKey = `${bookingType}|${trainerIdKey}|${payableAmount}|${expectedPrice}|${couponCode}|${promoDiscountAmount}`;
   useEffect(() => {
     bootstrapPayment();
-  }, [bootstrapPayment]);
+    return () => {
+      // Invalidate in-flight setup when leaving / key changes.
+      setupGenRef.current += 1;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberate key gate
+  }, [bootstrapKey]);
 
   useEffect(() => {
     if (wallet.storedPinToken && !pinSessionToken) {

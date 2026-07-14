@@ -8,11 +8,15 @@ function formatUsd(amount: number): string {
   }).format(Math.max(0, amount));
 }
 
+/** Defer past Alert dismissal so the booking Modal can process the next step on iOS. */
+function resolveAfterAlert(resolve: (value: boolean) => void, value: boolean) {
+  setTimeout(() => resolve(value), 50);
+}
+
 /**
  * Soft guard before the payment step: if wallet pay is enabled and balance
  * is below the lesson price, offer top-up without blocking card payment.
- */
-/**
+ *
  * @param priceDollars Lesson total including fees/taxes when known (quote charge total).
  */
 export async function confirmProceedToPaymentIfWalletShort(
@@ -39,15 +43,22 @@ export async function confirmProceedToPaymentIfWalletShort(
         "Wallet balance",
         `You have ${formatUsd(available)} available but this lesson is ${formatUsd(required)}. Add funds or pay with card on the next step.`,
         [
-          { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+          {
+            text: "Cancel",
+            style: "cancel",
+            onPress: () => resolveAfterAlert(resolve, false),
+          },
           {
             text: "Add funds",
             onPress: () => {
               onAddFunds?.(shortfall);
-              resolve(false);
+              resolveAfterAlert(resolve, false);
             },
           },
-          { text: "Continue", onPress: () => resolve(true) },
+          {
+            text: "Continue",
+            onPress: () => resolveAfterAlert(resolve, true),
+          },
         ]
       );
     });

@@ -39,6 +39,8 @@ import { useGuestMode } from "../../auth/hooks/useGuestMode";
 import { useRequireAuth } from "../../auth/hooks/useRequireAuth";
 import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTabBarBottomInset";
 import { getTraineeInterests } from "../../dashboard/lib/traineeInterests";
+import { sortTrainersForDiscover } from "../../dashboard/lib/sortTrainersForDiscover";
+import { pickMostLikedTrainerIds } from "../lib/trainerUtils";
 
 type Props = { bookLessonTrainerId?: string };
 
@@ -211,8 +213,13 @@ export function BookExpertScreen({ bookLessonTrainerId }: Props) {
       is_online: isTrainerOnline(String(t._id)),
     }));
     const filtered = browseFilters.onlineOnly ? rows.filter((t) => t.is_online) : rows;
-    return dedupeTrainersById(filtered);
+    return sortTrainersForDiscover(dedupeTrainersById(filtered));
   }, [directoryRows, onlineRaw, isOnline, browseFilters.onlineOnly]);
+
+  const mostLikedIds = useMemo(
+    () => pickMostLikedTrainerIds(mergedRows as Array<Record<string, unknown>>, 3),
+    [mergedRows]
+  );
 
   useEffect(() => {
     if (!bookLessonTrainerId || mergedRows.length === 0) return;
@@ -340,6 +347,7 @@ export function BookExpertScreen({ bookLessonTrainerId }: Props) {
           renderItem={({ item }) => (
             <TrainerBrowseCard
               trainer={item}
+              isMostLiked={mostLikedIds.has(String(item._id ?? ""))}
               onPress={setProfileTrainer}
               onBook={(tr) =>
                 requireAuth(() => setWizardTrainer(tr), {

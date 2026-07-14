@@ -484,6 +484,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
         tasks.push(
           queryClient.refetchQueries({ queryKey: queryKeys.presence.onlineUsers }),
           queryClient.refetchQueries({ queryKey: queryKeys.presence.bookExpertOnline }),
+          queryClient.refetchQueries({ queryKey: queryKeys.presence.topRatedExperts }),
           queryClient.refetchQueries({ queryKey: ["trainersDirectory"] }),
           queryClient.refetchQueries({ queryKey: queryKeys.trainee.favorites }),
           queryClient.refetchQueries({ queryKey: queryKeys.content.home(false) }),

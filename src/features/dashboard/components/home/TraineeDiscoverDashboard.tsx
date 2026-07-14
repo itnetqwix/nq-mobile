@@ -25,7 +25,11 @@ import {
   fetchTrainersWithSlots,
 } from "../../../home/api/homeApi";
 import { useOnlinePresence } from "../../../socket/useOnlinePresence";
-import { getTrainerCategories } from "../../../bookexpert/lib/trainerUtils";
+import {
+  getTrainerCategories,
+  pickMostLikedTrainerIds,
+  trainerHasOpenSlots,
+} from "../../../bookexpert/lib/trainerUtils";
 import { useDebouncedValue, SEARCH_API_DEBOUNCE_MS } from "../../../../lib/timing";
 import {
   TRAINEE_COACH_PAGE_SIZE,
@@ -37,8 +41,7 @@ import { useRecentlyViewedTrainers } from "../../hooks/useRecentlyViewedTrainers
 import { ContinueWhereYouLeftOffCard } from "../trainee/ContinueWhereYouLeftOffCard";
 import { TraineePendingRequestsBanner } from "../trainee/TraineePendingRequestsBanner";
 import { CategoryEmptySuggestions } from "../trainee/CategoryEmptySuggestions";
-import { FavoriteCoachesSection } from "../trainee/FavoriteCoachesSection";
-import { RecentExpertsSection } from "./RecentExpertsSection";
+import { TopRatedExpertsSection } from "./TopRatedExpertsSection";
 import { useDashboardSessions } from "../../hooks/useDashboardSessions";
 import { useFavoriteTrainers } from "../../hooks/useFavoriteTrainers";
 import { useWalletBalance } from "../../../wallet/hooks/useWalletBalance";
@@ -49,7 +52,6 @@ import {
   filtersToApiParams,
   type TrainerBrowseFilters,
 } from "../../../bookexpert/lib/trainerBrowseConstants";
-import { trainerHasOpenSlots } from "../../../bookexpert/lib/trainerUtils";
 import { trainerListItemKey } from "../../../../lib/lists/trainerListUtils";
 import { resolveTraineeTimeZone } from "../../../../lib/user/resolveTraineeTimeZone";
 import { queryKeys } from "../../../../lib/queryKeys";
@@ -318,6 +320,11 @@ export function TraineeDiscoverDashboard({
     );
   }, [directoryRows, onlineRaw, isOnline, browseFilters.onlineOnly, browseFilters.hasOpenSlots]);
 
+  const mostLikedIds = useMemo(
+    () => pickMostLikedTrainerIds(mergedRows as Array<Record<string, unknown>>, 3),
+    [mergedRows]
+  );
+
   const visibleRows = useMemo(
     () => mergedRows.slice(0, visibleCount),
     [mergedRows, visibleCount]
@@ -397,9 +404,12 @@ export function TraineeDiscoverDashboard({
         />
       ) : null}
 
-      {!isGuest ? <FavoriteCoachesSection onSelectTrainer={handleViewTrainer} /> : null}
-
-      {!isGuest ? <RecentExpertsSection onSelectTrainer={handleViewTrainer} /> : null}
+      {!isGuest ? (
+        <TopRatedExpertsSection
+          onSelectTrainer={handleViewTrainer}
+          onViewAll={onQuickBook}
+        />
+      ) : null}
 
       {isGuest ? (
         <GuestSeededCoachesSection onSelectTrainer={handleViewTrainer} />
@@ -527,6 +537,7 @@ export function TraineeDiscoverDashboard({
                 onSchedule={onScheduleBook}
                 highlightCategory={highlight}
                 isFavorite={isGuest ? false : isFavorite(trainer)}
+                isMostLiked={mostLikedIds.has(String(trainer._id ?? ""))}
                 onToggleFavorite={
                   isGuest
                     ? onToggleFavoriteGuest

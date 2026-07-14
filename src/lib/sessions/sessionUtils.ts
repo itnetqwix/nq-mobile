@@ -63,9 +63,16 @@ export function resolveInstantLessonIds(
   const trainerInfo = session?.trainer_info as Record<string, unknown> | undefined;
   const traineeInfo = session?.trainee_info as Record<string, unknown> | undefined;
   const coachId = String(
-    session?.trainer_id ?? trainerInfo?._id ?? fallbackCoachId ?? ""
+    session?.trainer_id ??
+      session?.coach_id ??
+      session?.coachId ??
+      trainerInfo?._id ??
+      fallbackCoachId ??
+      ""
   );
-  const traineeId = String(session?.trainee_id ?? traineeInfo?._id ?? "");
+  const traineeId = String(
+    session?.trainee_id ?? session?.traineeId ?? traineeInfo?._id ?? ""
+  );
   return { lessonId, coachId, traineeId };
 }
 

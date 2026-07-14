@@ -176,8 +176,16 @@ export async function configureAndroidChannels(): Promise<void> {
  */
 export async function registerDevicePushToken(): Promise<RegisterTokenPayload | null> {
   if (!Device.isDevice) return null;
-  const perm = await Notifications.getPermissionsAsync();
-  if (!perm.granted) return null;
+
+  try {
+    const perm = await Notifications.getPermissionsAsync();
+    if (!perm.granted) return null;
+  } catch (err) {
+    if (__DEV__) {
+      console.warn("[pushTokens] permissions check failed", err);
+    }
+    return null;
+  }
 
   await configureAndroidChannels();
 
@@ -217,12 +225,22 @@ export async function registerDevicePushToken(): Promise<RegisterTokenPayload | 
   };
 
   try {
-    await apiClient.post(API_ROUTES.notifications.registerPushToken, payload);
+    // Explicit JSON string avoids empty-body Hermes/expo-fetch races on POST
+    // (same class as online-availability 400s).
+    await apiClient.post(
+      API_ROUTES.notifications.registerPushToken,
+      JSON.stringify(payload),
+      { headers: { "Content-Type": "application/json" } }
+    );
   } catch (err: any) {
-    /** Backend endpoint is being added in Phase 4b; tolerate 404 so the app
-     *  keeps working in mixed deploy states. */
+    /** Register is best-effort — never throw; 404 ok in mixed deploys. */
     if (__DEV__ && err?.response?.status !== 404) {
-      console.warn("[pushTokens] register failed", err?.message);
+      const body = err?.response?.data;
+      console.warn(
+        "[pushTokens] register failed",
+        err?.message,
+        typeof body === "string" ? body : body?.msg ?? body?.error ?? ""
+      );
     }
   }
 
