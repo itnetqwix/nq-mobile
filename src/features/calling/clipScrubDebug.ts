@@ -20,7 +20,7 @@ const THROTTLE_MS: Partial<Record<ScrubPhase, number>> = {
   gesture: 120,
   bus: 120,
   seek: 150,
-  thumb: 0,
+  thumb: 100,
   ui: 200,
   reject: 0,
   summary: 0,

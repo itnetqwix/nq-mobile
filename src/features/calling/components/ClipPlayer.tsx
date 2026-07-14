@@ -453,6 +453,13 @@ export function ClipPlayer({
       },
     });
     scrubThumbPumpRef.current = pump;
+    // If the clip is already loaded, seed the filmstrip cache before first drag.
+    try {
+      const d = Number(player.duration);
+      if (Number.isFinite(d) && d > 0) pump.prewarm(d);
+    } catch {
+      /* ignore */
+    }
     return () => {
       pump.dispose();
       scrubThumbPumpRef.current = null;
@@ -685,7 +692,10 @@ export function ClipPlayer({
         setInitialLoading(false);
         flushPending();
       }
-      if (player.duration > 0) onDurationSeconds?.(player.duration);
+      if (player.duration > 0) {
+        onDurationSeconds?.(player.duration);
+        scrubThumbPumpRef.current?.prewarm(player.duration);
+      }
       const size = player.videoTrack?.size;
       if (size && size.width > 0 && size.height > 0) {
         applyNaturalSize(size.width, size.height);

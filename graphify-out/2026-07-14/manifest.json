@@ -820,8 +820,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1784018193.244117,
-    "ast_hash": "637c7e5978269874cd568e29f5b5442c",
+    "mtime": 1784022960.5094986,
+    "ast_hash": "fd52050d01ed43df4f70dc47d34c39f9",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipZoomControls.tsx": {
@@ -1670,8 +1670,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/home/TraineeDiscoverDashboard.tsx": {
-    "mtime": 1783854755.7583144,
-    "ast_hash": "0b97e9696d7974736e0dd506c86ed0dd",
+    "mtime": 1784021021.242436,
+    "ast_hash": "c84903a3605e25496baa9c559ba3c961",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/home/TraineeProfileSection.tsx": {
@@ -3720,8 +3720,8 @@
     "semantic_hash": ""
   },
   "index.ts": {
-    "mtime": 1782370711.6637917,
-    "ast_hash": "b878cd61903b706daf2fada02bb62672",
+    "mtime": 1784021040.534686,
+    "ast_hash": "f4b95c16ea5bfd6210d48ac3dae48f40",
     "semantic_hash": ""
   },
   "jest.config.js": {
@@ -3930,8 +3930,8 @@
     "semantic_hash": ""
   },
   "src/features/capture/screens/CaptureScreen.tsx": {
-    "mtime": 1783620784.4486065,
-    "ast_hash": "1f538dc34ff9ffe4dbd1fc49939be7d0",
+    "mtime": 1784021027.0877388,
+    "ast_hash": "b6f082182f1a379f8c3d49eb11b52f41",
     "semantic_hash": ""
   },
   "src/features/capture/screens/CapturedLibraryScreen.tsx": {
@@ -3985,8 +3985,8 @@
     "semantic_hash": ""
   },
   "src/features/capture/components/CapturedClipPlayer.tsx": {
-    "mtime": 1783966300.8088264,
-    "ast_hash": "295fda39d47b5f8569127b369dc3a572",
+    "mtime": 1784022964.0046923,
+    "ast_hash": "bfd2a853e4c14feb14d875a086859885",
     "semantic_hash": ""
   },
   "src/features/capture/components/CapturedShareSheet.tsx": {
@@ -4290,8 +4290,8 @@
     "semantic_hash": ""
   },
   "src/lib/apiCallTelemetry.ts": {
-    "mtime": 1781498437.7133465,
-    "ast_hash": "937a0bcf38b97515bea1adca8bbe0e2e",
+    "mtime": 1784021040.3478277,
+    "ast_hash": "732ff2c80d96dc8176c488ee756b04e2",
     "semantic_hash": ""
   },
   "src/lib/hapticsPreference.ts": {
@@ -4680,8 +4680,8 @@
     "semantic_hash": ""
   },
   "src/app/DeferredNavigation.tsx": {
-    "mtime": 1782456413.7753186,
-    "ast_hash": "c1b1d8a4a303ac6d4f079ccf235604b4",
+    "mtime": 1784021035.5496678,
+    "ast_hash": "1792abde6be79320a8b3b91a8f723685",
     "semantic_hash": ""
   },
   "src/app/LazyStripeProvider.tsx": {
@@ -5380,13 +5380,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/clipScrubThumbnailPump.test.ts": {
-    "mtime": 1784011161.3646924,
-    "ast_hash": "4154c340dd37fd038e766565b94ac180",
+    "mtime": 1784022893.451853,
+    "ast_hash": "0830db02821e6ccef894beee12a5e276",
     "semantic_hash": ""
   },
   "src/features/calling/clipScrubThumbnailPump.ts": {
-    "mtime": 1784018184.4811678,
-    "ast_hash": "f0206f295ffa8b60a1aa23aa8ed8c9c6",
+    "mtime": 1784022976.154948,
+    "ast_hash": "12f412309ec44b7ecd6e1f2aa809d805",
     "semantic_hash": ""
   },
   "src/features/clips/__tests__/sortClipsByCreatedAt.test.ts": {

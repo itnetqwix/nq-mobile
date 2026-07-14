@@ -820,8 +820,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1784018193.244117,
-    "ast_hash": "637c7e5978269874cd568e29f5b5442c",
+    "mtime": 1784022960.5094986,
+    "ast_hash": "fd52050d01ed43df4f70dc47d34c39f9",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipZoomControls.tsx": {
@@ -3985,8 +3985,8 @@
     "semantic_hash": ""
   },
   "src/features/capture/components/CapturedClipPlayer.tsx": {
-    "mtime": 1783966300.8088264,
-    "ast_hash": "295fda39d47b5f8569127b369dc3a572",
+    "mtime": 1784022964.0046923,
+    "ast_hash": "bfd2a853e4c14feb14d875a086859885",
     "semantic_hash": ""
   },
   "src/features/capture/components/CapturedShareSheet.tsx": {
@@ -5380,13 +5380,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/clipScrubThumbnailPump.test.ts": {
-    "mtime": 1784011161.3646924,
-    "ast_hash": "4154c340dd37fd038e766565b94ac180",
+    "mtime": 1784027298.6206398,
+    "ast_hash": "08873bb434e11763fe3a7e2860c30a8c",
     "semantic_hash": ""
   },
   "src/features/calling/clipScrubThumbnailPump.ts": {
-    "mtime": 1784018184.4811678,
-    "ast_hash": "f0206f295ffa8b60a1aa23aa8ed8c9c6",
+    "mtime": 1784027249.3783836,
+    "ast_hash": "01bc90829805660bc3cb1e2e7e9ea3ec",
     "semantic_hash": ""
   },
   "src/features/clips/__tests__/sortClipsByCreatedAt.test.ts": {
@@ -5420,8 +5420,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/clipScrubDebug.ts": {
-    "mtime": 1784018088.2381349,
-    "ast_hash": "f95b5361998e80df6781c5e7ac20a90d",
+    "mtime": 1784023006.3394523,
+    "ast_hash": "a2178821b8c8588e5468287b8d47b8a9",
     "semantic_hash": ""
   },
   "src/api/iosWebViewFetch.tsx": {

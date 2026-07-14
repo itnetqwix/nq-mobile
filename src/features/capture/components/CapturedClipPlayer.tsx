@@ -167,6 +167,12 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
       },
     });
     scrubThumbPumpRef.current = pump;
+    try {
+      const d = Number(player.duration);
+      if (Number.isFinite(d) && d > 0) pump.prewarm(d);
+    } catch {
+      /* ignore */
+    }
     return () => {
       pump.dispose();
       scrubThumbPumpRef.current = null;
@@ -195,6 +201,7 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
     setIsLoading(status === "loading");
     if (status === "readyToPlay" && player.duration > 0) {
       setDurationSec(player.duration);
+      scrubThumbPumpRef.current?.prewarm(player.duration);
     }
   });
 
