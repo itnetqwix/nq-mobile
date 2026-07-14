@@ -38,6 +38,10 @@ import {
   type ScrubThumb,
   type ScrubThumbnailPump,
 } from "../clipScrubThumbnailPump";
+import {
+  bumpScrubCounter,
+  logScrub,
+} from "../clipScrubDebug";
 import { meetingTheme } from "../meetingTheme";
 
 export type ClipPlayerHandle = {
@@ -268,6 +272,17 @@ export function ClipPlayer({
           !opts?.force &&
           !shouldApplyScrubSeekSec(t, lastAppliedSeekSecRef.current)
         ) {
+          bumpScrubCounter("seekSkip");
+          logScrub(
+            "seek",
+            "skip-same",
+            {
+              t: Number(t.toFixed(3)),
+              last: lastAppliedSeekSecRef.current,
+              force: !!opts?.force,
+            },
+            { key: scrubVideoId ?? "pane" }
+          );
           return false;
         }
         // Same-position force (commit): micro-nudge then settle so the decoder refreshes.
@@ -280,12 +295,32 @@ export function ClipPlayer({
         }
         player.currentTime = t;
         lastAppliedSeekSecRef.current = t;
+        bumpScrubCounter("seekApply");
+        logScrub(
+          "seek",
+          "write-currentTime",
+          {
+            t: Number(t.toFixed(3)),
+            force: !!opts?.force,
+            scrubbing: scrubbingRef.current,
+            loaded: loadedRef.current,
+            videoId: scrubVideoId,
+          },
+          { key: scrubVideoId ?? "pane" }
+        );
         return true;
-      } catch {
+      } catch (e) {
+        bumpScrubCounter("seekWriteFail");
+        logScrub(
+          "seek",
+          "write-fail",
+          { error: String(e), ms },
+          { force: true }
+        );
         return false;
       }
     },
-    [player]
+    [player, scrubVideoId]
   );
 
   const flushAndroidChaseSeek = useCallback(() => {
@@ -321,13 +356,25 @@ export function ClipPlayer({
       if (scrubbingRef.current) {
         scrubThumbPumpRef.current?.request(Math.max(0, ms) / 1000);
       }
-      if (
-        shouldQueueAndroidScrubChase({
-          platform: Platform.OS,
+      const chase = shouldQueueAndroidScrubChase({
+        platform: Platform.OS,
+        scrubbing: scrubbingRef.current,
+        force: opts?.force,
+      });
+      logScrub(
+        "seek",
+        chase ? "android-chase" : "apply",
+        {
+          ms: Math.round(ms),
+          force: !!opts?.force,
           scrubbing: scrubbingRef.current,
-          force: opts?.force,
-        })
-      ) {
+          chase,
+          platform: Platform.OS,
+          videoId: scrubVideoId,
+        },
+        { key: `${scrubVideoId ?? "pane"}-apply` }
+      );
+      if (chase) {
         androidChaseMsRef.current = ms;
         flushAndroidChaseSeek();
         return;
@@ -335,7 +382,7 @@ export function ClipPlayer({
       androidChaseMsRef.current = null;
       writeCurrentTime(ms, opts);
     },
-    [flushAndroidChaseSeek, writeCurrentTime]
+    [flushAndroidChaseSeek, scrubVideoId, writeCurrentTime]
   );
 
   const enableScrubMode = useCallback(
@@ -366,14 +413,41 @@ export function ClipPlayer({
 
   // Thumbnail pump — paints scrub frames when the decoder stays frozen while paused.
   useEffect(() => {
+    const fallback = createUriScrubThumbFallback(uri);
+    logScrub(
+      "thumb",
+      "pump-init",
+      {
+        uriScheme: uri.includes("://") ? uri.split("://")[0] : "none",
+        hasUriFallback: !!fallback,
+        videoId: scrubVideoId,
+      },
+      { force: true }
+    );
     const pump = createScrubThumbnailPump({
       player,
-      fallbackFetch: createUriScrubThumbFallback(uri),
+      fallbackFetch: fallback,
       isActive: () => scrubbingRef.current,
       onThumb: (thumb) => {
         if (!scrubbingRef.current) {
           setScrubThumb(null);
           return;
+        }
+        if (thumb) {
+          bumpScrubCounter(thumb.uri ? "thumbOkUri" : "thumbOkNative");
+          logScrub(
+            "ui",
+            "thumb-paint",
+            {
+              atSec: Number(thumb.atSec.toFixed(3)),
+              kind: thumb.uri ? "uri" : "native",
+              videoId: scrubVideoId,
+            },
+            { key: scrubVideoId ?? "pane" }
+          );
+        } else {
+          bumpScrubCounter("thumbFail");
+          logScrub("thumb", "thumb-null", { videoId: scrubVideoId }, { force: true });
         }
         setScrubThumb(thumb);
       },
@@ -384,29 +458,66 @@ export function ClipPlayer({
       scrubThumbPumpRef.current = null;
       setScrubThumb(null);
     };
-  }, [player, uri]);
+  }, [player, scrubVideoId, uri]);
 
   // Web portrait-calling parity: apply currentTime in the same tick as drag / socket.
   useEffect(() => {
-    if (!scrubVideoId && !scrubAcceptLocked) return;
+    if (!scrubVideoId && !scrubAcceptLocked) {
+      logScrub(
+        "reject",
+        "no-scrub-subscription",
+        { scrubVideoId, scrubAcceptLocked },
+        { force: true }
+      );
+      return;
+    }
     return subscribeClipScrub((event) => {
       let progressSec: number | null = null;
+      let rejectReason: string | null = null;
       if (event.lockProgresses && (event.both || scrubAcceptLocked)) {
         progressSec = event.lockProgresses[scrubPaneIndex] ?? event.progressSec;
       } else if (event.both && scrubAcceptLocked) {
         progressSec = event.progressSec;
       } else if (scrubVideoId) {
         const vid = event.videoId ?? "";
-        if (vid && vid !== scrubVideoId) return;
-        if (!vid && !event.both) return;
-        progressSec = event.progressSec;
+        if (vid && vid !== scrubVideoId) {
+          rejectReason = `videoId-mismatch want=${scrubVideoId} got=${vid}`;
+        } else if (!vid && !event.both) {
+          rejectReason = "empty-videoId-without-both";
+        } else {
+          progressSec = event.progressSec;
+        }
       } else {
+        rejectReason = "no-scrubVideoId";
+      }
+      if (rejectReason) {
+        bumpScrubCounter("busReject");
+        logScrub(
+          "reject",
+          rejectReason,
+          { scrubbing: event.scrubbing, videoId: scrubVideoId },
+          { key: scrubVideoId ?? "pane" }
+        );
         return;
       }
       if (progressSec == null || !Number.isFinite(progressSec)) return;
       const ms = Math.max(0, progressSec) * 1000;
       const wasScrubbing = scrubbingRef.current;
       scrubbingRef.current = event.scrubbing;
+
+      logScrub(
+        "bus",
+        "player-accept",
+        {
+          progressSec: Number(progressSec.toFixed(3)),
+          scrubbing: event.scrubbing,
+          loaded: loadedRef.current,
+          wasScrubbing,
+          videoId: scrubVideoId,
+          pane: scrubPaneIndex,
+        },
+        { key: scrubVideoId ?? `pane-${scrubPaneIndex}` }
+      );
 
       // Thumbs don't need the decoder — paint even before readyToPlay.
       if (!loadedRef.current) {

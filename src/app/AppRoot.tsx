@@ -60,6 +60,7 @@ import { applyHapticsPreference } from "../lib/haptics";
 import { hydrateHapticsPreference } from "../lib/hapticsPreference";
 import { setGlobalQueryClient } from "../store/queryClientRef";
 import { poppinsFontMap } from "../theme/fonts";
+import { IosWebViewFetchHost } from "../api/iosWebViewFetch";
 
 initMobileSentry();
 
@@ -162,6 +163,7 @@ export function AppRoot() {
                             <CoachMarkProvider>
                               <NetworkStatusBanner />
                               <LegalReconsentGate />
+                              <IosWebViewFetchHost />
                               <DeferredNavigation />
                               <PostBootBridges />
                               <LogRocketAuthBridge />

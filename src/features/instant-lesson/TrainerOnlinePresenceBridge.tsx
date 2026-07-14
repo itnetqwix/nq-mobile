@@ -159,10 +159,8 @@ export function TrainerOnlinePresenceBridge() {
     if (status !== "signedOut") return;
     clearGraceTimer();
     void cancelTrainerOnlineGraceNotifications().catch(() => undefined);
-    void clearOnlineBackgroundGrace().catch(() => undefined);
-    if (wantsOnlineRef.current) {
-      void setOnlineAvailability(false).catch(() => undefined);
-    }
+    // ponytail: never hit authenticated grace / availability APIs while signed out —
+    // they 401 and the global interceptor clears/refreshes mid-login (iOS hang).
     wantsOnlineRef.current = false;
   }, [status]);
 

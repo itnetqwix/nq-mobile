@@ -11,6 +11,12 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
 
 import { meetingTheme } from "../meetingTheme";
+import {
+  bumpScrubCounter,
+  logScrub,
+  scrubDebugEndSession,
+  scrubDebugResetSession,
+} from "../clipScrubDebug";
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -119,18 +125,45 @@ export function ClipPlaybackControls({
       const x = pageX - trackPageXRef.current;
       const sec = Math.max(0, Math.min(max, (x / w) * max));
       setScrubSeconds(sec);
+      bumpScrubCounter("gestureMove");
+      logScrub(
+        "gesture",
+        commit ? "seek-commit" : "seek-move",
+        {
+          sec: Number(sec.toFixed(3)),
+          pageX: Math.round(pageX),
+          trackX: Math.round(trackPageXRef.current),
+          trackW: Math.round(w),
+          ratio: Number((sec / max).toFixed(3)),
+          canSeek,
+        },
+        { key: commit ? "commit" : "move", force: commit }
+      );
       onSeek(sec, commit);
     },
-    [max, onSeek]
+    [canSeek, max, onSeek]
   );
 
   const beginScrub = useCallback(
     (pageX: number) => {
+      scrubDebugResetSession("timeline-drag");
       measureTrack();
       setScrubbing(true);
+      logScrub(
+        "gesture",
+        "begin",
+        {
+          pageX: Math.round(pageX),
+          trackX: Math.round(trackPageXRef.current),
+          trackW: Math.round(trackWidthRef.current),
+          duration: Number(max.toFixed(3)),
+          canSeek,
+        },
+        { force: true }
+      );
       seekFromPageX(pageX, false);
     },
-    [measureTrack, seekFromPageX]
+    [canSeek, max, measureTrack, seekFromPageX]
   );
 
   const moveScrub = useCallback(
@@ -145,11 +178,14 @@ export function ClipPlaybackControls({
       seekFromPageX(pageX, true);
       setScrubbing(false);
       setScrubSeconds(null);
+      scrubDebugEndSession("timeline-release");
     },
     [seekFromPageX]
   );
 
   const cancelScrub = useCallback(() => {
+    logScrub("gesture", "cancel", {}, { force: true });
+    scrubDebugEndSession("timeline-cancel");
     setScrubbing(false);
     setScrubSeconds(null);
   }, []);

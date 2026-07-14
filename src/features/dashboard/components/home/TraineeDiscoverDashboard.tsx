@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  findNodeHandle,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -152,28 +151,28 @@ export function TraineeDiscoverDashboard({
   const scrollToTrainersList = useCallback(() => {
     const child = trainersSectionRef.current;
     const parent = scrollContentRef.current;
-    if (!child || !parent) {
+    const fallback = () => {
       homeScrollRef.current?.scrollTo({
         y: Math.max(0, trainersYRef.current - 12),
         animated: true,
       });
+    };
+    if (!child || !parent) {
+      fallback();
       return;
     }
-    const parentNode = findNodeHandle(parent);
-    if (parentNode == null) return;
-    child.measureLayout(
-      parentNode,
-      (_x, y) => {
+    // Fabric-safe: avoid findNodeHandle + measureLayout (warns / no-ops on non-native refs).
+    child.measureInWindow((_cx, cy) => {
+      parent.measureInWindow((_px, py) => {
+        if (typeof cy !== "number" || typeof py !== "number") {
+          fallback();
+          return;
+        }
+        const y = cy - py;
         trainersYRef.current = y;
         homeScrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
-      },
-      () => {
-        homeScrollRef.current?.scrollTo({
-          y: Math.max(0, trainersYRef.current - 12),
-          animated: true,
-        });
-      }
-    );
+      });
+    });
   }, []);
 
   const handleSelectCategory = useCallback(
@@ -191,17 +190,13 @@ export function TraineeDiscoverDashboard({
     const child = trainersSectionRef.current;
     const parent = scrollContentRef.current;
     if (!child || !parent) return;
-    const parentNode = findNodeHandle(parent);
-    if (parentNode == null) return;
-    child.measureLayout(
-      parentNode,
-      (_x, y) => {
-        trainersYRef.current = y;
-      },
-      () => {
-        /* ignore measure failures */
-      }
-    );
+    child.measureInWindow((_cx, cy) => {
+      parent.measureInWindow((_px, py) => {
+        if (typeof cy === "number" && typeof py === "number") {
+          trainersYRef.current = cy - py;
+        }
+      });
+    });
   }, []);
 
   const { nextSession, pendingSessions } = useDashboardSessions(isGuest ? null : accountType);

@@ -888,11 +888,17 @@ export async function setOnlineAvailability(showAsOnline: boolean): Promise<bool
 
 /** Keep trainer visible for instant booking while the app is backgrounded (not force-killed). */
 export async function setOnlineBackgroundGrace(graceMinutes = 15): Promise<void> {
-  await apiClient.put(API_ROUTES.user.onlineBackgroundGrace, { graceMinutes });
+  await apiClient.put(
+    API_ROUTES.user.onlineBackgroundGrace,
+    { graceMinutes },
+    { _skipAuthSignOut: true } as { _skipAuthSignOut: boolean }
+  );
 }
 
 export async function clearOnlineBackgroundGrace(): Promise<void> {
-  await apiClient.delete(API_ROUTES.user.onlineBackgroundGrace);
+  await apiClient.delete(API_ROUTES.user.onlineBackgroundGrace, {
+    _skipAuthSignOut: true,
+  } as { _skipAuthSignOut: boolean });
 }
 
 export async function findNetqwixUserByEmail(email: string): Promise<any | null> {

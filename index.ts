@@ -5,9 +5,8 @@ import { registerRootComponent } from "expo";
 
 import App from "./App";
 
-// React 19 warns when a dependency's forwardRef render fn has arity 1 (library issue).
-// Harmless in dev; clear Metro cache if it persists after app code fixes.
-LogBox.ignoreLogs([
+// Third-party deps still import deprecated RN APIs; hush in Metro (we don't own those packages).
+const IGNORED_LOG_SUBSTR = [
   "forwardRef render functions accept exactly two parameters",
   "[nq-mobile] forwardRef arity=1",
   "VirtualizedLists should never be nested inside plain ScrollViews",
@@ -17,35 +16,37 @@ LogBox.ignoreLogs([
   "Clipboard has been extracted",
   "SafeAreaView has been deprecated",
   "ProgressBarAndroid has been extracted",
-]);
+  "InteractionManager has been deprecated",
+  "ref.measureLayout must be called with a ref to a native component",
+];
+
+LogBox.ignoreLogs(IGNORED_LOG_SUBSTR);
+
+function shouldSilence(args: unknown[]): boolean {
+  const joined = args
+    .map((a) => (typeof a === "string" ? a : a instanceof Error ? a.message : ""))
+    .join(" ");
+  return IGNORED_LOG_SUBSTR.some((s) => joined.includes(s));
+}
 
 if (__DEV__) {
   const originalConsoleError = console.error;
   console.error = (...args: unknown[]) => {
-    const joined = args
-      .map((a) => (typeof a === "string" ? a : ""))
-      .join(" ");
+    if (shouldSilence(args)) return;
     if (
-      joined.includes("forwardRef render functions accept exactly two parameters") ||
-      joined.includes("[nq-mobile] forwardRef arity=1") ||
-      joined.includes("VirtualizedLists should never be nested") ||
-      joined.includes("Failed to get NitroModules") ||
-      (joined.includes("NativeEventEmitter") && joined.includes("non-null argument"))
-    ) {
-      return;
-    }
-    const first = args[0];
-    if (
-      typeof first === "string" &&
-      (first.includes("forwardRef render functions accept exactly two parameters") ||
-        first.includes("VirtualizedLists should never be nested") ||
-        first.includes("Failed to get NitroModules") ||
-        (first.includes("NativeEventEmitter") &&
-          first.includes("non-null argument")))
+      typeof args[0] === "string" &&
+      args[0].includes("NativeEventEmitter") &&
+      args[0].includes("non-null argument")
     ) {
       return;
     }
     originalConsoleError(...args);
+  };
+
+  const originalConsoleWarn = console.warn;
+  console.warn = (...args: unknown[]) => {
+    if (shouldSilence(args)) return;
+    originalConsoleWarn(...args);
   };
 }
 

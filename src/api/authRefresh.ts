@@ -5,8 +5,10 @@ import { extractLoginTokens } from "../lib/http/parseLoginResponse";
 import {
   getAccountType,
   getRefreshToken,
+  getSessionId,
   saveSession,
 } from "../features/auth/session/tokenStorage";
+import { getClientSessionHeaders } from "../features/auth/session/clientSessionHeaders";
 
 let refreshInFlight: Promise<boolean> | null = null;
 
@@ -19,12 +21,17 @@ export async function refreshAccessToken(): Promise<boolean> {
     if (!refresh_token) return false;
 
     try {
+      const sessionId = await getSessionId();
       const { data } = await axios.post(
         `${API_BASE_URL}${API_ROUTES.auth.refresh}`,
         { refresh_token },
         {
           timeout: 30_000,
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...getClientSessionHeaders(),
+            ...(sessionId ? { "X-NQ-Session-Id": sessionId } : {}),
+          },
         }
       );
       const tokens = extractLoginTokens(data);

@@ -6,7 +6,11 @@ import {
   postLogin,
   resolveAccountType,
 } from "../../features/auth/api/authApi";
-import { ensureAuthSessionRegistered, postLogout } from "../../features/auth/api/authSessionsApi";
+import {
+  ensureAuthSessionRegistered,
+  postLogout,
+  revokeOtherAuthSessions,
+} from "../../features/auth/api/authSessionsApi";
 import {
   clearSession,
   getAccessToken,
@@ -14,6 +18,7 @@ import {
   getSessionId,
   saveSession,
 } from "../../features/auth/session/tokenStorage";
+import { getKeepOtherDevicesSignedIn } from "../../features/auth/session/keepOtherDevices";
 import { refreshAccessToken } from "../../api/authRefresh";
 import { registerMyChatPublicKey } from "../../features/chats/crypto/chatKeysApi";
 import { applyLanguageFromUser } from "../../i18n/applyLanguageFromUser";
@@ -128,6 +133,10 @@ export const completeSessionFromTokens = createAsyncThunk(
       void applyLanguageFromUser(me);
       const sid = await getSessionId();
       if (!sid) await ensureAuthSessionRegistered().catch(() => undefined);
+      const keepOthers = await getKeepOtherDevicesSignedIn();
+      if (!keepOthers) {
+        await revokeOtherAuthSessions().catch(() => undefined);
+      }
       markAuthSessionEstablished();
       /** Fresh session — drop stale queries (esp. trainer-only) so refetch cannot 401-sign-out. */
       getGlobalQueryClient()?.clear();
@@ -142,10 +151,23 @@ export const completeSessionFromTokens = createAsyncThunk(
   }
 );
 
+/** Clears local tokens without waiting on native SecureStore sequentially thrashing. */
+async function clearSessionBestEffort(): Promise<void> {
+  try {
+    await clearSession();
+  } catch {
+    /* ignore — login still proceeds */
+  }
+}
+
 export const signInThunk = createAsyncThunk(
   "auth/signIn",
   async ({ email, password }: { email: string; password: string }, { dispatch, rejectWithValue }) => {
     try {
+      // Wipe stale SecureStore session before credential exchange — on iOS a
+      // leftover Bearer + parallel grace 401 refresh raced login into a hang.
+      bumpAuthEpoch();
+      await clearSessionBestEffort();
       const res = await postLogin({ email, password });
       const tokens = extractLoginTokens(res);
       if (!tokens) {

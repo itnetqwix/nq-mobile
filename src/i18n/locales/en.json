@@ -212,7 +212,9 @@
       "checkSpamHint": "Don't see it? Check spam or promotions. The code lasts 15 minutes.",
       "backToOptions": "Back to other sign-in options",
       "cellA11y": "Code digit {{index}}"
-    }
+    },
+    "keepOtherDevices": "Keep me signed in on other devices",
+    "keepOtherDevicesHint": "Leave off to sign out phones and browsers when you sign in here"
   },
   "legal": {
     "reconsent": {
@@ -290,7 +292,7 @@
     "appUnlockTitle": "{{label}} app unlock",
     "appUnlockSubtitle": "Require biometrics when opening NetQwix",
     "activeSessions": "Active sessions",
-    "activeSessionsSubtitle": "Devices and browsers signed in to your account",
+    "activeSessionsSubtitle": "See every device signed in — remove ones you don’t recognize",
     "walletSecurity": "Wallet security",
     "privateAccount": "Private account",
     "promotionalEmail": "Promotional email",
@@ -359,7 +361,11 @@
     "exportMyData": "Export my data",
     "exportMyDataSubtitle": "Download an archive of everything we hold (GDPR / DPDP).",
     "twoFactor": "Two-factor authentication",
-    "twoFactorSubtitle": "Extra OTP step for trainer accounts on new devices."
+    "twoFactorSubtitle": "Extra OTP step for trainer accounts on new devices.",
+    "manageDevicesSubtitle": "Review or sign out other phones, tablets, and browsers",
+    "securityHint": "Devices, app unlock, and wallet",
+    "keepOtherDevices": "Keep me signed in on other devices",
+    "keepOtherDevicesSubtitle": "Off = signing in here ends sessions on your other phones and browsers"
   },
   "storage": {
     "title": "Storage",

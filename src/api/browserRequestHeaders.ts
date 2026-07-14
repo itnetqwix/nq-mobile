@@ -1,13 +1,24 @@
+import Constants from "expo-constants";
 import { Platform } from "react-native";
 import { WEB_APP_ORIGIN } from "../config/env";
 import { sanitizeHttpHeaders } from "../lib/http/sanitizeHttpHeaders";
 
-/** Match browser traffic so CDN/WAF rules allow mobile API + Socket.IO polling. */
+/**
+ * Honest app UA for native TLS stacks.
+ *
+ * Spoofing Safari/Chrome while NSURLSession/OkHttp has a non-browser JA3/TLS
+ * fingerprint makes Cloudflare hang POSTs (no status, until client abort).
+ * GETs to the same host often still succeed — matches iOS login hangs.
+ */
 export function browserLikeUserAgent(): string {
+  const ver = String(Constants.expoConfig?.version ?? "1.0.0");
   if (Platform.OS === "ios") {
-    return "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+    return `NetQwix/${ver} (iPhone; iOS; Expo)`;
   }
-  return "Mozilla/5.0 (Linux; Android 13; SM-G981B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
+  if (Platform.OS === "android") {
+    return `NetQwix/${ver} (Linux; Android; Expo)`;
+  }
+  return `NetQwix/${ver}`;
 }
 
 export function getBrowserLikeRequestHeaders(): Record<string, string> {

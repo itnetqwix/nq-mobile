@@ -1,4 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
+import { Platform } from "react-native";
 import { API_BASE_URL } from "../config/env";
 import { getBrowserLikeRequestHeaders } from "./browserRequestHeaders";
 import { emitSessionExpired, emitUnauthorized } from "../lib/auth/sessionEvents";
@@ -13,13 +14,21 @@ import { attachLogRocketSessionHeader } from "../lib/logrocket";
 import {
   bearerFromAuthHeader,
   getAuthAxiosMeta,
+  isAuthCredentialExchangePath,
   isAuthNoSignOutPath,
   isSoft401Path,
 } from "./axiosAuthMeta";
 import { isInAuthGracePeriod } from "../lib/auth/authSessionGuard";
+import { refreshAccessToken } from "./authRefresh";
 
-/** Opt in with `EXPO_PUBLIC_USE_EXPO_FETCH=1` — Expo native fetch can drop POST bodies on some iOS/Hermes paths; default uses RN’s stack (reliable JSON login). */
-const useExpoNativeFetch = process.env.EXPO_PUBLIC_USE_EXPO_FETCH === "1";
+/**
+ * iOS: prefer Expo native fetch (RN XHR POST to the API often hangs forever —
+ * login never hits the server). Opt out with EXPO_PUBLIC_USE_EXPO_FETCH=0.
+ * Android keeps the default XHR stack unless EXPO_PUBLIC_USE_EXPO_FETCH=1.
+ */
+const useExpoNativeFetch =
+  process.env.EXPO_PUBLIC_USE_EXPO_FETCH === "1" ||
+  (Platform.OS === "ios" && process.env.EXPO_PUBLIC_USE_EXPO_FETCH !== "0");
 
 /**
  * TLS + HTTP fingerprint that matches the production website (see browser devtools / curl).
@@ -51,6 +60,13 @@ export const apiClient = axios.create(
     : { ...axiosDefaults }
 );
 
+if (__DEV__) {
+  // eslint-disable-next-line no-console
+  console.log(
+    `[nq-mobile] HTTP adapter = ${useExpoNativeFetch ? "expo-fetch" : "xhr"} (${Platform.OS})`
+  );
+}
+
 apiClient.interceptors.request.use(async (config) => {
   if (!assertCertificatePinningAllowed()) {
     return Promise.reject(
@@ -59,18 +75,25 @@ apiClient.interceptors.request.use(async (config) => {
       })
     );
   }
-  const token = await getAccessToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  const sessionId = await getSessionId();
-  if (sessionId) {
-    config.headers["X-NQ-Session-Id"] = sessionId;
+  const exchangePath = isAuthCredentialExchangePath(config.url);
+  if (!exchangePath) {
+    const token = await getAccessToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    const sessionId = await getSessionId();
+    if (sessionId) {
+      config.headers["X-NQ-Session-Id"] = sessionId;
+    }
+    await attachLogRocketSessionHeader(
+      config.headers as Record<string, unknown>
+    );
+  } else {
+    // Stale Bearer on /auth/login confuses intermediaries and can hang iOS.
+    delete config.headers.Authorization;
+    delete config.headers["X-NQ-Session-Id"];
   }
   Object.assign(config.headers, getClientSessionHeaders());
-  await attachLogRocketSessionHeader(
-    config.headers as Record<string, unknown>
-  );
   logHttpRequestDebug(config);
   if (__DEV__) {
     const method = (config.method ?? "get").toUpperCase();

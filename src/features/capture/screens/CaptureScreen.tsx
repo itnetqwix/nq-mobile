@@ -7,11 +7,11 @@ import {
   Alert,
   Platform,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { Button } from "../../../components/ui";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";

@@ -8,6 +8,8 @@
  * Jest-safe: no expo imports at module top level.
  */
 
+import { bumpScrubCounter, logScrub } from "./clipScrubDebug";
+
 export type ScrubThumb = {
   atSec: number;
   native?: unknown;
@@ -72,14 +74,42 @@ export async function fetchScrubThumb(args: {
   sec: number;
 }): Promise<ScrubThumb | null> {
   const target = Math.max(0, args.sec);
+  const t0 = Date.now();
 
   if (args.fallbackFetch) {
     try {
       const result = await args.fallbackFetch(target);
-      if (result?.uri) return { uri: result.uri, atSec: target };
-    } catch {
-      /* try player next */
+      if (result?.uri) {
+        logScrub(
+          "thumb",
+          "uri-ok",
+          { sec: Number(target.toFixed(3)), ms: Date.now() - t0 },
+          { key: "fetch" }
+        );
+        return { uri: result.uri, atSec: target };
+      }
+      logScrub(
+        "thumb",
+        "uri-empty",
+        { sec: Number(target.toFixed(3)), ms: Date.now() - t0 },
+        { force: true }
+      );
+    } catch (e) {
+      logScrub(
+        "thumb",
+        "uri-error",
+        { sec: Number(target.toFixed(3)), error: String(e), ms: Date.now() - t0 },
+        { force: true }
+      );
     }
+  } else {
+    bumpScrubCounter("thumbNoFallback");
+    logScrub(
+      "thumb",
+      "no-uri-fallback",
+      { sec: Number(target.toFixed(3)) },
+      { force: true }
+    );
   }
 
   try {
@@ -88,9 +118,28 @@ export async function fetchScrubThumb(args: {
       PLAYER_THUMB_BUDGET_MS
     );
     const native = thumbs?.[0];
-    if (native) return { native, atSec: target };
-  } catch {
-    /* ignore */
+    if (native) {
+      logScrub(
+        "thumb",
+        "player-ok",
+        { sec: Number(target.toFixed(3)), ms: Date.now() - t0 },
+        { key: "fetch" }
+      );
+      return { native, atSec: target };
+    }
+    logScrub(
+      "thumb",
+      "player-empty-or-timeout",
+      { sec: Number(target.toFixed(3)), budgetMs: PLAYER_THUMB_BUDGET_MS, ms: Date.now() - t0 },
+      { force: true }
+    );
+  } catch (e) {
+    logScrub(
+      "thumb",
+      "player-error",
+      { sec: Number(target.toFixed(3)), error: String(e) },
+      { force: true }
+    );
   }
   return null;
 }
@@ -147,6 +196,13 @@ export function createScrubThumbnailPump(args: {
     request(sec: number) {
       if (disposed || !Number.isFinite(sec)) return;
       wantedSec = Math.max(0, sec);
+      bumpScrubCounter("thumbRequest");
+      logScrub(
+        "thumb",
+        "pump-request",
+        { sec: Number(wantedSec.toFixed(3)), inFlight },
+        { key: "request" }
+      );
       void run();
     },
     clear() {
@@ -174,7 +230,18 @@ export function createUriScrubThumbFallback(
   mediaUri: string | null | undefined
 ): ScrubThumbFallbackFetch | null {
   const uri = String(mediaUri ?? "").trim();
-  if (!uri || uri.startsWith("content://")) return null;
+  if (!uri || uri.startsWith("content://")) {
+    logScrub(
+      "thumb",
+      "fallback-disabled",
+      {
+        reason: !uri ? "empty-uri" : "content-scheme",
+        uriPrefix: uri.slice(0, 48),
+      },
+      { force: true }
+    );
+    return null;
+  }
   return async (sec: number) => {
     const VideoThumbnails = await import("expo-video-thumbnails");
     const result = await VideoThumbnails.getThumbnailAsync(uri, {

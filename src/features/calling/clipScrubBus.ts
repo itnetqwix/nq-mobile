@@ -4,6 +4,8 @@
  * delivers progress to ClipPlayer imperatively (trainer local + trainee socket).
  */
 
+import { bumpScrubCounter, logScrub } from "./clipScrubDebug";
+
 export type ClipScrubEvent = {
   /** Empty / omitted = apply to all panes (locked dual / both). */
   videoId?: string;
@@ -19,6 +21,25 @@ const listeners = new Set<Listener>();
 
 export function publishClipScrub(event: ClipScrubEvent): void {
   if (!Number.isFinite(event.progressSec)) return;
+  bumpScrubCounter("busPublish");
+  logScrub(
+    "bus",
+    "publish",
+    {
+      progressSec: Number(event.progressSec.toFixed(3)),
+      scrubbing: event.scrubbing,
+      videoId: event.videoId ?? null,
+      both: event.both === true,
+      listeners: listeners.size,
+      lock: event.lockProgresses
+        ? [
+            Number(event.lockProgresses[0].toFixed(3)),
+            Number(event.lockProgresses[1].toFixed(3)),
+          ]
+        : null,
+    },
+    { key: event.videoId ?? "all" }
+  );
   listeners.forEach((fn) => {
     try {
       fn(event);

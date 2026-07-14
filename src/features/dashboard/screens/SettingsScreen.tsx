@@ -45,6 +45,10 @@ import {
   isAppUnlockEnabled,
   setAppUnlockEnabled,
 } from "../../auth/security/appUnlock";
+import {
+  getKeepOtherDevicesSignedIn,
+  setKeepOtherDevicesSignedIn,
+} from "../../auth/session/keepOtherDevices";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { runSystemStateAction } from "../../system-states/navigation/linkActions";
 import {
@@ -192,6 +196,7 @@ export function SettingsScreen() {
   const [notifBusy, setNotifBusy] = useState<string | null>(null);
   const [appUnlockOn, setAppUnlockOn] = useState(false);
   const [unlockLabel, setUnlockLabel] = useState(() => t("settings.biometricsDefault"));
+  const [keepOtherDevices, setKeepOtherDevices] = useState(false);
   const [visibility, setVisibility] = useState<ProfileVisibility>(() =>
     readProfileVisibility(user as Record<string, unknown> | null)
   );
@@ -208,6 +213,7 @@ export function SettingsScreen() {
   useEffect(() => {
     void isAppUnlockEnabled().then(setAppUnlockOn);
     void biometricLabel().then(setUnlockLabel);
+    void getKeepOtherDevicesSignedIn().then(setKeepOtherDevices);
   }, []);
 
   useEffect(() => {
@@ -495,11 +501,25 @@ export function SettingsScreen() {
       },
       {
         key: "activeSessions",
-        icon: "laptop-outline",
+        icon: "phone-portrait-outline",
         title: t("settings.activeSessions"),
         subtitle: t("settings.activeSessionsSubtitle"),
-        keywords: "devices login sessions",
+        keywords: "devices login sessions security sign out remote revoke logout browsers",
         onPress: () => openHomeStackScreen(navigation, "ActiveSessions"),
+      },
+      {
+        key: "keepOtherDevices",
+        icon: "phone-landscape-outline",
+        title: t("settings.keepOtherDevices", {
+          defaultValue: "Keep me signed in on other devices",
+        }),
+        subtitle: t("settings.keepOtherDevicesSubtitle", {
+          defaultValue:
+            "Off = signing in here ends sessions on your other phones and browsers",
+        }),
+        keywords: "devices keep signed in other logout multi device",
+        interactive: false,
+        onPress: () => {},
       },
       {
         key: "notificationPreferences",
@@ -930,7 +950,48 @@ export function SettingsScreen() {
         onConfirm={(iana) => setTzDraft(iana)}
       />
 
-      <SettingsAccordion label={t("settings.security")} defaultOpen>
+      <SettingsAccordion
+        label={t("settings.security")}
+        summary={t("settings.securityHint", {
+          defaultValue: "Devices, app unlock, and wallet",
+        })}
+        defaultOpen
+      >
+        <ListRow
+          density="compact"
+          icon="phone-portrait-outline"
+          title={t("settings.activeSessions")}
+          subtitle={t("settings.activeSessionsSubtitle")}
+          onPress={() => openHomeStackScreen(navigation, "ActiveSessions")}
+        />
+        <Divider />
+        <ListRow
+          density="compact"
+          icon="phone-landscape-outline"
+          title={t("settings.keepOtherDevices", {
+            defaultValue: "Keep me signed in on other devices",
+          })}
+          subtitle={t("settings.keepOtherDevicesSubtitle", {
+            defaultValue:
+              "Off = signing in here ends sessions on your other phones and browsers",
+          })}
+          rightAdornment={
+            <Switch
+              value={keepOtherDevices}
+              onValueChange={async (v) => {
+                haptics.select();
+                setKeepOtherDevices(v);
+                await setKeepOtherDevicesSignedIn(v);
+              }}
+              trackColor={{ false: c.neutral200, true: c.brandAccentSubtle }}
+              thumbColor={keepOtherDevices ? c.brandAccent : c.neutral100}
+              accessibilityLabel={t("settings.keepOtherDevices", {
+                defaultValue: "Keep me signed in on other devices",
+              })}
+            />
+          }
+        />
+        <Divider />
         <ListRow
           density="compact"
           icon="finger-print-outline"
@@ -949,14 +1010,6 @@ export function SettingsScreen() {
               accessibilityLabel={t("settings.appUnlockTitle", { label: unlockLabel })}
             />
           }
-        />
-        <Divider />
-        <ListRow
-          density="compact"
-          icon="laptop-outline"
-          title={t("settings.activeSessions")}
-          subtitle={t("settings.activeSessionsSubtitle")}
-          onPress={() => openHomeStackScreen(navigation, "ActiveSessions")}
         />
         <Divider />
         <ListRow
@@ -1350,6 +1403,16 @@ export function SettingsScreen() {
       </SettingsAccordion>
 
       <Card variant="outlined" padding={0} style={styles.sectionCard}>
+        <ListRow
+          density="compact"
+          icon="phone-portrait-outline"
+          title={t("settings.activeSessions")}
+          subtitle={t("settings.manageDevicesSubtitle", {
+            defaultValue: "Review or sign out other phones, tablets, and browsers",
+          })}
+          onPress={() => openHomeStackScreen(navigation, "ActiveSessions")}
+        />
+        <Divider />
         <ListRow
           density="compact"
           icon="log-out-outline"

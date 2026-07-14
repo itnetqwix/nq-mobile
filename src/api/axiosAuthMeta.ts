@@ -48,7 +48,14 @@ const TRAINEE_ONLY_SOFT_401_PATHS = [
  */
 const GUEST_OR_OPTIONAL_AUTH_SOFT_401_PATHS = [
   "/trainee/guest-activity/seeded-trainers",
+  /** Trainer presence cleanup — often races with sign-out / cold start. */
+  "/user/online-background-grace",
 ];
+
+/** Paths that must never send an existing Bearer (login/signup/refresh). */
+export function isAuthCredentialExchangePath(url: string | undefined): boolean {
+  return isAuthNoSignOutPath(url);
+}
 
 export function isAuthNoSignOutPath(url: string | undefined): boolean {
   if (!url) return false;

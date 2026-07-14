@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation } from "@tanstack/react-query";
-import React, { useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useLoader } from "../../../components/brand/LoaderProvider";
 import { Button, FormField, PasswordVisibilityToggle, Stack } from "../../../components/ui";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
@@ -15,6 +15,10 @@ import { HomeBannerStrip } from "../../content/components/HomeBannerStrip";
 import type { AuthScreenProps } from "../../../navigation/types";
 import { promptEnableAppUnlock } from "../security/appUnlock";
 import { peekLastAuthMethod, setLastAuthMethod } from "../lib/lastAuthMethod";
+import {
+  getKeepOtherDevicesSignedIn,
+  setKeepOtherDevicesSignedIn,
+} from "../session/keepOtherDevices";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -29,8 +33,18 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
   const [showPassword, setShowPassword] = useState(false);
   const [emailError, setEmailError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
+  const [keepOtherDevices, setKeepOtherDevices] = useState(false);
 
   const lastMethod = peekLastAuthMethod();
+
+  useEffect(() => {
+    void getKeepOtherDevicesSignedIn().then(setKeepOtherDevices);
+  }, []);
+
+  const onKeepOtherDevicesChange = async (value: boolean) => {
+    setKeepOtherDevices(value);
+    await setKeepOtherDevicesSignedIn(value);
+  };
 
   const validate = () => {
     let ok = true;
@@ -186,6 +200,29 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
             />
           }
         />
+        <View style={[styles.keepDevicesRow, { borderColor: c.border }]}>
+          <View style={styles.keepDevicesText}>
+            <Text style={[styles.keepDevicesTitle, { color: c.text }]}>
+              {t("auth.keepOtherDevices", {
+                defaultValue: "Keep me signed in on other devices",
+              })}
+            </Text>
+            <Text style={[styles.keepDevicesHint, { color: c.textMuted }]}>
+              {t("auth.keepOtherDevicesHint", {
+                defaultValue: "Leave off to sign out phones and browsers when you sign in here",
+              })}
+            </Text>
+          </View>
+          <Switch
+            value={keepOtherDevices}
+            onValueChange={(v) => void onKeepOtherDevicesChange(v)}
+            trackColor={{ false: c.neutral200, true: c.brandAccentSubtle }}
+            thumbColor={keepOtherDevices ? c.brandAccent : c.neutral100}
+            accessibilityLabel={t("auth.keepOtherDevices", {
+              defaultValue: "Keep me signed in on other devices",
+            })}
+          />
+        </View>
         <Button
           label={t("auth.signIn")}
           loading={mutation.isPending}
@@ -290,6 +327,18 @@ function useLoginStyles() {
         fontSize: 10,
         letterSpacing: 0.3,
       },
+      keepDevicesRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        borderWidth: 1,
+        borderRadius: 12,
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
+      },
+      keepDevicesText: { flex: 1, paddingRight: space.xs },
+      keepDevicesTitle: { ...typography.bodySm, fontWeight: "600" },
+      keepDevicesHint: { ...typography.caption, marginTop: 2, lineHeight: 16 },
     })
   );
 }

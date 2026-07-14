@@ -1,10 +1,13 @@
 /** Dev-only REST call counter — surfaces API storms in Metro logs. */
 
+import { isInAuthGracePeriod } from "./auth/authSessionGuard";
+
 type ApiCallEntry = { method: string; url: string; at: number };
 
 const ROLLING_WINDOW_MS = 60_000;
-const WARN_PER_MINUTE = 50;
-const WARN_BURST_PER_SEC = 10;
+const WARN_PER_MINUTE = 80;
+/** Post-login home hydrate routinely fires ~10–15 GETs; only warn on real storms. */
+const WARN_BURST_PER_SEC = 20;
 
 let calls: ApiCallEntry[] = [];
 let lastBurstWarnAt = 0;
@@ -20,8 +23,11 @@ export function recordApiCall(method: string, url: string): void {
   calls.push({ method: method.toUpperCase(), url, at: now });
   trim();
 
+  // Expected parallel hydrate right after sign-in — don't yellow-box it.
+  if (isInAuthGracePeriod()) return;
+
   const lastSecond = calls.filter((c) => c.at >= now - 1_000).length;
-  if (lastSecond >= WARN_BURST_PER_SEC && now - lastBurstWarnAt > 5_000) {
+  if (lastSecond >= WARN_BURST_PER_SEC && now - lastBurstWarnAt > 8_000) {
     lastBurstWarnAt = now;
     // eslint-disable-next-line no-console
     console.warn(

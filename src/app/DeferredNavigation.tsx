@@ -1,24 +1,24 @@
 import React, { useEffect, useState } from "react";
-import { InteractionManager } from "react-native";
 import { BrandBootScreen } from "../components/splash";
 import { ThemedNavigationContainer } from "./ThemedNavigationContainer";
 
 /**
- * Waits one frame + interaction pass before mounting React Navigation so the
- * splash hand-off does not race native screen setup on device builds.
+ * Waits one frame before mounting React Navigation so the splash hand-off
+ * does not race native screen setup on device builds.
+ * (Avoid deprecated InteractionManager.runAfterInteractions.)
  */
 export function DeferredNavigation() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    let task: { cancel: () => void } | null = null;
     const backup = setTimeout(() => {
       if (!cancelled) setReady(true);
     }, 400);
 
     const frame = requestAnimationFrame(() => {
-      task = InteractionManager.runAfterInteractions(() => {
+      // One more frame after paint — equivalent to “after interactions” for boot.
+      requestAnimationFrame(() => {
         if (!cancelled) setReady(true);
       });
     });
@@ -26,7 +26,6 @@ export function DeferredNavigation() {
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
-      task?.cancel();
       clearTimeout(backup);
     };
   }, []);

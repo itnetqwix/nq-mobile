@@ -1,40 +1,196 @@
 import { isAxiosError } from "axios";
+import { Platform } from "react-native";
+import { fetch as expoFetch } from "expo/fetch";
 import { apiClient } from "../../../api/client";
+import { browserLikeUserAgent } from "../../../api/browserRequestHeaders";
+import { API_BASE_URL } from "../../../config/env";
 import { API_ROUTES } from "../../../constants/routes";
+import { getClientSessionHeaders } from "../session/clientSessionHeaders";
+import { iosWebViewFetch, iosWebViewFetchAvailable } from "../../../api/iosWebViewFetch";
 import type { LoginResponse, SignUpPayload } from "./types";
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+function isAbortError(e: unknown): boolean {
+  if (!e || typeof e !== "object") return false;
+  const name = String((e as { name?: string }).name ?? "");
+  const msg = String((e as { message?: string }).message ?? "").toLowerCase();
+  return (
+    name === "AbortError" ||
+    msg.includes("aborted") ||
+    msg.includes("canceled") ||
+    msg.includes("timeout")
+  );
+}
+
 function isTransientNetworkError(e: unknown): boolean {
-  if (!isAxiosError(e)) return false;
-  if (e.code === "ERR_NETWORK" || e.code === "ECONNABORTED") return true;
-  const msg = (e.message || "").toLowerCase();
-  if (msg === "network error") return true;
-  if (msg.includes("network request failed")) return true;
-  return false;
+  if (isAbortError(e)) return true;
+  if (isAxiosError(e)) {
+    if (e.code === "ERR_NETWORK" || e.code === "ECONNABORTED") return true;
+    const msg = (e.message || "").toLowerCase();
+    if (msg === "network error" || msg.includes("network request failed")) return true;
+  }
+  const msg = String((e as { message?: string })?.message ?? e).toLowerCase();
+  return msg.includes("network request failed") || msg.includes("failed to fetch");
+}
+
+function loginHeaders(): Record<string, string> {
+  return {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    "User-Agent": browserLikeUserAgent(),
+    ...getClientSessionHeaders(),
+  };
+}
+
+function parseLoginJson(text: string, status: number): LoginResponse {
+  let data: LoginResponse;
+  try {
+    data = (text ? JSON.parse(text) : {}) as LoginResponse;
+  } catch {
+    throw Object.assign(new Error(`Login returned non-JSON (${status})`), { status });
+  }
+  if (status < 200 || status >= 300) {
+    const errMsg =
+      (data as { error?: string; message?: string })?.error ||
+      (data as { message?: string })?.message ||
+      `Login failed (${status})`;
+    throw Object.assign(new Error(String(errMsg)), { status, data });
+  }
+  return data;
+}
+
+/**
+ * iOS: native POSTs to Cloudflare hang (GET works). Use WKWebView (Safari stack) first.
+ * Android: RN fetch.
+ */
+async function postLoginOnce(
+  payload: { email: string; password: string },
+  attempt: number
+): Promise<LoginResponse> {
+  const url = `${API_BASE_URL}${API_ROUTES.auth.login}`;
+  const body = JSON.stringify(payload);
+  const headers = loginHeaders();
+
+  if (__DEV__) {
+    // eslint-disable-next-line no-console
+    console.log(
+      `[auth] login POST → ${url} (${Platform.OS}, attempt ${attempt}, ${body.length} bytes)`
+    );
+  }
+
+  if (iosWebViewFetchAvailable()) {
+    try {
+      if (__DEV__) {
+        // eslint-disable-next-line no-console
+        console.log("[auth] trying transport=wkwebview");
+      }
+      const started = Date.now();
+      const result = await iosWebViewFetch({
+        url,
+        method: "POST",
+        headers,
+        body,
+        timeoutMs: 25_000,
+      });
+      if (__DEV__) {
+        // eslint-disable-next-line no-console
+        console.log(
+          `[auth] login wkwebview ← ${result.status} in ${Date.now() - started}ms`,
+          result.text.slice(0, 160)
+        );
+      }
+      return parseLoginJson(result.text, result.status);
+    } catch (e) {
+      if (__DEV__) {
+        // eslint-disable-next-line no-console
+        console.warn(
+          "[auth] wkwebview login failed, falling back to native",
+          String((e as Error)?.message ?? e)
+        );
+      }
+    }
+  }
+
+  const doFetch =
+    Platform.OS === "ios"
+      ? (expoFetch as typeof fetch)
+      : globalThis.fetch.bind(globalThis);
+  const controller = new AbortController();
+  const timeoutMs = Platform.OS === "ios" ? 12_000 : 30_000;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const started = Date.now();
+  try {
+    if (__DEV__) {
+      // eslint-disable-next-line no-console
+      console.log("[auth] trying transport=native-fetch");
+    }
+    const res = await doFetch(url, {
+      method: "POST",
+      headers,
+      body,
+      signal: controller.signal,
+    });
+    const text = await res.text();
+    if (__DEV__) {
+      // eslint-disable-next-line no-console
+      console.log(`[auth] login native ← ${res.status} in ${Date.now() - started}ms`);
+    }
+    return parseLoginJson(text, res.status);
+  } catch (e) {
+    throw Object.assign(
+      new Error(
+        Platform.OS === "ios"
+          ? "Sign-in timed out on iPhone. Native POSTs are blocked by Cloudflare; WebView login also failed. Disable HTTP/3 on api-netqwix.com or try again."
+          : "Sign-in failed. Check your connection and try again."
+      ),
+      { cause: e }
+    );
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
  * POST `/auth/login` — same contract as web `auth.api.js` (`loginModel`: `email`, `password`).
- * Retries a few times on transient transport failures (common on mobile / flaky Wi‑Fi).
  */
-export async function postLogin(body: { email: string; password: string }): Promise<LoginResponse> {
+export async function postLogin(body: {
+  email: string;
+  password: string;
+}): Promise<LoginResponse> {
   const payload = {
     email: body.email.trim().toLowerCase(),
     password: body.password,
   };
-  const maxAttempts = 3;
+  const maxAttempts = Platform.OS === "ios" ? 2 : 3;
   let lastError: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      const { data } = await apiClient.post<LoginResponse>(API_ROUTES.auth.login, payload);
+      if (__DEV__) {
+        // eslint-disable-next-line no-console
+        console.log(`[auth] login attempt ${attempt}/${maxAttempts}`);
+      }
+      const data = await postLoginOnce(payload, attempt);
+      if (__DEV__) {
+        // eslint-disable-next-line no-console
+        console.log("[auth] login HTTP ok");
+      }
       return data;
     } catch (e) {
       lastError = e;
+      if (__DEV__) {
+        // eslint-disable-next-line no-console
+        console.warn(
+          `[auth] login attempt ${attempt} failed`,
+          isAxiosError(e)
+            ? `${e.code ?? ""} ${e.message} status=${e.response?.status ?? "?"}`
+            : `${(e as Error)?.message ?? e}`
+        );
+      }
       if (attempt < maxAttempts && isTransientNetworkError(e)) {
-        await sleep(350 * attempt);
+        await sleep(400 * attempt);
         continue;
       }
       throw e;
@@ -56,7 +212,9 @@ export async function postSignUp(payload: SignUpPayload): Promise<unknown> {
 }
 
 export async function postForgotPassword(email: string): Promise<unknown> {
-  const { data } = await apiClient.post(API_ROUTES.auth.forgotPassword, { email: email.toLowerCase() });
+  const { data } = await apiClient.post(API_ROUTES.auth.forgotPassword, {
+    email: email.toLowerCase(),
+  });
   return data;
 }
 
