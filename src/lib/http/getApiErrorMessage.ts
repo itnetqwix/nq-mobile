@@ -116,12 +116,19 @@ export function getApiErrorMessage(error: unknown, fallback = "Something went wr
       const snippet = raw.replace(/\s+/g, " ").slice(0, 120);
       return status ? `Server returned ${status}: ${snippet}` : snippet;
     }
-    const data = raw as { error?: string; message?: string; status?: string } | undefined;
+    const data = raw as {
+      error?: string;
+      message?: string;
+      reason?: string;
+      status?: string;
+    } | undefined;
     if (isIpRestrictedApiKeyMessage(data?.error) || isIpRestrictedApiKeyMessage(data?.message)) {
       return keyIpHint;
     }
+    if (typeof data?.reason === "string" && data.reason.trim()) return data.reason;
     if (typeof data?.error === "string") return data.error;
     if (typeof data?.message === "string") return data.message;
+    if (status === 401) return "Please sign in again.";
     if (status) return `Request failed (${status}).`;
   }
   if (error instanceof Error && error.message) {

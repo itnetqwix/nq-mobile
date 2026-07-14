@@ -104,8 +104,8 @@ export function useInstantLessonRecording({
         Alert.alert(
           "Recording saved",
           format === "mp4"
-            ? "Session video was saved to the game plan. Open Locker → Game plans to review."
-            : "Session audio was saved. Open Locker → Game plans to review."
+            ? "Session video was saved to the game plan. Open Locker → Game Plans to review."
+            : "Session audio was saved. Open Locker → Game Plans to review."
         );
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : "Upload failed.";

@@ -55,9 +55,9 @@ export const SHELL_SURFACES: readonly ShellSurfaceMeta[] = [
   },
   {
     id: "gamePlans",
-    title: "Game plans",
+    title: "Game Plans",
     subtitle: "Session reports and game plan PDFs from your locker.",
-    webContext: "Locker library → Game plans (`POST /report/get-all`).",
+    webContext: "Locker library → Game Plans (`POST /report/get-all`).",
     allowedRoles: [AccountType.TRAINER, AccountType.TRAINEE],
   },
   {

@@ -2,17 +2,46 @@ import { fetch as expoFetch } from "expo/fetch";
 import type { FetchRequestInit } from "expo/fetch";
 
 /**
- * Turn the axios-built `Request` body into bytes once. Do not use `Request.clone()` +
- * `.text()` here: on Hermes/iOS the clone stream can read as empty while Metro still logs
- * `config.data` from the axios interceptor, and the API returns `email should not be empty`.
+ * Turn a fetch BodyInit into bytes. Prefer this over Request.clone().text() —
+ * on Hermes/iOS the clone stream can read empty while axios still had `config.data`.
+ */
+async function bodyInitToBytes(body: BodyInit): Promise<Uint8Array | undefined> {
+  if (typeof body === "string") {
+    return body.length > 0 ? new TextEncoder().encode(body) : undefined;
+  }
+  if (body instanceof Uint8Array) {
+    return body.byteLength > 0 ? body : undefined;
+  }
+  if (body instanceof ArrayBuffer) {
+    return body.byteLength > 0 ? new Uint8Array(body) : undefined;
+  }
+  if (typeof Blob !== "undefined" && body instanceof Blob) {
+    const ab = await body.arrayBuffer();
+    return ab.byteLength > 0 ? new Uint8Array(ab) : undefined;
+  }
+  if (typeof URLSearchParams !== "undefined" && body instanceof URLSearchParams) {
+    const s = body.toString();
+    return s.length > 0 ? new TextEncoder().encode(s) : undefined;
+  }
+  // FormData / ReadableStream — leave to expo fetch via original body.
+  return undefined;
+}
+
+/**
+ * Turn the axios-built `Request` body into bytes once.
  */
 async function materializeRequestBody(req: Request): Promise<Uint8Array | undefined> {
   if (req.body == null) return undefined;
   const method = (req.method || "GET").toUpperCase();
   if (method === "GET" || method === "HEAD") return undefined;
 
-  const ab = await req.arrayBuffer();
-  return ab.byteLength > 0 ? new Uint8Array(ab) : undefined;
+  try {
+    const ab = await req.arrayBuffer();
+    if (ab.byteLength > 0) return new Uint8Array(ab);
+  } catch {
+    /* fall through — try init.body in caller */
+  }
+  return undefined;
 }
 
 /**
@@ -20,6 +49,10 @@ async function materializeRequestBody(req: Request): Promise<Uint8Array | undefi
  * `expo/fetch` only accepts a URL string and uses a native client — unwrap `Request`
  * so HTTPS hits the same stack as other Expo networking (often works when RN XHR
  * gets `ERR_NETWORK` against CDN/WAF‑locked APIs).
+ *
+ * Critical: when Request.arrayBuffer() reads empty on Hermes, fall back to `init.body`
+ * (axios sometimes still has the payload there). Skipping that produced empty PUT/POST
+ * bodies → API 400 "showAsOnline (boolean) is required" / push-token register failures.
  */
 export async function expoFetchForAxios(
   input: string | URL | Request,
@@ -30,7 +63,7 @@ export async function expoFetchForAxios(
   }
 
   const req = input as Request;
-  const serialized = await materializeRequestBody(req);
+  let serialized = await materializeRequestBody(req);
 
   const headers = new Headers(req.headers);
   headers.delete("content-length");
@@ -44,18 +77,35 @@ export async function expoFetchForAxios(
   };
 
   const extra = stripNonExpoInit(init);
+  let initBody: BodyInit | undefined;
   if (extra) {
     for (const [key, value] of Object.entries(extra)) {
       if (key === "duplex") continue;
-      /** Axios passes the same `Request` as arg1; arg2 must not replace our materialized bytes. */
-      if (key === "body") continue;
+      if (key === "body") {
+        initBody = value as BodyInit | undefined;
+        continue;
+      }
       if (value !== undefined) {
         (base as Record<string, unknown>)[key] = value;
       }
     }
   }
 
-  if (serialized !== undefined) {
+  if ((serialized == null || serialized.byteLength === 0) && initBody != null) {
+    const fromInit = await bodyInitToBytes(initBody);
+    if (fromInit && fromInit.byteLength > 0) {
+      serialized = fromInit;
+    } else if (
+      typeof FormData !== "undefined" &&
+      initBody instanceof FormData
+    ) {
+      // FormData can't always be re-encoded here — pass through to expo.
+      base.body = initBody as unknown as BodyInit;
+      return expoFetch(req.url, base) as unknown as Promise<Response>;
+    }
+  }
+
+  if (serialized !== undefined && serialized.byteLength > 0) {
     base.body = serialized as BodyInit;
   }
 

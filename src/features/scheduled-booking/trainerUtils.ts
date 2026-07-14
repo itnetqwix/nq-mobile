@@ -1,6 +1,7 @@
 export function trainerIdOf(trainer: Record<string, unknown> | null): string {
   if (!trainer) return "";
-  return String(trainer._id ?? trainer.id ?? "");
+  const nested = trainer.userInfo as Record<string, unknown> | undefined;
+  return String(trainer._id ?? trainer.id ?? nested?._id ?? nested?.id ?? "");
 }
 
 export function trainerNameOf(trainer: Record<string, unknown> | null): string {

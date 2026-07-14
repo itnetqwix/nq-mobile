@@ -472,9 +472,10 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
         setPromoResult(null);
         setCouponError(data?.reason || "Invalid promo code.");
       }
-    } catch {
+    } catch (err) {
       setPromoResult(null);
-      setCouponError("Failed to validate promo code.");
+      // Generic "Failed to validate…" hid the real cause (401 / network / 500).
+      setCouponError(getApiErrorMessage(err, "Failed to validate promo code."));
     } finally {
       setPromoValidating(false);
     }

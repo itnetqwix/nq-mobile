@@ -36,7 +36,8 @@ import {
 
 function trainerIdOf(t: WizardTrainer): string {
   if (!t) return "";
-  return String(t._id ?? t.id ?? "");
+  const nested = (t as { userInfo?: { _id?: unknown; id?: unknown } }).userInfo;
+  return String(t._id ?? t.id ?? nested?._id ?? nested?.id ?? "");
 }
 
 function trainerNameOf(t: WizardTrainer): string {
@@ -222,9 +223,9 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
         setPromoResult(null);
         setCouponError(data?.reason || "Invalid promo code.");
       }
-    } catch {
+    } catch (err) {
       setPromoResult(null);
-      setCouponError("Failed to validate promo code.");
+      setCouponError(getApiErrorMessage(err, "Failed to validate promo code."));
     } finally {
       setPromoValidating(false);
     }

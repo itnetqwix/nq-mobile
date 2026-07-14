@@ -187,16 +187,27 @@ export function ClipUploadModal({
   const scrollRef = useRef<ScrollView>(null);
   const [emailPanelY, setEmailPanelY] = useState(0);
 
-  const [localPickedVideos, setLocalPickedVideos] = useState<ImagePicker.ImagePickerAsset[]>([]);
+  /** Editable session list so multi-select clips can be removed one-by-one. */
+  const [workingVideos, setWorkingVideos] = useState<ClipUploadInitialVideo[]>([]);
 
-  const batchVideos = useMemo(() => {
-    if (initialVideos.length > 0) return initialVideos;
-    if (initialVideo?.uri) return [initialVideo];
-    return localPickedVideos;
-  }, [initialVideo, initialVideos, localPickedVideos]);
-
+  const batchVideos = workingVideos;
   const isBatch = batchVideos.length > 1;
   const activeBatchVideo = batchVideos[activeBatchIndex] ?? null;
+  const lockedFromProps = initialVideos.length > 0 || !!initialVideo?.uri;
+
+  const toPickerAsset = useCallback((v: ClipUploadInitialVideo): ImagePicker.ImagePickerAsset => {
+    return {
+      uri: v.uri,
+      width: 0,
+      height: 0,
+      duration: v.durationSecs,
+      fileName: v.fileName ?? `clip_${Date.now()}.mp4`,
+      mimeType: v.mimeType ?? "video/mp4",
+      fileSize: v.fileSizeBytes,
+      assetId: null,
+      type: "video",
+    };
+  }, []);
 
   const shareTargetKey = useMemo(() => {
     if (shareTarget === SHARE_FRIENDS) return "friends" as const;
@@ -308,12 +319,28 @@ export function ClipUploadModal({
       setActiveBatchIndex(0);
       setBatchTitles({});
       setBatchThumbs({});
+      setWorkingVideos([]);
       setPrepareOpen(false);
       setBatchProgress(null);
       setCategoryAccordionOpen(true);
       setSubcategoryAccordionOpen(false);
     }
   }, [visible, defaultShareTarget]);
+
+  const initialSeedKey =
+    initialVideos.length > 0
+      ? initialVideos.map((v) => v.uri).join("|")
+      : initialVideo?.uri ?? "";
+
+  useEffect(() => {
+    if (!visible || !initialSeedKey) return;
+    if (initialVideos.length > 0) {
+      setWorkingVideos(initialVideos);
+    } else if (initialVideo?.uri) {
+      setWorkingVideos([initialVideo]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seed once per uri set when opened
+  }, [visible, initialSeedKey]);
 
   useEffect(() => {
     if (!visible) return;
@@ -322,18 +349,22 @@ export function ClipUploadModal({
     setSelectedFriendIds(initialSelectedFriendIds);
   }, [visible, shareTarget, initialSelectedFriendIds]);
 
+  // Seed titles (empty) + thumbs whenever the working clip list changes.
   useEffect(() => {
-    if (!visible || initialVideos.length === 0) return;
+    if (!visible || workingVideos.length === 0) return;
     let cancelled = false;
 
-    const loadBatch = async () => {
+    const loadPreviews = async () => {
       setInitializingVideo(true);
       const titles: Record<string, string> = {};
       const thumbs: Record<string, string> = {};
 
-      for (const v of batchVideos) {
-        const base = (v.fileName ?? "clip").replace(/\.[^/.]+$/, "");
-        titles[v.uri] = v.title?.trim() || base || t("locker.clipDefault");
+      for (const v of workingVideos) {
+        titles[v.uri] = "";
+        if (v.thumbUri) {
+          thumbs[v.uri] = v.thumbUri;
+          continue;
+        }
         try {
           const durationSec = v.durationSecs ?? 2;
           const timeMs = Math.min(60_000, Math.max(250, Math.floor((durationSec / 2) * 1000)));
@@ -348,92 +379,46 @@ export function ClipUploadModal({
       }
 
       if (cancelled) return;
-      setBatchTitles(titles);
-      setBatchThumbs(thumbs);
-      setActiveBatchIndex(0);
-      const first = batchVideos[0]!;
-      setVideoAsset({
-        uri: first.uri,
-        width: 0,
-        height: 0,
-        duration: first.durationSecs,
-        fileName: first.fileName ?? `capture_${Date.now()}.mp4`,
-        mimeType: first.mimeType ?? "video/mp4",
-        fileSize: first.fileSizeBytes,
-        assetId: null,
-        type: "video",
-      });
-      setTitle(titles[first.uri] ?? t("locker.clipDefault"));
-      setThumbUri(thumbs[first.uri] ?? null);
-      setInitializingVideo(false);
-    };
-
-    void loadBatch();
-    return () => {
-      cancelled = true;
-    };
-  }, [visible, initialVideos.length, batchVideos, t]);
-
-  useEffect(() => {
-    if (!visible || !initialVideo?.uri || initialVideos.length > 0) return;
-    let cancelled = false;
-
-    const loadCapturedVideo = async () => {
-      setInitializingVideo(true);
-      const asset: ImagePicker.ImagePickerAsset = {
-        uri: initialVideo.uri,
-        width: 0,
-        height: 0,
-        duration: initialVideo.durationSecs,
-        fileName: initialVideo.fileName ?? `capture_${Date.now()}.mp4`,
-        mimeType: initialVideo.mimeType ?? "video/mp4",
-        fileSize: initialVideo.fileSizeBytes,
-        assetId: null,
-        type: "video",
-      };
-      setVideoAsset(asset);
-      const base = (asset.fileName ?? "clip").replace(/\.[^/.]+$/, "");
-      setTitle(initialVideo.title?.trim() || base || t("locker.clipDefault"));
-      if (initialVideo.thumbUri) {
-        setThumbUri(initialVideo.thumbUri);
-        setThumbBusy(false);
-        setInitializingVideo(false);
-        return;
-      }
-      setThumbUri(null);
-      setThumbBusy(true);
-      try {
-        const durationSec = asset.duration ?? 2;
-        const timeMs = Math.min(
-          60_000,
-          Math.max(250, Math.floor((durationSec / 2) * 1000))
-        );
-        const { uri } = await VideoThumbnails.getThumbnailAsync(asset.uri, {
-          time: timeMs,
-          quality: 0.85,
-        });
-        if (cancelled) return;
-        setThumbUri(uri);
-      } catch (e) {
-        if (cancelled) return;
-        Alert.alert(
-          t("locker.previewErrorTitle"),
-          getApiErrorMessage(e, t("locker.previewError"))
-        );
-      } finally {
-        if (!cancelled) {
-          setThumbBusy(false);
-          setInitializingVideo(false);
-          if (showPrepareStep) setPrepareOpen(true);
+      setBatchTitles((prev) => {
+        const next = { ...titles };
+        for (const v of workingVideos) {
+          if (prev[v.uri] != null && prev[v.uri] !== "") next[v.uri] = prev[v.uri]!;
         }
+        return next;
+      });
+      setBatchThumbs((prev) => {
+        const next = { ...prev };
+        for (const [uri, thumb] of Object.entries(thumbs)) {
+          if (!next[uri]) next[uri] = thumb;
+        }
+        for (const uri of Object.keys(next)) {
+          if (!workingVideos.some((v) => v.uri === uri)) delete next[uri];
+        }
+        return next;
+      });
+      setActiveBatchIndex((idx) => Math.min(idx, Math.max(0, workingVideos.length - 1)));
+      const first = workingVideos[0]!;
+      setVideoAsset(toPickerAsset(first));
+      // Single-clip form uses `title`; keep any preserved draft from batchTitles.
+      setTitle((prev) => {
+        if (workingVideos.length === 1) {
+          return prev || "";
+        }
+        return "";
+      });
+      setThumbUri(thumbs[first.uri] ?? first.thumbUri ?? null);
+      setInitializingVideo(false);
+      if (workingVideos.length === 1 && showPrepareStep && lockedFromProps) {
+        setPrepareOpen(true);
       }
     };
 
-    void loadCapturedVideo();
+    void loadPreviews();
     return () => {
       cancelled = true;
     };
-  }, [visible, initialVideo?.uri, initialVideo?.durationSecs, initialVideo?.fileName, initialVideo?.fileSizeBytes, initialVideo?.mimeType, initialVideo?.title, initialVideo?.thumbUri, showPrepareStep, t]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, workingVideos.map((v) => v.uri).join("|"), showPrepareStep, lockedFromProps, toPickerAsset]);
 
   const scrollEmailIntoView = useCallback(() => {
     requestAnimationFrame(() => {
@@ -490,51 +475,65 @@ export function ClipUploadModal({
       quality: 1,
     });
     if (result.canceled || !result.assets?.length) return;
-    const assets = result.assets;
-    setLocalPickedVideos(assets);
-
-    const newTitles: Record<string, string> = {};
-    for (const asset of assets) {
-      const base = (asset.fileName ?? "clip").replace(/\.[^/.]+$/, "");
-      newTitles[asset.uri] = base || t("locker.clipDefault");
-    }
-    setBatchTitles((prev) => ({ ...prev, ...newTitles }));
-
-    setThumbBusy(true);
-    try {
-      const newThumbs: Record<string, string> = {};
-      for (const asset of assets) {
-        const durationSec = asset.duration ?? 2;
-        const timeMs = Math.min(
-          60_000,
-          Math.max(250, Math.floor((durationSec / 2) * 1000))
-        );
-        try {
-          const { uri } = await VideoThumbnails.getThumbnailAsync(asset.uri, {
-            time: timeMs,
-            quality: 0.85,
-          });
-          newThumbs[asset.uri] = uri;
-        } catch (thumbErr) {
-          console.warn("Failed to generate thumbnail for", asset.uri, thumbErr);
-        }
-      }
-      setBatchThumbs((prev) => ({ ...prev, ...newThumbs }));
-
-      if (assets[0]) {
-        setVideoAsset(assets[0]);
-        setThumbUri(newThumbs[assets[0].uri] ?? null);
-        setTitle(newTitles[assets[0].uri] ?? "");
-      }
-    } catch (e) {
-      Alert.alert(
-        t("locker.previewErrorTitle"),
-        getApiErrorMessage(e, t("locker.previewError"))
-      );
-    } finally {
-      setThumbBusy(false);
-    }
+    const next: ClipUploadInitialVideo[] = result.assets.map((asset) => ({
+      uri: asset.uri,
+      durationSecs: asset.duration ?? undefined,
+      fileName: asset.fileName ?? undefined,
+      fileSizeBytes: asset.fileSize ?? undefined,
+      mimeType: asset.mimeType ?? undefined,
+    }));
+    setWorkingVideos(next);
+    setBatchTitles({});
+    setBatchThumbs({});
+    setTitle("");
+    setActiveBatchIndex(0);
   };
+
+  const removeBatchClip = useCallback(
+    (uri: string) => {
+      if (uploadBusy) return;
+      haptics.select();
+      setWorkingVideos((prev) => {
+        const next = prev.filter((v) => v.uri !== uri);
+        if (next.length === 1) {
+          const only = next[0]!;
+          setTitle(batchTitles[only.uri]?.trim() || "");
+          setThumbUri(batchThumbs[only.uri] ?? only.thumbUri ?? null);
+          setVideoAsset(toPickerAsset(only));
+        } else if (next.length === 0) {
+          setVideoAsset(null);
+          setThumbUri(null);
+          setTitle("");
+        }
+        return next;
+      });
+      setBatchTitles((prev) => {
+        const copy = { ...prev };
+        delete copy[uri];
+        return copy;
+      });
+      setBatchThumbs((prev) => {
+        const copy = { ...prev };
+        delete copy[uri];
+        return copy;
+      });
+      setActiveBatchIndex(0);
+    },
+    [uploadBusy, batchTitles, batchThumbs, toPickerAsset]
+  );
+
+  const openPrepareForBatchIndex = useCallback(
+    (idx: number) => {
+      const v = workingVideos[idx];
+      if (!v || uploadBusy) return;
+      haptics.select();
+      setActiveBatchIndex(idx);
+      setVideoAsset(toPickerAsset(v));
+      setThumbUri(batchThumbs[v.uri] ?? v.thumbUri ?? null);
+      setPrepareOpen(true);
+    },
+    [workingVideos, uploadBusy, batchThumbs, toPickerAsset]
+  );
 
   const toggleFriend = (friendId: string) => {
     haptics.select();
@@ -1061,7 +1060,7 @@ export function ClipUploadModal({
           automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
           showsVerticalScrollIndicator={false}
         >
-          {!initialVideo && initialVideos.length === 0 && (
+          {!lockedFromProps && (
             <Pressable
               style={({ pressed }) => [styles.pickBtn, pressed && { opacity: 0.9 }]}
               onPress={() => {
@@ -1072,12 +1071,12 @@ export function ClipUploadModal({
             >
               <Ionicons name="folder-open-outline" size={22} color={c.brandNavy} />
               <Text style={styles.pickBtnText}>
-                {videoAsset ? t("locker.replaceVideo") : t("locker.chooseVideo")}
+                {workingVideos.length > 0 ? t("locker.replaceVideo") : t("locker.chooseVideo")}
               </Text>
             </Pressable>
           )}
 
-          {(initialVideo || initialVideos.length > 0) && !isBatch ? (
+          {(lockedFromProps || workingVideos.length === 1) && !isBatch ? (
             <Pressable
               style={styles.editVideoBtn}
               onPress={() => {
@@ -1133,29 +1132,72 @@ export function ClipUploadModal({
             </View>
           )}
 
-          <View style={styles.formCard}>
           {isBatch ? (
-            <>
-              <Text style={styles.label}>
-                {t("capture.clipTitles", { defaultValue: "Titles for each clip" })}
-              </Text>
-              {batchVideos.map((v, idx) => (
-                <View key={v.uri} style={styles.batchRow}>
-                  <Text style={styles.batchIndex}>{idx + 1}</Text>
-                  <TextInput
-                    style={[styles.input, styles.batchInput]}
-                    value={batchTitles[v.uri] ?? ""}
-                    onChangeText={(text) =>
-                      setBatchTitles((prev) => ({ ...prev, [v.uri]: text }))
-                    }
-                    placeholder=""
-                    placeholderTextColor={c.textMuted}
-                    editable={!uploadBusy}
-                  />
-                </View>
-              ))}
-            </>
-          ) : (
+            <View style={styles.batchList}>
+              {batchVideos.map((v, idx) => {
+                const thumb = batchThumbs[v.uri] ?? v.thumbUri ?? null;
+                const mime = normalizeCaptureVideoMime(v.mimeType);
+                return (
+                  <View key={v.uri} style={styles.batchCard}>
+                    <View style={styles.previewRow}>
+                      {thumb ? (
+                        <Image source={{ uri: thumb }} style={styles.previewThumb} resizeMode="cover" />
+                      ) : (
+                        <View style={[styles.previewThumb, styles.previewThumbPlaceholder]}>
+                          <Ionicons name="videocam-outline" size={22} color={c.textMuted} />
+                        </View>
+                      )}
+                      <View style={styles.previewMeta}>
+                        <Text style={styles.fileMeta} numberOfLines={1}>
+                          {v.fileName ?? `Clip ${idx + 1}`}
+                        </Text>
+                        <Text style={styles.muted} numberOfLines={1}>
+                          {mime}
+                        </Text>
+                        <Pressable
+                          style={styles.thumbPickBtn}
+                          onPress={() => openPrepareForBatchIndex(idx)}
+                          disabled={uploadBusy}
+                        >
+                          <Ionicons name="image-outline" size={14} color={c.brandNavy} />
+                          <Text style={styles.thumbPickText}>
+                            {t("capture.changeThumbnail", {
+                              defaultValue: "Change thumbnail",
+                            })}
+                          </Text>
+                        </Pressable>
+                      </View>
+                      <Pressable
+                        onPress={() => removeBatchClip(v.uri)}
+                        hitSlop={10}
+                        disabled={uploadBusy}
+                        accessibilityLabel={t("common.delete", { defaultValue: "Delete" })}
+                        style={styles.batchDeleteBtn}
+                      >
+                        <Ionicons name="trash-outline" size={20} color={c.dangerText} />
+                      </Pressable>
+                    </View>
+                    <Text style={styles.label}>
+                      {t("locker.titleLabel")} ({idx + 1}/{batchVideos.length})
+                    </Text>
+                    <TextInput
+                      style={styles.input}
+                      value={batchTitles[v.uri] ?? ""}
+                      onChangeText={(text) =>
+                        setBatchTitles((prev) => ({ ...prev, [v.uri]: text }))
+                      }
+                      placeholder=""
+                      placeholderTextColor={c.textMuted}
+                      editable={!uploadBusy}
+                    />
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
+
+          <View style={styles.formCard}>
+          {!isBatch ? (
             <>
           <Text style={styles.label}>{t("locker.titleLabel")}</Text>
           <TextInput
@@ -1167,7 +1209,7 @@ export function ClipUploadModal({
             editable={!uploadBusy}
           />
             </>
-          )}
+          ) : null}
 
           {isTrainer && !!profileCategory && categoryId && (
             <View style={styles.categoryReadonly}>
@@ -1554,6 +1596,45 @@ export function ClipUploadModal({
         onConfirm={({ video, thumbUri: nextThumb }: PreparedClipUpload) => {
           setVideoAsset(video);
           setThumbUri(nextThumb);
+          if (isBatch && activeBatchVideo) {
+            const prevUri = activeBatchVideo.uri;
+            const nextUri = video.uri;
+            setBatchThumbs((prev) => {
+              const copy = { ...prev };
+              if (nextThumb) copy[nextUri] = nextThumb;
+              if (prevUri !== nextUri) delete copy[prevUri];
+              return copy;
+            });
+            if (prevUri !== nextUri) {
+              setWorkingVideos((prev) =>
+                prev.map((v) =>
+                  v.uri === prevUri
+                    ? {
+                        ...v,
+                        uri: nextUri,
+                        fileName: video.fileName ?? v.fileName,
+                        durationSecs: video.duration ?? v.durationSecs,
+                        fileSizeBytes: video.fileSize ?? v.fileSizeBytes,
+                        mimeType: video.mimeType ?? v.mimeType,
+                        thumbUri: nextThumb ?? v.thumbUri,
+                      }
+                    : v
+                )
+              );
+              setBatchTitles((prev) => {
+                const copy = { ...prev };
+                copy[nextUri] = copy[prevUri] ?? "";
+                delete copy[prevUri];
+                return copy;
+              });
+            } else {
+              setWorkingVideos((prev) =>
+                prev.map((v) =>
+                  v.uri === prevUri ? { ...v, thumbUri: nextThumb ?? v.thumbUri } : v
+                )
+              );
+            }
+          }
           setPrepareOpen(false);
           haptics.success();
         }}
@@ -1785,6 +1866,20 @@ function useStyles() {
         backgroundColor: palette.surfaceElevated,
       },
       editVideoBtnText: { ...typography.bodySm, fontWeight: "700", color: palette.brandNavy },
+      batchList: { gap: space.md },
+      batchCard: {
+        gap: space.sm,
+        padding: space.sm,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
+      },
+      batchDeleteBtn: {
+        padding: 8,
+        borderRadius: radii.sm,
+        alignSelf: "flex-start",
+      },
       batchRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
       batchIndex: {
         width: 24,

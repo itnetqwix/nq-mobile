@@ -1430,7 +1430,7 @@ export function MeetingSurface({
           : "New game plan";
       const subtitle =
         payload.title?.trim() ||
-        "Your coach shared a session plan. Open Game plans in your locker.";
+        "Your coach shared a session plan. Open Game Plans in your locker.";
       setGamePlanBanner({ title, subtitle });
     };
     socket.on("GAME_PLAN_SHARED", onGamePlanShared);

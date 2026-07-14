@@ -119,7 +119,7 @@ export function SessionHandoffScreen({
                 <Text style={[styles.noteLine, { color: c.textMuted }]}>
                   {summary.game_plan_title
                     ? summary.game_plan_title
-                    : "Your coach shared a session plan. Open Game plans in your locker."}
+                    : "Your coach shared a session plan. Open Game Plans in your locker."}
                 </Text>
               </View>
             ) : null}

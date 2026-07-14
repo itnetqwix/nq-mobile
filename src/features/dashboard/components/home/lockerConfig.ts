@@ -12,7 +12,7 @@ export const LOCKER_TILES: readonly LockerTileConfig[] = [
   },
   {
     id: "gamePlans",
-    title: "Game plans",
+    title: "Game Plans",
     subtitle: "Session reports & PDFs",
     icon: "document-text-outline",
     accent: "sky",

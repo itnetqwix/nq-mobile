@@ -38,10 +38,10 @@ export function TrainerLockerSection({ accountType, onOpenFeature, onOpenSurface
           style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
           onPress={() => onOpenSurface("gamePlans")}
           accessibilityRole="button"
-          accessibilityLabel="Open Game plans"
+          accessibilityLabel="Open Game Plans"
         >
           <Ionicons name="document-text-outline" size={14} color={c.brandNavy} />
-          <Text style={styles.btnText}>Game plans</Text>
+          <Text style={styles.btnText}>Game Plans</Text>
         </Pressable>
       </View>
     </View>

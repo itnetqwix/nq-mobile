@@ -875,12 +875,16 @@ export async function fetchAllUsers(search?: string): Promise<any[]> {
  */
 export async function setOnlineAvailability(showAsOnline: boolean): Promise<boolean> {
   try {
-    const { data } = await apiClient.put(API_ROUTES.user.onlineAvailability, { showAsOnline });
+    // Explicit JSON string avoids empty-body Hermes/expo-fetch races on PUT.
+    const payload = JSON.stringify({ showAsOnline: !!showAsOnline });
+    const { data } = await apiClient.put(API_ROUTES.user.onlineAvailability, payload, {
+      headers: { "Content-Type": "application/json" },
+    });
     const inner = (data as { result?: Record<string, unknown> })?.result ?? data;
     if (typeof inner?.showAsOnline === "boolean") return inner.showAsOnline;
     const updatedUser = inner?.user as { showAsOnline?: boolean } | undefined;
     if (typeof updatedUser?.showAsOnline === "boolean") return updatedUser.showAsOnline;
-    return showAsOnline;
+    return !!showAsOnline;
   } catch (e) {
     throw new Error(getApiErrorMessage(e, "Could not update online status."));
   }

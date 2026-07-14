@@ -173,7 +173,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
         >
           <Text style={styles.viewMoreText}>
             {t("dashboardHome.viewAllClips", {
-              defaultValue: `View all ${totalCount} clips`,
+              defaultValue: `View all ${totalCount} Videos`,
               count: totalCount,
             })}
           </Text>

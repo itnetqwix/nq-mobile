@@ -62,7 +62,7 @@ export function navigateToNotifications(): boolean {
   return true;
 }
 
-/** Locker → Game plans (session PDFs and screenshot reports). */
+/** Locker → Game Plans (session PDFs and screenshot reports). */
 export function navigateToMyLocker(): boolean {
   if (!navigationRef.isReady()) return false;
   (navigationRef as any).navigate("Main", {
