@@ -63,19 +63,23 @@ describe("live lesson structural smoke", () => {
     expect(src).toContain("payload?.scrubbing === true");
   });
 
-  it("ClipPlayer enables expo-video scrubbing mode during live drag", () => {
+  it("ClipPlayer mid-scrub uses filmstrip still-only once strip is warm", () => {
     const src = read("components/ClipPlayer.tsx");
     expect(src).toContain("scrubbingModeOptions");
     expect(src).toContain("scrubbingModeEnabled");
     expect(src).toContain("SCRUB_SEEK_TOLERANCE_SEC");
-    expect(src).toContain("requestAnimationFrame");
-    // Web-parity frame paint while dragging (Android SurfaceView + decode-only were stale).
+    // Mid-scrub: bus → applySeek; warm strip → android-still-only (no RAF re-seek).
+    expect(src).not.toContain("requestAnimationFrame");
+    expect(src).toContain("android-still-only");
+    expect(src).toContain("createScrubThumbnailPump");
+    expect(src).toContain("recyclingKey=");
     expect(src).toContain('surfaceType={Platform.OS === "android" ? "textureView" : undefined}');
     expect(src).toContain("useDecodeOnlyFlag: true");
     expect(src).toContain("allowSkippingMediaCodecFlush: true");
     expect(src).toContain("shouldApplyScrubSeekSec");
     expect(src).toContain("shouldQueueAndroidScrubChase");
     expect(src).toContain("ANDROID_SCRUB_CHASE_MS");
+    expect(src).toContain("androidChaseGenRef");
     expect(src).not.toContain("Number(player.currentTime)");
   });
 

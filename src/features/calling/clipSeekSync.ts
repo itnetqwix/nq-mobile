@@ -12,12 +12,24 @@ export const TRAINER_SCRUB_EMIT_MS = 16;
  * expo-video: raise tolerance during scrub for throughput; commit uses 0 for accuracy.
  * Web HTML5 `currentTime = progress` is effectively unconstrained mid-drag.
  */
-export const SCRUB_SEEK_TOLERANCE_SEC = 0.35;
+export const SCRUB_SEEK_TOLERANCE_SEC = 0.25;
 /**
- * Android ExoPlayer `seekTo` is async. Coalesce mid-drag seeks so the decoder
- * can finish painting (~20fps chase; thumbnails cover the visual gap).
+ * Android ExoPlayer `seekTo` is async. Coalesce mid-drag seeks (~15fps) when
+ * filmstrip is still cold; warm strip uses still-only path instead.
+ * Latest scrub target always wins.
  */
-export const ANDROID_SCRUB_CHASE_MS = 48;
+export const ANDROID_SCRUB_CHASE_MS = 64;
+
+/**
+ * Coalesce Android chase target: newer mid-scrub ms always replaces pending.
+ * Pure helper for tests / docs — ClipPlayer writes through one ref the same way.
+ */
+export function nextAndroidChaseTarget(
+  _pendingMs: number | null,
+  nextMs: number
+): number {
+  return nextMs;
+}
 
 /** Skip re-applying the same scrub target (seconds). */
 export function shouldApplyScrubSeekSec(

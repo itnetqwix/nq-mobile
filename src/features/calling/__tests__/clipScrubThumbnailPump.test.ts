@@ -2,6 +2,8 @@ import {
   createScrubThumbnailPump,
   fetchScrubThumb,
   filmstripTimes,
+  filmstripTimesNearFirst,
+  keyframeTimes,
   nearestCachedThumb,
   scrubCacheBucket,
   scrubThumbImageSource,
@@ -51,6 +53,8 @@ describe("fetchScrubThumb", () => {
         return { uri: "file://too-late.jpg" };
       },
       sec: 1,
+      budgetMs: 120,
+      uriBudgetMs: 400,
     });
     expect(thumb).toBeNull();
     expect(Date.now() - t0).toBeLessThan(800);
@@ -81,23 +85,37 @@ describe("nearestCachedThumb / filmstripTimes", () => {
     expect(nearestCachedThumb(cache, 0.1)?.native).toEqual({ id: 0 });
   });
 
-  it("builds dense 250ms strip", () => {
+  it("builds dense filmstrip (~200ms buckets)", () => {
     const times = filmstripTimes(1);
-    expect(times).toEqual([0, 0.25, 0.5, 0.75, 1]);
+    expect(times[0]).toBe(0);
+    expect(times[times.length - 1]).toBe(1);
+    expect(times.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("builds coarse keyframes for early scrub", () => {
+    expect(keyframeTimes(2.84)).toEqual([
+      0, 0.4, 0.8, 1.2, 1.6, 2, 2.4, 2.8, 2.84,
+    ]);
+    expect(keyframeTimes(0.4)).toEqual([0, 0.4]);
+  });
+
+  it("orders filmstrip nearest to scrub finger first", () => {
+    const near = filmstripTimesNearFirst(1, 0.6);
+    expect(near[0]).toBeCloseTo(0.6, 5);
   });
 });
 
 describe("createScrubThumbnailPump", () => {
-  it("converges on the latest requested second", async () => {
+  it("paints mid-scrub from prewarmed cache only (no mid-drag fetch)", async () => {
     const thumbs: Array<{ atSec: number }> = [];
     const player = {
       generateThumbnailsAsync: async (times: number | number[]) => {
-        const t = Array.isArray(times) ? times[0]! : times;
+        const list = Array.isArray(times) ? times : [times];
         await Promise.resolve();
-        return [{ id: t }];
+        return list.map((t) => ({ id: t }));
       },
     };
-    let active = true;
+    let active = false;
     const pump = createScrubThumbnailPump({
       player,
       isActive: () => active,
@@ -105,10 +123,12 @@ describe("createScrubThumbnailPump", () => {
         if (thumb) thumbs.push({ atSec: thumb.atSec });
       },
     });
+    pump.prewarm(3);
+    await new Promise((r) => setTimeout(r, 200));
+    active = true;
     pump.request(1);
     pump.request(2);
     pump.request(3);
-    await new Promise((r) => setTimeout(r, 200));
     expect(thumbs.length).toBeGreaterThan(0);
     expect(thumbs[thumbs.length - 1]!.atSec).toBe(3);
     active = false;
@@ -148,7 +168,7 @@ describe("createScrubThumbnailPump", () => {
     pump.dispose();
   });
 
-  it("keeps pumping after a failed fetch (no hang)", async () => {
+  it("does not fetch thumbs while scrubbing (hang guard)", async () => {
     let calls = 0;
     const player = {
       generateThumbnailsAsync: async () => {
@@ -156,25 +176,17 @@ describe("createScrubThumbnailPump", () => {
         return [];
       },
     };
-    const thumbs: Array<{ uri?: string }> = [];
     let active = true;
     const pump = createScrubThumbnailPump({
       player,
-      fallbackFetch: async (sec) => {
-        if (sec < 2) return null;
-        return { uri: `file://ok-${sec}.jpg` };
-      },
+      fallbackFetch: async (sec) => ({ uri: `file://ok-${sec}.jpg` }),
       isActive: () => active,
-      onThumb: (thumb) => {
-        if (thumb) thumbs.push({ uri: thumb.uri });
-      },
+      onThumb: () => undefined,
     });
     pump.request(1);
-    await new Promise((r) => setTimeout(r, 250));
     pump.request(2.5);
     await new Promise((r) => setTimeout(r, 250));
-    expect(calls).toBeGreaterThan(0);
-    expect(thumbs.some((t) => t.uri?.includes("ok-"))).toBe(true);
+    expect(calls).toBe(0);
     active = false;
     pump.dispose();
   });
@@ -191,9 +203,9 @@ describe("scrubThumbImageSource", () => {
 });
 
 describe("scrubCacheBucket", () => {
-  it("quantizes to 250ms", () => {
+  it("quantizes to ~200ms buckets", () => {
     expect(scrubCacheBucket(1.0)).toBe(1);
     expect(scrubCacheBucket(1.05)).toBe(1);
-    expect(scrubCacheBucket(1.2)).toBe(1.25);
+    expect(scrubCacheBucket(1.2)).toBeCloseTo(1.2, 10);
   });
 });

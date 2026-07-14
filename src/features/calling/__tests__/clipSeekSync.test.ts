@@ -3,6 +3,7 @@ import {
   buildLockedSeekSocketPayload,
   CLIP_PLAYER_TIME_UPDATE_SEC,
   computeSeekTargetMsForPane,
+  nextAndroidChaseTarget,
   resolveLockedSeekProgresses,
   resolveLockedTimelineProgress,
   SCRUB_SEEK_TOLERANCE_SEC,
@@ -17,12 +18,12 @@ import {
 } from "../clipSeekSync";
 
 describe("clipSeekSync", () => {
-  it("uses near-frame scrub seek tolerance (web currentTime parity)", () => {
+  it("uses scrub seek tolerance + Android chase coalesce (filmstrip owns warm paint)", () => {
     expect(TRAINEE_SEEK_DEBOUNCE_MS).toBe(100);
     expect(CLIP_PLAYER_TIME_UPDATE_SEC).toBe(0.1);
     expect(TRAINER_SCRUB_EMIT_MS).toBe(16);
-    expect(SCRUB_SEEK_TOLERANCE_SEC).toBeCloseTo(0.35);
-    expect(ANDROID_SCRUB_CHASE_MS).toBe(48);
+    expect(SCRUB_SEEK_TOLERANCE_SEC).toBeCloseTo(0.25);
+    expect(ANDROID_SCRUB_CHASE_MS).toBe(64);
   });
 
   it("queues Android chase seeks while scrubbing", () => {
@@ -47,6 +48,11 @@ describe("clipSeekSync", () => {
         force: false,
       })
     ).toBe(false);
+  });
+
+  it("Android chase coalesces to the latest target", () => {
+    expect(nextAndroidChaseTarget(100, 250)).toBe(250);
+    expect(nextAndroidChaseTarget(null, 40)).toBe(40);
   });
 
   it("skips duplicate scrub seeks without reading native currentTime", () => {

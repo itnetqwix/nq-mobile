@@ -157,6 +157,7 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
     const pump = createScrubThumbnailPump({
       player,
       fallbackFetch: createUriScrubThumbFallback(uri || null),
+      mediaUri: uri || null,
       isActive: () => scrubbingRef.current,
       onThumb: (thumb) => {
         if (!scrubbingRef.current) {

@@ -38,11 +38,15 @@ import {
   type ScrubThumb,
   type ScrubThumbnailPump,
 } from "../clipScrubThumbnailPump";
+import { ensureScrubClipCached } from "../clipScrubLocalCache";
 import {
   bumpScrubCounter,
   logScrub,
 } from "../clipScrubDebug";
 import { meetingTheme } from "../meetingTheme";
+
+/** Filmstrip owns paint only once enough cells exist — else Exo chase (no freeze). */
+const STILL_ONLY_MIN_STRIP = 6;
 
 export type ClipPlayerHandle = {
   play: () => Promise<void> | void;
@@ -141,7 +145,6 @@ export function ClipPlayer({
   const pendingPlayRef = useRef(isPlaying);
   const pendingSeekMsRef = useRef<number | null>(null);
   const scrubbingRef = useRef(scrubbing);
-  const seekRafRef = useRef<number | null>(null);
   const latestScrubMsRef = useRef<number | null>(null);
   const liveScrubMsRef = useRef<number | null>(null);
   /** Last applied seek (sec) — avoid Android `currentTime` getter (runBlocking). */
@@ -150,6 +153,8 @@ export function ClipPlayer({
   const androidChaseInFlightRef = useRef(false);
   const androidChaseMsRef = useRef<number | null>(null);
   const androidChaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Bumped on scrub-end so a late chase timer cannot write after force commit. */
+  const androidChaseGenRef = useRef(0);
   const frameSize = useRef({ w: 0, h: 0 });
   const gesturingRef = useRef(false);
   const pinchStartZoom = useRef(1);
@@ -327,8 +332,10 @@ export function ClipPlayer({
     if (androidChaseInFlightRef.current) return;
     const ms = androidChaseMsRef.current;
     if (ms == null) return;
+    // Consume current target; newer ticks overwrite androidChaseMsRef while in-flight.
     androidChaseMsRef.current = null;
     androidChaseInFlightRef.current = true;
+    const gen = androidChaseGenRef.current;
     writeCurrentTime(ms);
     if (androidChaseTimerRef.current != null) {
       clearTimeout(androidChaseTimerRef.current);
@@ -336,6 +343,8 @@ export function ClipPlayer({
     androidChaseTimerRef.current = setTimeout(() => {
       androidChaseTimerRef.current = null;
       androidChaseInFlightRef.current = false;
+      // Scrub-end bumped generation — drop stale chase.
+      if (gen !== androidChaseGenRef.current) return;
       if (androidChaseMsRef.current != null) {
         flushAndroidChaseSeek();
       }
@@ -343,11 +352,8 @@ export function ClipPlayer({
   }, [writeCurrentTime]);
 
   /**
-   * Web portrait-calling parity: `video.currentTime = progress` on every drag tick.
-   * Do not read `player.currentTime` here — Android getter uses runBlocking and
-   * floods the main queue so seeks never paint while scrubbing.
-   * Android: chase-seek + generateThumbnailsAsync overlay (Exo often won't paint
-   * seek-while-paused under RN transforms).
+   * Android mid-scrub: filmstrip when warm; otherwise Exo chase.
+   * (scrub-v3 still-only with strip:0 froze the pane — that was the hang.)
    */
   const applySeek = useCallback(
     (ms: number, opts?: { force?: boolean }) => {
@@ -356,11 +362,33 @@ export function ClipPlayer({
       if (scrubbingRef.current) {
         scrubThumbPumpRef.current?.request(Math.max(0, ms) / 1000);
       }
+      const strip = scrubThumbPumpRef.current?.cacheSize?.() ?? 0;
       const chase = shouldQueueAndroidScrubChase({
         platform: Platform.OS,
         scrubbing: scrubbingRef.current,
         force: opts?.force,
       });
+      // Warm strip → stills only. Cold strip → chase (never freeze on empty strip).
+      if (chase && strip >= STILL_ONLY_MIN_STRIP && !opts?.force) {
+        androidChaseMsRef.current = null;
+        androidChaseInFlightRef.current = false;
+        if (androidChaseTimerRef.current != null) {
+          clearTimeout(androidChaseTimerRef.current);
+          androidChaseTimerRef.current = null;
+        }
+        logScrub(
+          "seek",
+          "android-still-only",
+          {
+            ms: Math.round(ms),
+            strip,
+            build: "scrub-v4",
+            videoId: scrubVideoId,
+          },
+          { key: `${scrubVideoId ?? "pane"}-apply` }
+        );
+        return;
+      }
       logScrub(
         "seek",
         chase ? "android-chase" : "apply",
@@ -369,7 +397,9 @@ export function ClipPlayer({
           force: !!opts?.force,
           scrubbing: scrubbingRef.current,
           chase,
+          strip,
           platform: Platform.OS,
+          build: "scrub-v4",
           videoId: scrubVideoId,
         },
         { key: `${scrubVideoId ?? "pane"}-apply` }
@@ -411,7 +441,7 @@ export function ClipPlayer({
   applySeekRef.current = applySeek;
   enableScrubModeRef.current = enableScrubMode;
 
-  // Thumbnail pump — paints scrub frames when the decoder stays frozen while paused.
+  // Filmstrip pump — mid-scrub paint when Exo won't. Needs local cache for https.
   useEffect(() => {
     const fallback = createUriScrubThumbFallback(uri);
     logScrub(
@@ -420,6 +450,7 @@ export function ClipPlayer({
       {
         uriScheme: uri.includes("://") ? uri.split("://")[0] : "none",
         hasUriFallback: !!fallback,
+        build: "scrub-v4",
         videoId: scrubVideoId,
       },
       { force: true }
@@ -427,6 +458,7 @@ export function ClipPlayer({
     const pump = createScrubThumbnailPump({
       player,
       fallbackFetch: fallback,
+      mediaUri: uri,
       isActive: () => scrubbingRef.current,
       onThumb: (thumb) => {
         if (!scrubbingRef.current) {
@@ -441,24 +473,45 @@ export function ClipPlayer({
             {
               atSec: Number(thumb.atSec.toFixed(3)),
               kind: thumb.uri ? "uri" : "native",
+              strip: scrubThumbPumpRef.current?.cacheSize?.() ?? 0,
               videoId: scrubVideoId,
             },
             { key: scrubVideoId ?? "pane" }
           );
         } else {
           bumpScrubCounter("thumbFail");
-          logScrub("thumb", "thumb-null", { videoId: scrubVideoId }, { force: true });
         }
-        setScrubThumb(thumb);
+        // Skip re-render when the visible still source is unchanged (same bucket frame).
+        setScrubThumb((prev) => {
+          if (!thumb) return null;
+          if (
+            prev &&
+            prev.uri === thumb.uri &&
+            prev.native === thumb.native
+          ) {
+            return prev;
+          }
+          return thumb;
+        });
       },
     });
     scrubThumbPumpRef.current = pump;
-    // If the clip is already loaded, seed the filmstrip cache before first drag.
-    try {
-      const d = Number(player.duration);
-      if (Number.isFinite(d) && d > 0) pump.prewarm(d);
-    } catch {
-      /* ignore */
+    const kickPrewarm = () => {
+      try {
+        const d = Number(player.duration);
+        if (Number.isFinite(d) && d > 0) pump.prewarm(d);
+      } catch {
+        /* ignore */
+      }
+    };
+    kickPrewarm();
+    // After S3 lands on disk, URI densify can actually succeed — don't wait for scrub-end.
+    if (/^https?:\/\//i.test(uri)) {
+      void ensureScrubClipCached(uri).then((local) => {
+        if (!local || scrubThumbPumpRef.current !== pump) return;
+        logScrub("thumb", "local-cache-ready-kick", {}, { force: true });
+        kickPrewarm();
+      });
     }
     return () => {
       pump.dispose();
@@ -526,15 +579,13 @@ export function ClipPlayer({
         { key: scrubVideoId ?? `pane-${scrubPaneIndex}` }
       );
 
-      // Thumbs don't need the decoder — paint even before readyToPlay.
+      // Keep latest target even before readyToPlay — thumbs can paint without decoder.
       if (!loadedRef.current) {
         pendingSeekMsRef.current = ms;
         liveScrubMsRef.current = ms;
         latestScrubMsRef.current = ms;
         if (event.scrubbing) {
           scrubThumbPumpRef.current?.request(progressSec);
-        } else {
-          scrubThumbPumpRef.current?.clear();
         }
         return;
       }
@@ -552,7 +603,7 @@ export function ClipPlayer({
       applySeekRef.current(ms, { force: !event.scrubbing });
       if (!event.scrubbing) {
         enableScrubModeRef.current(false);
-        scrubThumbPumpRef.current?.clear();
+        // Overlay clear owned by scrubbing-end handoff (avoids blink before force paint).
         applyPlayStateRef.current(pendingPlayRef.current);
       }
     });
@@ -592,34 +643,16 @@ export function ClipPlayer({
 
   // ONLY keyed on `scrubbing` — other dep changes used to re-enter the "scrub ended"
   // path and disable scrubbingMode mid-drag (frames froze).
+  // Mid-scrub seeks: bus → applySeek only (no RAF re-apply; that duplicated chase).
   useEffect(() => {
     enableScrubModeRef.current(scrubbing);
     scrubbingRef.current = scrubbing;
     if (scrubbing) {
       applyPlayStateRef.current(false);
-      let cancelled = false;
-      let raf = 0;
-      let lastQueued = Number.NaN;
-      const tick = () => {
-        if (cancelled) return;
-        const next = liveScrubMsRef.current;
-        if (next != null && next !== lastQueued) {
-          lastQueued = next;
-          applySeekRef.current(next);
-        }
-        raf = requestAnimationFrame(tick);
-        seekRafRef.current = raf;
-      };
-      raf = requestAnimationFrame(tick);
-      seekRafRef.current = raf;
-      return () => {
-        cancelled = true;
-        cancelAnimationFrame(raf);
-        if (seekRafRef.current === raf) seekRafRef.current = null;
-      };
+      return;
     }
-    // Scrub ended — force the final frame (flush Android chase).
-    scrubThumbPumpRef.current?.clear();
+    // Scrub ended — invalidate chase, force one accurate seek, then drop overlay.
+    androidChaseGenRef.current += 1;
     androidChaseMsRef.current = null;
     androidChaseInFlightRef.current = false;
     if (androidChaseTimerRef.current != null) {
@@ -628,14 +661,14 @@ export function ClipPlayer({
     }
     const finalMs = latestScrubMsRef.current ?? liveScrubMsRef.current;
     liveScrubMsRef.current = null;
-    if (seekRafRef.current != null) {
-      cancelAnimationFrame(seekRafRef.current);
-      seekRafRef.current = null;
-    }
     if (finalMs != null) {
       applySeekRef.current(finalMs, { force: true });
       latestScrubMsRef.current = null;
     }
+    const clearTimer = setTimeout(() => {
+      scrubThumbPumpRef.current?.clear();
+      setScrubThumb(null);
+    }, 90);
     try {
       player.seekTolerance = { toleranceBefore: 0, toleranceAfter: 0 };
     } catch {
@@ -644,6 +677,7 @@ export function ClipPlayer({
     if (loadedRef.current) {
       applyPlayStateRef.current(pendingPlayRef.current);
     }
+    return () => clearTimeout(clearTimer);
     // ponytail: intentionally omit `player` — remount mid-drag was clearing thumbs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scrubbing]);
@@ -671,7 +705,7 @@ export function ClipPlayer({
 
   useEffect(() => {
     return () => {
-      if (seekRafRef.current != null) cancelAnimationFrame(seekRafRef.current);
+      androidChaseGenRef.current += 1;
       if (androidChaseTimerRef.current != null) {
         clearTimeout(androidChaseTimerRef.current);
         androidChaseTimerRef.current = null;
@@ -918,8 +952,7 @@ export function ClipPlayer({
                 player={player}
                 style={[
                   styles.player,
-                  // Mid-scrub: hide frozen decoder frame; still overlay is the paint path
-                  // (web paints via currentTime; Exo often will not).
+                  // Hide frozen decoder under filmstrip (one visible surface).
                   scrubThumb ? { opacity: 0 } : null,
                 ]}
                 contentFit="contain"
@@ -956,7 +989,7 @@ export function ClipPlayer({
               ) : null}
             </View>
           </View>
-          {/* Outside zoom/pan — this IS the scrub paint (web currentTime equivalent). */}
+          {/* Filmstrip paint — stable recyclingKey so source updates don't remount/flash. */}
           {(() => {
             const src = scrubThumbImageSource(scrubThumb);
             if (!src) return null;
@@ -965,7 +998,9 @@ export function ClipPlayer({
                 source={src as never}
                 style={styles.scrubPreview}
                 contentFit="contain"
-                recyclingKey={`scrub-${uri}-${Math.round((scrubThumb?.atSec ?? 0) * 25)}`}
+                recyclingKey={`scrub-${uri}`}
+                transition={0}
+                cachePolicy="memory-disk"
                 pointerEvents="none"
               />
             );

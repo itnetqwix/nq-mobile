@@ -94,6 +94,8 @@ describe("practice session studio", () => {
     expect(studio).toContain("scrubbingByPane");
     expect(studio).toMatch(/setSeekTargetMs[\s\S]*sec \* 1000/);
     expect(studio).not.toMatch(/if \(!commit\) return;\s*setSeekTargetMs/);
+    // Live parity: React progress updates on commit only; mid-scrub is bus + scrubSeconds.
+    expect(studio).toMatch(/if \(commit\) \{\s*setProgress/);
     expect(stage).toContain("scrubbing:");
     expect(studio).toContain("publishClipScrub");
     expect(studio).toContain("practiceScrubVideoId");
@@ -102,6 +104,8 @@ describe("practice session studio", () => {
     expect(player).toContain('surfaceType={Platform.OS === "android" ? "textureView" : undefined}');
     expect(player).toContain("useDecodeOnlyFlag: true");
     expect(player).toContain("allowSkippingMediaCodecFlush: true");
+    expect(player).not.toContain("android-still-only");
+    expect(player).not.toContain("requestAnimationFrame");
   });
 
   it("practice camera preview uses bare RTCView with zOrder above capture host", () => {

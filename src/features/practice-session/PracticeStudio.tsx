@@ -490,9 +490,8 @@ export function PracticeStudio({ onExit }: Props) {
   const handleLockedSeek = useCallback(
     (sec: number, commit = true) => {
       const [p0, p1] = resolveLockedSeekProgresses(sec, durations, progressRef.current);
+      // Keep ref current for delta math; React progress only on commit (live parity).
       progressRef.current = [p0, p1];
-      // Web dual-clip: apply both pane times every tick via scrub bus.
-      setProgress([p0, p1]);
       setScrubbingByPane([!commit, !commit]);
       publishClipScrub({
         progressSec: resolveLockedTimelineProgress([p0, p1], durations),
@@ -502,6 +501,7 @@ export function PracticeStudio({ onExit }: Props) {
       });
       // Mid-scrub: bus only — avoid React seekTargetMs racing expo-video.
       if (commit) {
+        setProgress([p0, p1]);
         setSeekTargetMs([p0 * 1000, p1 * 1000]);
         setSeekNonce((n) => [n[0] + 1, n[1] + 1]);
       }
@@ -510,17 +510,14 @@ export function PracticeStudio({ onExit }: Props) {
   );
 
   const handleSeek = useCallback((pane: 0 | 1, sec: number, commit = true) => {
-    // Web clip-mode: setCurrentTime(progress) on every range tick (not only commit).
     if (lockMode) {
       handleLockedSeek(sec, commit);
       return;
     }
-    setProgress((p) => {
-      const next: [number, number] = [...p];
-      next[pane] = sec;
-      progressRef.current = next;
-      return next;
-    });
+    // Update ref for lock-toggle / delta; UI thumb uses ClipPlaybackControls scrubSeconds.
+    const nextProgress: [number, number] = [...progressRef.current];
+    nextProgress[pane] = sec;
+    progressRef.current = nextProgress;
     setScrubbingByPane((prev) => {
       const next: [boolean, boolean] = [...prev];
       next[pane] = !commit;
@@ -532,8 +529,9 @@ export function PracticeStudio({ onExit }: Props) {
       progressSec: sec,
       scrubbing: !commit,
     });
-    // Mid-scrub: bus only. React seekTargetMs races expo-video (web has no 2nd path).
+    // Mid-scrub: bus only. React seekTargetMs / progress on commit (live parity).
     if (commit) {
+      setProgress(nextProgress);
       setSeekTargetMs((t) => {
         const next: [number | null, number | null] = [...t];
         next[pane] = sec * 1000;
