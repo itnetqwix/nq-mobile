@@ -1,15 +1,16 @@
 /**
- * While dragging the timeline, ExoPlayer/AVPlayer often won't paint under RN transforms.
- * Prefer player.generateThumbnailsAsync; fall back to a URI thumbnail fetcher when provided.
+ * Mobile stand-in for web `video.currentTime = progress` paint while scrubbing.
  *
- * Jest-safe: no expo imports at module top level — callers pass `fallbackFetch`.
+ * HTML video paints on currentTime; RN Exo/AVPlayer often will not while paused.
+ * Mid-drag we show still frames. URI thumbs are primary (screenshot stack);
+ * player.generateThumbnailsAsync is optional and never blocks the pump.
+ *
+ * Jest-safe: no expo imports at module top level.
  */
 
 export type ScrubThumb = {
   atSec: number;
-  /** SharedRef from generateThumbnailsAsync (expo-image source). */
   native?: unknown;
-  /** file:// / https:// from URI thumbnail fallback. */
   uri?: string;
 };
 
@@ -20,14 +21,13 @@ type PlayerLike = {
   ) => Promise<Array<object>>;
 };
 
-const THUMB_MAX_WIDTH = 720;
+const THUMB_MAX_WIDTH = 640;
+/** Don't wait forever on generateThumbnailsAsync (it often hangs on Android). */
+const PLAYER_THUMB_BUDGET_MS = 120;
 
 export type ScrubThumbnailPump = {
-  /** Request a frame at `sec` (latest wins while a decode is in flight). */
   request: (sec: number) => void;
-  /** Clear the visible thumb (scrub ended) without disposing the pump. */
   clear: () => void;
-  /** Tear down — call on player unmount / uri change. */
   dispose: () => void;
 };
 
@@ -35,40 +35,70 @@ export type ScrubThumbFallbackFetch = (
   sec: number
 ) => Promise<{ uri: string } | null>;
 
-async function fetchScrubThumb(args: {
+function withBudget<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(null);
+      }
+    }, ms);
+    promise
+      .then((value) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(value);
+        }
+      })
+      .catch(() => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(null);
+        }
+      });
+  });
+}
+
+/**
+ * URI first (works for screenshots), then a short player-thumb attempt.
+ * Must never hang — a hung fetch freezes the whole scrub pump (`inFlight`).
+ */
+export async function fetchScrubThumb(args: {
   player: PlayerLike;
   fallbackFetch?: ScrubThumbFallbackFetch | null;
   sec: number;
 }): Promise<ScrubThumb | null> {
   const target = Math.max(0, args.sec);
+
+  if (args.fallbackFetch) {
+    try {
+      const result = await args.fallbackFetch(target);
+      if (result?.uri) return { uri: result.uri, atSec: target };
+    } catch {
+      /* try player next */
+    }
+  }
+
   try {
-    const thumbs = await args.player.generateThumbnailsAsync(target, {
-      maxWidth: THUMB_MAX_WIDTH,
-    });
+    const thumbs = await withBudget(
+      args.player.generateThumbnailsAsync(target, { maxWidth: THUMB_MAX_WIDTH }),
+      PLAYER_THUMB_BUDGET_MS
+    );
     const native = thumbs?.[0];
     if (native) return { native, atSec: target };
   } catch {
-    /* fall through — remote/HLS often throws here while paused */
-  }
-
-  if (!args.fallbackFetch) return null;
-  try {
-    const result = await args.fallbackFetch(target);
-    if (result?.uri) return { uri: result.uri, atSec: target };
-  } catch {
-    /* native may throw while source reloads */
+    /* ignore */
   }
   return null;
 }
 
-/**
- * Serial thumbnail pump: always converges on the latest requested second.
- */
 export function createScrubThumbnailPump(args: {
   player: PlayerLike;
   isActive: () => boolean;
   onThumb: (thumb: ScrubThumb | null) => void;
-  /** Optional URI/file thumbnail fetch when player thumbs fail. */
   fallbackFetch?: ScrubThumbFallbackFetch | null;
 }): ScrubThumbnailPump {
   let disposed = false;
@@ -93,7 +123,7 @@ export function createScrubThumbnailPump(args: {
         if (
           wantedSec == null ||
           !Number.isFinite(wantedSec) ||
-          Math.abs(wantedSec - target) < 0.001
+          Math.abs(wantedSec - target) < 0.05
         ) {
           break;
         }
@@ -106,7 +136,7 @@ export function createScrubThumbnailPump(args: {
         args.isActive() &&
         wantedSec != null &&
         Number.isFinite(wantedSec) &&
-        Math.abs(wantedSec - target) >= 0.001
+        Math.abs(wantedSec - target) >= 0.05
       ) {
         void run();
       }
@@ -131,7 +161,6 @@ export function createScrubThumbnailPump(args: {
   };
 }
 
-/** Jest-safe: pick Image source for a scrub thumb. */
 export function scrubThumbImageSource(
   thumb: ScrubThumb | null | undefined
 ): unknown | { uri: string } | null {
@@ -141,7 +170,6 @@ export function scrubThumbImageSource(
   return null;
 }
 
-/** Build a fallbackFetch bound to a clip media URI (uses expo-video-thumbnails). */
 export function createUriScrubThumbFallback(
   mediaUri: string | null | undefined
 ): ScrubThumbFallbackFetch | null {
@@ -151,7 +179,7 @@ export function createUriScrubThumbFallback(
     const VideoThumbnails = await import("expo-video-thumbnails");
     const result = await VideoThumbnails.getThumbnailAsync(uri, {
       time: Math.floor(Math.max(0, sec) * 1000),
-      quality: 0.7,
+      quality: 0.5,
     });
     return result?.uri ? { uri: result.uri } : null;
   };

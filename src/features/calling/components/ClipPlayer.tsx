@@ -390,14 +390,6 @@ export function ClipPlayer({
   useEffect(() => {
     if (!scrubVideoId && !scrubAcceptLocked) return;
     return subscribeClipScrub((event) => {
-      if (!loadedRef.current) {
-        const ms =
-          event.lockProgresses && scrubAcceptLocked
-            ? event.lockProgresses[scrubPaneIndex] * 1000
-            : event.progressSec * 1000;
-        pendingSeekMsRef.current = ms;
-        return;
-      }
       let progressSec: number | null = null;
       if (event.lockProgresses && (event.both || scrubAcceptLocked)) {
         progressSec = event.lockProgresses[scrubPaneIndex] ?? event.progressSec;
@@ -412,19 +404,31 @@ export function ClipPlayer({
         return;
       }
       if (progressSec == null || !Number.isFinite(progressSec)) return;
+      const ms = Math.max(0, progressSec) * 1000;
       const wasScrubbing = scrubbingRef.current;
       scrubbingRef.current = event.scrubbing;
-      if (event.scrubbing) {
-        if (!wasScrubbing) {
-          enableScrubModeRef.current(true);
-          try {
-            player.pause();
-          } catch {
-            /* ignore */
-          }
+
+      // Thumbs don't need the decoder — paint even before readyToPlay.
+      if (!loadedRef.current) {
+        pendingSeekMsRef.current = ms;
+        liveScrubMsRef.current = ms;
+        latestScrubMsRef.current = ms;
+        if (event.scrubbing) {
+          scrubThumbPumpRef.current?.request(progressSec);
+        } else {
+          scrubThumbPumpRef.current?.clear();
+        }
+        return;
+      }
+
+      if (event.scrubbing && !wasScrubbing) {
+        enableScrubModeRef.current(true);
+        try {
+          player.pause();
+        } catch {
+          /* ignore */
         }
       }
-      const ms = Math.max(0, progressSec) * 1000;
       liveScrubMsRef.current = ms;
       latestScrubMsRef.current = ms;
       applySeekRef.current(ms, { force: !event.scrubbing });
@@ -690,8 +694,9 @@ export function ClipPlayer({
     [applyZoomPan]
   );
 
+  // Match web: don't fight scrub with pinch/pan mid-drag.
   const pinchGesture = useMemo(() => {
-    if (!zoomGesturesEnabled || !onZoomPanChange) {
+    if (!zoomGesturesEnabled || scrubbing || !onZoomPanChange) {
       return Gesture.Pinch().enabled(false);
     }
     return Gesture.Pinch()
@@ -709,11 +714,12 @@ export function ClipPlayer({
     onPinchUpdate,
     onZoomPanChange,
     pinchBegin,
+    scrubbing,
     zoomGesturesEnabled,
   ]);
 
   const panGesture = useMemo(() => {
-    if (!zoomGesturesEnabled || !onZoomPanChange) {
+    if (!zoomGesturesEnabled || scrubbing || !onZoomPanChange) {
       return Gesture.Pan().enabled(false);
     }
     return Gesture.Pan()
@@ -730,7 +736,7 @@ export function ClipPlayer({
       .onFinalize(() => {
         runOnJS(endGesture)();
       });
-  }, [endGesture, onPanUpdate, onZoomPanChange, panBegin, zoomGesturesEnabled]);
+  }, [endGesture, onPanUpdate, onZoomPanChange, panBegin, scrubbing, zoomGesturesEnabled]);
 
   const clipGestures = useMemo(
     () => Gesture.Simultaneous(pinchGesture, panGesture),
@@ -783,7 +789,12 @@ export function ClipPlayer({
               <VideoView
                 key={`${uri}-${retryKey}`}
                 player={player}
-                style={styles.player}
+                style={[
+                  styles.player,
+                  // Mid-scrub: hide frozen decoder frame; still overlay is the paint path
+                  // (web paints via currentTime; Exo often will not).
+                  scrubThumb ? { opacity: 0 } : null,
+                ]}
                 contentFit="contain"
                 nativeControls={false}
                 // Android SurfaceView often won't repaint seek-while-paused under
@@ -818,7 +829,7 @@ export function ClipPlayer({
               ) : null}
             </View>
           </View>
-          {/* Scrub preview outside zoom/pan — decoder often freezes under transforms. */}
+          {/* Outside zoom/pan — this IS the scrub paint (web currentTime equivalent). */}
           {(() => {
             const src = scrubThumbImageSource(scrubThumb);
             if (!src) return null;
@@ -827,7 +838,7 @@ export function ClipPlayer({
                 source={src as never}
                 style={styles.scrubPreview}
                 contentFit="contain"
-                recyclingKey={`scrub-${uri}-${scrubThumb?.atSec ?? 0}`}
+                recyclingKey={`scrub-${uri}-${Math.round((scrubThumb?.atSec ?? 0) * 25)}`}
                 pointerEvents="none"
               />
             );

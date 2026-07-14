@@ -2,12 +2,13 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   LayoutChangeEvent,
-  PanResponder,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { runOnJS } from "react-native-reanimated";
 
 import { meetingTheme } from "../meetingTheme";
 
@@ -63,15 +64,11 @@ type Props = {
   bottomOffset?: number;
   /** `inline` anchors to parent pane; `floating` uses absolute bottom on meeting surface. */
   variant?: "floating" | "inline";
-  /** Per-pane expand (dual-clip mode). */
   showExpand?: boolean;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
-  /** Smaller play button, track, and labels for shared dual-clip bar. */
   size?: "default" | "compact" | "slim";
-  /** Hide elapsed/total labels (inline dual-clip panes). */
   hideTimeLabels?: boolean;
-  /** Higher-contrast timeline when sitting on a white clip stage. */
   onLightBackground?: boolean;
 };
 
@@ -100,11 +97,11 @@ export function ClipPlaybackControls({
   const trackRef = useRef<View>(null);
   const [trackWidthPx, setTrackWidthPx] = useState(1);
   const [scrubbing, setScrubbing] = useState(false);
-  /** Optimistic thumb while dragging — avoids jumps from async player timeUpdate. */
   const [scrubSeconds, setScrubSeconds] = useState<number | null>(null);
   const max = Math.max(durationSeconds, 0.01);
   const value = Math.min(Math.max(scrubSeconds ?? progressSeconds, 0), max);
   const ratio = value / max;
+  const canSeek = !disabled && seekEnabled;
 
   const measureTrack = useCallback(() => {
     trackRef.current?.measureInWindow((x, _y, width) => {
@@ -127,31 +124,58 @@ export function ClipPlaybackControls({
     [max, onSeek]
   );
 
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => !disabled && seekEnabled,
-        onMoveShouldSetPanResponder: () => !disabled && seekEnabled,
-        onPanResponderGrant: (evt) => {
-          measureTrack();
-          setScrubbing(true);
-          // Web custom-video-controls: range `onChange` → currentTime every tick.
-          seekFromPageX(evt.nativeEvent.pageX, false);
-        },
-        onPanResponderMove: (evt) => seekFromPageX(evt.nativeEvent.pageX, false),
-        onPanResponderRelease: (evt) => {
-          seekFromPageX(evt.nativeEvent.pageX, true);
-          setScrubbing(false);
-          setScrubSeconds(null);
-        },
-        onPanResponderTerminate: (evt) => {
-          seekFromPageX(evt.nativeEvent.pageX, true);
-          setScrubbing(false);
-          setScrubSeconds(null);
-        },
-      }),
-    [disabled, measureTrack, seekEnabled, seekFromPageX]
+  const beginScrub = useCallback(
+    (pageX: number) => {
+      measureTrack();
+      setScrubbing(true);
+      seekFromPageX(pageX, false);
+    },
+    [measureTrack, seekFromPageX]
   );
+
+  const moveScrub = useCallback(
+    (pageX: number) => {
+      seekFromPageX(pageX, false);
+    },
+    [seekFromPageX]
+  );
+
+  const endScrub = useCallback(
+    (pageX: number) => {
+      seekFromPageX(pageX, true);
+      setScrubbing(false);
+      setScrubSeconds(null);
+    },
+    [seekFromPageX]
+  );
+
+  const cancelScrub = useCallback(() => {
+    setScrubbing(false);
+    setScrubSeconds(null);
+  }, []);
+
+  // New Architecture: PanResponder is flaky; RNGH Pan matches ClipPlayer.
+  const scrubGesture = useMemo(() => {
+    if (!canSeek) return Gesture.Pan().enabled(false);
+    return Gesture.Pan()
+      .enabled(true)
+      .minDistance(0)
+      .hitSlop({ top: 16, bottom: 16 })
+      .activeOffsetX([-1, 1])
+      .failOffsetY([-28, 28])
+      .onBegin((e) => {
+        runOnJS(beginScrub)(e.absoluteX);
+      })
+      .onUpdate((e) => {
+        runOnJS(moveScrub)(e.absoluteX);
+      })
+      .onEnd((e) => {
+        runOnJS(endScrub)(e.absoluteX);
+      })
+      .onFinalize((_e, success) => {
+        if (!success) runOnJS(cancelScrub)();
+      });
+  }, [beginScrub, canSeek, cancelScrub, endScrub, moveScrub]);
 
   const thumbLeft = Math.max(
     0,
@@ -206,66 +230,67 @@ export function ClipPlaybackControls({
         </Pressable>
 
         <View style={styles.timelineCol}>
-          <View
-            ref={trackRef}
-            onLayout={(e: LayoutChangeEvent) => {
-              const w = e.nativeEvent.layout.width;
-              trackWidthRef.current = w;
-              setTrackWidthPx(w);
-              measureTrack();
-            }}
-            {...panResponder.panHandlers}
-            style={[
-              styles.trackRow,
-              {
-                height: metrics.trackRowHeight,
-                minHeight: size === "slim" ? 28 : 44,
-              },
-            ]}
-            accessibilityRole="adjustable"
-            accessibilityLabel="Clip timeline"
-            accessibilityValue={{
-              min: 0,
-              max: Math.round(max),
-              now: Math.round(value),
-            }}
-          >
-            <View style={[styles.trackLane, { height: metrics.trackRowHeight }]}>
-              <View style={styles.trackCenter}>
-                <View
-                  style={[
-                    styles.track,
-                    { height: metrics.trackHeight },
-                    light && styles.trackLight,
-                  ]}
-                >
+          <GestureDetector gesture={scrubGesture}>
+            <View
+              ref={trackRef}
+              onLayout={(e: LayoutChangeEvent) => {
+                const w = e.nativeEvent.layout.width;
+                trackWidthRef.current = w;
+                setTrackWidthPx(w);
+                measureTrack();
+              }}
+              style={[
+                styles.trackRow,
+                {
+                  height: metrics.trackRowHeight,
+                  minHeight: size === "slim" ? 28 : 44,
+                },
+              ]}
+              accessibilityRole="adjustable"
+              accessibilityLabel="Clip timeline"
+              accessibilityValue={{
+                min: 0,
+                max: Math.round(max),
+                now: Math.round(value),
+              }}
+            >
+              <View style={[styles.trackLane, { height: metrics.trackRowHeight }]}>
+                <View style={styles.trackCenter}>
                   <View
                     style={[
-                      styles.fill,
-                      light && styles.fillLight,
-                      { width: `${ratio * 100}%` },
+                      styles.track,
+                      { height: metrics.trackHeight },
+                      light && styles.trackLight,
                     ]}
-                  />
+                  >
+                    <View
+                      style={[
+                        styles.fill,
+                        light && styles.fillLight,
+                        { width: `${ratio * 100}%` },
+                      ]}
+                    />
+                  </View>
                 </View>
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.thumb,
+                    scrubbing && styles.thumbActive,
+                    {
+                      width: metrics.thumbSize,
+                      height: metrics.thumbSize,
+                      borderRadius: metrics.thumbSize / 2,
+                      left: thumbLeft,
+                      top: metrics.trackRowHeight / 2,
+                      marginTop: -metrics.thumbSize / 2,
+                      borderColor: light ? meetingTheme.clipAccent : meetingTheme.navy,
+                    },
+                  ]}
+                />
               </View>
-              <View
-                pointerEvents="none"
-                style={[
-                  styles.thumb,
-                  scrubbing && styles.thumbActive,
-                  {
-                    width: metrics.thumbSize,
-                    height: metrics.thumbSize,
-                    borderRadius: metrics.thumbSize / 2,
-                    left: thumbLeft,
-                    top: metrics.trackRowHeight / 2,
-                    marginTop: -metrics.thumbSize / 2,
-                    borderColor: light ? meetingTheme.clipAccent : meetingTheme.navy,
-                  },
-                ]}
-              />
             </View>
-          </View>
+          </GestureDetector>
           {!hideTimeLabels ? (
             <View style={styles.timeRow}>
               <Text

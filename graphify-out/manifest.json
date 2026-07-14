@@ -815,13 +815,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlaybackControls.tsx": {
-    "mtime": 1783950575.4183664,
-    "ast_hash": "0e13ad78738b5e436d2743b609a55610",
+    "mtime": 1784011133.8442988,
+    "ast_hash": "aea51fe65fc6ea85d6114709d04a34ba",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1783966295.6195345,
-    "ast_hash": "98df462c05b0183a4d772e326c8e8996",
+    "mtime": 1784011161.1668649,
+    "ast_hash": "acdf972e1f87868066ad14e29f7a125c",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipZoomControls.tsx": {
@@ -5380,13 +5380,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/clipScrubThumbnailPump.test.ts": {
-    "mtime": 1783966300.8087897,
-    "ast_hash": "5a7ec8e61a348ed3f3ebae140edd194a",
+    "mtime": 1784011161.3646924,
+    "ast_hash": "4154c340dd37fd038e766565b94ac180",
     "semantic_hash": ""
   },
   "src/features/calling/clipScrubThumbnailPump.ts": {
-    "mtime": 1783966292.3688846,
-    "ast_hash": "02f0935f14eb52a73ca7bb9276b736c0",
+    "mtime": 1784011043.246249,
+    "ast_hash": "87ade617b863f0d315ad7a276b4fe6fa",
     "semantic_hash": ""
   },
   "src/features/clips/__tests__/sortClipsByCreatedAt.test.ts": {
