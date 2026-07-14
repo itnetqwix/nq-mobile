@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import LogRocket from "@logrocket/react-native";
 
 export const LOGROCKET_SESSION_HEADER = "X-LogRocket-URL";
@@ -27,16 +28,42 @@ function lr(): typeof LogRocket | null {
   }
 }
 
+function shouldInitLogRocket(): boolean {
+  if (process.env.EXPO_PUBLIC_LOGROCKET_ENABLED === "0") return false;
+  // Dev clients already push heap hard (Metro, WebRTC, dual clips). LogRocket's
+  // Android view scanner repeatedly OOM'd at 256MB — keep it off unless opted in.
+  if (__DEV__ && process.env.EXPO_PUBLIC_LOGROCKET_IN_DEV !== "1") return false;
+  return true;
+}
+
 /**
  * Session replay via `@logrocket/react-native` (Expo plugin in app.json).
  * Requires a dev/production build — not Expo Go.
  */
 export function initMobileLogRocket(): void {
   const appId = readAppId();
-  if (!appId) return;
+  if (!appId || !shouldInitLogRocket()) {
+    if (__DEV__ && process.env.EXPO_PUBLIC_LOGROCKET_ENABLED !== "0") {
+      // eslint-disable-next-line no-console
+      console.log(
+        "[LogRocket] skipped in __DEV__ (set EXPO_PUBLIC_LOGROCKET_IN_DEV=1 to enable)"
+      );
+    }
+    return;
+  }
 
   try {
-    LogRocket.init(appId);
+    LogRocket.init(appId, {
+      ...(Platform.OS === "android"
+        ? {
+            // View capture walks the native tree onPreDraw (LogRocket ViewUtil).
+            // With SurfaceViews / call UI that exhausted the Android heap → crash.
+            viewScanningEnabled: false,
+            viewCaptureAdditionalWireframeDuration: 0,
+            enableViewCaptureV2: false,
+          }
+        : {}),
+    });
   } catch (err) {
     if (__DEV__) {
       // eslint-disable-next-line no-console

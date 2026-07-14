@@ -650,12 +650,18 @@ export function ClipPlayer({
 
   useEffect(() => {
     if (seekTargetMs == null) return;
+    // Mid-scrub: scrub bus owns player seeks (web `currentTime = progress` parity).
+    // Applying React seekTargetMs here races ExoPlayer and desyncs thumb ↔ frame.
+    if (scrubbingRef.current) {
+      pendingSeekMsRef.current = seekTargetMs;
+      return;
+    }
     if (!loadedRef.current) {
       pendingSeekMsRef.current = seekTargetMs;
       return;
     }
     pendingSeekMsRef.current = null;
-    queueSeek(seekTargetMs, scrubbingRef.current);
+    queueSeek(seekTargetMs, false);
   }, [queueSeek, seekTargetMs, seekNonce]);
 
   useEffect(() => {

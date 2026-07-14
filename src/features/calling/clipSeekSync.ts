@@ -79,14 +79,54 @@ export function computeSeekTargetMsForPane(
   return null;
 }
 
+/**
+ * Web `clip-mode.jsx` locked dual scrub:
+ * longer clip → absolute `newProgress`; shorter → current + delta, clamped.
+ * Optional `current` preserves relative offset between unequal-length clips.
+ */
 export function resolveLockedSeekProgresses(
-  sec: number,
-  durations: [number, number]
+  newProgress: number,
+  durations: [number, number],
+  current: [number, number] = [0, 0]
 ): [number, number] {
-  const clamped = Math.max(0, sec);
-  const p0 = durations[0] > 0 ? Math.min(clamped, durations[0]) : clamped;
-  const p1 = durations[1] > 0 ? Math.min(clamped, durations[1]) : clamped;
-  return [p0, p1];
+  const d0 = Math.max(0, Number(durations[0]) || 0);
+  const d1 = Math.max(0, Number(durations[1]) || 0);
+  const c0 = Math.max(0, Number(current[0]) || 0);
+  const c1 = Math.max(0, Number(current[1]) || 0);
+  const target = Math.max(0, Number(newProgress) || 0);
+
+  if (d0 <= 0 && d1 <= 0) {
+    return [target, target];
+  }
+  if (d0 <= 0) {
+    return [target, Math.min(target, d1)];
+  }
+  if (d1 <= 0) {
+    return [Math.min(target, d0), target];
+  }
+
+  const video0Longer = d0 >= d1;
+  const longerCur = video0Longer ? c0 : c1;
+  const shorterCur = video0Longer ? c1 : c0;
+  const longerDur = video0Longer ? d0 : d1;
+  const shorterDur = video0Longer ? d1 : d0;
+
+  const longerNext = Math.min(target, longerDur);
+  const delta = longerNext - longerCur;
+  const shorterNext = Math.min(Math.max(shorterCur + delta, 0), shorterDur);
+
+  return video0Longer ? [longerNext, shorterNext] : [shorterNext, longerNext];
+}
+
+/** Slider / heartbeat value while locked — always the longer clip's time (web range value). */
+export function resolveLockedTimelineProgress(
+  progresses: [number, number],
+  durations: [number, number]
+): number {
+  const d0 = Math.max(0, Number(durations[0]) || 0);
+  const d1 = Math.max(0, Number(durations[1]) || 0);
+  if (d0 >= d1) return Math.max(0, Number(progresses[0]) || 0);
+  return Math.max(0, Number(progresses[1]) || 0);
 }
 
 export function shouldEmitTrainerScrub(now: number, lastEmitMs: number): boolean {

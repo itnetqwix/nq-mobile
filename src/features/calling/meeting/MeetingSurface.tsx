@@ -49,6 +49,7 @@ import { useLessonTimer } from "../useLessonTimer";
 import { useAudioRoute } from "../useAudioRoute";
 import { useClipSync } from "../useClipSync";
 import {
+  resolveLockedTimelineProgress,
   shouldDebounceTraineeSeek,
   TRAINEE_SEEK_DEBOUNCE_MS,
 } from "../clipSeekSync";
@@ -823,12 +824,7 @@ export function MeetingSurface({
   const clipFocusIndex = lockedDualClip ? null : clipSync.clipFocusIndex;
 
   const lockedProgress = useMemo(() => {
-    const [p0, p1] = clipProgresses;
-    const [d0, d1] = clipDurations;
-    if (d0 > 0.5 && d1 > 0.5 && Math.abs(d0 - d1) > 0.5) {
-      return Math.min(p0, p1);
-    }
-    return Math.max(p0, p1);
+    return resolveLockedTimelineProgress(clipProgresses, clipDurations);
   }, [clipProgresses, clipDurations]);
   const lockedDuration = Math.max(clipDurations[0], clipDurations[1]);
 

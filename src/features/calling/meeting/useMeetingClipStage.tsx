@@ -7,6 +7,7 @@ import type { ContentRect } from "../annotationCoords";
 import type { ZoomPanEmitMode } from "../components/ClipPlayer";
 import {
   computeSeekTargetMsForPane,
+  resolveLockedSeekProgresses,
 } from "../clipSeekSync";
 import { clipIdOf, resolveClipPlayback } from "../clipSyncUtils";
 
@@ -224,13 +225,12 @@ export function useMeetingClipStage(args: {
 
   const handleLockedClipSeek = useCallback(
     (sec: number, commit = true) => {
-      const d0 = clipDurations[0];
-      const d1 = clipDurations[1];
-      const clamped = Math.max(0, sec);
-      const p0 = d0 > 0 ? Math.min(clamped, d0) : clamped;
-      const p1 = d1 > 0 ? Math.min(clamped, d1) : clamped;
+      const current = clipProgressRefs.current as [number, number];
+      const [p0, p1] = resolveLockedSeekProgresses(sec, clipDurations, current);
       clipEndedRef.current = [false, false];
       clipProgressRefs.current = [p0, p1];
+      // Thumb already tracks via ClipPlaybackControls scrubSeconds — skip React
+      // progress churn while dragging so seeks stay on the scrub bus.
       if (commit) {
         setClipProgresses([p0, p1]);
       }

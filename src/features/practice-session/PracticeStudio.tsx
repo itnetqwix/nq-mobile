@@ -53,6 +53,10 @@ import { TimeRemaining } from "../calling/components/TimeRemaining";
 import { meetingTheme } from "../calling/meetingTheme";
 import { resolveScreenshotClipPanes } from "../calling/screenshotLayout";
 import { publishClipScrub, practiceScrubVideoId } from "../calling/clipScrubBus";
+import {
+  resolveLockedSeekProgresses,
+  resolveLockedTimelineProgress,
+} from "../calling/clipSeekSync";
 import { useMeetingChromeInsets, ACTION_BAR_HEIGHT } from "../calling/useMeetingChromeInsets";
 import type { ClipRow } from "../instant-lesson/instantLessonClipsApi";
 import { clipIdOf } from "../calling/clipSyncUtils";
@@ -473,51 +477,8 @@ export function PracticeStudio({ onExit }: Props) {
     });
   }, []);
 
-  const handleSeek = useCallback((pane: 0 | 1, sec: number, commit = true) => {
-    // Web clip-mode: setCurrentTime(progress) on every range tick (not only commit).
-    setProgress((p) => {
-      const next: [number, number] = [...p];
-      next[pane] = sec;
-      if (lockMode) return [sec, sec];
-      return next;
-    });
-    setScrubbingByPane((prev) => {
-      const next: [boolean, boolean] = [...prev];
-      next[pane] = !commit;
-      if (lockMode) return [!commit, !commit];
-      return next;
-    });
-    // Web-parity: paint frames in the same tick as the drag (before React re-render).
-    if (lockMode) {
-      publishClipScrub({
-        progressSec: sec,
-        scrubbing: !commit,
-        lockProgresses: [sec, sec],
-        both: true,
-      });
-    } else {
-      publishClipScrub({
-        videoId: practiceScrubVideoId(pane),
-        progressSec: sec,
-        scrubbing: !commit,
-      });
-    }
-    setSeekTargetMs((t) => {
-      const next: [number | null, number | null] = [...t];
-      next[pane] = sec * 1000;
-      if (lockMode) return [sec * 1000, sec * 1000];
-      return next;
-    });
-    // Nonce only on commit — bus already paints mid-drag; avoid React seek thrash.
-    if (commit) {
-      setSeekNonce((n) => {
-        const next: [number, number] = [...n];
-        next[pane] = next[pane] + 1;
-        if (lockMode) return [next[0], next[0]];
-        return next;
-      });
-    }
-  }, [lockMode]);
+  const progressRef = React.useRef(progress);
+  progressRef.current = progress;
 
   const handleLockedTogglePlay = useCallback(() => {
     setPlayingByPane((prev) => {
@@ -528,27 +489,63 @@ export function PracticeStudio({ onExit }: Props) {
 
   const handleLockedSeek = useCallback(
     (sec: number, commit = true) => {
-      const d0 = durations[0];
-      const d1 = durations[1];
-      const clamped = Math.max(0, sec);
-      const p0 = d0 > 0 ? Math.min(clamped, d0) : clamped;
-      const p1 = d1 > 0 ? Math.min(clamped, d1) : clamped;
-      // Web dual-clip: setCurrentTime on both videos every tick.
+      const [p0, p1] = resolveLockedSeekProgresses(sec, durations, progressRef.current);
+      progressRef.current = [p0, p1];
+      // Web dual-clip: apply both pane times every tick via scrub bus.
       setProgress([p0, p1]);
       setScrubbingByPane([!commit, !commit]);
       publishClipScrub({
-        progressSec: p0,
+        progressSec: resolveLockedTimelineProgress([p0, p1], durations),
         scrubbing: !commit,
         lockProgresses: [p0, p1],
         both: true,
       });
-      setSeekTargetMs([p0 * 1000, p1 * 1000]);
+      // Mid-scrub: bus only — avoid React seekTargetMs racing expo-video.
       if (commit) {
+        setSeekTargetMs([p0 * 1000, p1 * 1000]);
         setSeekNonce((n) => [n[0] + 1, n[1] + 1]);
       }
     },
     [durations]
   );
+
+  const handleSeek = useCallback((pane: 0 | 1, sec: number, commit = true) => {
+    // Web clip-mode: setCurrentTime(progress) on every range tick (not only commit).
+    if (lockMode) {
+      handleLockedSeek(sec, commit);
+      return;
+    }
+    setProgress((p) => {
+      const next: [number, number] = [...p];
+      next[pane] = sec;
+      progressRef.current = next;
+      return next;
+    });
+    setScrubbingByPane((prev) => {
+      const next: [boolean, boolean] = [...prev];
+      next[pane] = !commit;
+      return next;
+    });
+    // Web-parity: paint frames in the same tick as the drag (before React re-render).
+    publishClipScrub({
+      videoId: practiceScrubVideoId(pane),
+      progressSec: sec,
+      scrubbing: !commit,
+    });
+    // Mid-scrub: bus only. React seekTargetMs races expo-video (web has no 2nd path).
+    if (commit) {
+      setSeekTargetMs((t) => {
+        const next: [number | null, number | null] = [...t];
+        next[pane] = sec * 1000;
+        return next;
+      });
+      setSeekNonce((n) => {
+        const next: [number, number] = [...n];
+        next[pane] = next[pane] + 1;
+        return next;
+      });
+    }
+  }, [handleLockedSeek, lockMode]);
 
   const burnInAnnotations = useCallback(
     async (baseUri: string, paneIndex?: 0 | 1 | null): Promise<string> => {

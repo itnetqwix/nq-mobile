@@ -15,6 +15,9 @@ import { ClipPlayer } from "../calling/components/ClipPlayer";
 import { ClipPlaybackControls } from "../calling/components/ClipPlaybackControls";
 import { LockedDualClipStage } from "../calling/components/LockedDualClipStage";
 import { UnlockedDualClipStage } from "../calling/components/UnlockedDualClipStage";
+import {
+  resolveLockedTimelineProgress,
+} from "../calling/clipSeekSync";
 import { practiceScrubVideoId } from "../calling/clipScrubBus";
 import { meetingTheme } from "../calling/meetingTheme";
 
@@ -129,12 +132,8 @@ export function PracticeClipStage({
           makePaneProps={makePaneProps}
           isTrainer
           isPlaying={playingByPane[0]}
-          progressSeconds={Math.max(progress[0], progress[1])}
-          durationSeconds={
-            durations[0] > 0 && durations[1] > 0
-              ? Math.min(durations[0], durations[1])
-              : Math.max(durations[0], durations[1])
-          }
+          progressSeconds={resolveLockedTimelineProgress(progress, durations)}
+          durationSeconds={Math.max(durations[0], durations[1])}
           onTogglePlay={onLockedTogglePlay}
           onSeek={onLockedSeek}
           seekEnabled

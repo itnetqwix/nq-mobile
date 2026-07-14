@@ -4,6 +4,7 @@ import {
   CLIP_PLAYER_TIME_UPDATE_SEC,
   computeSeekTargetMsForPane,
   resolveLockedSeekProgresses,
+  resolveLockedTimelineProgress,
   SCRUB_SEEK_TOLERANCE_SEC,
   shouldApplyScrubSeekSec,
   shouldApplyTraineeSeekOnTimeEvent,
@@ -138,6 +139,20 @@ describe("clipSeekSync", () => {
 
   it("clamps locked seek progresses to each clip duration", () => {
     expect(resolveLockedSeekProgresses(12, [10, 8])).toEqual([10, 8]);
+  });
+
+  it("applies web longer/shorter delta when current progresses differ", () => {
+    // longer=pane0 (10s), current [4, 2], scrub to 7 → delta +3 → [7, 5]
+    expect(resolveLockedSeekProgresses(7, [10, 8], [4, 2])).toEqual([7, 5]);
+    // longer=pane1 (12s), current [3, 5], scrub to 8 → delta +3 → [6, 8]
+    expect(resolveLockedSeekProgresses(8, [10, 12], [3, 5])).toEqual([6, 8]);
+    // shorter clamps at end
+    expect(resolveLockedSeekProgresses(20, [10, 4], [1, 1])).toEqual([10, 4]);
+  });
+
+  it("locked timeline progress reads the longer clip", () => {
+    expect(resolveLockedTimelineProgress([3, 7], [10, 12])).toBe(7);
+    expect(resolveLockedTimelineProgress([3, 7], [12, 10])).toBe(3);
   });
 
   it("routes trainee time events: scrub vs drift heartbeat", () => {
