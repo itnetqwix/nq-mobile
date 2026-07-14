@@ -26,9 +26,9 @@ type Props = {
   isTrainer?: boolean;
   inClipMode?: boolean;
   onExitClipMode?: () => void;
-  /** Trainer: expand live stream or clip to main stage (synced to trainee). */
-  onToggleBigVideo?: () => void;
-  bigVideoActive?: boolean;
+  /** Trainer: lock two clips for synced scrub/play (bottom-bar lock control). */
+  onToggleClipLock?: () => void;
+  clipLockActive?: boolean;
   annotationArmed?: boolean;
   onToggleDrawing?: () => void;
   /** Trainer: capture lesson screenshot (clip stage or live video). */
@@ -56,8 +56,8 @@ export function ActionButtons({
   isTrainer,
   inClipMode,
   onExitClipMode,
-  onToggleBigVideo,
-  bigVideoActive,
+  onToggleClipLock,
+  clipLockActive,
   annotationArmed,
   onToggleDrawing,
   onScreenshot,
@@ -146,17 +146,17 @@ export function ActionButtons({
           </RoundButton>
         ) : null}
 
-        {isTrainer && onToggleBigVideo ? (
+        {isTrainer && onToggleClipLock ? (
           <RoundButton
-            onPress={onToggleBigVideo}
-            accessibilityLabel={bigVideoActive ? "Exit expanded view" : "Expand video"}
-            active={bigVideoActive}
+            onPress={onToggleClipLock}
+            accessibilityLabel={clipLockActive ? "Unlock clips" : "Lock clips"}
+            active={!!clipLockActive}
             haptic="select"
           >
             <Ionicons
-              name={bigVideoActive ? "contract-outline" : "expand-outline"}
+              name={clipLockActive ? "lock-closed" : "lock-open-outline"}
               size={ICON}
-              color={bigVideoActive ? meetingTheme.onPrimary : meetingTheme.text}
+              color={clipLockActive ? meetingTheme.onPrimary : meetingTheme.text}
             />
           </RoundButton>
         ) : null}

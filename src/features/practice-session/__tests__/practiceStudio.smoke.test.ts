@@ -22,8 +22,9 @@ describe("practice session studio", () => {
     expect(studio).toContain("acceptNonBlankCapture");
     expect(studio).toContain("LiveVideoCaptureHost");
     expect(studio).toContain("composeAnnotationBurnInJpeg");
-    expect(studio).toContain('stage === "board"');
     expect(studio).toContain("PracticeGamePlanSheet");
+    expect(studio).not.toContain('stage === "board"');
+    expect(studio).toContain("onToggleClipLock");
     expect(studio).toContain("setGamePlanOpen");
     expect(studio).toContain("PracticeHistoryList");
     expect(studio).toContain("DURATIONS_MIN = [15, 30]");

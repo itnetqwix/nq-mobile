@@ -1,6 +1,6 @@
 /**
  * Trainer Practice Studio — same chrome as Live Lesson (TimeRemaining, ActionButtons,
- * AnnotationToolbar) over board / camera / clips. Solo: no peer sync.
+ * AnnotationToolbar) over camera / clips. Solo: no peer sync.
  */
 
 import { Ionicons } from "@expo/vector-icons";
@@ -66,7 +66,7 @@ import { useAuth } from "../auth/context/AuthContext";
 import { pickProfileImageKey } from "../../lib/profileImage";
 import { LockerViewerModal } from "../dashboard/components/locker/LockerViewerModal";
 
-export type PracticeStage = "board" | "video" | "clips";
+export type PracticeStage = "video" | "clips";
 
 const DURATIONS_MIN = [15, 30] as const;
 
@@ -569,7 +569,6 @@ export function PracticeStudio({ onExit }: Props) {
           return true;
         }
         if (stage === "video") return !s.stage || s.stage === "live";
-        if (stage === "board") return !s.stage || s.stage === "live";
         return true;
       });
       if (!relevant.length) return baseUri;
@@ -650,15 +649,6 @@ export function PracticeStudio({ onExit }: Props) {
         // Capture host mounts only while capturing — wait for SurfaceView to paint.
         await new Promise<void>((r) => setTimeout(r, Platform.OS === "android" ? 240 : 100));
         uri = await captureLiveVideoFrame(liveCaptureRef);
-      } else if (stage === "board" && captureTargetRef.current) {
-        // White board only — never fall back to dark video/clip stage.
-        uri = await acceptNonBlankCapture(
-          await captureRef(captureTargetRef, {
-            format: "jpg",
-            quality: 0.92,
-            result: "tmpfile",
-          })
-        );
       }
       if (!uri) throw new Error("empty capture");
 
@@ -779,7 +769,7 @@ export function PracticeStudio({ onExit }: Props) {
           </View>
           <Text style={[styles.landingTitle, { color: c.text }]}>Live lesson practice</Text>
           <Text style={[styles.landingSub, { color: c.textMuted }]}>
-            Rehearse the trainer live-lesson experience solo — camera, board, clips, and
+            Rehearse the trainer live-lesson experience solo — camera, clips, and
             annotations. Pinch-zoom is live-lesson only. No trainee required.
           </Text>
 
@@ -829,54 +819,9 @@ export function PracticeStudio({ onExit }: Props) {
 
   const leadingTools = (
     <View style={styles.leadingRow}>
-      {!inClipMode ? (
-        <View style={styles.viewToggle}>
-          {(
-            [
-              { id: "video" as const, label: "Video", icon: "videocam-outline" as const },
-              { id: "board" as const, label: "Board", icon: "grid-outline" as const },
-            ] as const
-          ).map((tab) => {
-            const active = stage === tab.id;
-            return (
-              <Pressable
-                key={tab.id}
-                onPress={() => switchStage(tab.id)}
-                style={[styles.viewToggleBtn, active && styles.viewToggleBtnActive]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-              >
-                <Ionicons
-                  name={tab.icon}
-                  size={14}
-                  color={active ? meetingTheme.onPrimary : meetingTheme.textSecondary}
-                />
-                <Text
-                  style={[
-                    styles.viewToggleText,
-                    { color: active ? meetingTheme.onPrimary : meetingTheme.textSecondary },
-                  ]}
-                >
-                  {tab.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
       <MeetingTrainerOverflowMenu
         disabled={capturing}
         onSelect={(id) => {
-          if (id === "lock") {
-            if (!dualClip) {
-              Alert.alert("Lock clips", "Select two clips first to lock playback together.");
-              return;
-            }
-            setLockMode((v) => !v);
-            setClipFocusIndex(null);
-            haptics.select();
-            return;
-          }
           if (id === "screenshot") {
             void takeScreenshot();
             return;
@@ -890,18 +835,6 @@ export function PracticeStudio({ onExit }: Props) {
           }
         }}
         items={[
-          ...(dualClip && inClipMode
-            ? [
-                {
-                  id: "lock" as const,
-                  label: lockMode ? "Unlock clips" : "Lock clips",
-                  icon: (lockMode
-                    ? "lock-closed"
-                    : "lock-open-outline") as keyof typeof Ionicons.glyphMap,
-                  active: lockMode,
-                },
-              ]
-            : []),
           {
             id: "screenshot",
             label: capturing ? "Capturing…" : "Take screenshot",
@@ -955,22 +888,6 @@ export function PracticeStudio({ onExit }: Props) {
           },
         ]}
       >
-        {stage === "board" ? (
-          <View style={styles.board}>
-            <AnnotationLayer
-              key={`board-${canvasEpoch}`}
-              enabled={annotationArmed}
-              showRemoteLayer
-              commitToRemoteLayer
-              tool={tool}
-              color={color}
-              remoteStrokes={strokes}
-              stage="live"
-              onStrokeComplete={onStrokeComplete}
-            />
-          </View>
-        ) : null}
-
         {stage === "video" ? (
           <View style={styles.videoStage} collapsable={false}>
             {showCameraPreview ? (
@@ -1119,15 +1036,16 @@ export function PracticeStudio({ onExit }: Props) {
         onToggleDrawing={handleAnnotationToggle}
         onScreenshot={() => void takeScreenshot()}
         screenshotCapturing={capturing}
-        onToggleBigVideo={
+        onToggleClipLock={
           dualClip && inClipMode
-            ? () =>
-                setClipFocusIndex((prev) =>
-                  prev == null ? 0 : prev === 0 ? 1 : null
-                )
+            ? () => {
+                setLockMode((v) => !v);
+                setClipFocusIndex(null);
+                haptics.select();
+              }
             : undefined
         }
-        bigVideoActive={clipFocusIndex != null}
+        clipLockActive={lockMode}
         onToggleCameraStrip={
           inClipMode
             ? () => setCameraStripCollapsed((v) => !v)
@@ -1313,33 +1231,6 @@ function useStyles() {
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
-      },
-      viewToggle: {
-        flexDirection: "row",
-        gap: 4,
-        padding: 3,
-        borderRadius: 10,
-        backgroundColor: meetingTheme.scrim,
-      },
-      viewToggleBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 8,
-      },
-      viewToggleBtnActive: {
-        backgroundColor: meetingTheme.navy,
-      },
-      viewToggleText: { fontSize: 12, fontWeight: "700" },
-      board: {
-        flex: 1,
-        backgroundColor: meetingTheme.white,
-        borderRadius: 16,
-        overflow: "hidden",
-        borderWidth: 1,
-        borderColor: meetingTheme.border,
       },
       videoStage: {
         flex: 1,

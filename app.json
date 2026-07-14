@@ -93,7 +93,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#000080",
+          "backgroundColor": "#E8F1FF",
           "image": "./assets/netqwix_logo-fulll.png",
           "imageWidth": 220,
           "resizeMode": "contain"

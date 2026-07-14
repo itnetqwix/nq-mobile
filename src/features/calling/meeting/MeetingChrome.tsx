@@ -74,7 +74,6 @@ export function MeetingChrome(props: {
   onTimerCrossThreshold: (key: "five" | "two" | "one" | "thirty") => void;
   screenshotCapturing: boolean;
   handleTrainerOverflow: (action: TrainerOverflowAction) => void;
-  clipSelectedCount: number;
   clipLockMode: boolean;
   joinReadinessExtensionAllowed: boolean;
   setTraineeExtendOpen: (open: boolean) => void;
@@ -92,10 +91,7 @@ export function MeetingChrome(props: {
   confirmExit: () => void;
   inClipMode: boolean;
   dualClip: boolean;
-  clipFocusIndex: 0 | 1 | null;
-  clipFullscreen: boolean;
-  handleToggleBigVideo?: () => void;
-  bigVideoActive: boolean;
+  handleToggleClipLock?: () => void;
   exitClipMode?: () => void;
   handleAnnotationToggle?: () => void;
   handleTakeScreenshot?: () => void;
@@ -119,7 +115,6 @@ export function MeetingChrome(props: {
     onTimerCrossThreshold,
     screenshotCapturing,
     handleTrainerOverflow,
-    clipSelectedCount,
     clipLockMode,
     joinReadinessExtensionAllowed,
     setTraineeExtendOpen,
@@ -137,10 +132,7 @@ export function MeetingChrome(props: {
     confirmExit,
     inClipMode,
     dualClip,
-    clipFocusIndex,
-    clipFullscreen,
-    handleToggleBigVideo,
-    bigVideoActive,
+    handleToggleClipLock,
     exitClipMode,
     handleAnnotationToggle,
     handleTakeScreenshot,
@@ -239,18 +231,6 @@ export function MeetingChrome(props: {
                       },
                     ]
                   : []),
-                ...(clipSelectedCount === 2
-                  ? [
-                      {
-                        id: "lock" as const,
-                        label: clipLockMode ? "Unlock clips" : "Lock clips",
-                        icon: (clipLockMode
-                          ? "lock-closed"
-                          : "lock-open-outline") as keyof typeof Ionicons.glyphMap,
-                        active: clipLockMode,
-                      },
-                    ]
-                  : []),
                 {
                   id: "screenshot",
                   label: "Take screenshot",
@@ -318,13 +298,10 @@ export function MeetingChrome(props: {
           onToggleAudioRoute={isTrainer ? undefined : audioRoute.toggleAudioRoute}
           onEndCall={confirmExit}
           inClipMode={inClipMode}
-          onToggleBigVideo={
-            isTrainer &&
-            (!inClipMode || (dualClip && (clipFocusIndex != null || clipFullscreen)))
-              ? handleToggleBigVideo
-              : undefined
+          onToggleClipLock={
+            isTrainer && inClipMode && dualClip ? handleToggleClipLock : undefined
           }
-          bigVideoActive={bigVideoActive}
+          clipLockActive={clipLockMode}
           onExitClipMode={isTrainer ? exitClipMode : undefined}
           annotationArmed={annotationArmed}
           onToggleDrawing={isTrainer ? handleAnnotationToggle : undefined}

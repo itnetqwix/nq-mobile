@@ -1207,36 +1207,7 @@ export function MeetingSurface({
   const canDraw =
     isTrainer && annotationArmed && !screenshot.capturing;
   canDrawRef.current = canDraw;
-  const bigVideoActive =
-    inClipMode
-      ? clipSync.clipFullscreen || clipFocusIndex != null
-      : inLiveFocus;
   const focusedIsLocal = inLiveFocus && String(meetingLayout.focusedStreamId) === String(myId);
-
-  const handleToggleBigVideo = useCallback(() => {
-    if (!isTrainer) return;
-    if (inClipMode) {
-      if (clipFocusIndex != null) {
-        clipSync.setClipFocus(null);
-        return;
-      }
-      clipSync.toggleClipFullscreen();
-      return;
-    }
-    if (inLiveFocus) {
-      meetingLayout.clearFocus();
-      return;
-    }
-    meetingLayout.focusStream(peerId);
-  }, [
-    clipFocusIndex,
-    clipSync,
-    inClipMode,
-    inLiveFocus,
-    isTrainer,
-    meetingLayout,
-    peerId,
-  ]);
 
   const emitAnnotationStroke = useCallback(
     (stroke: Parameters<typeof drawingSync.emitStroke>[0], size: { width: number; height: number }) => {
@@ -1761,7 +1732,6 @@ export function MeetingSurface({
         onTimerCrossThreshold={onTimerCrossThreshold}
         screenshotCapturing={screenshot.capturing}
         handleTrainerOverflow={handleTrainerOverflow}
-        clipSelectedCount={clipSync.selectedClips.length}
         clipLockMode={clipSync.lockMode}
         joinReadinessExtensionAllowed={!!joinReadiness?.extension_preview?.allowed}
         setTraineeExtendOpen={setTraineeExtendOpen}
@@ -1779,10 +1749,7 @@ export function MeetingSurface({
         confirmExit={confirmExit}
         inClipMode={inClipMode}
         dualClip={dualClip}
-        clipFocusIndex={clipFocusIndex}
-        clipFullscreen={clipSync.clipFullscreen}
-        handleToggleBigVideo={handleToggleBigVideo}
-        bigVideoActive={bigVideoActive}
+        handleToggleClipLock={handleToggleLock}
         exitClipMode={exitClipMode}
         handleAnnotationToggle={handleAnnotationToggle}
         handleTakeScreenshot={handleTakeScreenshot}

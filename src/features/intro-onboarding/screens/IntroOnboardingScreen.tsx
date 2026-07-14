@@ -38,7 +38,6 @@ import {
   introSlideAccents,
   introSplashAccent,
   introSplashBg,
-  introSplashBgTop,
   radii,
   space,
   typography,
@@ -184,7 +183,6 @@ export function IntroOnboardingScreen({
 
   return (
     <View style={styles.root}>
-      <View style={styles.topWash} pointerEvents="none" />
       <View style={[styles.safe, { paddingTop: insets.top }]}>
         <View style={styles.topBar}>
           <NetqwixLogo variant="wordmark" maxWidth={148} height={40} compact align="start" />
@@ -341,14 +339,6 @@ function useIntroOnboardingStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       root: { flex: 1, backgroundColor: introSplashBg },
-      topWash: {
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        height: "48%",
-        backgroundColor: introSplashBgTop,
-      },
       safe: { flex: 1 },
       topBar: {
         flexDirection: "row",

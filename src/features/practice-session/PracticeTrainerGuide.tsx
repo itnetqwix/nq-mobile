@@ -23,9 +23,9 @@ const GUIDE: GuideItem[] = [
     ion: "time-outline",
   },
   {
-    id: "video-board",
-    title: "Video & Board",
-    body: "Video is your live camera. Board is a blank canvas for drawing drills — same annotation system as a real session.",
+    id: "video",
+    title: "Live video",
+    body: "Your camera fills the stage so you can rehearse annotation and screenshots before a real lesson.",
     ion: "videocam-outline",
   },
   {
@@ -37,13 +37,13 @@ const GUIDE: GuideItem[] = [
   {
     id: "zoom",
     title: "No pinch-zoom in practice",
-    body: "Pinch zoom and pan are live-lesson only (synced with your trainee). In practice, clips stay framed — use expand / lock instead.",
+    body: "Pinch zoom and pan are live-lesson only (synced with your trainee). In practice, clips stay framed — use the bottom-bar lock for synced scrub.",
     ion: "search-outline",
   },
   {
     id: "lock",
     title: "Lock clips",
-    body: "From the ⋮ menu, lock two clips so they scrub and play together — same as a live lesson.",
+    body: "With two clips loaded, tap the lock icon on the bottom bar so they scrub and play together — same as a live lesson.",
     ion: "lock-closed-outline",
   },
   {

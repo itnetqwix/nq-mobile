@@ -17,7 +17,6 @@ import { typography } from "../../theme";
 import {
   SPLASH_ACCENT,
   SPLASH_BG_LIGHT,
-  SPLASH_BG_LIGHT_TOP,
   SPLASH_TEXT,
   SPLASH_TEXT_MUTED,
 } from "./splashConstants";
@@ -90,15 +89,8 @@ export function BrandBootScreen({ message, animateIn = true }: Props) {
 
   return (
     <View style={styles.root}>
-      <View style={styles.topWash} pointerEvents="none" />
       <Animated.View style={[styles.stack, stackStyle]}>
         <Animated.View style={logoStyle}>
-          <Image
-            source={brandImages.netqwixPin}
-            style={styles.pin}
-            contentFit="contain"
-            accessibilityLabel="NetQwix"
-          />
           <Image
             source={brandImages.netqwixWordmark}
             style={styles.logo}
@@ -127,22 +119,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 32,
   },
-  topWash: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: "42%",
-    backgroundColor: SPLASH_BG_LIGHT_TOP,
-  },
   stack: {
     alignItems: "center",
     maxWidth: 300,
-  },
-  pin: {
-    width: 56,
-    height: 56,
-    marginBottom: 10,
   },
   logo: {
     width: LOGO_W,
