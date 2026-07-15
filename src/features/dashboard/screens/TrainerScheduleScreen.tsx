@@ -574,13 +574,13 @@ function useStyles() {
 
       tzCard: {
         backgroundColor: c.surfaceElevated,
-        borderRadius: radii.md,
+        borderRadius: radii.xl,
         padding: space.md,
         borderWidth: 1,
         borderColor: c.border,
         gap: space.sm,
       },
-      tzTitle: { ...typography.titleSm, color: c.brandNavy },
+      tzTitle: { ...typography.titleSm, color: c.brandNavy, fontWeight: "800" },
       tzTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
       tzHint: { ...typography.bodySm, color: c.textMuted },
       tzChip: {
@@ -588,7 +588,7 @@ function useStyles() {
         alignItems: "center",
         gap: 8,
         backgroundColor: c.brandSubtle,
-        borderRadius: radii.sm,
+        borderRadius: radii.pill,
         paddingHorizontal: 12,
         paddingVertical: 12,
       },
@@ -596,7 +596,7 @@ function useStyles() {
 
       dayCard: {
         backgroundColor: c.surfaceElevated,
-        borderRadius: radii.md,
+        borderRadius: radii.xl,
         padding: space.md,
         borderWidth: 1,
         borderColor: c.border,
@@ -607,6 +607,7 @@ function useStyles() {
         ...typography.titleSm,
         color: c.brandNavy,
         textTransform: "capitalize",
+        fontWeight: "800",
       },
       addBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4 },
       addBtnText: { ...typography.bodySm, fontWeight: "700", color: c.brandNavy },
@@ -618,7 +619,7 @@ function useStyles() {
         alignItems: "center",
         gap: 4,
         backgroundColor: c.brandSubtle,
-        borderRadius: radii.sm,
+        borderRadius: radii.pill,
         paddingHorizontal: 10,
         paddingVertical: 8,
         flex: 1,
@@ -636,7 +637,7 @@ function useStyles() {
       },
       pickerCard: {
         backgroundColor: c.surfaceElevated,
-        borderRadius: radii.md,
+        borderRadius: radii.xl,
         padding: space.md,
         width: "100%",
         maxWidth: 360,

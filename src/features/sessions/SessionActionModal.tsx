@@ -27,9 +27,12 @@ import {
   canJoinSession,
   canPromptEarlySessionEnd,
   formatSessionWhen,
+  getBookedWindowEnd,
   getJoinDisabledReason,
   getOtherParty,
+  getSessionEnd,
   getSessionOutcomeI18nKey,
+  getSessionStart,
   isInstantLesson,
   isPendingBooking,
   isSessionTerminalForUI,
@@ -211,6 +214,28 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   const other = getOtherParty(viewSession, isTrainer);
   const otherName = other?.fullname || other?.fullName || (isTrainer ? t("sessions.actionModal.trainee") : t("sessions.actionModal.coach"));
   const { dateLabel, timeLabel } = formatSessionWhen(viewSession);
+  const durationLabel = useMemo(() => {
+    const mins = Number(viewSession?.duration ?? viewSession?.lesson_duration);
+    if (Number.isFinite(mins) && mins > 0) {
+      return t("sessions.actionModal.durationMinutes", {
+        count: mins,
+        defaultValue: "{{count}} Minutes",
+      });
+    }
+    const start = getSessionStart(viewSession);
+    const end = getSessionEnd(viewSession) ?? getBookedWindowEnd(viewSession);
+    if (start && end) {
+      const d = Math.round((end.getTime() - start.getTime()) / 60000);
+      if (d > 0) {
+        return t("sessions.actionModal.durationMinutes", {
+          count: d,
+          defaultValue: "{{count}} Minutes",
+        });
+      }
+    }
+    return t("sessions.actionModal.durationUnknown", { defaultValue: "—" });
+  }, [viewSession, t]);
+  const dateTimeSummary = [dateLabel, timeLabel].filter(Boolean).join(", ") || dateLabel;
   const viewerTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const coachTz =
     viewSession?.trainer_info?.extraInfo?.availabilityInfo?.timeZone ||
@@ -519,14 +544,27 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
             bounces={false}
             keyboardShouldPersistTaps="handled"
           >
-            <View style={styles.headerRow}>
-              <View style={styles.headerIcon}>
-                <Ionicons
-                  name={instant ? "flash" : "calendar"}
-                  size={22}
-                  color={c.brandNavy}
-                />
+            {/* Status / payment banner */}
+            {outcomeLabel ? (
+              <View style={styles.outcomeBanner}>
+                <Ionicons name="alert-circle" size={18} color={c.dangerText} />
+                <Text style={styles.outcomeBannerBody} numberOfLines={2}>
+                  {outcomeLabel}
+                </Text>
               </View>
+            ) : escrowStatusLabel ? (
+              <View style={styles.paymentBanner}>
+                <Ionicons name="checkmark-circle" size={18} color={c.brandTextOn} />
+                <Text style={styles.paymentBannerText} numberOfLines={1}>
+                  {escrowStatusLabel}
+                </Text>
+                <Pressable onPress={onClose} hitSlop={8} style={styles.bannerClose}>
+                  <Ionicons name="close" size={18} color={c.brandTextOn} />
+                </Pressable>
+              </View>
+            ) : null}
+
+            <View style={styles.headerRow}>
               <View style={styles.headerCopy}>
                 <Text style={styles.title}>
                   {pending && isTrainer
@@ -535,170 +573,231 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                       ? t("sessions.actionModal.instantLesson")
                       : t("sessions.actionModal.sessionDetails")}
                 </Text>
-                <Pill
-                  label={statusLabel}
-                  tone={pending ? "warning" : status === "confirmed" ? "success" : "info"}
-                />
+                <Text style={styles.subtitle}>
+                  {pending
+                    ? t("sessions.actionModal.reviewRequestSubtitle", {
+                        defaultValue: "Review this booking request",
+                      })
+                    : t("sessions.actionModal.reviewSubtitle", {
+                        defaultValue: "Review your upcoming session",
+                      })}
+                </Text>
+                <View style={{ marginTop: space.sm, alignSelf: "flex-start" }}>
+                  <Pill
+                    label={statusLabel}
+                    tone={pending ? "warning" : status === "confirmed" ? "success" : "info"}
+                  />
+                </View>
               </View>
-              <Pressable onPress={onClose} hitSlop={12} accessibilityLabel={t("sessions.actionModal.close")}>
-                <Ionicons name="close" size={24} color={c.textMuted} />
+              <Pressable
+                style={styles.closeBtn}
+                onPress={onClose}
+                hitSlop={12}
+                accessibilityLabel={t("sessions.actionModal.close")}
+              >
+                <Ionicons name="close" size={22} color={c.textMuted} />
               </Pressable>
             </View>
 
-            {outcomeLabel ? (
-              <View style={styles.outcomeBanner}>
-                <Ionicons name="alert-circle-outline" size={20} color={c.dangerText} />
-                <View style={styles.outcomeBannerText}>
-                  <Text style={styles.outcomeBannerTitle}>{t("sessions.outcomeLabel")}</Text>
-                  <Text style={styles.outcomeBannerBody}>{outcomeLabel}</Text>
+            {/* Bento: Date & Time + Duration */}
+            <View style={styles.bentoRow}>
+              <View style={styles.bentoTile}>
+                <View style={styles.bentoIcon}>
+                  <Ionicons name="calendar-outline" size={22} color={c.brandNavy} />
+                </View>
+                <View style={styles.bentoCopy}>
+                  <Text style={styles.bentoLabel}>{t("sessions.actionModal.dateTime", { defaultValue: "Date & Time" })}</Text>
+                  <Text style={styles.bentoValue} numberOfLines={2}>
+                    {dateTimeSummary}
+                  </Text>
                 </View>
               </View>
-            ) : null}
+              <View style={styles.bentoTile}>
+                <View style={styles.bentoIcon}>
+                  <Ionicons name="time-outline" size={22} color={c.brandNavy} />
+                </View>
+                <View style={styles.bentoCopy}>
+                  <Text style={styles.bentoLabel}>{t("sessions.actionModal.duration", { defaultValue: "Duration" })}</Text>
+                  <Text style={styles.bentoValue} numberOfLines={1}>
+                    {durationLabel}
+                  </Text>
+                </View>
+              </View>
+            </View>
 
-            <View style={styles.profileRow}>
+            {dualTz ? <Text style={styles.dualTz}>{dualTz}</Text> : null}
+
+            {/* Participants */}
+            <Text style={styles.sectionLabel}>
+              {t("sessions.actionModal.participants", { defaultValue: "Participants" })}
+            </Text>
+            <View style={styles.participantCard}>
               {avatarUrl ? (
                 <ImageWithSkeleton
                   uri={avatarUrl}
-                  width={72}
-                  height={72}
-                  borderRadius={36}
+                  width={48}
+                  height={48}
+                  borderRadius={24}
                   resizeMode="cover"
                 />
               ) : (
-                <View style={styles.avatarFallback}>
-                  <Text style={styles.avatarInitial}>{otherName[0]?.toUpperCase()}</Text>
+                <View style={styles.avatarFallbackSm}>
+                  <Text style={styles.avatarInitialSm}>{otherName[0]?.toUpperCase()}</Text>
                 </View>
               )}
               <View style={styles.profileMeta}>
-                <Text style={styles.name}>{otherName}</Text>
+                <Text style={styles.name} numberOfLines={1}>
+                  {otherName}
+                </Text>
                 <Text style={styles.role}>
                   {isTrainer ? t("sessions.actionModal.trainee") : t("sessions.actionModal.coach")}
                 </Text>
               </View>
+              <View style={styles.roleChip}>
+                <Text style={styles.roleChipText}>
+                  {isTrainer ? "ENTHUSIAST" : "COACH"}
+                </Text>
+              </View>
             </View>
 
-            <View style={styles.detailCard}>
-              <DetailRow icon="calendar-outline" label={t("sessions.actionModal.date")} value={dateLabel} styles={styles} c={c} />
-              {!!timeLabel && (
-                <DetailRow icon="time-outline" label={t("sessions.actionModal.time")} value={timeLabel} styles={styles} c={c} />
-              )}
-              {requestedLabel ? (
-                <DetailRow icon="time-outline" label={t("sessions.actionModal.requested")} value={requestedLabel} styles={styles} c={c} />
-              ) : null}
-              {dualTz ? (
-                <Text style={styles.dualTz}>{dualTz}</Text>
-              ) : null}
-              {!!price && (
-                <DetailRow icon="card-outline" label={t("sessions.actionModal.price")} value={price} styles={styles} c={c} />
-              )}
-              {refundStatusLabel ? (
-                <DetailRow
-                  icon="return-down-back-outline"
-                  label={t("sessions.actionModal.refundStatus")}
-                  value={refundStatusLabel}
-                  styles={styles}
-                  c={c}
-                />
-              ) : null}
-              {refundReasonLabel ? (
-                <DetailRow
-                  icon="information-circle-outline"
-                  label={t("sessions.actionModal.refundReason")}
-                  value={refundReasonLabel}
-                  styles={styles}
-                  c={c}
-                />
-              ) : null}
-              {Array.isArray(viewSession?.early_end_reasons) &&
-              viewSession.early_end_reasons.length > 0
-                ? viewSession.early_end_reasons.map((r: any, idx: number) => {
-                    const role =
-                      r?.by_role === "trainer"
-                        ? "Coach"
-                        : r?.by_role === "trainee"
-                          ? "Trainee"
-                          : "Participant";
-                    const code = String(r?.code ?? "");
-                    const text = String(r?.text ?? "").trim();
-                    const labelMap: Record<string, string> = {
-                      session_completed_early: "Session completed early",
-                      technical_issue: "Technical / connection issue",
-                      scheduling_conflict: "Scheduling conflict",
-                      enthusiasm_not_responsive: "Enthu. is not responsive",
-                      trainee_left_unexpectedly: "Trainee left unexpectedly",
-                      coach_not_responsive: "Coach is not responsive",
-                      coach_left_unexpectedly: "Coach left unexpectedly",
-                      other: "Other",
-                    };
-                    const value =
-                      code === "other" || !code
-                        ? text || "Other"
-                        : text
-                          ? `${labelMap[code] ?? code}: ${text}`
-                          : labelMap[code] ?? code;
-                    return (
-                      <DetailRow
-                        key={`early-end-${idx}`}
-                        icon="flag-outline"
-                        label={`Early end · ${role}`}
-                        value={value}
-                        styles={styles}
-                        c={c}
-                      />
-                    );
-                  })
-                : null}
-              {viewSession?.instant_phase ? (
-                <DetailRow
-                  icon="pulse-outline"
-                  label={t("sessions.actionModal.phase")}
-                  value={String(viewSession.instant_phase).replace(/_/g, " ")}
-                  styles={styles}
-                  c={c}
-                />
-              ) : null}
-              {escrowStatusLabel ? (
-                <DetailRow
-                  icon="shield-outline"
-                  label={t("sessions.actionModal.payment")}
-                  value={escrowStatusLabel}
-                  styles={styles}
-                  c={c}
-                />
-              ) : null}
-              {refundTransferLabel && !refundStatusLabel?.includes(refundTransferLabel) ? (
-                <DetailRow
-                  icon="cash-outline"
-                  label={t("sessions.actionModal.refund")}
-                  value={refundTransferLabel}
-                  styles={styles}
-                  c={c}
-                />
-              ) : null}
-              {Array.isArray(viewSession?.extensions) && viewSession.extensions.length > 0 ? (
-                <DetailRow
-                  icon="add-circle-outline"
-                  label={t("sessions.actionModal.extensions")}
-                  value={t("sessions.actionModal.extensionsValue", {
-                    count: viewSession.extensions.length,
-                    minutes: viewSession.total_extended_minutes ?? 0,
-                  })}
-                  styles={styles}
-                  c={c}
-                />
-              ) : null}
-              <DetailRow
-                icon={instant ? "flash-outline" : "bookmark-outline"}
-                label={t("sessions.actionModal.type")}
-                value={
-                  instant
-                    ? t("sessions.actionModal.instantLessonType")
-                    : t("sessions.actionModal.scheduledSession")
-                }
-                styles={styles}
-                c={c}
+            {/* Context card */}
+            <View style={styles.contextCard}>
+              <Ionicons
+                name={instant ? "flash" : "information-circle-outline"}
+                size={20}
+                color={c.brandNavy}
               />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.contextTitle}>
+                  {instant
+                    ? t("sessions.actionModal.instantLessonType")
+                    : viewSession?.category || t("sessions.actionModal.scheduledSession")}
+                </Text>
+                <Text style={styles.contextBody}>
+                  {[
+                    requestedLabel
+                      ? t("sessions.actionModal.requestedAt", {
+                          value: requestedLabel,
+                          defaultValue: "Requested {{value}}",
+                        })
+                      : null,
+                    price
+                      ? t("sessions.actionModal.priceValue", {
+                          value: price,
+                          defaultValue: "Price {{value}}",
+                        })
+                      : null,
+                    viewSession?.instant_phase
+                      ? String(viewSession.instant_phase).replace(/_/g, " ")
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") ||
+                    t("sessions.actionModal.contextFallback", {
+                      defaultValue: "Secure NetQwix lesson booking",
+                    })}
+                </Text>
+              </View>
             </View>
+
+            {/* Extra payment / refund / early-end detail rows when present */}
+            {(refundStatusLabel ||
+              refundReasonLabel ||
+              (escrowStatusLabel && outcomeLabel) ||
+              (Array.isArray(viewSession?.early_end_reasons) &&
+                viewSession.early_end_reasons.length > 0) ||
+              (Array.isArray(viewSession?.extensions) && viewSession.extensions.length > 0) ||
+              refundTransferLabel) ? (
+              <View style={styles.detailCard}>
+                {refundStatusLabel ? (
+                  <DetailRow
+                    icon="return-down-back-outline"
+                    label={t("sessions.actionModal.refundStatus")}
+                    value={refundStatusLabel}
+                    styles={styles}
+                    c={c}
+                  />
+                ) : null}
+                {refundReasonLabel ? (
+                  <DetailRow
+                    icon="information-circle-outline"
+                    label={t("sessions.actionModal.refundReason")}
+                    value={refundReasonLabel}
+                    styles={styles}
+                    c={c}
+                  />
+                ) : null}
+                {escrowStatusLabel && outcomeLabel ? (
+                  <DetailRow
+                    icon="shield-outline"
+                    label={t("sessions.actionModal.payment")}
+                    value={escrowStatusLabel}
+                    styles={styles}
+                    c={c}
+                  />
+                ) : null}
+                {refundTransferLabel && !refundStatusLabel?.includes(refundTransferLabel) ? (
+                  <DetailRow
+                    icon="cash-outline"
+                    label={t("sessions.actionModal.refund")}
+                    value={refundTransferLabel}
+                    styles={styles}
+                    c={c}
+                  />
+                ) : null}
+                {Array.isArray(viewSession?.early_end_reasons) &&
+                viewSession.early_end_reasons.length > 0
+                  ? viewSession.early_end_reasons.map((r: any, idx: number) => {
+                      const role =
+                        r?.by_role === "trainer"
+                          ? "Coach"
+                          : r?.by_role === "trainee"
+                            ? "Trainee"
+                            : "Participant";
+                      const code = String(r?.code ?? "");
+                      const text = String(r?.text ?? "").trim();
+                      const labelMap: Record<string, string> = {
+                        session_completed_early: "Finished session early",
+                        technical_issue: "Technical issues",
+                        scheduling_conflict: "Scheduling conflict",
+                        enthusiasm_not_responsive: "Enthusiast not responsive",
+                        trainee_left_unexpectedly: "Trainee left unexpectedly",
+                        coach_not_responsive: "Coach not responsive",
+                        coach_left_unexpectedly: "Coach left unexpectedly",
+                        other: "Something else",
+                      };
+                      const value =
+                        code === "other" || !code
+                          ? text || "Something else"
+                          : text
+                            ? `${labelMap[code] ?? code}: ${text}`
+                            : labelMap[code] ?? code;
+                      return (
+                        <DetailRow
+                          key={`early-end-${idx}`}
+                          icon="flag-outline"
+                          label={`Early end · ${role}`}
+                          value={value}
+                          styles={styles}
+                          c={c}
+                        />
+                      );
+                    })
+                  : null}
+                {Array.isArray(viewSession?.extensions) && viewSession.extensions.length > 0 ? (
+                  <DetailRow
+                    icon="add-circle-outline"
+                    label={t("sessions.actionModal.extensions")}
+                    value={t("sessions.actionModal.extensionsValue", {
+                      count: viewSession.extensions.length,
+                      minutes: viewSession.total_extended_minutes ?? 0,
+                    })}
+                    styles={styles}
+                    c={c}
+                  />
+                ) : null}
+              </View>
+            ) : null}
 
             {pending && isTrainer && !terminal ? (
               <Text style={styles.hint}>{t("sessions.actionModal.trainerPendingHint")}</Text>
@@ -869,12 +968,23 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
               ) : null}
 
               {!terminal ? (
-              <Pressable style={styles.detailsLink} onPress={() => setDetailsOpen(true)}>
-                <Text style={styles.detailsLinkText}>{t("sessions.actionModal.viewFullDetails")}</Text>
-                <Ionicons name="chevron-forward" size={16} color={c.brandNavy} />
-              </Pressable>
+                <Pressable style={styles.detailsLink} onPress={() => setDetailsOpen(true)}>
+                  <Text style={styles.detailsLinkText}>
+                    {t("sessions.actionModal.viewFullDetails")}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color={c.brandNavy} />
+                </Pressable>
               ) : null}
             </View>
+
+            {sessionId ? (
+              <Text style={styles.secureFooter}>
+                {t("sessions.actionModal.secureFooter", {
+                  id: sessionId.slice(-8).toUpperCase(),
+                  defaultValue: "ID: {{id}} · Secure connection enabled",
+                })}
+              </Text>
+            ) : null}
           </ScrollView>
         </View>
       </View>
@@ -959,64 +1069,174 @@ function useStyles() {
       sheet: {
         maxHeight: "92%",
         paddingBottom: space.xl,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+        overflow: "hidden",
       },
+      paymentBanner: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        paddingHorizontal: space.lg,
+        paddingVertical: 12,
+        backgroundColor: palette.brandNavy,
+      },
+      paymentBannerText: {
+        ...typography.label,
+        color: palette.brandTextOn,
+        fontWeight: "700",
+        flex: 1,
+      },
+      bannerClose: { padding: 2 },
       headerRow: {
         flexDirection: "row",
         alignItems: "flex-start",
         gap: space.sm,
         paddingHorizontal: space.lg,
+        paddingTop: space.lg,
         marginBottom: space.md,
       },
-      headerIcon: {
+      headerCopy: { flex: 1, gap: 4 },
+      closeBtn: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.surfaceMuted ?? palette.surface,
+      },
+      outcomeBanner: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        paddingHorizontal: space.lg,
+        paddingVertical: 12,
+        backgroundColor: palette.dangerSubtle,
+      },
+      outcomeBannerBody: { ...typography.bodyMd, color: palette.dangerText, flex: 1, fontWeight: "600" },
+      title: {
+        fontSize: 24,
+        lineHeight: 32,
+        fontWeight: "700",
+        color: palette.brandNavy ?? palette.text,
+      },
+      subtitle: {
+        ...typography.bodyMd,
+        color: palette.textMuted,
+      },
+      bentoRow: {
+        flexDirection: "row",
+        gap: space.sm,
+        paddingHorizontal: space.lg,
+        marginBottom: space.md,
+      },
+      bentoTile: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        padding: space.md,
+        borderRadius: radii.lg,
+        backgroundColor: palette.surfaceMuted ?? palette.surface,
+        borderWidth: 1,
+        borderColor: palette.border,
+      },
+      bentoIcon: {
         width: 44,
         height: 44,
-        borderRadius: 22,
-        backgroundColor: palette.brandNavy + "14",
+        borderRadius: radii.md,
+        backgroundColor: (palette.brandNavy ?? "#00003c") + "0D",
         alignItems: "center",
         justifyContent: "center",
       },
-      headerCopy: { flex: 1, gap: 6 },
-      outcomeBanner: {
+      bentoCopy: { flex: 1, minWidth: 0 },
+      bentoLabel: {
+        ...typography.caption,
+        fontSize: 11,
+        fontWeight: "600",
+        color: palette.textMuted,
+        textTransform: "uppercase",
+        letterSpacing: 0.3,
+      },
+      bentoValue: {
+        ...typography.label,
+        fontWeight: "700",
+        color: palette.brandNavy ?? palette.text,
+        marginTop: 2,
+      },
+      sectionLabel: {
+        ...typography.label,
+        fontWeight: "700",
+        color: palette.textMuted,
+        textTransform: "uppercase",
+        letterSpacing: 0.8,
+        fontSize: 12,
+        paddingHorizontal: space.lg,
+        marginBottom: space.sm,
+      },
+      participantCard: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.md,
+        marginHorizontal: space.lg,
+        marginBottom: space.md,
+        padding: space.md,
+        borderRadius: radii.xl ?? 16,
+        backgroundColor: palette.surfaceElevated,
+        borderWidth: 1,
+        borderColor: palette.border,
+      },
+      avatarFallbackSm: {
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        backgroundColor: palette.brandNavy,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      avatarInitialSm: { color: palette.brandTextOn, fontSize: 18, fontWeight: "700" },
+      profileMeta: { flex: 1, minWidth: 0 },
+      name: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
+      role: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
+      roleChip: {
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: radii.pill,
+        backgroundColor: palette.brandSubtle ?? palette.surfaceMuted,
+      },
+      roleChipText: {
+        fontSize: 10,
+        fontWeight: "700",
+        color: palette.brandNavy ?? palette.text,
+        letterSpacing: 0.4,
+      },
+      contextCard: {
         flexDirection: "row",
         alignItems: "flex-start",
         gap: space.sm,
         marginHorizontal: space.lg,
         marginBottom: space.md,
         padding: space.md,
-        backgroundColor: palette.dangerSubtle,
-        borderRadius: radii.md,
+        borderRadius: radii.xl ?? 16,
+        borderWidth: 2,
+        borderStyle: "dashed",
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
       },
-      outcomeBannerText: { flex: 1 },
-      outcomeBannerTitle: {
-        ...typography.caption,
+      contextTitle: {
+        ...typography.label,
         fontWeight: "700",
-        color: palette.dangerText,
-        textTransform: "uppercase",
-        letterSpacing: 0.4,
+        color: palette.brandNavy ?? palette.text,
       },
-      outcomeBannerBody: { ...typography.bodyMd, color: palette.dangerText, marginTop: 2 },
-      title: { ...typography.titleSm, color: palette.text },
-      profileRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.md,
-        paddingHorizontal: space.lg,
-        marginBottom: space.md,
+      contextBody: {
+        ...typography.bodySm,
+        color: palette.textMuted,
+        marginTop: 4,
+        lineHeight: 20,
       },
-      avatarFallback: {
-        width: 72,
-        height: 72,
-        borderRadius: 36,
-        backgroundColor: palette.brandNavy,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      avatarInitial: { color: palette.brandTextOn, fontSize: 28, fontWeight: "700" },
-      profileMeta: { flex: 1 },
-      name: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
-      role: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
       detailCard: {
         marginHorizontal: space.lg,
+        marginBottom: space.md,
         padding: space.md,
         borderRadius: radii.md,
         backgroundColor: palette.surface,
@@ -1029,18 +1249,18 @@ function useStyles() {
         alignItems: "center",
         gap: space.sm,
       },
-      detailLabel: { ...typography.caption, color: palette.textMuted, width: 48 },
+      detailLabel: { ...typography.caption, color: palette.textMuted, width: 72 },
       detailValue: { ...typography.bodySm, color: palette.text, flex: 1, fontWeight: "600" },
       hint: {
         ...typography.caption,
         color: palette.textMuted,
         marginHorizontal: space.lg,
-        marginTop: space.md,
+        marginTop: space.sm,
         lineHeight: 18,
       },
       actions: {
         paddingHorizontal: space.lg,
-        paddingTop: space.lg,
+        paddingTop: space.md,
         gap: space.sm,
       },
       waitingBox: {
@@ -1055,19 +1275,31 @@ function useStyles() {
       dualTz: {
         ...typography.caption,
         color: palette.textMuted,
-        marginTop: 4,
-        marginBottom: 8,
-        paddingHorizontal: 4,
+        marginTop: -space.sm,
+        marginBottom: space.md,
+        paddingHorizontal: space.lg,
       },
       detailsLink: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
         gap: 4,
-        marginTop: space.md,
+        marginTop: space.sm,
         paddingVertical: space.sm,
       },
       detailsLinkText: { ...typography.bodySm, fontWeight: "600", color: palette.brandNavy },
+      secureFooter: {
+        textAlign: "center",
+        ...typography.caption,
+        fontSize: 11,
+        color: palette.textMuted,
+        opacity: 0.65,
+        textTransform: "uppercase",
+        letterSpacing: 1,
+        marginTop: space.md,
+        marginBottom: space.sm,
+        paddingHorizontal: space.lg,
+      },
     })
   );
 }

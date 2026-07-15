@@ -192,9 +192,14 @@ function useStyles() {
     StyleSheet.create({
       wrap: {
         backgroundColor: c.surfaceElevated,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: c.border,
+        marginHorizontal: space.md,
+        marginTop: space.sm,
+        marginBottom: space.sm,
+        borderRadius: radii.xl,
+        borderWidth: 1,
+        borderColor: c.border,
         paddingBottom: space.sm,
+        overflow: "hidden",
       },
       header: {
         flexDirection: "row",
@@ -210,7 +215,7 @@ function useStyles() {
         borderRadius: 20,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: c.surface,
+        backgroundColor: c.surfaceMuted ?? c.surface,
       },
       monthTitleWrap: {
         flex: 1,
@@ -220,7 +225,7 @@ function useStyles() {
         gap: 6,
         paddingVertical: 4,
       },
-      monthTitle: { ...typography.subtitle, color: c.brandNavy, fontWeight: "700" },
+      monthTitle: { ...typography.subtitle, color: c.brandNavy, fontWeight: "800" },
       quickRow: {
         flexDirection: "row",
         gap: space.sm,
@@ -231,7 +236,7 @@ function useStyles() {
         paddingHorizontal: 14,
         paddingVertical: 6,
         borderRadius: 999,
-        backgroundColor: c.surface,
+        backgroundColor: c.surfaceMuted ?? c.surface,
         borderWidth: 1,
         borderColor: c.border,
       },

@@ -203,6 +203,22 @@ export function TrainerScheduleTabs() {
 
   return (
     <View style={styles.flex}>
+      <View style={styles.pageHero}>
+        <Text style={styles.pageTitle}>
+          {segment === "sessions"
+            ? t("schedule.mySessions")
+            : t("schedule.availability")}
+        </Text>
+        <Text style={styles.pageSub}>
+          {segment === "sessions"
+            ? t("schedule.sessionsSub", {
+                defaultValue: "Upcoming lessons, history, and live joins in one place.",
+              })
+            : t("schedule.availabilitySub", {
+                defaultValue: "Publish weekly windows so trainees can book you.",
+              })}
+        </Text>
+      </View>
       <SegmentedControl
         options={[
           { key: "sessions", label: t("schedule.mySessions") },
@@ -224,13 +240,30 @@ export function TrainerScheduleTabs() {
 
 export function ScheduleScreen(_props: MainTabScreenProps<"Schedule">) {
   const { accountType } = useAuth();
+  const { t } = useTranslation();
+  const styles = useStyles();
+  if (accountType === AccountType.TRAINER) {
+    return (
+      <TabScreenShell clearFloatingTabBar={false}>
+        <TrainerScheduleTabs />
+      </TabScreenShell>
+    );
+  }
   return (
     <TabScreenShell clearFloatingTabBar={false}>
-      {accountType === AccountType.TRAINER ? (
-        <TrainerScheduleTabs />
-      ) : (
+      <View style={styles.flex}>
+        <View style={styles.pageHero}>
+          <Text style={styles.pageTitle}>
+            {t("schedule.mySessions", { defaultValue: "My Sessions" })}
+          </Text>
+          <Text style={styles.pageSub}>
+            {t("schedule.sessionsSub", {
+              defaultValue: "Upcoming lessons, history, and live joins in one place.",
+            })}
+          </Text>
+        </View>
         <UpcomingSessionsScreen />
-      )}
+      </View>
     </TabScreenShell>
   );
 }
@@ -240,18 +273,40 @@ function useStyles() {
     StyleSheet.create({
       flex: { flex: 1 },
       center: { flex: 1, alignItems: "center", justifyContent: "center" },
+      pageHero: {
+        paddingHorizontal: space.md,
+        paddingTop: space.md,
+        paddingBottom: space.sm,
+        gap: 4,
+      },
+      pageTitle: {
+        fontSize: 24,
+        lineHeight: 30,
+        fontWeight: "800",
+        color: c.brandNavy ?? c.text,
+      },
+      pageSub: { ...typography.bodySm, color: c.textMuted, lineHeight: 20 },
 
       header: {
         flexDirection: "row",
         alignItems: "flex-start",
         gap: space.sm,
         backgroundColor: c.surfaceElevated,
+        marginHorizontal: space.md,
+        marginTop: space.sm,
+        marginBottom: space.sm,
         paddingHorizontal: space.md,
         paddingVertical: space.md,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: c.border,
+        borderRadius: radii.xl,
+        borderWidth: 1,
+        borderColor: c.border,
       },
-      headerTitle: { ...typography.titleSm, color: c.brandNavy, fontSize: 18 },
+      headerTitle: {
+        ...typography.titleSm,
+        color: c.brandNavy,
+        fontSize: 18,
+        fontWeight: "800",
+      },
 
       listContent: { padding: space.md },
       listEmptyGrow: { flexGrow: 1, padding: space.md },
@@ -259,25 +314,31 @@ function useStyles() {
 
       sectionTitle: {
         ...typography.subtitle,
-        color: c.text,
+        color: c.brandNavy ?? c.text,
         marginBottom: 8,
         marginTop: 4,
+        fontWeight: "700",
       },
       slotCard: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.sm,
         backgroundColor: c.surfaceElevated,
-        borderRadius: radii.md,
+        borderRadius: radii.xl,
         padding: space.md,
         marginBottom: space.sm,
         borderWidth: 1,
         borderColor: c.border,
       },
-      slotTime: { flex: 1, ...typography.subtitle, color: c.textSecondary },
+      slotTime: { flex: 1, ...typography.subtitle, color: c.textSecondary, fontWeight: "600" },
 
       calendarSection: { gap: space.md, marginBottom: space.sm },
-      weeklyHeading: { ...typography.subtitle, color: c.text, marginTop: space.xs },
+      weeklyHeading: {
+        ...typography.subtitle,
+        color: c.brandNavy ?? c.text,
+        marginTop: space.xs,
+        fontWeight: "700",
+      },
 
       segmentBody: { flex: 1 },
     })

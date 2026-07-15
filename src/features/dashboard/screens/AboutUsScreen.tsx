@@ -47,7 +47,7 @@ export function AboutUsScreen() {
           <Text style={styles.logoText}>NetQwix</Text>
         </View>
         <Text style={styles.tagline}>{t("about.tagline")}</Text>
-        <Text style={styles.description}>{t("about.description")}</Text>
+        <Text style={styles.heroDescription}>{t("about.description")}</Text>
       </View>
 
       <View style={styles.section}>
@@ -71,7 +71,7 @@ export function AboutUsScreen() {
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>{t("about.howItWorks")}</Text>
-        <Text style={styles.description}>{t("about.howItWorksBody")}</Text>
+        <Text style={styles.bodyDescription}>{t("about.howItWorksBody")}</Text>
       </View>
 
       <View style={styles.missionCard}>
@@ -93,32 +93,50 @@ function useStyles() {
       root: { flex: 1, backgroundColor: palette.background },
       content: { padding: space.md, gap: space.md, paddingBottom: space.xl },
       hero: {
-        backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.md,
+        backgroundColor: palette.brandNavy,
+        borderRadius: radii.xl,
         padding: space.lg,
         alignItems: "center",
         gap: space.sm,
-        borderWidth: 1,
-        borderColor: palette.border,
       },
       logoBox: {
-        backgroundColor: palette.brandNavy,
-        borderRadius: radii.sm,
+        backgroundColor: "rgba(255,255,255,0.14)",
+        borderRadius: radii.pill,
         paddingHorizontal: space.lg,
         paddingVertical: space.sm,
         marginBottom: space.xs,
       },
       logoText: { fontSize: 22, fontWeight: "800", color: palette.brandTextOn, letterSpacing: 1 },
-      tagline: { ...typography.titleSm, color: palette.iconPrimary, textAlign: "center" },
-      description: { ...typography.bodyMd, color: palette.textMuted, textAlign: "center" },
+      tagline: {
+        ...typography.titleSm,
+        color: palette.brandTextOn,
+        textAlign: "center",
+        fontWeight: "700",
+      },
+      heroDescription: {
+        ...typography.bodyMd,
+        color: palette.brandTextOn,
+        opacity: 0.88,
+        textAlign: "center",
+      },
+      bodyDescription: {
+        ...typography.bodyMd,
+        color: palette.textMuted,
+        textAlign: "left",
+      },
       section: {
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.md,
+        borderRadius: radii.xl,
         padding: space.md,
         borderWidth: 1,
         borderColor: palette.border,
       },
-      sectionTitle: { ...typography.titleSm, color: palette.text, marginBottom: space.md },
+      sectionTitle: {
+        ...typography.titleSm,
+        color: palette.brandNavy ?? palette.text,
+        marginBottom: space.md,
+        fontWeight: "800",
+      },
       featureRow: {
         flexDirection: "row",
         alignItems: "flex-start",
@@ -137,16 +155,16 @@ function useStyles() {
         flexShrink: 0,
       },
       featureText: { flex: 1 },
-      featureTitle: { ...typography.subtitle, color: palette.text },
+      featureTitle: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
       featureDesc: { ...typography.bodySm, color: palette.textMuted, marginTop: 2 },
       missionCard: {
         backgroundColor: palette.brandNavy,
-        borderRadius: radii.md,
+        borderRadius: radii.xl,
         padding: space.lg,
         gap: space.sm,
       },
-      missionTitle: { ...typography.titleSm, color: palette.brandTextOn },
-      missionText: { ...typography.bodyMd, color: palette.brandSubtle },
+      missionTitle: { ...typography.titleSm, color: palette.brandTextOn, fontWeight: "800" },
+      missionText: { ...typography.bodyMd, color: palette.brandTextOn, opacity: 0.88 },
       versionCard: { alignItems: "center", paddingVertical: space.md, gap: 4 },
       versionText: { ...typography.bodySm, color: palette.textMuted },
       versionSub: { ...typography.caption, color: palette.textMuted },

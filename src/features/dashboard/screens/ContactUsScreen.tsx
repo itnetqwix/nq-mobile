@@ -69,7 +69,9 @@ export function ContactUsScreen() {
   return (
     <KeyboardAwareScrollScreen style={styles.root} contentContainerStyle={styles.content}>
         <View style={styles.heroCard}>
-          <Ionicons name="mail-outline" size={36} color={c.iconPrimary} />
+          <View style={styles.heroIcon}>
+            <Ionicons name="mail-outline" size={28} color="#fff" />
+          </View>
           <Text style={styles.heroTitle}>{t("support.heroTitle")}</Text>
           <Text style={styles.heroSub}>{t("support.heroSub")}</Text>
         </View>
@@ -165,39 +167,55 @@ function useContactStyles() {
       root: { flex: 1, backgroundColor: palette.background },
       content: { padding: space.md, gap: space.md, paddingBottom: space.xl },
       heroCard: {
-        backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.md,
+        backgroundColor: palette.brandNavy,
+        borderRadius: radii.xl ?? 20,
         padding: space.lg,
         alignItems: "center",
         gap: space.sm,
-        borderWidth: 1,
-        borderColor: palette.border,
       },
-      heroTitle: { ...typography.titleMd, color: palette.iconPrimary },
-      heroSub: { ...typography.bodyMd, color: palette.textMuted, textAlign: "center" },
+      heroIcon: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        backgroundColor: "rgba(255,255,255,0.15)",
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      heroTitle: {
+        fontSize: 22,
+        fontWeight: "800",
+        color: palette.brandTextOn,
+        textAlign: "center",
+      },
+      heroSub: {
+        ...typography.bodyMd,
+        color: palette.brandTextOn,
+        opacity: 0.88,
+        textAlign: "center",
+      },
       tipsCard: {
-        backgroundColor: palette.surfaceMuted,
-        borderRadius: radii.md,
+        backgroundColor: palette.surfaceMuted ?? palette.surface,
+        borderRadius: radii.xl ?? 16,
         padding: space.md,
         borderWidth: 1,
         borderColor: palette.border,
       },
-      tipsTitle: { ...typography.subtitle, color: palette.brandNavy, marginBottom: 6 },
+      tipsTitle: { ...typography.subtitle, color: palette.brandNavy, marginBottom: 6, fontWeight: "700" },
       tipsBody: { ...typography.bodySm, color: palette.textSecondary, lineHeight: 20 },
       altCard: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.md,
-        backgroundColor: palette.warningSubtle,
-        borderRadius: radii.md,
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.xl ?? 16,
         padding: space.md,
         borderWidth: 1,
-        borderColor: palette.warning,
+        borderColor: palette.border,
       },
       altIcon: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
+        width: 44,
+        height: 44,
+        borderRadius: radii.md,
         backgroundColor: palette.warningSubtle,
         alignItems: "center",
         justifyContent: "center",
@@ -207,24 +225,29 @@ function useContactStyles() {
       altSub: { ...typography.caption, color: palette.textSecondary, marginTop: 2 },
       form: {
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.md,
+        borderRadius: radii.xl ?? 16,
         padding: space.md,
         gap: space.sm,
         borderWidth: 1,
         borderColor: palette.border,
       },
-      formTitle: { ...typography.titleSm, color: palette.iconPrimary, marginBottom: 4 },
+      formTitle: {
+        fontSize: 18,
+        fontWeight: "800",
+        color: palette.brandNavy ?? palette.text,
+        marginBottom: 4,
+      },
       textarea: { minHeight: 120 },
       infoSection: {
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.md,
+        borderRadius: radii.xl ?? 16,
         padding: space.md,
         gap: space.sm,
         borderWidth: 1,
         borderColor: palette.border,
       },
       infoRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
-      infoText: { ...typography.bodyMd, color: palette.textSecondary },
+      infoText: { ...typography.bodyMd, color: palette.textSecondary, fontWeight: "600" },
     })
   );
 }

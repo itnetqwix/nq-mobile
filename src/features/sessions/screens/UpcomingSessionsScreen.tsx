@@ -2,11 +2,9 @@ import * as SecureStore from "expo-secure-store";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -18,15 +16,12 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "../../auth/context/AuthContext";
 import { AccountType } from "../../../constants/accountType";
 import {
-  Button,
   EmptyState,
   MorphRefreshHeader,
   Pill,
   SegmentedControl,
   SessionRowSkeleton,
-  Skeleton,
   SkeletonGroup,
-  Stack,
 } from "../../../components/ui";
 import { useCombinedScroll } from "../../../lib/refresh/useCombinedScroll";
 import { useMorphRefresh } from "../../../lib/refresh/useMorphRefresh";
@@ -49,6 +44,7 @@ import {
   getJoinDisabledReason,
   getOtherParty,
   getSessionOutcomeI18nKey,
+  getSessionStart,
   isInstantLesson,
   isPendingBooking,
   isSessionInProgress,
@@ -148,6 +144,20 @@ function getBadgeTone(status?: string): React.ComponentProps<typeof Pill>["tone"
   }
 }
 
+/** Stitch agenda time tile — “14:00” / “PM”. */
+function sessionTimeTile(session: any): { clock: string; period: string } | null {
+  const start = getSessionStart(session);
+  if (!start || !Number.isFinite(start.getTime())) return null;
+  const hours = start.getHours();
+  const minutes = start.getMinutes();
+  const period = hours >= 12 ? "PM" : "AM";
+  const h12 = hours % 12 || 12;
+  return {
+    clock: `${h12}:${String(minutes).padStart(2, "0")}`,
+    period,
+  };
+}
+
 function SessionCard({
   session,
   accountType,
@@ -178,6 +188,7 @@ function SessionCard({
   const { openSession } = useSessionBooking();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { dateLabel, timeLabel } = formatSessionWhen(session);
+  const timeTile = sessionTimeTile(session);
   const joinEnabled = !terminal && canEnterLesson(session);
   const isRejoin = joinEnabled && !canJoinSession(session);
   const showEarlyEnd =
@@ -195,6 +206,17 @@ function SessionCard({
     if (lessonId) navigation.navigate("Meeting", { lessonId: String(lessonId) });
   };
 
+  const compactCta =
+    terminal
+      ? "details"
+      : isTrainer && pending && instant
+        ? "instantActions"
+        : isTrainer && pending && !instant
+          ? "review"
+          : !pending
+            ? "join"
+            : "details";
+
   return (
     <FadeInView index={index}>
     <View style={styles.card}>
@@ -202,21 +224,44 @@ function SessionCard({
         style={({ pressed }) => [styles.cardBody, pressed && { opacity: 0.92 }]}
         onPress={() => openSession(session)}
       >
-      <View style={styles.cardTop}>
-        <Avatar uri={other?.profile_picture} name={name} size={56} styles={styles} />
-        <View style={styles.cardInfo}>
-          <Text style={styles.cardName}>{name}</Text>
-          <Text style={styles.cardRole}>{theirRole}</Text>
-          <View style={styles.metaRow}>
-            <Ionicons name="calendar-outline" size={13} color={c.textMuted} />
-            <Text style={styles.metaText}>{dateLabel}</Text>
+      {/* Stitch agenda row: time tile + identity + status */}
+      <View style={styles.agendaRow}>
+        {timeTile ? (
+          <View style={[styles.timeTile, joinEnabled && styles.timeTileActive]}>
+            <Text style={[styles.timeTileClock, !joinEnabled && styles.timeTileMuted]}>
+              {timeTile.clock}
+            </Text>
+            <Text style={[styles.timeTilePeriod, !joinEnabled && styles.timeTileMuted]}>
+              {timeTile.period}
+            </Text>
           </View>
-          {!!timeLabel && (
-            <View style={styles.metaRow}>
-              <Ionicons name="time-outline" size={13} color={c.textMuted} />
-              <Text style={styles.metaText}>{timeLabel}</Text>
-            </View>
-          )}
+        ) : (
+          <Avatar uri={other?.profile_picture} name={name} size={56} styles={styles} />
+        )}
+        <View style={styles.cardInfo}>
+          <View style={styles.nameRow}>
+            {timeTile ? (
+              <Avatar uri={other?.profile_picture} name={name} size={28} styles={styles} />
+            ) : null}
+            <Text style={styles.cardName} numberOfLines={1}>
+              {name}
+            </Text>
+          </View>
+          <View style={styles.metaRow}>
+            <Ionicons
+              name={instant ? "flash" : "videocam-outline"}
+              size={14}
+              color={instant ? c.brandAccent : c.textMuted}
+            />
+            <Text style={styles.metaText} numberOfLines={1}>
+              {instant
+                ? t("sessions.instantLesson")
+                : dateLabel}
+              {!!timeLabel && !timeTile ? ` · ${timeLabel}` : ""}
+              {!!session.category ? ` · ${session.category}` : ""}
+            </Text>
+          </View>
+          <Text style={styles.cardRole}>{theirRole}</Text>
         </View>
         <StatusBadge status={pending && !terminal ? "booked" : status} />
       </View>
@@ -255,27 +300,6 @@ function SessionCard({
         />
       ) : null}
 
-      {(session.category || instant) && (
-        <View style={styles.categoryRow}>
-          {instant ? (
-            <>
-              <Ionicons name="flash" size={13} color={c.brandAccent} />
-              <Text style={[styles.categoryText, { color: c.brandAccent, fontWeight: "700" }]}>
-                {t("sessions.instantLesson")}
-              </Text>
-              {!!session.category && (
-                <Text style={styles.categoryText}>· {session.category}</Text>
-              )}
-            </>
-          ) : (
-            <>
-              <Ionicons name="bookmark-outline" size={13} color={c.textMuted} />
-              <Text style={styles.categoryText}>{session.category}</Text>
-            </>
-          )}
-        </View>
-      )}
-
       </Pressable>
 
       {showEarlyEnd ? (
@@ -291,53 +315,64 @@ function SessionCard({
       ) : null}
 
       <View style={styles.cardFooter}>
-        {terminal ? (
-          <Button
-            label={t("sessions.viewBookingDetails")}
-            variant="secondary"
-            leftIcon="document-text-outline"
-            onPress={() => openSession(session)}
+        {compactCta === "instantActions" ? (
+          <InstantLessonSessionActions
+            session={session}
+            layout="row"
             size="md"
-            fullWidth
+            onActionComplete={onSessionActionComplete}
           />
-        ) : (
+        ) : null}
+        {compactCta === "review" ? (
+          <Pressable
+            style={({ pressed }) => [styles.ctaPill, styles.ctaPillPrimary, pressed && { opacity: 0.9 }]}
+            onPress={() => openSession(session)}
+          >
+            <Text style={styles.ctaPillPrimaryText}>{t("sessions.reviewAndConfirm")}</Text>
+          </Pressable>
+        ) : null}
+        {compactCta === "join" ? (
           <>
-            {isTrainer && pending && instant ? (
-              <InstantLessonSessionActions
-                session={session}
-                layout="row"
-                size="md"
-                onActionComplete={onSessionActionComplete}
+            <Pressable
+              style={({ pressed }) => [
+                styles.ctaPill,
+                joinEnabled ? styles.ctaPillPrimary : styles.ctaPillOutline,
+                !joinEnabled && styles.ctaPillDisabled,
+                pressed && joinEnabled && { opacity: 0.9 },
+              ]}
+              onPress={handleJoin}
+              disabled={!joinEnabled}
+            >
+              <Ionicons
+                name="videocam"
+                size={16}
+                color={joinEnabled ? c.brandTextOn : c.textMuted}
               />
-            ) : null}
-            {isTrainer && pending && !instant ? (
-              <Button
-                label={t("sessions.reviewAndConfirm")}
-                leftIcon="checkmark-circle-outline"
-                onPress={() => openSession(session)}
-                size="md"
-                fullWidth
-              />
-            ) : null}
-            {!pending && (
-              <Button
-                label={
-                  isRejoin ? t("sessions.rejoinSession", "Rejoin session") : t("sessions.joinSession")
-                }
-                leftIcon="videocam-outline"
-                onPress={handleJoin}
-                size="md"
-                fullWidth
-                disabled={!joinEnabled}
-              />
-            )}
-            {!pending && !joinEnabled ? (
+              <Text
+                style={joinEnabled ? styles.ctaPillPrimaryText : styles.ctaPillOutlineText}
+              >
+                {isRejoin
+                  ? t("sessions.rejoinSession", "Rejoin session")
+                  : t("sessions.joinSession")}
+              </Text>
+            </Pressable>
+            {!joinEnabled ? (
               <Text style={styles.joinHint}>
                 {getJoinDisabledReason(session) || t("sessions.joinOpensLater")}
               </Text>
             ) : null}
           </>
-        )}
+        ) : null}
+        {compactCta === "details" ? (
+          <Pressable
+            style={({ pressed }) => [styles.ctaPill, styles.ctaPillOutline, pressed && { opacity: 0.9 }]}
+            onPress={() => openSession(session)}
+          >
+            <Text style={styles.ctaPillOutlineText}>
+              {terminal ? t("sessions.viewBookingDetails") : t("sessions.details", { defaultValue: "Details" })}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
     </FadeInView>
@@ -526,7 +561,7 @@ export function UpcomingSessionsScreen() {
   );
 
   return (
-    <View style={styles.flex}>
+    <View style={styles.root}>
       <MorphRefreshHeader
         {...morphRefresh.headerProps}
         refreshing={morphRefresh.refreshing || isRefetching}
@@ -613,14 +648,13 @@ function useScreenStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       flex: { flex: 1 },
-      root: { flex: 1, backgroundColor: palette.surface },
+      root: { flex: 1, backgroundColor: palette.background ?? palette.surface },
       center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
       tabsScroll: {
-        backgroundColor: palette.surfaceElevated,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: palette.border,
+        backgroundColor: "transparent",
         paddingVertical: space.xs,
+        paddingHorizontal: space.sm,
       },
       segmentControl: { marginVertical: 0, marginHorizontal: 0 },
 
@@ -628,7 +662,7 @@ function useScreenStyles() {
 
       card: {
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.lg,
+        borderRadius: radii.xl ?? 16,
         padding: space.md,
         paddingBottom: space.sm,
         borderWidth: 1,
@@ -636,12 +670,49 @@ function useScreenStyles() {
         ...themedShadow("sm", isDark),
       },
       cardBody: { paddingBottom: space.sm },
-      cardTop: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
-      cardInfo: { flex: 1 },
-      cardName: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
-      cardRole: { ...typography.caption, color: palette.textMuted, marginTop: 2, marginBottom: space.xs },
+      agendaRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.md,
+      },
+      timeTile: {
+        width: 56,
+        height: 56,
+        borderRadius: radii.lg,
+        backgroundColor: palette.surfaceMuted ?? palette.surface,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      timeTileActive: {
+        backgroundColor: palette.brandSubtle ?? palette.surfaceMuted,
+      },
+      timeTileClock: {
+        fontSize: 11,
+        fontWeight: "700",
+        color: palette.brandNavy ?? palette.text,
+      },
+      timeTilePeriod: {
+        ...typography.titleSm,
+        fontSize: 18,
+        lineHeight: 22,
+        color: palette.brandNavy ?? palette.text,
+        fontWeight: "700",
+      },
+      timeTileMuted: {
+        color: palette.textMuted,
+        opacity: 0.7,
+      },
+      nameRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        marginBottom: 2,
+      },
+      cardInfo: { flex: 1, minWidth: 0 },
+      cardName: { ...typography.subtitle, color: palette.text, fontWeight: "700", flexShrink: 1 },
+      cardRole: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
       metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
-      metaText: { ...typography.bodySm, color: palette.textMuted },
+      metaText: { ...typography.bodySm, color: palette.textMuted, flexShrink: 1 },
       outcomeRow: {
         flexDirection: "row",
         alignItems: "center",
@@ -654,17 +725,6 @@ function useScreenStyles() {
       },
       outcomeText: { ...typography.caption, color: palette.danger, flex: 1 },
 
-      categoryRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-        marginTop: space.sm,
-        paddingTop: space.sm,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: palette.border,
-      },
-      categoryText: { ...typography.caption, color: palette.textMuted },
-
       earlyEndWrap: {
         marginTop: space.sm,
       },
@@ -675,7 +735,39 @@ function useScreenStyles() {
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: palette.border,
         gap: space.sm,
+        alignItems: "stretch",
       },
+      ctaPill: {
+        minHeight: 40,
+        borderRadius: radii.pill,
+        paddingHorizontal: space.lg,
+        paddingVertical: 10,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+      },
+      ctaPillPrimary: {
+        backgroundColor: palette.brandNavy,
+      },
+      ctaPillPrimaryText: {
+        ...typography.label,
+        fontWeight: "700",
+        color: palette.brandTextOn,
+        fontSize: 13,
+      },
+      ctaPillOutline: {
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: "transparent",
+      },
+      ctaPillOutlineText: {
+        ...typography.label,
+        fontWeight: "700",
+        color: palette.textMuted,
+        fontSize: 13,
+      },
+      ctaPillDisabled: { opacity: 0.55 },
       joinHint: {
         ...typography.caption,
         color: palette.textMuted,

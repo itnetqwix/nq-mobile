@@ -52,7 +52,7 @@ export function CaptureScreen() {
   const c = useThemeColors();
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
-      root: { flex: 1, backgroundColor: palette.surfaceElevated },
+      root: { flex: 1, backgroundColor: palette.background ?? palette.surface },
       topBar: {
         flexDirection: "row",
         alignItems: "center",
@@ -60,6 +60,7 @@ export function CaptureScreen() {
         paddingVertical: space.sm,
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
       },
       backBtn: { padding: 4 },
       topSpacer: { width: 32 },
@@ -68,7 +69,8 @@ export function CaptureScreen() {
         ...typography.subtitle,
         marginLeft: space.sm,
         textAlign: "center",
-        color: palette.text,
+        color: palette.brandNavy ?? palette.text,
+        fontWeight: "800",
       },
       body: {
         flex: 1,
@@ -77,31 +79,40 @@ export function CaptureScreen() {
         padding: space.xl,
         gap: space.md,
       },
+      studioCard: {
+        width: "100%",
+        maxWidth: 360,
+        backgroundColor: palette.brandNavy,
+        borderRadius: radii.xl,
+        padding: space.lg,
+        alignItems: "center",
+        gap: space.md,
+      },
       iconCircle: {
         width: 100,
         height: 100,
         borderRadius: 50,
-        backgroundColor: palette.brandSubtle,
+        backgroundColor: "rgba(255,255,255,0.14)",
         borderWidth: 2,
-        borderColor: palette.brandAccentSubtle,
+        borderColor: "rgba(255,255,255,0.22)",
         alignItems: "center",
         justifyContent: "center",
-        marginBottom: space.sm,
       },
       heading: {
         fontSize: 22,
         fontWeight: "800",
-        color: palette.text,
+        color: palette.brandTextOn,
         textAlign: "center",
       },
       sub: {
         fontSize: 14,
-        color: palette.textMuted,
+        color: palette.brandTextOn,
+        opacity: 0.88,
         textAlign: "center",
         lineHeight: 22,
         maxWidth: 300,
       },
-      recordBtnWrap: { marginTop: space.md, alignSelf: "stretch", maxWidth: 300 },
+      recordBtnWrap: { marginTop: space.xs, alignSelf: "stretch" },
     })
   );
 
@@ -214,22 +225,24 @@ export function CaptureScreen() {
       </View>
 
       <View style={styles.body}>
-        <View style={styles.iconCircle}>
-          <Ionicons name="videocam" size={56} color={c.brand} />
-        </View>
+        <View style={styles.studioCard}>
+          <View style={styles.iconCircle}>
+            <Ionicons name="videocam" size={56} color="#fff" />
+          </View>
 
-        <Text style={styles.heading}>{t("capture.record.heading")}</Text>
-        <Text style={styles.sub}>{t("capture.record.description")}</Text>
+          <Text style={styles.heading}>{t("capture.record.heading")}</Text>
+          <Text style={styles.sub}>{t("capture.record.description")}</Text>
 
-        <View style={styles.recordBtnWrap}>
-          <Button
-            label={t("capture.record.startRecording")}
-            leftIcon="videocam-outline"
-            loading={saving}
-            disabled={saving}
-            onPress={recordVideo}
-            accessibilityLabel={t("capture.record.recordVideoA11y")}
-          />
+          <View style={styles.recordBtnWrap}>
+            <Button
+              label={t("capture.record.startRecording")}
+              leftIcon="videocam-outline"
+              loading={saving}
+              disabled={saving}
+              onPress={recordVideo}
+              accessibilityLabel={t("capture.record.recordVideoA11y")}
+            />
+          </View>
         </View>
       </View>
 

@@ -587,6 +587,16 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
 
   return (
     <View style={styles.root}>
+      <View style={styles.pageHero}>
+        <Text style={styles.pageTitle}>
+          {t("friends.pageTitle", { defaultValue: "Friends & Network" })}
+        </Text>
+        <Text style={styles.pageSub}>
+          {t("friends.pageSub", {
+            defaultValue: "Message friends, accept requests, and invite athletes to NetQwix.",
+          })}
+        </Text>
+      </View>
       <SegmentedControl
         options={PRIMARY_TABS.map((item) => ({
           key: item.key,
@@ -617,6 +627,28 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
           );
         })}
       </View>
+      {!isSecondaryTab(tab) ? (
+        <Pressable
+          style={({ pressed }) => [styles.hubBanner, pressed && { opacity: 0.94 }]}
+          onPress={() => setTab("invite")}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={styles.hubBannerTitle}>
+              {t("friends.hubTitle", { defaultValue: "Team Up for Success" })}
+            </Text>
+            <Text style={styles.hubBannerBody}>
+              {t("friends.hubBody", {
+                defaultValue: "Invite friends and grow your training network.",
+              })}
+            </Text>
+          </View>
+          <View style={styles.hubBannerCta}>
+            <Text style={styles.hubBannerCtaText}>
+              {t("friends.tabs.invite", { defaultValue: "Invite" })}
+            </Text>
+          </View>
+        </Pressable>
+      ) : null}
       <View style={styles.body}>{renderTabBody()}</View>
     </View>
   );
@@ -625,8 +657,50 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
 function useFriendsScreenStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      root: { flex: 1, backgroundColor: palette.surface },
+      root: { flex: 1, backgroundColor: palette.background },
+      pageHero: {
+        paddingHorizontal: space.md,
+        paddingTop: space.md,
+        paddingBottom: space.sm,
+        gap: 4,
+      },
+      pageTitle: {
+        fontSize: 24,
+        lineHeight: 30,
+        fontWeight: "800",
+        color: palette.brandNavy ?? palette.text,
+      },
+      pageSub: { ...typography.bodySm, color: palette.textMuted, lineHeight: 20 },
       body: { flex: 1 },
+      hubBanner: {
+        marginHorizontal: space.md,
+        marginBottom: space.sm,
+        padding: space.md,
+        borderRadius: radii.xl ?? 16,
+        backgroundColor: palette.brandNavy,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.md,
+      },
+      hubBannerTitle: {
+        ...typography.label,
+        fontWeight: "800",
+        color: palette.brandTextOn,
+        fontSize: 15,
+      },
+      hubBannerBody: {
+        ...typography.caption,
+        color: palette.brandTextOn,
+        opacity: 0.85,
+        marginTop: 2,
+      },
+      hubBannerCta: {
+        backgroundColor: palette.brandAccent,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: radii.pill,
+      },
+      hubBannerCtaText: { color: palette.brandTextOn, fontWeight: "800", fontSize: 12 },
       quickLinks: {
         flexDirection: "row",
         gap: space.sm,
@@ -640,7 +714,7 @@ function useFriendsScreenStyles() {
         justifyContent: "center",
         gap: 6,
         paddingVertical: 10,
-        borderRadius: radii.md,
+        borderRadius: radii.pill,
         borderWidth: 1,
         borderColor: palette.border,
         backgroundColor: palette.surfaceElevated,
@@ -655,7 +729,7 @@ function useFriendsScreenStyles() {
       list: { padding: space.md, gap: space.sm, paddingBottom: space.xl },
       skeletonCard: {
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.lg,
+        borderRadius: radii.xl ?? 16,
         borderWidth: 1,
         borderColor: palette.border,
         overflow: "hidden",
@@ -665,7 +739,7 @@ function useFriendsScreenStyles() {
         flexDirection: "row",
         alignItems: "center",
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.lg,
+        borderRadius: radii.xl ?? 16,
         padding: space.md,
         gap: space.md,
         borderWidth: 1,
@@ -680,13 +754,13 @@ function useFriendsScreenStyles() {
       iconBtn: {
         width: 40,
         height: 40,
-        borderRadius: radii.md,
+        borderRadius: 20,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: palette.brandSubtle,
       },
 
-      rowName: { ...typography.subtitle, color: palette.text, fontWeight: "600" },
+      rowName: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
       rowSub: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
 
       reqActions: { alignItems: "flex-end", gap: 6 },

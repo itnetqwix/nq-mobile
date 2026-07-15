@@ -1960,8 +1960,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/CommunityScreen.tsx": {
-    "mtime": 1782373357.0355654,
-    "ast_hash": "71dfe0ced77118f8f22008e2c666c1c4",
+    "mtime": 1784112251.6269078,
+    "ast_hash": "4bbcfa72ebb9630e5626cac8efcaa40c",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/ContactUsScreen.tsx": {
@@ -2555,8 +2555,8 @@
     "semantic_hash": ""
   },
   "src/features/sessions/SessionActionModal.tsx": {
-    "mtime": 1784104967.464309,
-    "ast_hash": "88d266e313fcbb0db43c9c8cc842e9de",
+    "mtime": 1784111579.2162495,
+    "ast_hash": "ef7e0f4020d97a4b7bd9547bf185518e",
     "semantic_hash": ""
   },
   "src/features/sessions/SessionBookingContext.tsx": {
@@ -2600,8 +2600,8 @@
     "semantic_hash": "1d27c55e5687af2fb9b68f82c9aca2f9"
   },
   "src/features/sessions/screens/UpcomingSessionsScreen.tsx": {
-    "mtime": 1783622152.2813873,
-    "ast_hash": "9f62b0266f0ae56a2b5dc84922691869",
+    "mtime": 1784111512.6343133,
+    "ast_hash": "c8d39dbb25c5254daa06e1e79ba5872b",
     "semantic_hash": ""
   },
   "src/features/settings/api/privacyApi.ts": {
@@ -4220,8 +4220,8 @@
     "semantic_hash": ""
   },
   "src/features/sessions/components/SessionEarlyEndActions.tsx": {
-    "mtime": 1784104953.2905996,
-    "ast_hash": "a62cacf7d3e782b7a259504c0f8a8ecd",
+    "mtime": 1784111089.3766909,
+    "ast_hash": "90182b5cbda3f19b56114b135523534f",
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionDepartureModal.tsx": {
@@ -5235,8 +5235,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSessionModals.tsx": {
-    "mtime": 1784108317.039574,
-    "ast_hash": "6059c12b8d56e1136a6a299bef1622e1",
+    "mtime": 1784111088.1526213,
+    "ast_hash": "7b8f89ea62dcece8b1c79588f954565a",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
@@ -5480,13 +5480,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/EarlyEndReasonModal.tsx": {
-    "mtime": 1784108298.2122226,
-    "ast_hash": "0dd7bfccffddd8c31efdbd4c95df97c0",
+    "mtime": 1784111109.5382824,
+    "ast_hash": "ebb98454c3b9c0c098fcdd6751efa500",
     "semantic_hash": ""
   },
   "src/features/calling/earlyEndReasons.ts": {
-    "mtime": 1784104756.6953387,
-    "ast_hash": "4cbd6061c0656418da68eee90b96d8b5",
+    "mtime": 1784111089.3679605,
+    "ast_hash": "fedc18dad14f359062cdd63c90768e5b",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/shouldShowDeparturePrompt.test.ts": {

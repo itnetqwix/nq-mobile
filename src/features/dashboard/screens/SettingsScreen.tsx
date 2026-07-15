@@ -649,6 +649,16 @@ export function SettingsScreen() {
 
   return (
     <ScreenContainer scroll padding="md" background={c.surface} clearFloatingTabBar>
+      <View style={styles.pageHero}>
+        <Text style={styles.pageTitle}>
+          {t("settings.pageTitle", { defaultValue: "Account Settings" })}
+        </Text>
+        <Text style={styles.pageSub}>
+          {t("settings.pageSub", {
+            defaultValue: "Profile, wallet, privacy, and notification preferences.",
+          })}
+        </Text>
+      </View>
       <Pressable
         onPress={() => {
           haptics.tap();
@@ -1541,9 +1551,20 @@ function Divider() {
 function useSettingsStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
+      pageHero: {
+        paddingBottom: space.sm,
+        gap: 4,
+      },
+      pageTitle: {
+        fontSize: 24,
+        lineHeight: 30,
+        fontWeight: "800",
+        color: palette.brandNavy ?? palette.text,
+      },
+      pageSub: { ...typography.bodySm, color: palette.textMuted, lineHeight: 20 },
       profileHeroCard: {
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.lg,
+        borderRadius: radii.xl,
         borderWidth: 1,
         borderColor: palette.border,
         padding: space.md,
@@ -1589,7 +1610,7 @@ function useSettingsStyles() {
       balanceCard: {
         flex: 1,
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.md,
+        borderRadius: radii.xl,
         borderWidth: 1,
         borderColor: palette.border,
         padding: space.md,
@@ -1615,7 +1636,7 @@ function useSettingsStyles() {
         alignItems: "center",
         gap: space.sm,
         borderWidth: 1,
-        borderRadius: 12,
+        borderRadius: radii.pill,
         paddingHorizontal: space.sm,
         minHeight: 42,
       },

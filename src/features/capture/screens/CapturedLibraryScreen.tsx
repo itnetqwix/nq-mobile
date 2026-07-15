@@ -46,7 +46,7 @@ export function CapturedLibraryScreen() {
   const c = useThemeColors();
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
-      root: { flex: 1, backgroundColor: palette.surface },
+      root: { flex: 1, backgroundColor: palette.background ?? palette.surface },
       header: {
         flexDirection: "row",
         alignItems: "center",
@@ -57,10 +57,48 @@ export function CapturedLibraryScreen() {
         backgroundColor: palette.surfaceElevated,
       },
       backBtn: { padding: 4, width: 32 },
-      title: { flex: 1, ...typography.subtitle, marginLeft: space.sm, color: palette.text },
+      title: {
+        flex: 1,
+        ...typography.subtitle,
+        marginLeft: space.sm,
+        color: palette.brandNavy ?? palette.text,
+        fontWeight: "800",
+      },
       headerAction: { padding: 6 },
       headerActions: { flexDirection: "row", alignItems: "center" },
       cancelText: { color: palette.brand, fontWeight: "600", fontSize: 15 },
+      recordHero: {
+        marginHorizontal: space.md,
+        marginTop: space.md,
+        marginBottom: space.sm,
+        padding: space.md,
+        borderRadius: radii.xl,
+        backgroundColor: palette.brandNavy,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.md,
+      },
+      recordHeroText: { flex: 1 },
+      recordHeroTitle: {
+        ...typography.label,
+        fontWeight: "800",
+        color: palette.brandTextOn,
+        fontSize: 16,
+      },
+      recordHeroBody: {
+        ...typography.caption,
+        color: palette.brandTextOn,
+        opacity: 0.85,
+        marginTop: 2,
+      },
+      recordHeroCta: {
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        backgroundColor: palette.brandAccent,
+        alignItems: "center",
+        justifyContent: "center",
+      },
       selectBar: {
         paddingHorizontal: space.md,
         paddingVertical: space.sm,
@@ -77,7 +115,7 @@ export function CapturedLibraryScreen() {
         gap: 4,
         paddingHorizontal: 10,
         paddingVertical: 7,
-        borderRadius: radii.md,
+        borderRadius: radii.pill,
         backgroundColor: palette.surfaceElevated,
         borderWidth: 1,
         borderColor: palette.border,
@@ -85,7 +123,7 @@ export function CapturedLibraryScreen() {
       selectActionTextDark: { color: palette.brand, fontWeight: "700", fontSize: 12 },
       listHeading: {
         marginHorizontal: space.md,
-        marginTop: space.md,
+        marginTop: space.sm,
         marginBottom: space.xs,
         fontSize: 13,
         fontWeight: "700",
@@ -100,7 +138,7 @@ export function CapturedLibraryScreen() {
         gap: space.sm,
         paddingVertical: 12,
         paddingHorizontal: space.sm,
-        borderRadius: radii.md,
+        borderRadius: radii.xl,
         marginBottom: 8,
         backgroundColor: palette.surfaceElevated,
         borderWidth: 1,
@@ -189,7 +227,7 @@ export function CapturedLibraryScreen() {
         width: 64,
         height: 64,
         borderRadius: 32,
-        backgroundColor: palette.brand,
+        backgroundColor: palette.brandNavy ?? palette.brand,
         alignItems: "center",
         justifyContent: "center",
         shadowColor: palette.text,
@@ -551,6 +589,32 @@ export function CapturedLibraryScreen() {
           </View>
         )}
       </View>
+
+      {!selectMode ? (
+        <Pressable
+          style={({ pressed }) => [styles.recordHero, pressed && { opacity: 0.94 }]}
+          onPress={() => void startRecording()}
+          disabled={recordingBusy}
+          accessibilityRole="button"
+          accessibilityLabel={t("capture.library.recordNewClipA11y")}
+        >
+          <View style={styles.recordHeroText}>
+            <Text style={styles.recordHeroTitle}>
+              {recordingBusy
+                ? t("capture.library.openingCamera")
+                : t("capture.library.recordClip", { defaultValue: "Record New Clip" })}
+            </Text>
+            <Text style={styles.recordHeroBody}>
+              {t("capture.library.recordHeroBody", {
+                defaultValue: "Capture practice footage and label it for your locker.",
+              })}
+            </Text>
+          </View>
+          <View style={styles.recordHeroCta}>
+            <Ionicons name="videocam" size={22} color="#fff" />
+          </View>
+        </Pressable>
+      ) : null}
 
       {selectMode && selected.size === 0 ? (
         <View style={styles.selectHintBar}>
