@@ -496,10 +496,10 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
           {readiness.extension_preview?.allowed ? (
             <Text style={[styles.briefMeta, { color: c.textMuted }]}>
               Quick extend available · +10 min from $
-              {readiness.extension_preview.amount.toFixed(0)}
+              {(readiness.extension_preview.amount ?? 0).toFixed(0)}
             </Text>
           ) : null}
-          {readiness.clips.slice(0, 3).map((clip) => (
+          {(readiness.clips ?? []).slice(0, 3).map((clip) => (
             <View key={clip._id} style={styles.clipRow}>
               <ClipThumbnailImage
                 clip={clip}

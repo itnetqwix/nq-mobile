@@ -3,7 +3,7 @@
  */
 
 import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { haptics, type HapticKind } from "../../../lib/haptics";
@@ -88,7 +88,14 @@ export function ActionButtons({
         if (h > 0) onLayoutHeight?.(h);
       }}
     >
-      <View style={styles.row}>
+      {/* ponytail: horizontal scroll so End doesn't wrap onto a 2nd row on narrow phones */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        bounces={false}
+        contentContainerStyle={styles.row}
+        style={styles.rowScroll}
+      >
         <RoundButton
           onPress={toggleMute}
           accessibilityLabel={micEnabled ? "Mute microphone" : "Unmute microphone"}
@@ -222,7 +229,7 @@ export function ActionButtons({
         >
           <MaterialCommunityIcons name="phone-hangup" size={ICON + 2} color={meetingTheme.white} />
         </RoundButton>
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -281,11 +288,14 @@ const styles = StyleSheet.create({
     zIndex: 38,
     alignItems: "center",
   },
+  rowScroll: {
+    maxWidth: "96%",
+    flexGrow: 0,
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    flexWrap: "wrap",
     paddingHorizontal: 10,
     paddingVertical: 6,
     gap: 8,
@@ -294,7 +304,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: meetingTheme.barBorder,
     minHeight: ACTION_BAR_HEIGHT,
-    maxWidth: "96%",
   },
   btn: {
     width: BTN,

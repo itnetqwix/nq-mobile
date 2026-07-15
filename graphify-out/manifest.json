@@ -780,8 +780,8 @@
     "semantic_hash": "111e5c6b1da91acfff13c29c0fcc7bb9"
   },
   "src/features/calling/components/ActionButtons.tsx": {
-    "mtime": 1784053778.5086744,
-    "ast_hash": "43451bb5bbce47567f658713a1f24096",
+    "mtime": 1784127432.9647267,
+    "ast_hash": "31b80f8cdedf35bd19a36001b410b39c",
     "semantic_hash": ""
   },
   "src/features/calling/components/AnnotationBurnInHost.tsx": {
@@ -1185,13 +1185,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/screens/NativeMeetingScreen.tsx": {
-    "mtime": 1783928694.5145009,
-    "ast_hash": "d533095ed1945cdb7b3b494d3bb3a034",
+    "mtime": 1784127513.8383274,
+    "ast_hash": "6e1750d0168bcf3d5d9a92e42e4a57bf",
     "semantic_hash": ""
   },
   "src/features/calling/screens/PrecallLobbyScreen.tsx": {
-    "mtime": 1783622162.3395517,
-    "ast_hash": "906f6870d5c978ade1ebbd54f29f30f4",
+    "mtime": 1784127435.1012063,
+    "ast_hash": "a39dfd0688b793e968d464838155b64b",
     "semantic_hash": ""
   },
   "src/features/calling/screenshotUploadQueue.ts": {
@@ -1240,8 +1240,8 @@
     "semantic_hash": "4f5ba480f07ab34b8ff39d45a4872438"
   },
   "src/features/calling/useClipSync.ts": {
-    "mtime": 1783939512.361795,
-    "ast_hash": "9764e4fe4400434c701ba894f6701022",
+    "mtime": 1784127468.6850123,
+    "ast_hash": "89bb08cf30e27cb25c3d1ee774ab072b",
     "semantic_hash": ""
   },
   "src/features/calling/useDrawingSync.ts": {
@@ -1955,7 +1955,7 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/ClipsScreen.tsx": {
-    "mtime": 1784110660.1315343,
+    "mtime": 1784125377.2468333,
     "ast_hash": "7e19b2d9b79d411f18c8a4cbd6a16f52",
     "semantic_hash": ""
   },
@@ -4580,7 +4580,7 @@
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/__tests__/scheduledBookingFlow.test.ts": {
-    "mtime": 1784053724.0999112,
+    "mtime": 1784125377.2458386,
     "ast_hash": "07997e0602011d9a76a3f0478aaebae3",
     "semantic_hash": ""
   },
@@ -4590,7 +4590,7 @@
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/scheduledBookingFlow.ts": {
-    "mtime": 1784053724.1134312,
+    "mtime": 1784125377.2472067,
     "ast_hash": "b1479f21537ae22d1fd692d53b584e69",
     "semantic_hash": ""
   },
@@ -4640,7 +4640,7 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerLockerTraineePanel.tsx": {
-    "mtime": 1784110660.125671,
+    "mtime": 1784125377.25591,
     "ast_hash": "c80729e9706a78c6fb254e71905e8e87",
     "semantic_hash": ""
   },

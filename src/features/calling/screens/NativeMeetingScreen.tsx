@@ -33,10 +33,10 @@ import {
 type Props = NativeStackScreenProps<RootStackParamList, "Meeting">;
 
 export function NativeMeetingScreen({ navigation, route }: Props) {
-  const { lessonId, joinAudioOnly: joinAudioOnlyParam } = route.params;
+  const { lessonId, joinAudioOnly: joinAudioOnlyParam } = route.params ?? {};
   const startWithCameraOff = Boolean(joinAudioOnlyParam);
   const { accountType, user } = useAuth();
-  const { session, isLoading } = useSessionLookup(lessonId);
+  const { session, isLoading } = useSessionLookup(lessonId ?? "");
   const { pushLocalToast, clearToasts } = useNotifications();
   const [permState, setPermState] = useState<
     "checking" | "granted" | "denied"

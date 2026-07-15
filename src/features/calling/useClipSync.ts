@@ -344,6 +344,9 @@ export function useClipSync({
           setPlayingByClipId({});
         } else {
           applyPlayingMapForAllClips(true);
+          setSeekHint((prev) =>
+            prev ? { ...prev, scrubbing: false, receivedAt: Date.now() } : prev
+          );
         }
         return;
       }
@@ -363,8 +366,15 @@ export function useClipSync({
       if (nextPlaying) {
         setPlayingByClipId({ [vid]: true });
         setActiveClipId(vid);
+        setIsPlaying(true);
+        setSeekHint((prev) =>
+          prev && String(prev.videoId) === String(vid)
+            ? { ...prev, scrubbing: false, receivedAt: Date.now() }
+            : prev
+        );
       } else {
         setPlayingByClipId((prev) => ({ ...prev, [vid]: false }));
+        setIsPlaying(false);
       }
     };
 
@@ -391,9 +401,12 @@ export function useClipSync({
               Number(payload.lockProgresses[1]) || 0,
             ] as [number, number])
           : undefined;
-      // Web portrait-calling has no scrubbing flag — treat non-heartbeat seeks as scrub
-      // so expo-video paints frames while the trainer drags (same as HTML currentTime).
-      const scrubLikeWeb = isScrubbing || (!isTrainer && !playingHeartbeat);
+      // Honor explicit scrubbing. Only invent scrub for peers that omit the flag
+      // (legacy web) so expo-video paints frames while the trainer drags.
+      const scrubLikeWeb =
+        typeof payload?.scrubbing === "boolean"
+          ? isScrubbing
+          : !isTrainer && !playingHeartbeat;
       const both = payload?.both === true || !!lockFromPayload;
       if (
         !isTrainer &&
@@ -920,6 +933,10 @@ export function useClipSync({
         setIsPlaying(nextState);
         if (!nextState) setPlayingByClipId({});
         else applyPlayingMapForAllClips(true);
+        // Clear residual scrub so ClipPlayer will accept play after a drag.
+        setSeekHint((prev) =>
+          prev ? { ...prev, scrubbing: false, receivedAt: Date.now() } : prev
+        );
         return;
       }
       if (!vid) return;
@@ -937,12 +954,19 @@ export function useClipSync({
           })
         );
       }
+      // Unlocked play must keep isPlaying in sync — heartbeats/progress gate on it.
+      setIsPlaying(nextState);
       if (nextState) {
         setPlayingByClipId({ [vid]: true });
       } else {
         setPlayingByClipId((prev) => ({ ...prev, [vid]: false }));
       }
       setActiveClipId(vid);
+      setSeekHint((prev) =>
+        prev && String(prev.videoId) === String(vid)
+          ? { ...prev, scrubbing: false, receivedAt: Date.now() }
+          : prev
+      );
     },
     [
       activeClipId,
@@ -1317,6 +1341,8 @@ export function useClipSync({
         videoId: String(videoId),
         progress: progressSeconds,
         both: false,
+        scrubbing: false,
+        playing: true,
         userInfo,
         sessionId,
       });
