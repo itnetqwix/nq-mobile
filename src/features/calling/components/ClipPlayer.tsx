@@ -546,7 +546,7 @@ export function ClipPlayer({
       scrubActiveSV.value = 0;
       setScrubSkiaPaint(false);
     };
-  }, [player, scrubActiveSV, scrubVideoId, uri]);
+  }, [player, scrubVideoId, uri]);
 
   // Web portrait-calling parity: apply currentTime in the same tick as drag / socket.
   useEffect(() => {

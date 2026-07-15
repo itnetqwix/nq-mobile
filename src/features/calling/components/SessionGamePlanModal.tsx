@@ -158,28 +158,40 @@ export function SessionGamePlanModal({
         textAlign: "center",
         lineHeight: 19,
       },
+      shotGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: space.sm,
+        justifyContent: "space-between",
+      },
       shotCard: {
-        marginBottom: 14,
-        gap: space.xs,
+        width: "48.5%",
+        marginBottom: space.sm,
+        gap: 6,
+        padding: space.sm,
       },
       shotImage: {
         width: "100%",
-        height: 220,
+        aspectRatio: 16 / 10,
         borderRadius: radii.sm + 2,
         backgroundColor: palette.overlayVideo,
       },
       shotIndex: {
-        marginTop: 10,
         ...typography.caption,
         fontWeight: "700",
         color: palette.brandNavy,
       },
-      shotNotes: { marginTop: 6, minHeight: 64 },
+      shotNotes: { marginTop: 2, minHeight: 52, marginBottom: 0, fontSize: 13, paddingVertical: 8 },
+      shotTitleInput: {
+        marginBottom: 0,
+        fontSize: 13,
+        paddingVertical: 8,
+        paddingHorizontal: 10,
+      },
       shotToolbar: {
         flexDirection: "row",
         alignItems: "center",
-        gap: space.sm + 4,
-        marginBottom: space.sm,
+        gap: 6,
       },
       shotToolbarSpacer: { flex: 1 },
       btnPreview: {
@@ -715,72 +727,81 @@ export function SessionGamePlanModal({
                   <Text style={styles.emptyBody}>{t("calling.gamePlan.emptyBody")}</Text>
                 </View>
               ) : (
-                reportItems.map((item, index) => (
-                  <View key={`${item.imageUrl}-${index}`} style={[overlay.card, styles.shotCard]}>
-                    <View style={styles.shotToolbar}>
-                      <Pressable
-                        onPress={() => moveShot(index, -1)}
-                        disabled={index === 0}
-                        hitSlop={8}
-                      >
-                        <Ionicons
-                          name="chevron-up"
-                          size={22}
-                          color={index === 0 ? c.textMuted : c.brandNavy}
-                        />
-                      </Pressable>
-                      <Pressable
-                        onPress={() => moveShot(index, 1)}
-                        disabled={index === reportItems.length - 1}
-                        hitSlop={8}
-                      >
-                        <Ionicons
-                          name="chevron-down"
-                          size={22}
-                          color={
-                            index === reportItems.length - 1 ? c.textMuted : c.brandNavy
-                          }
-                        />
-                      </Pressable>
-                      <View style={styles.shotToolbarSpacer} />
-                      <Pressable
-                        onPress={() => {
-                          setCropIndex(index);
-                          setCropUri(getS3ImageUrl(item.imageUrl));
-                        }}
-                        hitSlop={8}
-                      >
-                        <Ionicons name="crop-outline" size={22} color={c.brandNavy} />
-                      </Pressable>
-                      <Pressable onPress={() => removeShot(index)} hitSlop={8}>
-                        <Ionicons name="trash-outline" size={22} color={c.danger} />
-                      </Pressable>
+                <View style={styles.shotGrid}>
+                  {reportItems.map((item, index) => (
+                    <View
+                      key={`${item.imageUrl}-${index}`}
+                      style={[overlay.card, styles.shotCard]}
+                    >
+                      <View style={styles.shotToolbar}>
+                        <Pressable
+                          onPress={() => moveShot(index, -1)}
+                          disabled={index === 0}
+                          hitSlop={8}
+                        >
+                          <Ionicons
+                            name="chevron-back"
+                            size={18}
+                            color={index === 0 ? c.textMuted : c.brandNavy}
+                          />
+                        </Pressable>
+                        <Pressable
+                          onPress={() => moveShot(index, 1)}
+                          disabled={index === reportItems.length - 1}
+                          hitSlop={8}
+                        >
+                          <Ionicons
+                            name="chevron-forward"
+                            size={18}
+                            color={
+                              index === reportItems.length - 1
+                                ? c.textMuted
+                                : c.brandNavy
+                            }
+                          />
+                        </Pressable>
+                        <View style={styles.shotToolbarSpacer} />
+                        <Pressable
+                          onPress={() => {
+                            setCropIndex(index);
+                            setCropUri(getS3ImageUrl(item.imageUrl));
+                          }}
+                          hitSlop={8}
+                        >
+                          <Ionicons name="crop-outline" size={18} color={c.brandNavy} />
+                        </Pressable>
+                        <Pressable onPress={() => removeShot(index)} hitSlop={8}>
+                          <Ionicons name="trash-outline" size={18} color={c.danger} />
+                        </Pressable>
+                      </View>
+                      <Image
+                        source={{ uri: getS3ImageUrl(item.imageUrl) }}
+                        style={styles.shotImage}
+                        resizeMode="contain"
+                      />
+                      <Text style={styles.shotIndex}>
+                        {t("calling.gamePlan.frame", { n: index + 1 })}
+                      </Text>
+                      <TextInput
+                        style={[styles.input, styles.shotTitleInput]}
+                        placeholder={t("calling.gamePlan.frameTitlePlaceholder")}
+                        placeholderTextColor={c.textMuted}
+                        value={item.title ?? ""}
+                        onChangeText={(val) => updateItemField(index, "title", val)}
+                      />
+                      <TextInput
+                        style={[styles.input, styles.shotNotes]}
+                        placeholder={t("calling.gamePlan.frameNotesPlaceholder")}
+                        placeholderTextColor={c.textMuted}
+                        value={item.description ?? ""}
+                        onChangeText={(val) =>
+                          updateItemField(index, "description", val)
+                        }
+                        multiline
+                      />
                     </View>
-                    <Image
-                      source={{ uri: getS3ImageUrl(item.imageUrl) }}
-                      style={styles.shotImage}
-                      resizeMode="contain"
-                    />
-                    <Text style={styles.shotIndex}>
-                      {t("calling.gamePlan.frame", { n: index + 1 })}
-                    </Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder={t("calling.gamePlan.frameTitlePlaceholder")}
-                      placeholderTextColor={c.textMuted}
-                      value={item.title ?? ""}
-                      onChangeText={(val) => updateItemField(index, "title", val)}
-                    />
-                    <TextInput
-                      style={[styles.input, styles.shotNotes]}
-                      placeholder={t("calling.gamePlan.frameNotesPlaceholder")}
-                      placeholderTextColor={c.textMuted}
-                      value={item.description ?? ""}
-                      onChangeText={(val) => updateItemField(index, "description", val)}
-                      multiline
-                    />
-                  </View>
-                ))
+                  ))}
+                </View>
               )}
             </ScrollView>
 

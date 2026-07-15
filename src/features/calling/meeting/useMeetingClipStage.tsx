@@ -175,11 +175,20 @@ export function useMeetingClipStage(args: {
           next[paneIndex] = clipDurations[paneIndex] || next[paneIndex];
           return next;
         });
+        if (clipSync.lockMode) {
+          // Independent ends: only clear shared play when BOTH panes finished.
+          if (
+            clipEndedRef.current[0] &&
+            clipEndedRef.current[1] &&
+            clipSync.isPlaying
+          ) {
+            clipSync.togglePlay(false, null, { emitSocket: false });
+          }
+          return;
+        }
         const id = clip ? clipIdOf(clip) : null;
         if (id && clipSync.isClipPlaying(id)) {
           clipSync.togglePlay(false, id, { emitSocket: false });
-        } else if (clipSync.lockMode && clipSync.isPlaying) {
-          clipSync.togglePlay(false, null, { emitSocket: false });
         }
       },
       annotationOverlay:
@@ -239,16 +248,34 @@ export function useMeetingClipStage(args: {
     [clipDurations, clipSync]
   );
 
+  const handleLockedClipTogglePlay = useCallback(() => {
+    if (!clipSync.isPlaying) {
+      const bothEnded = isClipAtEnd(0) && isClipAtEnd(1);
+      const [a0, a1] = clipSync.lockProgresses;
+      if (bothEnded) {
+        clipEndedRef.current = [false, false];
+        handleClipSeek(0, a0);
+        handleClipSeek(1, a1);
+      } else {
+        // Resume: revive finished panes from lock anchors; leave the other where it paused.
+        for (const pane of [0, 1] as const) {
+          if (clipEndedRef.current[pane] || isClipAtEnd(pane)) {
+            clipEndedRef.current[pane] = false;
+            handleClipSeek(pane, clipSync.lockProgresses[pane]);
+          }
+        }
+      }
+    }
+    clipSync.togglePlay();
+  }, [clipSync, handleClipSeek, isClipAtEnd]);
+
   const handleClipTogglePlay = useCallback(
     (paneIndex: 0 | 1) => {
       const clip = clipSync.selectedClips[paneIndex];
       const id = clip ? clipIdOf(clip) : null;
       if (!id) return;
       if (clipSync.lockMode) {
-        if (!clipSync.isPlaying && (isClipAtEnd(0) || isClipAtEnd(1))) {
-          handleClipSeek(0, 0);
-        }
-        clipSync.togglePlay();
+        handleLockedClipTogglePlay();
         return;
       }
       const { url } = resolveClipPlayback(clip);
@@ -261,17 +288,8 @@ export function useMeetingClipStage(args: {
       }
       clipSync.togglePlay(undefined, id);
     },
-    [clipSync, handleClipSeek, isClipAtEnd]
+    [clipSync, handleClipSeek, handleLockedClipTogglePlay, isClipAtEnd]
   );
-
-  const handleLockedClipTogglePlay = useCallback(() => {
-    if (!clipSync.isPlaying && (isClipAtEnd(0) || isClipAtEnd(1))) {
-      const [p0, p1] = clipSync.lockProgresses;
-      handleClipSeek(0, p0);
-      handleClipSeek(1, p1);
-    }
-    clipSync.togglePlay();
-  }, [clipSync, handleClipSeek, isClipAtEnd]);
 
   const handleSingleClipTogglePlay = useCallback(() => {
     const clip = clipSync.selectedClips[0];
@@ -291,7 +309,11 @@ export function useMeetingClipStage(args: {
     if (clipSync.clipFocusIndex != null) {
       clipSync.setClipFocus(null);
     }
-    const progresses: [number, number] = [clipProgresses[0], clipProgresses[1]];
+    // Lock anchors: keep clip 1 where scrubbed; clip 2 always starts at 0.
+    const progresses: [number, number] = [clipProgresses[0], 0];
+    clipEndedRef.current = [false, false];
+    clipProgressRefs.current = progresses;
+    setClipProgresses(progresses);
     clipSync.toggleLockMode({ progresses });
     for (const pane of [0, 1] as const) {
       const clip = clipSync.selectedClips[pane];

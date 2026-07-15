@@ -1085,6 +1085,12 @@ export function MeetingSurface({
     setPartnerStayedAfterDeparture,
     rejoinBlockedDismissed,
     setRejoinBlockedDismissed,
+    leaveReasonOpen,
+    setLeaveReasonOpen,
+    endPartnerReasonOpen,
+    setEndPartnerReasonOpen,
+    leaveBusy,
+    submitLeaveReason,
     openHandoff,
     continueAfterWrapUp,
     openPostCallFlow,
@@ -1812,6 +1818,12 @@ export function MeetingSurface({
         extensionFlow={extensionFlow}
         departure={departure}
         setPartnerStayedAfterDeparture={setPartnerStayedAfterDeparture}
+        leaveReasonOpen={leaveReasonOpen}
+        setLeaveReasonOpen={setLeaveReasonOpen}
+        endPartnerReasonOpen={endPartnerReasonOpen}
+        setEndPartnerReasonOpen={setEndPartnerReasonOpen}
+        leaveBusy={leaveBusy}
+        submitLeaveReason={submitLeaveReason}
         liveLessonUx={liveLessonUx}
         rejoinBlockedDismissed={rejoinBlockedDismissed}
         setRejoinBlockedDismissed={setRejoinBlockedDismissed}

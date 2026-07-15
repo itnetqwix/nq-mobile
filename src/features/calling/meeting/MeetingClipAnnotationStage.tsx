@@ -122,7 +122,8 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
         onFramesReady={p.onCompositeFramesReady as any}
       />
       {p.isTrainer ? <AnnotationBurnInHost ref={p.burnInHostRef} /> : null}
-      {p.isTrainer ? (
+      {/* Gate off during clip stage — always-on RTC SurfaceView blacks dual composites (practice does the same). */}
+      {p.isTrainer && (!p.hasClipStage || p.inLiveFocus) ? (
         <LiveVideoCaptureHost stream={p.screenshotLiveStream} captureRef={p.liveCaptureRef} />
       ) : null}
 

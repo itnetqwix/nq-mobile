@@ -9,6 +9,7 @@ import { ClipPickerModal } from "../components/ClipPickerModal";
 import { ExtensionWaitingForCoachModal } from "../components/ExtensionWaitingForCoachModal";
 import { RatingsModal } from "../components/RatingsModal";
 import { SessionDepartureModal } from "../components/SessionDepartureModal";
+import { EarlyEndReasonModal } from "../components/EarlyEndReasonModal";
 import { SessionExtensionModal } from "../components/SessionExtensionModal";
 import { SessionGamePlanModal } from "../components/SessionGamePlanModal";
 import { SessionHandoffScreen } from "../components/SessionHandoffScreen";
@@ -29,7 +30,10 @@ import { replaceQueuedUploadUri } from "../screenshotUploadQueue";
 type DepartureApi = {
   prompt: unknown;
   responding: boolean;
-  respond: (acceptEnd: boolean) => void | Promise<void>;
+  respond: (
+    acceptEnd: boolean,
+    reason?: { reasonCode?: string; reasonText?: string } | null
+  ) => void | Promise<void>;
 };
 
 type ScreenshotApi = {
@@ -87,6 +91,12 @@ export type MeetingSessionModalsProps = {
   extensionFlow: UseSessionExtensionFlow;
   departure: DepartureApi;
   setPartnerStayedAfterDeparture: (v: boolean) => void;
+  leaveReasonOpen: boolean;
+  setLeaveReasonOpen: (open: boolean) => void;
+  endPartnerReasonOpen: boolean;
+  setEndPartnerReasonOpen: (open: boolean) => void;
+  leaveBusy: boolean;
+  submitLeaveReason: (reason: { reasonCode: string; reasonText?: string }) => void;
   liveLessonUx: LiveLessonUxApi;
   rejoinBlockedDismissed: boolean;
   setRejoinBlockedDismissed: (v: boolean) => void;
@@ -146,6 +156,12 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
     extensionFlow,
     departure,
     setPartnerStayedAfterDeparture,
+    leaveReasonOpen,
+    setLeaveReasonOpen,
+    endPartnerReasonOpen,
+    setEndPartnerReasonOpen,
+    leaveBusy,
+    submitLeaveReason,
     liveLessonUx,
     rejoinBlockedDismissed,
     setRejoinBlockedDismissed,
@@ -220,7 +236,7 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
             onImageKeyUpdated={(key) => setPendingScreenshotKey(key)}
             onSaved={() => {
               void screenshot.refreshScreenshots();
-              setScreenshotSheetOpen(true);
+              // Defer gallery to game plan at wrap-up — don't interrupt after each shot.
             }}
           />
           <SessionGamePlanModal
@@ -265,7 +281,7 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
       ) : null}
 
       <SessionDepartureModal
-        visible={!!departure.prompt}
+        visible={!!departure.prompt && !endPartnerReasonOpen}
         prompt={departure.prompt as any}
         isTrainer={isTrainer}
         responding={departure.responding}
@@ -280,6 +296,30 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
           void departure.respond(false);
         }}
         onEndSession={() => {
+          setEndPartnerReasonOpen(true);
+        }}
+      />
+
+      <EarlyEndReasonModal
+        visible={leaveReasonOpen}
+        role={isTrainer ? "trainer" : "trainee"}
+        title="Why are you leaving the lesson?"
+        subtitle="Tell us why you're ending early. Your partner will be asked to end or stay."
+        confirmLabel="Leave lesson"
+        busy={leaveBusy}
+        onCancel={() => setLeaveReasonOpen(false)}
+        onConfirm={submitLeaveReason}
+      />
+
+      <EarlyEndReasonModal
+        visible={endPartnerReasonOpen}
+        role={isTrainer ? "trainer" : "trainee"}
+        title="Why end the session?"
+        subtitle="Choose a reason before ending the lesson for both of you."
+        confirmLabel="End lesson"
+        busy={departure.responding}
+        onCancel={() => setEndPartnerReasonOpen(false)}
+        onConfirm={(reason) => {
           reportOpsEvent({
             event_type: "SESSION_DEPARTURE_ENDED",
             category: "call",
@@ -287,7 +327,8 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
             title: "Partner chose to end lesson",
           });
           setPartnerStayedAfterDeparture(false);
-          void departure.respond(true);
+          setEndPartnerReasonOpen(false);
+          void departure.respond(true, reason);
         }}
       />
 

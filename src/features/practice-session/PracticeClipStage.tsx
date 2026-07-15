@@ -94,7 +94,7 @@ export function PracticeClipStage({
       (s) => s.paneIndex == null || s.paneIndex === paneIndex
     );
     return {
-      isPlaying: lockMode ? playingByPane[0] : playingByPane[paneIndex],
+      isPlaying: playingByPane[paneIndex],
       seekTargetMs: seekTargetMs[paneIndex],
       seekNonce: seekNonce[paneIndex],
       scrubbing: lockMode ? scrubbingByPane[0] : scrubbingByPane[paneIndex],
@@ -131,7 +131,7 @@ export function PracticeClipStage({
           uris={dualUris}
           makePaneProps={makePaneProps}
           isTrainer
-          isPlaying={playingByPane[0]}
+          isPlaying={playingByPane[0] || playingByPane[1]}
           progressSeconds={resolveLockedTimelineProgress(progress, durations)}
           durationSeconds={Math.max(durations[0], durations[1])}
           onTogglePlay={onLockedTogglePlay}

@@ -120,12 +120,20 @@ describe("live lesson structural smoke", () => {
     expect(meeting).toContain("screenshot.takeScreenshot(sources)");
     expect(meeting).toContain("captureLiveFrameForScreenshot");
     expect(meeting).toContain("LiveVideoCaptureHost");
+    // Dual-clip composite: gate RTC host off during clip stage (practice parity).
+    expect(meeting).toContain("!p.hasClipStage || p.inLiveFocus");
     const burnIn = read("components/AnnotationBurnInHost.tsx");
     expect(burnIn).toContain("EXPORT_WIDTH = 1080");
     expect(burnIn).toContain('resizeMode={job.projection?.contentFit === "contain" ? "contain" : "cover"}');
     const shotHook = read("useMeetingScreenshot.ts");
     expect(shotHook).toContain("captureLiveFrame && isLiveVideoReady");
     expect(shotHook).toContain("await captureLiveFrame()");
+    // Dual stack matches practice: plain captureRef, not RTC texture view-shot.
+    expect(shotHook).toContain("captureCompositeFromFrames");
+    expect(shotHook).toMatch(
+      /captureCompositeFromFrames[\s\S]*?captureRef\(compositeHostRef/
+    );
+    expect(shotHook).toContain("width: 1080");
   });
 
   it("screenshot capture prefers focused clip pane over stale dual layout", () => {

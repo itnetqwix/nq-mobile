@@ -127,6 +127,8 @@ export function PracticeStudio({ onExit }: Props) {
   const [capturing, setCapturing] = useState(false);
   const [localScreenshots, setLocalScreenshots] = useState<string[]>([]);
   const [cameraStripCollapsed, setCameraStripCollapsed] = useState(false);
+  /** Anchors at lock: [clip1 scrub position, 0]. */
+  const lockAnchorsRef = useRef<[number, number]>([0, 0]);
 
   const streamRef = useRef<MediaStream | null>(null);
   const captureTargetRef = useRef<View>(null);
@@ -482,10 +484,42 @@ export function PracticeStudio({ onExit }: Props) {
 
   const handleLockedTogglePlay = useCallback(() => {
     setPlayingByPane((prev) => {
-      const next = !prev[0];
-      return [next, next];
+      const anyPlaying = prev[0] || prev[1];
+      if (anyPlaying) return [false, false];
+
+      const [p0, p1] = progressRef.current;
+      const d0 = durations[0] || 0;
+      const d1 = durations[1] || 0;
+      const atEnd = (p: number, d: number) => d > 0 && p >= d - 0.25;
+      const [a0, a1] = lockAnchorsRef.current;
+
+      const seekPane = (pane: 0 | 1, sec: number) => {
+        const next: [number, number] = [...progressRef.current];
+        next[pane] = sec;
+        progressRef.current = next;
+        setProgress(next);
+        setSeekTargetMs((t) => {
+          const x: [number | null, number | null] = [...t];
+          x[pane] = sec * 1000;
+          return x;
+        });
+        setSeekNonce((n) => {
+          const x: [number, number] = [...n];
+          x[pane] = x[pane] + 1;
+          return x;
+        });
+        publishClipScrub({
+          videoId: practiceScrubVideoId(pane),
+          progressSec: sec,
+          scrubbing: false,
+        });
+      };
+
+      if (atEnd(p0, d0)) seekPane(0, a0);
+      if (atEnd(p1, d1)) seekPane(1, a1);
+      return [true, true];
     });
-  }, []);
+  }, [durations]);
 
   const handleLockedSeek = useCallback(
     (sec: number, commit = true) => {
@@ -962,7 +996,6 @@ export function PracticeStudio({ onExit }: Props) {
               onEnded={(pane) => {
                 setPlayingByPane((prev) => {
                   const next: [boolean, boolean] = [...prev];
-                  if (lockMode) return [false, false];
                   next[pane] = false;
                   return next;
                 });
@@ -1034,7 +1067,25 @@ export function PracticeStudio({ onExit }: Props) {
         onToggleClipLock={
           dualClip && inClipMode
             ? () => {
-                setLockMode((v) => !v);
+                setLockMode((v) => {
+                  const next = !v;
+                  if (next) {
+                    // Entering lock: keep clip1; clip2 from start.
+                    const p0 = progressRef.current[0];
+                    lockAnchorsRef.current = [p0, 0];
+                    progressRef.current = [p0, 0];
+                    setProgress([p0, 0]);
+                    setSeekTargetMs([p0 * 1000, 0]);
+                    setSeekNonce((n) => [n[0] + 1, n[1] + 1]);
+                    publishClipScrub({
+                      videoId: practiceScrubVideoId(1),
+                      progressSec: 0,
+                      scrubbing: false,
+                    });
+                    setPlayingByPane([false, false]);
+                  }
+                  return next;
+                });
                 setClipFocusIndex(null);
                 haptics.select();
               }

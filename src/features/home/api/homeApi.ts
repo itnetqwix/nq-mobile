@@ -130,8 +130,11 @@ export type EndSessionEarlyResponse = {
 };
 
 /** POST /user/session-end-early/:sessionId — mark live session ended before booked window ends. */
-export async function endSessionEarly(sessionId: string): Promise<EndSessionEarlyResponse> {
-  const { data } = await apiClient.post(API_ROUTES.user.sessionEndEarly(sessionId));
+export async function endSessionEarly(
+  sessionId: string,
+  reason?: { reasonCode?: string; reasonText?: string } | null
+): Promise<EndSessionEarlyResponse> {
+  const { data } = await apiClient.post(API_ROUTES.user.sessionEndEarly(sessionId), reason ?? {});
   return (data?.data ?? data?.result ?? data) as EndSessionEarlyResponse;
 }
 
@@ -169,19 +172,25 @@ export function isSessionEndedFromDeparture(
 
 /** POST /user/session-departure/:sessionId — initiate asymmetric end-call departure. */
 export async function initiateSessionDeparture(
-  sessionId: string
+  sessionId: string,
+  reason?: { reasonCode?: string; reasonText?: string } | null
 ): Promise<SessionDepartureResponse> {
-  const { data } = await apiClient.post(API_ROUTES.user.sessionDeparture(sessionId));
+  const { data } = await apiClient.post(
+    API_ROUTES.user.sessionDeparture(sessionId),
+    reason ?? {}
+  );
   return (data?.data ?? data?.result ?? data) as SessionDepartureResponse;
 }
 
 /** POST /user/session-departure-response/:sessionId */
 export async function respondSessionDeparture(
   sessionId: string,
-  acceptEnd: boolean
+  acceptEnd: boolean,
+  reason?: { reasonCode?: string; reasonText?: string } | null
 ): Promise<SessionDepartureResponse> {
   const { data } = await apiClient.post(API_ROUTES.user.sessionDepartureResponse(sessionId), {
     acceptEnd,
+    ...(reason ?? {}),
   });
   return (data?.data ?? data?.result ?? data) as SessionDepartureResponse;
 }

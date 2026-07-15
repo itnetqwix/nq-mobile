@@ -1,5 +1,5 @@
 /**
- * In-call screenshot gallery (web `screenshotDetails.jsx` parity).
+ * In-call screenshot gallery — vertical 2-up grid (full listing at game plan wrap-up).
  */
 
 import { Ionicons } from "@expo/vector-icons";
@@ -17,7 +17,10 @@ import {
 
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { meetingTheme } from "../meetingTheme";
-import { normalizeReportImageKeys } from "../reportDataUtils";
+import {
+  parseReportScreenshotItems,
+  type ReportScreenshotItem,
+} from "../reportDataUtils";
 import { fetchSessionReport } from "../meetingReportApi";
 
 type Props = {
@@ -39,7 +42,7 @@ export function SessionScreenshotSheet({
   extraKeys = [],
 }: Props) {
   const [loading, setLoading] = useState(false);
-  const [images, setImages] = useState<string[]>([]);
+  const [items, setItems] = useState<ReportScreenshotItem[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -50,11 +53,20 @@ export function SessionScreenshotSheet({
         trainee: traineeId,
       });
       const data = res?.data ?? res;
-      const fromApi = normalizeReportImageKeys(data?.reportData);
-      const merged = [...new Set([...fromApi, ...extraKeys])];
-      setImages(merged);
+      const fromApi = parseReportScreenshotItems(data?.reportData);
+      const known = new Set(fromApi.map((i) => i.imageUrl));
+      const extras = extraKeys
+        .filter((k) => k && !known.has(k))
+        .map((imageUrl) => ({ imageUrl, title: "", description: "" }));
+      setItems([...fromApi, ...extras]);
     } catch {
-      setImages([...new Set(extraKeys)]);
+      setItems(
+        [...new Set(extraKeys)].map((imageUrl) => ({
+          imageUrl,
+          title: "",
+          description: "",
+        }))
+      );
     } finally {
       setLoading(false);
     }
@@ -74,26 +86,40 @@ export function SessionScreenshotSheet({
           </Pressable>
         </View>
         <Text style={styles.sub}>
-          Screenshots are saved for your post-call game plan PDF. Capture more from the camera
-          button during the lesson.
+          Captures are saved for the post-call game plan. Edit titles and notes there at
+          wrap-up.
         </Text>
 
         {loading ? (
           <ActivityIndicator style={{ marginTop: 32 }} />
-        ) : images.length === 0 ? (
-          <Text style={styles.empty}>No screenshots yet. Use the camera button during the call.</Text>
+        ) : items.length === 0 ? (
+          <Text style={styles.empty}>
+            No screenshots yet. Use the camera button during the call.
+          </Text>
         ) : (
           <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.strip}
+            contentContainerStyle={styles.grid}
+            showsVerticalScrollIndicator={false}
           >
-            {images.map((key) => (
-              <Image
-                key={key}
-                source={{ uri: getS3ImageUrl(key) }}
-                style={styles.thumb}
-              />
+            {items.map((item, index) => (
+              <View key={`${item.imageUrl}-${index}`} style={styles.card}>
+                <Image
+                  source={{ uri: getS3ImageUrl(item.imageUrl) }}
+                  style={styles.thumb}
+                  resizeMode="contain"
+                />
+                <Text style={styles.frameLabel}>Frame {index + 1}</Text>
+                {item.title ? (
+                  <Text style={styles.itemTitle} numberOfLines={2}>
+                    {item.title}
+                  </Text>
+                ) : null}
+                {item.description ? (
+                  <Text style={styles.itemNotes} numberOfLines={3}>
+                    {item.description}
+                  </Text>
+                ) : null}
+              </View>
             ))}
           </ScrollView>
         )}
@@ -107,7 +133,12 @@ export function SessionScreenshotSheet({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingTop: 56, paddingHorizontal: 20, backgroundColor: meetingTheme.sheetSurface },
+  root: {
+    flex: 1,
+    paddingTop: 56,
+    paddingHorizontal: 20,
+    backgroundColor: meetingTheme.sheetSurface,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -115,14 +146,48 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   title: { fontSize: 20, fontWeight: "700", color: meetingTheme.sheetTitle },
-  sub: { fontSize: 14, color: meetingTheme.sheetBody, lineHeight: 20, marginBottom: 16 },
+  sub: {
+    fontSize: 14,
+    color: meetingTheme.sheetBody,
+    lineHeight: 20,
+    marginBottom: 16,
+  },
   empty: { marginTop: 24, color: meetingTheme.sheetMuted, fontSize: 15 },
-  strip: { gap: 12, paddingVertical: 8 },
-  thumb: {
-    width: 200,
-    height: 140,
-    borderRadius: 10,
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: 10,
+    paddingBottom: 24,
+  },
+  card: {
+    width: "48%",
     backgroundColor: meetingTheme.sheetThumbBg,
+    borderRadius: 12,
+    padding: 8,
+    gap: 4,
+  },
+  thumb: {
+    width: "100%",
+    aspectRatio: 16 / 10,
+    borderRadius: 8,
+    backgroundColor: meetingTheme.sheetThumbBg,
+  },
+  frameLabel: {
+    marginTop: 4,
+    fontSize: 11,
+    fontWeight: "700",
+    color: meetingTheme.sheetPrimary,
+  },
+  itemTitle: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: meetingTheme.sheetTitle,
+  },
+  itemNotes: {
+    fontSize: 12,
+    color: meetingTheme.sheetBody,
+    lineHeight: 16,
   },
   doneBtn: {
     marginTop: "auto",

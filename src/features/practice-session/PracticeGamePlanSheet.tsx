@@ -328,49 +328,62 @@ export function PracticeGamePlanSheet({
               No screenshots yet. Capture during practice, then reopen this plan.
             </Text>
           ) : (
-            frames.map((frame, index) => (
-              <View
-                key={frame.uri}
-                style={[styles.shotCard, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}
-                onLayout={(e) => {
-                  frameYRef.current[frame.uri] = e.nativeEvent.layout.y;
-                }}
-              >
-                <View style={styles.shotHeader}>
-                  <Text style={[styles.shotIndex, { color: c.brandNavy }]}>Frame {index + 1}</Text>
-                  <Pressable
-                    onPress={() => removeFrame(frame.uri)}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove frame ${index + 1}`}
-                  >
-                    <Ionicons name="trash-outline" size={18} color={c.textMuted} />
-                  </Pressable>
-                </View>
-                <Image source={{ uri: frame.uri }} style={styles.shotImage} />
-                <TextInput
-                  value={frame.title}
-                  onChangeText={(title) => updateFrame(frame.uri, { title })}
-                  placeholder="Frame title"
-                  placeholderTextColor={c.textMuted}
-                  onFocus={() => scrollToFrame(frame.uri)}
-                  style={[styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.surface }]}
-                />
-                <TextInput
-                  value={frame.description}
-                  onChangeText={(description) => updateFrame(frame.uri, { description })}
-                  placeholder="Notes for this frame…"
-                  placeholderTextColor={c.textMuted}
-                  multiline
-                  onFocus={() => scrollToFrame(frame.uri)}
+            <View style={styles.shotGrid}>
+              {frames.map((frame, index) => (
+                <View
+                  key={frame.uri}
                   style={[
-                    styles.input,
-                    styles.frameNotes,
-                    { color: c.text, borderColor: c.border, backgroundColor: c.surface },
+                    styles.shotCard,
+                    { borderColor: c.border, backgroundColor: c.surfaceElevated },
                   ]}
-                />
-              </View>
-            ))
+                  onLayout={(e) => {
+                    frameYRef.current[frame.uri] = e.nativeEvent.layout.y;
+                  }}
+                >
+                  <View style={styles.shotHeader}>
+                    <Text style={[styles.shotIndex, { color: c.brandNavy }]}>
+                      Frame {index + 1}
+                    </Text>
+                    <Pressable
+                      onPress={() => removeFrame(frame.uri)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove frame ${index + 1}`}
+                    >
+                      <Ionicons name="trash-outline" size={18} color={c.textMuted} />
+                    </Pressable>
+                  </View>
+                  <Image source={{ uri: frame.uri }} style={styles.shotImage} />
+                  <TextInput
+                    value={frame.title}
+                    onChangeText={(title) => updateFrame(frame.uri, { title })}
+                    placeholder="Frame title"
+                    placeholderTextColor={c.textMuted}
+                    onFocus={() => scrollToFrame(frame.uri)}
+                    style={[
+                      styles.input,
+                      styles.shotTitleInput,
+                      { color: c.text, borderColor: c.border, backgroundColor: c.surface },
+                    ]}
+                  />
+                  <TextInput
+                    value={frame.description}
+                    onChangeText={(description) =>
+                      updateFrame(frame.uri, { description })
+                    }
+                    placeholder="Notes for this frame…"
+                    placeholderTextColor={c.textMuted}
+                    multiline
+                    onFocus={() => scrollToFrame(frame.uri)}
+                    style={[
+                      styles.input,
+                      styles.frameNotes,
+                      { color: c.text, borderColor: c.border, backgroundColor: c.surface },
+                    ]}
+                  />
+                </View>
+              ))}
+            </View>
           )}
         </ScrollView>
         <View
@@ -446,13 +459,20 @@ function useStyles() {
         ...typography.bodyMd,
       },
       notes: { minHeight: 88, textAlignVertical: "top" },
-      frameNotes: { minHeight: 64, textAlignVertical: "top" },
+      frameNotes: { minHeight: 52, textAlignVertical: "top", fontSize: 13, paddingVertical: 8 },
       empty: { ...typography.bodyMd, lineHeight: 20, paddingVertical: space.md },
+      shotGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+        gap: space.sm,
+      },
       shotCard: {
+        width: "48.5%",
         borderWidth: 1,
         borderRadius: radii.lg,
         padding: space.sm,
-        gap: 8,
+        gap: 6,
         marginBottom: space.sm,
       },
       shotHeader: {
@@ -463,10 +483,11 @@ function useStyles() {
       shotIndex: { ...typography.caption, fontWeight: "800" },
       shotImage: {
         width: "100%",
-        height: 200,
+        aspectRatio: 16 / 10,
         borderRadius: radii.sm,
         backgroundColor: "#ddd",
       },
+      shotTitleInput: { fontSize: 13, paddingVertical: 8 },
       footer: {
         position: "absolute",
         left: 0,

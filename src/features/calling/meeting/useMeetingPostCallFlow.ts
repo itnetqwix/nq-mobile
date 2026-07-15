@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
 import type { Socket } from "socket.io-client";
 
 import {
@@ -14,10 +13,6 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { reportOpsEvent } from "../../ops/opsEventsApi";
 import { SESSION_DEPARTURE_SOCKET_EVENTS } from "../../../lib/sessions/sessionContract";
 import {
-  leaveLessonConfirmBody,
-  leaveLessonConfirmCancel,
-  leaveLessonConfirmPrimary,
-  leaveLessonConfirmTitle,
   partnerChoseStayToastBody,
   stayedActiveToastBody,
 } from "../lessonExitCopy";
@@ -29,6 +24,7 @@ import {
   type SessionHandoffSummary,
 } from "../sessionLiveApi";
 import { useSessionDeparture } from "../useSessionDeparture";
+import type { EarlyEndReasonPayload } from "../earlyEndReasons";
 
 export function useMeetingPostCallFlow({
   socket,
@@ -72,6 +68,9 @@ export function useMeetingPostCallFlow({
   const [awaitingPartnerTimedOut, setAwaitingPartnerTimedOut] = useState(false);
   const [partnerStayedAfterDeparture, setPartnerStayedAfterDeparture] = useState(false);
   const [rejoinBlockedDismissed, setRejoinBlockedDismissed] = useState(false);
+  const [leaveReasonOpen, setLeaveReasonOpen] = useState(false);
+  const [endPartnerReasonOpen, setEndPartnerReasonOpen] = useState(false);
+  const [leaveBusy, setLeaveBusy] = useState(false);
   const extensionResetRef = useRef(extensionReset);
   extensionResetRef.current = extensionReset;
 
@@ -240,64 +239,63 @@ export function useMeetingPostCallFlow({
   });
 
   const confirmExit = useCallback(() => {
-    Alert.alert(
-      leaveLessonConfirmTitle(),
-      leaveLessonConfirmBody(isTrainer),
-      [
-        { text: leaveLessonConfirmCancel(), style: "cancel" },
-        {
-          text: leaveLessonConfirmPrimary(),
-          style: "destructive",
-          onPress: () => {
-            void (async () => {
-              onDepartureInitiated?.();
-              setPartnerStayedAfterDeparture(false);
-              setAwaitingPartnerTimedOut(false);
-              try {
-                const depRes = await initiateSessionDeparture(lessonId);
-                reportOpsEvent({
-                  event_type: "SESSION_DEPARTURE_INITIATED",
-                  category: "call",
-                  session_id: lessonId,
-                  title: "User initiated session departure",
-                });
-                if (isSessionEndedFromDeparture(depRes)) {
-                  endCall();
-                  void openPostCallFlow();
-                  return;
-                }
-                setAwaitingPartnerEnd(true);
-                endCall();
-              } catch (err: unknown) {
-                setAwaitingPartnerEnd(false);
-                const msg = getApiErrorMessage(
-                  err,
-                  "Could not leave the lesson. Check your connection and try again."
-                );
-                const terminal =
-                  /cancelled|already ended|session has ended|session not found/i.test(msg);
-                if (terminal) {
-                  endCall();
-                  void openPostCallFlow();
-                  pushLocalToast({
-                    title: "Session ended",
-                    description: msg,
-                    type: NOTIFICATION_TYPES.TRANSCATIONAL,
-                  });
-                  return;
-                }
-                pushLocalToast({
-                  title: "Couldn't leave lesson",
-                  description: msg,
-                  type: NOTIFICATION_TYPES.TRANSCATIONAL,
-                });
-              }
-            })();
-          },
-        },
-      ]
-    );
-  }, [endCall, isTrainer, lessonId, onDepartureInitiated, openPostCallFlow, pushLocalToast]);
+    setLeaveReasonOpen(true);
+  }, []);
+
+  const submitLeaveReason = useCallback(
+    (reason: EarlyEndReasonPayload) => {
+      void (async () => {
+        setLeaveBusy(true);
+        onDepartureInitiated?.();
+        setPartnerStayedAfterDeparture(false);
+        setAwaitingPartnerTimedOut(false);
+        try {
+          const depRes = await initiateSessionDeparture(lessonId, reason);
+          reportOpsEvent({
+            event_type: "SESSION_DEPARTURE_INITIATED",
+            category: "call",
+            session_id: lessonId,
+            title: "User initiated session departure",
+          });
+          setLeaveReasonOpen(false);
+          if (isSessionEndedFromDeparture(depRes)) {
+            endCall();
+            void openPostCallFlow();
+            return;
+          }
+          setAwaitingPartnerEnd(true);
+          endCall();
+        } catch (err: unknown) {
+          setAwaitingPartnerEnd(false);
+          const msg = getApiErrorMessage(
+            err,
+            "Could not leave the lesson. Check your connection and try again."
+          );
+          const terminal =
+            /cancelled|already ended|session has ended|session not found/i.test(msg);
+          if (terminal) {
+            setLeaveReasonOpen(false);
+            endCall();
+            void openPostCallFlow();
+            pushLocalToast({
+              title: "Session ended",
+              description: msg,
+              type: NOTIFICATION_TYPES.TRANSCATIONAL,
+            });
+            return;
+          }
+          pushLocalToast({
+            title: "Couldn't leave lesson",
+            description: msg,
+            type: NOTIFICATION_TYPES.TRANSCATIONAL,
+          });
+        } finally {
+          setLeaveBusy(false);
+        }
+      })();
+    },
+    [endCall, lessonId, onDepartureInitiated, openPostCallFlow, pushLocalToast]
+  );
 
   return {
     handoffOpen,
@@ -321,6 +319,12 @@ export function useMeetingPostCallFlow({
     setPartnerStayedAfterDeparture,
     rejoinBlockedDismissed,
     setRejoinBlockedDismissed,
+    leaveReasonOpen,
+    setLeaveReasonOpen,
+    endPartnerReasonOpen,
+    setEndPartnerReasonOpen,
+    leaveBusy,
+    submitLeaveReason,
     openHandoff,
     continueAfterWrapUp,
     openPostCallFlow,

@@ -180,10 +180,13 @@ export function useSessionDeparture({
   }, [status?.rejoinDeadlineAt, status?.stayedActiveAt, prompt?.rejoinDeadlineAt]);
 
   const respond = useCallback(
-    async (acceptEnd: boolean) => {
+    async (
+      acceptEnd: boolean,
+      reason?: { reasonCode?: string; reasonText?: string } | null
+    ) => {
       setResponding(true);
       try {
-        const res = await respondSessionDeparture(sessionId, acceptEnd);
+        const res = await respondSessionDeparture(sessionId, acceptEnd, reason);
         if (res?.departure) setStatus(res.departure);
         setPrompt(null);
         if (res?.ended) {

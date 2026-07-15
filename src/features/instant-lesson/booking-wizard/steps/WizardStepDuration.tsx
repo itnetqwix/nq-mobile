@@ -203,11 +203,20 @@ export function WizardStepDuration({
         </View>
       )}
 
-      {expectedPrice > 0 ? (
+      {expectedPrice > 0 || (promoResult?.valid && promoResult.final_amount != null) ? (
         <PricingBreakdownSummary
           sessionSubtotal={expectedPrice}
           pricingQuote={durationPreviewQuote}
-          chargeTotal={chargeTotalDollars(durationPreviewQuote) ?? expectedPrice}
+          chargeTotal={
+            promoResult?.valid && Number(promoResult.final_amount) <= 0
+              ? 0
+              : chargeTotalDollars(durationPreviewQuote) ?? expectedPrice
+          }
+          promoDiscount={
+            promoResult?.valid && Number(promoResult.discount_amount) > 0
+              ? Number(promoResult.discount_amount)
+              : undefined
+          }
         />
       ) : null}
 

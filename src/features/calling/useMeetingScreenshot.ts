@@ -57,7 +57,7 @@ type Args = {
 };
 
 const CAPTURE_SETTLE_MS = 32;
-const COMPOSITE_LAYOUT_DELAY_MS = 220;
+const COMPOSITE_LAYOUT_DELAY_MS = 280;
 const MIN_CAPTURE_BYTES = 6_000;
 const UPLOAD_MIME = "image/jpeg";
 const CAPTURE_JPEG_QUALITY = 0.96;
@@ -206,13 +206,20 @@ export function useMeetingScreenshot({
         readyPromise,
         delay(COMPOSITE_LAYOUT_DELAY_MS).then(() => undefined),
       ]);
-      await delay(24);
-      const uri = await captureViewShot(compositeHostRef);
+      await delay(40);
+      // Match practice: plain captureRef on Image stack — NOT RTC captureViewShot
+      // (iOS texture often returns a solid white frame that passes black-only blank checks).
+      const raw = await captureRef(compositeHostRef, {
+        format: "jpg",
+        quality: CAPTURE_JPEG_QUALITY,
+        result: "tmpfile",
+        width: 1080,
+      });
       setCompositeFrameUris([]);
       framesReadyPromiseRef.current = null;
-      return uri;
+      return acceptNonBlankCapture(raw);
     },
-    [captureViewShot]
+    []
   );
 
   const captureFromClipSources = useCallback(

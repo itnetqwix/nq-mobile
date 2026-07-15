@@ -147,7 +147,7 @@ export function ClipPlaybackControls({
       if (width > 0) {
         trackWidthRef.current = width;
         trackWidthSV.value = width;
-        setTrackWidthPx(width);
+        setTrackWidthPx((prev) => (prev === width ? prev : width));
       }
     });
   }, [trackPageXSV, trackWidthSV]);
@@ -238,7 +238,7 @@ export function ClipPlaybackControls({
         if (width > 0) {
           trackWidthRef.current = width;
           trackWidthSV.value = width;
-          setTrackWidthPx(width);
+          setTrackWidthPx((prev) => (prev === width ? prev : width));
         }
         const w = trackWidthRef.current || 1;
         const sec = Math.max(
@@ -402,7 +402,7 @@ export function ClipPlaybackControls({
                 const w = e.nativeEvent.layout.width;
                 trackWidthRef.current = w;
                 trackWidthSV.value = w;
-                setTrackWidthPx(w);
+                setTrackWidthPx((prev) => (prev === w ? prev : w));
                 measureTrack();
               }}
               style={[

@@ -3,6 +3,8 @@ import React, { useCallback, useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { Button } from "../../../components/ui";
 import { endSessionEarly } from "../../home/api/homeApi";
+import { EarlyEndReasonModal } from "../../calling/components/EarlyEndReasonModal";
+import type { EarlyEndReasonPayload } from "../../calling/earlyEndReasons";
 import { invalidateSessions, patchSessionInQueryCaches } from "../../../lib/queryInvalidation";
 import {
   canEnterLesson,
@@ -31,65 +33,54 @@ export function SessionEarlyEndActions({
   const styles = useStyles();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [reasonOpen, setReasonOpen] = useState(false);
 
   const sessionId = String(session?._id ?? session?.id ?? "");
   const show = canPromptEarlySessionEnd(session, isTrainer);
   const canRejoin = canEnterLesson(session);
 
-  const handleEnd = useCallback(() => {
-    if (!sessionId) return;
-    Alert.alert(
-      t("sessions.earlyEndTitle", { defaultValue: "End session early?" }),
-      t("sessions.earlyEndBody", {
-        defaultValue:
-          "Confirm that your lesson has finished. The coach becomes available to book again for the rest of this time slot.",
-      }),
-      [
-        { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
-        {
-          text: t("sessions.earlyEndConfirm", { defaultValue: "Yes, session ended" }),
-          style: "destructive",
-          onPress: async () => {
-            setBusy(true);
-            try {
-              const res = await endSessionEarly(sessionId);
-              const patch = {
-                ...(res?.session ?? {}),
-                status: res?.session?.status ?? "completed",
-              };
-              patchSessionInQueryCaches(queryClient, sessionId, patch);
-              invalidateSessions(queryClient);
-              onActionComplete?.();
-              Alert.alert(
-                t("sessions.earlyEndSuccessTitle", { defaultValue: "Session ended" }),
-                t(
-                  isTrainer
-                    ? "sessions.earlyEndSuccessTrainer"
-                    : "sessions.earlyEndSuccessTrainee",
-                  {
-                    defaultValue: isTrainer
-                      ? "You're available to book again for the remaining time in this slot."
-                      : "Thanks for confirming. Your coach is available again for the rest of this time slot.",
-                  }
-                )
-              );
-            } catch (e: unknown) {
-              const msg =
-                e instanceof Error
-                  ? e.message
-                  : t("sessions.earlyEndFailed", { defaultValue: "Could not end session." });
-              Alert.alert(
-                t("sessions.earlyEndFailedTitle", { defaultValue: "Could not end session" }),
-                msg
-              );
-            } finally {
-              setBusy(false);
+  const submitEnd = useCallback(
+    async (reason: EarlyEndReasonPayload) => {
+      if (!sessionId) return;
+      setBusy(true);
+      try {
+        const res = await endSessionEarly(sessionId, reason);
+        const patch = {
+          ...(res?.session ?? {}),
+          status: res?.session?.status ?? "completed",
+        };
+        patchSessionInQueryCaches(queryClient, sessionId, patch);
+        invalidateSessions(queryClient);
+        setReasonOpen(false);
+        onActionComplete?.();
+        Alert.alert(
+          t("sessions.earlyEndSuccessTitle", { defaultValue: "Session ended" }),
+          t(
+            isTrainer
+              ? "sessions.earlyEndSuccessTrainer"
+              : "sessions.earlyEndSuccessTrainee",
+            {
+              defaultValue: isTrainer
+                ? "You're available to book again for the remaining time in this slot."
+                : "Thanks for confirming. Your coach is available again for the rest of this time slot.",
             }
-          },
-        },
-      ]
-    );
-  }, [sessionId, isTrainer, queryClient, onActionComplete, t]);
+          )
+        );
+      } catch (e: unknown) {
+        const msg =
+          e instanceof Error
+            ? e.message
+            : t("sessions.earlyEndFailed", { defaultValue: "Could not end session." });
+        Alert.alert(
+          t("sessions.earlyEndFailedTitle", { defaultValue: "Could not end session" }),
+          msg
+        );
+      } finally {
+        setBusy(false);
+      }
+    },
+    [sessionId, isTrainer, queryClient, onActionComplete, t]
+  );
 
   const handleRejoin = useCallback(() => {
     if (!sessionId || !canRejoin) return;
@@ -116,7 +107,7 @@ export function SessionEarlyEndActions({
           }
           variant="danger"
           leftIcon="checkmark-done-outline"
-          onPress={handleEnd}
+          onPress={() => setReasonOpen(true)}
           disabled={busy}
           loading={busy}
           size={size}
@@ -132,6 +123,18 @@ export function SessionEarlyEndActions({
           fullWidth={!isRow}
         />
       </View>
+
+      <EarlyEndReasonModal
+        visible={reasonOpen}
+        role={isTrainer ? "trainer" : "trainee"}
+        title={t("sessions.earlyEndReasonTitle", {
+          defaultValue: "Why did the session end early?",
+        })}
+        confirmLabel={t("sessions.earlyEndConfirm", { defaultValue: "Yes, session ended" })}
+        busy={busy}
+        onCancel={() => setReasonOpen(false)}
+        onConfirm={submitEnd}
+      />
     </View>
   );
 }

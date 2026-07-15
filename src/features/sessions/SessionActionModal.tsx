@@ -609,6 +609,45 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                   c={c}
                 />
               ) : null}
+              {Array.isArray(viewSession?.early_end_reasons) &&
+              viewSession.early_end_reasons.length > 0
+                ? viewSession.early_end_reasons.map((r: any, idx: number) => {
+                    const role =
+                      r?.by_role === "trainer"
+                        ? "Coach"
+                        : r?.by_role === "trainee"
+                          ? "Trainee"
+                          : "Participant";
+                    const code = String(r?.code ?? "");
+                    const text = String(r?.text ?? "").trim();
+                    const labelMap: Record<string, string> = {
+                      session_completed_early: "Session completed early",
+                      technical_issue: "Technical / connection issue",
+                      scheduling_conflict: "Scheduling conflict",
+                      enthusiasm_not_responsive: "Enthu. is not responsive",
+                      trainee_left_unexpectedly: "Trainee left unexpectedly",
+                      coach_not_responsive: "Coach is not responsive",
+                      coach_left_unexpectedly: "Coach left unexpectedly",
+                      other: "Other",
+                    };
+                    const value =
+                      code === "other" || !code
+                        ? text || "Other"
+                        : text
+                          ? `${labelMap[code] ?? code}: ${text}`
+                          : labelMap[code] ?? code;
+                    return (
+                      <DetailRow
+                        key={`early-end-${idx}`}
+                        icon="flag-outline"
+                        label={`Early end · ${role}`}
+                        value={value}
+                        styles={styles}
+                        c={c}
+                      />
+                    );
+                  })
+                : null}
               {viewSession?.instant_phase ? (
                 <DetailRow
                   icon="pulse-outline"

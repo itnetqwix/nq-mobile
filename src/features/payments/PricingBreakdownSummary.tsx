@@ -36,9 +36,11 @@ export function PricingBreakdownSummary({
   const activeCurrency = useActiveCurrency(currency);
   const fmt = useCurrencyFormatter();
   const fees = feeRowsFromQuote(pricingQuote);
+  // Explicit chargeTotal wins (e.g. 100% promo → Free) over a stale/residual quote.
   const total =
-    chargeTotalDollars(pricingQuote) ??
-    (chargeTotal != null ? chargeTotal : sessionSubtotal);
+    chargeTotal != null
+      ? chargeTotal
+      : chargeTotalDollars(pricingQuote) ?? sessionSubtotal;
   const hasFees = fees.length > 0;
   const hasPromo = (promoDiscount ?? 0) > 0;
   const walletPortion =

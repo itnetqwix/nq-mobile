@@ -67,7 +67,12 @@ export function ClipScrubSkiaOverlay({
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
-    if (width > 0 && height > 0) setSize({ w: width, h: height });
+    if (!(width > 0 && height > 0)) return;
+    // Bail when unchanged — unconditional setState({w,h}) loops forever
+    // because a new object is never Object.is-equal to the previous one.
+    setSize((prev) =>
+      prev.w === width && prev.h === height ? prev : { w: width, h: height }
+    );
   };
 
   if (images.length === 0) return null;
