@@ -53,7 +53,7 @@ type Message = {
 
 /**
  * First-open suggestion chips. The set is deliberately mixed across
- * intents (find a trainer, manage bookings, account/help) so a user can
+ * intents (find an Expert, manage bookings, account/help) so a user can
  * land somewhere actionable regardless of what brought them here.
  */
 const FIRST_OPEN_SUGGESTIONS = [

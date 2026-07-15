@@ -531,7 +531,7 @@ export function UpcomingSessionsScreen() {
           activeTab === "upcoming"
             ? isTrainerOuter
               ? t("sessions.emptyCtaTrainer", { defaultValue: "Edit availability" })
-              : t("sessions.emptyCtaTrainee", { defaultValue: "Find a trainer" })
+              : t("sessions.emptyCtaTrainee", { defaultValue: "Find an Expert" })
             : undefined
         }
         onAction={

@@ -361,13 +361,12 @@ export function InviteFriendsScreen() {
             </View>
             <Text style={[styles.heroTitle, { color: c.text }]}>
               {t("invites.heroTitle", {
-                defaultValue: "Refer coaches and athletes, earn wallet credits",
+                defaultValue: "Refer experts and athletes, earn wallet credits",
               })}
             </Text>
             <Text style={[styles.heroSub, { color: c.textMuted }]}>
               {t("invites.heroSubtitle", {
-                defaultValue:
-                  "Invite anyone to join as a trainee or trainer. When they sign up and complete their first lesson, you earn cash credits in your NetQwix wallet.",
+                defaultValue: "Invite anyone to join as an Enthusiast or expert. When they sign up and complete their first lesson, you earn cash credits in your NetQwix wallet.",
               })}
             </Text>
             {program?.referralCode ? (
@@ -406,12 +405,12 @@ export function InviteFriendsScreen() {
             </Text>
             <View style={styles.targetRow}>
               <TargetChip
-                label={t("invites.targetTrainee", { defaultValue: "Trainee" })}
+                label={t("invites.targetTrainee", { defaultValue: "Enthusiast" })}
                 selected={inviteTarget === AccountType.TRAINEE}
                 onPress={() => setInviteTarget(AccountType.TRAINEE)}
               />
               <TargetChip
-                label={t("invites.targetTrainer", { defaultValue: "Trainer / coach" })}
+                label={t("invites.targetTrainer", { defaultValue: "Expert" })}
                 selected={inviteTarget === AccountType.TRAINER}
                 onPress={() => setInviteTarget(AccountType.TRAINER)}
               />

@@ -79,7 +79,7 @@ export function GuestDiscoverHomeScreen() {
             </Text>
             <Text style={[styles.bannerBody, { color: c.textSecondary }]}>
               {t("guest.exploreBannerBodyShort", {
-                defaultValue: "Browse coaches, then sign up to book sessions.",
+                defaultValue: "Browse experts, then sign up to book sessions.",
               })}
             </Text>
             <Pressable

@@ -324,7 +324,7 @@ export function extractTrainerReviews(trainer: Record<string, unknown> | null | 
       traineeName:
         (trainee?.traineeFullname as string) ||
         (row?.trainee_fullname as string) ||
-        "Trainee",
+        "Enthusiast",
       sessionRating: score,
       title: (trainee?.title as string) || undefined,
       remarks: (trainee?.remarksInfo as string) || undefined,

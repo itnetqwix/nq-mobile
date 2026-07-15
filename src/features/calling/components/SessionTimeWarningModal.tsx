@@ -48,7 +48,7 @@ const COPY: Record<
   },
   two: {
     title: "2 minutes left",
-    body: "Want a few more minutes? Ask your coach to extend the session.",
+    body: "Want a few more minutes? Ask your Expert to extend the session.",
     icon: "alarm-outline",
     color: meetingTheme.warning,
   },
@@ -57,7 +57,7 @@ const COPY: Record<
 const TRAINER_COPY: Partial<typeof COPY> = {
   two: {
     title: "2 minutes left",
-    body: "Your trainee may request an extension. The timer will pause while payment is processed.",
+    body: "Your Enthusiast may request an extension. The timer will pause while payment is processed.",
     icon: "alarm-outline",
     color: meetingTheme.warning,
   },

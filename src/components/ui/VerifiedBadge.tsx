@@ -57,7 +57,7 @@ export function VerifiedBadge({ size = 14, reviewedAt, noTooltip, tint }: Verifi
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={t("verified.accessibility", {
-          defaultValue: "Verified trainer — tap to learn what verification means",
+          defaultValue: "Verified expert — tap to learn what verification means",
         })}
         style={({ pressed }) => [
           {
@@ -95,14 +95,13 @@ export function VerifiedBadge({ size = 14, reviewedAt, noTooltip, tint }: Verifi
                   <Ionicons name="checkmark-circle" size={28} color={c.brandAccent} />
                 </View>
                 <Text style={[typography.titleMd, { color: c.text }]}>
-                  {t("verified.title", { defaultValue: "Verified trainer" })}
+                  {t("verified.title", { defaultValue: "Verified expert" })}
                 </Text>
               </View>
 
               <Text style={[typography.bodyMd, { color: c.textSecondary, marginTop: space.sm }]}>
                 {t("verified.summary", {
-                  defaultValue:
-                    "NetQwix manually reviewed this trainer's identity, credentials, and contact details before granting the badge.",
+                  defaultValue: "NetQwix manually reviewed this expert's identity, credentials, and contact details before granting the badge.",
                 })}
               </Text>
 
@@ -110,7 +109,7 @@ export function VerifiedBadge({ size = 14, reviewedAt, noTooltip, tint }: Verifi
                 <Ionicons name="person-outline" size={18} color={c.iconPrimary} />
                 <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>
                   {t("verified.bulletIdentity", {
-                    defaultValue: "Government-issued ID confirmed against the trainer's profile.",
+                    defaultValue: "Government-issued ID confirmed against the expert's profile.",
                   })}
                 </Text>
               </View>

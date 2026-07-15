@@ -202,7 +202,7 @@ export function StripeConnectOnboardingScreen(_props: Props) {
           state={steps.accountStep}
           title={t("wallet.stripeStepAccount", { defaultValue: "Create payout account" })}
           body={t("wallet.stripeStepAccountBody", {
-            defaultValue: "We link your NetQwix trainer profile to Stripe.",
+            defaultValue: "We link your NetQwix expert profile to Stripe.",
           })}
         />
         <PayoutStep

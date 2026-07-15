@@ -52,7 +52,7 @@ export async function configureInstantLessonNotificationCategories(): Promise<vo
 export async function presentInstantLessonIncomingCall(
   payload: InstantLessonIncomingPayload
 ): Promise<void> {
-  const traineeName = payload.traineeInfo?.fullname ?? "A trainee";
+  const traineeName = payload.traineeInfo?.fullname ?? "An Enthusiast";
   const notificationId = `instant-incoming-${payload.lessonId}`;
   ACTIVE_INCOMING_IDS.add(notificationId);
 
@@ -129,7 +129,7 @@ export function parseInstantLessonNotificationData(
     traineeId: String(data.traineeId ?? ""),
     traineeInfo: {
       _id: String(traineeInfoRaw?._id ?? data.traineeId ?? ""),
-      fullname: String(traineeInfoRaw?.fullname ?? "Trainee"),
+      fullname: String(traineeInfoRaw?.fullname ?? "Enthusiast"),
       profile_picture: traineeInfoRaw?.profile_picture as string | undefined,
     },
     expiresAt: Number.isFinite(expiresAt) ? expiresAt : Date.now() + 60_000,

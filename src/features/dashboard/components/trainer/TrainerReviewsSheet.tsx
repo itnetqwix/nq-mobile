@@ -46,7 +46,7 @@ export function TrainerReviewsSheet({ visible, onClose }: Props) {
       description={
         count > 0 && avg != null
           ? t("trainerDashboard.reviewsSheetSubtitle", {
-              defaultValue: "{{rating}} average · {{count}} reviews from trainees",
+              defaultValue: "{{rating}} average · {{count}} reviews from enthusiasts",
               rating: avg.toFixed(1),
               count,
             })
@@ -62,8 +62,7 @@ export function TrainerReviewsSheet({ visible, onClose }: Props) {
           <Ionicons name="chatbubble-ellipses-outline" size={40} color={c.textMuted} />
           <Text style={styles.emptyText}>
             {t("trainerDashboard.reviewsEmpty", {
-              defaultValue:
-                "When trainees rate a session, their stars and written feedback show up here.",
+              defaultValue: "When enthusiasts rate a session, their stars and written feedback show up here.",
             })}
           </Text>
         </View>

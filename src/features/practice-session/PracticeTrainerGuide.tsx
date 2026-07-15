@@ -37,7 +37,7 @@ const GUIDE: GuideItem[] = [
   {
     id: "zoom",
     title: "No pinch-zoom in practice",
-    body: "Pinch zoom and pan are live-lesson only (synced with your trainee). In practice, clips stay framed — use the bottom-bar lock for synced scrub.",
+    body: "Pinch zoom and pan are live-lesson only (synced with your Enthusiast). In practice, clips stay framed — use the bottom-bar lock for synced scrub.",
     ion: "search-outline",
   },
   {
@@ -81,7 +81,7 @@ export function PracticeTrainerGuide() {
       <Text style={[styles.heading, { color: c.text }]}>Live lesson controls</Text>
       <Text style={[styles.intro, { color: c.textMuted }]}>
         This practice room mirrors a live lesson for trainers — except pinch zoom, which only
-        works in a real call with a trainee. Use the controls below the same way you would on a live
+        works in a real call with an Enthusiast. Use the controls below the same way you would on a live
         lesson.
       </Text>
       {GUIDE.map((item) => (

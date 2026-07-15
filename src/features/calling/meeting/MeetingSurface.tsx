@@ -360,7 +360,7 @@ export function MeetingSurface({
       ? () => {
           pushLocalToast({
             title: "Trainee shared clips",
-            description: "Review the clips your trainee sent during the lesson.",
+            description: "Review the clips your Enthusiast sent during the lesson.",
             type: NOTIFICATION_TYPES.TRANSCATIONAL,
           });
         }
@@ -729,7 +729,7 @@ export function MeetingSurface({
         clipSync.broadcastClipsMidLesson(playable);
         pushLocalToast({
           title: "Clips shared",
-          description: "Your coach can now review these clips in the lesson.",
+          description: "Your Expert can now review these clips in the lesson.",
           type: NOTIFICATION_TYPES.TRANSCATIONAL,
         });
       } catch (e: unknown) {
@@ -1403,7 +1403,7 @@ export function MeetingSurface({
           : "New game plan";
       const subtitle =
         payload.title?.trim() ||
-        "Your coach shared a session plan. Open Game Plans in your locker.";
+        "Your Expert shared a session plan. Open Game Plans in your locker.";
       setGamePlanBanner({ title, subtitle });
     };
     socket.on("GAME_PLAN_SHARED", onGamePlanShared);

@@ -47,8 +47,7 @@ export function TrainerAvailabilityCalendarPreview({ inventory, trainerTz }: Pro
     <View style={styles.root}>
       <Text style={[styles.lead, { color: c.textMuted }]}>
         {t("schedule.horizonPreview", {
-          defaultValue:
-            "Trainees can book you on highlighted days for the next {{days}} days (based on your weekly hours).",
+          defaultValue: "Enthusiasts can book you on highlighted days for the next {{days}} days (based on your weekly hours).",
           days: SCHEDULE_BOOKING_HORIZON_DAYS,
         })}
       </Text>

@@ -41,7 +41,8 @@ import {
   retryGamePlanPdf,
   saveSessionGamePlan,
 } from "../meetingReportApi";
-import { fetchSessionTimeline } from "../sessionLiveApi";
+import { fetchMeetingSession } from "../../home/api/homeApi";
+import { fetchSessionJoinReadiness, fetchSessionTimeline } from "../sessionLiveApi";
 import type { GamePlanSessionMetaInput } from "../gamePlanSessionMeta";
 import { getNetQwixLogoDataUrl } from "../gamePlanBrandLogo";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
@@ -268,13 +269,15 @@ export function SessionGamePlanModal({
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [res, timeline] = await Promise.all([
+      const [res, timeline, sessionRow, readiness] = await Promise.all([
         fetchSessionReport({
           sessions: sessionId,
           trainer: trainerId,
           trainee: traineeId,
         }),
-        fetchSessionTimeline(sessionId),
+        fetchSessionTimeline(sessionId).catch(() => null),
+        fetchMeetingSession(sessionId).catch(() => null),
+        fetchSessionJoinReadiness(sessionId).catch(() => null),
       ]);
       const data = res?.data ?? res;
       setReportItems(parseReportScreenshotItems(data?.reportData));
@@ -282,18 +285,76 @@ export function SessionGamePlanModal({
       if (data?.description) setTopic(String(data.description));
       const ps = data?.publish_status;
       setPublishStatus(ps === "draft" || ps === "published" ? ps : null);
+
+      const trainerInfo = (sessionRow?.trainer_info ?? {}) as Record<string, unknown>;
+      const traineeInfo = (sessionRow?.trainee_info ?? {}) as Record<string, unknown>;
+      const resolvedTrainerName =
+        trainerName?.trim() ||
+        String(trainerInfo.fullname ?? trainerInfo.fullName ?? "").trim() ||
+        undefined;
+      const resolvedTraineeName =
+        traineeName?.trim() ||
+        String(traineeInfo.fullname ?? traineeInfo.fullName ?? "").trim() ||
+        undefined;
+
+      const durationMinutesRaw =
+        sessionRow?.duration_minutes ??
+        readiness?.duration_minutes ??
+        null;
+      const durationMinutes =
+        typeof durationMinutesRaw === "number" &&
+        Number.isFinite(durationMinutesRaw) &&
+        durationMinutesRaw > 0
+          ? durationMinutesRaw
+          : null;
+
+      const authId = String((authUser as any)?._id ?? (authUser as any)?.id ?? "");
+      const authTz =
+        typeof (authUser as any)?.time_zone === "string"
+          ? String((authUser as any).time_zone).trim()
+          : "";
+
+      const bookingTz =
+        (typeof sessionRow?.time_zone === "string" && sessionRow.time_zone.trim()) ||
+        (typeof readiness?.time_zone === "string" && readiness.time_zone.trim()) ||
+        null;
+      const trainerTz =
+        (typeof trainerInfo.time_zone === "string" && trainerInfo.time_zone.trim()) ||
+        (typeof sessionRow?.trainer_timezone === "string" &&
+          sessionRow.trainer_timezone.trim()) ||
+        (typeof (trainerInfo.extraInfo as any)?.availabilityInfo?.timeZone === "string"
+          ? String((trainerInfo.extraInfo as any).availabilityInfo.timeZone).trim()
+          : "") ||
+        (authId && authId === String(trainerId) ? authTz : "") ||
+        null;
+      const traineeTz =
+        (typeof traineeInfo.time_zone === "string" && traineeInfo.time_zone.trim()) ||
+        (typeof (traineeInfo.extraInfo as any)?.availabilityInfo?.timeZone === "string"
+          ? String((traineeInfo.extraInfo as any).availabilityInfo.timeZone).trim()
+          : "") ||
+        (authId && authId === String(traineeId) ? authTz : "") ||
+        bookingTz;
+
       setSessionMeta({
         sessionId,
-        startTime: timeline?.startTimeUtc ?? timeline?.bookedDate ?? null,
-        endTime: timeline?.endTimeUtc ?? null,
-        durationMinutes: timeline?.timer?.duration ?? null,
+        startTime:
+          timeline?.startTimeUtc ??
+          sessionRow?.start_time ??
+          timeline?.bookedDate ??
+          sessionRow?.booked_date ??
+          null,
+        endTime: timeline?.endTimeUtc ?? sessionRow?.end_time ?? null,
+        durationMinutes,
         totalExtendedMinutes: timeline?.extensions?.reduce(
           (n, e) => n + Number(e.minutes ?? 0),
           0
         ),
-        isInstant: timeline?.isInstant,
-        trainerName,
-        traineeName,
+        isInstant: timeline?.isInstant ?? !!sessionRow?.is_instant,
+        timeZone: bookingTz,
+        trainerTimeZone: trainerTz || bookingTz,
+        traineeTimeZone: traineeTz || bookingTz,
+        trainerName: resolvedTrainerName,
+        traineeName: resolvedTraineeName,
         firstPublishedAt: data?.first_published_at ?? null,
         updatedAt: data?.updatedAt ?? null,
       });
@@ -302,7 +363,7 @@ export function SessionGamePlanModal({
     } finally {
       setLoading(false);
     }
-  }, [sessionId, trainerId, traineeId, trainerName, traineeName]);
+  }, [sessionId, trainerId, traineeId, trainerName, traineeName, authUser]);
 
   useEffect(() => {
     if (visible) void load();

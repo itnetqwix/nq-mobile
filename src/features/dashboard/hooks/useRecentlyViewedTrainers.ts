@@ -8,7 +8,7 @@ import {
 /**
  * Read + write the local "recently viewed coaches" cache. Hydrates from
  * AsyncStorage on mount, and exposes a `track()` that callers should fire
- * whenever a trainer card / profile is opened.
+ * whenever an Expert card / profile is opened.
  */
 export function useRecentlyViewedTrainers(userId: string | null) {
   const [rows, setRows] = useState<RecentTrainerRow[]>([]);

@@ -24,7 +24,7 @@ export function WalletPaymentExplainer() {
       title: t("wallet.explainer.escrowTitle", { defaultValue: "Escrow protection" }),
       text: t("wallet.explainer.escrowText", {
         defaultValue:
-          "Lesson payments are held in escrow until the session completes. Your coach is paid only after the lesson ends and ratings are in.",
+          "Lesson payments are held in escrow until the session completes. Your Expert is paid only after the lesson ends and ratings are in.",
       }),
     },
     {
@@ -39,8 +39,7 @@ export function WalletPaymentExplainer() {
       icon: "return-down-back-outline",
       title: t("wallet.explainer.refundTitle", { defaultValue: "Cancellations & refunds" }),
       text: t("wallet.explainer.refundText", {
-        defaultValue:
-          "If a coach declines or you cancel before confirmation, funds return to your wallet or card automatically. Track status in Activity.",
+        defaultValue: "If an expert declines or you cancel before confirmation, funds return to your wallet or card automatically. Track status in Activity.",
       }),
     },
   ];

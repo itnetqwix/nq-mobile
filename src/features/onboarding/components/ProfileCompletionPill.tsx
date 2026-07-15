@@ -220,7 +220,7 @@ export function ProfileCompletionPill({
         onClose={() => setOpen(false)}
         title={t("profileCompletion.sheetTitle", { defaultValue: "Finish your profile" })}
         description={t("profileCompletion.sheetDescription", {
-          defaultValue: "Each step boosts how trainees and trainers see you on NetQwix.",
+          defaultValue: "Each step boosts how enthusiasts and experts see you on NetQwix.",
         })}
         showClose
       >

@@ -760,7 +760,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
       const traineeName = String(
         (user as Record<string, unknown>)?.fullname ??
           (user as Record<string, unknown>)?.fullName ??
-          "A trainee"
+          "An Enthusiast"
       );
       emitNotification({
         title: NOTIFICATION_TITLES.newBookingRequest,

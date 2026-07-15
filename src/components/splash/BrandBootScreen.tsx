@@ -42,7 +42,9 @@ type Props = {
 export function BrandBootScreen({ message, animateIn = true }: Props) {
   const { t } = useTranslation();
   const statusText = message ?? t("splash.preparing", { defaultValue: "Getting things ready" });
-  const tagline = t("splash.tagline", { defaultValue: "Live coaching, anywhere" });
+  const tagline = t("splash.tagline", {
+    defaultValue: "Quick sessions over the 'net",
+  });
 
   const enter = useSharedValue(animateIn ? 0 : 1);
   const track = useSharedValue(0);
@@ -99,7 +101,13 @@ export function BrandBootScreen({ message, animateIn = true }: Props) {
           />
         </Animated.View>
 
-        <Text style={styles.tagline}>{tagline}</Text>
+        <Text
+          style={styles.tagline}
+          accessibilityRole="text"
+          accessibilityLabel={tagline}
+        >
+          {tagline}
+        </Text>
 
         <View style={styles.progressTrack} accessibilityRole="progressbar">
           <Animated.View style={[styles.progressFill, fillStyle]} />
@@ -121,25 +129,28 @@ const styles = StyleSheet.create({
   },
   stack: {
     alignItems: "center",
-    maxWidth: 300,
+    width: "100%",
+    maxWidth: 320,
   },
   logo: {
     width: LOGO_W,
     height: LOGO_H,
   },
   tagline: {
-    ...typography.bodySm,
-    color: SPLASH_TEXT_MUTED,
-    marginTop: 14,
+    // ponytail: keep tagline larger/navy so cold-start copy isn't lost under muted status chrome
+    ...typography.subtitle,
+    color: SPLASH_TEXT,
+    marginTop: 16,
+    paddingHorizontal: 8,
     textAlign: "center",
-    letterSpacing: 0.2,
+    letterSpacing: 0.15,
   },
   progressTrack: {
     width: PROGRESS_W,
     height: 3,
     borderRadius: 2,
     backgroundColor: "rgba(25, 118, 210, 0.14)",
-    marginTop: 32,
+    marginTop: 28,
     overflow: "hidden",
   },
   progressFill: {
@@ -149,9 +160,9 @@ const styles = StyleSheet.create({
   },
   status: {
     ...typography.caption,
-    color: SPLASH_TEXT,
-    marginTop: 14,
-    fontWeight: "600",
+    color: SPLASH_TEXT_MUTED,
+    marginTop: 12,
+    fontWeight: "500",
     letterSpacing: 0.2,
   },
 });

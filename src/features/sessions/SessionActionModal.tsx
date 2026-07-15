@@ -416,7 +416,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
       t("sessions.cancelBookingTitle", { defaultValue: "Cancel this booking?" }),
       t("sessions.cancelBookingBody", {
         defaultValue:
-          "Your coach has not confirmed yet. Cancelling now releases the escrow hold and starts a full refund to your original payment method. Refunds usually appear within 5–10 business days.",
+          "Your Expert has not confirmed yet. Cancelling now releases the escrow hold and starts a full refund to your original payment method. Refunds usually appear within 5–10 business days.",
       }),
       [
         { text: t("common.cancel"), style: "cancel" },
@@ -433,7 +433,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
               if (trainerId) {
                 emitNotification({
                   title: NOTIFICATION_TITLES.sessionCancellation,
-                  description: "A trainee cancelled their pending session request.",
+                  description: "An Enthusiast cancelled their pending session request.",
                   senderId: String(user?._id ?? ""),
                   receiverId: trainerId,
                   type: NOTIFICATION_TYPES.TRANSCATIONAL,
@@ -750,9 +750,9 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                   ? viewSession.early_end_reasons.map((r: any, idx: number) => {
                       const role =
                         r?.by_role === "trainer"
-                          ? "Coach"
+                          ? "Expert"
                           : r?.by_role === "trainee"
-                            ? "Trainee"
+                            ? "Enthusiast"
                             : "Participant";
                       const code = String(r?.code ?? "");
                       const text = String(r?.text ?? "").trim();
@@ -761,7 +761,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                         technical_issue: "Technical issues",
                         scheduling_conflict: "Scheduling conflict",
                         enthusiasm_not_responsive: "Enthusiast not responsive",
-                        trainee_left_unexpectedly: "Trainee left unexpectedly",
+                        trainee_left_unexpectedly: "Enthusiast left unexpectedly",
                         coach_not_responsive: "Coach not responsive",
                         coach_left_unexpectedly: "Coach left unexpectedly",
                         other: "Something else",
@@ -931,14 +931,14 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                     <ActivityIndicator color={c.brandNavy} />
                     <Text style={styles.waitingText}>
                       {t("sessionPreview.waitingForCoach", {
-                        defaultValue: "Waiting for your coach to confirm this session…",
+                        defaultValue: "Waiting for your Expert to confirm this session…",
                       })}
                     </Text>
                   </View>
                   <Text style={styles.hint}>
                     {t("sessions.cancelBookingPolicy", {
                       defaultValue:
-                        "You can cancel while your coach has not confirmed. A full refund is issued automatically.",
+                        "You can cancel while your Expert has not confirmed. A full refund is issued automatically.",
                     })}
                   </Text>
                   <Button
@@ -961,7 +961,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                   <ActivityIndicator color={c.brandNavy} />
                   <Text style={styles.waitingText}>
                     {t("sessionPreview.waitingForCoach", {
-                      defaultValue: "Waiting for your coach to confirm this session…",
+                      defaultValue: "Waiting for your Expert to confirm this session…",
                     })}
                   </Text>
                 </View>

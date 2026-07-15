@@ -1,7 +1,7 @@
 /**
  * Per-device call preferences (background blur, default mic/camera).
  *
- * Persisted in AsyncStorage so a trainer who turns blur ON during a
+ * Persisted in AsyncStorage so an Expert who turns blur ON during a
  * lesson keeps it ON for the next one. We expose a tiny pub/sub store
  * instead of context to keep the import boundary thin — the meeting
  * surface, the action button, and the pre-call lobby all subscribe.

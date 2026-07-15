@@ -119,8 +119,7 @@ function TrainerSchedule() {
             defaultValue: "Publish your availability",
           })}
           description={t("coachMarks.scheduleEdit.description", {
-            defaultValue:
-              "Add weekly slots so trainees can book you. Empty calendars don't show up in browse.",
+            defaultValue: "Add weekly slots so enthusiasts can book you. Empty calendars don't show up in browse.",
           })}
           icon="create"
           placement="bottom"
@@ -215,7 +214,7 @@ export function TrainerScheduleTabs() {
                 defaultValue: "Upcoming lessons, history, and live joins in one place.",
               })
             : t("schedule.availabilitySub", {
-                defaultValue: "Publish weekly windows so trainees can book you.",
+                defaultValue: "Publish weekly windows so enthusiasts can book you.",
               })}
         </Text>
       </View>

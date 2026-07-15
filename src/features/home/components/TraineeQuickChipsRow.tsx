@@ -17,7 +17,7 @@ export function TraineeQuickChipsRow({ onInstant, onBookNow, onClips }: Props) {
       {
         id: "instant",
         label: t("discoverHome.quickInstant", { defaultValue: "Instant" }),
-        subtitle: t("discoverHome.quickInstantSub", { defaultValue: "Live coaches" }),
+        subtitle: t("discoverHome.quickInstantSub", { defaultValue: "Live experts" }),
         icon: "flash-outline",
         variant: "instant",
         onPress: onInstant,
@@ -25,7 +25,7 @@ export function TraineeQuickChipsRow({ onInstant, onBookNow, onClips }: Props) {
       {
         id: "book",
         label: t("discoverHome.quickBookNow", { defaultValue: "Book now" }),
-        subtitle: t("discoverHome.quickBookNowSub", { defaultValue: "All coaches" }),
+        subtitle: t("discoverHome.quickBookNowSub", { defaultValue: "All experts" }),
         icon: "search-outline",
         onPress: onBookNow,
       },

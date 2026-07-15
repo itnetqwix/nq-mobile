@@ -354,7 +354,7 @@ export function TraineeDiscoverDashboard({
     : selectedCategory
       ? t("traineeDiscover.coachesIn", { category: selectedCategory })
       : isGuest
-        ? t("traineeDiscover.guestBrowseAll", { defaultValue: "Browse coaches" })
+        ? t("traineeDiscover.guestBrowseAll", { defaultValue: "Browse experts" })
         : interests.length > 0
           ? t("traineeDiscover.coachesForYou")
           : t("traineeDiscover.allCoaches");

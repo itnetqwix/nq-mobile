@@ -99,7 +99,7 @@ export async function postMyClipsNested(params?: {
 }
 
 /**
- * Trainer-only: a trainee's full locker (own + shared-in clips) for live
+ * Trainer-only: an Enthusiast's full locker (own + shared-in clips) for live
  * lesson review. Backend gates on the trainer↔trainee session relationship.
  */
 export async function postSessionTraineeClipsNested(params: {

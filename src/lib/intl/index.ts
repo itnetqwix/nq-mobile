@@ -20,4 +20,4 @@ export {
   useNumberFormatter,
 } from "./currency";
 
-export { getRoleTerm } from "./terminology";
+export { getRoleTerm, displayNameOrRole, roleNoun, roleNounFromAccountType, yourPartnerRole, ROLE_LABEL } from "./terminology";

@@ -8,7 +8,7 @@ import {
 import { getTrainerId } from "../../bookexpert/lib/trainerUtils";
 
 /**
- * Slimmed-down snapshot of a trainer we persist locally for guests so the
+ * Slimmed-down snapshot of an Expert we persist locally for guests so the
  * heart still shows the right name/avatar even before the directory feed
  * loads. We never send this to the server verbatim — it's purely a cache
  * for offline / pre-sign-in rendering.

@@ -29,5 +29,5 @@ export const DEFAULT_LOADER_TIPS: readonly string[] = [
   "Lacrosse midfielders who move the ball in two passes beat one-on-one hero plays.",
   "Track sprinters drive knees forward; distance runners think quick, light turnover.",
   "A coach's best feedback is specific: one cue beats five fixes at once.",
-  "Showing up prepared — warmed up and on time — is respect for your coach and teammates.",
+  "Showing up prepared — warmed up and on time — is respect for your Expert and teammates.",
 ] as const;

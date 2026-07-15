@@ -70,7 +70,7 @@ export function resolveMeetingStatusBanner(input: BannerInput): MeetingStatusBan
       !input.bothJoined
     ) {
       return {
-        message: "Your coach is in the lesson — connecting live video…",
+        message: "Your Expert is in the lesson — connecting live video…",
         variant: "info",
       };
     }

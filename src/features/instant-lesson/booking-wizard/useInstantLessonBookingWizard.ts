@@ -42,7 +42,7 @@ function trainerIdOf(t: WizardTrainer): string {
 
 function trainerNameOf(t: WizardTrainer): string {
   if (!t) return "";
-  return String(t.fullname ?? t.fullName ?? "Trainer");
+  return String(t.fullname ?? t.fullName ?? "Expert");
 }
 
 type UseWizardArgs = {

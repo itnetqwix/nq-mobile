@@ -20,7 +20,7 @@ export function mapTrainerStatsReviews(
 
     out.push({
       id: String(row._id ?? `review-${i}`),
-      traineeName: row.trainee_fullname?.trim() || "Trainee",
+      traineeName: row.trainee_fullname?.trim() || "Enthusiast",
       sessionRating: score,
       title: (trainee as { title?: string } | undefined)?.title || undefined,
       remarks: remarks ? String(remarks) : undefined,

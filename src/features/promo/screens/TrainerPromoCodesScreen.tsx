@@ -86,7 +86,7 @@ export function TrainerPromoCodesScreen() {
   const qc = useQueryClient();
   const { user } = useAuth();
   const coachName =
-    String((user as Record<string, unknown>)?.fullname ?? "").trim() || "Coach";
+    String((user as Record<string, unknown>)?.fullname ?? "").trim() || "Expert";
 
   const [formOpen, setFormOpen] = useState(false);
   const [editRow, setEditRow] = useState<TrainerPromoRow | null>(null);

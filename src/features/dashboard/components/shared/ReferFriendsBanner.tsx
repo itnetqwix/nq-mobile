@@ -142,7 +142,7 @@ export function ReferFriendsBanner({ onPressInvite }: Props) {
           • {t("invite.bannerBullet1", { defaultValue: "Send an email invite below" })}
         </Text>
         <Text style={styles.bullet}>
-          • {t("invite.bannerBullet2", { defaultValue: "Friends sign up as trainee or trainer" })}
+          • {t("invite.bannerBullet2", { defaultValue: "Friends sign up as enthusiast or expert" })}
         </Text>
         <Text style={styles.bullet}>
           • {t("invite.bannerBullet3", { defaultValue: "Track invites on the full refer page" })}

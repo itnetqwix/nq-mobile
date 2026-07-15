@@ -152,7 +152,7 @@ export async function displayInstantLessonIncomingCall(
     callUuidToPayload.set(callUuid, payload);
   }
 
-  const traineeName = payload.traineeInfo?.fullname ?? "Trainee";
+  const traineeName = payload.traineeInfo?.fullname ?? "Enthusiast";
   const handle = lessonId.slice(-8);
 
   try {

@@ -17,16 +17,14 @@ export function TrainerPaymentExplainer() {
       icon: "hourglass-outline" as const,
       title: t("wallet.trainerExplainer.escrowTitle", { defaultValue: "Session escrow" }),
       text: t("wallet.trainerExplainer.escrowText", {
-        defaultValue:
-          "Trainee payments sit in escrow until the lesson ends and both parties rate. Then funds move to your available balance.",
+        defaultValue: "Enthusiast payments sit in escrow until the lesson ends and both parties rate. Then funds move to your available balance.",
       }),
     },
     {
       icon: "return-down-back-outline" as const,
       title: t("wallet.trainerExplainer.refundTitle", { defaultValue: "Cancellations" }),
       text: t("wallet.trainerExplainer.refundText", {
-        defaultValue:
-          "If you decline or a session is cancelled before it starts, the trainee is refunded automatically from escrow.",
+        defaultValue: "If you decline or a session is cancelled before it starts, the enthusiast is refunded automatically from escrow.",
       }),
     },
     {

@@ -29,7 +29,7 @@ export function MeetingRecordingTraineeNotice({
       <View style={styles.recordNoticeCard}>
         <Text style={styles.recordNoticeTitle}>Lesson is being recorded</Text>
         <Text style={styles.recordNoticeBody}>
-          Your coach enabled session recording for this instant lesson.
+          Your Expert enabled session recording for this instant lesson.
         </Text>
         <Pressable onPress={onDismiss} style={styles.recordNoticeBtn}>
           <Text style={styles.recordNoticeBtnText}>Got it</Text>

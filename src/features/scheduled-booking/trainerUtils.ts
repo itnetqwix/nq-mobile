@@ -5,8 +5,8 @@ export function trainerIdOf(trainer: Record<string, unknown> | null): string {
 }
 
 export function trainerNameOf(trainer: Record<string, unknown> | null): string {
-  if (!trainer) return "Trainer";
-  return String(trainer.fullname ?? trainer.fullName ?? "Trainer");
+  if (!trainer) return "Expert";
+  return String(trainer.fullname ?? trainer.fullName ?? "Expert");
 }
 
 export function getTrainerField(trainer: Record<string, unknown> | null, ...keys: string[]): unknown {

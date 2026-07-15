@@ -16,7 +16,7 @@ export function ContinueBookingBanner({ trainer, mode, onContinue, onDismiss }: 
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
-  const name = getTrainerName(trainer) || t("continueBooking.coachFallback", { defaultValue: "your coach" });
+  const name = getTrainerName(trainer) || t("continueBooking.coachFallback", { defaultValue: "your Expert" });
 
   return (
     <View

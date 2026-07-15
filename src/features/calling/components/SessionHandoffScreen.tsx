@@ -119,7 +119,7 @@ export function SessionHandoffScreen({
                 <Text style={[styles.noteLine, { color: c.textMuted }]}>
                   {summary.game_plan_title
                     ? summary.game_plan_title
-                    : "Your coach shared a session plan. Open Game Plans in your locker."}
+                    : "Your Expert shared a session plan. Open Game Plans in your locker."}
                 </Text>
               </View>
             ) : null}
@@ -127,7 +127,7 @@ export function SessionHandoffScreen({
               <View style={[styles.notesCard, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
                 <Text style={[styles.notesTitle, { color: c.text }]}>Game plan coming soon</Text>
                 <Text style={[styles.noteLine, { color: c.textMuted }]}>
-                  Your coach will update your game plan within 30 minutes after this lesson.
+                  Your Expert will update your game plan within 30 minutes after this lesson.
                   {summary.game_plan_expected_by
                     ? ` Expected by ${new Date(summary.game_plan_expected_by).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`
                     : ""}

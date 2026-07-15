@@ -18,7 +18,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
       {
         id: "gs3",
         q: "How do I book a coach?",
-        a: "Use Book a lesson to pick a trainer, choose instant or scheduled time, attach clips if needed, and confirm payment.",
+        a: "Use Book a lesson to pick an Expert, choose instant or scheduled time, attach clips if needed, and confirm payment.",
       },
     ],
   },

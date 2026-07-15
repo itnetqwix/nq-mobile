@@ -297,7 +297,7 @@ export function InstantLessonProvider({
         traineeId: String(traineeId),
         traineeInfo: traineeInfo ?? {
           _id: String(traineeId),
-          fullname: "Trainee",
+          fullname: "Enthusiast",
         },
         expiresAt: expiresMs,
         duration,
@@ -359,7 +359,7 @@ export function InstantLessonProvider({
               lessonId: String(lessonId),
               coachId: String(coachId ?? prev?.coachId ?? ""),
               traineeId: String(traineeId ?? prev?.traineeId ?? userId),
-              trainerName: prev?.trainerName ?? "Coach",
+              trainerName: prev?.trainerName ?? "Expert",
               step: "accepted" as const,
               joinDeadlineAt: joinMs,
               minimized: false,
@@ -618,7 +618,7 @@ export function InstantLessonProvider({
         traineeId,
         traineeInfo: {
           _id: userId,
-          fullname: (user as any)?.fullname ?? (user as any)?.fullName ?? "Trainee",
+          fullname: (user as any)?.fullname ?? (user as any)?.fullName ?? "Enthusiast",
           profile_picture: (user as any)?.profile_picture,
         },
         expiresAt,
@@ -729,7 +729,7 @@ export function InstantLessonProvider({
         traineeId,
         traineeInfo: {
           _id: String(traineeInfo._id ?? traineeId),
-          fullname: traineeInfo.fullname ?? "Trainee",
+          fullname: traineeInfo.fullname ?? "Enthusiast",
           profile_picture: traineeInfo.profile_picture,
         },
         duration: Number(session.duration_minutes) || 30,
@@ -782,7 +782,7 @@ export function InstantLessonProvider({
       const coachId = String(session.trainer_id ?? "");
       const traineeId = String(session.trainee_id ?? userId);
       const trainerInfo = (session.trainer_info ?? {}) as { fullname?: string };
-      const trainerName = trainerInfo.fullname ?? "Coach";
+      const trainerName = trainerInfo.fullname ?? "Expert";
 
       const acceptRaw = session.accept_deadline_at ?? session.acceptDeadlineAt;
       const acceptMs = acceptRaw
@@ -853,7 +853,7 @@ export function InstantLessonProvider({
         traineeId,
         traineeInfo: {
           _id: String(traineeInfo._id ?? traineeId),
-          fullname: traineeInfo.fullname ?? "Trainee",
+          fullname: traineeInfo.fullname ?? "Enthusiast",
           profile_picture: traineeInfo.profile_picture,
         },
         expiresAt: Number.isFinite(acceptMs) ? acceptMs : Date.now() + INSTANT_ACCEPT_WINDOW_MS,

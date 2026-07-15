@@ -593,7 +593,7 @@ export function SettingsScreen() {
         icon: "shield-checkmark-outline",
         title: t("settings.twoFactor", { defaultValue: "Two-factor authentication" }),
         subtitle: t("settings.twoFactorSubtitle", {
-          defaultValue: "Extra OTP step for trainer accounts on new devices.",
+          defaultValue: "Extra OTP step for expert accounts on new devices.",
         }),
         keywords: "2fa otp auth security trainer",
         onPress: () => openHomeStackScreen(navigation, "TwoFactor"),
@@ -1192,8 +1192,7 @@ export function SettingsScreen() {
             defaultValue: "Allow message requests from non-friends",
           })}
           subtitle={t("settings.allowMessageRequestsHint", {
-            defaultValue:
-              "Off means only friends can DM you. Booked trainers can always reach you.",
+            defaultValue: "Off means only friends can DM you. Booked experts can always reach you.",
           })}
           rightAdornment={
             visibilityBusy === "allow_message_requests_from_non_friends" ? (
@@ -1254,7 +1253,7 @@ export function SettingsScreen() {
               icon="shield-checkmark-outline"
               title={t("settings.twoFactor", { defaultValue: "Two-factor authentication" })}
               subtitle={t("settings.twoFactorSubtitle", {
-                defaultValue: "Extra OTP step for trainer accounts on new devices.",
+                defaultValue: "Extra OTP step for expert accounts on new devices.",
               })}
               onPress={() => openHomeStackScreen(navigation, "TwoFactor")}
             />
@@ -1272,7 +1271,7 @@ export function SettingsScreen() {
             defaultValue: "Allow friends to view my clips",
           })}
           subtitle={t("friends.privacy.allowViewMyClipsHint", {
-            defaultValue: "Trainer clips stay private unless a booked session unlocks them.",
+            defaultValue: "Expert clips stay private unless a booked session unlocks them.",
           })}
           rightAdornment={
             friendContentBusy === "allow_friends_view_my_clips" ? (

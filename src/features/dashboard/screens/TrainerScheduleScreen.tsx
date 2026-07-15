@@ -420,8 +420,7 @@ export function TrainerScheduleScreen() {
               topic={t("help.slotLength.topic", { defaultValue: "Slot length & timezone" })}
             >
               {t("help.slotLength.body", {
-                defaultValue:
-                  "Trainees see your weekly slots in their own timezone. Each block is the duration of one bookable session — keep it consistent so bookings don't overlap. Update the timezone if you travel so the slots line up with your local hours.",
+                defaultValue: "Enthusiasts see your weekly slots in their own timezone. Each block is the duration of one bookable session — keep it consistent so bookings don't overlap. Update the timezone if you travel so the slots line up with your local hours.",
               })}
             </HelpBubble>
           </View>
@@ -453,8 +452,7 @@ export function TrainerScheduleScreen() {
 
         <Text style={styles.lead}>
           {t("trainerAvailability.weeklyLead", {
-            defaultValue:
-              "Paint or list your hours for each day. Trainees book inside these windows for the next {{days}} days.",
+            defaultValue: "Paint or list your hours for each day. Enthusiasts book inside these windows for the next {{days}} days.",
             days: SCHEDULE_BOOKING_HORIZON_DAYS,
           })}
         </Text>

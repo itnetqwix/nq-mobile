@@ -284,8 +284,7 @@ export function TwoFactorScreen() {
           <Ionicons name="lock-closed-outline" size={20} color={c.iconPrimary} />
           <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>
             {t("twoFactor.intro", {
-              defaultValue:
-                "Add an extra OTP step for trainer accounts so a leaked password alone can't unlock your business profile and payouts.",
+              defaultValue: "Add an extra OTP step for expert accounts so a leaked password alone can't unlock your business profile and payouts.",
             })}
           </Text>
         </View>

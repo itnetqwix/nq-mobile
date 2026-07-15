@@ -87,7 +87,7 @@ export function PostSessionRatingBanner({
   if (hidden || !sessionId) return null;
   if (!eligible && !forcedFromDepartedStay) return null;
 
-  const name = otherPartyName?.trim() || t("postSessionRating.coachFallback", { defaultValue: "your coach" });
+  const name = otherPartyName?.trim() || t("postSessionRating.coachFallback", { defaultValue: "your Expert" });
 
   return (
     <>

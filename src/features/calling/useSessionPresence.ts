@@ -6,6 +6,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 
+import { displayNameOrRole } from "../../lib/intl/terminology";
+
 export type PartnerRole = "trainer" | "trainee";
 export type PresenceBannerVariant = "info" | "warning" | "success";
 
@@ -43,10 +45,9 @@ function partnerRoleFromPayload(role: unknown): PartnerRole | null {
   return null;
 }
 
-function partnerLabel(isTrainer: boolean, kind: PartnerRole): string {
-  if (kind === "trainer") return "Your coach";
-  if (kind === "trainee") return "Your trainee";
-  return isTrainer ? "Your trainee" : "Your coach";
+/** Name when known; otherwise Expert / Enthusiast. */
+function partnerLabel(name: string, kind: PartnerRole): string {
+  return displayNameOrRole(name, kind);
 }
 
 export function useSessionPresence({
@@ -206,14 +207,14 @@ export function useSessionPresence({
         if (role === "trainer") {
           setTrainerConnected(false);
           setPresenceMessage(
-            `${partnerLabel(isTrainer, role)} left — lesson timer paused. Waiting for them to rejoin…`
+            `${partnerLabel(peerDisplayName, role)} left — lesson timer paused. Waiting for them to rejoin…`
           );
         } else {
           setTraineeConnected(false);
           setPresenceMessage(
             voluntaryLeave
-              ? `${peerDisplayName} left the session — timer is still running.`
-              : `${peerDisplayName} lost connection — lesson timer paused. Waiting for them to rejoin…`
+              ? `${partnerLabel(peerDisplayName, role)} left the session — timer is still running.`
+              : `${partnerLabel(peerDisplayName, role)} lost connection — lesson timer paused. Waiting for them to rejoin…`
           );
         }
         setPresenceVariant("warning");
@@ -238,14 +239,14 @@ export function useSessionPresence({
       if (role === "trainer") {
         setTrainerConnected(false);
         setPresenceMessage(
-          `${partnerLabel(isTrainer, role)} has left the session. The timer has been paused. Waiting for them to rejoin…`
+          `${partnerLabel(peerDisplayName, role)} has left the session. The timer has been paused. Waiting for them to rejoin…`
         );
       } else {
         setTraineeConnected(false);
         setPresenceMessage(
           voluntaryLeave
-            ? `${peerDisplayName} has left the session. The timer is still running.`
-            : `${peerDisplayName} disconnected. The lesson timer has been paused. Waiting for them to rejoin…`
+            ? `${partnerLabel(peerDisplayName, role)} has left the session. The timer is still running.`
+            : `${partnerLabel(peerDisplayName, role)} disconnected. The lesson timer has been paused. Waiting for them to rejoin…`
         );
       }
       setPresenceVariant("warning");

@@ -68,7 +68,7 @@ export const systemStateRegistry: Record<SystemStateId, SystemStatePreset> = {
   empty_dashboard: {
     title: "Welcome to NetQwix",
     description:
-      "Your dashboard will fill up once you book lessons, add clips, or connect with your coach.",
+      "Your dashboard will fill up once you book lessons, add clips, or connect with your Expert.",
     icon: "home-outline",
     primary: { label: "Book a lesson", action: "book_lesson" },
     secondary: { label: "Explore clips", action: "open_clips" },
@@ -233,7 +233,7 @@ export const systemStateRegistry: Record<SystemStateId, SystemStatePreset> = {
   },
   trainer_unavailable: {
     title: "Coach unavailable",
-    description: "Your coach is offline or on vacation. Try again later or book another time.",
+    description: "Your Expert is offline or on vacation. Try again later or book another time.",
     icon: "calendar-outline",
     primary: { label: "View schedule", action: "book_lesson" },
   },

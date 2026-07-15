@@ -53,14 +53,14 @@ export const DASHBOARD_ROUTES: readonly DashboardRouteMeta[] = [
   {
     id: "book-lesson",
     title: "Book expert",
-    subtitle: "Find and book a trainer (Trainee).",
+    subtitle: "Find and book an Expert.",
     webPath: "/dashboard/book-lesson",
     allowedRoles: [AccountType.TRAINEE],
   },
   {
     id: "chats",
     title: "Chats",
-    subtitle: "Messages between trainers and trainees.",
+    subtitle: "Messages between Experts and Enthusiasts.",
     webPath: "/dashboard/chats",
     allowedRoles: [AccountType.TRAINER, AccountType.TRAINEE],
   },
@@ -115,8 +115,8 @@ export const DASHBOARD_ROUTES: readonly DashboardRouteMeta[] = [
   },
   {
     id: "students",
-    title: "Trainees",
-    subtitle: "Trainees you have had sessions with — not every user on the platform.",
+    title: "Enthusiasts",
+    subtitle: "Enthusiasts you have had sessions with — not every user on the platform.",
     webPath: "/dashboard/student",
     allowedRoles: [AccountType.TRAINER],
   },

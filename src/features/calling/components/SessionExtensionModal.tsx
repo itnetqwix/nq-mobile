@@ -474,7 +474,7 @@ export function SessionExtensionModal({
         {renderHeader("Waiting for coach")}
         <Text style={styles.sub}>
           We sent your request to extend by {request?.minutes ?? minutes} minutes.
-          We'll resume the timer if your coach doesn't answer in time.
+          We'll resume the timer if your Expert doesn't answer in time.
         </Text>
         <View style={styles.awaitBlock}>
           <ActivityIndicator color={meetingTheme.primary} size="large" />
@@ -626,7 +626,7 @@ export function SessionExtensionModal({
         {renderHeader("Extend this lesson")}
         <Text style={styles.sub}>
           {inExtendWindow
-            ? "Pick how much extra time you need. Your coach has to approve, then you can pay."
+            ? "Pick how much extra time you need. Your Expert has to approve, then you can pay."
             : "You can extend when 2 minutes or less remain on the lesson."}
         </Text>
 

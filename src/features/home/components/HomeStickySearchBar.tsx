@@ -54,7 +54,7 @@ export function HomeStickySearchBar({
           style={[styles.input, { color: c.text }]}
           placeholder={
             placeholder ?? t("homeMarketplace.searchPlaceholder", {
-              defaultValue: "Search coaches, sports…",
+              defaultValue: "Search experts, sports…",
             })
           }
           placeholderTextColor={c.textMuted}

@@ -140,7 +140,7 @@ export async function replayGuestData(): Promise<{
           );
           favoritesReplayed += 1;
         } catch {
-          /* a trainer the user hearted may no longer exist — skip silently */
+          /* an Expert the user hearted may no longer exist — skip silently */
         }
       })
     );

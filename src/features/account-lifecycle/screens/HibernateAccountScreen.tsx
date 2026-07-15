@@ -156,7 +156,7 @@ export function HibernateAccountScreen() {
               </Text>
               {[
                 t("hibernate.point1", {
-                  defaultValue: "You won't appear in trainer / trainee search.",
+                  defaultValue: "You won't appear in expert / enthusiast search.",
                 }),
                 t("hibernate.point2", {
                   defaultValue: "New booking and message requests are blocked.",

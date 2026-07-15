@@ -30,12 +30,12 @@ export function escrowMilestoneCopy(milestone: EscrowMilestone): {
     case "early_end":
       return {
         title: "Rate to release payment",
-        body: "Your session ended. Rate your coach to help release escrow after clearance (~24 hours).",
+        body: "Your session ended. Rate your Expert to help release escrow after clearance (~24 hours).",
       };
     case "both_rated":
       return {
         title: "Release pending clearance",
-        body: "Thanks for rating. Payment release to your coach is eligible after ~24 hours.",
+        body: "Thanks for rating. Payment release to your Expert is eligible after ~24 hours.",
       };
     default:
       return {

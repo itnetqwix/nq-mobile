@@ -50,7 +50,7 @@ export function describeAiAction(action: AiAction): string {
     case "open-book-lesson":
       return i18n.t("ai.action.bookLesson", { defaultValue: "Book a lesson" });
     case "open-trainer-profile":
-      return i18n.t("ai.action.viewTrainer", { defaultValue: "View trainer" });
+      return i18n.t("ai.action.viewTrainer", { defaultValue: "View expert" });
     case "open-schedule":
       return i18n.t("ai.action.editSchedule", { defaultValue: "Edit my schedule" });
     case "open-upcoming-sessions":

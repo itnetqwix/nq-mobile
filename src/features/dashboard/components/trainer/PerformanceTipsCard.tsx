@@ -51,7 +51,7 @@ function buildTipPool(
       ? [{
           icon: "notifications" as const,
           title: t("trainerDashboard.tipPendingTitle", { defaultValue: "{{count}} requests waiting", count: pendingCount }),
-          body: t("trainerDashboard.tipPendingBody", { defaultValue: "Respond quickly — trainees book the coach who replies first." }),
+          body: t("trainerDashboard.tipPendingBody", { defaultValue: "Respond quickly — enthusiasts book the expert who replies first." }),
           tone: "warning" as TipTone,
         }]
       : []),
@@ -59,7 +59,7 @@ function buildTipPool(
       ? [{
           icon: "radio" as const,
           title: t("trainerDashboard.tipGoLiveTitle", { defaultValue: "Go live now" }),
-          body: t("trainerDashboard.tipGoLiveBody", { defaultValue: "Coaches who go live get up to 3× more instant bookings." }),
+          body: t("trainerDashboard.tipGoLiveBody", { defaultValue: "Experts who go live get up to 3× more instant bookings." }),
           tone: "success" as TipTone,
         }]
       : []),
@@ -67,7 +67,7 @@ function buildTipPool(
       ? [{
           icon: "calendar-outline" as const,
           title: t("trainerDashboard.tipSlotsTitle", { defaultValue: "Add more slots" }),
-          body: t("trainerDashboard.tipSlotsBody", { defaultValue: "Coaches with 5+ open slots this week get booked 60% faster." }),
+          body: t("trainerDashboard.tipSlotsBody", { defaultValue: "Experts with 5+ open slots this week get booked 60% faster." }),
           tone: "navy" as TipTone,
         }]
       : []),
@@ -75,7 +75,7 @@ function buildTipPool(
     {
       icon: "camera-outline",
       title: t("trainerDashboard.tip.clipTitle", { defaultValue: "Share a clip today" }),
-      body: t("trainerDashboard.tip.clipBody", { defaultValue: "Trainees who see your coaching clips are 2× more likely to book." }),
+      body: t("trainerDashboard.tip.clipBody", { defaultValue: "Enthusiasts who see your coaching clips are 2× more likely to book." }),
       tone: "accent",
     },
     {
@@ -87,7 +87,7 @@ function buildTipPool(
     {
       icon: "chatbubble-ellipses-outline",
       title: t("trainerDashboard.tip.responseTitle", { defaultValue: "Respond in < 1 hour" }),
-      body: t("trainerDashboard.tip.responseBody", { defaultValue: "Fast responses signal reliability. Trainees prefer coaches who reply promptly." }),
+      body: t("trainerDashboard.tip.responseBody", { defaultValue: "Fast responses signal reliability. Enthusiasts prefer experts who reply promptly." }),
       tone: "success",
     },
     {
@@ -99,25 +99,25 @@ function buildTipPool(
     {
       icon: "trending-up-outline",
       title: t("trainerDashboard.tip.pricingTitle", { defaultValue: "Review your rate" }),
-      body: t("trainerDashboard.tip.pricingBody", { defaultValue: "Compare rates with similar coaches in your sport and adjust if needed to stay competitive." }),
+      body: t("trainerDashboard.tip.pricingBody", { defaultValue: "Compare rates with similar experts in your sport and adjust if needed to stay competitive." }),
       tone: "accent",
     },
     {
       icon: "people-outline",
       title: t("trainerDashboard.tip.referralTitle", { defaultValue: "Invite your students" }),
-      body: t("trainerDashboard.tip.referralBody", { defaultValue: "Invite past students to the platform — repeat clients generate 40% of top coach revenue." }),
+      body: t("trainerDashboard.tip.referralBody", { defaultValue: "Invite past students to the platform — repeat clients generate 40% of top expert revenue." }),
       tone: "success",
     },
     {
       icon: "time-outline",
       title: t("trainerDashboard.tip.consistencyTitle", { defaultValue: "Be consistent" }),
-      body: t("trainerDashboard.tip.consistencyBody", { defaultValue: "Coaches who log in daily get ranked higher in discovery — stay active." }),
+      body: t("trainerDashboard.tip.consistencyBody", { defaultValue: "Experts who log in daily get ranked higher in discovery — stay active." }),
       tone: "navy",
     },
     {
       icon: "videocam-outline",
       title: t("trainerDashboard.tip.videoTitle", { defaultValue: "Try a video intro" }),
-      body: t("trainerDashboard.tip.videoBody", { defaultValue: "Coaches with intro videos receive 3× more profile views from new trainees." }),
+      body: t("trainerDashboard.tip.videoBody", { defaultValue: "Experts with intro videos receive 3× more profile views from new enthusiasts." }),
       tone: "accent",
     },
     {
@@ -129,7 +129,7 @@ function buildTipPool(
     {
       icon: "heart-outline",
       title: t("trainerDashboard.tip.engageTitle", { defaultValue: "Engage with clips" }),
-      body: t("trainerDashboard.tip.engageBody", { defaultValue: "Comment on a trainee's clip to build rapport and keep them coming back." }),
+      body: t("trainerDashboard.tip.engageBody", { defaultValue: "Comment on an Enthusiast's clip to build rapport and keep them coming back." }),
       tone: "success",
     },
   ];

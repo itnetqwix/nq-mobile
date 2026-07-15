@@ -12,8 +12,8 @@ export type SessionRefundChip = {
 
 const ESCROW_LABELS: Record<string, string> = {
   held: "Payment held in escrow until the lesson completes",
-  releasing: "Releasing payment to your coach…",
-  released: "Payment released to your coach",
+  releasing: "Releasing payment to your Expert…",
+  released: "Payment released to your Expert",
   refunded: "Payment refunded",
   disputed: "Payment under review",
   cancelled: "Payment hold cancelled",

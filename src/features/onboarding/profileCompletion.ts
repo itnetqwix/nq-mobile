@@ -3,7 +3,7 @@
  *
  * Surfaces a "X% complete" pill on the dashboard with one-tap nudges to
  * each missing field. Trainees and trainers have different field sets
- * (a trainer's profile must include sport, hourly rate, bio etc. for
+ * (an Expert's profile must include sport, hourly rate, bio etc. for
  * trainees to even find them in browse).
  *
  * Each step contributes its own weight so we can highlight critical gaps

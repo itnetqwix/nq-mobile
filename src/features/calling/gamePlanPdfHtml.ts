@@ -1,6 +1,7 @@
 import type { ReportScreenshotItem } from "./reportDataUtils";
 import {
-  formatGamePlanSessionHeaderLines,
+  formatGamePlanCoverRows,
+  formatGamePlanFooterRows,
   type GamePlanSessionMetaInput,
 } from "./gamePlanSessionMeta";
 import { colorsLight } from "../../theme/colors";
@@ -68,7 +69,7 @@ function frameInitials(name: string): string {
 
 /**
  * GAME PLAN PDF skeleton (live + practice):
- * 1) Cover — centered logo, title, purpose, meta card
+ * 1) Cover — logo + title + people/purpose up top; date/duration/session ID in footer
  * 2) Two frames per page — image left, title + description right
  * 3) Expert page — trainer photo + name + bio
  * Matches backend stitch in gamePlanPdfStitchService.
@@ -80,7 +81,6 @@ export function buildGamePlanPdfHtml(
   items: ReportScreenshotItem[],
   meta?: GamePlanPdfMeta
 ): string {
-  const sessionHeaderLines = formatGamePlanSessionHeaderLines(meta ?? {});
   const sessionNotes = planNotes.trim();
   const purpose =
     meta?.purpose?.trim() ||
@@ -89,23 +89,35 @@ export function buildGamePlanPdfHtml(
       ? `Created for ${meta.sessionKindLabel.trim().toLowerCase()}.`
       : "Session game plan with annotated frames.");
   const frameCount = Math.max(imgDataUrls.length, items.length);
-  const createdBy = meta?.trainerName?.trim() || "Coach";
-  const createdFor = meta?.traineeName?.trim() || "Trainee";
+  const createdBy = meta?.trainerName?.trim() || "Expert";
+  const createdFor = meta?.traineeName?.trim() || "Enthusiast";
   const expertAbout = meta?.trainerAbout?.trim() ?? "";
   const expertSpecialty = meta?.trainerSpecialty?.trim() ?? "";
   const trainerPhoto = meta?.trainerImageDataUrl?.trim() || "";
   const coverLogo = logoImg(meta, "coverLogo");
   const smallLogo = logoImg(meta, "pageLogo");
 
-  const coverMetaRows = [
-    `<div class="metaRow"><span class="metaLabel">Created by</span><span class="metaValue">${esc(createdBy)}</span></div>`,
-    `<div class="metaRow"><span class="metaLabel">Created for</span><span class="metaValue">${esc(createdFor)}</span></div>`,
-    `<div class="metaRow"><span class="metaLabel">Frames</span><span class="metaValue">${frameCount}</span></div>`,
-    ...sessionHeaderLines.map(
-      (line) =>
-        `<div class="metaRow"><span class="metaLabel">Session</span><span class="metaValue">${esc(line)}</span></div>`
-    ),
-  ].join("\n");
+  const coverRows = formatGamePlanCoverRows({
+    ...(meta ?? {}),
+    trainerName: createdBy,
+    traineeName: createdFor,
+    frameCount,
+  });
+  const footerRows = formatGamePlanFooterRows(meta ?? {});
+
+  const coverMetaRows = coverRows
+    .map(
+      (row) =>
+        `<div class="metaRow"><span class="metaLabel">${esc(row.label)}</span><span class="metaValue">${esc(row.value)}</span></div>`
+    )
+    .join("\n");
+
+  const footerMetaRows = footerRows
+    .map(
+      (row) =>
+        `<div class="metaRow"><span class="metaLabel">${esc(row.label)}</span><span class="metaValue">${esc(row.value)}</span></div>`
+    )
+    .join("\n");
 
   const frameEntries = Array.from({ length: frameCount }, (_, i) => ({
     index: i,
@@ -184,23 +196,25 @@ export function buildGamePlanPdfHtml(
       }
       .cover {
         min-height: 94vh;
-        padding: 36px 40px 40px;
+        padding: 28px 32px 22px;
         border: 5px solid ${PDF.brand};
         page-break-after: always;
         display: flex;
         flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
+        align-items: stretch;
+        text-align: left;
+      }
+      .coverMain {
+        flex: 0 1 auto;
       }
       .coverLogoWrap {
         display: flex;
-        justify-content: center;
-        margin: 0 0 28px;
+        justify-content: flex-start;
+        margin: 0 0 18px;
       }
       .coverLogo {
-        max-width: 280px;
-        max-height: 96px;
+        max-width: 220px;
+        max-height: 72px;
         width: auto;
         height: auto;
         object-fit: contain;
@@ -221,7 +235,7 @@ export function buildGamePlanPdfHtml(
         margin: 0;
       }
       .coverEyebrow {
-        margin: 0 0 12px;
+        margin: 0 0 8px;
         font-size: 11px;
         font-weight: 800;
         letter-spacing: 0.18em;
@@ -229,43 +243,43 @@ export function buildGamePlanPdfHtml(
         color: ${PDF.brand};
       }
       .coverTitle {
-        margin: 0 0 14px;
-        font-size: 28px;
+        margin: 0 0 10px;
+        font-size: 26px;
         font-weight: 800;
-        line-height: 1.22;
+        line-height: 1.2;
         letter-spacing: -0.02em;
         color: ${PDF.headingText};
-        max-width: 540px;
+        max-width: 560px;
       }
       .coverPurpose {
-        margin: 0 auto 28px;
-        max-width: 480px;
+        margin: 0 0 18px;
+        max-width: 560px;
         font-size: 14px;
-        line-height: 1.55;
+        line-height: 1.5;
         color: ${PDF.mutedText};
         white-space: pre-wrap;
       }
       .metaCard {
         width: 100%;
-        max-width: 460px;
-        margin: 0 auto;
-        padding: 22px 26px;
+        max-width: 560px;
+        margin: 0;
+        padding: 16px 18px;
         border: 1px solid ${PDF.rule};
         border-radius: 12px;
         background: ${PDF.metaCardBg};
         text-align: left;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 10px;
       }
       .metaRow {
         display: flex;
-        gap: 16px;
+        gap: 14px;
         align-items: baseline;
       }
       .metaLabel {
-        flex: 0 0 104px;
-        font-size: 11px;
+        flex: 0 0 118px;
+        font-size: 10px;
         font-weight: 700;
         color: ${PDF.subtleText};
         text-transform: uppercase;
@@ -274,13 +288,13 @@ export function buildGamePlanPdfHtml(
       .metaValue {
         flex: 1;
         font-size: 13px;
-        line-height: 1.45;
+        line-height: 1.4;
         font-weight: 600;
         color: ${PDF.bodyText};
       }
       .coverNotes {
         margin: 4px 0 0;
-        padding-top: 12px;
+        padding-top: 10px;
         border-top: 1px solid ${PDF.rule};
         font-size: 12px;
         line-height: 1.5;
@@ -290,6 +304,31 @@ export function buildGamePlanPdfHtml(
       .coverNotes strong {
         color: ${PDF.bodyText};
         font-weight: 700;
+      }
+      .coverFooter {
+        margin-top: auto;
+        padding-top: 18px;
+        border-top: 1px solid ${PDF.rule};
+      }
+      .coverFooterTitle {
+        margin: 0 0 10px;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: ${PDF.subtleText};
+      }
+      .coverFooter .metaCard {
+        background: #ffffff;
+        padding: 12px 14px;
+        gap: 8px;
+      }
+      .coverFooter .metaLabel {
+        flex: 0 0 128px;
+      }
+      .coverFooter .metaValue {
+        font-weight: 500;
+        font-size: 12px;
       }
       .framesPage {
         page-break-before: always;
@@ -517,7 +556,7 @@ export function buildGamePlanPdfHtml(
   </head>
   <body>
     <section class="cover">
-      <div class="coverInner">
+      <div class="coverMain">
         <div class="coverLogoWrap">${coverLogo}</div>
         <p class="coverEyebrow">NetQwix Game Plan</p>
         <h1 class="coverTitle">${esc(planTitle)}</h1>
@@ -531,6 +570,14 @@ export function buildGamePlanPdfHtml(
           }
         </div>
       </div>
+      ${
+        footerRows.length > 0
+          ? `<footer class="coverFooter">
+        <p class="coverFooterTitle">Session details</p>
+        <div class="metaCard">${footerMetaRows}</div>
+      </footer>`
+          : ""
+      }
     </section>
     ${
       framePages ||
@@ -542,7 +589,7 @@ export function buildGamePlanPdfHtml(
     <footer class="expertFooter">
       <header class="framePageHeader">
         <div class="framePageHeaderText">
-          <p class="framePageEyebrow">Your coach</p>
+          <p class="framePageEyebrow">Your Expert</p>
           <h2 class="framePageTitle">Expert</h2>
         </div>
         ${smallLogo}
@@ -560,7 +607,7 @@ export function buildGamePlanPdfHtml(
           ${
             expertAbout
               ? `<p class="expertBio">${esc(expertAbout)}</p>`
-              : `<p class="expertBioMuted">Coach profile details will appear here when available on the trainer account.</p>`
+              : `<p class="expertBioMuted">Expert profile details will appear here when available on the expert account.</p>`
           }
         </div>
       </div>

@@ -10,6 +10,7 @@ import {
   type SessionDepartureStatus,
 } from "../home/api/homeApi";
 import { shouldShowDeparturePrompt } from "./sessionDeparturePromptLogic";
+import { displayNameOrRole } from "../../lib/intl/terminology";
 
 export type SessionDeparturePrompt = {
   sessionId: string;
@@ -74,8 +75,10 @@ export function useSessionDeparture({
         setPrompt({
           sessionId,
           departedRole: s.initiatedByRole,
-          departedDisplayName:
-            s.initiatedByRole === "trainer" ? "Your coach" : "Your trainee",
+          departedDisplayName: displayNameOrRole(
+            null,
+            s.initiatedByRole === "trainer" ? "trainer" : "trainee"
+          ),
           rejoinDeadlineAt: s.rejoinDeadlineAt,
           bookedEndAt: s.bookedEndAt,
         });

@@ -1,4 +1,7 @@
-/** Client-side session metadata for game plan PDF headers (mirrors backend helper). */
+/**
+ * Session metadata for game plan PDF — people on the cover; date / duration /
+ * session ID / time zones in the footer.
+ */
 
 export type GamePlanSessionMetaInput = {
   sessionId?: string;
@@ -9,13 +12,19 @@ export type GamePlanSessionMetaInput = {
   isInstant?: boolean;
   /** Overrides Instant/Scheduled label (e.g. practice PDF). */
   sessionKindLabel?: string | null;
+  /** Booking timezone (often the Enthusiast's booking TZ). */
   timeZone?: string | null;
+  trainerTimeZone?: string | null;
+  traineeTimeZone?: string | null;
   clipsReviewedCount?: number;
   trainerName?: string;
   traineeName?: string;
   firstPublishedAt?: Date | string | null;
   updatedAt?: Date | string | null;
+  frameCount?: number;
 };
+
+export type GamePlanMetaRow = { label: string; value: string };
 
 function toDate(value: Date | string | null | undefined): Date | null {
   if (!value) return null;
@@ -25,19 +34,19 @@ function toDate(value: Date | string | null | undefined): Date | null {
 
 function formatClock(d: Date, timeZone?: string | null): string {
   try {
-    return d.toLocaleTimeString(undefined, {
+    return d.toLocaleTimeString("en-US", {
       hour: "numeric",
       minute: "2-digit",
       timeZone: timeZone || undefined,
     });
   } catch {
-    return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   }
 }
 
 function formatDate(d: Date, timeZone?: string | null): string {
   try {
-    return d.toLocaleDateString(undefined, {
+    return d.toLocaleDateString("en-US", {
       weekday: "short",
       year: "numeric",
       month: "short",
@@ -45,7 +54,7 @@ function formatDate(d: Date, timeZone?: string | null): string {
       timeZone: timeZone || undefined,
     });
   } catch {
-    return d.toLocaleDateString(undefined, {
+    return d.toLocaleDateString("en-US", {
       weekday: "short",
       year: "numeric",
       month: "short",
@@ -56,7 +65,7 @@ function formatDate(d: Date, timeZone?: string | null): string {
 
 function formatStamp(d: Date, timeZone?: string | null): string {
   try {
-    return d.toLocaleString(undefined, {
+    return d.toLocaleString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -65,7 +74,7 @@ function formatStamp(d: Date, timeZone?: string | null): string {
       timeZone: timeZone || undefined,
     });
   } catch {
-    return d.toLocaleString(undefined, {
+    return d.toLocaleString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -75,58 +84,146 @@ function formatStamp(d: Date, timeZone?: string | null): string {
   }
 }
 
-export function formatGamePlanSessionHeaderLines(meta: GamePlanSessionMetaInput): string[] {
-  const lines: string[] = [];
-  const start = toDate(meta.startTime);
-  const end = toDate(meta.endTime);
-  const tz = meta.timeZone?.trim() || null;
-
-  if (start) {
-    const datePart = formatDate(start, tz);
-    if (end && end.getTime() > start.getTime()) {
-      lines.push(`Session: ${datePart} · ${formatClock(start, tz)}–${formatClock(end, tz)}`);
-    } else {
-      lines.push(`Session: ${datePart} · ${formatClock(start, tz)}`);
-    }
+/** Short TZ label, e.g. "America/New_York (EDT)". */
+export function formatTimeZoneLabel(
+  timeZone: string | null | undefined,
+  at: Date
+): string | null {
+  const tz = timeZone?.trim();
+  if (!tz) return null;
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      timeZoneName: "short",
+    }).formatToParts(at);
+    const abbr = parts.find((p) => p.type === "timeZoneName")?.value;
+    return abbr ? `${tz} (${abbr})` : tz;
+  } catch {
+    return tz;
   }
+}
 
-  const coach = meta.trainerName?.trim();
-  const trainee = meta.traineeName?.trim();
-  if (coach || trainee) {
-    const parts = [
-      coach ? `Coach: ${coach}` : null,
-      trainee ? `Trainee: ${trainee}` : null,
-    ].filter(Boolean);
-    if (parts.length) lines.push(parts.join(" · "));
+function rangeInZone(
+  start: Date,
+  end: Date | null,
+  timeZone: string | null
+): string {
+  if (end && end.getTime() > start.getTime()) {
+    return `${formatClock(start, timeZone)}–${formatClock(end, timeZone)}`;
   }
+  return formatClock(start, timeZone);
+}
+
+function resolveZones(meta: GamePlanSessionMetaInput): {
+  expertTz: string | null;
+  enthusiastTz: string | null;
+} {
+  const bookingTz = meta.timeZone?.trim() || null;
+  return {
+    expertTz: meta.trainerTimeZone?.trim() || bookingTz,
+    enthusiastTz: meta.traineeTimeZone?.trim() || bookingTz,
+  };
+}
+
+/** Cover: who / what — keep this short so the first page is not empty chrome. */
+export function formatGamePlanCoverRows(
+  meta: GamePlanSessionMetaInput
+): GamePlanMetaRow[] {
+  const rows: GamePlanMetaRow[] = [];
+  const expert = meta.trainerName?.trim();
+  const enthusiast = meta.traineeName?.trim();
+  if (expert) rows.push({ label: "Expert", value: expert });
+  if (enthusiast) rows.push({ label: "Enthusiast", value: enthusiast });
 
   const lessonType =
     meta.sessionKindLabel?.trim() ||
     (meta.isInstant ? "Instant lesson" : "Scheduled lesson");
-  const baseMin = meta.durationMinutes ?? null;
-  const extMin = Number(meta.totalExtendedMinutes ?? 0);
-  let durationLine = `Type: ${lessonType}`;
-  if (baseMin) {
-    durationLine += ` · Duration: ${baseMin} min`;
-    if (extMin > 0) durationLine += ` (+${extMin} extended)`;
-  } else if (extMin > 0) {
-    durationLine += ` · Extended: +${extMin} min`;
-  }
-  lines.push(durationLine);
+  rows.push({ label: "Lesson", value: lessonType });
+
+  const frames = Number(meta.frameCount ?? 0);
+  if (frames > 0) rows.push({ label: "Frames", value: String(frames) });
 
   const clips = Number(meta.clipsReviewedCount ?? 0);
-  if (clips > 0) lines.push(`Clips reviewed: ${clips}`);
+  if (clips > 0) rows.push({ label: "Clips reviewed", value: String(clips) });
+
+  return rows;
+}
+
+/** Footer: when / how long / which session — with both parties' time zones. */
+export function formatGamePlanFooterRows(
+  meta: GamePlanSessionMetaInput
+): GamePlanMetaRow[] {
+  const rows: GamePlanMetaRow[] = [];
+  const start = toDate(meta.startTime);
+  const end = toDate(meta.endTime);
+  const { expertTz, enthusiastTz } = resolveZones(meta);
+  const primaryTz = enthusiastTz || expertTz || null;
+
+  if (start) {
+    rows.push({ label: "Date", value: formatDate(start, primaryTz) });
+
+    if (enthusiastTz && expertTz && expertTz !== enthusiastTz) {
+      rows.push({
+        label: "Enthusiast time",
+        value: `${rangeInZone(start, end, enthusiastTz)} · ${
+          formatTimeZoneLabel(enthusiastTz, start) ?? enthusiastTz
+        }`,
+      });
+      rows.push({
+        label: "Expert time",
+        value: `${rangeInZone(start, end, expertTz)} · ${
+          formatTimeZoneLabel(expertTz, start) ?? expertTz
+        }`,
+      });
+    } else {
+      const tz = enthusiastTz || expertTz;
+      rows.push({
+        label: "Time",
+        value: tz
+          ? `${rangeInZone(start, end, tz)} · ${formatTimeZoneLabel(tz, start) ?? tz}`
+          : rangeInZone(start, end, null),
+      });
+    }
+  }
+
+  const baseMin = meta.durationMinutes ?? null;
+  const extMin = Number(meta.totalExtendedMinutes ?? 0);
+  if (baseMin != null && baseMin > 0) {
+    let duration = `${baseMin} min`;
+    if (extMin > 0) duration += ` (+${extMin} extended)`;
+    rows.push({ label: "Duration", value: duration });
+  } else if (extMin > 0) {
+    rows.push({ label: "Duration", value: `+${extMin} min extended` });
+  }
 
   const sid = meta.sessionId ? String(meta.sessionId) : "";
-  if (sid.length >= 6) lines.push(`Session ref: …${sid.slice(-6)}`);
+  if (sid) {
+    rows.push({
+      label: "Session ID",
+      value: sid.length >= 8 ? `…${sid.slice(-8)}` : sid,
+    });
+  }
 
   const firstPub = toDate(meta.firstPublishedAt);
   const updated = toDate(meta.updatedAt);
   if (firstPub && updated && updated.getTime() - firstPub.getTime() > 60_000) {
-    lines.push(`Updated: ${formatStamp(updated, tz)}`);
+    rows.push({ label: "Updated", value: formatStamp(updated, primaryTz) });
   } else if (firstPub) {
-    lines.push(`Published: ${formatStamp(firstPub, tz)}`);
+    rows.push({ label: "Published", value: formatStamp(firstPub, primaryTz) });
   }
 
-  return lines;
+  return rows;
+}
+
+/**
+ * @deprecated Prefer formatGamePlanCoverRows + formatGamePlanFooterRows.
+ * Kept for callers that still expect a flat string list.
+ */
+export function formatGamePlanSessionHeaderLines(
+  meta: GamePlanSessionMetaInput
+): string[] {
+  return [
+    ...formatGamePlanCoverRows(meta).map((r) => `${r.label}: ${r.value}`),
+    ...formatGamePlanFooterRows(meta).map((r) => `${r.label}: ${r.value}`),
+  ];
 }

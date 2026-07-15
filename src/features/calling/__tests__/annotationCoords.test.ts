@@ -164,9 +164,9 @@ describe("buildGamePlanPdfHtml layout", () => {
     expect(html).toContain("NetQwix Game Plan");
     expect(html).toContain("coverLogo");
     expect(html).toContain("Forehand topspin");
-    expect(html).toContain("Created by");
+    expect(html).toContain("Expert");
     expect(html).toContain("Coach Pat");
-    expect(html).toContain("Created for");
+    expect(html).toContain("Enthusiast");
     expect(html).toContain("Alex Trainee");
     expect(html).toContain("Frames");
     expect(html).toContain("framesPage");
@@ -181,8 +181,38 @@ describe("buildGamePlanPdfHtml layout", () => {
     expect(html).toContain("expertPhotoImg");
     expect(html).toContain("USPTA certified");
     expect(html).toContain("Tennis · Swing path");
-    expect(html).toContain("Expert");
     expect(html).not.toContain("Topic:");
     expect(html).not.toContain("framePageNotes");
+    expect(html).not.toContain("Created by");
+  });
+
+  it("puts date, duration, and dual time zones in the cover footer", async () => {
+    const { buildGamePlanPdfHtml } = await import("../gamePlanPdfHtml");
+    const html = buildGamePlanPdfHtml(
+      ["data:image/jpeg;base64,abc"],
+      "Serve review",
+      "",
+      [{ imageUrl: "k1", title: "Toss", description: "Stable toss" }],
+      {
+        trainerName: "Pat",
+        traineeName: "Alex",
+        sessionId: "abc123456789",
+        startTime: "2026-07-15T19:00:00.000Z",
+        endTime: "2026-07-15T19:30:00.000Z",
+        durationMinutes: 30,
+        trainerTimeZone: "Europe/London",
+        traineeTimeZone: "America/New_York",
+        timeZone: "America/New_York",
+      }
+    );
+    expect(html).toContain("coverFooter");
+    expect(html).toContain("Date");
+    expect(html).toContain("Duration");
+    expect(html).toContain("30 min");
+    expect(html).toContain("Session ID");
+    expect(html).toContain("Enthusiast time");
+    expect(html).toContain("Expert time");
+    expect(html).toContain("America/New_York");
+    expect(html).toContain("Europe/London");
   });
 });

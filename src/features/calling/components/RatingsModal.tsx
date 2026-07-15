@@ -176,7 +176,7 @@ export function RatingsModal({
         Alert.alert(
           t("postSessionRating.alertStarsTitle", { defaultValue: "Please rate" }),
           t("postSessionRating.alertRecommend", {
-            defaultValue: "Tell us whether you'd recommend your coach.",
+            defaultValue: "Tell us whether you'd recommend your Expert.",
           })
         );
         return;

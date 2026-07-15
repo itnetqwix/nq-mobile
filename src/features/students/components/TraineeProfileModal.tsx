@@ -60,7 +60,7 @@ export function TraineeProfileModal({
             <Ionicons name="chevron-down" size={28} color={c.text} />
           </Pressable>
           <Text style={[styles.headerTitle, { color: c.text }]}>
-            {t("trainees.profileTitle", { defaultValue: "Trainee profile" })}
+            {t("trainees.profileTitle", { defaultValue: "Enthusiast profile" })}
           </Text>
           <View style={{ width: 44 }} />
         </View>

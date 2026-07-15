@@ -234,7 +234,7 @@ export function ProfileFaceScreen({ onDone }: Props) {
 
       <Card variant="outlined" padding="md" style={styles.section}>
         <Text style={[styles.sectionTitle, { color: c.text }]}>
-          {t("verification.profileSection", { defaultValue: "Your coach profile" })}
+          {t("verification.profileSection", { defaultValue: "Your Expert profile" })}
         </Text>
 
         <Pressable
@@ -254,7 +254,7 @@ export function ProfileFaceScreen({ onDone }: Props) {
             </Text>
             <Text style={[styles.avatarHint, { color: c.textMuted }]}>
               {t("verification.profilePhotoHint", {
-                defaultValue: "Use a clear headshot. This is shown to trainees.",
+                defaultValue: "Use a clear headshot. This is shown to enthusiasts.",
               })}
             </Text>
             {avatarUploading ? <ActivityIndicator color={c.brandNavy} /> : null}

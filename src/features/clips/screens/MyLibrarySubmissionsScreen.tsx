@@ -47,8 +47,8 @@ export function MyLibrarySubmissionsScreen() {
     return (
       <EmptyState
         icon="library-outline"
-        title={t("librarySubmissions.trainerOnlyTitle", { defaultValue: "Trainers only" })}
-        description={t("librarySubmissions.trainerOnlyBody", { defaultValue: "Only trainers can submit clips to the NetQwix Library." })}
+        title={t("librarySubmissions.trainerOnlyTitle", { defaultValue: "Experts only" })}
+        description={t("librarySubmissions.trainerOnlyBody", { defaultValue: "Only experts can submit clips to the NetQwix Library." })}
       />
     );
   }

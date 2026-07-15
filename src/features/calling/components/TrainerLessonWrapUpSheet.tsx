@@ -63,7 +63,7 @@ export function TrainerLessonWrapUpSheet({
       setSummary("");
       setDrills("");
       setHomework("");
-      Alert.alert("Recap sent", "Your trainee will see this in chat.");
+      Alert.alert("Recap sent", "Your Enthusiast will see this in chat.");
     },
     onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : "Try again in a moment.";
@@ -100,7 +100,7 @@ export function TrainerLessonWrapUpSheet({
     >
       <Text style={[styles.title, { color: c.text }]}>Lesson wrap-up</Text>
       <Text style={[styles.sub, { color: c.textMuted }]}>
-        {traineeName ? `Optional notes for ${traineeName}` : "Optional notes for your trainee"}
+        {traineeName ? `Optional notes for ${traineeName}` : "Optional notes for your Enthusiast"}
       </Text>
 
       <View style={[styles.tabs, { backgroundColor: c.surfaceMuted, borderColor: c.border }]}>

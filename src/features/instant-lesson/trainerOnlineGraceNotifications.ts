@@ -16,7 +16,7 @@ const GRACE_EXPIRED_ID = "trainer-online-grace-expired";
 export async function ensureTrainerAvailabilityNotificationChannel(): Promise<void> {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync("trainer_availability", {
-    name: "Coach availability",
+    name: "Expert availability",
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 200, 120, 200],
   });

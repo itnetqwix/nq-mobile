@@ -62,7 +62,7 @@ export function SessionEarlyEndActions({
             {
               defaultValue: isTrainer
                 ? "You're available to book again for the remaining time in this slot."
-                : "Thanks for confirming. Your coach is available again for the rest of this time slot.",
+                : "Thanks for confirming. Your Expert is available again for the rest of this time slot.",
             }
           )
         );

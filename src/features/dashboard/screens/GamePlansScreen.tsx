@@ -608,7 +608,7 @@ export function GamePlansScreen() {
                         {!isTrainer && trainerLabel ? (
                           <Text style={styles.metaText} numberOfLines={1}>
                             {t("gamePlans.fromCoach", {
-                              defaultValue: "Coach {{name}}",
+                              defaultValue: "Expert {{name}}",
                               name: trainerLabel,
                             })}
                           </Text>

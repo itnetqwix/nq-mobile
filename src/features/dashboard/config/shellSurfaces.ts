@@ -158,7 +158,7 @@ export const SHELL_SURFACES: readonly ShellSurfaceMeta[] = [
   {
     id: "trainerPromoCodes",
     title: "Promo codes",
-    subtitle: "Share discounts for your sessions. Discounts come from your coach payout.",
+    subtitle: "Share discounts for your sessions. Discounts come from your Expert payout.",
     webContext: "Trainer-owned promos (`/trainer/promo-codes`).",
     allowedRoles: [AccountType.TRAINER],
   },

@@ -724,7 +724,7 @@ export function CommunityScreen() {
           <TextInput
             style={styles.searchInput}
             placeholder={t("community.searchPlaceholder", {
-              defaultValue: "Search athletes, coaches, or skills…",
+              defaultValue: "Search athletes, experts, or skills…",
             })}
             placeholderTextColor={c.textMuted}
             value={search}
