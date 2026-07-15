@@ -67,7 +67,7 @@ export function ActionButtons({
   audioRouteLabel,
   onToggleAudioRoute,
   onToggleCameraStrip,
-  cameraStripCollapsed = true,
+  cameraStripCollapsed = false,
   mediaOverride,
   onLayoutHeight,
 }: Props) {

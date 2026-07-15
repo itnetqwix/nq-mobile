@@ -199,7 +199,7 @@ export function useSessionDeparture({
     async (
       acceptEnd: boolean,
       reason?: { reasonCode?: string; reasonText?: string } | null
-    ) => {
+    ): Promise<boolean> => {
       setResponding(true);
       try {
         const res = await respondSessionDeparture(sessionId, acceptEnd, reason);
@@ -210,12 +210,14 @@ export function useSessionDeparture({
         } else if (res?.departure) {
           onStayedRef.current(res.departure);
         }
+        return true;
       } catch (err: unknown) {
         const msg =
           err instanceof Error
             ? err.message
             : "Could not update session. Check your connection and try again.";
         onRespondErrorRef.current?.(msg);
+        return false;
       } finally {
         setResponding(false);
       }

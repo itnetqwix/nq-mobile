@@ -72,8 +72,12 @@ export function EarlyEndReasonModal({
     if (!visible) {
       setCode("");
       setText("");
+      return;
     }
-  }, [visible]);
+    // Preselect first reason so Confirm isn't a dead tap (disabled with no feedback).
+    setCode(options[0]?.code ?? "");
+    setText("");
+  }, [visible, options]);
 
   const payload: EarlyEndReasonPayload = {
     reasonCode: code,
@@ -92,13 +96,14 @@ export function EarlyEndReasonModal({
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <Pressable style={styles.dimmer} onPress={onCancel} accessibilityLabel="Dismiss" />
+        <Pressable style={styles.dimmer} onPress={busy ? undefined : onCancel} accessibilityLabel="Dismiss" />
 
         <View
           style={[
             styles.sheet,
             { paddingBottom: Math.max(insets.bottom, 20) },
           ]}
+          pointerEvents="box-none"
         >
           <View style={styles.handle} />
 
@@ -204,6 +209,7 @@ const styles = StyleSheet.create({
   dimmer: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(0, 0, 60, 0.6)",
+    zIndex: 0,
   },
   sheet: {
     backgroundColor: meetingTheme.white ?? "#ffffff",
@@ -213,11 +219,12 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     maxHeight: "88%",
     flexShrink: 1,
+    zIndex: 2,
+    elevation: 24,
     shadowColor: "#000",
     shadowOpacity: 0.2,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: -8 },
-    elevation: 16,
   },
   handle: {
     alignSelf: "center",

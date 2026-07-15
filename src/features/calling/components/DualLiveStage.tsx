@@ -84,6 +84,8 @@ export function DualLiveStage({
           isStreamOff={remoteStreamOff}
           fallbackLabel={remoteLabel}
           style={styles.remoteFill}
+          // Above LiveVideoCaptureHost (zOrder 0) — Android SurfaceViews ignore View zIndex.
+          zOrder={1}
         />
       </Pressable>
       <Text style={[styles.nameTag, styles.nameTagRemote]}>{remoteLabel}</Text>

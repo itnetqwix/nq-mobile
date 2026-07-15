@@ -60,6 +60,8 @@ export type DraggableVideoPipProps = {
   minWidth?: number;
   maxWidth?: number;
   resizable?: boolean;
+  /** Android SurfaceView stacking above LiveVideoCaptureHost (default 2). */
+  rtcZOrder?: number;
 };
 
 function clampPipPosition(
@@ -195,6 +197,7 @@ export function DraggableVideoPip({
   focusOnTap = false,
   onFocus,
   onExpand,
+  rtcZOrder = 2,
 }: DraggableVideoPipProps) {
   const reservedBottom = pipReservedBottom ?? safeBottom + 80;
   const pan = useRef(new Animated.ValueXY(position)).current;
@@ -364,6 +367,7 @@ export function DraggableVideoPip({
         fallbackLabel={fallbackLabel}
         streamOffHint={streamOffHint}
         style={styles.tileInner}
+        zOrder={rtcZOrder}
       />
       {onExpand ? (
         <Pressable

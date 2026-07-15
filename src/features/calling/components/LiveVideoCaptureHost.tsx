@@ -2,6 +2,9 @@
  * Dedicated RTCView for live screenshots.
  * Android skips compositing far off-screen surfaces → black JPEGs.
  * Keep the host on-screen at near-zero opacity so the decoder still paints.
+ *
+ * Live tiles must use higher RTCView `zOrder` (see DualLiveStage / PracticeStudio) —
+ * Android SurfaceViews ignore View opacity/zIndex and a full-size host blacks the stage.
  */
 
 import React from "react";
@@ -10,8 +13,8 @@ import { RTCView, type MediaStream } from "react-native-webrtc";
 import { meetingTheme } from "../meetingTheme";
 
 const HOST_WIDTH = 1080;
-/** Portrait host so cover crop matches the on-screen live stage on phones. */
-const HOST_HEIGHT = 1920;
+/** Match previous landscape capture footprint (portrait 1920 covered the whole phone). */
+const HOST_HEIGHT = 720;
 
 type Props = {
   stream: MediaStream | null;
@@ -36,7 +39,7 @@ export function LiveVideoCaptureHost({ stream, captureRef }: Props) {
         <RTCView
           key={rtcKey}
           streamURL={streamId}
-          objectFit="cover"
+          objectFit="contain"
           style={styles.rtc}
           zOrder={0}
         />

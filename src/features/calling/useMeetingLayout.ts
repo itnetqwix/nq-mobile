@@ -76,7 +76,7 @@ export function useMeetingLayout({
     w: 100,
     h: 140,
   });
-  const [cameraStripCollapsed, setCameraStripCollapsed] = useState(true);
+  const [cameraStripCollapsed, setCameraStripCollapsed] = useState(false);
   const emitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const userInfo: ClipUserInfo = { from_user: myId, to_user: peerId };

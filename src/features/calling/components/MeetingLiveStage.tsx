@@ -39,6 +39,7 @@ export function MeetingLiveStage({
         mirrorPreview={false}
         fallbackLabel={label}
         style={styles.video}
+        zOrder={1}
       />
       {isTrainer && onClearFocus ? (
         <Pressable style={styles.backBtn} onPress={onClearFocus} accessibilityRole="button">

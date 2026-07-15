@@ -33,7 +33,7 @@ type DepartureApi = {
   respond: (
     acceptEnd: boolean,
     reason?: { reasonCode?: string; reasonText?: string } | null
-  ) => void | Promise<void>;
+  ) => boolean | Promise<boolean | void> | void | Promise<void>;
 };
 
 type ScreenshotApi = {
@@ -288,7 +288,8 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
           !!departure.prompt &&
           !endPartnerReasonOpen &&
           !leaveReasonOpen &&
-          !awaitingPartnerEnd
+          !awaitingPartnerEnd &&
+          !departure.responding
         }
         prompt={departure.prompt as any}
         isTrainer={isTrainer}
@@ -328,7 +329,10 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
         confirmLabel="Confirm & End Session"
         cancelLabel="Continue Session"
         busy={departure.responding}
-        onCancel={() => setEndPartnerReasonOpen(false)}
+        onCancel={() => {
+          if (departure.responding) return;
+          setEndPartnerReasonOpen(false);
+        }}
         onConfirm={(reason) => {
           reportOpsEvent({
             event_type: "SESSION_DEPARTURE_ENDED",
@@ -337,8 +341,11 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
             title: "Partner chose to end lesson",
           });
           setPartnerStayedAfterDeparture(false);
-          setEndPartnerReasonOpen(false);
-          void departure.respond(true, reason);
+          // Keep this modal open until respond settles — closing early re-shows
+          // SessionDepartureModal and looks like End is stuck (Android Modal race).
+          void Promise.resolve(departure.respond(true, reason)).then((ok) => {
+            if (ok !== false) setEndPartnerReasonOpen(false);
+          });
         }}
       />
 
