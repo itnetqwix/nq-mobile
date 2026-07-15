@@ -63,16 +63,22 @@ describe("live lesson structural smoke", () => {
     expect(src).toContain("payload?.scrubbing === true");
   });
 
-  it("ClipPlayer mid-scrub uses filmstrip still-only once strip is warm", () => {
+  it("ClipPlayer mid-scrub uses Skia still-only once strip is warm", () => {
     const src = read("components/ClipPlayer.tsx");
     expect(src).toContain("scrubbingModeOptions");
     expect(src).toContain("scrubbingModeEnabled");
     expect(src).toContain("SCRUB_SEEK_TOLERANCE_SEC");
-    // Mid-scrub: bus → applySeek; warm strip → android-still-only (no RAF re-seek).
+    // Mid-scrub: bus → applySeek; warm strip → android-still-only + Skia paint.
     expect(src).not.toContain("requestAnimationFrame");
     expect(src).toContain("android-still-only");
     expect(src).toContain("createScrubThumbnailPump");
-    expect(src).toContain("recyclingKey=");
+    expect(src).toContain("ClipScrubSkiaOverlay");
+    expect(src).toContain("onStripUpdate");
+    expect(src).toContain("scrubSecSV");
+    expect(src).toContain("Skia.Data.fromURI");
+    expect(src).not.toContain('from "expo-image"');
+    expect(src).not.toContain("recyclingKey=");
+    expect(src).not.toContain("thumb-paint");
     expect(src).toContain('surfaceType={Platform.OS === "android" ? "textureView" : undefined}');
     expect(src).toContain("useDecodeOnlyFlag: true");
     expect(src).toContain("allowSkippingMediaCodecFlush: true");
@@ -83,11 +89,16 @@ describe("live lesson structural smoke", () => {
     expect(src).not.toContain("Number(player.currentTime)");
   });
 
-  it("ClipPlaybackControls uses pageX + optimistic scrub thumb", () => {
+  it("ClipPlaybackControls uses SharedValue thumb (no per-move setScrubSeconds)", () => {
     const src = read("components/ClipPlaybackControls.tsx");
     expect(src).toContain("pageX");
     expect(src).toContain("measureInWindow");
-    expect(src).toContain("scrubSeconds");
+    expect(src).toContain("scrubSecSV");
+    expect(src).toContain("useAnimatedStyle");
+    expect(src).toContain("Gesture.Tap");
+    expect(src).toContain("seek-tap");
+    // Mid-drag must not storm React via setScrubSeconds.
+    expect(src).not.toMatch(/onUpdate[\s\S]{0,400}setScrubSeconds/);
   });
 
   it("ClipPlaybackControls exposes slim inline timeline tier", () => {

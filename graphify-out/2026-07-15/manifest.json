@@ -820,8 +820,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1784058297.2369478,
-    "ast_hash": "993c7c09f3e38983ddd3a047225f45d6",
+    "mtime": 1784097961.8569567,
+    "ast_hash": "281e0cf51411852dffa2464992663b82",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipZoomControls.tsx": {
@@ -5380,13 +5380,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/clipScrubThumbnailPump.test.ts": {
-    "mtime": 1784058321.2802827,
-    "ast_hash": "1c955a088ce7ee7b0755ac60825f811a",
+    "mtime": 1784090619.216615,
+    "ast_hash": "a7307604f1471cd4b4cda5a25af88c72",
     "semantic_hash": ""
   },
   "src/features/calling/clipScrubThumbnailPump.ts": {
-    "mtime": 1784058285.6009457,
-    "ast_hash": "23e804bd97d1c6af1deb07fc6ba18faf",
+    "mtime": 1784097961.4247622,
+    "ast_hash": "e61fbe85cdc33e5d253d90d9f4da1084",
     "semantic_hash": ""
   },
   "src/features/clips/__tests__/sortClipsByCreatedAt.test.ts": {

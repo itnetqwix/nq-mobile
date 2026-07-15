@@ -30,23 +30,24 @@ type PlayerLike = {
   ) => Promise<Array<object>>;
 };
 
-const THUMB_MAX_WIDTH = 320;
-/** Mid-drag single fetch — short so the pump stays responsive. */
-const PLAYER_THUMB_BUDGET_MS = 180;
+const THUMB_MAX_WIDTH = 240;
+/** Player thumb budget (rarely used — HTTPS player batch is empty on device). */
+const PLAYER_THUMB_BUDGET_MS = 250;
 const URI_THUMB_BUDGET_MS = 400;
 /**
- * expo-video-thumbnails routinely takes ~9s on Android and freezes UI.
- * Disable URI densify — player batch while idle only.
+ * Local-file stills for ~10fps scrub. Idle only, full await.
+ * Parallel workers cut seed from ~5s → ~1.5s (MMR is mostly serial but overlap helps).
  */
-const ENABLE_URI_GAP_FILL = false;
-const URI_THUMB_PREWARM_BUDGET_MS = 1200;
-/** Coalesce cold-fetch only. */
+const URI_FILL_CONCURRENCY = 3;
+/** Log every Nth uri-ok (full spam was drowning the JS thread mid-scrub). */
+const URI_OK_LOG_EVERY = 8;
 const REQUEST_THROTTLE_MS = 48;
-/** ~200ms stills — coarser = cheaper prewarm, less hang risk. */
-const CACHE_BUCKET_SEC = 0.2;
-/** Batch densify wall clock. */
+/** 100ms = 10 stills/sec. */
+const CACHE_BUCKET_SEC = 0.1;
 const PREWARM_BATCH_BUDGET_MS = 4000;
-const URI_PREWARM_CONCURRENCY = 1;
+const BUILD = "scrub-v7";
+
+export type StripEntry = { atSec: number; uri: string };
 
 export type ScrubThumbnailPump = {
   request: (sec: number) => void;
@@ -56,6 +57,8 @@ export type ScrubThumbnailPump = {
   dispose: () => void;
   /** How many filmstrip cells are ready (tests / diagnostics). */
   cacheSize?: () => number;
+  /** Snapshot of URI stills sorted by time (Skia decode input). */
+  stripEntries?: () => StripEntry[];
 };
 
 export type ScrubThumbFallbackFetch = (
@@ -115,6 +118,26 @@ export function nearestCachedThumb(
   return best ? { ...best, atSec: target } : null;
 }
 
+/**
+ * Worklet-safe nearest index into a times[] array.
+ * Used by Skia overlay SharedValue reactions.
+ */
+export function nearestStripIndex(times: number[], sec: number): number {
+  "worklet";
+  if (!times || times.length === 0) return 0;
+  const target = Math.max(0, sec);
+  let best = 0;
+  let bestDist = Math.abs(times[0]! - target);
+  for (let i = 1; i < times.length; i++) {
+    const d = Math.abs(times[i]! - target);
+    if (d < bestDist) {
+      bestDist = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
 export function filmstripTimes(durationSec: number): number[] {
   const d = Math.max(0, durationSec);
   if (d <= 0) return [0];
@@ -139,13 +162,12 @@ export function filmstripTimesNearFirst(
   );
 }
 
-/** Coarse first strip so an early drag still has frames to interpolate. */
+/** First-pass seed (~5fps / 200ms) so still-only engages in ~1s with parallel fill. */
 export function keyframeTimes(durationSec: number): number[] {
   const d = Math.max(0, durationSec);
   if (d <= 0) return [0];
-  if (d < 0.6) return [0, Number(d.toFixed(3))];
-  // ~400ms seed — cheap enough not to hang Exo while idle.
-  const step = d <= 6 ? 0.4 : Math.max(0.5, d / 10);
+  if (d < 0.4) return [0, Number(d.toFixed(3))];
+  const step = d <= 12 ? 0.2 : Math.max(0.25, d / 20);
   const out: number[] = [];
   for (let t = 0; t <= d + 1e-6; t += step) {
     out.push(Number(Math.min(d, t).toFixed(3)));
@@ -261,41 +283,49 @@ export function createScrubThumbnailPump(args: {
   fallbackFetch?: ScrubThumbFallbackFetch | null;
   /** Original media URI — used to await local cache before URI prewarm. */
   mediaUri?: string | null;
+  /** Fired (debounced) when URI strip grows — Skia preload input. */
+  onStripUpdate?: (entries: StripEntry[]) => void;
 }): ScrubThumbnailPump {
   let disposed = false;
   let inFlight = false;
   let wantedSec: number | null = null;
   let throttleTimer: ReturnType<typeof setTimeout> | null = null;
   let prewarmTimer: ReturnType<typeof setTimeout> | null = null;
+  let stripNotifyTimer: ReturnType<typeof setTimeout> | null = null;
   let prewarmBusy = false;
   let keyframesReady = false;
   let densifyComplete = false;
   let densifyAttempts = 0;
   let pendingPrewarmDuration: number | null = null;
   let lastDurationSec: number | null = null;
-  let lastPainted: ScrubThumb | null = null;
   const cache = new Map<number, ScrubThumb>();
   const preferUri = !!args.fallbackFetch;
 
-  const paintNearestOrExact = (sec: number): boolean => {
-    if (!args.isActive()) return false;
-    const thumb = nearestCachedThumb(cache, sec);
-    if (!thumb) {
-      // Keep last still up — never flash back to a frozen decoder frame.
-      if (lastPainted) {
-        args.onThumb({ ...lastPainted, atSec: sec });
-        return true;
-      }
-      return false;
+  const collectStripEntries = (): StripEntry[] => {
+    const out: StripEntry[] = [];
+    for (const thumb of cache.values()) {
+      if (thumb.uri) out.push({ atSec: thumb.atSec, uri: thumb.uri });
     }
-    lastPainted = thumb;
-    args.onThumb(thumb);
-    return true;
+    out.sort((a, b) => a.atSec - b.atSec);
+    return out;
   };
 
-  // Mid-scrub never fetches (hang guard). Idle prewarm fills via absorbBatch below.
+  const scheduleStripNotify = () => {
+    if (!args.onStripUpdate || disposed) return;
+    if (stripNotifyTimer != null) clearTimeout(stripNotifyTimer);
+    stripNotifyTimer = setTimeout(() => {
+      stripNotifyTimer = null;
+      if (disposed) return;
+      args.onStripUpdate?.(collectStripEntries());
+    }, 50);
+  };
 
-    const absorbBatch = (times: number[], batch: Array<object> | null) => {
+  const paintNearestOrExact = (_sec: number): boolean => {
+    // Mid-scrub: no React thumb paint — Skia overlay reads SharedValue + strip bitmaps.
+    return cache.size > 0;
+  };
+
+  const absorbBatch = (times: number[], batch: Array<object> | null) => {
     if (!batch || batch.length === 0) return 0;
     let n = 0;
     for (let i = 0; i < Math.min(batch.length, times.length); i++) {
@@ -309,22 +339,73 @@ export function createScrubThumbnailPump(args: {
     return n;
   };
 
-  /** Gap fill — off by default; URI path hangs Android ~9s/frame. */
-  const fillTimes = async (times: number[], uriBudget: number) => {
-    if (!ENABLE_URI_GAP_FILL) return;
-    const missing = times.filter((sec) => !cache.has(scrubCacheBucket(sec)));
-    for (const sec of missing) {
-      if (disposed || args.isActive()) return;
-      await fetchScrubThumb({
-        player: args.player,
-        fallbackFetch: args.fallbackFetch,
-        sec,
-        cache,
-        budgetMs: PLAYER_THUMB_BUDGET_MS,
-        uriBudgetMs: uriBudget,
-        preferFallback: true,
-      });
+  /**
+   * Idle-only local URI filmstrip. Parallel full-await workers (no abort).
+   * Mid-scrub must never call this (isActive bail).
+   */
+  const fillUriTimes = async (times: number[]) => {
+    if (!args.fallbackFetch) return 0;
+    if (args.mediaUri) {
+      await ensureScrubClipCached(args.mediaUri);
+      if (disposed) return 0;
     }
+    const missing = times.filter((sec) => !cache.has(scrubCacheBucket(sec)));
+    if (missing.length === 0) return 0;
+    let added = 0;
+    let cursor = 0;
+    let okLog = 0;
+
+    const prefetchUri = (uri: string) => {
+      void import("expo-image")
+        .then((m) => m.Image.prefetch(uri))
+        .catch(() => undefined);
+    };
+
+    const worker = async () => {
+      while (!disposed && !args.isActive()) {
+        const i = cursor++;
+        if (i >= missing.length) return;
+        const sec = missing[i]!;
+        const bucket = scrubCacheBucket(sec);
+        if (cache.has(bucket)) continue;
+        const t0 = Date.now();
+        try {
+          const result = await args.fallbackFetch!(sec);
+          if (disposed || args.isActive()) return;
+          if (result?.uri) {
+            cache.set(bucket, { uri: result.uri, atSec: sec });
+            added += 1;
+            scheduleStripNotify();
+            prefetchUri(result.uri);
+            okLog += 1;
+            if (okLog === 1 || okLog % URI_OK_LOG_EVERY === 0) {
+              logScrub(
+                "thumb",
+                "uri-ok",
+                {
+                  sec: Number(sec.toFixed(3)),
+                  ms: Date.now() - t0,
+                  strip: cache.size,
+                  build: BUILD,
+                },
+                { key: "fill" }
+              );
+            }
+          }
+        } catch (e) {
+          logScrub(
+            "thumb",
+            "uri-error",
+            { sec: Number(sec.toFixed(3)), error: String(e), build: BUILD },
+            { key: "fill" }
+          );
+        }
+      }
+    };
+
+    const n = Math.min(URI_FILL_CONCURRENCY, missing.length);
+    await Promise.all(Array.from({ length: n }, () => worker()));
+    return added;
   };
 
   const seedKeyframes = async (durationSec: number) => {
@@ -332,33 +413,71 @@ export function createScrubThumbnailPump(args: {
       pendingPrewarmDuration = durationSec;
       return;
     }
+    // Fast pass (~400ms) so still-only usable in ~1s, then densify to 200ms.
+    const coarse = (() => {
+      const d = Math.max(0, durationSec);
+      if (d <= 0) return [0];
+      const out: number[] = [];
+      for (let t = 0; t <= d + 1e-6; t += 0.4) {
+        out.push(Number(Math.min(d, t).toFixed(3)));
+      }
+      if (out[out.length - 1]! < d - 0.01) out.push(Number(d.toFixed(3)));
+      return out;
+    })().filter((sec) => !cache.has(scrubCacheBucket(sec)));
+
+    if (coarse.length > 0) {
+      await fillUriTimes(coarse);
+      if (cache.size > 0) {
+        keyframesReady = true;
+        logScrub(
+          "thumb",
+          "keyframes-ready",
+          {
+            cached: cache.size,
+            steps: coarse.length,
+            via: "uri-coarse",
+            build: BUILD,
+          },
+          { force: true }
+        );
+      }
+    }
+
+    if (args.isActive()) {
+      pendingPrewarmDuration = durationSec;
+      return;
+    }
+
     const keys = keyframeTimes(durationSec).filter(
       (sec) => !cache.has(scrubCacheBucket(sec))
     );
-    if (keys.length === 0) {
+    if (keys.length > 0) {
+      const viaUri = await fillUriTimes(keys);
+      if (cache.size === 0 && !args.isActive()) {
+        const batch = await withBudget(
+          args.player.generateThumbnailsAsync(keys, {
+            maxWidth: THUMB_MAX_WIDTH,
+          }),
+          Math.min(3000, 300 * keys.length)
+        );
+        absorbBatch(keys, batch);
+      }
       keyframesReady = cache.size > 0;
-      return;
+      logScrub(
+        "thumb",
+        "keyframes-ready",
+        {
+          cached: cache.size,
+          steps: keys.length,
+          viaUri,
+          via: cache.size > 0 ? "uri-seed" : "empty",
+          build: BUILD,
+        },
+        { force: true }
+      );
+    } else {
+      keyframesReady = cache.size > 0;
     }
-    const batch = await withBudget(
-      args.player.generateThumbnailsAsync(keys, { maxWidth: THUMB_MAX_WIDTH }),
-      Math.min(4000, 450 * keys.length)
-    );
-    absorbBatch(keys, batch);
-    if (args.isActive()) {
-      pendingPrewarmDuration = durationSec;
-    }
-    keyframesReady = cache.size > 0;
-    logScrub(
-      "thumb",
-      "keyframes-ready",
-      {
-        cached: cache.size,
-        steps: keys.length,
-        via: "player",
-        build: "scrub-v4",
-      },
-      { force: true }
-    );
   };
 
   const densifyFilmstrip = async (durationSec: number) => {
@@ -366,25 +485,13 @@ export function createScrubThumbnailPump(args: {
       pendingPrewarmDuration = durationSec;
       return;
     }
-    const times = filmstripTimes(durationSec);
-    const chronological = times.filter((sec) => !cache.has(scrubCacheBucket(sec)));
-    if (chronological.length > 0) {
-      const batch = await withBudget(
-        args.player.generateThumbnailsAsync(chronological, {
-          maxWidth: THUMB_MAX_WIDTH,
-        }),
-        PREWARM_BATCH_BUDGET_MS
-      );
-      absorbBatch(chronological, batch);
-      if (args.isActive()) {
-        pendingPrewarmDuration = durationSec;
-        return;
-      }
+    const times = filmstripTimes(durationSec).filter(
+      (sec) => !cache.has(scrubCacheBucket(sec))
+    );
+    if (times.length > 0) {
+      await fillUriTimes(times);
     }
-    if (ENABLE_URI_GAP_FILL && cache.size < Math.ceil(times.length * 0.7)) {
-      await fillTimes(times, URI_THUMB_PREWARM_BUDGET_MS);
-    }
-    const needed = Math.max(6, Math.ceil(times.length * 0.5));
+    const needed = Math.max(8, Math.ceil(filmstripTimes(durationSec).length * 0.6));
     densifyComplete = cache.size >= needed;
     logScrub(
       "thumb",
@@ -393,8 +500,8 @@ export function createScrubThumbnailPump(args: {
         cached: cache.size,
         needed,
         complete: densifyComplete,
-        via: "player",
-        build: "scrub-v4",
+        via: "uri",
+        build: BUILD,
       },
       { force: true }
     );
@@ -410,6 +517,7 @@ export function createScrubThumbnailPump(args: {
     prewarmBusy = true;
     pendingPrewarmDuration = null;
     lastDurationSec = durationSec;
+    const before = cache.size;
     logScrub(
       "thumb",
       "prewarm-start",
@@ -419,7 +527,7 @@ export function createScrubThumbnailPump(args: {
         densify: filmstripTimes(durationSec).length,
         scrubbing: false,
         preferUri,
-        build: "scrub-v4",
+        build: BUILD,
       },
       { force: true }
     );
@@ -434,11 +542,13 @@ export function createScrubThumbnailPump(args: {
       }
     } finally {
       prewarmBusy = false;
+      const progressed = cache.size > before;
       if (
         !disposed &&
         !densifyComplete &&
-        densifyAttempts < 4 &&
-        !args.isActive()
+        densifyAttempts < 6 &&
+        !args.isActive() &&
+        (progressed || densifyAttempts < 2)
       ) {
         densifyAttempts += 1;
         pendingPrewarmDuration = durationSec;
@@ -455,7 +565,7 @@ export function createScrubThumbnailPump(args: {
       prewarmTimer = null;
       if (args.isActive()) return;
       void runPrewarm(durationSec);
-    }, keyframesReady ? 200 : 40);
+    }, keyframesReady ? 120 : 20);
   };
 
   return {
@@ -472,11 +582,10 @@ export function createScrubThumbnailPump(args: {
           inFlight,
           cached: exact,
           strip: cache.size,
-          build: "scrub-v4",
+          build: BUILD,
         },
         { key: "request" }
       );
-      // Mid-scrub: paint cache only. Never kick MMR/URI mid-drag (hang fix).
       paintNearestOrExact(wantedSec);
     },
     prewarm(durationSec: number) {
@@ -495,7 +604,6 @@ export function createScrubThumbnailPump(args: {
         clearTimeout(throttleTimer);
         throttleTimer = null;
       }
-      lastPainted = null;
       args.onThumb(null);
       const resume = pendingPrewarmDuration ?? lastDurationSec;
       if (!densifyComplete && resume != null) {
@@ -507,7 +615,6 @@ export function createScrubThumbnailPump(args: {
       disposed = true;
       wantedSec = null;
       pendingPrewarmDuration = null;
-      lastPainted = null;
       if (throttleTimer != null) {
         clearTimeout(throttleTimer);
         throttleTimer = null;
@@ -516,10 +623,15 @@ export function createScrubThumbnailPump(args: {
         clearTimeout(prewarmTimer);
         prewarmTimer = null;
       }
+      if (stripNotifyTimer != null) {
+        clearTimeout(stripNotifyTimer);
+        stripNotifyTimer = null;
+      }
       cache.clear();
       args.onThumb(null);
     },
     cacheSize: () => cache.size,
+    stripEntries: () => collectStripEntries(),
   };
 }
 
@@ -580,7 +692,7 @@ export function createUriScrubThumbFallback(
     // Lower quality = faster extract on Android (filmstrip is preview, not publish).
     const result = await VideoThumbnails.getThumbnailAsync(source, {
       time: Math.floor(Math.max(0, sec) * 1000),
-      quality: 0.22,
+      quality: 0.12,
     });
     return result?.uri ? { uri: result.uri } : null;
   };

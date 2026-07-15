@@ -13,11 +13,11 @@ import {
   View,
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { runOnJS } from "react-native-reanimated";
+import { runOnJS, useSharedValue } from "react-native-reanimated";
 import { useEventListener } from "expo";
-import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
+import { Skia, type SkImage } from "@shopify/react-native-skia";
 import { clampPanForFrame, type PanPoint } from "../clipZoomPanUtils";
 import {
   getObjectFitContainRect,
@@ -34,19 +34,16 @@ import { subscribeClipScrub } from "../clipScrubBus";
 import {
   createScrubThumbnailPump,
   createUriScrubThumbFallback,
-  scrubThumbImageSource,
-  type ScrubThumb,
   type ScrubThumbnailPump,
+  type StripEntry,
 } from "../clipScrubThumbnailPump";
 import { ensureScrubClipCached } from "../clipScrubLocalCache";
-import {
-  bumpScrubCounter,
-  logScrub,
-} from "../clipScrubDebug";
+import { bumpScrubCounter, logScrub } from "../clipScrubDebug";
 import { meetingTheme } from "../meetingTheme";
+import { ClipScrubSkiaOverlay } from "./ClipScrubSkiaOverlay";
 
-/** Filmstrip owns paint only once enough cells exist — else Exo chase (no freeze). */
-const STILL_ONLY_MIN_STRIP = 6;
+/** Filmstrip owns paint once enough ~10fps cells exist; else Exo chase. */
+const STILL_ONLY_MIN_STRIP = 4;
 
 export type ClipPlayerHandle = {
   play: () => Promise<void> | void;
@@ -164,8 +161,16 @@ export function ClipPlayer({
   const naturalSizeRef = useRef<{ width: number; height: number } | null>(null);
   /** Codec size before rotation heuristic — re-resolved when the player frame lays out. */
   const rawNaturalSizeRef = useRef<{ width: number; height: number } | null>(null);
-  const [scrubThumb, setScrubThumb] = useState<ScrubThumb | null>(null);
   const scrubThumbPumpRef = useRef<ScrubThumbnailPump | null>(null);
+  const scrubSecSV = useSharedValue(0);
+  const scrubActiveSV = useSharedValue(0);
+  const [skiaStrip, setSkiaStrip] = useState<{
+    images: SkImage[];
+    times: number[];
+  }>({ images: [], times: [] });
+  const [scrubSkiaPaint, setScrubSkiaPaint] = useState(false);
+  const skiaByUriRef = useRef(new Map<string, SkImage>());
+  const skiaDecodeGenRef = useRef(0);
   const applySeekRef = useRef<(ms: number, opts?: { force?: boolean }) => void>(
     () => undefined
   );
@@ -368,7 +373,7 @@ export function ClipPlayer({
         scrubbing: scrubbingRef.current,
         force: opts?.force,
       });
-      // Warm strip → stills only. Cold strip → chase (never freeze on empty strip).
+      // Warm strip → stills only (Skia paint). Cold strip → chase (never freeze).
       if (chase && strip >= STILL_ONLY_MIN_STRIP && !opts?.force) {
         androidChaseMsRef.current = null;
         androidChaseInFlightRef.current = false;
@@ -376,13 +381,17 @@ export function ClipPlayer({
           clearTimeout(androidChaseTimerRef.current);
           androidChaseTimerRef.current = null;
         }
+        const progressSec = Math.max(0, ms) / 1000;
+        scrubSecSV.value = progressSec;
+        scrubActiveSV.value = 1;
+        setScrubSkiaPaint((prev) => (prev ? prev : true));
         logScrub(
           "seek",
           "android-still-only",
           {
             ms: Math.round(ms),
             strip,
-            build: "scrub-v4",
+            build: "scrub-v7",
             videoId: scrubVideoId,
           },
           { key: `${scrubVideoId ?? "pane"}-apply` }
@@ -399,7 +408,7 @@ export function ClipPlayer({
           chase,
           strip,
           platform: Platform.OS,
-          build: "scrub-v4",
+          build: "scrub-v7",
           videoId: scrubVideoId,
         },
         { key: `${scrubVideoId ?? "pane"}-apply` }
@@ -412,7 +421,7 @@ export function ClipPlayer({
       androidChaseMsRef.current = null;
       writeCurrentTime(ms, opts);
     },
-    [flushAndroidChaseSeek, scrubVideoId, writeCurrentTime]
+    [flushAndroidChaseSeek, scrubActiveSV, scrubSecSV, scrubVideoId, writeCurrentTime]
   );
 
   const enableScrubMode = useCallback(
@@ -441,16 +450,62 @@ export function ClipPlayer({
   applySeekRef.current = applySeek;
   enableScrubModeRef.current = enableScrubMode;
 
-  // Filmstrip pump — mid-scrub paint when Exo won't. Needs local cache for https.
+  // Filmstrip pump — URI strip → Skia decode; mid-scrub paints via SharedValue.
   useEffect(() => {
     const fallback = createUriScrubThumbFallback(uri);
+    const decodeGen = ++skiaDecodeGenRef.current;
+    skiaByUriRef.current.clear();
+    setSkiaStrip({ images: [], times: [] });
+    scrubActiveSV.value = 0;
+    setScrubSkiaPaint(false);
+
+    const applyStripEntries = (entries: StripEntry[]) => {
+      if (skiaDecodeGenRef.current !== decodeGen) return;
+      void (async () => {
+        let grew = false;
+        for (const entry of entries) {
+          if (skiaByUriRef.current.has(entry.uri)) continue;
+          try {
+            const data = await Skia.Data.fromURI(entry.uri);
+            if (skiaDecodeGenRef.current !== decodeGen) return;
+            const img = Skia.Image.MakeImageFromEncoded(data);
+            if (!img) continue;
+            skiaByUriRef.current.set(entry.uri, img);
+            grew = true;
+          } catch {
+            /* skip bad frame */
+          }
+        }
+        if (!grew && skiaByUriRef.current.size === 0) return;
+        const times: number[] = [];
+        const images: SkImage[] = [];
+        for (const entry of entries) {
+          const img = skiaByUriRef.current.get(entry.uri);
+          if (!img) continue;
+          times.push(entry.atSec);
+          images.push(img);
+        }
+        if (images.length === 0) return;
+        setSkiaStrip((prev) => {
+          if (prev.images.length === images.length && !grew) return prev;
+          return { images, times };
+        });
+        logScrub(
+          "thumb",
+          "skia-strip",
+          { count: images.length, grew, build: "scrub-v7" },
+          { key: scrubVideoId ?? "pane" }
+        );
+      })();
+    };
+
     logScrub(
       "thumb",
       "pump-init",
       {
         uriScheme: uri.includes("://") ? uri.split("://")[0] : "none",
         hasUriFallback: !!fallback,
-        build: "scrub-v4",
+        build: "scrub-v7",
         videoId: scrubVideoId,
       },
       { force: true }
@@ -460,40 +515,10 @@ export function ClipPlayer({
       fallbackFetch: fallback,
       mediaUri: uri,
       isActive: () => scrubbingRef.current,
-      onThumb: (thumb) => {
-        if (!scrubbingRef.current) {
-          setScrubThumb(null);
-          return;
-        }
-        if (thumb) {
-          bumpScrubCounter(thumb.uri ? "thumbOkUri" : "thumbOkNative");
-          logScrub(
-            "ui",
-            "thumb-paint",
-            {
-              atSec: Number(thumb.atSec.toFixed(3)),
-              kind: thumb.uri ? "uri" : "native",
-              strip: scrubThumbPumpRef.current?.cacheSize?.() ?? 0,
-              videoId: scrubVideoId,
-            },
-            { key: scrubVideoId ?? "pane" }
-          );
-        } else {
-          bumpScrubCounter("thumbFail");
-        }
-        // Skip re-render when the visible still source is unchanged (same bucket frame).
-        setScrubThumb((prev) => {
-          if (!thumb) return null;
-          if (
-            prev &&
-            prev.uri === thumb.uri &&
-            prev.native === thumb.native
-          ) {
-            return prev;
-          }
-          return thumb;
-        });
+      onThumb: () => {
+        /* paint is Skia + SharedValue — no React expo-Image */
       },
+      onStripUpdate: applyStripEntries,
     });
     scrubThumbPumpRef.current = pump;
     const kickPrewarm = () => {
@@ -505,7 +530,6 @@ export function ClipPlayer({
       }
     };
     kickPrewarm();
-    // After S3 lands on disk, URI densify can actually succeed — don't wait for scrub-end.
     if (/^https?:\/\//i.test(uri)) {
       void ensureScrubClipCached(uri).then((local) => {
         if (!local || scrubThumbPumpRef.current !== pump) return;
@@ -516,9 +540,13 @@ export function ClipPlayer({
     return () => {
       pump.dispose();
       scrubThumbPumpRef.current = null;
-      setScrubThumb(null);
+      skiaDecodeGenRef.current += 1;
+      skiaByUriRef.current.clear();
+      setSkiaStrip({ images: [], times: [] });
+      scrubActiveSV.value = 0;
+      setScrubSkiaPaint(false);
     };
-  }, [player, scrubVideoId, uri]);
+  }, [player, scrubActiveSV, scrubVideoId, uri]);
 
   // Web portrait-calling parity: apply currentTime in the same tick as drag / socket.
   useEffect(() => {
@@ -667,7 +695,8 @@ export function ClipPlayer({
     }
     const clearTimer = setTimeout(() => {
       scrubThumbPumpRef.current?.clear();
-      setScrubThumb(null);
+      scrubActiveSV.value = 0;
+      setScrubSkiaPaint(false);
     }, 90);
     try {
       player.seekTolerance = { toleranceBefore: 0, toleranceAfter: 0 };
@@ -952,8 +981,10 @@ export function ClipPlayer({
                 player={player}
                 style={[
                   styles.player,
-                  // Hide frozen decoder under filmstrip (one visible surface).
-                  scrubThumb ? { opacity: 0 } : null,
+                  // Hide frozen decoder only when Skia strip can paint.
+                  scrubSkiaPaint && skiaStrip.images.length > 0
+                    ? { opacity: 0 }
+                    : null,
                 ]}
                 contentFit="contain"
                 nativeControls={false}
@@ -989,22 +1020,12 @@ export function ClipPlayer({
               ) : null}
             </View>
           </View>
-          {/* Filmstrip paint — stable recyclingKey so source updates don't remount/flash. */}
-          {(() => {
-            const src = scrubThumbImageSource(scrubThumb);
-            if (!src) return null;
-            return (
-              <Image
-                source={src as never}
-                style={styles.scrubPreview}
-                contentFit="contain"
-                recyclingKey={`scrub-${uri}`}
-                transition={0}
-                cachePolicy="memory-disk"
-                pointerEvents="none"
-              />
-            );
-          })()}
+          <ClipScrubSkiaOverlay
+            images={skiaStrip.images}
+            times={skiaStrip.times}
+            scrubSec={scrubSecSV}
+            active={scrubActiveSV}
+          />
         </View>
         {initialLoading ? (
           <View style={styles.loadingOverlay} pointerEvents="none">
@@ -1040,11 +1061,6 @@ const styles = StyleSheet.create({
   player: {
     width: "100%",
     height: "100%",
-    backgroundColor: meetingTheme.clipStage,
-  },
-  scrubPreview: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 6,
     backgroundColor: meetingTheme.clipStage,
   },
   loadingOverlay: {

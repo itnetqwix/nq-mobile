@@ -815,13 +815,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlaybackControls.tsx": {
-    "mtime": 1784018108.3019745,
-    "ast_hash": "f901f3d4e6e95a488d91501eb6cf35e2",
+    "mtime": 1784099947.9563043,
+    "ast_hash": "3de2890bacb77f9b946356922e9c176f",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1784058758.7791595,
-    "ast_hash": "d5bcfa32d6cc8a60bed94c1ba659156e",
+    "mtime": 1784099940.4400315,
+    "ast_hash": "761654f7cee8359c0ec570550debc16e",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipZoomControls.tsx": {
@@ -4255,8 +4255,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonQaMatrix.test.ts": {
-    "mtime": 1784058303.1721036,
-    "ast_hash": "9c383bac296e0ea961468e7d9faebf37",
+    "mtime": 1784099957.801132,
+    "ast_hash": "9e2185f3f8129d75daeb084e8981e4b1",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/useLiveLessonUxState.test.ts": {
@@ -5380,13 +5380,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/clipScrubThumbnailPump.test.ts": {
-    "mtime": 1784058761.455681,
-    "ast_hash": "cd2c373c7a66d914b807e082a2ce9112",
+    "mtime": 1784099979.0203972,
+    "ast_hash": "e84e213cef94a6979527f58df0da24dd",
     "semantic_hash": ""
   },
   "src/features/calling/clipScrubThumbnailPump.ts": {
-    "mtime": 1784058767.746361,
-    "ast_hash": "71b1777cb0f956f25074de2c74cf4f5d",
+    "mtime": 1784099966.7023058,
+    "ast_hash": "cd53963180256354229442729bde7e2d",
     "semantic_hash": ""
   },
   "src/features/clips/__tests__/sortClipsByCreatedAt.test.ts": {
@@ -5467,6 +5467,11 @@
   "src/features/calling/clipScrubLocalCache.ts": {
     "mtime": 1784056124.5631309,
     "ast_hash": "2f75a06fa4606137345989c9d24c6ab4",
+    "semantic_hash": ""
+  },
+  "src/features/calling/components/ClipScrubSkiaOverlay.tsx": {
+    "mtime": 1784099835.5204265,
+    "ast_hash": "175fa18b155af78559309c61b66181aa",
     "semantic_hash": ""
   }
 }

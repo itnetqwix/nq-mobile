@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutChangeEvent,
   Pressable,
@@ -8,7 +8,11 @@ import {
   View,
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { runOnJS } from "react-native-reanimated";
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 
 import { meetingTheme } from "../meetingTheme";
 import {
@@ -103,37 +107,60 @@ export function ClipPlaybackControls({
   const trackRef = useRef<View>(null);
   const [trackWidthPx, setTrackWidthPx] = useState(1);
   const [scrubbing, setScrubbing] = useState(false);
+  /** Label/a11y only — not updated per pan move (that was the re-render storm). */
   const [scrubSeconds, setScrubSeconds] = useState<number | null>(null);
   const max = Math.max(durationSeconds, 0.01);
-  const value = Math.min(Math.max(scrubSeconds ?? progressSeconds, 0), max);
-  const ratio = value / max;
   const canSeek = !disabled && seekEnabled;
+
+  const scrubSecSV = useSharedValue(progressSeconds);
+  const scrubbingSV = useSharedValue(0);
+  const maxSV = useSharedValue(max);
+  const trackWidthSV = useSharedValue(trackWidthPx);
+  const trackPageXSV = useSharedValue(0);
+  const thumbSizeSV = useSharedValue(metrics.thumbSize);
+
+  useEffect(() => {
+    maxSV.value = max;
+  }, [max, maxSV]);
+
+  useEffect(() => {
+    trackWidthSV.value = trackWidthPx;
+  }, [trackWidthPx, trackWidthSV]);
+
+  useEffect(() => {
+    thumbSizeSV.value = metrics.thumbSize;
+  }, [metrics.thumbSize, thumbSizeSV]);
+
+  useEffect(() => {
+    if (scrubbingSV.value > 0.5) return;
+    scrubSecSV.value = Math.min(Math.max(progressSeconds, 0), max);
+  }, [max, progressSeconds, scrubSecSV, scrubbingSV]);
+
+  const labelSec = Math.min(Math.max(scrubSeconds ?? progressSeconds, 0), max);
 
   const measureTrack = useCallback(() => {
     trackRef.current?.measureInWindow((x, _y, width) => {
-      if (Number.isFinite(x)) trackPageXRef.current = x;
+      if (Number.isFinite(x)) {
+        trackPageXRef.current = x;
+        trackPageXSV.value = x;
+      }
       if (width > 0) {
         trackWidthRef.current = width;
+        trackWidthSV.value = width;
         setTrackWidthPx(width);
       }
     });
-  }, []);
+  }, [trackPageXSV, trackWidthSV]);
 
-  const seekFromPageX = useCallback(
-    (pageX: number, commit: boolean) => {
-      const w = trackWidthRef.current || 1;
-      const x = pageX - trackPageXRef.current;
-      const sec = Math.max(0, Math.min(max, (x / w) * max));
-      setScrubSeconds(sec);
+  const publishSeek = useCallback(
+    (sec: number, commit: boolean) => {
       bumpScrubCounter("gestureMove");
       logScrub(
         "gesture",
         commit ? "seek-commit" : "seek-move",
         {
           sec: Number(sec.toFixed(3)),
-          pageX: Math.round(pageX),
-          trackX: Math.round(trackPageXRef.current),
-          trackW: Math.round(w),
+          trackW: Math.round(trackWidthRef.current),
           ratio: Number((sec / max).toFixed(3)),
           canSeek,
         },
@@ -149,6 +176,14 @@ export function ClipPlaybackControls({
       scrubDebugResetSession("timeline-drag");
       measureTrack();
       setScrubbing(true);
+      scrubbingSV.value = 1;
+      const w = trackWidthRef.current || 1;
+      const sec = Math.max(
+        0,
+        Math.min(max, ((pageX - trackPageXRef.current) / w) * max)
+      );
+      scrubSecSV.value = sec;
+      setScrubSeconds(sec);
       logScrub(
         "gesture",
         "begin",
@@ -161,49 +196,117 @@ export function ClipPlaybackControls({
         },
         { force: true }
       );
-      seekFromPageX(pageX, false);
+      publishSeek(sec, false);
     },
-    [canSeek, max, measureTrack, seekFromPageX]
-  );
-
-  const moveScrub = useCallback(
-    (pageX: number) => {
-      seekFromPageX(pageX, false);
-    },
-    [seekFromPageX]
+    [canSeek, max, measureTrack, publishSeek, scrubSecSV, scrubbingSV]
   );
 
   const endScrub = useCallback(
     (pageX: number) => {
-      seekFromPageX(pageX, true);
+      const w = trackWidthRef.current || 1;
+      const sec = Math.max(
+        0,
+        Math.min(max, ((pageX - trackPageXRef.current) / w) * max)
+      );
+      scrubSecSV.value = sec;
+      publishSeek(sec, true);
       setScrubbing(false);
+      scrubbingSV.value = 0;
       setScrubSeconds(null);
       scrubDebugEndSession("timeline-release");
     },
-    [seekFromPageX]
+    [max, publishSeek, scrubSecSV, scrubbingSV]
   );
 
   const cancelScrub = useCallback(() => {
     logScrub("gesture", "cancel", {}, { force: true });
     scrubDebugEndSession("timeline-cancel");
     setScrubbing(false);
+    scrubbingSV.value = 0;
     setScrubSeconds(null);
-  }, []);
+  }, [scrubbingSV]);
 
-  // New Architecture: PanResponder is flaky; RNGH Pan matches ClipPlayer.
+  /** Tap timeline (no drag) → jump thumb + video to that time. */
+  const tapSeekAt = useCallback(
+    (pageX: number) => {
+      scrubDebugResetSession("timeline-tap");
+      trackRef.current?.measureInWindow((x, _y, width) => {
+        if (Number.isFinite(x)) {
+          trackPageXRef.current = x;
+          trackPageXSV.value = x;
+        }
+        if (width > 0) {
+          trackWidthRef.current = width;
+          trackWidthSV.value = width;
+          setTrackWidthPx(width);
+        }
+        const w = trackWidthRef.current || 1;
+        const sec = Math.max(
+          0,
+          Math.min(max, ((pageX - trackPageXRef.current) / w) * max)
+        );
+        scrubSecSV.value = sec;
+        setScrubSeconds(sec);
+        bumpScrubCounter("gestureMove");
+        logScrub(
+          "gesture",
+          "seek-tap",
+          {
+            sec: Number(sec.toFixed(3)),
+            pageX: Math.round(pageX),
+            trackX: Math.round(trackPageXRef.current),
+            trackW: Math.round(w),
+            canSeek,
+          },
+          { force: true }
+        );
+        onSeek(sec, true);
+        setScrubbing(false);
+        scrubbingSV.value = 0;
+        setScrubSeconds(null);
+        scrubDebugEndSession("timeline-tap");
+      });
+    },
+    [
+      canSeek,
+      max,
+      onSeek,
+      scrubSecSV,
+      scrubbingSV,
+      trackPageXSV,
+      trackWidthSV,
+    ]
+  );
+
+  // Pan for drag; Tap for click-to-seek (pan alone fails taps via activeOffsetX / finalize cancel).
   const scrubGesture = useMemo(() => {
-    if (!canSeek) return Gesture.Pan().enabled(false);
-    return Gesture.Pan()
+    if (!canSeek) {
+      return Gesture.Pan().enabled(false);
+    }
+    const tap = Gesture.Tap()
+      .maxDuration(400)
+      .onEnd((e, success) => {
+        if (success) runOnJS(tapSeekAt)(e.absoluteX);
+      });
+    const pan = Gesture.Pan()
       .enabled(true)
-      .minDistance(0)
+      .minDistance(2)
       .hitSlop({ top: 16, bottom: 16 })
-      .activeOffsetX([-1, 1])
       .failOffsetY([-28, 28])
-      .onBegin((e) => {
+      .onStart((e) => {
         runOnJS(beginScrub)(e.absoluteX);
       })
       .onUpdate((e) => {
-        runOnJS(moveScrub)(e.absoluteX);
+        "worklet";
+        const w = trackWidthSV.value || 1;
+        const m = maxSV.value;
+        const sec = Math.max(
+          0,
+          Math.min(m, ((e.absoluteX - trackPageXSV.value) / w) * m)
+        );
+        scrubSecSV.value = sec;
+        scrubbingSV.value = 1;
+        runOnJS(publishSeek)(sec, false);
       })
       .onEnd((e) => {
         runOnJS(endScrub)(e.absoluteX);
@@ -211,15 +314,41 @@ export function ClipPlaybackControls({
       .onFinalize((_e, success) => {
         if (!success) runOnJS(cancelScrub)();
       });
-  }, [beginScrub, canSeek, cancelScrub, endScrub, moveScrub]);
+    // Exclusive: drag wins once pan activates; quick press uses tap → commit seek.
+    return Gesture.Exclusive(pan, tap);
+  }, [
+    beginScrub,
+    canSeek,
+    cancelScrub,
+    endScrub,
+    maxSV,
+    publishSeek,
+    scrubSecSV,
+    scrubbingSV,
+    tapSeekAt,
+    trackPageXSV,
+    trackWidthSV,
+  ]);
 
-  const thumbLeft = Math.max(
-    0,
-    Math.min(
-      Math.max(trackWidthPx - metrics.thumbSize, 0),
-      ratio * trackWidthPx - metrics.thumbSize / 2
-    )
-  );
+  const thumbStyle = useAnimatedStyle(() => {
+    const w = trackWidthSV.value;
+    const thumb = thumbSizeSV.value;
+    const ratio = Math.min(Math.max(scrubSecSV.value / maxSV.value, 0), 1);
+    const left = Math.max(
+      0,
+      Math.min(Math.max(w - thumb, 0), ratio * w - thumb / 2)
+    );
+    return {
+      left,
+      transform: [{ scale: scrubbingSV.value > 0.5 ? 1.12 : 1 }],
+    };
+  });
+
+  const fillStyle = useAnimatedStyle(() => {
+    const ratio = Math.min(Math.max(scrubSecSV.value / maxSV.value, 0), 1);
+    return { width: ratio * trackWidthSV.value };
+  });
+
   const isInline = variant === "inline";
 
   return (
@@ -272,6 +401,7 @@ export function ClipPlaybackControls({
               onLayout={(e: LayoutChangeEvent) => {
                 const w = e.nativeEvent.layout.width;
                 trackWidthRef.current = w;
+                trackWidthSV.value = w;
                 setTrackWidthPx(w);
                 measureTrack();
               }}
@@ -287,7 +417,7 @@ export function ClipPlaybackControls({
               accessibilityValue={{
                 min: 0,
                 max: Math.round(max),
-                now: Math.round(value),
+                now: Math.round(labelSec),
               }}
             >
               <View style={[styles.trackLane, { height: metrics.trackRowHeight }]}>
@@ -299,29 +429,30 @@ export function ClipPlaybackControls({
                       light && styles.trackLight,
                     ]}
                   >
-                    <View
+                    <Animated.View
                       style={[
                         styles.fill,
                         light && styles.fillLight,
-                        { width: `${ratio * 100}%` },
+                        fillStyle,
                       ]}
                     />
                   </View>
                 </View>
-                <View
+                <Animated.View
                   pointerEvents="none"
                   style={[
                     styles.thumb,
-                    scrubbing && styles.thumbActive,
                     {
                       width: metrics.thumbSize,
                       height: metrics.thumbSize,
                       borderRadius: metrics.thumbSize / 2,
-                      left: thumbLeft,
                       top: metrics.trackRowHeight / 2,
                       marginTop: -metrics.thumbSize / 2,
-                      borderColor: light ? meetingTheme.clipAccent : meetingTheme.navy,
+                      borderColor: light
+                        ? meetingTheme.clipAccent
+                        : meetingTheme.navy,
                     },
+                    thumbStyle,
                   ]}
                 />
               </View>
@@ -336,7 +467,7 @@ export function ClipPlaybackControls({
                   light && styles.timeTextLight,
                 ]}
               >
-                {formatTime(value)}
+                {formatTime(labelSec)}
               </Text>
               <Text
                 style={[
@@ -490,9 +621,6 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     shadowOffset: { width: 0, height: 1 },
     elevation: 3,
-  },
-  thumbActive: {
-    transform: [{ scale: 1.12 }],
   },
   timeRow: {
     flexDirection: "row",
