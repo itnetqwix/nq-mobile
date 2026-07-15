@@ -67,6 +67,7 @@ import { useSessionBooking } from "../../sessions/SessionBookingContext";
 import {
   getOtherParty,
   isSessionInProgress,
+  isWithinBookedLessonWindow,
   normalizeSessionStatus,
   shouldShowInDashboardPending,
   shouldShowInDashboardUpcoming,
@@ -606,7 +607,8 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
 
   const nowSessions = useMemo(
     () => sessions.filter((s: any) => isSessionInProgress(s)),
-    [sessions]
+    // Re-evaluate when the clock crosses start/end (same tick as pending/upcoming).
+    [sessions, sessionListTick]
   );
   const pendingSessions = useMemo(
     () => sessions.filter((s: any) => shouldShowInDashboardPending(s)),
@@ -1003,11 +1005,26 @@ function LockerLiveLessonBanner({
   );
   const bottomPad = useFloatingTabBarBottomInset(space.md);
 
-  const activeSession = nowSessions[0];
-  const upcomingSession = upcomingConfirmed.find((s: any) => {
-    const diff = new Date(s.booked_date).getTime() - Date.now();
-    return diff > 0 && diff <= 15 * 60 * 1000;
-  });
+  // Tick so the banner drops as soon as booked end passes (not after a stale list filter).
+  const [clockTick, setClockTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setClockTick((n) => n + 1), 15_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const activeSession = useMemo(() => {
+    void clockTick;
+    return nowSessions.find((s) => isWithinBookedLessonWindow(s)) ?? null;
+  }, [nowSessions, clockTick]);
+
+  const upcomingSession = useMemo(() => {
+    void clockTick;
+    return upcomingConfirmed.find((s: any) => {
+      const startMs = new Date(s.booked_date).getTime();
+      const diff = startMs - Date.now();
+      return Number.isFinite(startMs) && diff > 0 && diff <= 15 * 60 * 1000;
+    });
+  }, [upcomingConfirmed, clockTick]);
 
   const session = activeSession || upcomingSession;
   if (!session) return null;

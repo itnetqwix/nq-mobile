@@ -311,9 +311,10 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
       <EarlyEndReasonModal
         visible={leaveReasonOpen}
         role={isTrainer ? "trainer" : "trainee"}
-        title="Why are you leaving the lesson?"
-        subtitle="Tell us why you're ending early. Your partner will be asked to end or stay."
-        confirmLabel="Leave lesson"
+        title="End Session Early?"
+        subtitle="Please let us know why you're stopping."
+        confirmLabel="Confirm & End Session"
+        cancelLabel="Continue Session"
         busy={leaveBusy}
         onCancel={() => setLeaveReasonOpen(false)}
         onConfirm={submitLeaveReason}
@@ -322,9 +323,10 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
       <EarlyEndReasonModal
         visible={endPartnerReasonOpen}
         role={isTrainer ? "trainer" : "trainee"}
-        title="Why end the session?"
-        subtitle="Choose a reason before ending the lesson for both of you."
-        confirmLabel="End lesson"
+        title="End Session Early?"
+        subtitle="Please let us know why you're stopping."
+        confirmLabel="Confirm & End Session"
+        cancelLabel="Continue Session"
         busy={departure.responding}
         onCancel={() => setEndPartnerReasonOpen(false)}
         onConfirm={(reason) => {

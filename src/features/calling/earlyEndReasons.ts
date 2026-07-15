@@ -14,12 +14,12 @@ export type EarlyEndReasonOption = {
 export const EARLY_END_REASON_OPTIONS: EarlyEndReasonOption[] = [
   {
     code: "session_completed_early",
-    label: "Session completed early",
+    label: "Finished session early",
     roles: "both",
   },
   {
     code: "technical_issue",
-    label: "Technical / connection issue",
+    label: "Technical issues",
     roles: "both",
   },
   {
@@ -29,7 +29,7 @@ export const EARLY_END_REASON_OPTIONS: EarlyEndReasonOption[] = [
   },
   {
     code: "enthusiasm_not_responsive",
-    label: "Enthu. is not responsive",
+    label: "Enthusiast not responsive",
     roles: ["trainer"],
   },
   {
@@ -39,7 +39,7 @@ export const EARLY_END_REASON_OPTIONS: EarlyEndReasonOption[] = [
   },
   {
     code: "coach_not_responsive",
-    label: "Coach is not responsive",
+    label: "Coach not responsive",
     roles: ["trainee"],
   },
   {
@@ -49,7 +49,7 @@ export const EARLY_END_REASON_OPTIONS: EarlyEndReasonOption[] = [
   },
   {
     code: "other",
-    label: "Other",
+    label: "Something else",
     roles: "both",
   },
 ];

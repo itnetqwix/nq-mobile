@@ -421,6 +421,40 @@ export function getSessionOutcomeI18nKey(session: any, now = new Date()): string
   return null;
 }
 
+/**
+ * True only while inside the original booked window (no late-rejoin grace).
+ * Use for floating “lesson in progress” banners so they hide when the clock hits end.
+ */
+export function isWithinBookedLessonWindow(session: any, now = new Date()): boolean {
+  const status = normalizeSessionStatus(session?.status);
+  if (status === "cancelled" || status === "completed") return false;
+  if (session?.actual_end_at) return false;
+
+  const bookedEnd = getBookedWindowEnd(session);
+  if (bookedEnd) {
+    const start = getSessionStart(session);
+    if (start && now.getTime() < start.getTime()) return false;
+    return now.getTime() < bookedEnd.getTime();
+  }
+
+  if (isInstantLesson(session)) {
+    const durationMin = Number(session?.duration ?? session?.lesson_duration);
+    const start = getSessionStart(session);
+    let anchorMs = start?.getTime() ?? NaN;
+    if (!Number.isFinite(anchorMs) && session?.accepted_at) {
+      anchorMs = new Date(session.accepted_at).getTime();
+    }
+    if (!Number.isFinite(anchorMs) && session?.first_joined_at) {
+      anchorMs = new Date(session.first_joined_at).getTime();
+    }
+    if (Number.isFinite(anchorMs) && Number.isFinite(durationMin) && durationMin > 0) {
+      return now.getTime() < anchorMs + durationMin * 60 * 1000;
+    }
+  }
+
+  return false;
+}
+
 /** Whether a session is currently in its live / rejoinable window (dashboard “Active”). */
 export function isSessionInProgress(session: any, now = new Date()): boolean {
   const status = normalizeSessionStatus(session?.status);

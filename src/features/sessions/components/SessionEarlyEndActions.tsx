@@ -128,9 +128,17 @@ export function SessionEarlyEndActions({
         visible={reasonOpen}
         role={isTrainer ? "trainer" : "trainee"}
         title={t("sessions.earlyEndReasonTitle", {
-          defaultValue: "Why did the session end early?",
+          defaultValue: "End Session Early?",
         })}
-        confirmLabel={t("sessions.earlyEndConfirm", { defaultValue: "Yes, session ended" })}
+        subtitle={t("sessions.earlyEndReasonBody", {
+          defaultValue: "Please let us know why you're stopping.",
+        })}
+        confirmLabel={t("sessions.earlyEndConfirmEnd", {
+          defaultValue: "Confirm & End Session",
+        })}
+        cancelLabel={t("sessions.earlyEndContinue", {
+          defaultValue: "Continue Session",
+        })}
         busy={busy}
         onCancel={() => setReasonOpen(false)}
         onConfirm={submitEnd}

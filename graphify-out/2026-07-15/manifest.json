@@ -820,8 +820,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1784101824.4399333,
-    "ast_hash": "f9d4a05e5cf8fbbb1fc3cc6cd694ba75",
+    "mtime": 1784108853.365182,
+    "ast_hash": "36493e498d131f09a4048191e6f4b7cd",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipZoomControls.tsx": {
@@ -1955,7 +1955,7 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/ClipsScreen.tsx": {
-    "mtime": 1783960935.3700075,
+    "mtime": 1784110660.1315343,
     "ast_hash": "7e19b2d9b79d411f18c8a4cbd6a16f52",
     "semantic_hash": ""
   },
@@ -1975,8 +1975,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/DashboardHomeScreen.tsx": {
-    "mtime": 1784041836.9833868,
-    "ast_hash": "37eef4ae7a5228f248f1376d44ad5a72",
+    "mtime": 1784110898.0022392,
+    "ast_hash": "0a25b7e6023ca174c77550ecad38072a",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/EditProfileScreen.tsx": {
@@ -3335,8 +3335,8 @@
     "semantic_hash": ""
   },
   "src/lib/sessions/__tests__/sessionUtils.test.ts": {
-    "mtime": 1781445564.4764695,
-    "ast_hash": "153ea6b54ef63d7674a8bac88b8addd5",
+    "mtime": 1784110926.974218,
+    "ast_hash": "4465e2f8f5a449c5e37148ae2b5dc7ec",
     "semantic_hash": ""
   },
   "src/lib/sessions/formatDualTimezone.ts": {
@@ -3375,8 +3375,8 @@
     "semantic_hash": "86828b1b11ffe2fbbb15ca455a23dcb0"
   },
   "src/lib/sessions/sessionUtils.ts": {
-    "mtime": 1784044813.9312875,
-    "ast_hash": "1485785bd8686cc1e87dbe74181077e8",
+    "mtime": 1784110887.026803,
+    "ast_hash": "dfe95434efaa87e65f9070e65e8cbff2",
     "semantic_hash": ""
   },
   "src/lib/sessions/shouldOfferSessionRating.ts": {
@@ -4640,7 +4640,7 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerLockerTraineePanel.tsx": {
-    "mtime": 1783422285.1467094,
+    "mtime": 1784110660.125671,
     "ast_hash": "c80729e9706a78c6fb254e71905e8e87",
     "semantic_hash": ""
   },
@@ -5375,8 +5375,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/resolveDisplayNaturalSize.test.ts": {
-    "mtime": 1783965899.9330308,
-    "ast_hash": "df07f5fdd33fd946d2be830634e407e2",
+    "mtime": 1784108852.7911153,
+    "ast_hash": "1e282fbec32800ff875aaeda63d7ba45",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/clipScrubThumbnailPump.test.ts": {
@@ -5502,6 +5502,11 @@
   "design.md": {
     "mtime": 1784107078.4305813,
     "ast_hash": "2db0b8dcc08f03b4d276dc7754c2656d",
+    "semantic_hash": ""
+  },
+  "stitch-screens-inventory.md": {
+    "mtime": 1784109855.584019,
+    "ast_hash": "9980c8335fd64be933134778f90c7ce8",
     "semantic_hash": ""
   }
 }

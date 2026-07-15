@@ -10,6 +10,7 @@ import {
   isPendingBooking,
   isSessionConfirmedForJoin,
   isSessionInProgress,
+  isWithinBookedLessonWindow,
   shouldShowInDashboardPending,
   shouldShowInDashboardRequests,
 } from "../sessionUtils";
@@ -117,6 +118,25 @@ describe("sessionUtils", () => {
     };
     expect(isSessionInProgress(endedEarly, now)).toBe(false);
     expect(canRejoinLesson(endedEarly, now)).toBe(false);
+  });
+
+  it("hides live banner once booked window ends (late-rejoin grace does not count)", () => {
+    const during = new Date("2026-06-15T14:30:00.000Z");
+    const afterEnd = new Date("2026-06-15T15:05:00.000Z");
+    const session = {
+      is_instant: false,
+      status: "confirmed",
+      booked_date: "2026-06-15",
+      session_start_time: "14:00",
+      session_end_time: "15:00",
+      start_time: "2026-06-15T14:00:00.000Z",
+      end_time: "2026-06-15T15:00:00.000Z",
+      both_joined_at: "2026-06-15T14:01:00.000Z",
+    };
+    expect(isWithinBookedLessonWindow(session, during)).toBe(true);
+    expect(isWithinBookedLessonWindow(session, afterEnd)).toBe(false);
+    // Late rejoins may still be allowed, but the floating banner must not stay up.
+    expect(canRejoinLesson(session, afterEnd)).toBe(true);
   });
 
   it("keeps early-ended session on confirmed tab until booked window closes", () => {
