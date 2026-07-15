@@ -190,6 +190,12 @@ export function useMeetingPostCallFlow({
   }, [peerEndedCall, departure.recoverPendingPrompt]);
 
   useEffect(() => {
+    if (!awaitingPartnerEnd) return;
+    departure.clearPrompt();
+    setEndPartnerReasonOpen(false);
+  }, [awaitingPartnerEnd, departure.clearPrompt]);
+
+  useEffect(() => {
     if (!awaitingPartnerEnd || postCallFlowStartedRef.current) return;
     if (lessonTimerStatus === "ended") {
       void openPostCallFlow();
@@ -258,6 +264,9 @@ export function useMeetingPostCallFlow({
             title: "User initiated session departure",
           });
           setLeaveReasonOpen(false);
+          // Never show Stay/End to the leaver (room PROMPT may still arrive).
+          departure.clearPrompt();
+          setEndPartnerReasonOpen(false);
           if (isSessionEndedFromDeparture(depRes)) {
             endCall();
             void openPostCallFlow();
@@ -294,7 +303,14 @@ export function useMeetingPostCallFlow({
         }
       })();
     },
-    [endCall, lessonId, onDepartureInitiated, openPostCallFlow, pushLocalToast]
+    [
+      departure.clearPrompt,
+      endCall,
+      lessonId,
+      onDepartureInitiated,
+      openPostCallFlow,
+      pushLocalToast,
+    ]
   );
 
   return {

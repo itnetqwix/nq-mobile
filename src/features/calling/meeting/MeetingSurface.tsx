@@ -1824,6 +1824,7 @@ export function MeetingSurface({
         setEndPartnerReasonOpen={setEndPartnerReasonOpen}
         leaveBusy={leaveBusy}
         submitLeaveReason={submitLeaveReason}
+        awaitingPartnerEnd={awaitingPartnerEnd}
         liveLessonUx={liveLessonUx}
         rejoinBlockedDismissed={rejoinBlockedDismissed}
         setRejoinBlockedDismissed={setRejoinBlockedDismissed}

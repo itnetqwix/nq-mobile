@@ -188,11 +188,16 @@ export function ClipPlayer({
     const { w, h } = frameSize.current;
     const raw = rawNaturalSizeRef.current;
     if (w <= 0 || h <= 0 || !raw || raw.width <= 0 || raw.height <= 0) return;
-    // Lock orientation after first resolve — re-running the contain-area heuristic
-    // on dual→expand flips landscape↔portrait and shifts annotation UV mapping.
-    let resolved = naturalSizeRef.current;
-    if (!resolved) {
-      resolved = resolveDisplayNaturalSize(w, h, raw.width, raw.height);
+    // Re-resolve every layout: dual half-pane vs expand prefer different
+    // orientations for rotation-mistagged tracks. Locking the first resolve
+    // left a center letterbox annotate box while VideoView filled the expand.
+    const resolved = resolveDisplayNaturalSize(w, h, raw.width, raw.height);
+    const prev = naturalSizeRef.current;
+    if (
+      !prev ||
+      prev.width !== resolved.width ||
+      prev.height !== resolved.height
+    ) {
       naturalSizeRef.current = resolved;
       onNaturalSize?.(resolved.width, resolved.height);
     }
@@ -212,7 +217,6 @@ export function ClipPlayer({
         return;
       }
       rawNaturalSizeRef.current = { width: rawW, height: rawH };
-      // New codec size → allow orientation to be chosen once for this track.
       naturalSizeRef.current = null;
       const { w, h } = frameSize.current;
       if (w > 0 && h > 0) {

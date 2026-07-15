@@ -97,6 +97,8 @@ export type MeetingSessionModalsProps = {
   setEndPartnerReasonOpen: (open: boolean) => void;
   leaveBusy: boolean;
   submitLeaveReason: (reason: { reasonCode: string; reasonText?: string }) => void;
+  /** True while the leaver waits for partner Stay/End — hide partner modal on this device. */
+  awaitingPartnerEnd?: boolean;
   liveLessonUx: LiveLessonUxApi;
   rejoinBlockedDismissed: boolean;
   setRejoinBlockedDismissed: (v: boolean) => void;
@@ -162,6 +164,7 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
     setEndPartnerReasonOpen,
     leaveBusy,
     submitLeaveReason,
+    awaitingPartnerEnd = false,
     liveLessonUx,
     rejoinBlockedDismissed,
     setRejoinBlockedDismissed,
@@ -281,7 +284,12 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
       ) : null}
 
       <SessionDepartureModal
-        visible={!!departure.prompt && !endPartnerReasonOpen}
+        visible={
+          !!departure.prompt &&
+          !endPartnerReasonOpen &&
+          !leaveReasonOpen &&
+          !awaitingPartnerEnd
+        }
         prompt={departure.prompt as any}
         isTrainer={isTrainer}
         responding={departure.responding}

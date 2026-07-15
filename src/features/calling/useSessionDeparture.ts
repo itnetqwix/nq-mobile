@@ -9,14 +9,18 @@ import {
   isSessionEndedFromDeparture,
   type SessionDepartureStatus,
 } from "../home/api/homeApi";
+import { shouldShowDeparturePrompt } from "./sessionDeparturePromptLogic";
 
 export type SessionDeparturePrompt = {
   sessionId: string;
   departedRole: "trainer" | "trainee";
+  departedUserId?: string | null;
   departedDisplayName: string;
   rejoinDeadlineAt: string | null;
   bookedEndAt: string | null;
 };
+
+export { shouldShowDeparturePrompt } from "./sessionDeparturePromptLogic";
 
 type Args = {
   socket: Socket | null;
@@ -96,16 +100,28 @@ export function useSessionDeparture({
     }
   }, [applyPromptFromStatus, sessionId]);
 
-  const applyPrompt = useCallback((payload: Partial<SessionDeparturePrompt>) => {
-    if (!payload?.sessionId || String(payload.sessionId) !== String(sessionId)) return;
-    setPrompt({
-      sessionId: String(payload.sessionId),
-      departedRole: (payload.departedRole as "trainer" | "trainee") ?? "trainer",
-      departedDisplayName: String(payload.departedDisplayName ?? "Partner"),
-      rejoinDeadlineAt: payload.rejoinDeadlineAt ?? null,
-      bookedEndAt: payload.bookedEndAt ?? null,
-    });
-  }, [sessionId]);
+  const applyPrompt = useCallback(
+    (payload: Partial<SessionDeparturePrompt> & { departedUserId?: string | null }) => {
+      if (!payload?.sessionId || String(payload.sessionId) !== String(sessionId)) return;
+      if (
+        !shouldShowDeparturePrompt({
+          myUserId,
+          departedUserId: payload.departedUserId,
+        })
+      ) {
+        return;
+      }
+      setPrompt({
+        sessionId: String(payload.sessionId),
+        departedRole: (payload.departedRole as "trainer" | "trainee") ?? "trainer",
+        departedUserId: payload.departedUserId ?? null,
+        departedDisplayName: String(payload.departedDisplayName ?? "Partner"),
+        rejoinDeadlineAt: payload.rejoinDeadlineAt ?? null,
+        bookedEndAt: payload.bookedEndAt ?? null,
+      });
+    },
+    [myUserId, sessionId]
+  );
 
   useEffect(() => {
     if (!socket || !sessionId) return;

@@ -97,6 +97,7 @@ export function EarlyEndReasonModal({
               onChangeText={setText}
               multiline
               autoFocus
+              selectionColor={meetingTheme.navy}
             />
           ) : null}
         </ScrollView>
@@ -150,14 +151,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 14,
-    backgroundColor: meetingTheme.surfaceElevated,
+    backgroundColor: meetingTheme.sheetSurface,
   },
   pillOn: {
     borderColor: meetingTheme.navy,
     backgroundColor: meetingTheme.navy,
   },
-  pillText: { color: meetingTheme.text, fontSize: 15, fontWeight: "600" },
-  pillTextOn: { color: meetingTheme.onPrimary },
+  pillText: { color: meetingTheme.sheetTitle, fontSize: 15, fontWeight: "600" },
+  pillTextOn: { color: meetingTheme.white },
   input: {
     minHeight: 96,
     borderWidth: 1,
@@ -165,7 +166,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 12,
     fontSize: 15,
-    color: meetingTheme.text,
+    color: meetingTheme.sheetTitle,
+    backgroundColor: meetingTheme.sheetSurface,
     textAlignVertical: "top",
   },
   footer: {
@@ -180,12 +182,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   btnGhost: {
-    backgroundColor: meetingTheme.buttonSecondary,
+    backgroundColor: "#EEF2F7",
   },
   btnPrimary: {
     backgroundColor: meetingTheme.danger,
   },
   btnDisabled: { opacity: 0.45 },
-  btnGhostText: { color: meetingTheme.text, fontWeight: "600", fontSize: 16 },
+  btnGhostText: { color: meetingTheme.sheetTitle, fontWeight: "600", fontSize: 16 },
   btnPrimaryText: { color: meetingTheme.white, fontWeight: "700", fontSize: 16 },
 });
