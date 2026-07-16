@@ -4,7 +4,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import React, { useMemo, useState } from "react";
 import { Alert, Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { apiClient } from "../../../api/client";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
 import { HelpBubble } from "../../../components/ui";

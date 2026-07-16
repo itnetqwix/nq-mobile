@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Socket } from "socket.io-client";
 
 import {
   NOTIFICATION_TYPES,
 } from "../../notifications/NotificationContext";
 import {
+  endSessionEarly,
   fetchSessionDepartureStatus,
   initiateSessionDeparture,
   isSessionEndedFromDeparture,
@@ -12,6 +14,7 @@ import {
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { reportOpsEvent } from "../../ops/opsEventsApi";
 import { SESSION_DEPARTURE_SOCKET_EVENTS } from "../../../lib/sessions/sessionContract";
+import { patchSessionInQueryCaches } from "../../../lib/queryInvalidation";
 import {
   partnerChoseStayToastBody,
   stayedActiveToastBody,
@@ -25,6 +28,7 @@ import {
 } from "../sessionLiveApi";
 import { useSessionDeparture } from "../useSessionDeparture";
 import type { EarlyEndReasonPayload } from "../earlyEndReasons";
+import { useInstantLesson } from "../../instant-lesson/InstantLessonContext";
 
 export function useMeetingPostCallFlow({
   socket,
@@ -55,6 +59,8 @@ export function useMeetingPostCallFlow({
   extensionReset: () => void;
   onPartnerAcceptedEndExtra?: () => void;
 }) {
+  const queryClient = useQueryClient();
+  const { clearTraineeBooking, clearTrainerIncoming } = useInstantLesson();
   const [handoffOpen, setHandoffOpen] = useState(false);
   const [handoffSummary, setHandoffSummary] = useState<SessionHandoffSummary | null>(null);
   const [handoffLoading, setHandoffLoading] = useState(false);
@@ -71,6 +77,7 @@ export function useMeetingPostCallFlow({
   const [leaveReasonOpen, setLeaveReasonOpen] = useState(false);
   const [endPartnerReasonOpen, setEndPartnerReasonOpen] = useState(false);
   const [leaveBusy, setLeaveBusy] = useState(false);
+  const lastLeaveReasonRef = useRef<EarlyEndReasonPayload | null>(null);
   const extensionResetRef = useRef(extensionReset);
   extensionResetRef.current = extensionReset;
 
@@ -103,6 +110,8 @@ export function useMeetingPostCallFlow({
     setAwaitingPartnerEnd(false);
     postCallFlowStartedRef.current = true;
     setPostCallFlowStarted(true);
+    clearTraineeBooking();
+    clearTrainerIncoming();
     refreshSessionsAfterLessonEnd();
     onPostCallFlowStart();
     if (!isTrainer) {
@@ -113,7 +122,37 @@ export function useMeetingPostCallFlow({
       return;
     }
     setWrapUpOpen(true);
-  }, [isTrainer, lessonId, onPostCallFlowStart, openHandoff, refreshSessionsAfterLessonEnd]);
+  }, [
+    clearTraineeBooking,
+    clearTrainerIncoming,
+    isTrainer,
+    lessonId,
+    onPostCallFlowStart,
+    openHandoff,
+    refreshSessionsAfterLessonEnd,
+  ]);
+
+  const finishSessionWithReason = useCallback(
+    async (reason: EarlyEndReasonPayload) => {
+      const res = await endSessionEarly(lessonId, reason);
+      patchSessionInQueryCaches(queryClient, lessonId, {
+        ...(res?.session ?? {}),
+        status: res?.session?.status ?? "completed",
+        actual_end_at:
+          res?.session?.actual_end_at ?? new Date().toISOString(),
+      });
+      clearTraineeBooking();
+      clearTrainerIncoming();
+      refreshSessionsAfterLessonEnd();
+    },
+    [
+      clearTraineeBooking,
+      clearTrainerIncoming,
+      lessonId,
+      queryClient,
+      refreshSessionsAfterLessonEnd,
+    ]
+  );
 
   const departure = useSessionDeparture({
     socket,
@@ -248,32 +287,45 @@ export function useMeetingPostCallFlow({
     setLeaveReasonOpen(true);
   }, []);
 
+  /** After leave-and-wait fallback: force full end so "Session in progress" clears. */
+  const skipWaitingAndEnd = useCallback(() => {
+    void (async () => {
+      const reason = lastLeaveReasonRef.current ?? {
+        reasonCode: "session_completed_early",
+      };
+      try {
+        await finishSessionWithReason(reason);
+      } catch {
+        /* still open post-call — session may already be ended */
+      }
+      void openPostCallFlow();
+    })();
+  }, [finishSessionWithReason, openPostCallFlow]);
+
   const submitLeaveReason = useCallback(
     (reason: EarlyEndReasonPayload) => {
       void (async () => {
         setLeaveBusy(true);
+        lastLeaveReasonRef.current = reason;
         onDepartureInitiated?.();
         setPartnerStayedAfterDeparture(false);
         setAwaitingPartnerTimedOut(false);
         try {
-          const depRes = await initiateSessionDeparture(lessonId, reason);
+          // "Confirm & End Session" fully ends the booking (not just leave-and-wait).
+          // Partner still in-call gets LESSON_TIMER.ENDED via endLessonEarly.
+          await finishSessionWithReason(reason);
           reportOpsEvent({
             event_type: "SESSION_DEPARTURE_INITIATED",
             category: "call",
             session_id: lessonId,
-            title: "User initiated session departure",
+            title: "User ended session with reason",
           });
           setLeaveReasonOpen(false);
-          // Never show Stay/End to the leaver (room PROMPT may still arrive).
           departure.clearPrompt();
           setEndPartnerReasonOpen(false);
-          if (isSessionEndedFromDeparture(depRes)) {
-            endCall();
-            void openPostCallFlow();
-            return;
-          }
-          setAwaitingPartnerEnd(true);
+          setAwaitingPartnerEnd(false);
           endCall();
+          void openPostCallFlow();
         } catch (err: unknown) {
           setAwaitingPartnerEnd(false);
           const msg = getApiErrorMessage(
@@ -284,6 +336,8 @@ export function useMeetingPostCallFlow({
             /cancelled|already ended|session has ended|session not found/i.test(msg);
           if (terminal) {
             setLeaveReasonOpen(false);
+            clearTraineeBooking();
+            clearTrainerIncoming();
             endCall();
             void openPostCallFlow();
             pushLocalToast({
@@ -293,19 +347,37 @@ export function useMeetingPostCallFlow({
             });
             return;
           }
-          pushLocalToast({
-            title: "Couldn't leave lesson",
-            description: msg,
-            type: NOTIFICATION_TYPES.TRANSCATIONAL,
-          });
+          // Fallback: asymmetric departure if hard-end is rejected mid-lesson.
+          try {
+            const depRes = await initiateSessionDeparture(lessonId, reason);
+            setLeaveReasonOpen(false);
+            departure.clearPrompt();
+            setEndPartnerReasonOpen(false);
+            if (isSessionEndedFromDeparture(depRes)) {
+              endCall();
+              void openPostCallFlow();
+              return;
+            }
+            setAwaitingPartnerEnd(true);
+            endCall();
+          } catch {
+            pushLocalToast({
+              title: "Couldn't leave lesson",
+              description: msg,
+              type: NOTIFICATION_TYPES.TRANSCATIONAL,
+            });
+          }
         } finally {
           setLeaveBusy(false);
         }
       })();
     },
     [
+      clearTraineeBooking,
+      clearTrainerIncoming,
       departure.clearPrompt,
       endCall,
+      finishSessionWithReason,
       lessonId,
       onDepartureInitiated,
       openPostCallFlow,
@@ -344,8 +416,10 @@ export function useMeetingPostCallFlow({
     openHandoff,
     continueAfterWrapUp,
     openPostCallFlow,
+    skipWaitingAndEnd,
     departure,
     initiatorCanSkipWaiting,
     confirmExit,
+    finishSessionWithReason,
   };
 }

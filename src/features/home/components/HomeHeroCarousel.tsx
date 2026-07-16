@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { HeroCarouselSkeleton, ImageWithSkeleton } from "../../../components/ui";
 import { useContentWidth } from "../../../lib/layout";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { radii, space, typography, useTheme, themedShadow, useThemeColors, useThemedStyles } from "../../../theme";
 import { type HomeBanner, type HomeBannerCta } from "../../content/api/contentApi";

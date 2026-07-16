@@ -40,6 +40,7 @@ describe("live lesson edge coverage (QA #7–12)", () => {
       expect(meeting).toContain("onStay={() =>");
       expect(meeting).toContain("onEndSession={() =>");
       expect(meeting).toContain("initiateSessionDeparture");
+      expect(meeting).toContain("endSessionEarly");
       expect(modal).toContain("departureStayLabel");
       expect(modal).toContain("departureEndLabel");
       expect(meeting).not.toMatch(/onEndCall=\{isTrainer \? confirmExit/);

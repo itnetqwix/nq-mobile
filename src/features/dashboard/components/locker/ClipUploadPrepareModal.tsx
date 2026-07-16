@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOverlaySheetStyles } from "../../../../lib/ui/useOverlaySheetStyles";
 import { ReportImageCropModal } from "../../../calling/components/ReportImageCropModal";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 export type PreparedClipUpload = {
   video: ImagePicker.ImagePickerAsset;

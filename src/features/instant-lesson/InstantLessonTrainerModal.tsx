@@ -5,7 +5,7 @@ import { useInstantLesson } from "./InstantLessonContext";
 import { getS3ImageUrl } from "../../lib/imageUtils";
 import { Button, ImageWithSkeleton } from "../../components/ui";
 import { InstantLessonDeadlineChip } from "./components/InstantLessonDeadlineChip";
-import { useAppTranslation } from "../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 

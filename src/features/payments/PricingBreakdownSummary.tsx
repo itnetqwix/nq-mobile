@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { useAppTranslation } from "../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, useStaticStyles, useThemeColors } from "../../theme";
 import { useActiveCurrency, useCurrencyFormatter } from "../../lib/intl";
 import type { PricingQuote } from "./pricingTypes";

@@ -59,7 +59,7 @@ import { buildGamePlanPdfHtml } from "../gamePlanPdfHtml";
 import { shouldGenerateClientGamePlanPdf, shouldUseServerGamePlanPdfStitch } from "../gamePlanPdfStrategy";
 import { isPdfPrintAvailable, printHtmlToPdfFile } from "../pdfPrint";
 import { sendChatTextMessage } from "../../chats/lib/sendChatText";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { keyboardAvoidingBehavior } from "../../../lib/keyboard";
 import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";
@@ -120,7 +120,7 @@ export function SessionGamePlanModal({
         lineHeight: 20,
       },
       scroll: { flex: 1 },
-      scrollContent: { paddingHorizontal: space.md, paddingBottom: 200 },
+      scrollContent: { paddingHorizontal: space.md, paddingBottom: space.md },
       sectionLabel: {
         ...typography.caption,
         fontWeight: "800",
@@ -195,15 +195,6 @@ export function SessionGamePlanModal({
         gap: 6,
       },
       shotToolbarSpacer: { flex: 1 },
-      btnPreview: {
-        paddingVertical: space.sm + 4,
-        borderRadius: radii.md,
-        borderWidth: 1,
-        borderColor: palette.brandNavy,
-        alignItems: "center",
-        backgroundColor: palette.surfaceElevated,
-      },
-      btnPreviewText: { color: palette.brandNavy, fontWeight: "700", fontSize: 15 },
       draftBanner: {
         paddingVertical: space.sm,
         paddingHorizontal: space.sm + 4,
@@ -219,17 +210,34 @@ export function SessionGamePlanModal({
         textAlign: "center",
       },
       footer: {
-        position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: 0,
         paddingHorizontal: space.md,
-        paddingTop: space.sm + 4,
+        paddingTop: space.sm,
         gap: space.sm,
         backgroundColor: palette.background,
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: palette.border,
         ...themedShadow("lg", isDark),
+      },
+      footerSecondaryRow: {
+        flexDirection: "row",
+        gap: space.sm,
+      },
+      footerSecondaryBtn: {
+        flex: 1,
+        paddingVertical: space.sm + 2,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: palette.border,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.surfaceElevated,
+        minHeight: 44,
+      },
+      footerSecondaryText: {
+        color: palette.text,
+        fontWeight: "600",
+        fontSize: 13,
+        textAlign: "center",
       },
       btnPrimary: {
         paddingVertical: 14,
@@ -238,16 +246,11 @@ export function SessionGamePlanModal({
         alignItems: "center",
       },
       btnPrimaryText: { color: palette.brandTextOn, fontWeight: "700", fontSize: 15 },
-      btnSecondary: {
-        paddingVertical: 14,
-        borderRadius: radii.md,
-        borderWidth: 1,
-        borderColor: palette.border,
-        alignItems: "center",
-        backgroundColor: palette.surfaceElevated,
-      },
-      btnSecondaryText: { color: palette.text, fontWeight: "600", fontSize: 15 },
       btnDisabled: { opacity: 0.55 },
+      btnPreviewOutline: {
+        borderColor: palette.brandNavy,
+      },
+      btnPreviewText: { color: palette.brandNavy, fontWeight: "700", fontSize: 13 },
     })
   );
   const [title, setTitle] = useState("");
@@ -744,15 +747,9 @@ export function SessionGamePlanModal({
               style={styles.scroll}
               contentContainerStyle={[
                 styles.scrollContent,
-                {
-                  paddingBottom:
-                    200 +
-                    (keyboardOpen
-                      ? Platform.OS === "android"
-                        ? keyboardHeight
-                        : Math.min(keyboardHeight * 0.35, 160)
-                      : 0),
-                },
+                keyboardOpen && Platform.OS === "android"
+                  ? { paddingBottom: space.md + keyboardHeight * 0.1 }
+                  : null,
               ]}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
@@ -870,40 +867,45 @@ export function SessionGamePlanModal({
               style={[
                 styles.footer,
                 {
-                  paddingBottom: keyboardOpen
-                    ? Platform.OS === "android"
-                      ? keyboardHeight + Math.max(insets.bottom, space.xs)
-                      : insets.bottom + space.sm + 4
-                    : insets.bottom + space.sm + 4,
+                  paddingBottom: Math.max(insets.bottom, space.sm),
                 },
               ]}
             >
-              <Pressable
-                style={[styles.btnPreview, (saving || previewBusy) && styles.btnDisabled]}
-                onPress={() => void previewPdf()}
-                disabled={saving || previewBusy || reportItems.length === 0}
-              >
-                <Text style={styles.btnPreviewText}>
-                  {previewBusy ? t("calling.gamePlan.previewBuilding") : t("calling.gamePlan.previewPdf")}
-                </Text>
-              </Pressable>
+              {lockerEdit && publishStatus === "draft" ? (
+                <View style={styles.draftBanner}>
+                  <Text style={styles.draftBannerText}>{t("calling.gamePlan.draftBanner")}</Text>
+                </View>
+              ) : null}
+
               {lockerEdit ? (
                 <>
-                  {publishStatus === "draft" ? (
-                    <View style={styles.draftBanner}>
-                      <Text style={styles.draftBannerText}>{t("calling.gamePlan.draftBanner")}</Text>
-                    </View>
-                  ) : null}
-                  <Pressable
-                    style={[styles.btnSecondary, saving && styles.btnDisabled]}
-                    onPress={() => void save(false)}
-                    disabled={saving}
-                  >
-                    <Text style={styles.btnSecondaryText}>
-                      {labelForAction(savingAction === "draft" ? "draft" : null) ??
-                        t("calling.gamePlan.saveDraft")}
-                    </Text>
-                  </Pressable>
+                  <View style={styles.footerSecondaryRow}>
+                    <Pressable
+                      style={[
+                        styles.footerSecondaryBtn,
+                        styles.btnPreviewOutline,
+                        (saving || previewBusy) && styles.btnDisabled,
+                      ]}
+                      onPress={() => void previewPdf()}
+                      disabled={saving || previewBusy || reportItems.length === 0}
+                    >
+                      <Text style={styles.btnPreviewText}>
+                        {previewBusy
+                          ? t("calling.gamePlan.previewBuilding")
+                          : t("calling.gamePlan.previewPdf")}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      style={[styles.footerSecondaryBtn, saving && styles.btnDisabled]}
+                      onPress={() => void save(false)}
+                      disabled={saving}
+                    >
+                      <Text style={styles.footerSecondaryText} numberOfLines={1}>
+                        {labelForAction(savingAction === "draft" ? "draft" : null) ??
+                          t("calling.gamePlan.saveDraft")}
+                      </Text>
+                    </Pressable>
+                  </View>
                   <Pressable
                     style={[styles.btnPrimary, saving && styles.btnDisabled]}
                     onPress={() => void save(true)}
@@ -917,6 +919,43 @@ export function SessionGamePlanModal({
                 </>
               ) : (
                 <>
+                  <View style={styles.footerSecondaryRow}>
+                    <Pressable
+                      style={[
+                        styles.footerSecondaryBtn,
+                        styles.btnPreviewOutline,
+                        (saving || previewBusy) && styles.btnDisabled,
+                      ]}
+                      onPress={() => void previewPdf()}
+                      disabled={saving || previewBusy || reportItems.length === 0}
+                    >
+                      <Text style={styles.btnPreviewText} numberOfLines={1}>
+                        {previewBusy
+                          ? t("calling.gamePlan.previewBuilding")
+                          : t("calling.gamePlan.previewPdf")}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      style={[styles.footerSecondaryBtn, saving && styles.btnDisabled]}
+                      onPress={() => void save(false)}
+                      disabled={saving}
+                    >
+                      <Text style={styles.footerSecondaryText} numberOfLines={1}>
+                        {labelForAction(savingAction === "draft" ? "draft" : null) ??
+                          t("calling.gamePlan.saveDraft")}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      style={[styles.footerSecondaryBtn, saving && styles.btnDisabled]}
+                      onPress={() => void save(true, false)}
+                      disabled={saving}
+                    >
+                      <Text style={styles.footerSecondaryText} numberOfLines={1}>
+                        {labelForAction(savingAction === "publish" ? "publish" : null) ??
+                          t("calling.gamePlan.publishLocker")}
+                      </Text>
+                    </Pressable>
+                  </View>
                   <Pressable
                     style={[styles.btnPrimary, saving && styles.btnDisabled]}
                     onPress={() => void save(true, true)}
@@ -926,26 +965,6 @@ export function SessionGamePlanModal({
                       {labelForAction(
                         savingAction === "publish_notify" ? "publish_notify" : null
                       ) ?? t("calling.gamePlan.publishNotify")}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    style={[styles.btnSecondary, saving && styles.btnDisabled]}
-                    onPress={() => void save(true, false)}
-                    disabled={saving}
-                  >
-                    <Text style={styles.btnSecondaryText}>
-                      {labelForAction(savingAction === "publish" ? "publish" : null) ??
-                        t("calling.gamePlan.publishLocker")}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    style={[styles.btnSecondary, saving && styles.btnDisabled]}
-                    onPress={() => void save(false)}
-                    disabled={saving}
-                  >
-                    <Text style={styles.btnSecondaryText}>
-                      {labelForAction(savingAction === "draft" ? "draft" : null) ??
-                        t("calling.gamePlan.saveDraft")}
                     </Text>
                   </Pressable>
                 </>

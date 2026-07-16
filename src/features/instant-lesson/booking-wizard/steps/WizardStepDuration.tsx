@@ -15,7 +15,7 @@ import { useSharedStepStyles } from "../sharedStepStyles";
 import { PricingBreakdownSummary } from "../../../payments/PricingBreakdownSummary";
 import type { PricingQuote } from "../../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../../payments/pricingTypes";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 type PromoResult = {
   valid: boolean;

@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import {
   Alert,
@@ -13,6 +13,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardFormModal } from "../../../components/ui/KeyboardFormModal";
 import { sendSessionRecap } from "../../dashboard/api/trainerNotesApi";
 import { haptics } from "../../../lib/haptics";
+import { queryKeys } from "../../../lib/queryKeys";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
 
 type Tab = "recap" | "gameplan";
@@ -39,9 +41,11 @@ export function TrainerLessonWrapUpSheet({
   screenshotCount,
   onOpenGamePlan,
 }: Props) {
+  const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>("recap");
   const [summary, setSummary] = useState("");
   const [drills, setDrills] = useState("");
@@ -63,11 +67,15 @@ export function TrainerLessonWrapUpSheet({
       setSummary("");
       setDrills("");
       setHomework("");
-      Alert.alert("Recap sent", "Your Enthusiast will see this in chat.");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
+      Alert.alert(
+        t("calling.wrapUp.recapSentTitle"),
+        t("calling.wrapUp.recapSentBody")
+      );
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Try again in a moment.";
-      Alert.alert("Recap could not send", msg);
+      const msg = err instanceof Error ? err.message : t("calling.wrapUp.recapSendFailedBody");
+      Alert.alert(t("calling.wrapUp.recapSendFailedTitle"), msg);
     },
   });
 

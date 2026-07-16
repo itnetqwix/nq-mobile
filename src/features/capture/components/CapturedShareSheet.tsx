@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Button } from "../../../components/ui";
 import { haptics } from "../../../lib/haptics";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";

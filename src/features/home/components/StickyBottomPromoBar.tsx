@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useTheme, themedShadow, useThemeColors, useThemedStyles } from "../../../theme";
 import { type HomeBanner } from "../../content/api/contentApi";
 import { useCmsHomeSticky } from "../../content/hooks/useCmsHome";

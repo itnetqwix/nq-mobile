@@ -6,7 +6,7 @@ import {
   bucketizeNetworkQuality,
   type QualityBucket,
 } from "../callQualityUtils";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { meetingTheme } from "../meetingTheme";
 import { radii, useThemedStyles } from "../../../theme";
 

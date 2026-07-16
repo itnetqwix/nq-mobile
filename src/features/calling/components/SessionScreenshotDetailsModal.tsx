@@ -35,7 +35,7 @@ import {
 } from "../reportDataUtils";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { ReportImageCropModal } from "./ReportImageCropModal";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { keyboardAvoidingBehavior } from "../../../lib/keyboard";
 import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";

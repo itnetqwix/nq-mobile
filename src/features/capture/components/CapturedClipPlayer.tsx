@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { Button } from "../../../components/ui";
 import { NetQwixVideoControls } from "../../../components/media/NetQwixVideoControls";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import {
   createScrubThumbnailPump,

@@ -6,7 +6,7 @@ import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import { AccountType } from "../../../constants/accountType";
 import { useHorizontalGutter } from "../../../lib/layout/useHorizontalGutter";
 import { useMarketplaceScrollPadding } from "../../home/layout/marketplaceLayout";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import type { HomeStackParamList } from "../../../navigation/types";
 import { space, typography, useThemeColors, useThemedStyles, radii } from "../../../theme";
 import { useRequireAuth } from "../../auth/hooks/useRequireAuth";

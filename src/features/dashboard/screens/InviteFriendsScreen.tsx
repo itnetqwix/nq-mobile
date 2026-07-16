@@ -26,7 +26,7 @@ import {
 } from "../../../theme";
 import { fetchMyReferrals, fetchFriends } from "../../home/api/homeApi";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useAuth } from "../../auth/context/AuthContext";
 import { WEB_APP_ORIGIN } from "../../../config/env";

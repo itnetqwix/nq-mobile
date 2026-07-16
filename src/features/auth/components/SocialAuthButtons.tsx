@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import * as AppleAuthentication from "expo-apple-authentication";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { space, typography, useThemedStyles } from "../../../theme";
 import { isGoogleConfiguredForPlatform } from "../api/socialAuth";
 import { peekLastAuthMethod } from "../lib/lastAuthMethod";

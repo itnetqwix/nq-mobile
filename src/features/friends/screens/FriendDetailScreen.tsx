@@ -30,7 +30,9 @@ import { updatePerFriendContentSettings } from "../../settings/api/privacyApi";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import { formatStorageGb } from "../../../lib/storageLimits";
 import { friendStorageUsagePercent } from "../friendUploadStorageLogic";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { AccountType } from "../../../constants/accountType";
+import { useAuth } from "../../auth/context/AuthContext";
 
 type FriendDetailProps = {
   friend: any;
@@ -67,6 +69,7 @@ function storageFillColor(palette: AppColors, pct: number, isFull: boolean) {
 
 export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
   const { t } = useAppTranslation();
+  const { accountType } = useAuth();
   const c = useThemeColors();
   const styles = useFriendDetailStyles();
   const navigation = useNavigation<any>();
@@ -118,6 +121,23 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
 
   const override = summaryQ.data?.settings?.friendOverride ?? {};
   const canUpload = summaryQ.data?.access?.canUpload === true;
+  const friendAccountType = String(summaryQ.data?.friend?.account_type ?? "");
+  const sessionGrantRole = summaryQ.data?.access?.sessionGrantRole as
+    | "expert"
+    | "enthusiast"
+    | null
+    | undefined;
+  const isEnthusiastViewingExpert =
+    accountType === AccountType.TRAINEE && friendAccountType === AccountType.TRAINER;
+  const showUploadSection = !isEnthusiastViewingExpert;
+  const sessionGrantBanner =
+    sessionGrantRole === "enthusiast"
+      ? t("friends.detail.sessionGrantBannerEnthusiast")
+      : sessionGrantRole === "expert"
+        ? t("friends.detail.sessionGrantBannerExpert")
+        : summaryQ.data?.access?.hasSessionGrant
+          ? t("friends.detail.sessionGrantBanner")
+          : null;
   const friendStorage = summaryQ.data?.storage ?? null;
   const friendStoragePct = friendStorage
     ? friendStorageUsagePercent(friendStorage)
@@ -169,12 +189,13 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
               <Text style={styles.stat}>{t("friends.detail.clipCount", { count: summaryQ.data?.counts?.clips ?? 0 })}</Text>
               <Text style={styles.stat}>{t("friends.detail.gamePlanCount", { count: summaryQ.data?.counts?.gamePlans ?? 0 })}</Text>
             </View>
-            {summaryQ.data?.access?.hasSessionGrant ? (
-              <Text style={styles.banner}>{t("friends.detail.sessionGrantBanner")}</Text>
+            {sessionGrantBanner ? (
+              <Text style={styles.banner}>{sessionGrantBanner}</Text>
             ) : null}
           </View>
         )}
 
+        {showUploadSection ? (
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>{t("friends.detail.uploadTitle", { name })}</Text>
           <View style={styles.actions}>
@@ -240,6 +261,11 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
             </View>
           ) : null}
         </View>
+        ) : isEnthusiastViewingExpert ? (
+          <View style={styles.card}>
+            <Text style={styles.muted}>{t("friends.detail.uploadViewOnlyHint")}</Text>
+          </View>
+        ) : null}
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>{t("friends.privacy.perFriendTitle")}</Text>

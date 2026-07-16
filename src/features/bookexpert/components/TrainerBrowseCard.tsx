@@ -15,7 +15,7 @@ import {
   getTrainerTodaySlotsCount,
   isTrainerVerified,
 } from "../lib/trainerUtils";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { FavoriteHeartButton } from "../../dashboard/components/trainee/FavoriteHeartButton";
 import { FriendSocialStrip } from "../../dashboard/components/trainee/FriendSocialStrip";
 

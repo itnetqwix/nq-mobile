@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { radii, space, useStaticStyles } from "../../theme";
 import { useActiveCurrency, useCurrencyFormatter } from "../../lib/intl";
-import { useAppTranslation } from "../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 export type TrainerEarningsData = {
   sessionSubtotalCents?: number;

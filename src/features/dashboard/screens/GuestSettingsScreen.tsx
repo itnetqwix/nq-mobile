@@ -13,7 +13,7 @@ import {
   SectionHeader,
 } from "../../../components/ui";
 import { DEVDUDES_LABEL, DEVDUDES_URL } from "../../../config/env";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { areHapticsEnabled, haptics, setHapticsEnabled } from "../../../lib/haptics";
 import type { MenuStackParamList } from "../../../navigation/types";
 import { space, typography, useThemeColors } from "../../../theme";

@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { HomeQuickActionsRow, type HomeQuickAction } from "./HomeQuickActionsRow";
 
 type Props = {

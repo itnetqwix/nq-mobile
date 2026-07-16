@@ -31,7 +31,7 @@ import { Button } from "../../../components/ui";
 import { radii, space, typography } from "../../../theme";
 import { meetingTheme } from "../meetingTheme";
 import type { UseSessionExtensionFlow } from "../useSessionExtensionFlow";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useRoleLabels } from "../../../lib/intl/useRoleLabels";
 
 type Props = {

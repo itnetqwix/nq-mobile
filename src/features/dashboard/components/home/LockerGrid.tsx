@@ -3,7 +3,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { UtilitySurfaceId } from "../../config/shellSurfaces";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { lockerTilesForRole } from "./lockerConfig";
 import { LockerTile } from "./LockerTile";
 import type { LockerTileId } from "./types";

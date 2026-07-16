@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import { Button, FormField, ScreenContainer, Stack } from "../../../components/ui";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { postForgotPassword } from "../api/authApi";

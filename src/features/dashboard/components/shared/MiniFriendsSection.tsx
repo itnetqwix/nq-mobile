@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { fetchFriends } from "../../../home/api/homeApi";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { DashboardPersonTile, PERSON_TILE_AVATAR } from "./DashboardPersonTile";
 
 const MAX_DISPLAY = 5;

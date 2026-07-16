@@ -11,7 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Sheet } from "../../../../components/ui";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { fetchMyTrainerStats } from "../../../home/api/homeApi";
 import { mapTrainerStatsReviews } from "../../lib/mapTrainerStatsReviews";
 

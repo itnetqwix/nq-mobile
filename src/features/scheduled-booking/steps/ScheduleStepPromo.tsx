@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../theme";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useActiveCurrency, useCurrencyFormatter } from "../../../lib/intl";
 import {
   ScheduleActionFooter,

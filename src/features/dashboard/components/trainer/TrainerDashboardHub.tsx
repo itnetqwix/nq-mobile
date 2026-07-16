@@ -19,7 +19,7 @@ import { DashboardClipsPreviewSection } from "../shared/DashboardClipsPreviewSec
 import { ReferFriendsBanner } from "../shared/ReferFriendsBanner";
 import { createTrainerDashboardStyles } from "./trainerDashboardTheme";
 import { useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 type Props = {
   name: string;

@@ -59,7 +59,7 @@ import {
   getPresignedChatUploadUrl,
   uploadChatFileToS3,
 } from "../lib/chatMediaUpload";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import type { TFunction } from "i18next";
 
 async function fetchConversations(): Promise<any[]> {

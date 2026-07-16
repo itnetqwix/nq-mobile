@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text } from "react-native";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../context/AuthContext";
 

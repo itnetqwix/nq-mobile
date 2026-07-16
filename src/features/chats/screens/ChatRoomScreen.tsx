@@ -11,6 +11,7 @@ import {
 import * as ImagePicker from "expo-image-picker";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import type { TFunction } from "i18next";
 import {
   ActionSheetIOS,
@@ -44,7 +45,7 @@ import { haptics } from "../../../lib/haptics";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing";
 import { useAuth } from "../../auth/context/AuthContext";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useSocket } from "../../socket/SocketContext";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import { ChatMediaViewerModal } from "../components/ChatMediaViewerModal";
@@ -93,6 +94,7 @@ import {
 import { useChatE2E } from "../hooks/useChatE2E";
 import { useChatMessageHistory } from "../hooks/useChatMessageHistory";
 import { useChatRoomSocketSync } from "../hooks/useChatRoomSocketSync";
+import { setActiveChatConversation } from "../lib/activeChatConversation";
 import type { ChatMessage, SenderRef } from "../lib/chatMessageModel";
 import { groupedReactions, userReactionEmoji } from "../lib/chatReactionDisplay";
 import { isEncryptedChatContent } from "../crypto/chatEncryption";
@@ -808,6 +810,13 @@ export function ChatRoomScreen({
   useEffect(() => {
     didInitialScrollRef.current = false;
   }, [conversationId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      setActiveChatConversation(conversationId);
+      return () => setActiveChatConversation(null);
+    }, [conversationId])
+  );
 
   useEffect(() => {
     if (!isGroup && partner?._id) setPartnerOnline(isUserOnline(partner._id));

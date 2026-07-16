@@ -19,7 +19,7 @@ import {
   useThemedStyles,
   useThemeColors,
 } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 const DAYS = [
   "monday",

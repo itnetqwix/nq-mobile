@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ClipThumbnailImage } from "../../../components/ui";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import type { ClipRow } from "../instantLessonClipsApi";
 

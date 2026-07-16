@@ -16,7 +16,7 @@ import { WEB_APP_ORIGIN } from "../../../../config/env";
 import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../../auth/context/AuthContext";
 import {
   fetchReferralProgram,

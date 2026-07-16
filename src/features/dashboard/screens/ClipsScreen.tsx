@@ -33,7 +33,7 @@ import { LockerViewerModal, type LockerViewerMode, type LockerViewerPlaylistItem
 import { ClipUploadModal } from "../components/locker/ClipUploadModal";
 import { LibrarySubmissionSheet } from "../../clips/components/LibrarySubmissionSheet";
 import { ClipShareFriendsModal } from "../../clips/components/ClipShareFriendsModal";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { dedupeClipsById } from "../../../lib/lists/clipListUtils";
 import { sortClipsByCreatedAtDesc } from "../../clips/sortClipsByCreatedAt";

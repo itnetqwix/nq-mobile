@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { BlogCardSkeleton, ScreenContainer, SkeletonGroup } from "../../../components/ui";
 import { useGuestMode } from "../../auth/hooks/useGuestMode";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import type { HomeStackParamList } from "../../../navigation/types";
 import { radii, space, typography, useThemeColors } from "../../../theme";

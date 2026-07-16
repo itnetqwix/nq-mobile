@@ -765,7 +765,10 @@ export function MeetingSurface({
     if (!clipSync.lockMode || clipSync.selectedClips.length < 2) return;
     const [p0, p1] = clipSync.lockProgresses;
     clipProgressRefs.current = [p0, p1];
-    setClipProgresses([p0, p1]);
+    setClipProgresses((prev) => {
+      if (Math.abs(prev[0] - p0) < 0.05 && Math.abs(prev[1] - p1) < 0.05) return prev;
+      return [p0, p1];
+    });
   }, [clipSync.lockMode, clipSync.lockProgresses, clipSync.selectedClips.length]);
 
   useEffect(() => {
@@ -789,6 +792,7 @@ export function MeetingSurface({
     setClipProgresses((prev) => {
       const next: [number, number] = [...prev];
       next[paneIndex] = progress;
+      if (Math.abs(prev[paneIndex] - progress) < 0.05) return prev;
       return next;
     });
   }, [clipSync.seekHint, clipSync.lockMode, clipSync.selectedClips, isTrainer]);
@@ -912,11 +916,23 @@ export function MeetingSurface({
     const paneOff = paneOffsetRef.current[pane];
     const baseX = clipFrameOffsetRef.current.x + (paneOff?.x ?? 0);
     const baseY = clipFrameOffsetRef.current.y + (paneOff?.y ?? 0);
-    setMeasuredAnnotationRect({
+    const next = {
       x: baseX + local.x,
       y: baseY + local.y,
       width: local.width,
       height: local.height,
+    };
+    setMeasuredAnnotationRect((prev) => {
+      if (
+        prev &&
+        Math.abs(prev.x - next.x) < 0.5 &&
+        Math.abs(prev.y - next.y) < 0.5 &&
+        Math.abs(prev.width - next.width) < 0.5 &&
+        Math.abs(prev.height - next.height) < 0.5
+      ) {
+        return prev;
+      }
+      return next;
     });
   }, []);
 
@@ -1095,6 +1111,7 @@ export function MeetingSurface({
     openHandoff,
     continueAfterWrapUp,
     openPostCallFlow,
+    skipWaitingAndEnd,
     departure,
     initiatorCanSkipWaiting,
     confirmExit,
@@ -1864,7 +1881,7 @@ export function MeetingSurface({
           isTrainer={isTrainer}
           canSkipWaiting={initiatorCanSkipWaiting}
           onContinue={() => {
-            void openPostCallFlow();
+            skipWaitingAndEnd();
           }}
         />
       ) : null}

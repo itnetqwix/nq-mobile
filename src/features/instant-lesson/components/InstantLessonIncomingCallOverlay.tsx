@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ImageWithSkeleton } from "../../../components/ui";
 import { useReduceMotion } from "../../../lib/a11y";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { confirmTrainerDecline } from "../confirmTrainerDecline";

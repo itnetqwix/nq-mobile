@@ -9,7 +9,7 @@ import { queryKeys } from "../../../../lib/queryKeys";
 import { postMyClipsGrouped } from "../../../home/api/homeApi";
 import type { NestedCategoryGroup } from "../../../clips/api/clipsApi";
 import { radii, space, typography, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { DashboardSection } from "./DashboardSection";
 import { LockerViewerModal, type LockerViewerPlaylistItem } from "../locker/LockerViewerModal";
 

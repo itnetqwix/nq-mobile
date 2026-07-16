@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import React, { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { CoachCarouselSkeleton } from "../../../../components/ui";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { trainerListItemKey } from "../../../../lib/lists/trainerListUtils";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../../theme";

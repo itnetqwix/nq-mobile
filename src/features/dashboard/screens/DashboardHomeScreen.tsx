@@ -79,7 +79,7 @@ import { LiveLessonDashboardBanners } from "../../calling/components/LiveLessonD
 import { TrainerProfileModal } from "../../bookexpert/components/TrainerProfileModal";
 import { InstantLessonBookingWizardModal } from "../../instant-lesson/booking-wizard";
 import { ScheduledBookingWizardModal } from "../../scheduled-booking/ScheduledBookingWizardModal";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { HomeHeroCarousel } from "../../home/components/HomeHeroCarousel";
 import {
   useMarketplaceContentWidth,

@@ -152,6 +152,9 @@ export function useMeetingClipStage(args: {
         clipEndedRef.current[paneIndex] = false;
         clipProgressRefs.current[paneIndex] = seconds;
         setClipProgresses((prev) => {
+          // Bail out when unchanged — returning a new tuple every timeUpdate
+          // re-renders the stage and can cascade into max-update-depth loops.
+          if (Math.abs(prev[paneIndex] - seconds) < 0.05) return prev;
           const next: [number, number] = [...prev];
           next[paneIndex] = seconds;
           return next;
@@ -162,6 +165,7 @@ export function useMeetingClipStage(args: {
       },
       onDurationSeconds: (seconds: number) => {
         setClipDurations((prev) => {
+          if (Math.abs(prev[paneIndex] - seconds) < 0.05) return prev;
           const next: [number, number] = [...prev];
           next[paneIndex] = seconds;
           return next;
@@ -171,8 +175,10 @@ export function useMeetingClipStage(args: {
         clipEndedRef.current[paneIndex] = true;
         clipProgressRefs.current[paneIndex] = clipDurations[paneIndex] || 0;
         setClipProgresses((prev) => {
+          const endAt = clipDurations[paneIndex] || prev[paneIndex];
+          if (Math.abs(prev[paneIndex] - endAt) < 0.05) return prev;
           const next: [number, number] = [...prev];
-          next[paneIndex] = clipDurations[paneIndex] || next[paneIndex];
+          next[paneIndex] = endAt;
           return next;
         });
         if (clipSync.lockMode) {

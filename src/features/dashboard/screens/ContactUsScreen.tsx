@@ -16,7 +16,7 @@ import { postWriteUs } from "../../home/api/homeApi";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { useSubmitGuard } from "../../../lib/timing";
 import type { MenuStackParamList } from "../../../navigation/types";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 /**
  * Web parity: this is the trainee/trainer "Contact Us" hub. It has TWO entries (same as

@@ -12,7 +12,7 @@ export type TraineeChargeData = {
   chargeTotalMinor?: number;
 };
 
-import { useAppTranslation } from "../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 export type TraineeChargeHoldLeg = {
   kind?: string;

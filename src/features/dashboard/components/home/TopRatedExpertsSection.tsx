@@ -16,7 +16,7 @@ import { trainerListItemKey } from "../../../../lib/lists/trainerListUtils";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { resolveTraineeTimeZone } from "../../../../lib/user/resolveTraineeTimeZone";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../../auth/context/AuthContext";
 import { TRAINEE_COACH_PREVIEW_COUNT } from "../../lib/traineeDiscoverConstants";
 import { useTrainerOnlineLookup } from "../../hooks/useTrainerOnlineLookup";

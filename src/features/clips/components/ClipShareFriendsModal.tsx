@@ -19,7 +19,7 @@ import { fetchFriends } from "../../home/api/homeApi";
 import { postClipShareRequests } from "../api/clipsShareApi";
 import { shareClipExternally } from "../lib/shareClipExternally";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 
 type FriendRow = {

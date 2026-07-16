@@ -45,12 +45,12 @@ export function StaticAnnotationCanvas({
   );
 
   const paths = useMemo(
-    () => scaled.filter((s) => s.kind !== "text"),
+    () => scaled.filter((s) => !(s.text && (s.kind === "text" || !!s.text))),
     [scaled]
   );
 
   const labels = useMemo(
-    () => scaled.filter((s) => s.kind === "text" && s.text),
+    () => scaled.filter((s) => s.text && (s.kind === "text" || !!s.text)),
     [scaled]
   );
 

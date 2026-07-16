@@ -22,7 +22,7 @@ import { InstantLessonSessionActions } from "../../../instant-lesson/components/
 import { navigationRef } from "../../../../navigation/navigationRef";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { HomeUserAvatar } from "./HomeUserAvatar";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getSessionRefundChip } from "../../../../lib/payments/paymentStatusLabels";
 
 type Props = {

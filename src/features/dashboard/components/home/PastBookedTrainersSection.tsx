@@ -8,7 +8,7 @@ import { getTrainerName } from "../../../bookexpert/lib/trainerUtils";
 import { trainerListItemKey } from "../../../../lib/lists/trainerListUtils";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { HomeUserAvatar } from "./HomeUserAvatar";
 
 const TILE_WIDTH = 136;

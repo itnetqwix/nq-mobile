@@ -29,7 +29,7 @@ import { WEB_APP_ORIGIN } from "../../../../config/env";
 import { resolvePdfForViewing } from "../../../../lib/resolvePdfForViewing";
 import { LockerAudioPlayer } from "./LockerAudioPlayer";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 export type LockerViewerMode = "video" | "pdf" | "image" | "audio";
 

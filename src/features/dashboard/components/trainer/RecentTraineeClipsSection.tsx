@@ -7,7 +7,7 @@ import { postTraineeClipsGrouped } from "../../../home/api/homeApi";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { DashboardSection } from "../shared/DashboardSection";
 import { radii, space, typography, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 type ClipTile = {
   id: string;

@@ -454,7 +454,6 @@ export function useDrawingSync({
     }
     if (!pending || !isTrainer) return;
     lastCanvasSizeRef.current = pending.canvasSize;
-    pushStrokeToBuffer(pending.stroke, pending.canvasSize);
     lastEmitAtRef.current = Date.now();
     if (socket && socket.connected) {
       try {
@@ -469,16 +468,18 @@ export function useDrawingSync({
         /* emit must not crash annotation UI */
       }
     }
-  }, [canvasIndex, isTrainer, pushStrokeToBuffer, sessionId, socket, userInfo]);
+  }, [canvasIndex, isTrainer, sessionId, socket, userInfo]);
 
   const emitStroke = useCallback(
     (stroke: RemoteStroke, canvasSize: { width: number; height: number }) => {
       if (!isTrainer) return;
+      // Buffer locally first so the trainer sees annotations immediately.
+      lastCanvasSizeRef.current = canvasSize;
+      pushStrokeToBuffer(stroke, canvasSize);
+
       const minMs = drawingEmitMinMsRef.current;
       const now = Date.now();
       if (minMs <= 0 || now - lastEmitAtRef.current >= minMs) {
-        lastCanvasSizeRef.current = canvasSize;
-        pushStrokeToBuffer(stroke, canvasSize);
         lastEmitAtRef.current = now;
         if (socket && socket.connected) {
           try {

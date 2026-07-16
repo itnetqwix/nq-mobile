@@ -2,7 +2,7 @@
  * Skia drawing surface — Practice-style layer-local gestures; sync in layer UV.
  */
 
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutChangeEvent,
   Modal,
@@ -29,6 +29,10 @@ import type {
 } from "./types";
 
 type LocalStroke = { path: SkPath; color: string; width: number };
+
+function isTextStroke(s: AnnotationStroke): boolean {
+  return !!s.text;
+}
 
 type Props = {
   enabled: boolean;
@@ -226,9 +230,31 @@ export function AnnotationCanvas({
     setTextAnchor(null);
     if (!anchor || !value) return;
     const stroke = toUVStroke([anchor], "text", undefined, value);
+    // Optimistic local paint so Expert sees text immediately (buffer sync below).
     setTextLabels((t) => [...t, stroke]);
     emitStroke(stroke);
   }, [emitStroke, textAnchor, textDraft, toUVStroke]);
+
+  // Expert: textLabels stay in sync with the stroke buffer so undo/clear match
+  // what's on screen and what screenshots burn in.
+  useEffect(() => {
+    if (!commitToRemoteLayer) return;
+    setTextLabels(
+      remoteStrokes.filter((s) => {
+        if (!isTextStroke(s)) return false;
+        if (
+          filterPaneIndex != null &&
+          s.paneIndex != null &&
+          s.paneIndex !== filterPaneIndex
+        ) {
+          return false;
+        }
+        if (stage === "live" && s.stage === "clip") return false;
+        if (stage === "clip" && s.stage === "live") return false;
+        return true;
+      })
+    );
+  }, [commitToRemoteLayer, filterPaneIndex, remoteStrokes, stage]);
 
   const updateFreehand = useCallback((x: number, y: number) => {
     pointsRef.current.push({ x, y });
@@ -321,16 +347,19 @@ export function AnnotationCanvas({
       }
       if (stage === "live" && s.stage === "clip") return false;
       if (stage === "clip" && s.stage === "live") return false;
+      // Expert paints text via textLabels; skip here to avoid a blank Path fallback.
+      if (commitToRemoteLayer && isTextStroke(s)) return false;
       return true;
     });
-  }, [filterPaneIndex, remoteStrokes, stage]);
+  }, [commitToRemoteLayer, filterPaneIndex, remoteStrokes, stage]);
 
   const remoteRendered = useMemo(() => {
     return visibleRemotes.map((stroke, i) => {
       const size = canvasSize;
       let path: SkPath;
       let textPos: LayerPoint | null = null;
-      if (stroke.shapeBounds) {
+      const isText = isTextStroke(stroke);
+      if (stroke.shapeBounds && !isText) {
         const a = uvToLayerPoint(stroke.shapeBounds.u0, stroke.shapeBounds.v0, size);
         const b = uvToLayerPoint(stroke.shapeBounds.u1, stroke.shapeBounds.v1, size);
         path = annotationStrokePath(stroke.kind, [], {
@@ -342,17 +371,40 @@ export function AnnotationCanvas({
       } else {
         const pts = strokeUVsToLayerPoints(stroke.points, size);
         path = annotationStrokePath(stroke.kind, pts);
-        if (stroke.kind === "text" && pts[0]) textPos = pts[0];
+        if (isText && pts[0]) textPos = pts[0];
       }
-      return { key: `r-${i}`, path, color: stroke.color, width: stroke.width, text: stroke.text, textPos };
+      return {
+        key: `r-${i}`,
+        path,
+        color: stroke.color,
+        width: stroke.width,
+        text: isText ? stroke.text : undefined,
+        textPos,
+      };
     });
   }, [canvasSize, visibleRemotes]);
+
+  // Labels shown on this device (Expert local + Enthusiast remote receive).
+  const displayTextLabels = useMemo(() => {
+    if (commitToRemoteLayer) return textLabels;
+    const fromRemote = remoteStrokes.filter((s) => {
+      if (!isTextStroke(s)) return false;
+      if (filterPaneIndex != null && s.paneIndex != null && s.paneIndex !== filterPaneIndex) {
+        return false;
+      }
+      if (stage === "live" && s.stage === "clip") return false;
+      if (stage === "clip" && s.stage === "live") return false;
+      return true;
+    });
+    return [...fromRemote, ...textLabels];
+  }, [commitToRemoteLayer, filterPaneIndex, remoteStrokes, stage, textLabels]);
 
   const showLocal = !commitToRemoteLayer;
   const visible = enabled || showRemoteLayer;
   if (!visible) return null;
 
-  const font = matchFont({ fontSize: 16 });
+  // ponytail: matchFont can return null on first frame — keep trying each render.
+  const font = matchFont({ fontSize: 16 }) ?? matchFont({ fontSize: 18 });
 
   return (
     <View style={styles.fill} onLayout={onLayout} pointerEvents={enabled ? "auto" : "none"}>
@@ -367,10 +419,10 @@ export function AnnotationCanvas({
                         x={r.textPos.x}
                         y={r.textPos.y}
                         text={r.text}
-                        color={r.color}
+                        color={Skia.Color(r.color)}
                         font={font}
                       />
-                    ) : (
+                    ) : !r.text ? (
                       <Path
                         path={r.path}
                         color={r.color}
@@ -379,7 +431,7 @@ export function AnnotationCanvas({
                         strokeCap="round"
                         strokeJoin="round"
                       />
-                    )}
+                    ) : null}
                   </React.Fragment>
                 ))
               : null}
@@ -396,22 +448,20 @@ export function AnnotationCanvas({
                   />
                 ))
               : null}
-            {showLocal
-              ? textLabels.map((t, i) => {
-                  const p = strokeUVsToLayerPoints(t.points, canvasSize)[0];
-                  if (!p || !t.text || !font) return null;
-                  return (
-                    <SkiaText
-                      key={`t-${i}`}
-                      x={p.x}
-                      y={p.y}
-                      text={t.text}
-                      color={t.color}
-                      font={font}
-                    />
-                  );
-                })
-              : null}
+            {displayTextLabels.map((t, i) => {
+              const p = strokeUVsToLayerPoints(t.points, canvasSize)[0];
+              if (!p || !t.text || !font) return null;
+              return (
+                <SkiaText
+                  key={`t-${i}-${t.text}`}
+                  x={p.x}
+                  y={p.y}
+                  text={t.text}
+                  color={Skia.Color(t.color)}
+                  font={font}
+                />
+              );
+            })}
             {current ? (
               <Path
                 path={current.path}

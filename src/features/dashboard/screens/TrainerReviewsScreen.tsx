@@ -7,7 +7,7 @@ import { Header, ScreenContainer } from "../../../components/ui";
 import { NetQwixLoader } from "../../../components/brand/NetQwixLoader";
 import { queryKeys } from "../../../lib/queryKeys";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { fetchMyTrainerStats } from "../../home/api/homeApi";
 import { mapTrainerStatsReviews } from "../lib/mapTrainerStatsReviews";
 

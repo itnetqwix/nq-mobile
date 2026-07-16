@@ -8,7 +8,7 @@ import {
   parseTraineeClipGroups,
 } from "../../../../lib/clips/traineeClipGroups";
 import type { LockerClip } from "../../../clips/api/clipsApi";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemedStyles } from "../../../../theme";
 import { TrainerRecentTraineesSection } from "./TrainerRecentTraineesSection";
 

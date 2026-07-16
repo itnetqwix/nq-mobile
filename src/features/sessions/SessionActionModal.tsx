@@ -38,7 +38,7 @@ import {
   isSessionTerminalForUI,
   normalizeSessionStatus,
 } from "../../lib/sessions/sessionUtils";
-import { useAppTranslation } from "../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getRefundReasonI18nKey } from "../../lib/sessions/refundReasonLabels";
 import {
   NOTIFICATION_TITLES,

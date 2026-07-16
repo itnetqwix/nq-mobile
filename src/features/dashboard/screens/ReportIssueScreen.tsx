@@ -31,7 +31,7 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { useHapticRefresh } from "../../../lib/refresh/useHapticRefresh";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { type AppColors, radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
 import {
   fetchScheduledMeetings,

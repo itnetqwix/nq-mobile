@@ -10,7 +10,7 @@ import { useAuth } from "../../../auth/context/AuthContext";
 import { TipsCardSkeleton } from "../../../../components/ui";
 import { DashboardSection } from "./DashboardSection";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 type TrainerContext = {
   pendingCount: number;

@@ -24,7 +24,7 @@ import {
   revokeOtherAuthSessions,
   type AuthSessionRow,
 } from "../api/authSessionsApi";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../context/AuthContext";
 
 function formatWhen(iso: string): string {

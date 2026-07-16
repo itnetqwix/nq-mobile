@@ -54,7 +54,7 @@ import { fetchSmartSchedule, type SmartScheduleSuggestion } from "../ai/smartSch
 import { pickAvailableDurations, isSlotConflictMessage } from "./scheduledBookingFlow";
 import { resolveTraineeTimeZone } from "../../lib/user/resolveTraineeTimeZone";
 import { postReferralPreviewCheckout } from "../referral/api/referralApi";
-import { useAppTranslation } from "../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   promoDisplayLabel,
   promoSponsorFromResult,

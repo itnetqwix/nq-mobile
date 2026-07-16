@@ -3,7 +3,7 @@ import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { CoachCarouselSkeleton } from "../../../../components/ui";
 import { trainerListItemKey } from "../../../../lib/lists/trainerListUtils";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { DashboardPersonTile } from "../shared/DashboardPersonTile";
 

@@ -14,7 +14,7 @@ import {
 import { shouldOfferSessionRating } from "../../../lib/sessions/shouldOfferSessionRating";
 import { hasViewerRated } from "../../../lib/sessions/sessionRatingUtils";
 import { queryKeys } from "../../../lib/queryKeys";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 
 type Props = {

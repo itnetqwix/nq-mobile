@@ -6,7 +6,7 @@ import { AccountType } from "../../../../constants/accountType";
 import { canEnterLesson, formatSessionWhen } from "../../../../lib/sessions/sessionUtils";
 import { navigationRef } from "../../../../navigation/navigationRef";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { HomeUserAvatar } from "../home/HomeUserAvatar";
 
 type Props = {

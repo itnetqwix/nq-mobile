@@ -26,7 +26,7 @@ import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTab
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { fetchNotifications } from "../../home/api/homeApi";
 import { useNotifications } from "../NotificationContext";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { localizeNotificationItem } from "../../../lib/intl/notificationCopy";
 
 function getNotificationIcon(title?: string): keyof typeof Ionicons.glyphMap {

@@ -17,7 +17,7 @@ import { acceptLegalDocuments, pendingLegalSlugsFromManifest } from "./api/userL
 import { fetchCmsManifest, type CmsLegalSlug } from "./api/cmsApi";
 import { queryKeys } from "../../lib/queryKeys";
 import { navigationRef } from "../../navigation/navigationRef";
-import { useAppTranslation } from "../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, useThemeColors, useThemedStyles } from "../../theme";
 
 function openLegal(slug: CmsLegalSlug) {

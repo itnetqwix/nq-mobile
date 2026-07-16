@@ -32,7 +32,7 @@ import {
   type NestedCategoryGroup,
   type SharedClipsGroup,
 } from "../../clips/api/clipsApi";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, useThemeColors, useThemedStyles } from "../../../theme";
 
 const MAX_CLIPS = 2;

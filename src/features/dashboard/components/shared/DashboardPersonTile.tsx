@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Avatar, OnlinePulseBorder } from "../../../../components/ui";
 import { getS3ImageUrl } from "../../../../lib/imageUtils";
 import { radii, space, typography, useTheme, useThemeColors, themedShadow, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { HomeUserAvatar } from "../home/HomeUserAvatar";
 
 export const PERSON_TILE_WIDTH = 108;

@@ -7,7 +7,7 @@ import { trainerListItemKey } from "../../../../lib/lists/trainerListUtils";
 import { useFavoriteTrainers } from "../../hooks/useFavoriteTrainers";
 import { useTrainerOnlineLookup } from "../../hooks/useTrainerOnlineLookup";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { DashboardPersonTile } from "../shared/DashboardPersonTile";
 
 type Props = {

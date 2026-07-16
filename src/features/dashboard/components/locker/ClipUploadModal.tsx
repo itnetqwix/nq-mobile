@@ -38,7 +38,7 @@ import { radii, space, typography, useThemeColors, useThemedStyles } from "../..
 import { Button } from "../../../../components/ui";
 import { FLOATING_TAB_BAR_HEIGHT } from "../../../../navigation/FloatingTabBar";
 import { keyboardAvoidingBehavior } from "../../../../lib/keyboard";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../../lib/haptics";
 import { useKeyboardSheetInsets } from "../../../../lib/keyboard/useKeyboardSheetInsets";
 import {

@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useLoader } from "../../../components/brand/LoaderProvider";
 import { Button, FormField, PasswordVisibilityToggle, Stack } from "../../../components/ui";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../context/AuthContext";

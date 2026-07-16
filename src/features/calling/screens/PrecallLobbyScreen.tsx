@@ -23,7 +23,7 @@ import {
 } from "react-native-webrtc";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { ClipThumbnailImage } from "../../../components/ui";
 import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";

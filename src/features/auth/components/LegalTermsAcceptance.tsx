@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Switch, Text, View } from "react-native";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { space, useThemedStyles } from "../../../theme";
 
 type Props = {

@@ -20,7 +20,7 @@ import {
   normalizeSessionStatus,
 } from "../../../lib/sessions/sessionUtils";
 import { getRefundReasonI18nKey } from "../../../lib/sessions/refundReasonLabels";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { formatDualTimezoneLine } from "../../../lib/sessions/formatDualTimezone";
 import { formatRefundTransferLabel } from "../../../lib/sessions/refundTransferLabel";
 import {

@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { useLoader } from "../../../components/brand/LoaderProvider";
 import { Button } from "../../../components/ui";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { space, typography, useThemeColors } from "../../../theme";
 import { postMagicLinkRequest, postMagicLinkVerify } from "../api/magicLinkApi";

@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { useQuery } from "@tanstack/react-query";
 import { ScreenContainer, ScreenLoadingState } from "../../../components/ui";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import type { AuthStackParamList, HomeStackParamList } from "../../../navigation/types";
 import { space, useThemeColors } from "../../../theme";

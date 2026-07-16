@@ -4,7 +4,7 @@ import { DashboardSection } from "../shared/DashboardSection";
 import { SessionPreviewRow } from "../home/SessionPreviewRow";
 import { AccountType } from "../../../../constants/accountType";
 import { radii, space, typography, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 type Props = {
   sessions: Record<string, unknown>[];

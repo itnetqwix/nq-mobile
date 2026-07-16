@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Button, ScreenContainer, Stack } from "../../../components/ui";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { space, typography, useThemeColors } from "../../../theme";
 import { CredentialRowEditor, CredentialTextField } from "../components/CredentialRowEditor";
 import { newCredentialId, type TrainerCertificate } from "../types/trainerCredentials";

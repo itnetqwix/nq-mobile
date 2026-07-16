@@ -27,7 +27,7 @@ import type { CallParticipant } from "../../calling/types";
 import { reportOpsEvent } from "../../ops/opsEventsApi";
 import { meetingColors } from "../../../theme/meetingColors";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 const WEB_ORIGIN = "https://www.netqwix.com";
 const EXTEND_PROMPT_SECONDS = 120;

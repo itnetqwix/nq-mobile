@@ -3,7 +3,7 @@ import { DateTime } from "luxon";
 import React, { useMemo } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../theme";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { SCHEDULE_BOOKING_HORIZON_DAYS } from "../constants";
 import type { DayAvailabilityState } from "../hooks/useMonthAvailabilityMap";
 import type { CalendarMonthCell } from "../timeSlotUtils";

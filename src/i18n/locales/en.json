@@ -497,6 +497,12 @@
       "cannotPlay": "Cannot play in call",
       "playbackError": "Selected items cannot play in a live lesson (PDFs open after the call)."
     },
+    "wrapUp": {
+      "recapSentTitle": "Recap sent",
+      "recapSentBody": "Your enthusiast will see this in chat.",
+      "recapSendFailedTitle": "Recap could not send",
+      "recapSendFailedBody": "Try again in a moment."
+    },
     "gamePlan": {
       "title": "Game plan",
       "subtitle": "Add a title and notes for each screenshot. We build one PDF for your enthusiast.",
@@ -1673,6 +1679,9 @@
       "gamePlanCount_one": "{{count}} game plan",
       "gamePlanCount_other": "{{count}} game plans",
       "sessionGrantBanner": "Session access is active for this expert.",
+      "sessionGrantBannerExpert": "Expert content unlocked — you can view their videos for this session.",
+      "sessionGrantBannerEnthusiast": "Enthusiast content unlocked — you can view their videos and upload to their gallery.",
+      "uploadViewOnlyHint": "After a session you can view your expert's content here. Only they can add to your gallery.",
       "uploadTitle": "Upload for {{name}}",
       "clips": "Videos",
       "gamePlans": "Game Plans",

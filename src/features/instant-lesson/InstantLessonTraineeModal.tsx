@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MorphRefreshHeader } from "../../components/ui";
 import { useMorphRefreshBundle } from "../../lib/refresh/useMorphRefreshBundle";
-import { useAppTranslation } from "../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import type { RootStackParamList } from "../../navigation/types";

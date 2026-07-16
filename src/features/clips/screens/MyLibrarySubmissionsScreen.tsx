@@ -18,7 +18,7 @@ import {
   useThemeColors,
   useThemedStyles,
 } from "../../../theme";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { LockerListShell } from "../../dashboard/components/locker/LockerListShell";
 import { useAuth } from "../../auth/context/AuthContext";

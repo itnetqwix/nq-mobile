@@ -53,6 +53,7 @@ import { LazyStripeProvider } from "./LazyStripeProvider";
 import { DeferredNavigation } from "./DeferredNavigation";
 import { LogRocketAuthBridge } from "./LogRocketAuthBridge";
 import { PostBootBridges } from "./PostBootBridges";
+import { ChatNotificationBridge } from "../features/notifications/ChatNotificationBridge";
 import { LegalReconsentGate } from "../features/content/LegalReconsentGate";
 import { isIntroOnboardingComplete } from "../features/intro-onboarding";
 import { hydrateHotStorageFallback } from "../lib/storage/mmkvHotStorage";
@@ -158,6 +159,7 @@ export function AppRoot() {
                       <SocketQueryInvalidationBridge />
                       <AuthSessionSocketBridge />
                       <NotificationProvider>
+                        <ChatNotificationBridge />
                         <SessionBookingProvider>
                           <InstantLessonProvider onNavigateToMeeting={navigateToMeeting}>
                             <CoachMarkProvider>

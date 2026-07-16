@@ -17,7 +17,7 @@ import {
   fetchTraineeNote,
   saveTraineeNote,
 } from "../../dashboard/api/trainerNotesApi";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 
 type Props = {

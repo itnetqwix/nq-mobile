@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Button } from "../../../components/ui";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useRequireAuth } from "../hooks/useRequireAuth";
 import { peekPendingAuthIntent } from "../lib/pendingAuthIntent";

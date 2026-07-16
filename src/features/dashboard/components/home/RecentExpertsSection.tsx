@@ -9,7 +9,7 @@ import { fetchRecentTrainers } from "../../../home/api/homeApi";
 import { trainerListItemKey } from "../../../../lib/lists/trainerListUtils";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../../auth/context/AuthContext";
 import { getRecentTrainers, type RecentTrainerRow } from "../../lib/recentlyViewedTrainers";
 import { useTrainerOnlineLookup } from "../../hooks/useTrainerOnlineLookup";

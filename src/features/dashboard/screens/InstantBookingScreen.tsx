@@ -25,7 +25,7 @@ import { queryKeys } from "../../../lib/queryKeys";
 import { fetchOnlineUsers } from "../../home/api/homeApi";
 import { InstantLessonBookingWizardModal } from "../../instant-lesson/booking-wizard";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 function TrainerAvatar({ uri, name, size = 56 }: { uri?: string; name?: string; size?: number }) {
   const c = useThemeColors();

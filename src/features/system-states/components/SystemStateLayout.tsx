@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import { space, typography, useThemeColors } from "../../../theme";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getLocalizedSystemStatePreset } from "../../../i18n/systemStateI18n";
 import type { SystemStateId } from "../presets/types";
 import type { ActionContext } from "../navigation/linkActions";

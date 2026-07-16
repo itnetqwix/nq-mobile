@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Button } from "../../../components/ui/Button";
 import { space, typography, useThemeColors } from "../../../theme";
 import type { SystemStateActionId, SystemStatePreset } from "../presets/types";

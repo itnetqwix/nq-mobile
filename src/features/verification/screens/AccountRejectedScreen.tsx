@@ -6,7 +6,7 @@ import { useAuth } from "../../auth/context/AuthContext";
 import { reapplyAccount } from "../../clips/api/clipsApi";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 type Props = {
   onReapplied: () => void;

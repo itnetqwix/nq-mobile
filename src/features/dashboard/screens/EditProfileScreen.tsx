@@ -27,7 +27,7 @@ import {
   putProfile,
   type ProfileUpdate,
 } from "../../home/api/homeApi";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   buildSocialLinksPayload,
   getSocialLinksFromUser,

@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import type { TrainerScheduleDay } from "../../../home/api/homeApi";
 import { countSlotsNextWeek, hasThursdaySlot } from "../../lib/trainerSlotUtils";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 type Props = {
   pendingCount: number;

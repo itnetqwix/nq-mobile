@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import {
   DEFAULT_PHONE_COUNTRY,

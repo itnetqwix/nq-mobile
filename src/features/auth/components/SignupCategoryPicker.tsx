@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getCategoryIcon } from "../../../lib/categoryIcons";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 

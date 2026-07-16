@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReduceMotion } from "../../lib/a11y";
 import { floatingTabBarBottomInset } from "../../navigation/FloatingTabBar";
 import { typography, useThemeColors, useThemedStyles } from "../../theme";
-import { useAppTranslation } from "../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 /** Extra gap so the FAB clears the floating tab pill. */
 const FAB_CLEARANCE_ABOVE_TAB = 12;

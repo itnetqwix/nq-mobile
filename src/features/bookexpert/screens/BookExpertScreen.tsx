@@ -30,7 +30,7 @@ import {
 } from "../lib/trainerBrowseConstants";
 import { useTrainerBrowseFiltersStore } from "../../../stores/trainerBrowseFiltersStore";
 import { TrainerBrowseCard } from "../components/TrainerBrowseCard";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { dedupeTrainersById, flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { useAuth } from "../../auth/context/AuthContext";

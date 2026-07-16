@@ -29,7 +29,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { AccountType } from "../../../constants/accountType";
 import { postRating } from "../postSessionApi";
 import LessonSummaryCard from "../../ai/LessonSummaryCard";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useSubmitGuard } from "../../../lib/timing";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
@@ -236,31 +236,35 @@ export function RatingsModal({
               style={styles.card}
               onPress={(e) => e.stopPropagation()}
             >
+              {!submitted ? (
+                <Pressable
+                  onPress={() => {
+                    if (mandatorySubmit) return;
+                    onSkip?.();
+                    onClose();
+                  }}
+                  style={styles.modalCloseBtn}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("common.close")}
+                  disabled={mandatorySubmit}
+                >
+                  <Ionicons
+                    name="close"
+                    size={22}
+                    color={mandatorySubmit ? "transparent" : c.textMuted}
+                  />
+                </Pressable>
+              ) : null}
+
               <ScrollView
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
                 bounces={false}
+                contentContainerStyle={!submitted ? { paddingTop: space.lg } : undefined}
               >
                 {!submitted ? (
                   <>
-                    <Pressable
-                      onPress={() => {
-                        if (mandatorySubmit) return;
-                        onSkip?.();
-                        onClose();
-                      }}
-                      style={styles.modalCloseBtn}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("common.close")}
-                      disabled={mandatorySubmit}
-                    >
-                      <Ionicons
-                        name="close"
-                        size={22}
-                        color={mandatorySubmit ? "transparent" : c.textMuted}
-                      />
-                    </Pressable>
                     <Text style={styles.title}>
                       {t("postSessionRating.modalTitle", { defaultValue: "How was your session?" })}
                     </Text>

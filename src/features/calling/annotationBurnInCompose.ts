@@ -88,7 +88,7 @@ export async function composeAnnotationBurnInJpeg(args: {
       : mapStrokesToImagePixels(strokes, canvasSize, imageSize);
 
     for (const stroke of scaled) {
-      if (stroke.kind === "text" && stroke.text) {
+      if ((stroke.kind === "text" || stroke.text) && stroke.text) {
         const p = stroke.points[0];
         if (!p) continue;
         const font = matchFont({ fontSize: Math.max(14, Math.round(width / 40)) });

@@ -25,7 +25,7 @@ import {
 import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
 import { queryKeys } from "../../../lib/queryKeys";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   fetchNotificationPreferences,
   NOTIFICATION_CATEGORIES,

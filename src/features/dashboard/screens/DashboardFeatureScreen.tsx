@@ -21,7 +21,7 @@ import { MeetingRoomScreen } from "./MeetingRoomScreen";
 import { PracticeSessionScreen } from "./PracticeSessionScreen";
 import { InstantBookingScreen } from "./InstantBookingScreen";
 import { StackSwipeBackShell } from "../../../navigation/StackSwipeBackShell";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 export type DashboardFeatureScreenProps = NativeStackScreenProps<MenuStackParamList, "DashboardFeature">;
 

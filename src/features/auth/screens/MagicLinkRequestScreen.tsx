@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Button, FormField, Stack } from "../../../components/ui";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { space, typography, useThemeColors } from "../../../theme";
 import { postMagicLinkRequest } from "../api/magicLinkApi";

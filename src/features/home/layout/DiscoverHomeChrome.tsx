@@ -4,7 +4,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View, Platform } from "react-native";
 import { Skeleton } from "../../../components/ui";
 import { AccountType, type AccountTypeValue } from "../../../constants/accountType";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useCompactA11yGuard } from "../../../lib/layout";
 import { radii, space, useScaledTypography, useThemeColors, useThemedStyles } from "../../../theme";

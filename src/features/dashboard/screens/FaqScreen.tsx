@@ -17,7 +17,7 @@ import { radii, space, typography, useThemeColors, useThemedStyles } from "../..
 import { useAuth } from "../../auth/context/AuthContext";
 import { postWriteUs } from "../../home/api/homeApi";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { useAppTranslation, normalizeAppCopy } from "../../../i18n/useAppTranslation";
+import { useAppTranslation, normalizeAppCopy } from "@/i18n/useAppTranslation";
 import { fetchCmsFaq } from "../../content/api/cmsApi";
 import { queryKeys } from "../../../lib/queryKeys";
 import { FAQ_SECTIONS, type FaqItem, type FaqSection } from "../content/faqContent";

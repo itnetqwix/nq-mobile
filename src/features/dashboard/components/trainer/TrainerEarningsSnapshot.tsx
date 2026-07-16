@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { fetchTrainerEarnings } from "../../../wallet/walletApi";
 import { DashboardStatChip } from "../shared/DashboardStatChip";
-import { useAppTranslation } from "../../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { computeTrainerEarningsDisplay } from "./trainerEarningsDisplayLogic";
 
 type Props = {

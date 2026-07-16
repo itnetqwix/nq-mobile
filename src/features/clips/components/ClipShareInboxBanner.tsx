@@ -12,7 +12,7 @@ import {
   type ClipShareRequestRow,
 } from "../api/clipsShareApi";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 type Props = {
   onAccepted?: () => void;

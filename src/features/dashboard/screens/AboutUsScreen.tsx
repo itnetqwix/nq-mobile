@@ -7,7 +7,7 @@ import { ScreenLoadingState } from "../../../components/ui";
 import { fetchCmsStaticPage } from "../../content/api/cmsApi";
 import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 const FEATURE_KEYS = [
   { icon: "videocam-outline" as const, key: "liveVideo" },

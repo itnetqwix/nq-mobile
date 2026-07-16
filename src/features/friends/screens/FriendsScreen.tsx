@@ -42,7 +42,7 @@ import { ShareClipsPanel } from "../components/ShareClipsPanel";
 import { InviteFriendsScreen } from "../../dashboard/screens/InviteFriendsScreen";
 import { useChatRoomChrome } from "../../chats/hooks/useChatRoomChrome";
 import { ChatRoomScreen } from "../../chats/screens/ChatRoomScreen";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { FriendDetailScreen } from "./FriendDetailScreen";
 
 const PRIMARY_TABS = [

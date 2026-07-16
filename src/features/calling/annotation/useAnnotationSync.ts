@@ -141,7 +141,6 @@ export function useAnnotationSync({
     }
     if (!pending || !isTrainer) return;
     lastCanvasSizeRef.current = pending.canvasSize;
-    pushStrokeToBuffer(pending.stroke, pending.canvasSize);
     lastEmitAtRef.current = Date.now();
     if (socket?.connected) {
       try {
@@ -156,16 +155,19 @@ export function useAnnotationSync({
         /* ignore */
       }
     }
-  }, [canvasIndex, isTrainer, pushStrokeToBuffer, sessionId, socket, userInfo]);
+  }, [canvasIndex, isTrainer, sessionId, socket, userInfo]);
 
   const emitStroke = useCallback(
     (stroke: AnnotationStroke, canvasSize: CanvasSize) => {
       if (!isTrainer) return;
+      // Always buffer locally first so trainer sees text/shapes immediately
+      // (and screenshots capture them). Only throttle the socket fan-out.
+      lastCanvasSizeRef.current = canvasSize;
+      pushStrokeToBuffer(stroke, canvasSize);
+
       const minMs = drawingEmitMinMsRef.current;
       const now = Date.now();
       if (minMs <= 0 || now - lastEmitAtRef.current >= minMs) {
-        lastCanvasSizeRef.current = canvasSize;
-        pushStrokeToBuffer(stroke, canvasSize);
         lastEmitAtRef.current = now;
         if (socket?.connected) {
           try {

@@ -17,7 +17,7 @@ import {
   saveTraineeNote,
   type TraineeNote,
 } from "../../dashboard/api/trainerNotesApi";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../lib/haptics";
 import {
   getTraineeNoteCollapsed,

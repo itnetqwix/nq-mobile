@@ -10,7 +10,7 @@ import {
   canEnterLesson,
   canPromptEarlySessionEnd,
 } from "../../../lib/sessions/sessionUtils";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemedStyles } from "../../../theme";
 import { navigationRef } from "../../../navigation/navigationRef";
 

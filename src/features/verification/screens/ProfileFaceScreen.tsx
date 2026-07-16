@@ -26,7 +26,7 @@ import { fetchSportCategories } from "../../auth/api/masterApi";
 import { useAuth } from "../../auth/context/AuthContext";
 import { apiClient } from "../../../api/client";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { VerificationProgressHeader } from "../components/VerificationProgressHeader";
 import {

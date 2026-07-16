@@ -800,15 +800,22 @@ export function ClipPlayer({
     return () => clearInterval(id);
   }, [applyNaturalSize, playbackError, player, retryKey, uri]);
 
+  const onProgressSecondsRef = useRef(onProgressSeconds);
+  onProgressSecondsRef.current = onProgressSeconds;
+  const onDurationSecondsRef = useRef(onDurationSeconds);
+  onDurationSecondsRef.current = onDurationSeconds;
+  const onEndedRef = useRef(onEnded);
+  onEndedRef.current = onEnded;
+
   useEventListener(player, "timeUpdate", ({ currentTime }) => {
     // Don't fight the scrub thumb / remote scrub with stale decoder timestamps.
     if (scrubbingRef.current) return;
-    if (onProgressSeconds) onProgressSeconds(currentTime || 0);
-    if (player.duration > 0) onDurationSeconds?.(player.duration);
+    onProgressSecondsRef.current?.(currentTime || 0);
+    if (player.duration > 0) onDurationSecondsRef.current?.(player.duration);
   });
 
   useEventListener(player, "playToEnd", () => {
-    onEnded?.();
+    onEndedRef.current?.();
   });
 
   const onLayout = useCallback(

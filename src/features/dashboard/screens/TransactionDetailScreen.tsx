@@ -26,7 +26,7 @@ import { SessionTimelineCard } from "../../support/SessionTimelineCard";
 import { TraineeChargeBreakdown } from "../../payments/TraineeChargeBreakdown";
 import { TrainerEarningsBreakdown } from "../../payments/TrainerEarningsBreakdown";
 import { buildPaymentReceiptText } from "../../wallet/lib/buildPaymentReceiptText";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
 import { AccountType } from "../../../constants/accountType";
 

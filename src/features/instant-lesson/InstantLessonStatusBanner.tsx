@@ -11,10 +11,15 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
-import { useAppTranslation } from "../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../lib/queryKeys";
 import { fetchScheduledMeetings } from "../home/api/homeApi";
-import { canRejoinLesson, isInstantLesson } from "../../lib/sessions/sessionUtils";
+import {
+  canRejoinLesson,
+  isInstantLesson,
+  isLessonEffectivelyEnded,
+  normalizeSessionStatus,
+} from "../../lib/sessions/sessionUtils";
 import { navigationRef } from "../../navigation/navigationRef";
 import { useAuth } from "../auth/context/AuthContext";
 import { AccountType } from "../../constants/accountType";
@@ -58,6 +63,27 @@ export function InstantLessonStatusBanner() {
   const showRejoinPillBase = isTrainer && !!rejoinLessonId && !trainerIncoming;
   const [dismissedRejoin, setDismissedRejoin] = useState(false);
   const showRejoinPill = showRejoinPillBase && !dismissedRejoin;
+
+  // Drop stale "Session in progress" when booking already ended server-side.
+  useEffect(() => {
+    const ended = (id: string | undefined | null) => {
+      if (!id) return false;
+      const row = (sessions as Record<string, unknown>[]).find(
+        (s) => String(s._id ?? s.id ?? "") === String(id)
+      );
+      if (!row) return false;
+      const status = normalizeSessionStatus(row.status);
+      return status === "completed" || status === "cancelled" || isLessonEffectivelyEnded(row);
+    };
+    if (ended(traineeBooking?.lessonId)) clearTraineeBooking();
+    if (ended(trainerIncoming?.lessonId)) clearTrainerIncoming();
+  }, [
+    sessions,
+    traineeBooking?.lessonId,
+    trainerIncoming?.lessonId,
+    clearTraineeBooking,
+    clearTrainerIncoming,
+  ]);
 
   const fade = useRef(new Animated.Value(0)).current;
   const slide = useRef(new Animated.Value(-32)).current;

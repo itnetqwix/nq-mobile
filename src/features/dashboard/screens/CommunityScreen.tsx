@@ -47,7 +47,7 @@ import {
 } from "../../notifications/NotificationContext";
 import { useChatRoomChrome } from "../../chats/hooks/useChatRoomChrome";
 import { ChatRoomScreen } from "../../chats/screens/ChatRoomScreen";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import type { MenuStackParamList } from "../../../navigation/types";
 
 type CommunityFilter = "all" | "trainers" | "trainees" | "online" | "friends";

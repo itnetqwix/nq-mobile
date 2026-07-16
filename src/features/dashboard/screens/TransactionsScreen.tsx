@@ -31,7 +31,7 @@ import { useAuth } from "../../auth/context/AuthContext";
 import { dedupeRowsById, fetchBookingTransactions } from "../../home/api/homeApi";
 import type { MenuStackParamList } from "../../../navigation/types";
 import { openShellSurface } from "../../../navigation/openShellSurface";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTabBarBottomInset";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";

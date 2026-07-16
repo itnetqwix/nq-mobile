@@ -31,7 +31,7 @@ import { fetchRecentTrainees } from "../../home/api/homeApi";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import { useAuth } from "../../auth/context/AuthContext";
 import { AccountType } from "../../../constants/accountType";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { openChatWithUser } from "../../chats/lib/openChatWithUser";
 import { sendTraineeNudge } from "../../dashboard/api/trainerNotesApi";
 import { StudentNoteSheet } from "../components/StudentNoteSheet";
