@@ -13,7 +13,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Button,
   HelpBubble,
@@ -145,7 +145,7 @@ function TimePickerModal({
   onCancel: () => void;
   onConfirm: (next: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const styles = useStyles();
   const init = parseHms(initial);
   const [hour, setHour] = useState(init.hour);
@@ -233,7 +233,7 @@ function TimePickerModal({
 }
 
 export function TrainerScheduleScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
   const queryClient = useQueryClient();

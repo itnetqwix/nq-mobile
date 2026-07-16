@@ -10,13 +10,13 @@ import { fetchTrainerEarnings } from "../walletApi";
 import { EarningsTrendsCard } from "../components/EarningsTrendsCard";
 import { TrainerWithdrawSection } from "../components/TrainerWithdrawSection";
 import { useShellHeaderTitle } from "../../../navigation/useShellHeaderTitle";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import type { WalletStackParamList } from "../navigation/WalletNavigator";
 
 type Props = NativeStackScreenProps<WalletStackParamList, "TrainerEarnings">;
 
 export function TrainerEarningsScreen({ navigation }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   useShellHeaderTitle(t("wallet.earningsTrends", { defaultValue: "Earnings & trends" }));
   const styles = useStyles();
   const fmt = useCurrencyFormatter();

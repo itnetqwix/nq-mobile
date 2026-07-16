@@ -15,7 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useMutation } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Button,
   Card,
@@ -34,7 +34,7 @@ import {
 import { haptics } from "../../../lib/haptics";
 
 export function HibernateAccountScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const { signOut } = useAuth();
 

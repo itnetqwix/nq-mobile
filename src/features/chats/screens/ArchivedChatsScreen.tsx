@@ -11,7 +11,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { EmptyState, MorphRefreshScrollSurface, Skeleton } from "../../../components/ui";
 import {
   FLASHLIST_PERF_DEFAULTS,
@@ -36,7 +36,7 @@ function partnerFromConversation(conv: any, myId: string) {
 }
 
 export function ArchivedChatsScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const navigation = useNavigation();
   const queryClient = useQueryClient();

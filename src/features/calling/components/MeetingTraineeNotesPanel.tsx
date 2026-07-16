@@ -22,7 +22,7 @@ export function MeetingTraineeNotesPanel({ notes, topOffset = 120 }: Props) {
         accessibilityRole="button"
       >
         <Ionicons name="document-text-outline" size={16} color={meetingTheme.white} />
-        <Text style={styles.headerText}>Coach notes ({notes.length})</Text>
+        <Text style={styles.headerText}>Expert notes ({notes.length})</Text>
         <Ionicons
           name={expanded ? "chevron-up" : "chevron-down"}
           size={16}

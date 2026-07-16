@@ -33,4 +33,5 @@ export {
   localizeNotificationCopy,
   localizeNotificationItem,
 } from "./notificationCopy";
+export { replaceLegacyClipTerms } from "./mediaTerms";
 export { useRoleLabels } from "./useRoleLabels";

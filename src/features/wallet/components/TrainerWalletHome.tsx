@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MorphRefreshHeader } from "../../../components/ui";
 import { useMorphRefreshBundle } from "../../../lib/refresh/useMorphRefreshBundle";
@@ -65,7 +65,7 @@ function MenuRow({
 }
 
 export function TrainerWalletHome({ navigation }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const bottomPad = useFloatingTabBarBottomInset(space.md);
   const pointsQuery = useQuery({

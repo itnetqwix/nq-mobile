@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemedStyles } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useCurrencyFormatter } from "../../../lib/intl";
@@ -13,7 +13,7 @@ export function TrainerEarningsPanel({
 }: {
   onNavigateConnect?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const styles = useThemedStyles((c) =>
     StyleSheet.create({
       card: {

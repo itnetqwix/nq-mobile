@@ -1,7 +1,7 @@
 import { DateTime } from "luxon";
 import React, { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { ScheduleBookingCalendar } from "../../../scheduled-booking/components/ScheduleBookingCalendar";
 import { SCHEDULE_BOOKING_HORIZON_DAYS } from "../../../scheduled-booking/constants";
 import { space, typography, useThemeColors } from "../../../../theme";
@@ -17,7 +17,7 @@ type Props = {
 };
 
 export function TrainerAvailabilityCalendarPreview({ inventory, trainerTz }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const zone = trainerTz.trim() || "America/New_York";
   const [month, setMonth] = useState(() => DateTime.now().setZone(zone).startOf("month"));

@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { ShellSurfaceMeta } from "../features/dashboard/config/shellSurfaces";
+import { withAppMediaTerms } from "./useAppTranslation";
 
 const SHELL_KEYS: Record<string, string> = {
   clips: "shell.clips",
@@ -17,6 +18,7 @@ const SHELL_KEYS: Record<string, string> = {
 };
 
 export function localizedShellTitle(t: TFunction, meta: Pick<ShellSurfaceMeta, "id" | "title">): string {
+  const tt = withAppMediaTerms(t);
   const key = SHELL_KEYS[meta.id];
-  return key ? t(key, { defaultValue: meta.title }) : meta.title;
+  return key ? tt(key, { defaultValue: meta.title }) : tt(meta.title);
 }

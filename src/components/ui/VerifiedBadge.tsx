@@ -14,7 +14,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors } from "../../theme";
 import { Button } from "./Button";
 
@@ -31,7 +31,7 @@ export type VerifiedBadgeProps = {
 };
 
 export function VerifiedBadge({ size = 14, reviewedAt, noTooltip, tint }: VerifiedBadgeProps) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const [open, setOpen] = useState(false);
 

@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   FlatList,
   Modal,
@@ -76,7 +76,7 @@ function useMediaViewerStyles() {
 }
 
 export function ChatMediaViewerModal({ visible, items, initialIndex, onClose }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const insets = useSafeAreaInsets();
   const styles = useMediaViewerStyles();
   const listRef = useRef<FlatList<ChatMediaItem>>(null);
@@ -218,7 +218,7 @@ function MediaPage({
   isActive: boolean;
   styles: ReturnType<typeof useMediaViewerStyles>;
 }) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 

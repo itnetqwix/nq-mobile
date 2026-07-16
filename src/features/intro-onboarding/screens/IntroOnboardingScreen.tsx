@@ -170,7 +170,7 @@ export function IntroOnboardingScreen({
         ? "Get 1-on-1 coaching from verified experts."
         : activeSlide.id === "coaches"
           ? "Browse by sport, skill level, and schedule."
-          : "HD video sessions, clips, and game plans in your locker.",
+          : "HD video sessions, videos, and game plans in your locker.",
   });
   const badge = t(activeSlide.badgeKey, {
     defaultValue:

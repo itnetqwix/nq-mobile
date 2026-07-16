@@ -83,7 +83,7 @@ export function SessionHandoffScreen({
             {summary?.clips_reviewed_count ? (
               <StatCard
                 icon="film-outline"
-                label="Clips attached"
+                label="Videos attached"
                 value={`${summary.clips_reviewed_count}`}
               />
             ) : null}
@@ -136,7 +136,7 @@ export function SessionHandoffScreen({
             ) : null}
             {!isTrainer && summary?.shared_notes?.length ? (
               <View style={[styles.notesCard, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
-                <Text style={[styles.notesTitle, { color: c.text }]}>Coach notes</Text>
+                <Text style={[styles.notesTitle, { color: c.text }]}>Expert notes</Text>
                 {summary.shared_notes.map((n, i) => (
                   <Text key={`${i}-${n.text.slice(0, 12)}`} style={[styles.noteLine, { color: c.textMuted }]}>
                     · {n.text}

@@ -1,12 +1,14 @@
 import type { TFunction } from "i18next";
 import { getSystemStatePreset } from "../features/system-states/presets/systemStateRegistry";
 import type { SystemStateId, SystemStatePreset } from "../features/system-states/presets/types";
+import { withAppMediaTerms } from "./useAppTranslation";
 
 export function getLocalizedSystemStatePreset(
   stateId: SystemStateId,
-  t: TFunction
+  rawT: TFunction
 ): SystemStatePreset {
   const base = getSystemStatePreset(stateId);
+  const t = withAppMediaTerms(rawT);
   const ns = `systemStates.${stateId}`;
   return {
     ...base,

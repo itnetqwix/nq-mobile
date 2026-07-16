@@ -359,8 +359,8 @@ export function MeetingSurface({
     onPeerClipsShared: isTrainer
       ? () => {
           pushLocalToast({
-            title: "Trainee shared clips",
-            description: "Review the clips your Enthusiast sent during the lesson.",
+            title: "Enthusiast shared videos",
+            description: "Review the videos your Enthusiast sent during the lesson.",
             type: NOTIFICATION_TYPES.TRANSCATIONAL,
             bookingInfo: { kind: "trainee_shared_clips" },
           });
@@ -691,7 +691,7 @@ export function MeetingSurface({
       }
       const playable = clips.filter((c) => getClipPlaybackUrl(c));
       if (playable.length === 0) {
-        Alert.alert("Clip unavailable", "Could not resolve playback URLs for the selected clips.");
+        Alert.alert("Video unavailable", "Could not resolve playback URLs for the selected videos.");
         return;
       }
       const primary = playable[0];
@@ -713,8 +713,8 @@ export function MeetingSurface({
       const playable = clips.filter((c) => getClipPlaybackUrl(c));
       if (playable.length === 0) {
         Alert.alert(
-          "Clip unavailable",
-          "Could not resolve playback URLs for the selected clips."
+          "Video unavailable",
+          "Could not resolve playback URLs for the selected videos."
         );
         return;
       }
@@ -729,13 +729,13 @@ export function MeetingSurface({
         setTraineeDroveClips(true);
         clipSync.broadcastClipsMidLesson(playable);
         pushLocalToast({
-          title: "Clips shared",
-          description: "Your Expert can now review these clips in the lesson.",
+          title: "Videos shared",
+          description: "Your Expert can now review these videos in the lesson.",
           type: NOTIFICATION_TYPES.TRANSCATIONAL,
         });
       } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : "Could not share clips.";
-        Alert.alert("Share clips", msg);
+        const msg = e instanceof Error ? e.message : "Could not share videos.";
+        Alert.alert("Share videos", msg);
       }
     },
     [
@@ -818,7 +818,7 @@ export function MeetingSurface({
       const t = String(c?.title ?? c?.name ?? "").trim();
       return t || `Clip ${i + 1}`;
     });
-    return [labels[0] ?? "Clip 1", labels[1] ?? "Clip 2"];
+    return [labels[0] ?? "Video 1", labels[1] ?? "Video 2"];
   }, [clipSync.selectedClips]);
 
   const lockedDualClip = dualClip && clipSync.lockMode;
@@ -1656,7 +1656,7 @@ export function MeetingSurface({
           {inClipMode && activeClipUri ? (
             <ClipMiniPip
               uri={activeClipUri}
-              label="Clips"
+              label="Videos"
               isPlaying={clipSync.isPlaying}
               bottomOffset={chrome.pipSafeBottom}
               onPress={() => {

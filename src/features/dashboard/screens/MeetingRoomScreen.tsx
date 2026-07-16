@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Button, EmptyState } from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useQuery } from "@tanstack/react-query";
@@ -17,7 +17,7 @@ import {
 import { navigationRef } from "../../../navigation/navigationRef";
 
 export function MeetingRoomScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
 

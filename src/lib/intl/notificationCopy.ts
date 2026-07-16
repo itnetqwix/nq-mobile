@@ -5,6 +5,7 @@
 
 import i18n from "i18next";
 import { getRoleTerm, replaceLegacyRoleTerms } from "./terminology";
+import { replaceLegacyClipTerms } from "./mediaTerms";
 
 export type NotificationCopyMeta = Record<string, unknown> | null | undefined;
 
@@ -75,14 +76,14 @@ export function localizeNotificationCopy(
           localizedBody &&
           localizedBody !== bodyKey
             ? localizedBody
-            : replaceLegacyRoleTerms(description ?? ""),
+            : replaceLegacyClipTerms(replaceLegacyRoleTerms(description ?? "")),
       };
     }
   }
 
   return {
-    title: replaceLegacyRoleTerms(title ?? ""),
-    description: replaceLegacyRoleTerms(description ?? ""),
+    title: replaceLegacyClipTerms(replaceLegacyRoleTerms(title ?? "")),
+    description: replaceLegacyClipTerms(replaceLegacyRoleTerms(description ?? "")),
   };
 }
 

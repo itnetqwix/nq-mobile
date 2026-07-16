@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import React, { useCallback, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { Button, Card, ScreenContainer } from "../../../components/ui";
 import { FadeInView } from "../../../lib/motion/FadeInView";
@@ -60,7 +60,7 @@ const stepStyles = StyleSheet.create({
 });
 
 export function StripeConnectOnboardingScreen(_props: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   useShellHeaderTitle(t("wallet.stripeConnectTitle", { defaultValue: "Payout setup" }));
   const c = useThemeColors();
   const { user, refreshUser } = useAuth();

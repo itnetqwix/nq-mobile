@@ -102,7 +102,7 @@ function normalizeRecord(raw: any): PracticeHistoryRecord | null {
     clips: Array.isArray(raw.clips)
       ? raw.clips.map((c: any) => ({
           id: String(c?.id ?? ""),
-          title: String(c?.title ?? "Clip"),
+          title: String(c?.title ?? "Video"),
         }))
       : [],
     shots: shotsFromLegacy,

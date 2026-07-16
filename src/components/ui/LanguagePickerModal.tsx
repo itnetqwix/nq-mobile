@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { APP_LANGUAGES } from "../../i18n/languages";
@@ -15,7 +15,7 @@ type Props = {
 };
 
 export function LanguagePickerModal({ visible, selectedCode, onClose, onSelect }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>

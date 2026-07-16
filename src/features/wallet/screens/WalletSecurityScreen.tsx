@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Card } from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
@@ -23,7 +23,7 @@ import { savePinSession } from "../security/pinSessionStore";
 import { useShellHeaderTitle } from "../../../navigation/useShellHeaderTitle";
 
 export function WalletSecurityScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   useShellHeaderTitle(t("wallet.security"));
   const styles = useThemedStyles((palette) =>

@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useCallback, useMemo } from "react";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { localizedNavLabel } from "../../../i18n/navLabels";
 import {
@@ -26,7 +26,7 @@ import { useAuth } from "../../auth/context/AuthContext";
  * with two different targets again.
  */
 export function MenuHomeScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
   const { user, accountType, signOut } = useAuth();

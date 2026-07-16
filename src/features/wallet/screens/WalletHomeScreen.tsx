@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useMemo } from "react";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MorphRefreshHeader, Skeleton } from "../../../components/ui";
 import { useMorphRefreshBundle } from "../../../lib/refresh/useMorphRefreshBundle";
@@ -105,7 +105,7 @@ function useWalletHomeStyles() {
 }
 
 function TraineeWalletHome({ navigation }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useWalletHomeStyles();
   const bottomPad = useFloatingTabBarBottomInset(space.md);
@@ -303,7 +303,7 @@ function MenuRow({
 }
 
 export function WalletHomeScreen(props: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   useShellHeaderTitle(t("wallet.title"));
   const { accountType } = useAuth();
   const insets = useSafeAreaInsets();

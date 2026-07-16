@@ -31,7 +31,7 @@ export function TraineeQuickChipsRow({ onInstant, onBookNow, onClips }: Props) {
       },
       {
         id: "clips",
-        label: t("discoverHome.quickClips", { defaultValue: "Clips" }),
+        label: t("discoverHome.quickClips", { defaultValue: "Videos" }),
         subtitle: t("discoverHome.quickClipsSub", { defaultValue: "Your library" }),
         icon: "film-outline",
         onPress: onClips,

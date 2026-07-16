@@ -20,7 +20,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback } from "react";
 import { FlashList } from "@shopify/flash-list";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import {
   EmptyState,
@@ -100,7 +100,7 @@ function PaymentRow({
 }) {
   const styles = usePaymentMethodStyles();
   const c = useThemeColors();
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const isWallet = !!method.walletType;
   const iconName: keyof typeof Ionicons.glyphMap = isWallet
     ? method.walletType === "apple_pay"
@@ -209,7 +209,7 @@ function usePaymentMethodStyles() {
 export function SavedPaymentMethodsScreen({ navigation }: Props) {
   const styles = usePaymentMethodStyles();
   const c = useThemeColors();
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const queryClient = useQueryClient();
 
   const { data, isLoading, refetch, isRefetching } = useQuery({

@@ -13,7 +13,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Avatar,
   Button,
@@ -88,7 +88,7 @@ function readNotificationPrefs(user: Record<string, unknown> | null): UserNotifi
 }
 
 export function SettingsScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useSettingsStyles();
   const navigation = useNavigation<NativeStackNavigationProp<MenuStackParamList>>();
@@ -1291,7 +1291,7 @@ export function SettingsScreen() {
           density="compact"
           icon="cloud-upload-outline"
           title={t("friends.privacy.allowUploadToMe", {
-            defaultValue: "Allow friends to upload clips to my account",
+            defaultValue: "Allow friends to upload Videos to my account",
           })}
           subtitle={t("friends.privacy.allowUploadToMeHint", {
             defaultValue: "Uploads land in your locker and count against your storage quota.",

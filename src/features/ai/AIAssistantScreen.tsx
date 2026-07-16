@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { KeyboardStickyComposerLayout } from "../../components/ui";
 import { apiClient } from "../../api/client";
@@ -235,7 +235,7 @@ function useAiAssistantStyles() {
 }
 
 export default function AIAssistantScreen({ onClose }: { onClose?: () => void }) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const colors = useThemeColors();
   const styles = useAiAssistantStyles();
   const insets = useSafeAreaInsets();

@@ -19,7 +19,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
 import type { HomeStackParamList } from "../../../navigation/types";
 import { openShellSurface } from "../../../navigation/openShellSurface";
@@ -45,7 +45,7 @@ export function ProfileCompletionPill({
   hideAtOrAbove = 100,
   onStepPress,
 }: ProfileCompletionPillProps) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const { user, accountType } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();

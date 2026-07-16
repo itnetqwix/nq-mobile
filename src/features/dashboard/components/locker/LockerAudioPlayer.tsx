@@ -5,7 +5,7 @@ import {
 } from "expo-audio";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { space, useThemeColors, useThemedStyles } from "../../../../theme";
 
@@ -22,7 +22,7 @@ function formatSec(sec: number): string {
 }
 
 export function LockerAudioPlayer({ uri, title }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
   const player = useAudioPlayer(uri ? { uri } : null);

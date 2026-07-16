@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles, type AppColors } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
 
@@ -47,7 +47,7 @@ type Props = {
 };
 
 export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
   const onlineColors = useMemo(() => presencePalette(c, true), [c]);

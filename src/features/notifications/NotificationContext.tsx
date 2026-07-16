@@ -65,7 +65,7 @@ export const NOTIFICATION_TITLES = {
   fiveMinutesRemaining: "5 Minutes Left",
   oneMinuteRemaining: "1 Minute Left",
   sessionEnded: "Session Ended",
-  clipShared: "Clip Shared",
+  clipShared: "Video shared",
   bookingReminder: "Session Reminder",
   instantLessonAccepted: "Instant lesson accepted",
   instantLessonDeclined: "Instant lesson declined",

@@ -34,7 +34,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 import { Alert } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import { getRoleTerm } from "../../lib/intl/terminology";
 
 import {
@@ -107,7 +107,7 @@ export function useSessionExtensionFlow({
    *  flickering through `idle`. */
   const lastRequestIdRef = useRef<string | null>(null);
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
-  const { t } = useTranslation();
+  const { t } = useAppTranslation();
   const expertLabel = getRoleTerm("trainer");
 
   const reset = useCallback(() => {

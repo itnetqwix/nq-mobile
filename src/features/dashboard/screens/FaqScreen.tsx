@@ -17,7 +17,7 @@ import { radii, space, typography, useThemeColors, useThemedStyles } from "../..
 import { useAuth } from "../../auth/context/AuthContext";
 import { postWriteUs } from "../../home/api/homeApi";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useAppTranslation, normalizeAppCopy } from "../../../i18n/useAppTranslation";
 import { fetchCmsFaq } from "../../content/api/cmsApi";
 import { queryKeys } from "../../../lib/queryKeys";
 import { FAQ_SECTIONS, type FaqItem, type FaqSection } from "../content/faqContent";
@@ -51,11 +51,23 @@ export function FaqScreen() {
   const faqSections: FaqSection[] = useMemo(() => {
     if (cmsFaq?.sections?.length) {
       return cmsFaq.sections.map((sec) => ({
-        title: sec.title,
-        items: sec.items.map((it) => ({ id: it.id, q: it.q, a: it.a })),
+        title: normalizeAppCopy(sec.title),
+        items: sec.items.map((it) => ({
+          id: it.id,
+          q: normalizeAppCopy(it.q),
+          a: normalizeAppCopy(it.a),
+        })),
       }));
     }
-    return FAQ_SECTIONS;
+    return FAQ_SECTIONS.map((sec) => ({
+      ...sec,
+      title: normalizeAppCopy(sec.title),
+      items: sec.items.map((it) => ({
+        ...it,
+        q: normalizeAppCopy(it.q),
+        a: normalizeAppCopy(it.a),
+      })),
+    }));
   }, [cmsFaq]);
 
   /**

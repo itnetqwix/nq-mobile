@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Alert, StyleSheet, Text, TextInput, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Button } from "../../../components/ui";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -27,7 +27,7 @@ type Props = {
 };
 
 export function TrainerWithdrawSection({ showPreference = true, onNavigateConnect }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const styles = useStyles();
   const queryClient = useQueryClient();
   const [withdrawAmount, setWithdrawAmount] = useState("");

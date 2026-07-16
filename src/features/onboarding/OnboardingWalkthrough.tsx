@@ -51,7 +51,7 @@ import Animated, {
 } from "react-native-reanimated";
 import * as SecureStore from "expo-secure-store";
 import { Ionicons } from "@expo/vector-icons";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../auth/context/AuthContext";
 import {
@@ -198,7 +198,7 @@ export function OnboardingWalkthrough({
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const styles = useStyles();
 
   const [visible, setVisible] = useState(false);
@@ -566,7 +566,7 @@ function OnboardingPage({
   motionScale: number;
 }) {
   const c = useThemeColors();
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const styles = useStyles();
   const accentColor = c[step.accent];
 

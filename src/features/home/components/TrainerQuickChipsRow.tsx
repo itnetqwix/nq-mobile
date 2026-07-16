@@ -30,7 +30,7 @@ export function TrainerQuickChipsRow({ onSchedule, onSessions, onClips }: Props)
       },
       {
         id: "clips",
-        label: t("discoverHome.quickClips", { defaultValue: "Clips" }),
+        label: t("discoverHome.quickClips", { defaultValue: "Videos" }),
         subtitle: t("discoverHome.quickClipsSubTrainer", { defaultValue: "Enthusiast media" }),
         icon: "film-outline",
         onPress: onClips,

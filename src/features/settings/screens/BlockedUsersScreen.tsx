@@ -15,7 +15,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback } from "react";
 import { FlashList } from "@shopify/flash-list";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Avatar,
   Card,
@@ -41,7 +41,7 @@ import {
 const BLOCKED_KEY = ["settings", "blockedUsers"] as const;
 
 export function BlockedUsersScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const qc = useQueryClient();
 

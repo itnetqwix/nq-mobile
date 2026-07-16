@@ -446,8 +446,8 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
           await addTraineeClipsToBookedSession(lessonId, selectedClipIds);
         } catch (e: unknown) {
           const err = e as { response?: { data?: { message?: string } }; message?: string };
-          const msg = err?.response?.data?.message ?? err?.message ?? "Clips could not be linked.";
-          Alert.alert("Clips", `${msg} You can still continue; add clips from the session later if needed.`);
+          const msg = err?.response?.data?.message ?? err?.message ?? "Videos could not be linked.";
+          Alert.alert("Videos", `${msg} You can still continue; add videos from the session later if needed.`);
         }
       }
       const traineeId = String((user as Record<string, unknown>)?._id ?? (user as Record<string, unknown>)?.id ?? "");

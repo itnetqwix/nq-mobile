@@ -39,7 +39,7 @@ export const EARLY_END_REASON_OPTIONS: EarlyEndReasonOption[] = [
   },
   {
     code: "coach_not_responsive",
-    label: "Coach not responsive",
+    label: "Expert not responsive",
     roles: ["trainee"],
   },
   {

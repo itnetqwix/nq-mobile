@@ -17,7 +17,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
@@ -52,7 +52,7 @@ export function AutoTopUpScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<WalletStackParamList>>();
   const c = useThemeColors();
   const styles = useStyles();
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const fmt = useCurrencyFormatter();
   const queryClient = useQueryClient();
 

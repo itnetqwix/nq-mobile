@@ -229,8 +229,8 @@ export function DesignSystemScreen() {
         <Card padding={0}>
           <EmptyState
             icon="albums-outline"
-            title="No clips yet"
-            description="Upload your first clip to get started."
+            title="No videos yet"
+            description="Upload your first video to get started."
             actionLabel="Upload"
             onAction={() => undefined}
           />

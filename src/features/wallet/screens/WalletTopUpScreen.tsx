@@ -3,7 +3,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useMemo, useState } from "react";
 import { PlatformPayButton, PlatformPay } from "@stripe/stripe-react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Alert,
   Platform,
@@ -33,7 +33,7 @@ const PRESETS = [25, 50, 100, 200];
 type Props = NativeStackScreenProps<WalletStackParamList, "WalletTopUp">;
 
 export function WalletTopUpScreen({ navigation, route }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   useShellHeaderTitle(t("wallet.addFunds"));
   const c = useThemeColors();
   const insets = useSafeAreaInsets();

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   ActivityIndicator,
   Alert,
@@ -29,7 +29,7 @@ import {
 type Props = NativeStackScreenProps<WalletStackParamList, "PointsActivity">;
 
 export function PointsActivityScreen({ navigation }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
   const bottomPad = useFloatingTabBarBottomInset(space.md);

@@ -3,7 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import React, { useCallback, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Pressable,
   RefreshControl,
@@ -59,7 +59,7 @@ type DaySection = {
 };
 
 function TrainerSchedule() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
   const { user } = useAuth();
@@ -196,7 +196,7 @@ type TrainerSegment = "sessions" | "availability";
 
 /** Same UI as the Schedule bottom tab — use from dashboard deep links for parity. */
 export function TrainerScheduleTabs() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const styles = useStyles();
   const [segment, setSegment] = useState<TrainerSegment>("sessions");
 
@@ -239,7 +239,7 @@ export function TrainerScheduleTabs() {
 
 export function ScheduleScreen(_props: MainTabScreenProps<"Schedule">) {
   const { accountType } = useAuth();
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const styles = useStyles();
   if (accountType === AccountType.TRAINER) {
     return (

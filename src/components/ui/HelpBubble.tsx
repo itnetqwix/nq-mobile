@@ -20,7 +20,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors } from "../../theme";
 
 export type HelpBubbleProps = {
@@ -45,7 +45,7 @@ export function HelpBubble({
   tint,
   accessibilityLabel,
 }: HelpBubbleProps) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const [open, setOpen] = useState(false);
 

@@ -5,7 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React from "react";
 import { FlashList } from "@shopify/flash-list";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   ActivityIndicator,
   Pressable,
@@ -26,7 +26,7 @@ import { formatLedgerAmount, ledgerReferenceLabel } from "../lib/ledgerLabels";
 const PAGE_SIZE = 25;
 
 export function WalletActivityScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   useShellHeaderTitle(t("wallet.activity"));
   const c = useThemeColors();
   const styles = useThemedStyles((c) => StyleSheet.create({

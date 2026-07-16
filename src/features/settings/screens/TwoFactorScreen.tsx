@@ -26,7 +26,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Button,
   Card,
@@ -53,7 +53,7 @@ const DEVICES_KEY = ["settings", "twoFactor", "devices"] as const;
 type Method = "email" | "sms";
 
 export function TwoFactorScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const qc = useQueryClient();
 

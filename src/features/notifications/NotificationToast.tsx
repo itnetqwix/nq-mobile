@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useRef } from "react";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
 import {
   Animated,
   Easing,
@@ -80,7 +80,7 @@ function ToastRow({
   depth: number;
   onDismiss: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
   const localized = useMemo(

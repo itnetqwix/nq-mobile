@@ -16,7 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useMemo } from "react";
 import { ActivityIndicator, Alert, Linking, StyleSheet, Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Button,
   Card,
@@ -44,7 +44,7 @@ const STATUS_TONE: Record<DataExportStatus["state"], "neutral" | "info" | "succe
 };
 
 export function DataExportScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const qc = useQueryClient();
 

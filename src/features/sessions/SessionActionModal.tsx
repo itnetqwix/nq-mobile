@@ -762,8 +762,8 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                         scheduling_conflict: "Scheduling conflict",
                         enthusiasm_not_responsive: "Enthusiast not responsive",
                         trainee_left_unexpectedly: "Enthusiast left unexpectedly",
-                        coach_not_responsive: "Coach not responsive",
-                        coach_left_unexpectedly: "Coach left unexpectedly",
+                        coach_not_responsive: "Expert not responsive",
+                        coach_left_unexpectedly: "Expert left unexpectedly",
                         other: "Something else",
                       };
                       const value =

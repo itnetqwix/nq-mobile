@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Sheet } from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import {
@@ -96,7 +96,7 @@ export function PreClassChecklistSheet({
   onRunMediaCheck,
   onJoin,
 }: PreClassChecklistSheetProps) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = usePreClassChecklistStyles();
   const [open, setOpen] = useState(false);

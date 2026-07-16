@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Button, Card, ScreenContainer, SectionHeader } from "../../../components/ui";
 import { fetchStorageInfo } from "../../home/api/homeApi";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -24,7 +24,7 @@ function formatGb(bytes: number): string {
 }
 
 export function StoragePlanScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const navigation = useNavigation();
   const queryClient = useQueryClient();

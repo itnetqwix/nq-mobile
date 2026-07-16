@@ -17,7 +17,7 @@ import {
   View,
 } from "react-native";
 import { KeyboardStickyComposerLayout } from "../../components/ui";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../auth/context/AuthContext";
 import { postWriteUs } from "../home/api/homeApi";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
@@ -170,7 +170,7 @@ function useSupportChatStyles() {
 }
 
 export function SupportChatScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useSupportChatStyles();
   const { user } = useAuth();

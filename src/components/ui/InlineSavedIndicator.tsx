@@ -17,7 +17,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef } from "react";
 import { Animated, StyleSheet, Text } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useReduceMotion } from "../../lib/a11y";
 import { space, typography, useThemeColors } from "../../theme";
 
@@ -34,7 +34,7 @@ export function InlineSavedIndicator({
   label,
   tone = "success",
 }: InlineSavedIndicatorProps) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const reduceMotion = useReduceMotion();
   const fade = useRef(new Animated.Value(0)).current;

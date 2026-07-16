@@ -15,7 +15,7 @@
     "sessions": "Trainings",
     "chats": "Chats",
     "friends": "Freunde",
-    "clips": "Clips",
+    "clips": "Videos",
     "gamePlans": "Trainingspläne",
     "savedLessons": "Gespeicherte Stunden",
     "wallet": "Geldbörse",
@@ -127,7 +127,7 @@
     "regionalError": "Could not save preferences.",
     "notSignedIn": "Not signed in.",
     "storagePlan": "Storage plan",
-    "storagePlanSubtitle": "Manage clip storage and upgrades",
+    "storagePlanSubtitle": "Manage video storage and upgrades",
     "account": "Account",
     "appearance": "Appearance",
     "storage": "Storage",
@@ -193,28 +193,28 @@
     }
   },
   "locker": {
-    "myClips": "My clips",
-    "sharedClips": "Shared clips",
+    "myClips": "My videos",
+    "sharedClips": "Shared videos",
     "sharedBy": "Shared by {{name}}",
-    "noClips": "No clips yet",
-    "noClipsDescription": "Upload a clip here or add videos from the web locker — they appear by category.",
-    "noShared": "No shared clips",
-    "noSharedDescription": "Clips friends share with you appear here with who sent them.",
-    "uploadClip": "Upload clip",
+    "noClips": "No videos yet",
+    "noClipsDescription": "Upload a video here or add videos from the web locker — they appear by category.",
+    "noShared": "No shared videos",
+    "noSharedDescription": "Videos friends share with you appear here with who sent them.",
+    "uploadClip": "Upload video",
     "uncategorized": "Uncategorized",
-    "clipDefault": "Clip",
+    "clipDefault": "Video",
     "friendDefault": "Friend",
-    "uploadTitle": "Upload clip",
+    "uploadTitle": "Upload video",
     "uploadLead": "Pick a video from your device, add a title and sport, then we upload the file and a thumbnail to your locker.",
     "chooseVideo": "Choose video",
     "replaceVideo": "Replace video",
     "preparingPreview": "Preparing preview…",
     "titleLabel": "Title",
-    "titlePlaceholder": "Clip title",
+    "titlePlaceholder": "Video title",
     "sportFromProfile": "Sport (from your profile)",
     "sportCategory": "Sport / category",
     "shareTo": "Share to",
-    "shareMyClips": "My Clips",
+    "shareMyClips": "My Videos",
     "shareFriends": "Friends",
     "selectFriends": "Select friends to share with",
     "noFriendsForShare": "No friends found. Add friends from My Community.",
@@ -227,7 +227,7 @@
     "storageFullTitle": "Storage full",
     "storageFullBody": "You have reached your storage limit. Upgrade your plan in Settings → Storage plan.",
     "uploadedTitle": "Uploaded",
-    "uploadedBody": "Your clip has been uploaded and AI is auto-tagging it for better searchability.",
+    "uploadedBody": "Your video has been uploaded and AI is auto-tagging it for better searchability.",
     "uploadFailedTitle": "Upload failed",
     "uploadingVideo": "Uploading video…",
     "uploadingThumbnail": "Uploading thumbnail…",
@@ -458,9 +458,9 @@
     },
     "empty_dashboard": {
       "title": "Welcome to NetQwix",
-      "description": "Your dashboard will fill up once you book lessons, add clips, or connect with your expert.",
+      "description": "Your dashboard will fill up once you book lessons, add videos, or connect with your expert.",
       "primary": "Book a lesson",
-      "secondary": "Explore clips"
+      "secondary": "Explore videos"
     },
     "no_results": {
       "title": "No results found",
@@ -610,7 +610,7 @@
     "storage_limit": {
       "title": "Storage limit reached",
       "description": "Delete older uploads or contact support to increase your limit.",
-      "primary": "Manage clips",
+      "primary": "Manage videos",
       "secondary": "Contact support"
     },
     "chat_support_offline": {
@@ -632,7 +632,7 @@
     "login": "Login",
     "renewSubscription": "Renew subscription",
     "bookLesson": "Book a lesson",
-    "exploreClips": "Explore clips",
+    "exploreClips": "Explore videos",
     "resendEmail": "Resend email",
     "verifyNow": "Verify now",
     "requestNewLink": "Request new link",
@@ -646,7 +646,7 @@
     "viewPlans": "View plans",
     "viewSchedule": "View schedule",
     "updateApp": "Update app",
-    "manageClips": "Manage clips",
+    "manageClips": "Manage videos",
     "rememberDevice": "Remember this device",
     "dismiss": "Dismiss"
   },
@@ -655,7 +655,7 @@
       "friends": "Friends",
       "requests": "Requests",
       "sent": "Sent",
-      "shareClips": "Share clips"
+      "shareClips": "Share videos"
     },
     "emptyFriends": "No friends yet",
     "emptyFriendsDescription": "Connect with experts and enthusiasts to build your network.",
@@ -792,7 +792,7 @@
     "description": "NetQwix connects athletes and learners with world-class experts for live, personalized training sessions. Whether you are an aspiring professional or a dedicated enthusiast, NetQwix brings expert guidance to your screen.",
     "whatWeOffer": "What We Offer",
     "howItWorks": "How it works",
-    "howItWorksBody": "1. Enthusiasts book instant or scheduled lessons with verified experts.\n2. Both join the native video room — review clips, draw, and record progress.\n3. Experts deliver game plans and feedback stored in your locker.",
+    "howItWorksBody": "1. Enthusiasts book instant or scheduled lessons with verified experts.\n2. Both join the native video room — review videos, draw, and record progress.\n3. Experts deliver game plans and feedback stored in your locker.",
     "missionTitle": "Our Mission",
     "missionText": "To democratize access to expert coaching by making world-class guidance available to everyone, everywhere — through technology that feels as natural as being in the same room as your expert.",
     "mobileApp": "NetQwix Mobile App",
@@ -807,8 +807,8 @@
         "desc": "Flexible booking system — schedule instant or recurring sessions."
       },
       "clips": {
-        "title": "Clip Sharing",
-        "desc": "Upload, share, and review training clips directly in the platform."
+        "title": "Video Sharing",
+        "desc": "Upload, share, and review training videos directly in the platform."
       },
       "community": {
         "title": "Community",
@@ -987,7 +987,7 @@
     "notAvailableTraineeOnly": "This section is only available for enthusiast accounts."
   },
   "shell": {
-    "clips": "Clips",
+    "clips": "Videos",
     "gamePlans": "Game Plans",
     "savedLessons": "Saved lessons",
     "invite": "Invite friends",
@@ -1089,7 +1089,7 @@
     "noSlots": "Add availability",
     "openSchedule": "Manage schedule",
     "goLive": "Go live for instant lessons",
-    "recentClips": "Recent enthusiast clips",
+    "recentClips": "Recent enthusiast videos",
     "seeClips": "View locker",
     "ratingPulse": "Your rating",
     "latestReview": "Latest review",
@@ -1177,7 +1177,7 @@
       "trainerLocalTime": "Lokale Expert-Zeit: {{time}}",
       "unavailable": "Nicht genug Zeit",
       "coachRate": "Expert-Tarif: {{rate}}/Std.",
-      "next": "Weiter: Clips anhängen",
+      "next": "Weiter: Videos anhängen",
       "pickAnotherTime": "Andere Zeit wählen"
     },
     "confirm": {
@@ -1187,7 +1187,7 @@
       "trainerTime": "Expert lokal",
       "duration": "Dauer",
       "durationValue": "{{minutes}} Minuten",
-      "clips": "Clips",
+      "clips": "Videos",
       "clipsNone": "Keine",
       "clipsCount": "{{count}} ausgewählt",
       "subtotal": "Zwischensumme",

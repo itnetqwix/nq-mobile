@@ -109,10 +109,10 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
       <Pressable style={styles.empty} onPress={onViewMore}>
           <Ionicons name="film-outline" size={28} color={styles.emptyIcon.color} />
           <Text style={styles.emptyText}>
-            {t("dashboardHome.clipsEmpty", { defaultValue: "Upload clips to your locker" })}
+            {t("dashboardHome.clipsEmpty", { defaultValue: "Upload Videos to your locker" })}
           </Text>
           <Text style={styles.emptyCta}>
-            {t("dashboardHome.openClips", { defaultValue: "Open clips" })}
+            {t("dashboardHome.openClips", { defaultValue: "Open videos" })}
           </Text>
         </Pressable>
       </DashboardSection>
@@ -131,7 +131,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
           <Text style={styles.link}>
             {showViewMore
               ? t("dashboardHome.viewMoreClips", { defaultValue: "View more" })
-              : t("dashboardHome.openClips", { defaultValue: "Open clips" })}
+              : t("dashboardHome.openClips", { defaultValue: "Open videos" })}
           </Text>
         </Pressable>
       }

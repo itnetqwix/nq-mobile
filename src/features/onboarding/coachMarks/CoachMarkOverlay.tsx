@@ -22,7 +22,7 @@ import {
 } from "react-native";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useCoachMarkContext, type CoachMarkAnchor } from "./CoachMarkProvider";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 const TOOLTIP_MAX_WIDTH = 320;
 const ARROW = 10; // px — half-width of the pointer triangle
@@ -68,7 +68,7 @@ function computeLayout(anchor: CoachMarkAnchor, preferred: "top" | "bottom" | "a
 }
 
 export function CoachMarkOverlay() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const { active, dismiss } = useCoachMarkContext();
   const c = useThemeColors();
   const styles = useCoachMarkStyles();

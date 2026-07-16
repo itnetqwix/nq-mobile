@@ -1,7 +1,7 @@
 import { DrawerContentScrollView, type DrawerContentComponentProps } from "@react-navigation/drawer";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { localizedNavLabel } from "../i18n/navLabels";
 import {
   Alert,
@@ -29,7 +29,7 @@ const DRAWER_LOGO_HEIGHT = 80;
 const DRAWER_TOP_INSET_CAP = 14;
 
 export function DashboardDrawerContent(props: DrawerContentComponentProps) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const isGuest = useGuestMode();

@@ -74,8 +74,8 @@ function buildTipPool(
     // Daily-rotating general tips
     {
       icon: "camera-outline",
-      title: t("trainerDashboard.tip.clipTitle", { defaultValue: "Share a clip today" }),
-      body: t("trainerDashboard.tip.clipBody", { defaultValue: "Enthusiasts who see your coaching clips are 2× more likely to book." }),
+      title: t("trainerDashboard.tip.clipTitle", { defaultValue: "Share a video today" }),
+      body: t("trainerDashboard.tip.clipBody", { defaultValue: "Enthusiasts who see your coaching videos are 2× more likely to book." }),
       tone: "accent",
     },
     {
@@ -128,8 +128,8 @@ function buildTipPool(
     },
     {
       icon: "heart-outline",
-      title: t("trainerDashboard.tip.engageTitle", { defaultValue: "Engage with clips" }),
-      body: t("trainerDashboard.tip.engageBody", { defaultValue: "Comment on an Enthusiast's clip to build rapport and keep them coming back." }),
+      title: t("trainerDashboard.tip.engageTitle", { defaultValue: "Engage with videos" }),
+      body: t("trainerDashboard.tip.engageBody", { defaultValue: "Comment on an Enthusiast's video to build rapport and keep them coming back." }),
       tone: "success",
     },
   ];

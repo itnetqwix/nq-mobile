@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   FlatList,
@@ -24,7 +24,7 @@ type Props = {
 };
 
 export function TimeZoneSearchModal({ visible, selectedId, onClose, onConfirm }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, SEARCH_LOCAL_DEBOUNCE_MS);

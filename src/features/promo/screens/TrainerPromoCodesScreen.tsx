@@ -13,7 +13,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Button,
   Card,
@@ -80,7 +80,7 @@ function discountLabel(row: TrainerPromoRow): string {
 }
 
 export function TrainerPromoCodesScreen() {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
   const qc = useQueryClient();
@@ -439,7 +439,7 @@ function PromoCard({
   onToggle: () => void;
   toggling: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
   const status = promoStatus(row);

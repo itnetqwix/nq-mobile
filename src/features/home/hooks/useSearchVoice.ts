@@ -1,11 +1,11 @@
 import { useCallback } from "react";
 import { Alert } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useVoiceInput } from "../../ai/useVoiceInput";
 
 /** Voice-to-text for marketplace coach search (reuses AI transcription). */
 export function useSearchVoice(onTranscript: (text: string) => void) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
 
   const voice = useVoiceInput({
     maxDurationMs: 12_000,

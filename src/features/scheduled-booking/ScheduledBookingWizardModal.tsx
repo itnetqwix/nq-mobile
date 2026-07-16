@@ -1,6 +1,6 @@
 import React from "react";
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { space, useThemedStyles } from "../../theme";
 import { keyboardAvoidingBehavior, useKeyboardScrollPadding } from "../../lib/keyboard";
@@ -22,7 +22,7 @@ type Props = {
 };
 
 export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBooked }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   const scrollBottomPad = useKeyboardScrollPadding(space.xl);

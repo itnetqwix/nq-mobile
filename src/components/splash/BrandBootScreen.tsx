@@ -11,7 +11,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { useTranslation } from "react-i18next";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { brandImages } from "../../constants/images";
 import { typography } from "../../theme";
 import {
@@ -40,7 +40,7 @@ type Props = {
  * and a single indeterminate progress track (no shimmer dots).
  */
 export function BrandBootScreen({ message, animateIn = true }: Props) {
-  const { t } = useTranslation();
+  const { t  } = useAppTranslation();
   const statusText = message ?? t("splash.preparing", { defaultValue: "Getting things ready" });
   const tagline = t("splash.tagline", {
     defaultValue: "Quick Sessions over the 'Net",
