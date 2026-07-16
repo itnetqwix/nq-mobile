@@ -2,6 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useRoleLabels } from "../../../lib/intl/useRoleLabels";
 
 type Props = {
   daysRemaining: number;
@@ -11,6 +13,8 @@ type Props = {
 export function GracePeriodBanner({ daysRemaining, onCompleteVerification }: Props) {
   const c = useThemeColors();
   const styles = useStyles();
+  const { t } = useAppTranslation();
+  const { expert } = useRoleLabels();
   const daysLabel = daysRemaining === 1 ? "1 day" : `${daysRemaining} days`;
 
   return (
@@ -21,12 +25,22 @@ export function GracePeriodBanner({ daysRemaining, onCompleteVerification }: Pro
     >
       <Ionicons name="time-outline" size={20} color={c.brand} style={styles.icon} />
       <View style={styles.body}>
-        <Text style={styles.title}>Trainer verification</Text>
+        <Text style={styles.title}>
+          {t("verification.gracePeriodTitle", {
+            expert,
+            defaultValue: `${expert} verification`,
+          })}
+        </Text>
         <Text style={styles.text}>
-          You have {daysLabel} left to complete verification. You can keep using the app until then.
+          {t("verification.gracePeriodBody", {
+            days: daysLabel,
+            defaultValue: `You have ${daysLabel} left to complete verification. You can keep using the app until then.`,
+          })}
         </Text>
         {onCompleteVerification ? (
-          <Text style={styles.link}>Start verification →</Text>
+          <Text style={styles.link}>
+            {t("verification.gracePeriodCta", { defaultValue: "Start verification →" })}
+          </Text>
         ) : null}
       </View>
     </Pressable>

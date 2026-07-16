@@ -362,6 +362,7 @@ export function MeetingSurface({
             title: "Trainee shared clips",
             description: "Review the clips your Enthusiast sent during the lesson.",
             type: NOTIFICATION_TYPES.TRANSCATIONAL,
+            bookingInfo: { kind: "trainee_shared_clips" },
           });
         }
       : undefined,

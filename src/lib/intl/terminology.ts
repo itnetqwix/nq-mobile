@@ -120,3 +120,37 @@ export function yourPartnerRole(isLocalTrainer: boolean): string {
     ? `your ${getRoleTerm("trainee")}`
     : `your ${getRoleTerm("trainer")}`;
 }
+
+const LEGACY_ROLE_REPLACEMENTS: Array<[RegExp, TerminologyKey]> = [
+  [/\bTrainers\b/g, "trainerPlural"],
+  [/\bTrainees\b/g, "traineePlural"],
+  [/\bTrainer\b/g, "trainer"],
+  [/\bTrainee\b/g, "trainee"],
+  [/\btrainers\b/g, "trainerPlural"],
+  [/\btrainees\b/g, "traineePlural"],
+  [/\btrainer\b/g, "trainer"],
+  [/\btrainee\b/g, "trainee"],
+  [/\bCoaches\b/g, "trainerPlural"],
+  [/\bCoach\b/g, "trainer"],
+  [/\bcoaches\b/g, "trainerPlural"],
+  [/\bcoach\b/g, "trainer"],
+];
+
+/**
+ * Rewrite legacy API / push strings that still say Trainer, Trainee, or coach.
+ * ponytail: regex sweep — add new patterns here instead of one-off UI fixes.
+ */
+export function replaceLegacyRoleTerms(text: string): string {
+  if (!text) return text;
+  let out = text;
+  for (const [pattern, key] of LEGACY_ROLE_REPLACEMENTS) {
+    const term = getRoleTerm(key);
+    out = out.replace(pattern, (match) => {
+      if (match[0] === match[0].toUpperCase()) {
+        return term.charAt(0).toUpperCase() + term.slice(1);
+      }
+      return term;
+    });
+  }
+  return out;
+}

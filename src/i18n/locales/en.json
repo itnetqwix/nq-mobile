@@ -1,6 +1,6 @@
 {
   "splash": {
-    "tagline": "Quick sessions over the 'net",
+    "tagline": "Quick Sessions over the 'Net",
     "preparing": "Getting things ready…"
   },
   "intro": {
@@ -246,7 +246,10 @@
     "verifyAndContinue": "Verify and continue",
     "resendCode": "Resend code",
     "otpSentEmail": "We sent a 6-digit code to {{destination}}. Check your inbox and spam folder.",
-    "otpSentSms": "We sent a 6-digit code to {{destination}}."
+    "otpSentSms": "We sent a 6-digit code to {{destination}}.",
+    "gracePeriodTitle": "{{expert}} verification",
+    "gracePeriodBody": "You have {{days}} left to complete verification. You can keep using the app until then.",
+    "gracePeriodCta": "Start verification →"
   },
   "menu": {
     "dashboard": "Dashboard",
@@ -2169,6 +2172,80 @@
         "email": "Email",
         "sms": "SMS"
       }
+    },
+    "kinds": {
+      "session_content_grant": {
+        "title": "{{expert}} content unlocked",
+        "description": "You can view {{trainerName}}'s content for your upcoming session."
+      },
+      "friend_clip_upload": {
+        "title": "New video added",
+        "description": "{{name}} added a video to your library."
+      },
+      "trainer_online_grace_warning": {
+        "title": "{{expert}} online grace warning",
+        "description": "You may go offline soon and stop receiving instant session requests."
+      },
+      "trainer_online_grace_expired": {
+        "title": "{{expert}} online grace expired",
+        "description": "You are no longer shown as available for instant sessions."
+      },
+      "instant_lesson_accepted": {
+        "title": "Instant session accepted",
+        "description": "{{trainerName}} accepted. Join within 2 minutes."
+      },
+      "instant_lesson_declined": {
+        "title": "Instant session declined",
+        "description": "{{trainerName}} declined your instant session request."
+      },
+      "instant_lesson_join_expired": {
+        "title": "Session did not start",
+        "description": "The join window closed before the session started. Your payment will be returned to your wallet."
+      },
+      "instant_lesson_join_expired_trainer": {
+        "title": "Session did not start",
+        "description": "The session was cancelled and the {{enthusiast}} was refunded."
+      },
+      "instant_lesson_accept_expired": {
+        "title": "Instant session expired",
+        "description": "{{trainerName}} did not accept in time. Your payment will be returned to your wallet."
+      },
+      "instant_lesson_accept_expired_trainer": {
+        "title": "Instant request expired",
+        "description": "The instant session request from {{traineeName}} expired."
+      },
+      "instant_lesson_refund": {
+        "title": "Refund processed",
+        "description": "Your session payment has been returned to your wallet."
+      },
+      "scheduled_confirmed": {
+        "title": "Session confirmed",
+        "description": "{{trainerName}} confirmed your scheduled session."
+      },
+      "scheduled_cancelled": {
+        "title": "Session cancelled",
+        "description": "Your scheduled session was cancelled. If you paid, a refund has been started."
+      },
+      "scheduled_cancelled_trainer": {
+        "title": "Session cancelled",
+        "description": "A scheduled session was cancelled. No payout will be issued for this booking."
+      },
+      "trainee_clips_joining": {
+        "title": "{{enthusiast}} selected clips and joining",
+        "description": "{{traineeName}} is joining with clips attached."
+      },
+      "trainee_cancelled_instant": {
+        "title": "{{enthusiast}} cancelled instant session request",
+        "description": "The instant session request was withdrawn."
+      },
+      "trainee_reported_coach_left": {
+        "title": "{{enthusiast}} reported {{expert}} left session",
+        "description": "Support may follow up on this session report."
+      },
+      "trainee_shared_clips": {
+        "title": "{{enthusiast}} shared clips",
+        "description": "Review the clips your {{enthusiast}} sent during the lesson."
+      }
     }
   },
   "gamePlans": {
@@ -3303,7 +3380,24 @@
     "stay": "Stay",
     "leave": "Leave",
     "connecting": "Connecting to session…",
-    "extensionNotice": "Enthusiast added +{{minutes}} min to this lesson"
+    "extensionNotice": "Enthusiast added +{{minutes}} min to this lesson",
+    "departure": {
+      "enthusiastChoseStay": "{{enthusiast}} chose to stay",
+      "waitingForExpertRejoin": "Waiting for {{expert}} to rejoin",
+      "rejoinWindow": "Rejoin window: {{time}}",
+      "extensionWants": "{{name}} wants {{minutes}} more minutes on this lesson.",
+      "extensionWantsRole": "{{enthusiast}} wants {{minutes}} more minutes on this lesson.",
+      "extensionDeclined": "{{expert}} declined the extension.",
+      "pausedTraineeDisconnected": "Paused — {{enthusiast}} disconnected",
+      "enthusiastLeftTimerRunning": "{{enthusiast}} left — timer running"
+    },
+    "liveStatus": {
+      "partnerReconnecting": "Partner reconnecting…",
+      "pausedNetworkOutage": "Paused — connection outage",
+      "pausedExpertDisconnected": "Paused — {{expert}} disconnected",
+      "partnerStayedRejoin": "Partner stayed — rejoin in {{time}}",
+      "weakConnection": "Weak connection — lesson continues"
+    }
   },
   "deleteAccount": {
     "title": "Delete account",

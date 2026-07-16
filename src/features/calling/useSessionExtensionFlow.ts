@@ -34,6 +34,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 import { Alert } from "react-native";
+import { useTranslation } from "react-i18next";
+import { getRoleTerm } from "../../lib/intl/terminology";
 
 import {
   cancelExtensionRequest,
@@ -105,6 +107,8 @@ export function useSessionExtensionFlow({
    *  flickering through `idle`. */
   const lastRequestIdRef = useRef<string | null>(null);
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
+  const { t } = useTranslation();
+  const expertLabel = getRoleTerm("trainer");
 
   const reset = useCallback(() => {
     lastRequestIdRef.current = null;
@@ -192,7 +196,14 @@ export function useSessionExtensionFlow({
     };
 
     const handleRejected = (p: any) =>
-      handleTerminal(p, "rejected", "Trainer declined the extension.");
+      handleTerminal(
+        p,
+        "rejected",
+        t("meeting.departure.extensionDeclined", {
+          defaultValue: `${expertLabel} declined the extension.`,
+          expert: expertLabel,
+        })
+      );
     const handleCancelled = (p: any) =>
       handleTerminal(p, "cancelled", "Extension was cancelled.");
     const handleExpired = (p: any) =>

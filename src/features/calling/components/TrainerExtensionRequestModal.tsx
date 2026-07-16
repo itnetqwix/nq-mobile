@@ -31,6 +31,8 @@ import { Button } from "../../../components/ui";
 import { radii, space, typography } from "../../../theme";
 import { meetingTheme } from "../meetingTheme";
 import type { UseSessionExtensionFlow } from "../useSessionExtensionFlow";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useRoleLabels } from "../../../lib/intl/useRoleLabels";
 
 type Props = {
   flow: UseSessionExtensionFlow;
@@ -59,6 +61,8 @@ function useCountdownToIso(iso: string | null): number {
 
 export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
   const insets = useSafeAreaInsets();
+  const { t } = useAppTranslation();
+  const { enthusiast } = useRoleLabels();
   const { state, acceptRequest, rejectRequest } = flow;
   const { phase, request } = state;
 
@@ -92,8 +96,17 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
             <Text style={styles.title}>Extension request</Text>
           </View>
           <Text style={styles.sub}>
-            {traineeName ? `${traineeName} wants ` : "Trainee wants "}
-            {request?.minutes ?? 0} more minutes on this lesson.
+            {traineeName
+              ? t("meeting.departure.extensionWants", {
+                  name: traineeName,
+                  minutes: request?.minutes ?? 0,
+                  defaultValue: `${traineeName} wants ${request?.minutes ?? 0} more minutes on this lesson.`,
+                })
+              : t("meeting.departure.extensionWantsRole", {
+                  enthusiast,
+                  minutes: request?.minutes ?? 0,
+                  defaultValue: `${enthusiast} wants ${request?.minutes ?? 0} more minutes on this lesson.`,
+                })}
           </Text>
 
           <View style={styles.summaryRow}>

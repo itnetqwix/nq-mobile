@@ -29,6 +29,7 @@ import { emitInstantLessonPhase } from "../instant-lesson/instantLessonBridge";
 import { navigationRef } from "../../navigation/navigationRef";
 import { presentInboxNotification } from "./inboxLocalNotification";
 import { shouldDeliverNotification } from "../../lib/notifications/notificationAudience";
+import { localizeNotificationCopy, localizeNotificationItem } from "../../lib/intl/notificationCopy";
 
 /**
  * Centralised in-app notification system. Web parity with
@@ -222,7 +223,8 @@ export function NotificationProvider({
     if (status !== "signedIn") return;
     try {
       const list = dedupeRowsById(await fetchNotifications(1, 50));
-      queryClient.setQueryData(["notifications"], list);
+      const localized = list.map((row) => localizeNotificationItem(row as Record<string, unknown>));
+      queryClient.setQueryData(["notifications"], localized);
       const unread = list.filter(
         (n: any) => !(n?.isRead ?? n?.is_read ?? false)
       ).length;
@@ -278,6 +280,11 @@ export function NotificationProvider({
         return;
       }
 
+      const localized = localizeNotificationItem({
+        ...payload,
+        isRead: false,
+      } as Record<string, unknown>) as IncomingNotification;
+
       let isNewInInbox = true;
       /** Mirror the web reducer: prepend to cache so the inbox stays sorted by recency. */
       queryClient.setQueryData<IncomingNotification[]>(
@@ -285,26 +292,26 @@ export function NotificationProvider({
         (prev) => {
           const list = prev ?? [];
           /** De-dupe by `_id` — backend may re-deliver on reconnect. */
-          if (payload._id && list.some((n) => n._id === payload._id)) {
+          if (localized._id && list.some((n) => n._id === localized._id)) {
             isNewInInbox = false;
             return list;
           }
-          return dedupeRowsById([{ ...payload, isRead: false }, ...list]);
+          return dedupeRowsById([localized, ...list]);
         }
       );
 
       if (isNewInInbox) {
         dispatch(incrementUnreadCount());
-        pushToQueue({ ...payload, isRead: false });
+        pushToQueue(localized);
         void presentInboxNotification(
-          payload.title,
-          payload.description,
+          localized.title,
+          localized.description,
           {
             ...bookingInfo,
             kind: bookingInfo.kind ?? "inbox",
             audience: inboxData.audience,
             category: inboxData.category,
-            notificationId: payload._id,
+            notificationId: localized._id,
           }
         );
       }
@@ -313,7 +320,7 @@ export function NotificationProvider({
       const lessonId = String(
         bookingInfo.lessonId ?? bookingInfo.bookingId ?? bookingInfo.booking_id ?? ""
       );
-      const titleLower = payload.title?.toLowerCase() ?? "";
+      const titleLower = localized.title?.toLowerCase() ?? "";
 
       const isTraineeAccount = accountType === "Trainee";
       if (
@@ -344,7 +351,7 @@ export function NotificationProvider({
         /* wallet/session refresh handled by SocketQueryInvalidationBridge */
       }
 
-      const t = payload.title?.toLowerCase() ?? "";
+      const t = localized.title?.toLowerCase() ?? "";
       if (t.includes("friend")) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.friends.all });
         void queryClient.invalidateQueries({ queryKey: queryKeys.friends.requests });
@@ -410,7 +417,7 @@ export function NotificationProvider({
     (payload: LocalToastPayload) => {
       const senderId = userIdRef.current ?? undefined;
       const localId = mintLocalToastId();
-      const next: IncomingNotification = {
+      const next = localizeNotificationItem({
         _id: localId,
         title: payload.title,
         description: payload.description,
@@ -420,7 +427,7 @@ export function NotificationProvider({
         bookingInfo: payload.bookingInfo,
         type: payload.type ?? NOTIFICATION_TYPES.DEFAULT,
         isLocalOnly: true,
-      };
+      } as Record<string, unknown>) as IncomingNotification;
       pushToQueue(next);
       if (payload.persistInInbox) {
         queryClient.setQueryData<IncomingNotification[]>(

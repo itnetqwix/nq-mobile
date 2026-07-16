@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Animated,
@@ -31,6 +31,7 @@ import {
   IncomingNotification,
   useNotifications,
 } from "./NotificationContext";
+import { localizeNotificationItem } from "../../lib/intl/notificationCopy";
 
 const AUTO_DISMISS_MS = 5500;
 
@@ -79,9 +80,13 @@ function ToastRow({
   depth: number;
   onDismiss: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const c = useThemeColors();
   const styles = useStyles();
+  const localized = useMemo(
+    () => localizeNotificationItem(toast as Record<string, unknown>),
+    [toast, i18n.language]
+  );
   const fade = useRef(new Animated.Value(0)).current;
   const slide = useRef(new Animated.Value(-40)).current;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -111,14 +116,14 @@ function ToastRow({
 
   const senderName = toast.sender?.name ?? t("notifications.appName");
   const senderAvatar = getS3ImageUrl(toast.sender?.profile_picture ?? "");
-  const icon = pickIcon(toast.title);
-  const accent = pickAccent(c, toast.title);
+  const icon = pickIcon(localized.title as string | undefined);
+  const accent = pickAccent(c, localized.title as string | undefined);
 
   const handleOpen = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
     const bookingInfo = (toast.bookingInfo ?? {}) as Record<string, unknown>;
     const route = buildNotificationRoute({
-      title: toast.title,
+      title: localized.title as string,
       bookingInfo,
       data: {
         ...bookingInfo,
@@ -156,7 +161,9 @@ function ToastRow({
         style={[styles.banner, { backgroundColor: accent }]}
         onPress={handleOpen}
         accessibilityRole="button"
-        accessibilityLabel={t("notifications.openToastA11y", { title: toast.title })}
+        accessibilityLabel={t("notifications.openToastA11y", {
+          title: (localized.title as string) ?? "",
+        })}
       >
         {senderAvatar ? (
           <ImageWithSkeleton
@@ -174,10 +181,11 @@ function ToastRow({
         )}
         <View style={styles.text}>
           <Text style={styles.title} numberOfLines={1}>
-            {toast.title}
+            {localized.title as string}
           </Text>
           <Text style={styles.body} numberOfLines={2}>
-            {toast.description || t("notifications.fromSender", { name: senderName })}
+            {(localized.description as string) ||
+              t("notifications.fromSender", { name: senderName })}
           </Text>
         </View>
         <Pressable

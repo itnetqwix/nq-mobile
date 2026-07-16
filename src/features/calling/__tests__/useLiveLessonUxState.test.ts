@@ -89,7 +89,7 @@ describe("useLiveLessonUxState", () => {
         traineeConnected: false,
       },
     });
-    expect(state.timerHint).toContain("trainee disconnected");
+    expect(state.timerHint?.toLowerCase()).toContain("enthusiast");
   });
 
   it("maps trainer_left pause to timer hint", () => {
@@ -105,6 +105,6 @@ describe("useLiveLessonUxState", () => {
         partnerLeftKind: "trainer",
       },
     });
-    expect(state.timerHint).toContain("coach disconnected");
+    expect(state.timerHint?.toLowerCase()).toContain("expert");
   });
 });

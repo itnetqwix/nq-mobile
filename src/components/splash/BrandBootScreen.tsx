@@ -43,7 +43,7 @@ export function BrandBootScreen({ message, animateIn = true }: Props) {
   const { t } = useTranslation();
   const statusText = message ?? t("splash.preparing", { defaultValue: "Getting things ready" });
   const tagline = t("splash.tagline", {
-    defaultValue: "Quick sessions over the 'net",
+    defaultValue: "Quick Sessions over the 'Net",
   });
 
   const enter = useSharedValue(animateIn ? 0 : 1);

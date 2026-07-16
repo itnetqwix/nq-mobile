@@ -98,6 +98,12 @@ export function partnerStayedLeaveLabel(): string {
   return "Leave lesson";
 }
 
+export function waitingAfterDeclineTitle(isTrainer: boolean): string {
+  return isTrainer
+    ? `${capitalize(ROLE_LABEL.enthusiast)} chose to stay`
+    : `Waiting for ${ROLE_LABEL.expert.toLowerCase()} to rejoin`;
+}
+
 /** Toast for the partner who just chose Stay (still on the call). */
 export function stayedActiveToastBody(isTrainerStaying: boolean): string {
   if (isTrainerStaying) {

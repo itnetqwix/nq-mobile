@@ -3,6 +3,7 @@ import { resolveMeetingStatusBanner } from "./meetingUx";
 import type { SessionPresenceState } from "./useSessionPresence";
 import type { SessionDeparturePrompt } from "./useSessionDeparture";
 import type { ExtensionPhase } from "./useSessionExtensionFlow";
+import { getRoleTerm } from "../../lib/intl/terminology";
 
 export type LiveLessonModalKind =
   | "departure_prompt"
@@ -116,19 +117,21 @@ export function useLiveLessonUxState(input: Args): LiveLessonUxState {
       return "Paused — extension in progress";
     }
     if (lessonTimer.pauseReason === "trainer_left" || presence.partnerLeftKind === "trainer") {
-      if (lessonTimer.status === "paused") return "Paused — coach disconnected";
+      if (lessonTimer.status === "paused") {
+        return `Paused — ${getRoleTerm("trainer").toLowerCase()} disconnected`;
+      }
     }
     if (
       lessonTimer.pauseReason === "trainee_disconnected" &&
       lessonTimer.status === "paused"
     ) {
-      return "Paused — trainee disconnected";
+      return `Paused — ${getRoleTerm("trainee").toLowerCase()} disconnected`;
     }
     if (
       (lessonTimer.pauseReason === "trainee_left" || presence.partnerLeftKind === "trainee") &&
       lessonTimer.status === "running"
     ) {
-      return "Trainee left — timer running";
+      return `${getRoleTerm("trainee")} left — timer running`;
     }
     if (presence.partnerReconnecting) return "Partner reconnecting…";
     if (lessonTimer.pauseReason === "network_outage" && lessonTimer.status === "paused") {

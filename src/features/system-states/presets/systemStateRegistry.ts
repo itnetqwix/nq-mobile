@@ -153,16 +153,16 @@ export const systemStateRegistry: Record<SystemStateId, SystemStatePreset> = {
     secondary: { label: "Contact support", action: "contact_support" },
   },
   trainer_not_assigned: {
-    title: "No trainer assigned",
-    description: "Book a lesson or ask support to match you with a coach.",
+    title: "No expert assigned",
+    description: "Book a lesson or ask support to match you with an expert.",
     icon: "person-outline",
-    primary: { label: "Find a coach", action: "book_lesson" },
+    primary: { label: "Find an expert", action: "book_lesson" },
   },
   trainer_removed_you: {
-    title: "Trainer relationship ended",
-    description: "Your previous coach is no longer linked to your account.",
+    title: "Expert relationship ended",
+    description: "Your previous expert is no longer linked to your account.",
     icon: "person-remove-outline",
-    primary: { label: "Find a new coach", action: "book_lesson" },
+    primary: { label: "Find a new expert", action: "book_lesson" },
     supportLink: true,
   },
   profile_updated: {

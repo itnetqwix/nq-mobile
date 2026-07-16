@@ -3,7 +3,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -27,6 +27,7 @@ import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { fetchNotifications } from "../../home/api/homeApi";
 import { useNotifications } from "../NotificationContext";
 import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { localizeNotificationItem } from "../../../lib/intl/notificationCopy";
 
 function getNotificationIcon(title?: string): keyof typeof Ionicons.glyphMap {
   const t = (title ?? "").toLowerCase();
@@ -64,12 +65,16 @@ function NotificationItem({
   item: any;
   onPress: () => void;
 }) {
-  const { t } = useAppTranslation();
+  const { t, i18n } = useAppTranslation();
   const c = useThemeColors();
   const styles = useNotificationItemStyles();
-  const icon = getNotificationIcon(item?.title);
-  const isRead = item?.isRead ?? item?.is_read ?? false;
-  const bodyText = item?.body ?? item?.description ?? "";
+  const localized = useMemo(
+    () => localizeNotificationItem(item as Record<string, unknown>),
+    [item, i18n.language]
+  );
+  const icon = getNotificationIcon(localized.title as string | undefined);
+  const isRead = localized?.isRead ?? localized?.is_read ?? false;
+  const bodyText = localized?.body ?? localized?.description ?? "";
 
   return (
     <Pressable
@@ -81,25 +86,25 @@ function NotificationItem({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={t("notifications.openA11y", {
-        title: item?.title ?? t("notifications.notificationDefault"),
+        title: (localized?.title as string) ?? t("notifications.notificationDefault"),
       })}
     >
       <View style={styles.iconWrap}>
         <Ionicons name={icon} size={22} color={c.iconPrimary} />
       </View>
       <View style={styles.itemContent}>
-        {!!item?.title && (
+        {!!localized?.title && (
           <Text style={[styles.itemTitle, !isRead && styles.itemTitleBold]}>
-            {item.title}
+            {localized.title as string}
           </Text>
         )}
         {!!bodyText && (
           <Text style={styles.itemBody} numberOfLines={3}>
-            {bodyText}
+            {bodyText as string}
           </Text>
         )}
-        {!!item?.createdAt && (
-          <Text style={styles.itemTime}>{timeAgo(item.createdAt, t)}</Text>
+        {!!localized?.createdAt && (
+          <Text style={styles.itemTime}>{timeAgo(localized.createdAt as string, t)}</Text>
         )}
       </View>
       {!isRead && <View style={styles.unreadDot} />}

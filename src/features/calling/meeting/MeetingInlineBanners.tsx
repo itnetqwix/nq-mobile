@@ -15,6 +15,7 @@ import {
   partnerStayedBody,
   partnerStayedLeaveLabel,
   partnerStayedTitle,
+  waitingAfterDeclineTitle,
 } from "../lessonExitCopy";
 
 export function MeetingRecordingTraineeNotice({
@@ -163,7 +164,7 @@ export function MeetingWaitingAfterDeclineBanner({
   return (
     <View style={styles.departureWaitBanner} pointerEvents="box-none">
       <Text style={styles.departureWaitTitle}>
-        {isTrainer ? "Trainee chose to stay" : "Waiting for coach to rejoin"}
+        {waitingAfterDeclineTitle(isTrainer)}
       </Text>
       {rejoinSecondsLeft != null ? (
         <Text style={styles.departureWaitBody}>
