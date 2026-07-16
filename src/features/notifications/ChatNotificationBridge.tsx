@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { useAuth } from "../../auth/context/AuthContext";
-import { useNotifications, NOTIFICATION_TYPES } from "../notifications/NotificationContext";
+import { useAuth } from "../auth/context/AuthContext";
+import { useNotifications, NOTIFICATION_TYPES } from "./NotificationContext";
 import { queryKeys } from "../../lib/queryKeys";
 import { useSocket } from "../socket/SocketContext";
 import { getActiveChatConversation } from "../chats/lib/activeChatConversation";
