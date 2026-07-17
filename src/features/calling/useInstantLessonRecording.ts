@@ -23,8 +23,8 @@ import {
   type SessionRecordingFormat,
 } from "./sessionRecordingApi";
 
-/** Native instant recording (audio + stage video); set false to hide UI only. */
-export const INSTANT_RECORDING_CAPTURE_ENABLED = false;
+/** Native instant recording. Audio M4A upload path; full stage mux when RN canvas lands. */
+export const INSTANT_RECORDING_CAPTURE_ENABLED = true;
 
 type Args = {
   socket: Socket | null;
@@ -286,6 +286,17 @@ export function useInstantLessonRecording({
     isTrainer &&
     isInstantLesson;
 
+  const replayRecordingSocketState = useCallback(() => {
+    if (!isTrainer || !isInstantLesson) return;
+    emitRecording(trainerRecordingEnabled, trainerRecordingLive);
+  }, [
+    emitRecording,
+    isInstantLesson,
+    isTrainer,
+    trainerRecordingEnabled,
+    trainerRecordingLive,
+  ]);
+
   return {
     showRecordingBar,
     showTrainerRecordingOptIn,
@@ -297,5 +308,6 @@ export function useInstantLessonRecording({
     uploading,
     traineeNoticeOpen,
     dismissTraineeNotice,
+    replayRecordingSocketState,
   };
 }

@@ -544,6 +544,7 @@ export function MeetingSurface({
   // Track latest camera state in a ref so the socket-replay closure stays current.
   const cameraEnabledRef = useRef(cameraEnabled);
   useEffect(() => { cameraEnabledRef.current = cameraEnabled; }, [cameraEnabled]);
+  const replayRecordingRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (!socket) return;
@@ -553,6 +554,7 @@ export function MeetingSurface({
       clipSync.replayClipSocketState();
       meetingLayout.replayLayoutState();
       drawingSync.replaySocketState();
+      replayRecordingRef.current();
       // Re-broadcast camera state so the trainee doesn't see a stale
       // "camera on" tile after WebRTC ICE reconnect.
       socket.emit(CALL_EVENTS.STOP_FEED, {
@@ -878,6 +880,12 @@ export function MeetingSurface({
     lessonTimerStatus: lessonTimer.status,
     captureStageFrame: screenshot.captureStageFrame,
   });
+
+  useEffect(() => {
+    replayRecordingRef.current = () => {
+      instantRecording.replayRecordingSocketState();
+    };
+  }, [instantRecording.replayRecordingSocketState]);
 
   const activePaneIndex = useMemo((): 0 | 1 => {
     const idx = clipSync.selectedClips.findIndex(

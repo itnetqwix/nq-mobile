@@ -24,6 +24,28 @@ export type ClipUserInfo = {
   to_user: string;
 };
 
+/** Web historically used lockMode/isLocked; mobile used locked/isLockMode. */
+export function readLockMode(
+  payload: Record<string, unknown> | null | undefined,
+  fallback = false
+): boolean {
+  if (!payload) return fallback;
+  if (typeof payload.lockMode === "boolean") return payload.lockMode;
+  if (typeof payload.isLocked === "boolean") return payload.isLocked;
+  if (typeof payload.locked === "boolean") return payload.locked;
+  if (typeof payload.isLockMode === "boolean") return payload.isLockMode;
+  return fallback;
+}
+
+export function buildLockModeFields(locked: boolean) {
+  return {
+    lockMode: locked,
+    isLocked: locked,
+    locked,
+    isLockMode: locked,
+  };
+}
+
 /** Normalized fullscreen payload — web uses `isMaximized`, mobile uses both. */
 export function buildFullscreenPayload(args: {
   on: boolean;

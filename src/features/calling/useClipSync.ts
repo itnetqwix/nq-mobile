@@ -7,7 +7,9 @@ import type { Socket } from "socket.io-client";
 
 import {
   buildFullscreenPayload,
+  buildLockModeFields,
   CLIP_EVENTS,
+  readLockMode,
   shouldApplyRemoteSocketEvent,
   type ClipUserInfo,
 } from "./clipEvents";
@@ -478,7 +480,7 @@ export function useClipSync({
 
     const onLockMode = (payload: any) => {
       if (!matchesSession(payload) || !isFromPeer(payload)) return;
-      const nextLocked = !!(payload?.locked ?? payload?.isLockMode);
+      const nextLocked = readLockMode(payload, false);
       lockModeRef.current = nextLocked;
       setLockMode(nextLocked);
       if (!nextLocked) {
@@ -808,8 +810,7 @@ export function useClipSync({
       pendingPlayAfterLockRef.current = null;
       if (!emitSocket || !socket || !isTrainer) return;
       socket.emit(CLIP_EVENTS.TOGGLE_LOCK_MODE, {
-        locked: false,
-        isLockMode: false,
+        ...buildLockModeFields(false),
         lockPoint: 0,
         lockProgresses: [0, 0],
         userInfo,
@@ -1140,8 +1141,7 @@ export function useClipSync({
       }
       if (!isTrainer || !socket) return;
       socket.emit(CLIP_EVENTS.TOGGLE_LOCK_MODE, {
-        locked: next,
-        isLockMode: next,
+        ...buildLockModeFields(next),
         lockPoint: nextLockProgresses[0],
         lockProgresses: nextLockProgresses,
         userInfo,
@@ -1235,8 +1235,7 @@ export function useClipSync({
     });
     if (lockMode) {
       socket.emit(CLIP_EVENTS.TOGGLE_LOCK_MODE, {
-        locked: true,
-        isLockMode: true,
+        ...buildLockModeFields(true),
         lockPoint: lockProgresses[0],
         lockProgresses,
         userInfo,

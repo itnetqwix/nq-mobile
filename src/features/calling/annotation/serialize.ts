@@ -39,7 +39,7 @@ export function serializeAnnotationStroke(stroke: AnnotationStroke): string {
   if (stroke.kind === "text" && stroke.text && stroke.points[0]) {
     const p = stroke.points[0];
     return JSON.stringify({
-      kind: "freehand",
+      kind: "text",
       coordSpace: "layerUv",
       paneIndex: stroke.paneIndex,
       stage: stroke.stage,
@@ -164,6 +164,21 @@ export function parseAnnotationPayload(
       color: String(obj.color ?? DEFAULT_COLOR),
       width: Number(obj.width ?? 4),
       kind: shapeKind,
+      text: obj.text != null ? String(obj.text) : undefined,
+      targetUserId: obj.targetUserId != null ? String(obj.targetUserId) : null,
+      sourceCanvasSize: canvasSize,
+      ...readPaneStage(obj),
+    };
+  }
+
+  // Web emits kind: "text" — accept it directly.
+  if (obj.kind === "text" && Array.isArray(obj.points)) {
+    const pts = obj.points as Array<{ u?: number; v?: number; x?: number; y?: number }>;
+    return {
+      points: uvPointsFromMixed(pts, canvasSize),
+      color: String(obj.color ?? DEFAULT_COLOR),
+      width: Number(obj.width ?? 4),
+      kind: "text",
       text: obj.text != null ? String(obj.text) : undefined,
       targetUserId: obj.targetUserId != null ? String(obj.targetUserId) : null,
       sourceCanvasSize: canvasSize,
