@@ -10,7 +10,7 @@ import {
   type CalendarMonthCell,
 } from "../timeSlotUtils";
 
-export type DayAvailabilityState = "disabled" | "loading" | "none" | "available";
+export type DayAvailabilityState = "disabled" | "loading" | "none" | "available" | "occupied";
 
 export function useMonthAvailabilityMap(params: {
   trainerId: string | undefined;
@@ -66,12 +66,19 @@ export function useMonthAvailabilityMap(params: {
           continue;
         }
         const slots = query.data?.availableSlots ?? [];
+        const daySlots = query.data?.daySlots ?? [];
         const slotCount =
           query.data?.isAvailable === false || slots.length === 0
             ? 0
             : countStartCandidatesForDay(slots, cell.iso, traineeTz, durationMinutes);
+        const hasOccupiedGrid = daySlots.length > 0;
         map.set(cell.iso, {
-          state: slotCount > 0 ? "available" : "none",
+          state:
+            slotCount > 0
+              ? "available"
+              : hasOccupiedGrid
+                ? "occupied"
+                : "none",
           slotCount,
         });
       }

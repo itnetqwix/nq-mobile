@@ -18,6 +18,11 @@ import {
   VerifiedBadge,
 } from "../../../components/ui";
 import { fetchTrainersWithSlots } from "../../home/api/homeApi";
+import { fetchDayAvailability } from "../../scheduled-booking/scheduledBookingApi";
+import { countOpenDaySlots } from "../../scheduled-booking/daySlotChips";
+import { parseSlotTimeOnDate } from "../../scheduled-booking/timeSlotUtils";
+import { queryKeys } from "../../../lib/queryKeys";
+import { DateTime } from "luxon";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import { type AppColors, radii, space, typography, useThemeColors } from "../../../theme";
 import {
@@ -106,6 +111,19 @@ export function TrainerProfileModal({
     staleTime: 60_000,
   });
 
+  const todayIso = DateTime.now().setZone(traineeTimeZone).toISODate()!;
+  const todayAvailabilityQuery = useQuery({
+    queryKey: queryKeys.scheduled.checkSlot(trainerId ?? "", todayIso, traineeTimeZone),
+    queryFn: () =>
+      fetchDayAvailability({
+        trainerId: trainerId!,
+        bookedDateIso: todayIso,
+        traineeTimeZone,
+      }),
+    enabled: visible && !!trainerId,
+    staleTime: 60_000,
+  });
+
   const [showAllReviews, setShowAllReviews] = useState(false);
   useEffect(() => {
     if (!visible) setShowAllReviews(false);
@@ -133,8 +151,29 @@ export function TrainerProfileModal({
 
   const visibleReviews = showAllReviews ? reviews : reviews.slice(0, 5);
   const hiddenReviewCount = Math.max(0, reviews.length - 5);
-  const todaySlotsCount = getTrainerTodaySlotsCount(data);
-  const todaySlotPreviews = getTrainerNextSlots(data, 4);
+
+  const todayDaySlots = todayAvailabilityQuery.data?.daySlots ?? [];
+  const todayOpenCount =
+    todayDaySlots.length > 0
+      ? countOpenDaySlots(todayDaySlots)
+      : getTrainerTodaySlotsCount(data);
+  const todayPreviewChips = useMemo(() => {
+    if (!todayDaySlots.length) return getTrainerNextSlots(data, 3);
+    const sorted = [...todayDaySlots]
+      .filter((s) => s.status !== "past")
+      .sort((a, b) => {
+        const am = parseSlotTimeOnDate(todayIso, a.start, traineeTimeZone)?.toMillis() ?? 0;
+        const bm = parseSlotTimeOnDate(todayIso, b.start, traineeTimeZone)?.toMillis() ?? 0;
+        return am - bm;
+      })
+      .slice(0, 3);
+    return sorted.map((s) => ({
+      label: "Today",
+      time: s.start,
+      status: s.status,
+      iso: parseSlotTimeOnDate(todayIso, s.start, traineeTimeZone)?.toISO() ?? undefined,
+    }));
+  }, [todayDaySlots, todayIso, traineeTimeZone, data]);
 
   const openSchedule = () => {
     requireAuth(() => {
@@ -264,27 +303,94 @@ export function TrainerProfileModal({
             </View>
 
             <ProfileSection title={t("expertProfile.todayAvailability")} styles={styles}>
-              {todaySlotsCount != null && todaySlotsCount > 0 ? (
+              {todayOpenCount != null && todayOpenCount > 0 ? (
                 <>
                   <Text style={styles.bodyText}>
-                    {t("expertProfile.slotsLeftToday", { count: todaySlotsCount })}
+                    {t("expertProfile.slotsLeftToday", { count: todayOpenCount })}
                   </Text>
                   <View style={styles.todaySlotsRow}>
-                    {todaySlotPreviews.map((slot) => (
-                      <Pressable
-                        key={slot.iso ?? `${slot.time}`}
-                        style={styles.todaySlotChip}
-                        onPress={openSchedule}
-                        accessibilityRole="button"
-                        accessibilityLabel={t("bookExpert.bookSlotA11y", {
-                          day: slot.label,
-                          time: slot.time,
-                        })}
-                      >
-                        <Text style={styles.todaySlotDay}>{slot.label}</Text>
-                        <Text style={styles.todaySlotTime}>{slot.time}</Text>
-                      </Pressable>
-                    ))}
+                    {todayPreviewChips.map((slot) => {
+                      const statusKey =
+                        slot.status === "yours"
+                          ? "slotYours"
+                          : slot.status === "held"
+                            ? "slotHeld"
+                            : slot.status === "buffer"
+                              ? "slotUnavailable"
+                              : slot.status === "booked"
+                                ? "slotBooked"
+                                : null;
+                      const statusLabel = statusKey
+                        ? t(`scheduledBooking.datetime.${statusKey}`)
+                        : null;
+                      const bookable = !slot.status || slot.status === "available";
+                      return (
+                        <Pressable
+                          key={slot.iso ?? `${slot.time}-${slot.status ?? "open"}`}
+                          style={[
+                            styles.todaySlotChip,
+                            !bookable && styles.todaySlotChipDisabled,
+                          ]}
+                          onPress={bookable ? openSchedule : undefined}
+                          disabled={!bookable}
+                          accessibilityRole="button"
+                          accessibilityLabel={t("bookExpert.bookSlotA11y", {
+                            day: slot.label,
+                            time: slot.time,
+                          })}
+                        >
+                          <Text style={styles.todaySlotDay}>{slot.label}</Text>
+                          <Text style={styles.todaySlotTime}>{slot.time}</Text>
+                          {statusLabel ? (
+                            <Text
+                              style={[
+                                styles.todaySlotStatus,
+                                slot.status === "yours" && styles.todaySlotStatusYours,
+                              ]}
+                            >
+                              {statusLabel}
+                            </Text>
+                          ) : null}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <Pressable onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
+                    <Text style={styles.calendarLinkText}>{t("expertProfile.openFullCalendar")}</Text>
+                    <Ionicons name="chevron-forward" size={14} color={themeColors.brandNavy} />
+                  </Pressable>
+                </>
+              ) : todayPreviewChips.length > 0 ? (
+                <>
+                  <Text style={styles.bodyText}>{t("expertProfile.noSlotsToday")}</Text>
+                  <View style={styles.todaySlotsRow}>
+                    {todayPreviewChips.map((slot) => {
+                      const statusKey =
+                        slot.status === "yours"
+                          ? "slotYours"
+                          : slot.status === "held"
+                            ? "slotHeld"
+                            : slot.status === "buffer"
+                              ? "slotUnavailable"
+                              : "slotBooked";
+                      return (
+                        <View
+                          key={slot.iso ?? `${slot.time}-${slot.status}`}
+                          style={[styles.todaySlotChip, styles.todaySlotChipDisabled]}
+                        >
+                          <Text style={styles.todaySlotDay}>{slot.label}</Text>
+                          <Text style={styles.todaySlotTime}>{slot.time}</Text>
+                          <Text
+                            style={[
+                              styles.todaySlotStatus,
+                              slot.status === "yours" && styles.todaySlotStatusYours,
+                            ]}
+                          >
+                            {t(`scheduledBooking.datetime.${statusKey}`)}
+                          </Text>
+                        </View>
+                      );
+                    })}
                   </View>
                   <Pressable onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
                     <Text style={styles.calendarLinkText}>{t("expertProfile.openFullCalendar")}</Text>
@@ -593,15 +699,20 @@ function makeStyles(colors: AppColors) {
       marginTop: space.sm,
     },
     todaySlotChip: {
-      flexDirection: "row",
-      alignItems: "baseline",
-      gap: 4,
+      alignItems: "center",
+      gap: 2,
       paddingHorizontal: 12,
       paddingVertical: 8,
-      borderRadius: radii.pill,
+      borderRadius: radii.lg,
       backgroundColor: colors.brandAccentSubtle,
       borderWidth: 1,
       borderColor: colors.brandAccent,
+      minWidth: 88,
+    },
+    todaySlotChipDisabled: {
+      opacity: 0.75,
+      backgroundColor: colors.surfaceMuted,
+      borderColor: colors.border,
     },
     todaySlotDay: {
       fontSize: 10,
@@ -611,6 +722,13 @@ function makeStyles(colors: AppColors) {
       letterSpacing: 0.3,
     },
     todaySlotTime: { fontSize: 13, fontWeight: "600", color: colors.brandNavy },
+    todaySlotStatus: {
+      fontSize: 10,
+      fontWeight: "700",
+      color: colors.danger,
+      marginTop: 2,
+    },
+    todaySlotStatusYours: { color: colors.brandNavy },
     calendarLink: {
       flexDirection: "row",
       alignItems: "center",

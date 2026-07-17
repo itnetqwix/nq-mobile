@@ -53,6 +53,7 @@ import type { PricingQuote } from "../payments/pricingTypes";
 import { fetchSmartSchedule, type SmartScheduleSuggestion } from "../ai/smartScheduleApi";
 import { pickAvailableDurations, isSlotConflictMessage } from "./scheduledBookingFlow";
 import { resolveTraineeTimeZone } from "../../lib/user/resolveTraineeTimeZone";
+import { buildOccupiedSlotChips } from "./daySlotChips";
 import { postReferralPreviewCheckout } from "../referral/api/referralApi";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
@@ -217,6 +218,21 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
       }),
     [slotWindows, candidateDurationMinutes, traineeTz]
   );
+
+  const occupiedChips = useMemo(() => {
+    const rows = dayAvailabilityQuery.data?.daySlots ?? [];
+    return buildOccupiedSlotChips(
+      rows,
+      bookedDateIso,
+      traineeTz,
+      startCandidates.map((d) => d.toMillis())
+    );
+  }, [
+    dayAvailabilityQuery.data?.daySlots,
+    bookedDateIso,
+    traineeTz,
+    startCandidates,
+  ]);
 
   const dayAvailableDurations = useMemo(() => {
     const now = DateTime.now().setZone(traineeTz);
@@ -963,6 +979,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     },
     dayAvailabilityQuery,
     startCandidates,
+    occupiedChips,
     selectedStartIso,
     setSelectedStartIso,
     selectedStart,

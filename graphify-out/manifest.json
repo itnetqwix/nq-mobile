@@ -955,8 +955,8 @@
     "semantic_hash": ""
   },
   "src/features/bookexpert/components/TrainerProfileModal.tsx": {
-    "mtime": 1784194785.1673312,
-    "ast_hash": "e24b0870e6312b2f24009dc13527d6d6",
+    "mtime": 1784276856.292981,
+    "ast_hash": "c711a9c1d9ffcde90de9733addbf01cb",
     "semantic_hash": ""
   },
   "src/features/bookexpert/lib/compareTrainersStore.ts": {
@@ -3635,8 +3635,8 @@
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/ScheduledBookingWizardModal.tsx": {
-    "mtime": 1784189566.144675,
-    "ast_hash": "b973aa7fb9df1e4447cc775afa1f89e9",
+    "mtime": 1784276812.410339,
+    "ast_hash": "93659a7ec81848c95ce9044a5cd1c543",
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/__tests__/scheduledBookingApi.integration.test.ts": {
@@ -3655,8 +3655,8 @@
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/components/ScheduleBookingCalendar.tsx": {
-    "mtime": 1784194785.3589725,
-    "ast_hash": "445f0778ae84aa6b9b76fe1a5ca24c5d",
+    "mtime": 1784276881.2444756,
+    "ast_hash": "01e2d5b4f1dee477e5c108f2ee40a762",
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/components/ScheduleStepChrome.tsx": {
@@ -3670,8 +3670,8 @@
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/hooks/useMonthAvailabilityMap.ts": {
-    "mtime": 1782373885.7957273,
-    "ast_hash": "312c0db0dec72ae1770151c55248ae51",
+    "mtime": 1784276866.5658624,
+    "ast_hash": "a7284e78628ebda04477b2395f81ab9f",
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/lib/groupTimeSlots.ts": {
@@ -3680,8 +3680,8 @@
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/scheduledBookingApi.ts": {
-    "mtime": 1782295869.0163825,
-    "ast_hash": "4e9b8893ac776898e5bc64d752180c55",
+    "mtime": 1784276769.2225761,
+    "ast_hash": "869ca5ced89b0819356cbd30af68583d",
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/scheduledBookingFlow.ts": {
@@ -3695,8 +3695,8 @@
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/steps/ScheduleStepDateTime.tsx": {
-    "mtime": 1784194785.3254006,
-    "ast_hash": "42665280aaf0d9e76e93d162e3f3a349",
+    "mtime": 1784276814.9621916,
+    "ast_hash": "0135bc672ad930dd1a0b5a29e07bd9e1",
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/steps/ScheduleStepDuration.tsx": {
@@ -3720,8 +3720,8 @@
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/useScheduledBookingWizard.ts": {
-    "mtime": 1784194785.2460322,
-    "ast_hash": "97295e6516ee8990ebc5bd05ccbe1b5d",
+    "mtime": 1784276780.5448818,
+    "ast_hash": "9c17ca714f3a464b2ca489a79974d40b",
     "semantic_hash": ""
   },
   "src/features/sessions/SessionActionModal.tsx": {
@@ -4300,8 +4300,8 @@
     "semantic_hash": ""
   },
   "src/i18n/locales/en.json": {
-    "mtime": 1784196320.5524988,
-    "ast_hash": "fe623fdc9c2a4b930e5f3232a5aa24d7",
+    "mtime": 1784276813.305451,
+    "ast_hash": "6fa668283e6ff3b3d3b9654766598639",
     "semantic_hash": ""
   },
   "src/i18n/locales/es.json": {
@@ -5517,6 +5517,16 @@
   "assets/sounds/instant_lesson_ring.wav": {
     "mtime": 1779213248.4774961,
     "ast_hash": "f27acf9f8841d0f2ca7f8edf600f1c41",
+    "semantic_hash": ""
+  },
+  "src/features/scheduled-booking/__tests__/daySlotChips.test.ts": {
+    "mtime": 1784276884.4378755,
+    "ast_hash": "a2b6f7a53d8725291dc220d28d478500",
+    "semantic_hash": ""
+  },
+  "src/features/scheduled-booking/daySlotChips.ts": {
+    "mtime": 1784276768.2614448,
+    "ast_hash": "af6540a5053702b7772ee35f57bc9e26",
     "semantic_hash": ""
   }
 }

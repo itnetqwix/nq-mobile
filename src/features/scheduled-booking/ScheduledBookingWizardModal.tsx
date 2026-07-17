@@ -80,6 +80,7 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
               onDurationChange={w.setDurationMinutes}
               availableDurations={w.durationsForPicker}
               startCandidates={w.startCandidates}
+              occupiedChips={w.occupiedChips}
               selectedStartIso={w.selectedStartIso}
               onSelectStart={w.setSelectedStartIso}
               loading={w.dayAvailabilityQuery.isLoading}

@@ -139,6 +139,8 @@ export function ScheduleBookingCalendar({
                       <View style={styles.dotLoading} />
                     ) : state === "available" ? (
                       <View style={[styles.dot, on && styles.dotOn]} />
+                    ) : state === "occupied" ? (
+                      <View style={[styles.dot, styles.dotOccupied]} />
                     ) : (
                       <View style={styles.dotNone} />
                     )
@@ -248,6 +250,13 @@ function useStyles() {
         marginTop: 2,
       },
       dotOn: { backgroundColor: palette.brandTextOn },
+      dotOccupied: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: palette.warning,
+        marginTop: 2,
+      },
       dotNone: {
         width: 4,
         height: 4,

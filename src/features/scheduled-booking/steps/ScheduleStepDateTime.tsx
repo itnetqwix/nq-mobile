@@ -33,6 +33,7 @@ import {
   type TimeOfDayGroup,
 } from "../lib/groupTimeSlots";
 import { formatDisplayTime } from "../timeSlotUtils";
+import type { OccupiedSlotChip } from "../daySlotChips";
 
 type Props = {
   trainerId?: string;
@@ -45,6 +46,8 @@ type Props = {
   onDurationChange: (minutes: number) => void;
   availableDurations: number[];
   startCandidates: DateTime[];
+  /** Non-bookable chips from check-slot daySlots (booked, past, held, buffer, yours). */
+  occupiedChips?: OccupiedSlotChip[];
   selectedStartIso: string | null;
   onSelectStart: (iso: string) => void;
   loading: boolean;
@@ -73,6 +76,7 @@ export function ScheduleStepDateTime({
   onDurationChange,
   availableDurations,
   startCandidates,
+  occupiedChips = [],
   selectedStartIso,
   onSelectStart,
   loading,
@@ -120,11 +124,30 @@ export function ScheduleStepDateTime({
     [startCandidates]
   );
 
-  const canContinue = !!selectedStartIso && availableDurations.includes(durationMinutes);
+  const occupiedByPeriod = useMemo(() => {
+    const byPeriod: Record<TimeOfDayGroup, OccupiedSlotChip[]> = {
+      morning: [],
+      afternoon: [],
+      evening: [],
+    };
+    for (const chip of occupiedChips) {
+      const hour = chip.dt.hour;
+      const period: TimeOfDayGroup =
+        hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+      byPeriod[period].push(chip);
+    }
+    return byPeriod;
+  }, [occupiedChips]);
+
+  const canContinue =
+    !!selectedStartIso && availableDurations.includes(durationMinutes);
 
   const hasDuration = availableDurations.includes(durationMinutes);
   const hasTime = !!selectedStartIso;
-  const timesReady = !loading && !errorMessage && startCandidates.length > 0;
+  const timesReady =
+    !loading &&
+    !errorMessage &&
+    (startCandidates.length > 0 || occupiedChips.length > 0);
 
   const flowSteps = useMemo(
     () => [
@@ -264,10 +287,10 @@ export function ScheduleStepDateTime({
         subtitle={
           loading
             ? t("scheduledBooking.datetime.loading")
-            : t("scheduledBooking.datetime.timesSub", {
+            : `${t("scheduledBooking.datetime.timesSub", {
                 count: startCandidates.length,
                 tz: traineeTz,
-              })
+              })} · ${t("scheduledBooking.datetime.spotsLegend")}`
         }
       >
         {loading ? (
@@ -280,7 +303,7 @@ export function ScheduleStepDateTime({
             <Ionicons name="alert-circle-outline" size={28} color={c.danger} />
             <Text style={styles.emptyTitle}>{errorMessage}</Text>
           </View>
-        ) : startCandidates.length === 0 ? (
+        ) : startCandidates.length === 0 && occupiedChips.length === 0 ? (
           <View style={styles.emptyCard}>
             <Ionicons name="calendar-clear-outline" size={32} color={c.textMuted} />
             <Text style={styles.emptyTitle}>{t("scheduledBooking.datetime.emptyTitle")}</Text>
@@ -290,8 +313,16 @@ export function ScheduleStepDateTime({
         ) : (
           <View style={styles.timeSections}>
             {TIME_OF_DAY_ORDER.map((period) => {
-              const slots = groupedSlots[period];
-              if (slots.length === 0) return null;
+              const openSlots = groupedSlots[period];
+              const occupiedSlots = occupiedByPeriod[period];
+              if (openSlots.length === 0 && occupiedSlots.length === 0) return null;
+              const merged = [
+                ...openSlots.map((dt) => ({ kind: "open" as const, dt })),
+                ...occupiedSlots.map((chip) => ({
+                  kind: chip.kind,
+                  dt: chip.dt,
+                })),
+              ].sort((a, b) => a.dt.toMillis() - b.dt.toMillis());
               return (
                 <View key={period} style={styles.periodBlock}>
                   <View style={styles.periodHeader}>
@@ -299,11 +330,63 @@ export function ScheduleStepDateTime({
                     <Text style={styles.periodTitle}>
                       {t(`scheduledBooking.datetime.${period}`)}
                     </Text>
-                    <Text style={styles.periodCount}>{slots.length}</Text>
+                    <Text style={styles.periodCount}>{merged.length}</Text>
                   </View>
                   <View style={styles.timeGrid}>
-                    {slots.map((dt) => {
-                      const iso = dt.toISO()!;
+                    {merged.map((chip) => {
+                      if (chip.kind !== "open") {
+                        const statusKey =
+                          chip.kind === "past"
+                            ? "slotPast"
+                            : chip.kind === "held"
+                              ? "slotHeld"
+                              : chip.kind === "buffer"
+                                ? "slotUnavailable"
+                                : chip.kind === "yours"
+                                  ? "slotYours"
+                                  : "slotBooked";
+                        const statusLabel = t(
+                          `scheduledBooking.datetime.${statusKey}`
+                        );
+                        return (
+                          <View
+                            key={`${chip.kind}-${chip.dt.toISO()}`}
+                            style={[
+                              styles.timeChip,
+                              styles.timeChipBooked,
+                              chip.kind === "past" && styles.timeChipPast,
+                              chip.kind === "yours" && styles.timeChipYours,
+                              chip.kind === "held" && styles.timeChipHeld,
+                              chip.kind === "buffer" && styles.timeChipBuffer,
+                            ]}
+                            accessibilityState={{ disabled: true }}
+                            accessibilityLabel={`${chip.dt.toFormat("h:mm a")} ${statusLabel}`}
+                          >
+                            <Text
+                              style={[
+                                styles.timeChipText,
+                                styles.timeChipTextBooked,
+                                chip.kind === "past" && styles.timeChipTextPast,
+                                chip.kind === "yours" && styles.timeChipTextYours,
+                              ]}
+                            >
+                              {chip.dt.toFormat("h:mm a")}
+                            </Text>
+                            <Text
+                              style={[
+                                styles.bookedTag,
+                                chip.kind === "yours" && styles.yoursTag,
+                                chip.kind === "buffer" && styles.bufferTag,
+                                chip.kind === "held" && styles.heldTag,
+                                chip.kind === "past" && styles.pastTag,
+                              ]}
+                            >
+                              {statusLabel}
+                            </Text>
+                          </View>
+                        );
+                      }
+                      const iso = chip.dt.toISO()!;
                       const on = selectedStartIso === iso;
                       return (
                         <Pressable
@@ -315,7 +398,7 @@ export function ScheduleStepDateTime({
                           accessibilityState={{ selected: on }}
                         >
                           <Text style={[styles.timeChipText, on && styles.timeChipTextOn]}>
-                            {dt.toFormat("h:mm a")}
+                            {chip.dt.toFormat("h:mm a")}
                           </Text>
                         </Pressable>
                       );
@@ -494,8 +577,30 @@ function useStyles() {
         backgroundColor: palette.brandNavy,
         borderColor: palette.brandNavy,
       },
+      timeChipBooked: {
+        backgroundColor: palette.surfaceElevated,
+        borderColor: palette.border,
+        opacity: 0.72,
+      },
       timeChipText: { fontSize: 14, fontWeight: "700", color: palette.text },
       timeChipTextOn: { color: palette.brandTextOn },
+      timeChipTextBooked: { color: palette.textMuted, fontSize: 13 },
+      timeChipPast: { opacity: 0.65 },
+      timeChipTextPast: { color: palette.textMuted, fontSize: 12 },
+      timeChipYours: { borderColor: palette.brandNavy + "55" },
+      timeChipTextYours: { color: palette.brandNavy },
+      timeChipHeld: { borderColor: palette.warning + "66" },
+      timeChipBuffer: { borderColor: palette.warning + "44" },
+      bookedTag: {
+        marginTop: 2,
+        fontSize: 10,
+        fontWeight: "700",
+        color: palette.danger,
+      },
+      yoursTag: { color: palette.brandNavy },
+      bufferTag: { color: palette.warning },
+      heldTag: { color: palette.warning },
+      pastTag: { color: palette.textMuted },
     })
   );
 }

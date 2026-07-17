@@ -3,9 +3,25 @@ import { API_ROUTES } from "../../config/apiRoutes";
 import { idempotencyHeaders, stableIdempotencyKey } from "../../lib/idempotency";
 import { unwrapApiData } from "../../lib/http/unwrapApiData";
 
+export type DaySlotStatus =
+  | "available"
+  | "booked"
+  | "past"
+  | "held"
+  | "buffer"
+  | "yours";
+
+export type DaySlotChip = {
+  start: string;
+  end: string;
+  status: DaySlotStatus;
+};
+
 export type CheckSlotResponse = {
   isAvailable?: boolean;
   availableSlots?: Array<{ start: string; end: string }>;
+  /** Full template grid with occupancy — prefer this for UI when present. */
+  daySlots?: DaySlotChip[];
   message?: string;
   trainerTimezone?: string;
   traineeTimezone?: string;

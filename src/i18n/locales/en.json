@@ -2058,7 +2058,13 @@
       "suggestionInvalidTitle": "Couldn't use suggestion",
       "suggestionInvalidBody": "We couldn't match that suggestion to an open slot. Pick a time manually.",
       "suggestionTooSoonTitle": "Too soon to book",
-      "suggestionTooSoonBody": "Sessions must start at least {{hours}} hours from now. Try a later suggestion or pick another slot."
+      "suggestionTooSoonBody": "Sessions must start at least {{hours}} hours from now. Try a later suggestion or pick another slot.",
+      "slotBooked": "Booked",
+      "slotPast": "Past",
+      "slotHeld": "Held",
+      "slotUnavailable": "Unavailable",
+      "slotYours": "Your booking",
+      "spotsLegend": "Open = bookable · gray = booked/held/unavailable/past · navy = your booking"
     },
     "calendar": {
       "mon": "M",
