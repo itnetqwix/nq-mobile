@@ -1,10 +1,11 @@
 import { NavigationContainer, type Theme as NavigationTheme } from "@react-navigation/native";
-import React, { useMemo } from "react";
+import React, { useMemo, useRef } from "react";
 import { navigationRef } from "../navigation/navigationRef";
 import { AppStatusBar } from "../theme/AppStatusBar";
 import { buildNavigationTheme } from "../theme/navigationTheme";
 import { useTheme } from "../theme/ThemeContext";
 import { RootNavigator } from "../navigation/RootNavigator";
+import { setClarityScreenName } from "../lib/clarity";
 
 type Props = {
   children?: React.ReactNode;
@@ -13,13 +14,28 @@ type Props = {
 /** Navigation shell with React Navigation theme derived from app ThemeProvider. */
 export function ThemedNavigationContainer({ children }: Props) {
   const { scheme, colors } = useTheme();
+  const routeNameRef = useRef<string | undefined>();
   const navTheme = useMemo<NavigationTheme>(
     () => buildNavigationTheme(scheme, colors),
     [scheme, colors]
   );
 
   return (
-    <NavigationContainer ref={navigationRef} theme={navTheme}>
+    <NavigationContainer
+      ref={navigationRef}
+      theme={navTheme}
+      onReady={() => {
+        routeNameRef.current = navigationRef.getCurrentRoute()?.name;
+        setClarityScreenName(routeNameRef.current);
+      }}
+      onStateChange={() => {
+        const current = navigationRef.getCurrentRoute()?.name;
+        if (routeNameRef.current !== current) {
+          routeNameRef.current = current;
+          setClarityScreenName(current);
+        }
+      }}
+    >
       <AppStatusBar />
       {children ?? <RootNavigator />}
     </NavigationContainer>

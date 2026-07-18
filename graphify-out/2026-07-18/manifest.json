@@ -1,0 +1,267 @@
+{
+  "MeetingPage.tsx": {
+    "mtime": 1784296255.344315,
+    "ast_hash": "66a8d7b6c99ae4b6db990696d775f9b5",
+    "semantic_hash": ""
+  },
+  "callEngine.ts": {
+    "mtime": 1784290474.9404538,
+    "ast_hash": "8127c30f0f6e5cd223cf2770a4525e2a",
+    "semantic_hash": ""
+  },
+  "components/ConnectionQualityPill.tsx": {
+    "mtime": 1784230214.8494244,
+    "ast_hash": "41a4d50a1e90ba3d440d0b0977570dda",
+    "semantic_hash": ""
+  },
+  "components/DraggableVideoPip.tsx": {
+    "mtime": 1784290474.9407318,
+    "ast_hash": "58cedc93ed305ad89495d8c07afeb849",
+    "semantic_hash": ""
+  },
+  "components/LiveLessonDashboardBanners.tsx": {
+    "mtime": 1784230214.849579,
+    "ast_hash": "ec533d2b84f513604c68d3bcb61c04b2",
+    "semantic_hash": ""
+  },
+  "components/LiveMeetingExperience.tsx": {
+    "mtime": 1784306052.2080872,
+    "ast_hash": "24e45aa0d988612964f78067e6f4fc21",
+    "semantic_hash": ""
+  },
+  "components/MeetingAnnotationToolbar.tsx": {
+    "mtime": 1784280183.508588,
+    "ast_hash": "9344591b0e55a1c43a92865a6d746a47",
+    "semantic_hash": ""
+  },
+  "components/MeetingClipPicker.tsx": {
+    "mtime": 1784290474.8584893,
+    "ast_hash": "e7d26436081929c0509148d7378dc6d4",
+    "semantic_hash": ""
+  },
+  "components/MeetingDepartureModals.tsx": {
+    "mtime": 1784230214.852007,
+    "ast_hash": "fa6738ab91e2657e90824b238776b3e8",
+    "semantic_hash": ""
+  },
+  "components/MeetingDepartureOverlays.tsx": {
+    "mtime": 1784230214.8531048,
+    "ast_hash": "7cb0425b0ac1fc8b8fcd6f08b9945c3d",
+    "semantic_hash": ""
+  },
+  "components/MeetingExtensionModals.tsx": {
+    "mtime": 1784230214.8533,
+    "ast_hash": "708fd1cef1bcccdb95d3b4fb75bb57fd",
+    "semantic_hash": ""
+  },
+  "components/MeetingLiveNotesPanels.tsx": {
+    "mtime": 1784230214.8535085,
+    "ast_hash": "ee7135b34191dd245df676242fe38106",
+    "semantic_hash": ""
+  },
+  "components/MeetingRecordingBar.tsx": {
+    "mtime": 1784230214.853797,
+    "ast_hash": "1fb625f82717c068635cae9b8beb2a31",
+    "semantic_hash": ""
+  },
+  "components/MeetingReliabilityOverlays.tsx": {
+    "mtime": 1784305988.961952,
+    "ast_hash": "c15d233602a30c74d9d58f0283720cda",
+    "semantic_hash": ""
+  },
+  "components/MeetingScreenshotDetailsModal.tsx": {
+    "mtime": 1784230214.8547702,
+    "ast_hash": "c9bfa960557cabdb85b0f3f5166e20ee",
+    "semantic_hash": ""
+  },
+  "components/MeetingScreenshotGallery.tsx": {
+    "mtime": 1784230214.8550205,
+    "ast_hash": "513f30338454bc9fa5c64f0d7817bbef",
+    "semantic_hash": ""
+  },
+  "components/MeetingSessionHandoff.tsx": {
+    "mtime": 1784290474.859342,
+    "ast_hash": "3cccb9be2fb1dababa378cf5d1ac5ebe",
+    "semantic_hash": ""
+  },
+  "components/MeetingStage.tsx": {
+    "mtime": 1784305998.1128752,
+    "ast_hash": "c73b0d200c3f33120423c5ddae1e1390",
+    "semantic_hash": ""
+  },
+  "components/MeetingTimeRemaining.tsx": {
+    "mtime": 1784306145.1069741,
+    "ast_hash": "504a0ef28ea1e4eaec52b9e7c69e4ad6",
+    "semantic_hash": ""
+  },
+  "components/MeetingTrainerWrapUp.tsx": {
+    "mtime": 1784230214.8559368,
+    "ast_hash": "cd09111079a1b1e9ec28ad40848a51ff",
+    "semantic_hash": ""
+  },
+  "earlyEndReasons.selfcheck.ts": {
+    "mtime": 1784230214.8565254,
+    "ast_hash": "37d3880cdaf32ee23c71f5ab3283f10e",
+    "semantic_hash": ""
+  },
+  "earlyEndReasons.ts": {
+    "mtime": 1784230214.8569114,
+    "ast_hash": "4a581e8f33349a6525c9eaf841119b18",
+    "semantic_hash": ""
+  },
+  "hooks/useCallQualitySocketReporter.ts": {
+    "mtime": 1784230214.857111,
+    "ast_hash": "591deebed9a4c013dad0f451bfa40a75",
+    "semantic_hash": ""
+  },
+  "hooks/useInstantLessonRecording.ts": {
+    "mtime": 1784292063.9214988,
+    "ast_hash": "ced0a3bbb63076c0f419dc3f85470bdb",
+    "semantic_hash": ""
+  },
+  "hooks/useLessonLiveState.ts": {
+    "mtime": 1784230214.8587463,
+    "ast_hash": "ac1384b9c255cbb4716191ea8de9f773",
+    "semantic_hash": ""
+  },
+  "hooks/useLessonNetworkOutagePause.ts": {
+    "mtime": 1784230214.8589082,
+    "ast_hash": "027773f6003097dc432a64d4272b39b9",
+    "semantic_hash": ""
+  },
+  "hooks/useLessonTimer.ts": {
+    "mtime": 1784230214.8594,
+    "ast_hash": "6edaef51be1806c613834f2aba3d327d",
+    "semantic_hash": ""
+  },
+  "hooks/useMeetingAnnotationSync.ts": {
+    "mtime": 1784292062.5988712,
+    "ast_hash": "74cf7593256cac67612dd9fafb543820",
+    "semantic_hash": ""
+  },
+  "hooks/useMeetingCall.ts": {
+    "mtime": 1784290474.9474173,
+    "ast_hash": "38d968db722a7ead4e3c6cdf6880e80a",
+    "semantic_hash": ""
+  },
+  "hooks/useMeetingCapture.ts": {
+    "mtime": 1784290474.948934,
+    "ast_hash": "b6acb215202f6426e0d95448f9b0e17e",
+    "semantic_hash": ""
+  },
+  "hooks/useMeetingClipSync.ts": {
+    "mtime": 1784292060.479171,
+    "ast_hash": "dc583ab7244245e007f3fe62b6dce888",
+    "semantic_hash": ""
+  },
+  "hooks/useMeetingDeparture.ts": {
+    "mtime": 1784279551.720471,
+    "ast_hash": "046cb4e797f7d6f3089574cab8937f05",
+    "semantic_hash": ""
+  },
+  "hooks/useMeetingLayoutSync.ts": {
+    "mtime": 1784305255.0530055,
+    "ast_hash": "66467366c0178a7a5035e45d079b841d",
+    "semantic_hash": ""
+  },
+  "hooks/useMeetingTimeWarnings.ts": {
+    "mtime": 1784306145.2793868,
+    "ast_hash": "293a715413d52249956f441f558cc8d4",
+    "semantic_hash": ""
+  },
+  "hooks/useSessionExtensionFlow.ts": {
+    "mtime": 1784230214.8624554,
+    "ast_hash": "42715e61d6db6fe3467bbbccb63e3798",
+    "semantic_hash": ""
+  },
+  "hooks/useSessionPresence.ts": {
+    "mtime": 1784279551.720471,
+    "ast_hash": "1dd3910b7408690da2900882ed5f39ed",
+    "semantic_hash": ""
+  },
+  "hooks/useVideoPipLayout.ts": {
+    "mtime": 1784291488.6089685,
+    "ast_hash": "d378a9560b68ceee7db37a63a8091266",
+    "semantic_hash": ""
+  },
+  "iceServers.ts": {
+    "mtime": 1784203884.8321412,
+    "ast_hash": "fba59a78f48e7d8e613ca0bc2b6e5136",
+    "semantic_hash": ""
+  },
+  "lessonExitCopy.ts": {
+    "mtime": 1784230214.8635056,
+    "ast_hash": "b9bb1c0ca75b0420abaad5ce94315835",
+    "semantic_hash": ""
+  },
+  "lib/callQualityUtils.ts": {
+    "mtime": 1784230214.86389,
+    "ast_hash": "5bab3cac495b049a24e37df67709ff64",
+    "semantic_hash": ""
+  },
+  "lib/callRejoinStore.ts": {
+    "mtime": 1784230214.864304,
+    "ast_hash": "60a7918c4d1f9f6d603f0d0a89b50ba8",
+    "semantic_hash": ""
+  },
+  "lib/clipParity.selfcheck.ts": {
+    "mtime": 1784126941.1374245,
+    "ast_hash": "64b3bf86899aae54c27e0100fc4b2125",
+    "semantic_hash": ""
+  },
+  "lib/clipParity.ts": {
+    "mtime": 1784126941.1396978,
+    "ast_hash": "9152b8feca084ab61e7e1e72afdb2b06",
+    "semantic_hash": ""
+  },
+  "lib/clipUtils.ts": {
+    "mtime": 1784290638.8497624,
+    "ast_hash": "72b695f222a7bb078df4bdab5adbcffd",
+    "semantic_hash": ""
+  },
+  "lib/clipZoomPanUtils.ts": {
+    "mtime": 1784230214.865881,
+    "ast_hash": "56f761e09b0d3b6e5d9cb0c925a16ff3",
+    "semantic_hash": ""
+  },
+  "lib/crossPlatformParity.check.ts": {
+    "mtime": 1784292127.6530628,
+    "ast_hash": "11e8448cb90ebefb7a95fe1b2af6a0b3",
+    "semantic_hash": ""
+  },
+  "lib/departedStaySessionStore.ts": {
+    "mtime": 1784230214.866591,
+    "ast_hash": "68ebb4fe17480285309565a124456c11",
+    "semantic_hash": ""
+  },
+  "lib/escrowMilestone.ts": {
+    "mtime": 1784230214.8669007,
+    "ast_hash": "80cbbf9b2d4710d3d61a7190ecff35b1",
+    "semantic_hash": ""
+  },
+  "lib/pipLayout.ts": {
+    "mtime": 1784290474.9496906,
+    "ast_hash": "db7c2cec88d737acc980baca7d02e7e0",
+    "semantic_hash": ""
+  },
+  "lib/videoFitUtils.ts": {
+    "mtime": 1784290474.950134,
+    "ast_hash": "41c07e08afaf0883d926d724e9e305b8",
+    "semantic_hash": ""
+  },
+  "types.ts": {
+    "mtime": 1784121687.1061924,
+    "ast_hash": "6525ab898d64422d788f279c0a27e46f",
+    "semantic_hash": ""
+  },
+  "useCallSignaling.ts": {
+    "mtime": 1784121687.106254,
+    "ast_hash": "6c22b654944e27c4711425a3d5f0aa91",
+    "semantic_hash": ""
+  },
+  "utils.ts": {
+    "mtime": 1784121687.106314,
+    "ast_hash": "4e2a378c3c1765d9c3ec6617995a2f31",
+    "semantic_hash": ""
+  }
+}

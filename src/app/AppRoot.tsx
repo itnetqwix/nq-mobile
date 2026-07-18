@@ -44,6 +44,7 @@ import i18n from "../i18n";
 import { normalizeAppLocale } from "../i18n/languages";
 import { loadPersistedAppLocale } from "../i18n/localeStorage";
 import { initMobileLogRocket } from "../lib/logrocket";
+import { initMobileClarity } from "../lib/clarity";
 import { initMobileSentry } from "../lib/sentry";
 import { queryKeys } from "../lib/queryKeys";
 import { StoreProvider } from "../store/StoreProvider";
@@ -52,6 +53,7 @@ import { AppBootstrapGate } from "../components/splash";
 import { LazyStripeProvider } from "./LazyStripeProvider";
 import { DeferredNavigation } from "./DeferredNavigation";
 import { LogRocketAuthBridge } from "./LogRocketAuthBridge";
+import { ClarityAuthBridge } from "./ClarityAuthBridge";
 import { PostBootBridges } from "./PostBootBridges";
 import { ChatNotificationBridge } from "../features/notifications/ChatNotificationBridge";
 import { LegalReconsentGate } from "../features/content/LegalReconsentGate";
@@ -82,6 +84,7 @@ export function AppRoot() {
 
   useEffect(() => {
     initMobileLogRocket();
+    initMobileClarity();
   }, []);
 
   useEffect(() => {
@@ -169,6 +172,7 @@ export function AppRoot() {
                               <DeferredNavigation />
                               <PostBootBridges />
                               <LogRocketAuthBridge />
+                              <ClarityAuthBridge />
                             </CoachMarkProvider>
                           </InstantLessonProvider>
                         </SessionBookingProvider>
