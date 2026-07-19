@@ -3490,8 +3490,8 @@
     "semantic_hash": ""
   },
   "src/features/onboarding/components/ProfileCompletionPill.tsx": {
-    "mtime": 1784480084.5993989,
-    "ast_hash": "79738920a000a1995af72b8918e90900",
+    "mtime": 1784482051.3584778,
+    "ast_hash": "f6ddf495196be31d6e128def6d1b23b4",
     "semantic_hash": ""
   },
   "src/features/onboarding/index.ts": {
@@ -3500,8 +3500,8 @@
     "semantic_hash": ""
   },
   "src/features/onboarding/profileCompletion.ts": {
-    "mtime": 1784480050.162933,
-    "ast_hash": "9b8e7ecb37864db09365fbc555fa7bf2",
+    "mtime": 1784482012.052359,
+    "ast_hash": "62a056b21667c2b3099453a3c388d8ea",
     "semantic_hash": ""
   },
   "src/features/ops/opsEventsApi.ts": {

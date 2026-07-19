@@ -92,9 +92,9 @@ export function ProfileCompletionPill({
       pill: {
         flexDirection: "row",
         alignItems: "center",
-        gap: space.sm,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
+        gap: space.xs,
+        paddingHorizontal: 10,
+        paddingVertical: 7,
         borderRadius: radii.pill,
         backgroundColor: p.brandAccentSubtle,
         borderWidth: 1,
@@ -102,20 +102,20 @@ export function ProfileCompletionPill({
       },
       track: {
         flex: 1,
-        height: 6,
-        borderRadius: 3,
+        height: 4,
+        borderRadius: 2,
         backgroundColor: p.borderSubtle,
         overflow: "hidden",
       },
       trackFill: {
         height: "100%",
         backgroundColor: p.brandAccent,
-        borderRadius: 3,
+        borderRadius: 2,
       },
       ringWrap: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
+        width: 28,
+        height: 28,
+        borderRadius: 14,
         backgroundColor: p.surfaceElevated,
         alignItems: "center",
         justifyContent: "center",
@@ -123,19 +123,19 @@ export function ProfileCompletionPill({
       stepRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: space.md,
-        paddingVertical: space.sm,
+        gap: space.sm,
+        paddingVertical: 6,
       },
       stepIcon: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
+        width: 28,
+        height: 28,
+        borderRadius: 14,
         alignItems: "center",
         justifyContent: "center",
       },
       cta: {
-        paddingHorizontal: 12,
-        paddingVertical: 8,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
         borderRadius: 999,
         borderWidth: 1,
         borderColor: p.brandAccent,
@@ -144,7 +144,7 @@ export function ProfileCompletionPill({
       divider: {
         height: StyleSheet.hairlineWidth,
         backgroundColor: p.border,
-        marginLeft: 52,
+        marginLeft: 40,
       },
       doneRow: { opacity: 0.55 },
       footerBtn: {
@@ -192,12 +192,12 @@ export function ProfileCompletionPill({
         style={({ pressed }) => [styles.pill, pressed && { opacity: 0.9 }]}
       >
         <View style={styles.ringWrap}>
-          <Text style={[typography.label, { color: c.brandAccent, fontSize: 12 }]}>
+          <Text style={[typography.label, { color: c.brandAccent, fontSize: 10 }]}>
             {completion.score}%
           </Text>
         </View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={[typography.subtitle, { color: c.text }]} numberOfLines={1}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[typography.subtitle, { color: c.text, fontSize: 13 }]} numberOfLines={1}>
             {t("profileCompletion.title", {
               defaultValue: "Profile {{pct}}% complete",
               pct: completion.score,
@@ -207,7 +207,7 @@ export function ProfileCompletionPill({
             <View style={[styles.trackFill, { width: `${completion.score}%` }]} />
           </View>
           {nextStep ? (
-            <Text style={[typography.caption, { color: c.textMuted }]} numberOfLines={1}>
+            <Text style={[typography.caption, { color: c.textMuted, fontSize: 11 }]} numberOfLines={1}>
               {t("profileCompletion.next", {
                 defaultValue: "Next: {{label}}",
                 label: nextStep.label,
@@ -215,7 +215,7 @@ export function ProfileCompletionPill({
             </Text>
           ) : null}
         </View>
-        <Ionicons name="chevron-forward" size={18} color={c.brandAccent} />
+        <Ionicons name="chevron-forward" size={16} color={c.brandAccent} />
       </Pressable>
 
       <Sheet

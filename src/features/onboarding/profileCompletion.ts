@@ -26,7 +26,9 @@ export type ProfileCompletionStepId =
   | "language"
   | "sport"
   | "hourly_rate"
-  | "certifications"
+  | "certificates"
+  | "work_experience"
+  | "education"
   | "teaching_style"
   | "curriculum"
   | "availability"
@@ -133,6 +135,40 @@ function hasPublishedAvailability(u: Record<string, unknown>): boolean {
     }
   }
   return false;
+}
+
+function asObjectArray(u: Record<string, unknown>, path: string) {
+  const v = readPath(u, path);
+  if (!Array.isArray(v)) return [] as Record<string, unknown>[];
+  return v.filter((x) => x && typeof x === "object") as Record<string, unknown>[];
+}
+
+/** Free-text credentials notes do NOT count — need real structured rows. */
+function hasCertificates(u: Record<string, unknown>): boolean {
+  const rows = [
+    ...asObjectArray(u, "extraInfo.certificates"),
+    ...asObjectArray(u, "extraInfo.certifications"),
+    ...asObjectArray(u, "certificates"),
+    ...asObjectArray(u, "certifications"),
+  ];
+  return rows.some(
+    (r) => isNonEmptyString(r.title) && isNonEmptyString(r.issuer)
+  );
+}
+
+function hasWorkExperience(u: Record<string, unknown>): boolean {
+  return asObjectArray(u, "extraInfo.work_experience").some(
+    (r) =>
+      isNonEmptyString(r.title) &&
+      isNonEmptyString(r.location) &&
+      isNonEmptyString(r.start_date)
+  );
+}
+
+function hasEducation(u: Record<string, unknown>): boolean {
+  return asObjectArray(u, "extraInfo.degrees").some(
+    (r) => isNonEmptyString(r.degree) && isNonEmptyString(r.institution)
+  );
 }
 
 export function computeProfileCompletion(
@@ -256,29 +292,38 @@ export function computeProfileCompletion(
       cta: { kind: "shell", surfaceId: "editProfile" },
     },
     {
-      id: "certifications",
-      label: "Add a certification or credential",
-      hint: "Verified credentials build trust and unlock the badge sooner.",
+      id: "certificates",
+      label: "Add a certificate",
+      hint: "Title and issuer required.",
       icon: "ribbon-outline",
-      weight: 10,
-      done:
-        anyNonEmptyArray(u, [
-          "certifications",
-          "certificates",
-          "extraInfo.certifications",
-          "extraInfo.certificates",
-          "extraInfo.work_experience",
-          "extraInfo.degrees",
-        ]) ||
-        anyNonEmptyString(u, ["extraInfo.credentials_and_affiliations"]),
+      weight: 8,
+      done: hasCertificates(u),
+      cta: { kind: "shell", surfaceId: "professionalProfile" },
+    },
+    {
+      id: "work_experience",
+      label: "Add work experience",
+      hint: "Job title, location, and start date.",
+      icon: "briefcase-outline",
+      weight: 8,
+      done: hasWorkExperience(u),
+      cta: { kind: "shell", surfaceId: "professionalProfile" },
+    },
+    {
+      id: "education",
+      label: "Add education",
+      hint: "Degree and institution.",
+      icon: "school-outline",
+      weight: 6,
+      done: hasEducation(u),
       cta: { kind: "shell", surfaceId: "professionalProfile" },
     },
     {
       id: "teaching_style",
       label: "Describe your teaching style",
       hint: "Help enthusiasts know what a lesson with you feels like.",
-      icon: "school-outline",
-      weight: 8,
+      icon: "chatbubble-ellipses-outline",
+      weight: 6,
       done: anyNonEmptyString(u, ["extraInfo.teaching_style"]),
       cta: { kind: "shell", surfaceId: "editProfile" },
     },
@@ -287,7 +332,7 @@ export function computeProfileCompletion(
       label: "Add your curriculum",
       hint: "Outline what you typically cover with students.",
       icon: "book-outline",
-      weight: 8,
+      weight: 6,
       done: anyNonEmptyString(u, ["extraInfo.curriculum"]),
       cta: { kind: "shell", surfaceId: "editProfile" },
     },

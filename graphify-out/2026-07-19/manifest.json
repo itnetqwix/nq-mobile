@@ -2755,8 +2755,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerDashboardHub.tsx": {
-    "mtime": 1784194785.331765,
-    "ast_hash": "2d8e3ac98a4a7c8ee5574b343bacbe37",
+    "mtime": 1784480126.7468622,
+    "ast_hash": "f8953c449a87789731a6c74728debfca",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerEarningsSnapshot.tsx": {
@@ -2975,8 +2975,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/EditProfileScreen.tsx": {
-    "mtime": 1784194785.7206082,
-    "ast_hash": "407dfc4b86d2b96176db6cbc2765a4d5",
+    "mtime": 1784480148.9835463,
+    "ast_hash": "f17ade2f8852736e831164aac9c1f618",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/FaqScreen.tsx": {
@@ -3035,8 +3035,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/SettingsScreen.tsx": {
-    "mtime": 1784189566.1031497,
-    "ast_hash": "082f3ba9341566771f599693171cad0b",
+    "mtime": 1784480089.7144096,
+    "ast_hash": "f1991c3b697e8dcbd87f61b72cc7234c",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/ShellSurfaceScreen.tsx": {
@@ -3490,8 +3490,8 @@
     "semantic_hash": ""
   },
   "src/features/onboarding/components/ProfileCompletionPill.tsx": {
-    "mtime": 1784189566.127038,
-    "ast_hash": "153a718dfa7ad00e65d02fa5c3cff331",
+    "mtime": 1784480084.5993989,
+    "ast_hash": "79738920a000a1995af72b8918e90900",
     "semantic_hash": ""
   },
   "src/features/onboarding/index.ts": {
@@ -3500,8 +3500,8 @@
     "semantic_hash": ""
   },
   "src/features/onboarding/profileCompletion.ts": {
-    "mtime": 1784138668.9292667,
-    "ast_hash": "7354f6ad029c595ece00fe2979729102",
+    "mtime": 1784480050.162933,
+    "ast_hash": "9b8e7ecb37864db09365fbc555fa7bf2",
     "semantic_hash": ""
   },
   "src/features/ops/opsEventsApi.ts": {
