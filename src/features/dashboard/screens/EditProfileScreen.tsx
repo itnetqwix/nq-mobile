@@ -280,17 +280,29 @@ export function EditProfileScreen() {
   };
 
   const initial = useMemo(
-    () => ({
-      fullname: (user?.fullname as string) || (user?.fullName as string) || "",
-      bio: (user?.bio as string) || "",
-      mobile_no: (user?.mobile_no as string) || "",
-      hourly_rate: resolveHourlyRateFromUser(user as Record<string, unknown> | null),
-    }),
+    () => {
+      const extra = (user?.extraInfo as Record<string, unknown> | undefined) ?? {};
+      return {
+        fullname: (user?.fullname as string) || (user?.fullName as string) || "",
+        bio:
+          (user?.bio as string) ||
+          (typeof extra.about === "string" ? extra.about : "") ||
+          (typeof extra.bio === "string" ? extra.bio : "") ||
+          "",
+        teaching_style:
+          typeof extra.teaching_style === "string" ? extra.teaching_style : "",
+        curriculum: typeof extra.curriculum === "string" ? extra.curriculum : "",
+        mobile_no: (user?.mobile_no as string) || "",
+        hourly_rate: resolveHourlyRateFromUser(user as Record<string, unknown> | null),
+      };
+    },
     [user]
   );
 
   const [fullname, setFullname] = useState(initial.fullname);
   const [bio, setBio] = useState(initial.bio);
+  const [teachingStyle, setTeachingStyle] = useState(initial.teaching_style);
+  const [curriculum, setCurriculum] = useState(initial.curriculum);
   const [mobile, setMobile] = useState(initial.mobile_no);
   const [hourlyRate, setHourlyRate] = useState(initial.hourly_rate);
   const [busy, setBusy] = useState(false);
@@ -298,6 +310,8 @@ export function EditProfileScreen() {
   useEffect(() => {
     setFullname(initial.fullname);
     setBio(initial.bio);
+    setTeachingStyle(initial.teaching_style);
+    setCurriculum(initial.curriculum);
     setMobile(initial.mobile_no);
     setHourlyRate(initial.hourly_rate);
   }, [initial]);
@@ -324,6 +338,8 @@ export function EditProfileScreen() {
   const dirty =
     fullname !== initial.fullname ||
     bio !== initial.bio ||
+    teachingStyle !== initial.teaching_style ||
+    curriculum !== initial.curriculum ||
     mobile !== initial.mobile_no ||
     hourlyRate !== initial.hourly_rate ||
     facebook !== initialSocial.facebook ||
@@ -365,6 +381,9 @@ export function EditProfileScreen() {
         bio: bio.trim(),
         extraInfo: {
           ...existingExtra,
+          about: bio.trim(),
+          teaching_style: teachingStyle.trim(),
+          curriculum: curriculum.trim(),
           social_media_links: {
             ...existingSocial,
             fb: socialPayload.fb ?? "",
@@ -517,6 +536,28 @@ export function EditProfileScreen() {
                 value={bio}
                 onChangeText={setBio}
                 placeholder={t("profile.bioPlaceholder")}
+                multiline
+              />
+              <ZomatoFormField
+                label={t("expertProfile.teachingStyle", {
+                  defaultValue: "Teaching style",
+                })}
+                value={teachingStyle}
+                onChangeText={setTeachingStyle}
+                placeholder={t("profile.teachingStylePlaceholder", {
+                  defaultValue: "How do you typically coach enthusiasts?",
+                })}
+                multiline
+              />
+              <ZomatoFormField
+                label={t("expertProfile.curriculum", {
+                  defaultValue: "Curriculum",
+                })}
+                value={curriculum}
+                onChangeText={setCurriculum}
+                placeholder={t("profile.curriculumPlaceholder", {
+                  defaultValue: "What do you usually cover in lessons?",
+                })}
                 multiline
               />
               <Pressable

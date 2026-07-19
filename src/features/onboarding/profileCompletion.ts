@@ -27,6 +27,8 @@ export type ProfileCompletionStepId =
   | "sport"
   | "hourly_rate"
   | "certifications"
+  | "teaching_style"
+  | "curriculum"
   | "availability"
   | "favorite_sport"
   | "interests";
@@ -259,13 +261,35 @@ export function computeProfileCompletion(
       hint: "Verified credentials build trust and unlock the badge sooner.",
       icon: "ribbon-outline",
       weight: 10,
-      done: anyNonEmptyArray(u, [
-        "certifications",
-        "certificates",
-        "extraInfo.certifications",
-        "extraInfo.certificates",
-      ]),
+      done:
+        anyNonEmptyArray(u, [
+          "certifications",
+          "certificates",
+          "extraInfo.certifications",
+          "extraInfo.certificates",
+          "extraInfo.work_experience",
+          "extraInfo.degrees",
+        ]) ||
+        anyNonEmptyString(u, ["extraInfo.credentials_and_affiliations"]),
       cta: { kind: "shell", surfaceId: "professionalProfile" },
+    },
+    {
+      id: "teaching_style",
+      label: "Describe your teaching style",
+      hint: "Help enthusiasts know what a lesson with you feels like.",
+      icon: "school-outline",
+      weight: 8,
+      done: anyNonEmptyString(u, ["extraInfo.teaching_style"]),
+      cta: { kind: "shell", surfaceId: "editProfile" },
+    },
+    {
+      id: "curriculum",
+      label: "Add your curriculum",
+      hint: "Outline what you typically cover with students.",
+      icon: "book-outline",
+      weight: 8,
+      done: anyNonEmptyString(u, ["extraInfo.curriculum"]),
+      cta: { kind: "shell", surfaceId: "editProfile" },
     },
     {
       id: "availability",

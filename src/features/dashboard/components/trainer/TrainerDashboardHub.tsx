@@ -18,8 +18,9 @@ import { MiniFriendsSection } from "../shared/MiniFriendsSection";
 import { DashboardClipsPreviewSection } from "../shared/DashboardClipsPreviewSection";
 import { ReferFriendsBanner } from "../shared/ReferFriendsBanner";
 import { createTrainerDashboardStyles } from "./trainerDashboardTheme";
-import { useThemeColors, useThemedStyles } from "../../../../theme";
+import { useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { ProfileCompletionPill } from "@/features/onboarding";
 
 type Props = {
   name: string;
@@ -108,6 +109,10 @@ function TrainerDashboardHubInner({
       ) : null}
 
       <PendingRequestsBanner count={pendingSessions.length} onPress={onOpenSessions} />
+
+      <View style={{ marginBottom: 4 }}>
+        <ProfileCompletionPill />
+      </View>
 
       <TrainerLockerSection accountType={accountType} onOpenFeature={onOpenFeature} onOpenSurface={onOpenSurface} />
 

@@ -39,11 +39,14 @@ export type ProfileCompletionPillProps = {
   hideAtOrAbove?: number;
   /** Optional callback fired when user taps "Complete" on any step. */
   onStepPress?: (step: ProfileCompletionStep) => void;
+  /** When false, never snooze — always show until 100% (settings). */
+  allowSnooze?: boolean;
 };
 
 export function ProfileCompletionPill({
   hideAtOrAbove = 100,
   onStepPress,
+  allowSnooze = true,
 }: ProfileCompletionPillProps) {
   const { t  } = useAppTranslation();
   const c = useThemeColors();
@@ -152,7 +155,7 @@ export function ProfileCompletionPill({
     })
   );
 
-  if (dismissed || !accountType) return null;
+  if ((allowSnooze && dismissed) || !accountType) return null;
   if (completion.score >= hideAtOrAbove) return null;
 
   const handleStep = useCallback(
@@ -295,18 +298,20 @@ export function ProfileCompletionPill({
           })}
         </ScrollView>
 
-        <Pressable
-          onPress={handleSnooze}
-          style={styles.footerBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t("profileCompletion.snoozeA11y", {
-            defaultValue: "Hide this pill for two weeks",
-          })}
-        >
-          <Text style={[typography.label, { color: c.textMuted }]}>
-            {t("profileCompletion.snooze", { defaultValue: "Remind me later" })}
-          </Text>
-        </Pressable>
+        {allowSnooze ? (
+          <Pressable
+            onPress={handleSnooze}
+            style={styles.footerBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t("profileCompletion.snoozeA11y", {
+              defaultValue: "Hide this pill for two weeks",
+            })}
+          >
+            <Text style={[typography.label, { color: c.textMuted }]}>
+              {t("profileCompletion.snooze", { defaultValue: "Remind me later" })}
+            </Text>
+          </Pressable>
+        ) : null}
       </Sheet>
     </>
   );

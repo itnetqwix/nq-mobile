@@ -68,7 +68,7 @@ import {
   type FriendContentSettings,
   type ProfileVisibility,
 } from "../../settings/api/privacyApi";
-import { OnboardingWalkthrough, resetCoachMarks } from "../../onboarding";
+import { OnboardingWalkthrough, resetCoachMarks, ProfileCompletionPill } from "../../onboarding";
 import { fuzzySearch } from "../../../lib/search/fuzzyMatch";
 import { useDebouncedValue } from "../../../lib/search/useDebouncedValue";
 
@@ -659,6 +659,13 @@ export function SettingsScreen() {
           })}
         </Text>
       </View>
+
+      {accountType === AccountType.TRAINER ? (
+        <View style={{ marginBottom: space.md }}>
+          <ProfileCompletionPill allowSnooze={false} />
+        </View>
+      ) : null}
+
       <Pressable
         onPress={() => {
           haptics.tap();
