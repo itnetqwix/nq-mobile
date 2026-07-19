@@ -31,6 +31,20 @@ function esc(s: string): string {
     .replace(/'/g, "&#039;");
 }
 
+function chunkFrames<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size));
+  }
+  return out;
+}
+
+/** First page = 1 frame; later pages = 2 each (matches backend stitch). */
+function chunkGamePlanFramePages<T>(items: T[]): T[][] {
+  if (items.length === 0) return [];
+  return [[items[0]], ...chunkFrames(items.slice(1), FRAMES_PER_PAGE)];
+}
+
 export type GamePlanPdfMeta = GamePlanSessionMetaInput & {
   trainerName?: string;
   trainerAbout?: string;
@@ -52,14 +66,6 @@ function logoImg(meta: GamePlanPdfMeta | undefined, cls: string): string {
   return `<img class="${cls}" alt="NetQwix" src="" style="display:none" /><span class="brandFallback" aria-hidden="true">NETQWIX</span>`;
 }
 
-function chunkFrames<T>(items: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    out.push(items.slice(i, i + size));
-  }
-  return out;
-}
-
 function frameInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "NQ";
@@ -70,7 +76,7 @@ function frameInitials(name: string): string {
 /**
  * GAME PLAN PDF skeleton (live + practice):
  * 1) Cover — logo + title + people/purpose up top; date/duration/session ID in footer
- * 2) Two frames per page — image left, title + description right
+ * 2) Screenshots — page 1 = single large frame; later pages = 2 stacked frames
  * 3) Expert page — trainer photo + name + bio
  * Matches backend stitch in gamePlanPdfStitchService.
  */
@@ -125,8 +131,13 @@ export function buildGamePlanPdfHtml(
     item: items[i],
   }));
 
-  const framePages = chunkFrames(frameEntries, FRAMES_PER_PAGE)
+  const pageWatermark = meta?.logoDataUrl
+    ? `<img class="pageWatermark" src="${meta.logoDataUrl}" alt="" aria-hidden="true" />`
+    : `<span class="pageWatermarkText" aria-hidden="true">NETQWIX</span>`;
+
+  const framePages = chunkGamePlanFramePages(frameEntries)
     .map((pair, pageIndex) => {
+      const singleHero = pageIndex === 0;
       const first = pair[0]?.index ?? 0;
       const last = pair[pair.length - 1]?.index ?? first;
       const rangeLabel =
@@ -142,7 +153,7 @@ export function buildGamePlanPdfHtml(
             ? `<img class="frameSideImg" src="${src}" alt="Frame ${index + 1}" />`
             : `<div class="framePlaceholder">Image unavailable</div>`;
           return `
-        <article class="frameRow">
+        <article class="frameRow${singleHero ? " frameRow--hero" : ""}">
           <div class="frameImgCol">${imageBlock}</div>
           <div class="frameTextCol">
             <p class="frameRowEyebrow">Frame ${index + 1} of ${frameCount}</p>
@@ -158,11 +169,12 @@ export function buildGamePlanPdfHtml(
         .join("\n");
 
       return `
-      <section class="framesPage${pageIndex === 0 ? " framesPageFirst" : ""}">
+      <section class="framesPage${pageIndex === 0 ? " framesPageFirst" : ""}${singleHero ? " framesPage--hero" : ""}">
+        ${pageWatermark}
         <header class="framePageHeader">
           <div class="framePageHeaderText">
             <p class="framePageEyebrow">${esc(rangeLabel)}</p>
-            <h2 class="framePageTitle">Session frames</h2>
+            <h2 class="framePageTitle">${singleHero ? "Session frame" : "Session frames"}</h2>
           </div>
           ${smallLogo}
         </header>
@@ -197,12 +209,48 @@ export function buildGamePlanPdfHtml(
       .cover {
         min-height: 94vh;
         padding: 28px 32px 22px;
-        border: 5px solid ${PDF.brand};
+        border: 4.5px solid ${PDF.brand};
         page-break-after: always;
         display: flex;
         flex-direction: column;
         align-items: stretch;
         text-align: left;
+        position: relative;
+        overflow: hidden;
+      }
+      .pageWatermark {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: min(52%, 320px);
+        height: auto;
+        max-height: 36%;
+        object-fit: contain;
+        opacity: 0.055;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 0;
+      }
+      .pageWatermarkText {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 64px;
+        font-weight: 800;
+        letter-spacing: 0.2em;
+        color: ${PDF.brand};
+        opacity: 0.045;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .coverMain,
+      .coverFooter,
+      .framePageHeader,
+      .frameRows,
+      .expertCard {
+        position: relative;
+        z-index: 1;
       }
       .coverMain {
         flex: 0 1 auto;
@@ -334,9 +382,11 @@ export function buildGamePlanPdfHtml(
         page-break-before: always;
         min-height: 90vh;
         padding: 24px 24px 28px;
-        border: 5px solid ${PDF.brand};
+        border: 4.5px solid ${PDF.brand};
         display: flex;
         flex-direction: column;
+        position: relative;
+        overflow: hidden;
       }
       .framesPageFirst {
         page-break-before: auto;
@@ -376,42 +426,53 @@ export function buildGamePlanPdfHtml(
         flex: 1;
         display: flex;
         flex-direction: column;
-        gap: 18px;
+        gap: 14px;
         justify-content: flex-start;
       }
       .frameRow {
         display: flex;
-        flex-direction: row;
+        flex-direction: column;
         align-items: stretch;
-        gap: 16px;
+        gap: 10px;
         flex: 1;
-        min-height: 280px;
+        min-height: 0;
         padding: 12px;
         border: 1px solid ${PDF.rule};
         border-radius: 12px;
         background: ${PDF.metaCardBg};
         page-break-inside: avoid;
       }
+      .frameRow--hero {
+        flex: 1 1 auto;
+        min-height: 70vh;
+      }
       .frameImgCol {
-        flex: 0 0 48%;
-        max-width: 48%;
+        flex: 1 1 auto;
+        width: 100%;
+        max-width: 100%;
         display: flex;
         align-items: center;
         justify-content: center;
         background: #ffffff;
         border-radius: 8px;
         overflow: hidden;
-        min-height: 240px;
+        min-height: 200px;
+      }
+      .framesPage--hero .frameImgCol {
+        min-height: 52vh;
       }
       .frameSideImg {
         width: 100%;
-        max-height: 320px;
+        max-height: 46vh;
         object-fit: contain;
         background: #ffffff;
       }
+      .framesPage--hero .frameSideImg {
+        max-height: 58vh;
+      }
       .framePlaceholder {
         width: 100%;
-        min-height: 220px;
+        min-height: 180px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -422,12 +483,12 @@ export function buildGamePlanPdfHtml(
         padding: 16px;
       }
       .frameTextCol {
-        flex: 1;
+        flex: 0 0 auto;
         min-width: 0;
         display: flex;
         flex-direction: column;
-        justify-content: center;
-        padding: 4px 4px 4px 0;
+        justify-content: flex-start;
+        padding: 2px 2px 0;
       }
       .frameRowEyebrow {
         margin: 0 0 8px;
@@ -462,10 +523,12 @@ export function buildGamePlanPdfHtml(
       .expertFooter {
         page-break-before: always;
         padding: 32px 28px;
-        border: 5px solid ${PDF.brand};
+        border: 4.5px solid ${PDF.brand};
         min-height: 70vh;
         display: flex;
         flex-direction: column;
+        position: relative;
+        overflow: hidden;
       }
       .expertCard {
         margin-top: 28px;
@@ -556,6 +619,7 @@ export function buildGamePlanPdfHtml(
   </head>
   <body>
     <section class="cover">
+      ${pageWatermark}
       <div class="coverMain">
         <div class="coverLogoWrap">${coverLogo}</div>
         <p class="coverEyebrow">NetQwix Game Plan</p>
@@ -587,6 +651,7 @@ export function buildGamePlanPdfHtml(
       createdBy || expertAbout || trainerPhoto
         ? `
     <footer class="expertFooter">
+      ${pageWatermark}
       <header class="framePageHeader">
         <div class="framePageHeaderText">
           <p class="framePageEyebrow">Your Expert</p>

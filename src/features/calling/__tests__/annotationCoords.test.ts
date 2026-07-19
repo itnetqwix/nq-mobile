@@ -142,7 +142,7 @@ describe("annotationCoords", () => {
 });
 
 describe("buildGamePlanPdfHtml layout", () => {
-  it("renders cover + two-frames-per-page GAME PLAN skeleton with expert card", async () => {
+  it("renders cover + hero-then-paired frames GAME PLAN skeleton with expert card", async () => {
     const { buildGamePlanPdfHtml } = await import("../gamePlanPdfHtml");
     const html = buildGamePlanPdfHtml(
       ["data:image/jpeg;base64,abc", "data:image/jpeg;base64,def"],
@@ -159,6 +159,7 @@ describe("buildGamePlanPdfHtml layout", () => {
         trainerSpecialty: "Tennis · Swing path",
         trainerImageDataUrl: "data:image/jpeg;base64,photo",
         purpose: "Created after live lesson review.",
+        logoDataUrl: "data:image/png;base64,logo",
       }
     );
     expect(html).toContain("NetQwix Game Plan");
@@ -168,15 +169,17 @@ describe("buildGamePlanPdfHtml layout", () => {
     expect(html).toContain("Coach Pat");
     expect(html).toContain("Enthusiast");
     expect(html).toContain("Alex Trainee");
-    expect(html).toContain("Frames");
     expect(html).toContain("framesPage");
+    expect(html).toContain("framesPage--hero");
+    expect(html).toContain("frameRow--hero");
+    expect(html).toContain("Session frame");
+    expect(html).toContain("pageWatermark");
     expect(html).toContain("frameRow");
     expect(html).toContain("frameImgCol");
     expect(html).toContain("frameTextCol");
     expect(html).toContain("pageLogo");
     expect(html).toContain("Contact point");
     expect(html).toContain("Finish high");
-    expect(html).toContain("Session frames");
     expect(html).toContain("expertCard");
     expect(html).toContain("expertPhotoImg");
     expect(html).toContain("USPTA certified");
