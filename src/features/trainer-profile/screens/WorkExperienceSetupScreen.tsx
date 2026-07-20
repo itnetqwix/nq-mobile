@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Button, ScreenContainer, Stack } from "../../../components/ui";
+import { SetupStepProgress } from "../../../components/ui/SetupStepProgress";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { space, typography, useThemeColors } from "../../../theme";
 import { CredentialRowEditor, CredentialTextField } from "../components/CredentialRowEditor";
 import { newCredentialId, type TrainerWorkExperience } from "../types/trainerCredentials";
@@ -49,12 +51,15 @@ export function WorkExperienceSetupScreen({ initial, onNext, onSkip }: Props) {
 
   return (
     <ScreenContainer scroll dismissKeyboardOnTap applyTopInset padding="lg" background={c.background}>
-      <Text style={[typography.titleMd, { color: c.text }]}>
-        {t("trainerProfile.workTitle")}
-      </Text>
-      <Text style={[styles.hint, { color: c.textMuted }]}>
-        {t("trainerProfile.workHint")}
-      </Text>
+      <SetupStepProgress step={2} total={3} label={t("trainerProfile.stepOf", { step: 2, total: 3, defaultValue: "Step 2 of 3" })} />
+      <FadeInView index={0}>
+        <Text style={[typography.titleMd, { color: c.text }]}>
+          {t("trainerProfile.workTitle")}
+        </Text>
+        <Text style={[styles.hint, { color: c.textMuted }]}>
+          {t("trainerProfile.workHint")}
+        </Text>
+      </FadeInView>
       <ScrollView keyboardShouldPersistTaps="handled">
         <Stack gap="sm">
           {items.map((row, index) => (

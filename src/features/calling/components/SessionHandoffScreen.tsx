@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../../components/ui";
+import { SuccessBurst } from "../../../lib/motion/FadeInView";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
 import { escrowMilestoneCopy, type EscrowMilestone } from "../escrowMilestone";
 import type { SessionHandoffSummary } from "../sessionLiveApi";
@@ -42,10 +43,20 @@ export function SessionHandoffScreen({
   const c = useThemeColors();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const [burst, setBurst] = useState(false);
+
+  useEffect(() => {
+    if (visible) setBurst(true);
+  }, [visible]);
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
       <View style={[styles.shell, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
+        <SuccessBurst
+          visible={burst}
+          label="Session complete"
+          onDone={() => setBurst(false)}
+        />
         <Text style={[styles.title, { color: c.text }]}>Session complete</Text>
         <Text style={[styles.sub, { color: c.textMuted }]}>
           {summary?.peer?.fullname

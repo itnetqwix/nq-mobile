@@ -1,6 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ConnectedPulse } from "../../../../lib/motion/FadeInView";
+import { LoadingSuccessLabel } from "../../../../lib/motion/LoadingSuccessLabel";
 import { radii, space, useStaticStyles, useThemeColors } from "../../../../theme";
 import { INSTANT_LESSON_DURATIONS } from "../constants";
 import { useSharedStepStyles } from "../sharedStepStyles";
@@ -130,7 +132,15 @@ export function WizardStepConfirm({
         onPress={onSubmit}
       >
         {isSubmitting ? (
-          <ActivityIndicator color={c.brandTextOn} />
+          <View style={styles.submittingRow}>
+            <ConnectedPulse style={styles.confirmIcons}>
+              <Ionicons name="checkmark-circle" size={22} color={c.success} />
+              <Ionicons name="calendar" size={20} color={c.brandNavy} />
+            </ConnectedPulse>
+            <LoadingSuccessLabel loading color={c.brandTextOn}>
+              <Text style={sharedStepStyles.primaryBtnText}>Send request to coach</Text>
+            </LoadingSuccessLabel>
+          </View>
         ) : (
           <>
             <Ionicons name="flash" size={18} color={c.brandTextOn} />
@@ -159,6 +169,8 @@ function useConfirmStyles() {
       },
       summaryKey: { fontSize: 15, fontWeight: "700", color: palette.iconPrimary, width: 76 },
       summaryValue: { flex: 1, fontSize: 15, color: palette.text },
+      submittingRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+      confirmIcons: { flexDirection: "row", alignItems: "center", gap: 10 },
     })
   );
 }

@@ -22,6 +22,8 @@ export type ScreenLoadingStateProps = {
   style?: ViewStyle;
 };
 
+export { CrossfadeMount } from "../../lib/motion/CrossfadeMount";
+
 export function ScreenLoadingState({
   variant = "skeleton",
   skeleton,

@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
+import { SlideBanner } from "../../../lib/motion/FadeInView";
 import { meetingTheme } from "../meetingTheme";
 import {
   initiatorWaitingBody,
@@ -102,13 +103,13 @@ export function MeetingPartnerStayedBanner({
   onLeave: () => void;
 }) {
   return (
-    <View style={styles.departureWaitBanner} pointerEvents="box-none">
+    <SlideBanner visible urgent style={styles.departureWaitBanner}>
       <Text style={styles.departureWaitTitle}>{partnerStayedTitle()}</Text>
       <Text style={styles.departureWaitBody}>{partnerStayedBody(isTrainer)}</Text>
       <Pressable style={styles.departureConcernBtn} onPress={onLeave}>
         <Text style={styles.departureConcernBtnText}>{partnerStayedLeaveLabel()}</Text>
       </Pressable>
-    </View>
+    </SlideBanner>
   );
 }
 

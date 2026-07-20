@@ -11,6 +11,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { ClipSectionSkeleton, ClipThumbnailImage, EmptyState, Button } from "../../../components/ui";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
 import { getClipPlaybackUrl } from "../../../lib/clipMediaUrl";
 import {
@@ -175,7 +176,7 @@ function NestedTaxonomySections({
   uncategorizedLabel,
 }: {
   groups: NestedCategoryGroup[];
-  renderClipRow: (clip: LockerClip, key: string) => React.ReactNode;
+  renderClipRow: (clip: LockerClip, key: string, index?: number) => React.ReactNode;
   uncategorizedLabel: string;
 }) {
   const styles = useThemedStyles((palette) =>
@@ -231,7 +232,7 @@ function NestedTaxonomySections({
                 <View key={`sub-${sub.subcategoryId ?? si}`} style={styles.nestedSection}>
                   <Text style={styles.nestedTitle}>{sub.subcategoryName}</Text>
                   {clips.map((clip, clipIdx) =>
-                    renderClipRow(clip, `clip-${ci}-${si}-${String(clip._id ?? clipIdx)}`)
+                    renderClipRow(clip, `clip-${ci}-${si}-${String(clip._id ?? clipIdx)}`, clipIdx)
                   )}
                 </View>
               );
@@ -684,7 +685,7 @@ export function ClipsScreen() {
   const renderClipRow = (
     clip: LockerClip,
     key: string,
-    opts?: { showLibraryActions?: boolean; showRemoveAction?: boolean }
+    opts?: { showLibraryActions?: boolean; showRemoveAction?: boolean; index?: number }
   ) => {
     const isSharedCopy = isSharedClip(clip as Record<string, unknown>);
     const sub = clip.librarySubmission;
@@ -798,39 +799,41 @@ export function ClipsScreen() {
 
     if (canSelectInShareMode) {
       return (
-        <Pressable
-          key={key}
-          style={({ pressed }) => [
-            styles.clipCard,
-            isSelected && styles.clipCardSelected,
-            pressed && styles.clipCardPressed,
-          ]}
-          onPress={() => toggleClipSelect(clipId)}
-          onLongPress={() => {
-            if (!shareMode) setShareMode(true);
-            toggleClipSelect(clipId);
-          }}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: isSelected }}
-        >
-          {rowContent}
-        </Pressable>
+        <FadeInView key={key} index={opts?.index ?? 0} direction="scale">
+          <Pressable
+            style={({ pressed }) => [
+              styles.clipCard,
+              isSelected && styles.clipCardSelected,
+              pressed && styles.clipCardPressed,
+            ]}
+            onPress={() => toggleClipSelect(clipId)}
+            onLongPress={() => {
+              if (!shareMode) setShareMode(true);
+              toggleClipSelect(clipId);
+            }}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: isSelected }}
+          >
+            {rowContent}
+          </Pressable>
+        </FadeInView>
       );
     }
 
     return (
-      <Pressable
-        key={key}
-        style={({ pressed }) => [styles.clipCard, pressed && styles.clipCardPressed]}
-        onPress={() => openClip(clip)}
-        accessibilityRole="button"
-        accessibilityLabel={t("locker.playClipA11y", {
-          title: clipTitle,
-          defaultValue: "Play {{title}}",
-        })}
-      >
-        {rowContent}
-      </Pressable>
+      <FadeInView key={key} index={opts?.index ?? 0} direction="scale">
+        <Pressable
+          style={({ pressed }) => [styles.clipCard, pressed && styles.clipCardPressed]}
+          onPress={() => openClip(clip)}
+          accessibilityRole="button"
+          accessibilityLabel={t("locker.playClipA11y", {
+            title: clipTitle,
+            defaultValue: "Play {{title}}",
+          })}
+        >
+          {rowContent}
+        </Pressable>
+      </FadeInView>
     );
   };
 
@@ -921,7 +924,7 @@ export function ClipsScreen() {
                 onSelectTrainee={(trainee) =>
                   setSelectedTraineeId(trainee ? String(trainee._id ?? "") || null : null)
                 }
-                renderClipRow={(clip, key) => renderClipRow(clip, key)}
+                renderClipRow={(clip, key, index) => renderClipRow(clip, key, { index })}
               />
             ) : null}
 
@@ -940,6 +943,7 @@ export function ClipsScreen() {
                 {sharedClipsFlat.map((clip, i) =>
                   renderClipRow(clip, `shared-flat-${String(clip._id ?? i)}`, {
                     showRemoveAction: true,
+                    index: i,
                   })
                 )}
               </CategorySection>
@@ -953,8 +957,8 @@ export function ClipsScreen() {
                 <NestedTaxonomySections
                   groups={myGroups}
                   uncategorizedLabel={t("locker.uncategorized")}
-                  renderClipRow={(clip, key) =>
-                    renderClipRow(clip, key, { showLibraryActions: isTrainer })
+                  renderClipRow={(clip, key, index) =>
+                    renderClipRow(clip, key, { showLibraryActions: isTrainer, index })
                   }
                 />
               </>
@@ -982,7 +986,7 @@ export function ClipsScreen() {
               <NestedTaxonomySections
                 groups={libraryGroups}
                 uncategorizedLabel={t("locker.uncategorized")}
-                renderClipRow={(clip, key) => renderClipRow(clip, key)}
+                renderClipRow={(clip, key, index) => renderClipRow(clip, key, { index })}
               />
             )}
           </>

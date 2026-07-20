@@ -3,6 +3,7 @@ import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { ClipTileSkeleton, ClipThumbnailImage } from "../../../../components/ui";
+import { FadeInView } from "../../../../lib/motion/FadeInView";
 import { getClipPlaybackUrl } from "../../../../lib/clipMediaUrl";
 import { flattenNestedClipsForPicker } from "../../../../lib/lists/clipListUtils";
 import { queryKeys } from "../../../../lib/queryKeys";
@@ -141,24 +142,25 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
         {clips.map((clip, index) => {
           const title = String(clip.title ?? clip.name ?? clip.file_name ?? t("locker.clipDefault"));
           return (
-            <Pressable
-              key={`${clip._id}-${index}`}
-              style={({ pressed }) => [styles.cell, { width: cellWidth }, pressed && { opacity: 0.88 }]}
-              onPress={() => openClip(clip as Record<string, unknown>, title)}
-              accessibilityRole="button"
-              accessibilityLabel={title}
-            >
-              <ClipThumbnailImage
-                clip={clip}
-                width={cellWidth}
-                height={thumbHeight}
-                borderRadius={radii.md}
-                resizeMode="cover"
-              />
-              <Text style={styles.caption} numberOfLines={2}>
-                {title}
-              </Text>
-            </Pressable>
+            <FadeInView key={`${clip._id}-${index}`} index={index} direction="scale">
+              <Pressable
+                style={({ pressed }) => [styles.cell, { width: cellWidth }, pressed && { opacity: 0.88 }]}
+                onPress={() => openClip(clip as Record<string, unknown>, title)}
+                accessibilityRole="button"
+                accessibilityLabel={title}
+              >
+                <ClipThumbnailImage
+                  clip={clip}
+                  width={cellWidth}
+                  height={thumbHeight}
+                  borderRadius={radii.md}
+                  resizeMode="cover"
+                />
+                <Text style={styles.caption} numberOfLines={2}>
+                  {title}
+                </Text>
+              </Pressable>
+            </FadeInView>
           );
         })}
         {clips.length < PREVIEW_COUNT &&

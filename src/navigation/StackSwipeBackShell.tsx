@@ -3,6 +3,7 @@ import React, { useCallback, useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
+import { ScreenEnterMotion } from "../lib/motion/ScreenEnterMotion";
 import { tryShellNestedBack } from "./shellNestedBackRegistry";
 
 const SWIPE_THRESHOLD = 56;
@@ -13,6 +14,8 @@ type Props = {
   enabled?: boolean;
   /** Override back target (e.g. wallet root → exit shell). */
   onBack?: () => void;
+  /** Soft content enter (fade + slight slide) for pushed feature screens. */
+  animateEnter?: boolean;
 };
 
 /**
@@ -25,7 +28,12 @@ type Props = {
  * to the root. With native swipe off, this shell is the single source of
  * truth for the swipe pop and it intentionally pops only one frame.
  */
-export function StackSwipeBackShell({ children, enabled = true, onBack }: Props) {
+export function StackSwipeBackShell({
+  children,
+  enabled = true,
+  onBack,
+  animateEnter = true,
+}: Props) {
   const navigation = useNavigation();
   /**
    * Belt-and-braces guard: even though `Gesture.Pan().onEnd` should run
@@ -69,9 +77,15 @@ export function StackSwipeBackShell({ children, enabled = true, onBack }: Props)
       });
   }, [canSwipe, goBack, resetFired]);
 
+  const body = animateEnter ? (
+    <ScreenEnterMotion offsetY={10}>{children}</ScreenEnterMotion>
+  ) : (
+    children
+  );
+
   return (
     <GestureDetector gesture={gesture}>
-      <View style={styles.fill}>{children}</View>
+      <View style={styles.fill}>{body}</View>
     </GestureDetector>
   );
 }

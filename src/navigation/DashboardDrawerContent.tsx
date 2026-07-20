@@ -1,4 +1,8 @@
-import { DrawerContentScrollView, type DrawerContentComponentProps } from "@react-navigation/drawer";
+import {
+  DrawerContentScrollView,
+  useDrawerProgress,
+  type DrawerContentComponentProps,
+} from "@react-navigation/drawer";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -10,6 +14,11 @@ import {
   Text,
   View,
 } from "react-native";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+} from "react-native-reanimated";
 import { NetqwixLogo } from "../components/brand/NetqwixLogo";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { layout, radii, space, typography, useThemeColors } from "../theme";
@@ -96,7 +105,18 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
     ]);
   };
 
+  const progress = useDrawerProgress();
+  const panelStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [0, 1], [0.85, 1], Extrapolation.CLAMP),
+    transform: [
+      {
+        translateX: interpolate(progress.value, [0, 1], [-18, 0], Extrapolation.CLAMP),
+      },
+    ],
+  }));
+
   return (
+    <Animated.View style={[styles.scroll, panelStyle, { backgroundColor: colors.background }]}>
     <DrawerContentScrollView
       {...props}
       contentContainerStyle={[
@@ -203,6 +223,7 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
         </Text>
       </Pressable>
     </DrawerContentScrollView>
+    </Animated.View>
   );
 }
 

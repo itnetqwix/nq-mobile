@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { Button, Card, MorphRefreshHeader } from "../../../components/ui";
+import { FadeInView, CountUpText } from "../../../lib/motion/FadeInView";
 import { useMorphRefreshBundle } from "../../../lib/refresh/useMorphRefreshBundle";
 import { queryKeys } from "../../../lib/queryKeys";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
@@ -110,7 +111,11 @@ export function PointsActivityScreen({ navigation }: Props) {
           {balanceQuery.isLoading ? (
             <ActivityIndicator color={c.brandAccent} />
           ) : (
-            <Text style={styles.balanceValue}>{balance?.balance ?? 0} pts</Text>
+            <CountUpText
+              value={balance?.balance ?? 0}
+              style={styles.balanceValue}
+              suffix=" pts"
+            />
           )}
           <Text style={styles.hint}>
             {t("points.redeemHint", {
@@ -128,32 +133,36 @@ export function PointsActivityScreen({ navigation }: Props) {
         </Card>
 
         <Text style={styles.sectionTitle}>{t("points.howToEarn")}</Text>
-        {(catalogQuery.data?.earnRules ?? []).map((rule) => (
-          <View key={rule.actionKey} style={styles.ruleRow}>
-            <Text style={styles.rulePts}>+{rule.points}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.ruleLabel}>{rule.label}</Text>
-              <Text style={styles.ruleDesc}>{rule.description}</Text>
+        {(catalogQuery.data?.earnRules ?? []).map((rule, index) => (
+          <FadeInView key={rule.actionKey} index={index}>
+            <View style={styles.ruleRow}>
+              <Text style={styles.rulePts}>+{rule.points}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.ruleLabel}>{rule.label}</Text>
+                <Text style={styles.ruleDesc}>{rule.description}</Text>
+              </View>
             </View>
-          </View>
+          </FadeInView>
         ))}
 
         <Text style={[styles.sectionTitle, { marginTop: space.lg }]}>
           {t("points.history")}
         </Text>
-        {(ledgerQuery.data?.entries ?? []).map((row) => (
-          <View key={row._id} style={styles.ledgerRow}>
-            <Text style={styles.ledgerKey}>{row.action_key.replace(/_/g, " ")}</Text>
-            <Text
-              style={[
-                styles.ledgerPts,
-                { color: row.points >= 0 ? c.success : c.danger },
-              ]}
-            >
-              {row.points >= 0 ? "+" : ""}
-              {row.points}
-            </Text>
-          </View>
+        {(ledgerQuery.data?.entries ?? []).map((row, index) => (
+          <FadeInView key={row._id} index={index}>
+            <View style={styles.ledgerRow}>
+              <Text style={styles.ledgerKey}>{row.action_key.replace(/_/g, " ")}</Text>
+              <Text
+                style={[
+                  styles.ledgerPts,
+                  { color: row.points >= 0 ? c.success : c.danger },
+                ]}
+              >
+                {row.points >= 0 ? "+" : ""}
+                {row.points}
+              </Text>
+            </View>
+          </FadeInView>
         ))}
       </ScrollView>
     </View>

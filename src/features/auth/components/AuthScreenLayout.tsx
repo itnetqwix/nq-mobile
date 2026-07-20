@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import { ScreenContainer } from "../../../components/ui";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { space, typography, useThemeColors } from "../../../theme";
 
 type Props = {
@@ -48,13 +49,21 @@ export function AuthScreenLayout({ title, subtitle, children, footer, style }: P
       style={style}
       contentStyle={styles.scrollContent}
     >
-      <View style={styles.brand}>
+      <FadeInView index={0} style={styles.brand}>
         <NetqwixLogo variant="wordmark" fullWidth maxWidth={340} height={88} />
-      </View>
-      <Text style={styles.title}>{title}</Text>
-      {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
-      <View style={styles.card}>{children}</View>
-      {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </FadeInView>
+      <FadeInView index={1}>
+        <Text style={styles.title}>{title}</Text>
+        {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+      </FadeInView>
+      <FadeInView index={2} style={styles.card}>
+        {children}
+      </FadeInView>
+      {footer ? (
+        <FadeInView index={3} style={styles.footer}>
+          {footer}
+        </FadeInView>
+      ) : null}
     </ScreenContainer>
   );
 }

@@ -114,7 +114,13 @@ export function ListRow({
         onPress={handlePress}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? title}
-        style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.surface }]}
+        style={({ pressed }) => [
+          styles.row,
+          pressed && {
+            backgroundColor: c.surface,
+            transform: [{ scale: 0.985 }],
+          },
+        ]}
       >
         {content}
       </Pressable>

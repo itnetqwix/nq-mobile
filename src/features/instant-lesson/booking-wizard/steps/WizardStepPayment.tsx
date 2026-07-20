@@ -30,6 +30,8 @@ import { INSTANT_LESSON_DURATIONS } from "../constants";
 import { useSharedStepStyles } from "../sharedStepStyles";
 import { PlatformPayButtonRow } from "../../../../components/payments/PlatformPayButtonRow";
 import { SavedCardHint } from "../../../../components/payments/SavedCardHint";
+import { LoadingSuccessLabel } from "../../../../lib/motion/LoadingSuccessLabel";
+import { haptics } from "../../../../lib/haptics";
 import { useActiveCurrency, useCurrencyFormatter } from "../../../../lib/intl";
 import { useDefaultSavedCard } from "../../../wallet/hooks/useDefaultSavedCard";
 
@@ -113,6 +115,7 @@ export function WizardStepPayment({
   const [loading, setLoading] = useState(true);
   const [setupError, setSetupError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+  const [paySuccess, setPaySuccess] = useState(false);
   const [paymentReady, setPaymentReady] = useState(false);
   const [pin, setPin] = useState("");
   const [pinSessionToken, setPinSessionToken] = useState<string | undefined>();
@@ -341,7 +344,10 @@ export function WizardStepPayment({
   }, [wallet.storedPinToken, pinSessionToken]);
 
   const completePayment = useCallback(
-    (payload: PaymentCompletePayload) => {
+    async (payload: PaymentCompletePayload) => {
+      setPaySuccess(true);
+      haptics.success();
+      await new Promise((resolve) => setTimeout(resolve, 420));
       onPaymentComplete(payload);
       onNext();
     },
@@ -364,7 +370,7 @@ export function WizardStepPayment({
         setPinSessionToken(token);
         setPin("");
       }
-      completePayment({
+      await completePayment({
         paymentIntentId: null,
         chargingPrice: totalToCharge,
         paymentMethod: "wallet",
@@ -419,7 +425,7 @@ export function WizardStepPayment({
       const setup = await setupCardPayment(mixedSplit.cardPortion);
       if (!setup) return;
       if (setup.skip) {
-        completePayment({
+        await completePayment({
           paymentIntentId: null,
           chargingPrice: totalToCharge,
           paymentMethod: "mixed",
@@ -438,7 +444,7 @@ export function WizardStepPayment({
         return;
       }
       const intentId = setup.clientSecret?.split("_secret_")[0] ?? null;
-      completePayment({
+      await completePayment({
         paymentIntentId: intentId,
         chargingPrice: totalToCharge,
         paymentMethod: "mixed",
@@ -467,7 +473,7 @@ export function WizardStepPayment({
 
   const handlePay = useCallback(async () => {
     if (priceInfo?.skip || payableAmount <= 0) {
-      completePayment({ paymentIntentId: null, chargingPrice: 0 });
+      await completePayment({ paymentIntentId: null, chargingPrice: 0 });
       return;
     }
     setPaying(true);
@@ -480,7 +486,7 @@ export function WizardStepPayment({
         return;
       }
       const intentId = priceInfo?.clientSecret?.split("_secret_")[0] ?? null;
-      completePayment({
+      await completePayment({
         paymentIntentId: intentId,
         chargingPrice: totalToCharge,
         paymentMethod: "card",
@@ -593,10 +599,18 @@ export function WizardStepPayment({
             testID="wizard-payment-wallet"
             style={[sharedStepStyles.primaryBtn, paying && sharedStepStyles.btnDisabled]}
             onPress={handleWalletPay}
-            disabled={wallet.needsPinSetup || paying}
+            disabled={wallet.needsPinSetup || paying || paySuccess}
           >
-            {paying ? (
-              <ActivityIndicator color={c.brandTextOn} />
+            {paying || paySuccess ? (
+              <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.brandTextOn}>
+                <>
+                  <Ionicons name="wallet-outline" size={18} color={c.brandTextOn} />
+                  <Text style={sharedStepStyles.primaryBtnText}>
+                    Pay {fmt(totalToCharge, { currency: activeCurrency })} with wallet (
+                    {fmt(wallet.available, { currency: activeCurrency })} available)
+                  </Text>
+                </>
+              </LoadingSuccessLabel>
             ) : (
               <>
                 <Ionicons name="wallet-outline" size={18} color={c.brandTextOn} />
@@ -613,8 +627,15 @@ export function WizardStepPayment({
             disabled={!paymentReady || paying}
             onPress={handlePay}
           >
-            {paying ? (
-              <ActivityIndicator color={c.iconPrimary} />
+            {paying || paySuccess ? (
+              <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.iconPrimary}>
+                <>
+                  <Ionicons name="card-outline" size={18} color={c.iconPrimary} />
+                  <Text style={[sharedStepStyles.primaryBtnText, { color: c.iconPrimary }]}>
+                    Pay with card
+                  </Text>
+                </>
+              </LoadingSuccessLabel>
             ) : (
               <>
                 <Ionicons name="card-outline" size={18} color={c.iconPrimary} />
@@ -648,11 +669,19 @@ export function WizardStepPayment({
           <Pressable
             testID="wizard-payment-mixed"
             style={[sharedStepStyles.primaryBtn, (loading || paying || wallet.needsPinSetup) && sharedStepStyles.btnDisabled]}
-            disabled={loading || paying || wallet.needsPinSetup}
+            disabled={loading || paying || paySuccess || wallet.needsPinSetup}
             onPress={handleMixedPay}
           >
-            {paying ? (
-              <ActivityIndicator color={c.brandTextOn} />
+            {paying || paySuccess ? (
+              <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.brandTextOn}>
+                <>
+                  <Ionicons name="wallet-outline" size={18} color={c.brandTextOn} />
+                  <Text style={sharedStepStyles.primaryBtnText}>
+                    Pay {fmt(mixedSplit.walletPortion, { currency: activeCurrency })} wallet +{" "}
+                    {fmt(mixedSplit.cardPortion, { currency: activeCurrency })} card
+                  </Text>
+                </>
+              </LoadingSuccessLabel>
             ) : (
               <>
                 <Ionicons name="wallet-outline" size={18} color={c.brandTextOn} />
@@ -691,14 +720,37 @@ export function WizardStepPayment({
           ]}
           disabled={
             paying ||
+            paySuccess ||
             (!paymentReady && !isFree && !(wallet.canPayWithWallet && wallet.walletPayEnabled))
           }
           onPress={handlePay}
         >
-          {paying ? (
-            <ActivityIndicator
+          {paying || paySuccess ? (
+            <LoadingSuccessLabel
+              loading={paying && !paySuccess}
+              success={paySuccess}
               color={wallet.canPayWithWallet && !isFree ? c.iconPrimary : c.brandTextOn}
-            />
+            >
+              <>
+                <Ionicons
+                  name={isFree ? "checkmark-circle" : "card-outline"}
+                  size={18}
+                  color={wallet.canPayWithWallet && !isFree ? c.iconPrimary : c.brandTextOn}
+                />
+                <Text
+                  style={[
+                    sharedStepStyles.primaryBtnText,
+                    wallet.canPayWithWallet && !isFree && { color: c.iconPrimary },
+                  ]}
+                >
+                  {isFree
+                    ? "Continue (free)"
+                    : wallet.canPayWithWallet && wallet.walletPayEnabled
+                      ? "Pay with card"
+                      : `Pay ${fmt(payableAmount, { currency: activeCurrency })}`}
+                </Text>
+              </>
+            </LoadingSuccessLabel>
           ) : (
             <>
               <Ionicons
@@ -729,8 +781,8 @@ export function WizardStepPayment({
           amount={totalToCharge}
           currency={activeCurrency}
           merchantName="NetQwix"
-          onSuccess={(intentId) => {
-            completePayment({
+          onSuccess={async (intentId) => {
+            await completePayment({
               paymentIntentId: intentId,
               chargingPrice: totalToCharge,
               paymentMethod: "card",

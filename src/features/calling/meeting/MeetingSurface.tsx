@@ -1294,6 +1294,24 @@ export function MeetingSurface({
     annotationModeRef.current = mode;
   }, [drawingSync, hasClipStage, inLiveFocus]);
 
+  // Clear drawings when the selected clip set changes mid-lesson.
+  const selectedClipSig = useMemo(
+    () =>
+      clipSync.selectedClips
+        .map((c) => clipIdOf(c) ?? "")
+        .filter(Boolean)
+        .join("|"),
+    [clipSync.selectedClips]
+  );
+  const prevSelectedClipSigRef = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = prevSelectedClipSigRef.current;
+    prevSelectedClipSigRef.current = selectedClipSig;
+    if (prev == null || prev === selectedClipSig) return;
+    drawingSync.clearCanvas();
+    setAnnotationLayerKey((k) => k + 1);
+  }, [drawingSync, selectedClipSig]);
+
   useEffect(() => {
     syncMeasuredAnnotationRect(annotationSourcePane);
   }, [annotationSourcePane, annotationToolbarOpen, syncMeasuredAnnotationRect]);

@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Button, FormField, KeyboardAwareScrollScreen } from "../../../components/ui";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
 import { postWriteUs } from "../../home/api/homeApi";
@@ -172,27 +173,28 @@ export function FaqScreen() {
         </View>
       ) : null}
 
-      {filteredSections.map((section) => (
+      {filteredSections.map((section, sectionIndex) => (
         <View key={section.title} style={styles.section}>
           <Text style={styles.sectionTitle}>{section.title}</Text>
-          {section.items.map((item) => {
+          {section.items.map((item, itemIndex) => {
             const open = openId === item.id;
             return (
-              <Pressable
-                key={item.id}
-                style={styles.card}
-                onPress={() => toggle(item.id)}
-              >
-                <View style={styles.cardHead}>
-                  <Text style={styles.q}>{item.q}</Text>
-                  <Ionicons
-                    name={open ? "chevron-up" : "chevron-down"}
-                    size={18}
-                    color={c.textMuted}
-                  />
-                </View>
-                {open ? <Text style={styles.a}>{item.a}</Text> : null}
-              </Pressable>
+              <FadeInView key={item.id} index={sectionIndex * 8 + itemIndex}>
+                <Pressable
+                  style={styles.card}
+                  onPress={() => toggle(item.id)}
+                >
+                  <View style={styles.cardHead}>
+                    <Text style={styles.q}>{item.q}</Text>
+                    <Ionicons
+                      name={open ? "chevron-up" : "chevron-down"}
+                      size={18}
+                      color={c.textMuted}
+                    />
+                  </View>
+                  {open ? <Text style={styles.a}>{item.a}</Text> : null}
+                </Pressable>
+              </FadeInView>
             );
           })}
         </View>

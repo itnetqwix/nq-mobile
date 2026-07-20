@@ -65,7 +65,7 @@ export function TrainerProfileSetupNavigator({ onComplete }: Props) {
   }
 
   return (
-    <Stack.Navigator screenOptions={nestedStackScreenOptions()}>
+    <Stack.Navigator screenOptions={nestedStackScreenOptions({ animation: "fade" })}>
       <Stack.Screen name="Certificates">
         {({ navigation }) => (
           <CertificatesSetupScreen

@@ -1,6 +1,9 @@
 import React from "react";
+import { StyleSheet, View } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 import { AccountType } from "../../../constants/accountType";
+import { durations } from "../../../theme/motion";
 import { navigateToBookTrainer, navigateToWalletTopUp } from "../../../navigation/navigationRef";
 import { reportOpsEvent } from "../../ops/opsEventsApi";
 import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
@@ -188,6 +191,14 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
 
   return (
     <>
+      {wrapUpOpen || ratingsOpen ? (
+        <Animated.View
+          pointerEvents="none"
+          entering={FadeIn.duration(durations.base)}
+          exiting={FadeOut.duration(durations.fast)}
+          style={styles.dim}
+        />
+      ) : null}
       <ClipPickerModal
         visible={pickerOpen}
         onClose={() => setPickerOpen(false)}
@@ -474,3 +485,11 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  dim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    zIndex: 40,
+  },
+});

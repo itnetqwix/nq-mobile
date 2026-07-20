@@ -6,6 +6,7 @@ import {
   Text,
   View,
 } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import type { RootStackParamList } from "../../../navigation/types";
@@ -16,6 +17,8 @@ import { setLastInterruptedSession } from "../callRejoinStore";
 import { fetchSessionJoinReadiness } from "../sessionLiveApi";
 import { SessionRejoinBlockedModal } from "../components/SessionRejoinBlockedModal";
 import { meetingTheme } from "../meetingTheme";
+import { durations } from "../../../theme/motion";
+import { useReduceMotion } from "../../../lib/a11y";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Meeting">;
 
@@ -51,6 +54,7 @@ const LazyWebMeetingScreen = React.lazy(() =>
  * Expo Go → NativeCallRequiredScreen (no embedded web meeting).
  */
 export function MeetingRouter(props: Props) {
+  const reduceMotion = useReduceMotion();
   const [useNative, setUseNative] = useState(shouldUseNativeMeeting());
   const webFallback = allowWebMeetingFallback();
   const lessonId = props.route?.params?.lessonId ?? "";
@@ -61,6 +65,9 @@ export function MeetingRouter(props: Props) {
   const [rejoinChecking, setRejoinChecking] = useState(skipLobby);
   const [rejoinError, setRejoinError] = useState<string | null>(null);
   const [rejoinBlockedReason, setRejoinBlockedReason] = useState<string | null>(null);
+
+  const enter = reduceMotion ? undefined : FadeIn.duration(durations.slow);
+  const exit = reduceMotion ? undefined : FadeOut.duration(durations.base);
 
   useEffect(() => {
     setUseNative(shouldUseNativeMeeting());
@@ -148,33 +155,39 @@ export function MeetingRouter(props: Props) {
 
   if (!joined && lessonId) {
     return (
-      <PrecallLobbyScreen
-        lessonId={lessonId}
-        onJoin={(prefs) => {
-          setLastInterruptedSession(null);
-          props.navigation.setParams({
-            joinAudioOnly: !!prefs.joinAudioOnly,
-          });
-          setJoined(true);
-        }}
-        onCancel={() => props.navigation.goBack()}
-      />
+      <Animated.View key="lobby" entering={enter} exiting={exit} style={styles.fill}>
+        <PrecallLobbyScreen
+          lessonId={lessonId}
+          onJoin={(prefs) => {
+            setLastInterruptedSession(null);
+            props.navigation.setParams({
+              joinAudioOnly: !!prefs.joinAudioOnly,
+            });
+            setJoined(true);
+          }}
+          onCancel={() => props.navigation.goBack()}
+        />
+      </Animated.View>
     );
   }
 
   if (useNative) {
     return (
-      <Suspense fallback={<LoaderFallback />}>
-        <LazyNativeMeetingScreen {...props} />
-      </Suspense>
+      <Animated.View key="meeting-native" entering={enter} style={styles.fill}>
+        <Suspense fallback={<LoaderFallback />}>
+          <LazyNativeMeetingScreen {...props} />
+        </Suspense>
+      </Animated.View>
     );
   }
 
   if (webFallback) {
     return (
-      <Suspense fallback={<LoaderFallback />}>
-        <LazyWebMeetingScreen {...props} />
-      </Suspense>
+      <Animated.View key="meeting-web" entering={enter} style={styles.fill}>
+        <Suspense fallback={<LoaderFallback />}>
+          <LazyWebMeetingScreen {...props} />
+        </Suspense>
+      </Animated.View>
     );
   }
 
@@ -190,6 +203,7 @@ function LoaderFallback() {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   fallback: {
     flex: 1,
     backgroundColor: meetingTheme.black,

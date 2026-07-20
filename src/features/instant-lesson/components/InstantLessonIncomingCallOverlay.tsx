@@ -39,6 +39,8 @@ export function InstantLessonIncomingCallOverlay() {
     minimizeTrainerIncoming,
   } = useInstantLesson();
   const pulse = useRef(new Animated.Value(1)).current;
+  const ring = useRef(new Animated.Value(0)).current;
+  const acceptScale = useRef(new Animated.Value(1)).current;
   const reduceMotion = useReduceMotion();
 
   const visible =
@@ -50,17 +52,38 @@ export function InstantLessonIncomingCallOverlay() {
   useEffect(() => {
     if (!visible || reduceMotion) {
       pulse.setValue(1);
+      ring.setValue(0);
+      acceptScale.setValue(1);
       return;
     }
-    const loop = Animated.loop(
+    const avatarLoop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1.06, duration: 700, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1.1, duration: 650, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 650, useNativeDriver: true }),
       ])
     );
-    loop.start();
-    return () => loop.stop();
-  }, [visible, pulse, reduceMotion]);
+    const ringLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(ring, { toValue: 1, duration: 1200, useNativeDriver: true }),
+        Animated.timing(ring, { toValue: 0, duration: 0, useNativeDriver: true }),
+      ])
+    );
+    const acceptLoop = Animated.loop(
+      Animated.sequence([
+        Animated.spring(acceptScale, { toValue: 1.08, friction: 4, tension: 120, useNativeDriver: true }),
+        Animated.spring(acceptScale, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }),
+        Animated.delay(400),
+      ])
+    );
+    avatarLoop.start();
+    ringLoop.start();
+    acceptLoop.start();
+    return () => {
+      avatarLoop.stop();
+      ringLoop.stop();
+      acceptLoop.stop();
+    };
+  }, [visible, pulse, ring, acceptScale, reduceMotion]);
 
   if (!visible || !trainerIncoming) return null;
 
@@ -94,21 +117,37 @@ export function InstantLessonIncomingCallOverlay() {
             <Text style={styles.headerTitle}>{t("instantLesson.incomingTitle")}</Text>
           </View>
 
-          <Animated.View style={[styles.avatarWrap, { transform: [{ scale: pulse }] }]}>
-            {avatarUrl ? (
-              <ImageWithSkeleton
-                uri={avatarUrl}
-                width={96}
-                height={96}
-                borderRadius={48}
-                resizeMode="cover"
-              />
-            ) : (
-              <View style={styles.avatarFallback}>
-                <Text style={styles.avatarInitial}>{name[0]?.toUpperCase()}</Text>
-              </View>
-            )}
-          </Animated.View>
+          <View style={styles.avatarStage}>
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.ring,
+                {
+                  opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] }),
+                  transform: [
+                    {
+                      scale: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 1.55] }),
+                    },
+                  ],
+                },
+              ]}
+            />
+            <Animated.View style={[styles.avatarWrap, { transform: [{ scale: pulse }] }]}>
+              {avatarUrl ? (
+                <ImageWithSkeleton
+                  uri={avatarUrl}
+                  width={96}
+                  height={96}
+                  borderRadius={48}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={styles.avatarFallback}>
+                  <Text style={styles.avatarInitial}>{name[0]?.toUpperCase()}</Text>
+                </View>
+              )}
+            </Animated.View>
+          </View>
 
           <Text style={styles.name}>{name}</Text>
           <Text style={styles.sub}>{t("instantLesson.wantsLessonWithYou")}</Text>
@@ -130,14 +169,16 @@ export function InstantLessonIncomingCallOverlay() {
               <Ionicons name="close" size={36} color={c.brandTextOn} />
               <Text style={styles.actionLabel}>{t("instantLesson.decline")}</Text>
             </Pressable>
-            <Pressable
-              style={({ pressed }) => [styles.acceptBtn, pressed && styles.pressed]}
-              onPress={acceptRequest}
-              accessibilityLabel={t("instantLesson.confirmA11y")}
-            >
-              <Ionicons name="checkmark" size={40} color={c.brandTextOn} />
-              <Text style={styles.actionLabel}>{t("instantLesson.confirm")}</Text>
-            </Pressable>
+            <Animated.View style={{ transform: [{ scale: acceptScale }] }}>
+              <Pressable
+                style={({ pressed }) => [styles.acceptBtn, pressed && styles.pressed]}
+                onPress={acceptRequest}
+                accessibilityLabel={t("instantLesson.confirmA11y")}
+              >
+                <Ionicons name="checkmark" size={40} color={c.brandTextOn} />
+                <Text style={styles.actionLabel}>{t("instantLesson.confirm")}</Text>
+              </Pressable>
+            </Animated.View>
           </View>
 
           <Pressable
@@ -178,7 +219,22 @@ function useStyles() {
         color: c.brandNavy,
       },
       avatarWrap: {
+        marginBottom: 0,
+      },
+      avatarStage: {
+        width: 140,
+        height: 140,
+        alignItems: "center",
+        justifyContent: "center",
         marginBottom: space.sm,
+      },
+      ring: {
+        position: "absolute",
+        width: 96,
+        height: 96,
+        borderRadius: 48,
+        borderWidth: 3,
+        borderColor: c.brandAccent,
       },
       avatarFallback: {
         width: 96,

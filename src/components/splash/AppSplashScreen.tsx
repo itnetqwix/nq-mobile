@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { StyleSheet } from "react-native";
 import Animated, {
   Easing,
+  interpolate,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -15,18 +16,19 @@ type Props = {
 };
 
 export function AppSplashScreen({ exiting = false }: Props) {
-  const rootOpacity = useSharedValue(1);
+  const exit = useSharedValue(0);
 
   useEffect(() => {
     if (!exiting) return;
-    rootOpacity.value = withTiming(0, {
+    exit.value = withTiming(1, {
       duration: SPLASH_EXIT_ANIMATION_MS,
       easing: Easing.out(Easing.cubic),
     });
-  }, [exiting, rootOpacity]);
+  }, [exiting, exit]);
 
   const rootStyle = useAnimatedStyle(() => ({
-    opacity: rootOpacity.value,
+    opacity: interpolate(exit.value, [0, 1], [1, 0]),
+    transform: [{ scale: interpolate(exit.value, [0, 1], [1, 1.04]) }],
   }));
 
   return (

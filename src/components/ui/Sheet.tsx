@@ -13,7 +13,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   durations,
-  easings,
   radii,
   space,
   themedShadow,
@@ -109,10 +108,11 @@ export function Sheet({
       return;
     }
     Animated.parallel([
-      Animated.timing(translateY, {
+      Animated.spring(translateY, {
         toValue: 0,
-        duration: durations.base,
-        easing: easings.decelerate,
+        damping: 22,
+        stiffness: 280,
+        mass: 0.85,
         useNativeDriver: true,
       }),
       Animated.timing(opacity, {

@@ -17,6 +17,7 @@ import { Button, EmptyState, MorphRefreshHeader, Pill, TrainerScheduleSkeleton, 
 import { useCombinedScroll } from "../../../lib/refresh/useCombinedScroll";
 import { useMorphRefreshBundle } from "../../../lib/refresh/useMorphRefreshBundle";
 import { TabScreenShell } from "../../../lib/layout";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -166,17 +167,19 @@ function TrainerSchedule() {
         renderSectionHeader={({ section: { title } }) => (
           <Text style={styles.sectionTitle}>{title}</Text>
         )}
-        renderItem={({ item }) => (
-          <View style={styles.slotCard}>
-            <Ionicons name="time-outline" size={20} color={c.brandNavy} />
-            <Text style={styles.slotTime}>
-              {t("schedule.timeRange", {
-                start: item.start_time ?? t("schedule.timePlaceholder"),
-                end: item.end_time ?? t("schedule.timePlaceholder"),
-              })}
-            </Text>
-            <Pill label={t("schedule.available")} tone="success" />
-          </View>
+        renderItem={({ item, index }) => (
+          <FadeInView index={index}>
+            <View style={styles.slotCard}>
+              <Ionicons name="time-outline" size={20} color={c.brandNavy} />
+              <Text style={styles.slotTime}>
+                {t("schedule.timeRange", {
+                  start: item.start_time ?? t("schedule.timePlaceholder"),
+                  end: item.end_time ?? t("schedule.timePlaceholder"),
+                })}
+              </Text>
+              <Pill label={t("schedule.available")} tone="success" />
+            </View>
+          </FadeInView>
         )}
         ListEmptyComponent={
           <EmptyState

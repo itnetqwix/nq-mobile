@@ -1,5 +1,4 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ChatsScreen } from "../features/chats/screens/ChatsScreen";
 import { GuestTabGateScreen } from "../features/auth/screens/GuestTabGateScreen";
@@ -9,6 +8,7 @@ import { AccountType } from "../constants/accountType";
 import { ScheduleScreen } from "../features/schedule/screens/ScheduleScreen";
 import { BookExpertScreen } from "../features/bookexpert/screens/BookExpertScreen";
 import { useThemeColors } from "../theme";
+import { AnimatedTabIcon, AnimatedTabLabel } from "./AnimatedTabIcon";
 import { AppScreenHeader } from "./AppScreenHeader";
 import { FloatingTabBar } from "./FloatingTabBar";
 import { HapticTabBarButton } from "./HapticTabBarButton";
@@ -31,6 +31,18 @@ function tabHeaderOptions(title: string) {
     headerShadowVisible: false,
     headerBackVisible: false,
   };
+}
+
+function tabIcon(name: React.ComponentProps<typeof AnimatedTabIcon>["name"]) {
+  return ({ color, size, focused }: { color: string; size: number; focused: boolean }) => (
+    <AnimatedTabIcon name={name} color={color} size={size} focused={focused} />
+  );
+}
+
+function tabLabel(label: string) {
+  return ({ color, focused }: { color: string; focused: boolean }) => (
+    <AnimatedTabLabel label={label} color={color} focused={focused} />
+  );
 }
 
 export function MainTabs() {
@@ -63,10 +75,8 @@ export function MainTabs() {
         name="Home"
         options={{
           title: i18n.t("tabs.home"),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" color={color} size={size} />
-          ),
-          tabBarLabel: i18n.t("tabs.home"),
+          tabBarIcon: tabIcon("home-outline"),
+          tabBarLabel: tabLabel(i18n.t("tabs.home")),
           headerShown: false,
         }}
       >
@@ -80,10 +90,8 @@ export function MainTabs() {
         name="Schedule"
         options={{
           ...tabHeaderOptions(i18n.t("tabs.sessions")),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="time-outline" color={color} size={size} />
-          ),
-          tabBarLabel: i18n.t("tabs.sessions"),
+          tabBarIcon: tabIcon("time-outline"),
+          tabBarLabel: tabLabel(i18n.t("tabs.sessions")),
         }}
       >
         {(props) => (
@@ -104,10 +112,8 @@ export function MainTabs() {
         name="Chats"
         options={{
           ...tabHeaderOptions(i18n.t("tabs.chats")),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="chatbubbles-outline" color={color} size={size} />
-          ),
-          tabBarLabel: i18n.t("tabs.chats"),
+          tabBarIcon: tabIcon("chatbubbles-outline"),
+          tabBarLabel: tabLabel(i18n.t("tabs.chats")),
         }}
       >
         {(props) => (
@@ -130,10 +136,8 @@ export function MainTabs() {
           name="BookNow"
           options={{
             ...tabHeaderOptions(i18n.t("tabs.bookNow", { defaultValue: "Book now" })),
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons name="calendar-outline" color={color} size={size} />
-            ),
-            tabBarLabel: i18n.t("tabs.bookNow", { defaultValue: "Book now" }),
+            tabBarIcon: tabIcon("calendar-outline"),
+            tabBarLabel: tabLabel(i18n.t("tabs.bookNow", { defaultValue: "Book now" })),
           }}
         >
           {() => (
@@ -149,10 +153,8 @@ export function MainTabs() {
         component={CaptureNavigator}
         options={{
           headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="videocam-outline" color={color} size={size} />
-          ),
-          tabBarLabel: i18n.t("tabs.capture", { defaultValue: "Capture" }),
+          tabBarIcon: tabIcon("videocam-outline"),
+          tabBarLabel: tabLabel(i18n.t("tabs.capture", { defaultValue: "Capture" })),
         }}
       />
     </Tab.Navigator>

@@ -121,8 +121,15 @@ export function InstantLessonStatusBanner() {
         }),
       ]).start();
     } else {
-      fade.setValue(0);
-      slide.setValue(-32);
+      Animated.parallel([
+        Animated.timing(fade, { toValue: 0, duration: 180, useNativeDriver: true }),
+        Animated.timing(slide, {
+          toValue: -32,
+          duration: 200,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]).start();
     }
   }, [visible, fade, slide]);
 
@@ -141,7 +148,18 @@ export function InstantLessonStatusBanner() {
     return () => loop.stop();
   }, [traineeAccepted, trainerAccepted, pulse]);
 
-  if (!visible) return null;
+  // Keep mounted briefly while exit animation runs.
+  const [mounted, setMounted] = useState(visible);
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      return;
+    }
+    const t = setTimeout(() => setMounted(false), 220);
+    return () => clearTimeout(t);
+  }, [visible]);
+
+  if (!mounted) return null;
 
   const dismissRejoinBanner = () => {
     setDismissedRejoin(true);

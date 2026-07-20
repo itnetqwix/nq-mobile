@@ -76,7 +76,7 @@ export function BrandBootScreen({ message, animateIn = true }: Props) {
 
   const logoStyle = useAnimatedStyle(() => ({
     opacity: interpolate(enter.value, [0, 0.4, 1], [0, 0.85, 1]),
-    transform: [{ scale: interpolate(enter.value, [0, 1], [0.94, 1]) }],
+    transform: [{ scale: interpolate(enter.value, [0, 1], [0.96, 1]) }],
   }));
 
   const fillStyle = useAnimatedStyle(() => {

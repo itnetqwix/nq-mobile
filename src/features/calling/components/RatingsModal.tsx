@@ -407,17 +407,52 @@ function StarsRow({
   const c = useThemeColors();
   return (
     <View style={styles.starsRow}>
-      <Text style={styles.starsLabel}>{label}</Text>
+      <Text style={styles.starsLabel}>
+        {label} · {value.toFixed(1)}
+      </Text>
       <View style={styles.starsInner}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable key={n} onPress={() => onChange(n)} hitSlop={4}>
-            <Ionicons
-              name={value >= n ? "star" : "star-outline"}
-              size={26}
-              color={value >= n ? c.warning : c.neutral300}
-            />
-          </Pressable>
-        ))}
+        {[1, 2, 3, 4, 5].map((n) => {
+          const fill = Math.max(0, Math.min(1, value - (n - 1)));
+          return (
+            <View key={n} style={{ width: 30, height: 30 }}>
+              <Ionicons
+                name="star-outline"
+                size={26}
+                color={c.neutral300}
+                style={{ position: "absolute", left: 2, top: 2 }}
+              />
+              <View
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: `${fill * 100}%`,
+                  overflow: "hidden",
+                }}
+              >
+                <Ionicons
+                  name="star"
+                  size={26}
+                  color={c.warning}
+                  style={{ marginLeft: 2, marginTop: 2 }}
+                />
+              </View>
+              <Pressable
+                onPress={() => onChange(n - 0.5)}
+                hitSlop={2}
+                style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "50%" }}
+                accessibilityLabel={`${n - 0.5} stars`}
+              />
+              <Pressable
+                onPress={() => onChange(n)}
+                hitSlop={2}
+                style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "50%" }}
+                accessibilityLabel={`${n} stars`}
+              />
+            </View>
+          );
+        })}
       </View>
     </View>
   );

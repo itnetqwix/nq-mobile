@@ -67,7 +67,7 @@ function parseLoginJson(text: string, status: number): LoginResponse {
  * Android: RN fetch.
  */
 async function postLoginOnce(
-  payload: { email: string; password: string },
+  payload: { email: string; password: string; rememberMe?: boolean },
   attempt: number
 ): Promise<LoginResponse> {
   const url = `${API_BASE_URL}${API_ROUTES.auth.login}`;
@@ -159,10 +159,12 @@ async function postLoginOnce(
 export async function postLogin(body: {
   email: string;
   password: string;
+  rememberMe?: boolean;
 }): Promise<LoginResponse> {
   const payload = {
     email: body.email.trim().toLowerCase(),
     password: body.password,
+    rememberMe: body.rememberMe !== false,
   };
   const maxAttempts = Platform.OS === "ios" ? 2 : 3;
   let lastError: unknown;

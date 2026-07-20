@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { Button } from "../../../components/ui";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { NetQwixVideoControls } from "../../../components/media/NetQwixVideoControls";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
@@ -290,7 +291,7 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
   const scrubSrc = scrubThumbImageSource(scrubThumb);
 
   return (
-    <View style={styles.shell}>
+    <FadeInView key={clip.id} direction="scale" style={styles.shell}>
       <View style={styles.videoWrap}>
         <VideoView
           player={player}
@@ -372,6 +373,6 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
           />
         </View>
       </View>
-    </View>
+    </FadeInView>
   );
 }

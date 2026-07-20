@@ -12,6 +12,7 @@ import { radii, space, typography, useThemeColors, useThemedStyles } from "../..
 import { useWalletBalance } from "../hooks/useWalletBalance";
 import { walletBalanceDisplayParts } from "../walletBalanceDisplayLogic";
 import { useQuery } from "@tanstack/react-query";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { fetchPointsBalance } from "../../points/api/pointsApi";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTabBarBottomInset";
@@ -161,6 +162,7 @@ function TraineeWalletHome({ navigation }: Props) {
           />
         }
       >
+      <FadeInView>
       <View style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>{t("wallet.availableBalance")}</Text>
         {isLoading && !balance ? (
@@ -191,6 +193,7 @@ function TraineeWalletHome({ navigation }: Props) {
           <Text style={styles.addFundsText}>{t("wallet.addFunds")}</Text>
         </Pressable>
       </View>
+      </FadeInView>
 
       {!balance?.pinSet ? (
         <WalletPinSetupBanner

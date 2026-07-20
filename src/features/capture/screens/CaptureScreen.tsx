@@ -11,10 +11,17 @@ import {
   Text,
   View,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import { Button } from "../../../components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
 import { saveCapturedClip } from "../capturedClipsStorage";
@@ -112,12 +119,43 @@ export function CaptureScreen() {
         lineHeight: 22,
         maxWidth: 300,
       },
-      recordBtnWrap: { marginTop: space.xs, alignSelf: "stretch" },
+      recordBtnWrap: { marginTop: space.xs, alignSelf: "stretch", alignItems: "center" },
+      shutterOuter: {
+        width: "100%",
+        borderRadius: radii.md,
+        overflow: "hidden",
+      },
+      shutterBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        height: 52,
+        borderRadius: radii.md,
+        backgroundColor: palette.brandAccent,
+      },
+      shutterLabel: {
+        ...typography.button,
+        color: palette.brandTextOn,
+        fontWeight: "700",
+      },
+      flashOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: "#fff",
+        pointerEvents: "none",
+      },
     })
   );
 
   const navigation = useNavigation<any>();
   const { user } = useAuth();
+  const reduceMotion = useReduceMotion();
+  const shutterScale = useSharedValue(1);
+  const flashOpacity = useSharedValue(0);
+  const shutterStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: shutterScale.value }],
+  }));
+  const flashStyle = useAnimatedStyle(() => ({ opacity: flashOpacity.value }));
   const userId = user?._id != null ? String(user._id) : null;
   const [saving, setSaving] = useState(false);
   const [labelModalVisible, setLabelModalVisible] = useState(false);
@@ -162,6 +200,12 @@ export function CaptureScreen() {
 
   const recordVideo = useCallback(async () => {
     haptics.tap();
+    if (!reduceMotion) {
+      flashOpacity.value = withSequence(
+        withTiming(0.75, { duration: 70 }),
+        withTiming(0, { duration: 220 })
+      );
+    }
     const { status: camStatus } = await ImagePicker.requestCameraPermissionsAsync();
     if (camStatus !== "granted") {
       haptics.error();
@@ -204,7 +248,7 @@ export function CaptureScreen() {
       setThumbBusy(false);
     }
     setPrepareVisible(true);
-  }, [t]);
+  }, [flashOpacity, reduceMotion, t]);
 
   return (
     <SafeAreaView style={styles.root}>
@@ -234,14 +278,25 @@ export function CaptureScreen() {
           <Text style={styles.sub}>{t("capture.record.description")}</Text>
 
           <View style={styles.recordBtnWrap}>
-            <Button
-              label={t("capture.record.startRecording")}
-              leftIcon="videocam-outline"
-              loading={saving}
-              disabled={saving}
-              onPress={recordVideo}
-              accessibilityLabel={t("capture.record.recordVideoA11y")}
-            />
+            <Animated.View style={[styles.shutterOuter, shutterStyle]}>
+              <Pressable
+                style={styles.shutterBtn}
+                disabled={saving}
+                onPressIn={() => {
+                  if (!reduceMotion) shutterScale.value = withSpring(0.94, { damping: 14, stiffness: 320 });
+                }}
+                onPressOut={() => {
+                  if (!reduceMotion) shutterScale.value = withSpring(1, { damping: 12, stiffness: 260 });
+                }}
+                onPress={() => void recordVideo()}
+                accessibilityRole="button"
+                accessibilityLabel={t("capture.record.recordVideoA11y")}
+              >
+                <Ionicons name="videocam-outline" size={20} color={c.brandTextOn} />
+                <Text style={styles.shutterLabel}>{t("capture.record.startRecording")}</Text>
+              </Pressable>
+              <Animated.View style={[styles.flashOverlay, flashStyle]} />
+            </Animated.View>
           </View>
         </View>
       </View>

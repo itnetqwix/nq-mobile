@@ -19,6 +19,7 @@ import {
   ScreenContainer,
   Stack,
 } from "../../../components/ui";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { AccountType } from "../../../constants/accountType";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
@@ -359,23 +360,25 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
         background={c.background}
         contentStyle={styles.scrollContent}
       >
-        <View style={styles.brand}>
+        <FadeInView index={0} style={styles.brand}>
           <NetqwixLogo maxWidth={220} />
-        </View>
-        <Text style={[typography.titleLg, { color: c.text, marginTop: space.sm }]}>
-          {t("auth.createAccount")}
-        </Text>
+        </FadeInView>
+        <FadeInView index={1}>
+          <Text style={[typography.titleLg, { color: c.text, marginTop: space.sm }]}>
+            {t("auth.createAccount")}
+          </Text>
+        </FadeInView>
         {referralResolveQuery.data?.referrerName ? (
-          <View style={styles.referralBanner}>
+          <FadeInView index={2} style={styles.referralBanner}>
             <Text style={styles.referralBannerText}>
               {t("auth.referredBy", {
                 defaultValue: "Referred by {{name}}",
                 name: referralResolveQuery.data.referrerName,
               })}
             </Text>
-          </View>
+          </FadeInView>
         ) : null}
-        <View style={styles.stepRow}>
+        <FadeInView index={3} style={styles.stepRow}>
           {visibleSteps.map((s, i) => (
             <React.Fragment key={s}>
               {i > 0 ? (
@@ -388,7 +391,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               />
             </React.Fragment>
           ))}
-        </View>
+        </FadeInView>
 
         {step !== "accountType" ? (
           <Pressable onPress={goBack} style={styles.backLink}>

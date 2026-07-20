@@ -6,6 +6,7 @@ import { navigateToWalletSecurity, navigateToWalletTopUp } from "../../../naviga
 import type { InstantLessonBookingWizardModalProps } from "./types";
 import { useInstantLessonBookingWizard } from "./useInstantLessonBookingWizard";
 import { WizardHeader } from "./WizardHeader";
+import { WizardStepMotion } from "./WizardStepMotion";
 import { WizardTitleBlock } from "./WizardTitleBlock";
 import { WizardStepClips } from "./steps/WizardStepClips";
 import { WizardStepConfirm } from "./steps/WizardStepConfirm";
@@ -36,6 +37,7 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
         >
           <WizardTitleBlock trainerName={w.trainerName} />
 
+          <WizardStepMotion stepKey={w.step}>
           {w.step === "duration" && (
             <WizardStepDuration
               durationMinutes={w.durationMinutes}
@@ -106,6 +108,7 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
               onSubmit={w.handleSendRequest}
             />
           )}
+          </WizardStepMotion>
         </ScrollView>
       </View>
     </Modal>

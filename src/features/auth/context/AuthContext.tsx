@@ -22,7 +22,7 @@ type AuthContextValue = {
   status: AuthStatus;
   user: AuthUser;
   accountType: string | null;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   completeSessionFromTokens: (tokens: {
     access_token: string;
     account_type: string;
@@ -46,8 +46,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useProactiveTokenRefresh(status === "signedIn");
 
   const signIn = useCallback(
-    async (email: string, password: string) => {
-      const result = await dispatch(signInThunk({ email, password }));
+    async (email: string, password: string, rememberMe = true) => {
+      const result = await dispatch(signInThunk({ email, password, rememberMe }));
       if (signInThunk.rejected.match(result)) {
         const payload = result.payload as
           | {

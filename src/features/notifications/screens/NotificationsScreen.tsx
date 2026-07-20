@@ -28,6 +28,7 @@ import { fetchNotifications } from "../../home/api/homeApi";
 import { useNotifications } from "../NotificationContext";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { localizeNotificationItem } from "../../../lib/intl/notificationCopy";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 
 function getNotificationIcon(title?: string): keyof typeof Ionicons.glyphMap {
   const t = (title ?? "").toLowerCase();
@@ -61,9 +62,11 @@ function timeAgo(
 function NotificationItem({
   item,
   onPress,
+  index = 0,
 }: {
   item: any;
   onPress: () => void;
+  index?: number;
 }) {
   const { t, i18n } = useAppTranslation();
   const c = useThemeColors();
@@ -77,39 +80,41 @@ function NotificationItem({
   const bodyText = localized?.body ?? localized?.description ?? "";
 
   return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.item,
-        !isRead && styles.itemUnread,
-        pressed && styles.itemPressed,
-      ]}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={t("notifications.openA11y", {
-        title: (localized?.title as string) ?? t("notifications.notificationDefault"),
-      })}
-    >
-      <View style={styles.iconWrap}>
-        <Ionicons name={icon} size={22} color={c.iconPrimary} />
-      </View>
-      <View style={styles.itemContent}>
-        {!!localized?.title && (
-          <Text style={[styles.itemTitle, !isRead && styles.itemTitleBold]}>
-            {localized.title as string}
-          </Text>
-        )}
-        {!!bodyText && (
-          <Text style={styles.itemBody} numberOfLines={3}>
-            {bodyText as string}
-          </Text>
-        )}
-        {!!localized?.createdAt && (
-          <Text style={styles.itemTime}>{timeAgo(localized.createdAt as string, t)}</Text>
-        )}
-      </View>
-      {!isRead && <View style={styles.unreadDot} />}
-      <Ionicons name="chevron-forward" size={16} color={c.textMuted} style={styles.chev} />
-    </Pressable>
+    <FadeInView index={index} direction="down">
+      <Pressable
+        style={({ pressed }) => [
+          styles.item,
+          !isRead && styles.itemUnread,
+          pressed && styles.itemPressed,
+        ]}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={t("notifications.openA11y", {
+          title: (localized?.title as string) ?? t("notifications.notificationDefault"),
+        })}
+      >
+        <View style={styles.iconWrap}>
+          <Ionicons name={icon} size={22} color={c.iconPrimary} />
+        </View>
+        <View style={styles.itemContent}>
+          {!!localized?.title && (
+            <Text style={[styles.itemTitle, !isRead && styles.itemTitleBold]}>
+              {localized.title as string}
+            </Text>
+          )}
+          {!!bodyText && (
+            <Text style={styles.itemBody} numberOfLines={3}>
+              {bodyText as string}
+            </Text>
+          )}
+          {!!localized?.createdAt && (
+            <Text style={styles.itemTime}>{timeAgo(localized.createdAt as string, t)}</Text>
+          )}
+        </View>
+        {!isRead && <View style={styles.unreadDot} />}
+        <Ionicons name="chevron-forward" size={16} color={c.textMuted} style={styles.chev} />
+      </Pressable>
+    </FadeInView>
   );
 }
 
@@ -186,9 +191,10 @@ export function NotificationsScreen() {
         <FlashList
           data={notifications}
           keyExtractor={flatListKeyExtractor}
-          renderItem={({ item }) => (
+          renderItem={({ item, index }) => (
             <NotificationItem
               item={item}
+              index={index}
               onPress={() => handleNotificationPress(item)}
             />
           )}

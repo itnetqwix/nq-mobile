@@ -38,6 +38,7 @@ import * as VideoThumbnails from "expo-video-thumbnails";
 import { floatingTabBarBottomInset } from "../../../navigation/FloatingTabBar";
 import type { CaptureStackParamList } from "../../../navigation/CaptureNavigator";
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 
@@ -474,70 +475,72 @@ export function CapturedLibraryScreen() {
     return m > 0 ? `${m}:${s.toString().padStart(2, "0")}` : `0:${s.toString().padStart(2, "0")}`;
   };
 
-  const renderItem = ({ item }: { item: CapturedClip }) => {
+  const renderItem = ({ item, index }: { item: CapturedClip; index: number }) => {
     const isSelected = selected.has(item.id);
     return (
-      <Pressable
-        style={[styles.clipRow, isSelected && styles.clipRowSelected]}
-        onPress={() => {
-          if (selectMode) {
+      <FadeInView index={index} direction="scale">
+        <Pressable
+          style={[styles.clipRow, isSelected && styles.clipRowSelected]}
+          onPress={() => {
+            if (selectMode) {
+              toggleSelect(item.id);
+              return;
+            }
+            haptics.tap();
+            openViewer(item);
+          }}
+          onLongPress={() => {
+            haptics.impact();
+            if (!selectMode) setSelectMode(true);
             toggleSelect(item.id);
-            return;
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={
+            selectMode ? t("capture.library.toggleSelectionA11y") : t("capture.library.playClipA11y")
           }
-          haptics.tap();
-          openViewer(item);
-        }}
-        onLongPress={() => {
-          haptics.impact();
-          if (!selectMode) setSelectMode(true);
-          toggleSelect(item.id);
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={
-          selectMode ? t("capture.library.toggleSelectionA11y") : t("capture.library.playClipA11y")
-        }
-      >
-        {selectMode ? (
-          <View style={[styles.check, isSelected && styles.checkOn]}>
-            {isSelected && <Ionicons name="checkmark" size={12} color={c.brandTextOn} />}
+        >
+          {selectMode ? (
+            <View style={[styles.check, isSelected && styles.checkOn]}>
+              {isSelected && <Ionicons name="checkmark" size={12} color={c.brandTextOn} />}
+            </View>
+          ) : (
+            <Pressable
+              style={({ pressed }) => [styles.shareArrow, pressed && styles.shareArrowPressed]}
+              onPress={() => openUploadForClip(item)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("capture.library.openSharingA11y")}
+            >
+              <Ionicons name="chevron-forward" size={18} color={c.brand} />
+            </Pressable>
+          )}
+          <View style={styles.thumb}>
+            {item.thumbUri ? (
+              <Image source={{ uri: item.thumbUri }} style={styles.thumbImage} resizeMode="cover" />
+            ) : null}
+            <View style={styles.thumbPlay}>
+              <Ionicons name="play" size={16} color={c.brandTextOn} />
+            </View>
           </View>
-        ) : (
-          <Pressable
-            style={({ pressed }) => [styles.shareArrow, pressed && styles.shareArrowPressed]}
-            onPress={() => openUploadForClip(item)}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t("capture.library.openSharingA11y")}
-          >
-            <Ionicons name="chevron-forward" size={18} color={c.brand} />
-          </Pressable>
-        )}
-        <View style={styles.thumb}>
-          {item.thumbUri ? (
-            <Image source={{ uri: item.thumbUri }} style={styles.thumbImage} resizeMode="cover" />
-          ) : null}
-          <View style={styles.thumbPlay}>
-            <Ionicons name="play" size={16} color={c.brandTextOn} />
+          <View style={styles.clipMeta}>
+            <Text style={styles.clipDate} numberOfLines={1}>
+              {item.label?.trim() ||
+                new Date(item.createdAt).toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+            </Text>
+            {item.durationSecs ? (
+              <Text style={styles.clipDur}>{formatDuration(item.durationSecs)}</Text>
+            ) : null}
           </View>
-        </View>
-        <View style={styles.clipMeta}>
-          <Text style={styles.clipDate} numberOfLines={1}>
-            {item.label?.trim() ||
-              new Date(item.createdAt).toLocaleDateString(undefined, {
-                month: "short",
-                day: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-          </Text>
-          {item.durationSecs ? (
-            <Text style={styles.clipDur}>{formatDuration(item.durationSecs)}</Text>
+          {!selectMode ? (
+            <Ionicons name="play-circle-outline" size={22} color={c.iconMuted} />
           ) : null}
-        </View>
-        {!selectMode ? (
-          <Ionicons name="play-circle-outline" size={22} color={c.iconMuted} />
-        ) : null}
-      </Pressable>
+        </Pressable>
+      </FadeInView>
     );
   };
 

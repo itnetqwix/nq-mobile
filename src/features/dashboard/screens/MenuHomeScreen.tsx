@@ -82,7 +82,10 @@ export function MenuHomeScreen() {
         </View>
         <Pressable
           onPress={openSettings}
-          style={styles.settingsBtn}
+          style={({ pressed }) => [
+            styles.settingsBtn,
+            pressed && { transform: [{ scale: 0.92 }], opacity: 0.85 },
+          ]}
           accessibilityRole="button"
           accessibilityLabel={t("menu.openSettings")}
           hitSlop={8}

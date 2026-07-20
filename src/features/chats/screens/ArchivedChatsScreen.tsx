@@ -21,6 +21,7 @@ import { queryKeys } from "../../../lib/queryKeys";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { StackSwipeBackShell } from "../../../navigation/StackSwipeBackShell";
 import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTabBarBottomInset";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
 import {
@@ -136,44 +137,46 @@ export function ArchivedChatsScreen() {
               />
             )
           }
-          renderItem={({ item }) => {
+          renderItem={({ item, index }) => {
             const partner = partnerFromConversation(item, myId);
             const name = partner?.fullname ?? partner?.fullName ?? t("chats.unknownUser");
             const pic = getS3ImageUrl(partner?.profile_picture);
             return (
-              <Pressable
-                style={styles.row}
-                onPress={() =>
-                  setActiveChat({
-                    conversationId: String(item._id),
-                    partner,
-                    isGroup: !!item?.isGroup,
-                  })
-                }
-              >
-                <View style={styles.avatar}>
-                  {pic ? (
-                    <Text> </Text>
-                  ) : (
-                    <Ionicons name="person" size={22} color={c.textMuted} />
-                  )}
-                </View>
-                <View style={styles.meta}>
-                  <Text style={styles.name} numberOfLines={1}>
-                    {name}
-                  </Text>
-                  <Text style={styles.preview} numberOfLines={1}>
-                    {item?.lastMessage?.content ?? ""}
-                  </Text>
-                </View>
+              <FadeInView index={index}>
                 <Pressable
-                  style={styles.unarchiveBtn}
-                  onPress={() => void onUnarchive(String(item._id))}
-                  accessibilityLabel={t("chats.unarchive")}
+                  style={styles.row}
+                  onPress={() =>
+                    setActiveChat({
+                      conversationId: String(item._id),
+                      partner,
+                      isGroup: !!item?.isGroup,
+                    })
+                  }
                 >
-                  <Ionicons name="arrow-undo-outline" size={22} color={c.brandNavy} />
+                  <View style={styles.avatar}>
+                    {pic ? (
+                      <Text> </Text>
+                    ) : (
+                      <Ionicons name="person" size={22} color={c.textMuted} />
+                    )}
+                  </View>
+                  <View style={styles.meta}>
+                    <Text style={styles.name} numberOfLines={1}>
+                      {name}
+                    </Text>
+                    <Text style={styles.preview} numberOfLines={1}>
+                      {item?.lastMessage?.content ?? ""}
+                    </Text>
+                  </View>
+                  <Pressable
+                    style={styles.unarchiveBtn}
+                    onPress={() => void onUnarchive(String(item._id))}
+                    accessibilityLabel={t("chats.unarchive")}
+                  >
+                    <Ionicons name="arrow-undo-outline" size={22} color={c.brandNavy} />
+                  </Pressable>
                 </Pressable>
-              </Pressable>
+              </FadeInView>
             );
           }}
         />

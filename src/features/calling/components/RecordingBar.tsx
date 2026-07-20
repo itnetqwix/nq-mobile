@@ -1,17 +1,5 @@
 /**
  * RecordingBar — visual indicator that the instant lesson is being recorded.
- *
- * Web reference: `nq-frontend-main/app/components/portrait-calling/InstantLessonRecordingBar.jsx`.
- *
- * Note on scope: full screen capture / multi-track recording requires native
- * modules (`react-native-screen-recorder` on iOS is no longer maintained,
- * Android needs a foreground service + MediaProjection). For the first cut we
- * surface the same UI the web uses — a recording chip with a pulsing red dot,
- * elapsed time, and a "stop" button — and emit
- * `EVENTS.INSTANT_LESSON.SESSION_RECORDING` so the server-side instant lesson
- * pipeline picks up the upload via the existing
- * `pushSessionRecordingToS3` route. The actual track-mux capture lives behind
- * a feature flag and is a follow-up.
  */
 
 import React, { useEffect, useRef, useState } from "react";
@@ -26,6 +14,7 @@ type Props = {
 
 export function RecordingBar({ active, onStop }: Props) {
   const pulse = useRef(new Animated.Value(1)).current;
+  const width = useRef(new Animated.Value(0.72)).current;
   const startedAt = useRef<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
 
@@ -33,6 +22,7 @@ export function RecordingBar({ active, onStop }: Props) {
     if (!active) {
       startedAt.current = null;
       setElapsed(0);
+      width.setValue(0.72);
       return;
     }
     startedAt.current = Date.now();
@@ -40,6 +30,13 @@ export function RecordingBar({ active, onStop }: Props) {
       if (!startedAt.current) return;
       setElapsed(Math.floor((Date.now() - startedAt.current) / 1000));
     }, 1000);
+
+    Animated.spring(width, {
+      toValue: 1,
+      friction: 7,
+      tension: 80,
+      useNativeDriver: true,
+    }).start();
 
     const loop = Animated.loop(
       Animated.sequence([
@@ -61,7 +58,7 @@ export function RecordingBar({ active, onStop }: Props) {
       clearInterval(id);
       loop.stop();
     };
-  }, [active, pulse]);
+  }, [active, pulse, width]);
 
   if (!active) return null;
 
@@ -70,7 +67,7 @@ export function RecordingBar({ active, onStop }: Props) {
 
   return (
     <View style={styles.wrap} pointerEvents="box-none">
-      <View style={styles.chip}>
+      <Animated.View style={[styles.chip, { transform: [{ scaleX: width }] }]}>
         <Animated.View style={[styles.dot, { opacity: pulse }]} />
         <Text style={styles.label}>
           REC {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
@@ -80,7 +77,7 @@ export function RecordingBar({ active, onStop }: Props) {
             <Ionicons name="stop" size={14} color={meetingTheme.white} />
           </Pressable>
         ) : null}
-      </View>
+      </Animated.View>
     </View>
   );
 }

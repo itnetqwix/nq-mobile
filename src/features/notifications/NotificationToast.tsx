@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ImageWithSkeleton } from "../../components/ui";
+import { haptics } from "../../lib/haptics";
 import { getS3ImageUrl } from "../../lib/imageUtils";
 import {
   buildNotificationRoute,
@@ -92,6 +93,7 @@ function ToastRow({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    haptics.tap();
     Animated.parallel([
       Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true }),
       Animated.timing(slide, {

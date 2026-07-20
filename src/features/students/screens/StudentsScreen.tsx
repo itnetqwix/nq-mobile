@@ -24,6 +24,7 @@ import {
 import {
   FLASHLIST_PERF_DEFAULTS,
 } from "../../../lib/lists/flatListPerf";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { radii, space, typography, useTheme, useThemeColors, useThemedStyles, themedShadow } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { useHorizontalGutter } from "../../../lib/layout/useHorizontalGutter";
@@ -292,7 +293,7 @@ export function StudentsScreen() {
       <FlashList
         data={students}
         keyExtractor={flatListKeyExtractor}
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           const id = String((item as Record<string, unknown>)._id ?? "");
           const name = String(
             (item as Record<string, unknown>).fullname ??
@@ -300,15 +301,17 @@ export function StudentsScreen() {
               t("trainees.studentDefault")
           );
           return (
-            <StudentCard
-              student={item as Record<string, unknown>}
-              onPressProfile={() => setProfileTarget(item as Record<string, unknown>)}
-              onMessage={() => void handleMessage(item as Record<string, unknown>)}
-              onNudge={() => void handleNudge(item as Record<string, unknown>)}
-              onNote={() => setNoteTarget({ id, name })}
-              messageBusy={messageBusyId === id}
-              nudgeBusy={nudgeBusyId === id}
-            />
+            <FadeInView index={index} direction="scale">
+              <StudentCard
+                student={item as Record<string, unknown>}
+                onPressProfile={() => setProfileTarget(item as Record<string, unknown>)}
+                onMessage={() => void handleMessage(item as Record<string, unknown>)}
+                onNudge={() => void handleNudge(item as Record<string, unknown>)}
+                onNote={() => setNoteTarget({ id, name })}
+                messageBusy={messageBusyId === id}
+                nudgeBusy={nudgeBusyId === id}
+              />
+            </FadeInView>
           );
         }}
         contentContainerStyle={listPad}

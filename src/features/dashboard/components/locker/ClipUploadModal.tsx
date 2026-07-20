@@ -40,6 +40,7 @@ import { FLOATING_TAB_BAR_HEIGHT } from "../../../../navigation/FloatingTabBar";
 import { keyboardAvoidingBehavior } from "../../../../lib/keyboard";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../../lib/haptics";
+import { AnimatedProgressBar } from "../../../../lib/motion/AnimatedProgressBar";
 import { useKeyboardSheetInsets } from "../../../../lib/keyboard/useKeyboardSheetInsets";
 import {
   SHARE_BACKEND_NEW_USERS,
@@ -1505,22 +1506,17 @@ export function ClipUploadModal({
                     : ""}
                 </Text>
               </View>
-              <View style={styles.progressTrack}>
-                <View
-                  style={[
-                    styles.progressFill,
-                    {
-                      width: `${
-                        uploadPhase === "video"
-                          ? videoProgress
-                          : uploadPhase === "thumb"
-                          ? thumbProgress
-                          : 4
-                      }%`,
-                    },
-                  ]}
-                />
-              </View>
+              <AnimatedProgressBar
+                percent={
+                  uploadPhase === "video"
+                    ? videoProgress
+                    : uploadPhase === "thumb"
+                      ? thumbProgress
+                      : 4
+                }
+                trackStyle={styles.progressTrack}
+                fillStyle={styles.progressFill}
+              />
               <Text style={styles.progressHint}>{t("locker.keepAppOpen")}</Text>
             </View>
           )}

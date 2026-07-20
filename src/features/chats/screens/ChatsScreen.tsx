@@ -35,6 +35,7 @@ import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { haptics } from "../../../lib/haptics";
+import { FadeInView, PopBadge } from "../../../lib/motion/FadeInView";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
@@ -738,7 +739,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
           onScroll={onListScroll}
           scrollEventThrottle={16}
           {...FLASHLIST_PERF_DEFAULTS}
-          renderItem={({ item }) => {
+          renderItem={({ item, index }) => {
             const partner = getPartner(item);
             const lastMsg = item.lastMessage ?? item.last_message ?? "";
             const unread = item.unreadCount ?? 0;
@@ -753,93 +754,93 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
               (isOnline(partner._id) || otherParticipant?.isOnline === true);
 
             return (
-              <Pressable
-                style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
-                onPress={() => {
-                  haptics.tap();
-                  setActiveChat({
-                    conversationId: String(item._id ?? item.id ?? ""),
-                    isGroup,
-                    memberCount: participants.length,
-                    groupAdminId: item.groupAdmin ? String(item.groupAdmin) : undefined,
-                    groupDescription: item.groupDescription ?? "",
-                    partner: {
-                      _id: partner._id,
-                      fullname: partner.fullname,
-                      profile_picture: partner.profile_picture,
+              <FadeInView index={index}>
+                <Pressable
+                  style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
+                  onPress={() => {
+                    haptics.tap();
+                    setActiveChat({
+                      conversationId: String(item._id ?? item.id ?? ""),
                       isGroup,
-                    },
-                  });
-                }}
-                onLongPress={() => {
-                  Alert.alert(partner.fullname ?? t("chats.chat"), undefined, [
-                    {
-                      text: t("chats.archive"),
-                      onPress: () => {
-                        void archiveChatConversation(String(item._id)).then(() =>
-                          queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations })
-                        );
+                      memberCount: participants.length,
+                      groupAdminId: item.groupAdmin ? String(item.groupAdmin) : undefined,
+                      groupDescription: item.groupDescription ?? "",
+                      partner: {
+                        _id: partner._id,
+                        fullname: partner.fullname,
+                        profile_picture: partner.profile_picture,
+                        isGroup,
                       },
-                    },
-                    {
-                      text: t("chats.deleteChat"),
-                      style: "destructive",
-                      onPress: () => {
-                        void deleteChatConversation(String(item._id)).then(() =>
-                          queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations })
-                        );
+                    });
+                  }}
+                  onLongPress={() => {
+                    Alert.alert(partner.fullname ?? t("chats.chat"), undefined, [
+                      {
+                        text: t("chats.archive"),
+                        onPress: () => {
+                          void archiveChatConversation(String(item._id)).then(() =>
+                            queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations })
+                          );
+                        },
                       },
-                    },
-                    { text: t("common.cancel"), style: "cancel" },
-                  ]);
-                }}
-              >
-                <View style={styles.avatarWrap}>
-                  {isGroup ? (
-                    getS3ImageUrl(item.groupAvatar ?? partner.profile_picture) ? (
-                      <Avatar
-                        uri={item.groupAvatar ?? partner.profile_picture}
-                        name={partner.fullname}
-                        size={48}
-                      />
+                      {
+                        text: t("chats.deleteChat"),
+                        style: "destructive",
+                        onPress: () => {
+                          void deleteChatConversation(String(item._id)).then(() =>
+                            queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations })
+                          );
+                        },
+                      },
+                      { text: t("common.cancel"), style: "cancel" },
+                    ]);
+                  }}
+                >
+                  <View style={styles.avatarWrap}>
+                    {isGroup ? (
+                      getS3ImageUrl(item.groupAvatar ?? partner.profile_picture) ? (
+                        <Avatar
+                          uri={item.groupAvatar ?? partner.profile_picture}
+                          name={partner.fullname}
+                          size={48}
+                        />
+                      ) : (
+                        <View style={[styles.avatarFallback, { width: 48, height: 48, borderRadius: 24 }]}>
+                          <Ionicons name="people" size={22} color={c.brandTextOn} />
+                        </View>
+                      )
                     ) : (
-                      <View style={[styles.avatarFallback, { width: 48, height: 48, borderRadius: 24 }]}>
-                        <Ionicons name="people" size={22} color={c.brandTextOn} />
-                      </View>
-                    )
-                  ) : (
-                    <>
-                      <Avatar uri={partner.profile_picture} name={partner.fullname} />
-                      {partnerOnline && <View style={styles.onlineDot} />}
-                    </>
-                  )}
-                </View>
-                <View style={styles.rowContent}>
-                  <View style={styles.rowTop}>
-                    <Text style={styles.rowName} numberOfLines={1}>
-                      {partner.fullname ?? t("chats.unknownUser")}
-                    </Text>
-                    {!!time && <Text style={styles.rowTime}>{time}</Text>}
+                      <>
+                        <Avatar uri={partner.profile_picture} name={partner.fullname} />
+                        {partnerOnline && <View style={styles.onlineDot} />}
+                      </>
+                    )}
                   </View>
-                  <View style={styles.rowBottom}>
-                    <View style={styles.rowPreviewWrap}>
-                      {partnerOnline && (
-                        <Text style={styles.rowOnline}>{t("chats.online")}</Text>
-                      )}
-                      <Text style={styles.rowPreview} numberOfLines={1}>
-                        {formatLastMessagePreview(lastMsg, t) || t("chats.tapToChat")}
+                  <View style={styles.rowContent}>
+                    <View style={styles.rowTop}>
+                      <Text style={styles.rowName} numberOfLines={1}>
+                        {partner.fullname ?? t("chats.unknownUser")}
                       </Text>
+                      {!!time && <Text style={styles.rowTime}>{time}</Text>}
                     </View>
-                    {unread > 0 && (
-                      <View style={styles.unreadBadge}>
+                    <View style={styles.rowBottom}>
+                      <View style={styles.rowPreviewWrap}>
+                        {partnerOnline && (
+                          <Text style={styles.rowOnline}>{t("chats.online")}</Text>
+                        )}
+                        <Text style={styles.rowPreview} numberOfLines={1}>
+                          {formatLastMessagePreview(lastMsg, t) || t("chats.tapToChat")}
+                        </Text>
+                      </View>
+                      <PopBadge active={unread > 0} style={styles.unreadBadge}>
                         <Text style={styles.unreadText}>
                           {unread > 99 ? "99+" : unread}
                         </Text>
-                      </View>
-                    )}
+                      </PopBadge>
+                    </View>
                   </View>
-                </View>
-              </Pressable>
+                </Pressable>
+              </FadeInView>
             );
           }}
           refreshControl={
@@ -1018,7 +1019,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
             <FlashList
               data={friendsList}
               keyExtractor={flatListKeyExtractor}
-              renderItem={({ item }) => {
+              renderItem={({ item, index }) => {
                 const isSelected = selectedGroupMembers.has(item._id);
                 return (
                   <Pressable

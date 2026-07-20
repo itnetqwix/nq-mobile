@@ -52,6 +52,7 @@ export function AuthNavigator() {
       screenOptions={nestedStackScreenOptions({
         headerTitleAlign: "center",
         headerShadowVisible: false,
+        animation: "slide_from_right",
       })}
     >
       <Stack.Screen name="Login" component={LoginScreen} />

@@ -1,7 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import React, { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
+import { durations, easings } from "../../../theme/motion";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import type { WizardStep } from "./types";
 
@@ -16,8 +23,20 @@ export function WizardHeader({ step: _step, stepNum, totalSteps, onGoBack }: Pro
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
+  const reduceMotion = useReduceMotion();
+  const trackW = useSharedValue(0);
+  const fillW = useSharedValue(0);
+  const ratio = Math.min(1, Math.max(0, stepNum / Math.max(totalSteps, 1)));
   const isFirstStep = stepNum <= 1;
-  const progress = Math.min(1, Math.max(0, stepNum / totalSteps));
+
+  useEffect(() => {
+    const next = trackW.value * ratio;
+    fillW.value = reduceMotion
+      ? next
+      : withTiming(next, { duration: durations.slow, easing: easings.decelerate });
+  }, [fillW, ratio, reduceMotion, trackW]);
+
+  const fillStyle = useAnimatedStyle(() => ({ width: fillW.value }));
 
   return (
     <View style={styles.wrap}>
@@ -37,8 +56,14 @@ export function WizardHeader({ step: _step, stepNum, totalSteps, onGoBack }: Pro
         </Text>
         <View style={{ width: 72 }} />
       </View>
-      <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+      <View
+        style={styles.progressTrack}
+        onLayout={(e) => {
+          trackW.value = e.nativeEvent.layout.width;
+          fillW.value = e.nativeEvent.layout.width * ratio;
+        }}
+      >
+        <Animated.View style={[styles.progressFill, fillStyle]} />
       </View>
     </View>
   );

@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NetQwixLoader } from "../../../components/brand/NetQwixLoader";
 import { Button, Card, KeyboardAwareScrollScreen } from "../../../components/ui";
+import { haptics } from "../../../lib/haptics";
 import { AccountType } from "../../../constants/accountType";
 import { useAuth } from "../../auth/context/AuthContext";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
@@ -46,6 +47,7 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
     suggested != null && suggested > 0 ? String(Math.ceil(suggested)) : "25"
   );
   const [amountError, setAmountError] = useState<string | undefined>();
+  const [paySuccess, setPaySuccess] = useState(false);
 
   const { data: balance, refetch: refetchBalance } = useWalletBalance(isTrainee);
   const { data: config, isLoading: configLoading } = useQuery({
@@ -155,6 +157,9 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
 
     const result = await runNativePayTopUp(dollars);
     if (result.ok) {
+      setPaySuccess(true);
+      haptics.success();
+      await new Promise((resolve) => setTimeout(resolve, 450));
       await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
       await refetchBalance();
       Alert.alert(
@@ -187,6 +192,9 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
 
       const result = await runTopUp(dollars);
       if (result.ok) {
+        setPaySuccess(true);
+        haptics.success();
+        await new Promise((resolve) => setTimeout(resolve, 450));
         await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
         await refetchBalance();
         Alert.alert(
@@ -251,16 +259,19 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
           <>
             <Button
               label={
-                phase === "presenting"
-                  ? t("wallet.openingPayment")
-                  : phase === "confirming"
-                    ? t("wallet.confirming")
-                    : t("wallet.continueToPayment")
+                paySuccess
+                  ? t("wallet.fundsAdded")
+                  : phase === "presenting"
+                    ? t("wallet.openingPayment")
+                    : phase === "confirming"
+                      ? t("wallet.confirming")
+                      : t("wallet.continueToPayment")
               }
               onPress={handleSubmit}
               fullWidth
-              disabled={busy}
-              loading={busy}
+              disabled={busy || paySuccess}
+              loading={busy && !paySuccess}
+              success={paySuccess}
               size="lg"
               testID="wallet-topup-submit"
             />

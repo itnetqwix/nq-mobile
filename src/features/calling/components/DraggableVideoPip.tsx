@@ -278,8 +278,12 @@ export function DraggableVideoPip({
             height
           );
           releasePos.current = clamped;
-          pan.setValue(clamped);
-          onPositionChange(clamped);
+          Animated.spring(pan, {
+            toValue: clamped,
+            friction: 7,
+            tension: 90,
+            useNativeDriver: false,
+          }).start(() => onPositionChange(clamped));
         },
         onPanResponderTerminate: (_, gesture) => {
           const rawX = dragStart.current.x + gesture.dx;
@@ -294,8 +298,12 @@ export function DraggableVideoPip({
             width,
             height
           );
-          pan.setValue(clamped);
-          onPositionChange(clamped);
+          Animated.spring(pan, {
+            toValue: clamped,
+            friction: 7,
+            tension: 90,
+            useNativeDriver: false,
+          }).start(() => onPositionChange(clamped));
         },
       }),
     [

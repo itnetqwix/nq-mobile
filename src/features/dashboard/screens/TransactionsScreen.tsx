@@ -37,6 +37,7 @@ import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTab
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { useHapticRefresh } from "../../../lib/refresh/useHapticRefresh";
 import { formatCurrency, useCurrencyFormatter } from "../../../lib/intl";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 
 /**
  * Filter categories surfaced in the transactions screen. Mapped to the
@@ -134,10 +135,12 @@ function TransactionRow({
   booking,
   isTrainer,
   onPress,
+  index = 0,
 }: {
   booking: any;
   isTrainer: boolean;
   onPress: () => void;
+  index?: number;
 }) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -152,28 +155,30 @@ function TransactionRow({
       : "";
 
   return (
-    <Pressable
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
-      onPress={onPress}
-      accessibilityRole="button"
-    >
-      <View style={styles.iconBox}>
-        <Ionicons name="receipt-outline" size={18} color={c.iconPrimary} />
-      </View>
-      <View style={styles.rowInfo}>
-        <Text style={styles.rowDesc} numberOfLines={2}>
-          {t("transactions.sessionWith", { name })}
-        </Text>
-        <Text style={styles.rowDate}>
-          {[dateLabel, timeRange].filter(Boolean).join(" · ")}
-        </Text>
-      </View>
-      <View style={styles.rowRight}>
-        <Text style={styles.rowAmount}>{bookingAmountDisplay(booking, isTrainer)}</Text>
-        <Pill label={String(status)} tone={getStatusTone(status)} />
-        <Ionicons name="chevron-forward" size={16} color={c.textMuted} style={{ marginTop: 4 }} />
-      </View>
-    </Pressable>
+    <FadeInView index={index}>
+      <Pressable
+        style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
+        onPress={onPress}
+        accessibilityRole="button"
+      >
+        <View style={styles.iconBox}>
+          <Ionicons name="receipt-outline" size={18} color={c.iconPrimary} />
+        </View>
+        <View style={styles.rowInfo}>
+          <Text style={styles.rowDesc} numberOfLines={2}>
+            {t("transactions.sessionWith", { name })}
+          </Text>
+          <Text style={styles.rowDate}>
+            {[dateLabel, timeRange].filter(Boolean).join(" · ")}
+          </Text>
+        </View>
+        <View style={styles.rowRight}>
+          <Text style={styles.rowAmount}>{bookingAmountDisplay(booking, isTrainer)}</Text>
+          <Pill label={String(status)} tone={getStatusTone(status)} />
+          <Ionicons name="chevron-forward" size={16} color={c.textMuted} style={{ marginTop: 4 }} />
+        </View>
+      </Pressable>
+    </FadeInView>
   );
 }
 
@@ -404,10 +409,11 @@ export function TransactionsScreen() {
     <FlashList
       data={rows}
       keyExtractor={flatListKeyExtractor}
-      renderItem={({ item }) => (
+      renderItem={({ item, index }) => (
         <TransactionRow
           booking={item}
           isTrainer={isTrainer}
+          index={index}
           onPress={() => item?._id && openDetail(String(item._id))}
         />
       )}

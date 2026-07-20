@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { FadeInView } from "../../lib/motion/FadeInView";
 import { getSystemStatePreset } from "../../features/system-states/presets/systemStateRegistry";
 import type { SystemStateId } from "../../features/system-states/presets/types";
 import { runSystemStateAction } from "../../features/system-states/navigation/linkActions";
@@ -67,7 +68,7 @@ export function EmptyState({
   );
 
   return (
-    <View style={styles.wrap}>
+    <FadeInView style={styles.wrap} direction="scale">
       <View style={styles.iconHalo}>
         <Ionicons name={icon} size={36} color={c.brandAccent} />
       </View>
@@ -87,6 +88,6 @@ export function EmptyState({
       {actionLabel && onAction ? (
         <Button label={actionLabel} onPress={onAction} fullWidth={false} />
       ) : null}
-    </View>
+    </FadeInView>
   );
 }

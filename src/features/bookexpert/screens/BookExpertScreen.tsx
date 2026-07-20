@@ -30,6 +30,7 @@ import {
 } from "../lib/trainerBrowseConstants";
 import { useTrainerBrowseFiltersStore } from "../../../stores/trainerBrowseFiltersStore";
 import { TrainerBrowseCard } from "../components/TrainerBrowseCard";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { dedupeTrainersById, flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
@@ -344,28 +345,30 @@ export function BookExpertScreen({ bookLessonTrainerId }: Props) {
         <FlashList
           data={mergedRows}
           keyExtractor={flatListKeyExtractor}
-          renderItem={({ item }) => (
-            <TrainerBrowseCard
-              trainer={item}
-              isMostLiked={mostLikedIds.has(String(item._id ?? ""))}
-              onPress={setProfileTrainer}
-              onBook={(tr) =>
-                requireAuth(() => setWizardTrainer(tr), {
-                  intent: "book",
-                  messageKey: "guest.signInToBook",
-                  trainer: tr,
-                  bookMode: "instant",
-                })
-              }
-              onSchedule={(tr) =>
-                requireAuth(() => setScheduleTrainer(tr), {
-                  intent: "book",
-                  messageKey: "guest.signInToBook",
-                  trainer: tr,
-                  bookMode: "schedule",
-                })
-              }
-            />
+          renderItem={({ item, index }) => (
+            <FadeInView index={index} direction="scale">
+              <TrainerBrowseCard
+                trainer={item}
+                isMostLiked={mostLikedIds.has(String(item._id ?? ""))}
+                onPress={setProfileTrainer}
+                onBook={(tr) =>
+                  requireAuth(() => setWizardTrainer(tr), {
+                    intent: "book",
+                    messageKey: "guest.signInToBook",
+                    trainer: tr,
+                    bookMode: "instant",
+                  })
+                }
+                onSchedule={(tr) =>
+                  requireAuth(() => setScheduleTrainer(tr), {
+                    intent: "book",
+                    messageKey: "guest.signInToBook",
+                    trainer: tr,
+                    bookMode: "schedule",
+                  })
+                }
+              />
+            </FadeInView>
           )}
           contentContainerStyle={[styles.list, { paddingBottom: listBottomPad }]}
           refreshControl={refreshControl}

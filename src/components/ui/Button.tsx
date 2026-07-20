@@ -41,6 +41,8 @@ export type ButtonProps = Omit<PressableProps, "children"> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
+  /** Brief success checkmark after loading (pay / submit flows). */
+  success?: boolean;
   leftIcon?: keyof typeof Ionicons.glyphMap;
   rightIcon?: keyof typeof Ionicons.glyphMap;
   /** Full width by default — pass false to shrink to content. */
@@ -61,6 +63,7 @@ export function Button({
   variant = "primary",
   size = "md",
   loading,
+  success,
   disabled,
   leftIcon,
   rightIcon,
@@ -72,7 +75,7 @@ export function Button({
 }: ButtonProps) {
   const c = useThemeColors();
   const text = label ?? title ?? "";
-  const isDisabled = !!disabled || !!loading;
+  const isDisabled = !!disabled || !!loading || !!success;
   const palette = getVariantPalette(variant, c);
   const sizing = SIZE_MAP[size];
   const labelColor = palette.text;
@@ -116,7 +119,9 @@ export function Button({
         style,
       ]}
     >
-      {loading ? (
+      {success ? (
+        <Ionicons name="checkmark-circle" size={sizing.iconSize + 4} color={labelColor} />
+      ) : loading ? (
         <ActivityIndicator color={labelColor} />
       ) : (
         <View style={styles.content}>

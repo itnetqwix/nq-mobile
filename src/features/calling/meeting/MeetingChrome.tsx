@@ -1,6 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
 import {
   AnnotationToolbar,
@@ -20,6 +21,8 @@ import {
   MeetingRecordingUploadNotice,
 } from "./MeetingInlineBanners";
 import { MeetingTopToolButton } from "./MeetingTopToolButton";
+import { durations } from "../../../theme/motion";
+import { useReduceMotion } from "../../../lib/a11y";
 
 type ChromeInsets = {
   top: number;
@@ -141,6 +144,10 @@ export function MeetingChrome(props: {
     setCameraStripCollapsed,
   } = props;
 
+  const reduceMotion = useReduceMotion();
+  const topEnter = reduceMotion ? undefined : FadeInDown.duration(durations.base);
+  const bottomEnter = reduceMotion ? undefined : FadeInUp.duration(durations.base);
+
   return (
     <>
       {instantRecording.showRecordingBar ? (
@@ -164,7 +171,8 @@ export function MeetingChrome(props: {
       ) : null}
 
       {/* Connection quality pill - overlay above the timer in top-left */}
-      <View
+      <Animated.View
+        entering={topEnter}
         pointerEvents="box-none"
         style={{
           position: "absolute",
@@ -186,9 +194,10 @@ export function MeetingChrome(props: {
             </MeetingTopToolButton>
           </View>
         ) : null}
-      </View>
+      </Animated.View>
 
       {/* Top chrome */}
+      <Animated.View entering={topEnter}>
       <TimeRemaining
         remainingSeconds={lessonTimer.remainingSeconds}
         isAuthoritative={lessonTimer.isAuthoritative}
@@ -259,6 +268,7 @@ export function MeetingChrome(props: {
           ) : undefined
         }
       />
+      </Animated.View>
 
       {isTrainer && annotationToolbarOpen ? (
         <AnnotationToolbar
@@ -281,7 +291,8 @@ export function MeetingChrome(props: {
       ) : null}
 
       {/* Bottom chrome */}
-      <View
+      <Animated.View
+        entering={bottomEnter}
         pointerEvents={reconnectFailed ? "none" : "auto"}
         style={{ opacity: reconnectFailed ? 0.35 : 1 }}
         onLayout={(e) => {
@@ -315,7 +326,7 @@ export function MeetingChrome(props: {
               : undefined
           }
         />
-      </View>
+      </Animated.View>
     </>
   );
 }

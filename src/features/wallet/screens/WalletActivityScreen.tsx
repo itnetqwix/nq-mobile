@@ -22,6 +22,7 @@ import type { MenuStackParamList } from "../../../navigation/types";
 import { useShellHeaderTitle } from "../../../navigation/useShellHeaderTitle";
 import { fetchWalletLedger } from "../walletApi";
 import { formatLedgerAmount, ledgerReferenceLabel } from "../lib/ledgerLabels";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 
 const PAGE_SIZE = 25;
 
@@ -108,34 +109,36 @@ export function WalletActivityScreen() {
           <ActivityIndicator style={{ padding: space.md }} color={c.iconPrimary} />
         ) : null
       }
-      renderItem={({ item }) => (
-        <Pressable
-          style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
-          onPress={() =>
-            item?.entry_id &&
-            navigation.navigate("TransactionDetail", { ledgerEntryId: String(item.entry_id) })
-          }
-        >
-          <View style={styles.iconBox}>
-            <Ionicons name="swap-horizontal" size={18} color={c.iconPrimary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>
-              {ledgerReferenceLabel(item.reference_type, item.metadata)}
-            </Text>
-            <Text style={styles.date}>
-              {item.createdAt ? new Date(item.createdAt).toLocaleString() : ""}
-            </Text>
-          </View>
-          <Text
-            style={[
-              styles.amount,
-              item.entry_type === "credit" ? styles.credit : styles.debit,
-            ]}
+      renderItem={({ item, index }) => (
+        <FadeInView index={index}>
+          <Pressable
+            style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
+            onPress={() =>
+              item?.entry_id &&
+              navigation.navigate("TransactionDetail", { ledgerEntryId: String(item.entry_id) })
+            }
           >
-            {formatLedgerAmount(item.entry_type, item.amount_minor)}
-          </Text>
-        </Pressable>
+            <View style={styles.iconBox}>
+              <Ionicons name="swap-horizontal" size={18} color={c.iconPrimary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.title}>
+                {ledgerReferenceLabel(item.reference_type, item.metadata)}
+              </Text>
+              <Text style={styles.date}>
+                {item.createdAt ? new Date(item.createdAt).toLocaleString() : ""}
+              </Text>
+            </View>
+            <Text
+              style={[
+                styles.amount,
+                item.entry_type === "credit" ? styles.credit : styles.debit,
+              ]}
+            >
+              {formatLedgerAmount(item.entry_type, item.amount_minor)}
+            </Text>
+          </Pressable>
+        </FadeInView>
       )}
       ListEmptyComponent={
         <EmptyState

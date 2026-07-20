@@ -15,11 +15,12 @@ export function DashboardDrawerShell() {
       screenOptions={{
         headerShown: false,
         drawerType: "front",
+        // Backdrop fades with drawer progress; panel slides from the edge (default).
+        overlayColor: c.scrim,
         drawerStyle: {
           width: layout.drawerWidth,
           backgroundColor: c.background,
         },
-        overlayColor: c.scrim,
         swipeEdgeWidth: 28,
       }}
     >

@@ -162,13 +162,26 @@ async function clearSessionBestEffort(): Promise<void> {
 
 export const signInThunk = createAsyncThunk(
   "auth/signIn",
-  async ({ email, password }: { email: string; password: string }, { dispatch, rejectWithValue }) => {
+  async (
+    {
+      email,
+      password,
+      rememberMe = true,
+    }: { email: string; password: string; rememberMe?: boolean },
+    { dispatch, rejectWithValue }
+  ) => {
     try {
       // Wipe stale SecureStore session before credential exchange — on iOS a
       // leftover Bearer + parallel grace 401 refresh raced login into a hang.
       bumpAuthEpoch();
       await clearSessionBestEffort();
-      const res = await postLogin({ email, password });
+      const { setRememberMe } = await import("../../features/auth/session/rememberMe");
+      await setRememberMe(rememberMe !== false);
+      const res = await postLogin({
+        email,
+        password,
+        rememberMe: rememberMe !== false,
+      });
       const tokens = extractLoginTokens(res);
       if (!tokens) {
         return rejectWithValue(

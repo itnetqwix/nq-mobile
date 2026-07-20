@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  FlatList,
   LayoutAnimation,
   Platform,
   Pressable,
@@ -16,7 +15,11 @@ import {
 } from "react-native";
 import Animated, {
   Easing,
+  Extrapolation,
   FadeInUp,
+  interpolate,
+  type SharedValue,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -62,12 +65,13 @@ export function IntroOnboardingScreen({
   const styles = useIntroOnboardingStyles();
   const insets = useSafeAreaInsets();
   const { width: pageWidth } = useWindowDimensions();
-  const listRef = useRef<FlatList<IntroSlide>>(null);
+  const listRef = useRef<Animated.FlatList<IntroSlide>>(null);
   const pageRef = useRef(0);
   const autoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [page, setPage] = useState(0);
   const lastPage = INTRO_SLIDES.length - 1;
   const activeSlide = INTRO_SLIDES[page]!;
+  const scrollX = useSharedValue(0);
 
   const clearAutoTimer = useCallback(() => {
     if (autoTimerRef.current) {
@@ -142,6 +146,12 @@ export function IntroOnboardingScreen({
     width: trackWidth.value * progress.value,
   }));
 
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      scrollX.value = e.contentOffset.x;
+    },
+  });
+
   const onScrollEnd = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const next = Math.round(e.nativeEvent.contentOffset.x / pageWidth);
@@ -199,7 +209,7 @@ export function IntroOnboardingScreen({
           </Pressable>
         </View>
 
-        <FlatList
+        <Animated.FlatList
           ref={listRef}
           data={[...INTRO_SLIDES]}
           keyExtractor={(item) => item.id}
@@ -209,15 +219,23 @@ export function IntroOnboardingScreen({
           showsHorizontalScrollIndicator={false}
           style={styles.pager}
           extraData={page}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           onMomentumScrollEnd={onScrollEnd}
           getItemLayout={(_, index) => ({
             length: pageWidth,
             offset: pageWidth * index,
             index,
           })}
-          renderItem={({ item }) => (
+          renderItem={({ item, index }) => (
             <View style={[styles.page, { width: pageWidth }]}>
-              <IntroSlideHero slide={item} active={item.id === activeSlide.id} />
+              <IntroSlideHero
+                slide={item}
+                index={index}
+                pageWidth={pageWidth}
+                scrollX={scrollX}
+                active={item.id === activeSlide.id}
+              />
             </View>
           )}
         />
@@ -257,16 +275,7 @@ export function IntroOnboardingScreen({
 
           <View style={styles.dots}>
             {INTRO_SLIDES.map((s, i) => (
-              <View
-                key={s.id}
-                style={[
-                  styles.dot,
-                  {
-                    backgroundColor: i === page ? introSplashAccent : c.neutral300,
-                    width: i === page ? 24 : 8,
-                  },
-                ]}
-              />
+              <IntroDot key={s.id} index={i} pageWidth={pageWidth} scrollX={scrollX} />
             ))}
           </View>
 
@@ -285,7 +294,56 @@ export function IntroOnboardingScreen({
   );
 }
 
-function IntroSlideHero({ slide, active }: { slide: IntroSlide; active: boolean }) {
+function IntroDot({
+  index,
+  pageWidth,
+  scrollX,
+}: {
+  index: number;
+  pageWidth: number;
+  scrollX: SharedValue<number>;
+}) {
+  const c = useThemeColors();
+  const styles = useIntroOnboardingStyles();
+  const style = useAnimatedStyle(() => {
+    const input = [
+      (index - 1) * pageWidth,
+      index * pageWidth,
+      (index + 1) * pageWidth,
+    ];
+    const width = interpolate(scrollX.value, input, [8, 24, 8], Extrapolation.CLAMP);
+    const opacity = interpolate(scrollX.value, input, [0.45, 1, 0.45], Extrapolation.CLAMP);
+    return {
+      width,
+      opacity,
+      backgroundColor: introSplashAccent,
+    };
+  });
+
+  return (
+    <Animated.View
+      style={[
+        styles.dot,
+        { backgroundColor: c.neutral300 },
+        style,
+      ]}
+    />
+  );
+}
+
+function IntroSlideHero({
+  slide,
+  index,
+  pageWidth,
+  scrollX,
+  active,
+}: {
+  slide: IntroSlide;
+  index: number;
+  pageWidth: number;
+  scrollX: SharedValue<number>;
+  active: boolean;
+}) {
   const c = useThemeColors();
   const styles = useIntroOnboardingStyles();
   const scale = useSharedValue(active ? 1 : 0.94);
@@ -296,10 +354,18 @@ function IntroSlideHero({ slide, active }: { slide: IntroSlide; active: boolean 
     opacity.value = withTiming(active ? 1 : 0.88, { duration: 280 });
   }, [active, opacity, scale]);
 
-  const motionStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-    opacity: opacity.value,
-  }));
+  const motionStyle = useAnimatedStyle(() => {
+    const parallax = interpolate(
+      scrollX.value,
+      [(index - 1) * pageWidth, index * pageWidth, (index + 1) * pageWidth],
+      [28, 0, -28],
+      Extrapolation.CLAMP
+    );
+    return {
+      transform: [{ translateX: parallax }, { scale: scale.value }],
+      opacity: opacity.value,
+    };
+  });
 
   return (
     <View style={styles.hero}>

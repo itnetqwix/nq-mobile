@@ -19,6 +19,7 @@ import {
   getKeepOtherDevicesSignedIn,
   setKeepOtherDevicesSignedIn,
 } from "../session/keepOtherDevices";
+import { getRememberMe, setRememberMe } from "../session/rememberMe";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -34,16 +35,23 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
   const [emailError, setEmailError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
   const [keepOtherDevices, setKeepOtherDevices] = useState(false);
+  const [rememberMe, setRememberMeState] = useState(true);
 
   const lastMethod = peekLastAuthMethod();
 
   useEffect(() => {
     void getKeepOtherDevicesSignedIn().then(setKeepOtherDevices);
+    void getRememberMe().then(setRememberMeState);
   }, []);
 
   const onKeepOtherDevicesChange = async (value: boolean) => {
     setKeepOtherDevices(value);
     await setKeepOtherDevicesSignedIn(value);
+  };
+
+  const onRememberMeChange = async (value: boolean) => {
+    setRememberMeState(value);
+    await setRememberMe(value);
   };
 
   const validate = () => {
@@ -63,7 +71,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
     mutationFn: async () => {
       if (!validate()) throw new Error("validation");
       showLoader(t("auth.signingIn"));
-      await signIn(email.trim(), password);
+      await signIn(email.trim(), password, rememberMe);
       await setLastAuthMethod("password");
       // Hide loader before the app-unlock prompt so the dashboard is
       // immediately interactive after sign-in (not blocked by the overlay).
@@ -200,6 +208,27 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
             />
           }
         />
+        <View style={[styles.keepDevicesRow, { borderColor: c.border }]}>
+          <View style={styles.keepDevicesText}>
+            <Text style={[styles.keepDevicesTitle, { color: c.text }]}>
+              {t("auth.rememberMe", { defaultValue: "Remember me" })}
+            </Text>
+            <Text style={[styles.keepDevicesHint, { color: c.textMuted }]}>
+              {t("auth.rememberMeHint", {
+                defaultValue: "Stay signed in on this device for about a month",
+              })}
+            </Text>
+          </View>
+          <Switch
+            value={rememberMe}
+            onValueChange={(v) => void onRememberMeChange(v)}
+            trackColor={{ false: c.neutral200, true: c.brandAccentSubtle }}
+            thumbColor={rememberMe ? c.brandAccent : c.neutral100}
+            accessibilityLabel={t("auth.rememberMe", {
+              defaultValue: "Remember me",
+            })}
+          />
+        </View>
         <View style={[styles.keepDevicesRow, { borderColor: c.border }]}>
           <View style={styles.keepDevicesText}>
             <Text style={[styles.keepDevicesTitle, { color: c.text }]}>

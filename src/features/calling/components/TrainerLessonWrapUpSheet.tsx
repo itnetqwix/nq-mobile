@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardFormModal } from "../../../components/ui/KeyboardFormModal";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { sendSessionRecap } from "../../dashboard/api/trainerNotesApi";
 import { haptics } from "../../../lib/haptics";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -106,6 +107,7 @@ export function TrainerLessonWrapUpSheet({
         </View>
       }
     >
+      <FadeInView>
       <Text style={[styles.title, { color: c.text }]}>Lesson wrap-up</Text>
       <Text style={[styles.sub, { color: c.textMuted }]}>
         {traineeName ? `Optional notes for ${traineeName}` : "Optional notes for your Enthusiast"}
@@ -207,6 +209,7 @@ export function TrainerLessonWrapUpSheet({
           )}
         </View>
       )}
+      </FadeInView>
     </KeyboardFormModal>
   );
 }

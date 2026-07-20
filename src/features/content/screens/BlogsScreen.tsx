@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { BlogCardSkeleton, ScreenContainer, SkeletonGroup } from "../../../components/ui";
+import { FadeInView } from "../../../lib/motion/FadeInView";
 import { useGuestMode } from "../../auth/hooks/useGuestMode";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -40,35 +41,36 @@ export function BlogsScreen() {
           </Text>
         </View>
       ) : (
-        data.map((post) => (
-          <Pressable
-            key={post._id}
-            onPress={() => navigation.navigate("BlogPost", { slug: post.slug })}
-            style={({ pressed }) => [
-              styles.card,
-              { backgroundColor: c.surfaceElevated, borderColor: c.border },
-              pressed && { opacity: 0.92 },
-            ]}
-          >
-            {post.cover_image_url ? (
-              <Image
-                source={{ uri: post.cover_image_url }}
-                style={styles.cover}
-                contentFit="cover"
-              />
-            ) : null}
-            <View style={styles.cardBody}>
-              <Text style={[styles.title, { color: c.text }]} numberOfLines={2}>
-                {post.title}
-              </Text>
-              {post.excerpt ? (
-                <Text style={[styles.excerpt, { color: c.textMuted }]} numberOfLines={3}>
-                  {post.excerpt}
-                </Text>
+        data.map((post, index) => (
+          <FadeInView key={post._id} index={index}>
+            <Pressable
+              onPress={() => navigation.navigate("BlogPost", { slug: post.slug })}
+              style={({ pressed }) => [
+                styles.card,
+                { backgroundColor: c.surfaceElevated, borderColor: c.border },
+                pressed && { opacity: 0.92 },
+              ]}
+            >
+              {post.cover_image_url ? (
+                <Image
+                  source={{ uri: post.cover_image_url }}
+                  style={styles.cover}
+                  contentFit="cover"
+                />
               ) : null}
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
-          </Pressable>
+              <View style={styles.cardBody}>
+                <Text style={[styles.title, { color: c.text }]} numberOfLines={2}>
+                  {post.title}
+                </Text>
+                {post.excerpt ? (
+                  <Text style={[styles.excerpt, { color: c.textMuted }]} numberOfLines={3}>
+                    {post.excerpt}
+                  </Text>
+                ) : null}
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
+            </Pressable>
+          </FadeInView>
         ))
       )}
     </ScreenContainer>
