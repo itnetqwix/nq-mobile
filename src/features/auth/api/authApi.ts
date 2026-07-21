@@ -206,7 +206,9 @@ export async function postSignUp(payload: SignUpPayload): Promise<unknown> {
     ...payload,
     email: payload.email.toLowerCase(),
     isGoogleRegister: payload.isGoogleRegister ?? false,
+    isAppleRegister: payload.isAppleRegister ?? false,
   };
+  if (payload.sso_signup_token) body.sso_signup_token = payload.sso_signup_token;
   if (payload.referral_code) body.referral_code = payload.referral_code;
   if (payload.referrer_id) body.referrer_id = payload.referrer_id;
   const { data } = await apiClient.post(API_ROUTES.auth.signup, body);

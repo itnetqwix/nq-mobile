@@ -1,10 +1,18 @@
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
 
+export type ReviewStatus = "under_review" | "feedback" | "confirmed" | "rejected";
+
 export type OnboardingStatus = {
   required: boolean;
   step: string | null;
   status: string;
+  review_status?: ReviewStatus | null;
+  soft_gate?: boolean;
+  feedback_message?: string;
+  feedback_requested_at?: string | null;
+  trainer_resubmitted_at?: string | null;
+  payouts_ready?: boolean;
   email_verified: boolean;
   phone_verified: boolean;
   email_masked?: string | null;
@@ -14,6 +22,7 @@ export type OnboardingStatus = {
   grace_days_remaining?: number;
   grace_deadline?: string;
   rejection_reason?: string;
+  submitted_for_review_at?: string;
 };
 
 export async function getVerificationStatus(): Promise<OnboardingStatus> {
@@ -36,6 +45,11 @@ export async function updateVerificationProfile(body: Record<string, unknown>) {
   return res.data?.data ?? res.data;
 }
 
+export async function notifyAdminResubmit() {
+  const res = await apiClient.post(API_ROUTES.verification.notifyResubmit);
+  return res.data?.data ?? res.data;
+}
+
 export async function createFaceLivenessSession() {
   const res = await apiClient.post(API_ROUTES.verification.faceSession);
   return res.data?.data ?? res.data;
@@ -46,19 +60,13 @@ export async function completeFaceLiveness(sessionId?: string) {
   return res.data?.data ?? res.data;
 }
 
-/** Fallback when `/verification/status` is unavailable — mirrors backend rules. */
+/** Hard wizard only — soft-gate trainers use Locker + Settings. */
 export function needsTrainerOnboarding(
   user: {
     account_type?: string;
     status?: string;
     trainer_verification?: Record<string, unknown>;
-    /**
-     * Optional onboarding metadata. The backend started returning this
-     * field once we shipped the new trainer wizard, but older clients +
-     * the legacy user shape don't include it. Declare it explicitly so
-     * call-sites (e.g. session bootstrap) keep typechecking.
-     */
-    onboarding?: { required?: boolean } | null;
+    onboarding?: { required?: boolean; soft_gate?: boolean } | null;
   } | null
 ): boolean {
   if (!user || user.account_type !== "Trainer") return false;
@@ -71,10 +79,28 @@ export function needsTrainerOnboarding(
   if (grace && Date.now() < grace.getTime()) return false;
 
   const step = String(tv.onboarding_step || "account_created");
+  if (
+    step === "under_review" ||
+    step === "feedback" ||
+    step === "completed" ||
+    step === "contact_verified" ||
+    step === "profile_face_complete"
+  ) {
+    return false;
+  }
+
   const submitted = Boolean(tv.submitted_for_review_at);
   if (user.status === "approved" && !submitted && step === "account_created") {
     return false;
   }
 
-  return step !== "completed" || user.status !== "approved";
+  return step === "account_created";
+}
+
+export function isTrainerSoftGateFromStatus(s: OnboardingStatus | null | undefined): boolean {
+  if (!s) return false;
+  if (s.soft_gate) return true;
+  if (s.review_status === "under_review" || s.review_status === "feedback") return true;
+  if (s.status === "rejected") return true;
+  return false;
 }

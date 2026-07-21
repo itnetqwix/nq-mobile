@@ -11,6 +11,7 @@ import { useFonts } from "expo-font";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../features/auth/context/AuthContext";
+import { TrainerSoftGateProvider } from "../features/verification/softGate/TrainerSoftGateContext";
 import { hydrateLastAuthMethod } from "../features/auth/lib/lastAuthMethod";
 import { hydratePendingAuthIntent } from "../features/auth/lib/pendingAuthIntent";
 import { hydrateCompareTrainersStore } from "../features/bookexpert/lib/compareTrainersStore";
@@ -155,6 +156,7 @@ export function AppRoot() {
               }}
             >
               <AuthProvider>
+                <TrainerSoftGateProvider>
                 <SystemStateProvider>
                   <SystemGateProvider>
                     <SystemStateHooks />
@@ -180,6 +182,7 @@ export function AppRoot() {
                     </SocketProvider>
                   </SystemGateProvider>
                 </SystemStateProvider>
+                </TrainerSoftGateProvider>
               </AuthProvider>
             </PersistQueryClientProvider>
             </LoaderProvider>

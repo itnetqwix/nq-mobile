@@ -277,7 +277,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     return null;
   };
 
-  const buildPayload = (usePassword: string, googleRegister?: boolean): SignUpPayload => ({
+  const buildPayload = (usePassword: string, sso?: boolean): SignUpPayload => ({
     fullname: fullname.trim(),
     email: email.trim(),
     password: usePassword,
@@ -286,7 +286,9 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     category: isTrainerAccount ? (category ?? undefined) : undefined,
     tcpa,
     accepted_terms_and_privacy: acceptedTermsAndPrivacy,
-    isGoogleRegister: googleRegister,
+    isGoogleRegister: Boolean(sso && route.params?.ssoProvider === "google"),
+    isAppleRegister: Boolean(sso && route.params?.ssoProvider === "apple"),
+    sso_signup_token: sso ? route.params?.ssoSignupToken : undefined,
     ...(referralCodeParam ? { referral_code: referralCodeParam } : {}),
     ...(referrerIdParam ? { referrer_id: referrerIdParam } : {}),
   });

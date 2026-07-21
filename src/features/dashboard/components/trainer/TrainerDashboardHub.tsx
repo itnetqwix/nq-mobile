@@ -21,6 +21,7 @@ import { createTrainerDashboardStyles } from "./trainerDashboardTheme";
 import { useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { ProfileCompletionPill } from "@/features/onboarding";
+import { TrainerReviewHubCard } from "../../../verification/softGate/TrainerReviewHubCard";
 
 type Props = {
   name: string;
@@ -109,6 +110,8 @@ function TrainerDashboardHubInner({
       ) : null}
 
       <PendingRequestsBanner count={pendingSessions.length} onPress={onOpenSessions} />
+
+      <TrainerReviewHubCard />
 
       <View style={{ marginBottom: 4 }}>
         <ProfileCompletionPill />

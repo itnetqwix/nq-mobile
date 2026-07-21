@@ -44,6 +44,7 @@ import { SharedClipInfoSheet } from "../../clips/components/SharedClipInfoSheet"
 import { useAuth } from "../../auth/context/AuthContext";
 import { AccountType } from "../../../constants/accountType";
 import { TrainerLockerTraineePanel } from "../components/trainer/TrainerLockerTraineePanel";
+import { TrainerReviewHubCard } from "../../verification/softGate/TrainerReviewHubCard";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { HomeStackParamList } from "../../../navigation/types";
@@ -867,6 +868,7 @@ export function ClipsScreen() {
         renderSkeletonRow={() => <ClipSectionSkeleton rows={3} />}
         listFooter={<LockerBrandFooter />}
       >
+        <TrainerReviewHubCard />
         {tab === "mine" && shareMode ? (
           <View style={styles.shareBar}>
             <Text style={styles.shareBarText}>

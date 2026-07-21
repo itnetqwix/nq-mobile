@@ -184,6 +184,7 @@ export const API_ROUTES = {
     otpSend: "/verification/otp/send",
     otpVerify: "/verification/otp/verify",
     profile: "/verification/profile",
+    notifyResubmit: "/verification/notify-resubmit",
     faceSession: "/verification/face/session",
     faceComplete: "/verification/face/complete",
   },

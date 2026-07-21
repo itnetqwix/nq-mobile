@@ -7,6 +7,8 @@ import { useAuth } from "../features/auth/context/AuthContext";
 import { AccountType } from "../constants/accountType";
 import { ScheduleScreen } from "../features/schedule/screens/ScheduleScreen";
 import { BookExpertScreen } from "../features/bookexpert/screens/BookExpertScreen";
+import { SoftGateLockedScreen } from "../features/verification/softGate/SoftGateLockedScreen";
+import { useTrainerSoftGate } from "../features/verification/softGate/TrainerSoftGateContext";
 import { useThemeColors } from "../theme";
 import { AnimatedTabIcon, AnimatedTabLabel } from "./AnimatedTabIcon";
 import { AppScreenHeader } from "./AppScreenHeader";
@@ -49,6 +51,7 @@ export function MainTabs() {
   const c = useThemeColors();
   const isGuest = useGuestMode();
   const { accountType } = useAuth();
+  const { softGate } = useTrainerSoftGate();
   const showBookNowTab = accountType !== AccountType.TRAINER;
 
   return (
@@ -96,7 +99,9 @@ export function MainTabs() {
       >
         {(props) => (
           <TabSwipeShell tabIndex={1}>
-            {isGuest ? (
+            {softGate ? (
+              <SoftGateLockedScreen title="Sessions" subtitle="Unlocks when your profile is confirmed." />
+            ) : isGuest ? (
               <GuestTabGateScreen
                 icon="time-outline"
                 titleKey="guest.sessionsTitle"
@@ -118,7 +123,9 @@ export function MainTabs() {
       >
         {(props) => (
           <TabSwipeShell tabIndex={2}>
-            {isGuest ? (
+            {softGate ? (
+              <SoftGateLockedScreen title="Chats" subtitle="Unlocks when your profile is confirmed." />
+            ) : isGuest ? (
               <GuestTabGateScreen
                 icon="chatbubbles-outline"
                 titleKey="guest.chatsTitle"
@@ -150,13 +157,20 @@ export function MainTabs() {
 
       <Tab.Screen
         name="Capture"
-        component={CaptureNavigator}
         options={{
           headerShown: false,
           tabBarIcon: tabIcon("videocam-outline"),
           tabBarLabel: tabLabel(i18n.t("tabs.capture", { defaultValue: "Capture" })),
         }}
-      />
+      >
+        {() =>
+          softGate ? (
+            <SoftGateLockedScreen title="Capture" subtitle="Unlocks when your profile is confirmed." />
+          ) : (
+            <CaptureNavigator />
+          )
+        }
+      </Tab.Screen>
     </Tab.Navigator>
     </TabBarScrollProvider>
   );

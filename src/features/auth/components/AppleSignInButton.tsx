@@ -55,6 +55,7 @@ function AppleSignInButtonInner({ navigation, onTokens, busy, setBusy }: Props) 
           prefillEmail: result.email,
           ssoProvider: "apple",
           appleIdentityToken: identityToken,
+          ssoSignupToken: result.sso_signup_token,
         } as never);
         return;
       }

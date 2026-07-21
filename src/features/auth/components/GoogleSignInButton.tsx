@@ -107,6 +107,7 @@ function GoogleSignInButtonInner({
             ssoProvider: "google",
             isGoogleRegister: true,
             googleIdToken: idToken,
+            ssoSignupToken: result.sso_signup_token,
           } as never);
           return;
         }

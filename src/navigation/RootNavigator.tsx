@@ -10,6 +10,7 @@ import { AccountType } from "../constants/accountType";
 import { useTrainerVerificationGate } from "../features/verification/hooks/useTrainerVerificationGate";
 import { AccountRejectedScreen } from "../features/verification/screens/AccountRejectedScreen";
 import { PendingReviewScreen } from "../features/verification/screens/PendingReviewScreen";
+import { useTrainerSoftGate } from "../features/verification/softGate/TrainerSoftGateContext";
 import { GracePeriodBanner } from "../features/verification/components/GracePeriodBanner";
 import { InstantLessonStatusBanner } from "../features/instant-lesson/InstantLessonStatusBanner";
 import { InstantLessonTraineeModal } from "../features/instant-lesson/InstantLessonTraineeModal";
@@ -78,6 +79,7 @@ function UnsignedEntryFlow() {
 export function RootNavigator() {
   const { status, refreshUser, user, accountType } = useAuth();
   const { refetchVerificationGate, ...verificationGate } = useTrainerVerificationGate();
+  const { softGate } = useTrainerSoftGate();
   const [startVerificationEarly, setStartVerificationEarly] = useState(false);
 
   useEffect(() => {
@@ -86,7 +88,11 @@ export function RootNavigator() {
 
   const signedIn = status === "signedIn";
 
-  const isAccountRejected = signedIn && String(user?.status ?? "").toLowerCase() === "rejected";
+  // Soft gate: rejected trainers enter main app (Locker hub + Settings), not a hard wall.
+  const isAccountRejected =
+    signedIn &&
+    String(user?.status ?? "").toLowerCase() === "rejected" &&
+    accountType !== AccountType.TRAINER;
 
   const isTraineePendingReview =
     signedIn &&
@@ -97,6 +103,7 @@ export function RootNavigator() {
     signedIn &&
     !isAccountRejected &&
     !isTraineePendingReview &&
+    !softGate &&
     accountType === AccountType.TRAINER &&
     needsTrainerProfileSetup(accountType, user);
 
@@ -104,6 +111,7 @@ export function RootNavigator() {
     signedIn &&
     !isAccountRejected &&
     !isTraineePendingReview &&
+    !softGate &&
     !showTrainerProfileSetup &&
     (verificationGate.required || startVerificationEarly);
 

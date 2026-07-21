@@ -23,6 +23,11 @@ import { HibernateAccountScreen } from "../../account-lifecycle/screens/Hibernat
 import { TrainerReviewsScreen } from "./TrainerReviewsScreen";
 import { TrainerPromoCodesScreen } from "../../promo/screens/TrainerPromoCodesScreen";
 import { GuestTabGateScreen } from "../../auth/screens/GuestTabGateScreen";
+import { SoftGateLockedScreen } from "../../verification/softGate/SoftGateLockedScreen";
+import {
+  SOFT_GATE_ALLOWED_SURFACES,
+  useTrainerSoftGate,
+} from "../../verification/softGate/TrainerSoftGateContext";
 
 export type ShellSurfaceScreenProps = NativeStackScreenProps<HomeStackParamList, "ShellSurface">;
 
@@ -56,12 +61,22 @@ function guestGatedContent(
 export function ShellSurfaceScreen({ route }: ShellSurfaceScreenProps) {
   const { surfaceId } = route.params;
   const isGuest = useGuestMode();
+  const { softGate } = useTrainerSoftGate();
 
   const wrap = (node: React.ReactNode) => (
     <ShellNestedBackProvider>
       <StackSwipeBackShell>{node}</StackSwipeBackShell>
     </ShellNestedBackProvider>
   );
+
+  if (softGate && !SOFT_GATE_ALLOWED_SURFACES.has(surfaceId)) {
+    return wrap(
+      <SoftGateLockedScreen
+        title="Locked"
+        subtitle="Available after your profile is confirmed."
+      />
+    );
+  }
 
   switch (surfaceId) {
     case "notifications":

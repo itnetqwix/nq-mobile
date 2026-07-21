@@ -15,9 +15,17 @@ WebBrowser.maybeCompleteAuthSession();
 
 export type SocialAuthResult =
   | { kind: "tokens"; access_token: string; account_type: string }
-  | { kind: "register_pending"; email: string; provider: "google" | "apple" };
+  | {
+      kind: "register_pending";
+      email: string;
+      provider: "google" | "apple";
+      sso_signup_token: string;
+    };
 
-function parseVerifyResponse(data: unknown): SocialAuthResult | null {
+function parseVerifyResponse(
+  data: unknown,
+  provider: "google" | "apple"
+): SocialAuthResult | null {
   if (!data || typeof data !== "object") return null;
   const root = data as Record<string, unknown>;
 
@@ -28,10 +36,18 @@ function parseVerifyResponse(data: unknown): SocialAuthResult | null {
   if (inner && typeof inner === "object") {
     const block = inner as Record<string, unknown>;
     if (block.isRegistered === false && typeof block.email === "string") {
+      const token = block.sso_signup_token;
+      if (typeof token !== "string" || !token) {
+        throw new Error("SSO signup token missing from server response.");
+      }
       return {
         kind: "register_pending",
         email: block.email,
-        provider: "google",
+        provider:
+          block.provider === "apple" || block.provider === "google"
+            ? block.provider
+            : provider,
+        sso_signup_token: token,
       };
     }
   }
@@ -47,12 +63,9 @@ export async function postGoogleVerify(body: {
     email: body.email.trim().toLowerCase(),
     id_token: body.id_token,
   });
-  const parsed = parseVerifyResponse(data);
+  const parsed = parseVerifyResponse(data, "google");
   if (!parsed) {
     throw new Error("Unexpected Google sign-in response.");
-  }
-  if (parsed.kind === "register_pending") {
-    return { ...parsed, provider: "google" };
   }
   return parsed;
 }
@@ -62,12 +75,9 @@ export async function postAppleVerify(body: {
   identity_token: string;
 }): Promise<SocialAuthResult> {
   const { data } = await apiClient.post(API_ROUTES.auth.verifyAppleLogin, body);
-  const parsed = parseVerifyResponse(data);
+  const parsed = parseVerifyResponse(data, "apple");
   if (!parsed) {
     throw new Error("Unexpected Apple sign-in response.");
-  }
-  if (parsed.kind === "register_pending") {
-    return { ...parsed, provider: "apple" };
   }
   return parsed;
 }
