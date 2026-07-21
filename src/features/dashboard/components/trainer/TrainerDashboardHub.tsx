@@ -9,19 +9,19 @@ import { HomeUserAvatar } from "../home/HomeUserAvatar";
 import { useDashboardSessions } from "../../hooks/useDashboardSessions";
 import { PendingRequestsBanner } from "./PendingRequestsBanner";
 import { TrainerGreetingRating } from "./TrainerGreetingRating";
-import { PerformanceTipsCard } from "./PerformanceTipsCard";
 import { TrainerRecentTraineesSection } from "./TrainerRecentTraineesSection";
 import { FriendRequestTilesSkeleton } from "../../../../components/ui";
 import { TrainerFriendRequestsSection } from "./TrainerFriendRequestsSection";
 import { TrainerLockerSection } from "./TrainerLockerSection";
-import { MiniFriendsSection } from "../shared/MiniFriendsSection";
 import { DashboardClipsPreviewSection } from "../shared/DashboardClipsPreviewSection";
 import { ReferFriendsBanner } from "../shared/ReferFriendsBanner";
 import { createTrainerDashboardStyles } from "./trainerDashboardTheme";
-import { useThemedStyles } from "../../../../theme";
+import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { ProfileCompletionPill } from "@/features/onboarding";
 import { TrainerReviewHubCard } from "../../../verification/softGate/TrainerReviewHubCard";
+import { useTrainerSoftGate } from "../../../verification/softGate/TrainerSoftGateContext";
+import { Ionicons } from "@expo/vector-icons";
 
 type Props = {
   name: string;
@@ -48,6 +48,124 @@ type Props = {
   /** When true, top profile card is omitted (marketplace chrome handles header). */
   marketplaceHeader?: boolean;
 };
+
+function SoftGateLockerBody({
+  name,
+  profilePicture,
+  onOpenSurface,
+  marketplaceHeader,
+}: {
+  name: string;
+  profilePicture?: string;
+  onOpenSurface: (id: UtilitySurfaceId) => void;
+  marketplaceHeader?: boolean;
+}) {
+  const c = useThemeColors();
+  const { t } = useAppTranslation();
+
+  return (
+    <View style={{ gap: space.md }}>
+      <View
+        style={{
+          backgroundColor: c.surface,
+          borderRadius: 16,
+          borderWidth: 1,
+          borderColor: c.border,
+          padding: space.lg,
+          gap: space.md,
+        }}
+      >
+        <Text style={[typography.caption, { color: c.textSecondary, fontWeight: "700", letterSpacing: 0.6 }]}>
+          YOUR PROFILE
+        </Text>
+        <Pressable
+          onPress={() => onOpenSurface("editProfile")}
+          style={{ flexDirection: "row", alignItems: "center", gap: space.md }}
+          accessibilityRole="button"
+          accessibilityLabel="Edit your profile"
+        >
+          <HomeUserAvatar uri={profilePicture} name={name} size={72} onlineStatus="offline" />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={[typography.titleMd, { color: c.text }]}>{name}</Text>
+            <Text style={[typography.body, { color: c.textSecondary }]}>
+              {t("trainerDashboard.roleTrainer")}
+            </Text>
+            <Text style={[typography.caption, { color: c.primary, fontWeight: "600" }]}>
+              Complete your profile →
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={c.textSecondary} />
+        </Pressable>
+
+        <View style={{ height: 1, backgroundColor: c.border }} />
+
+        <Pressable
+          onPress={() => onOpenSurface("editProfile")}
+          style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: 4 }}
+        >
+          <Ionicons name="cash-outline" size={20} color={c.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={[typography.body, { color: c.text, fontWeight: "600" }]}>Set hourly rate</Text>
+            <Text style={[typography.caption, { color: c.textSecondary }]}>
+              You choose your rate — nothing is set for you
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
+        </Pressable>
+
+        <Pressable
+          onPress={() => onOpenSurface("trainerSchedule")}
+          style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: 4 }}
+        >
+          <Ionicons name="calendar-outline" size={20} color={c.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={[typography.body, { color: c.text, fontWeight: "600" }]}>Set availability</Text>
+            <Text style={[typography.caption, { color: c.textSecondary }]}>
+              Add the hours you want to coach
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
+        </Pressable>
+
+        <Pressable
+          onPress={() => onOpenSurface("professionalProfile")}
+          style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: 4 }}
+        >
+          <Ionicons name="ribbon-outline" size={20} color={c.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={[typography.body, { color: c.text, fontWeight: "600" }]}>
+              Credentials & experience
+            </Text>
+            <Text style={[typography.caption, { color: c.textSecondary }]}>
+              Bio, certificates, teaching style
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
+        </Pressable>
+      </View>
+
+      <TrainerReviewHubCard />
+
+      <ProfileCompletionPill />
+
+      {!marketplaceHeader ? null : null}
+
+      <View
+        style={{
+          backgroundColor: c.background,
+          borderRadius: 12,
+          padding: space.md,
+          borderWidth: 1,
+          borderColor: c.border,
+        }}
+      >
+        <Text style={[typography.caption, { color: c.textSecondary, lineHeight: 18 }]}>
+          Videos, uploads, friends, and going online unlock after NetQwix confirms your profile.
+        </Text>
+      </View>
+    </View>
+  );
+}
 
 function TrainerDashboardHubInner({
   name,
@@ -76,13 +194,28 @@ function TrainerDashboardHubInner({
 }: Props & { onOpenFeature: (id: string, extra?: any) => void }) {
   const { t } = useAppTranslation();
   const theme = useThemedStyles((palette) => createTrainerDashboardStyles(palette));
+  const { softGate } = useTrainerSoftGate();
   const { pendingSessions } = useDashboardSessions(accountType);
 
-  const { data: scheduleSlots = [] } = useQuery({
+  useQuery({
     queryKey: queryKeys.trainer.slots,
     queryFn: fetchTrainerSlots,
     staleTime: 120_000,
+    enabled: !softGate,
   });
+
+  if (softGate) {
+    return (
+      <View style={[theme.stack, marketplaceHeader && theme.stackMarketplace]}>
+        <SoftGateLockerBody
+          name={name}
+          profilePicture={profilePicture}
+          onOpenSurface={onOpenSurface}
+          marketplaceHeader={marketplaceHeader}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={[theme.stack, marketplaceHeader && theme.stackMarketplace]}>

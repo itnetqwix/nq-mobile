@@ -67,11 +67,10 @@ function isNonEmptyArray(v: unknown): boolean {
 }
 
 /**
- * Backend writes some trainer fields under `extraInfo.*` (signup default in
- * `authService.ts`: `extraInfo.hourly_rate`, `extraInfo.bio`,
- * `extraInfo.availabilityInfo.availability`). Other places update the top-level
- * field. We therefore probe BOTH locations from this helper so the completion
- * pill flips to "done" regardless of which writer touched the doc last.
+ * Backend writes some trainer fields under `extraInfo.*` (`extraInfo.hourly_rate`,
+ * `extraInfo.bio`, `extraInfo.availabilityInfo.availability`). Other places update
+ * the top-level field. We therefore probe BOTH locations from this helper so the
+ * completion pill flips to "done" regardless of which writer touched the doc last.
  *
  * `paths` are dot-delimited; each segment is looked up as a plain property.
  */
@@ -119,10 +118,8 @@ function hasMeaningfulRate(u: Record<string, unknown>): boolean {
 }
 
 /**
- * Trainer weekly availability detection. Backend signup defaults populate
- * `extraInfo.availabilityInfo.availability` as a `{ Mon: [...], Tue: [...] }`
- * object, while the trainer-schedule painter may write a top-level `slots`
- * array. Either one is enough to flip "done".
+ * Trainer weekly availability detection. Empty day arrays from signup do NOT
+ * count — trainer must publish real slots (or non-empty day ranges).
  */
 function hasPublishedAvailability(u: Record<string, unknown>): boolean {
   if (anyNonEmptyArray(u, ["slots", "availability", "extraInfo.slots"])) {

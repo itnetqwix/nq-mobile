@@ -1,6 +1,6 @@
-/** Whether the trainer wants to appear online (default true when unset). */
+/** Whether the trainer wants to appear online (default false when unset). */
 export function resolveShowAsOnline(user: Record<string, unknown> | null | undefined): boolean {
-  if (!user) return true;
+  if (!user) return false;
 
   const raw =
     user.showAsOnline ??
@@ -9,5 +9,5 @@ export function resolveShowAsOnline(user: Record<string, unknown> | null | undef
   if (raw === true || raw === 1 || raw === "true" || raw === "1") return true;
   if (raw === false || raw === 0 || raw === "false" || raw === "0") return false;
 
-  return true;
+  return false;
 }

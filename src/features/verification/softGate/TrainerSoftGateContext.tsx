@@ -73,12 +73,12 @@ export function useTrainerSoftGate() {
   return useContext(SoftGateContext);
 }
 
-/** Surfaces allowed while soft-gated (Locker + Settings + support). */
+/** Surfaces allowed while soft-gated (Locker profile + Settings + schedule setup). */
 export const SOFT_GATE_ALLOWED_SURFACES = new Set([
-  "clips",
   "settings",
   "editProfile",
   "professionalProfile",
+  "trainerSchedule",
   "reportIssue",
   "supportChat",
 ]);

@@ -61,6 +61,7 @@ import {
 } from "../components/home";
 import { TraineePendingRequestsBanner } from "../components/trainee/TraineePendingRequestsBanner";
 import { TrainerDashboardHub } from "../components/trainer/TrainerDashboardHub";
+import { useTrainerSoftGate } from "../../verification/softGate/TrainerSoftGateContext";
 import AIFloatingButton from "../../ai/AIFloatingButton";
 import AIAssistantScreen from "../../ai/AIAssistantScreen";
 import { useSessionBooking } from "../../sessions/SessionBookingContext";
@@ -383,6 +384,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
   const marketplaceContentWidth = useMarketplaceContentWidth();
   const homeScroll = useHomeScrollHandler();
   const isTrainer = accountType === AccountType.TRAINER;
+  const { softGate: trainerSoftGate } = useTrainerSoftGate();
   const hasProfilePhoto = !!((user as any)?.profile_picture);
   const openEditProfile = () =>
     navigation.navigate("ShellSurface", { surfaceId: "editProfile" } as any);
@@ -400,6 +402,13 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
 
   const handleAvailabilityToggle = useCallback(
     async (next: boolean) => {
+      if (next && trainerSoftGate) {
+        Alert.alert(
+          "Profile under review",
+          "You can go online after NetQwix confirms your profile."
+        );
+        return;
+      }
       const previous = resolveShowAsOnline(user);
       patchUser({ showAsOnline: next });
       if (next && isTrainer) {
@@ -415,7 +424,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
         throw e;
       }
     },
-    [patchUser, queryClient, user, isTrainer]
+    [patchUser, queryClient, user, isTrainer, trainerSoftGate]
   );
 
   const { data: sessions = [], isLoading: loadingSessions } = useQuery({
@@ -877,13 +886,15 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
             onPressReviews={() => openShell("trainerReviews")}
             showSearch={false}
             showAsOnline={showAsOnline}
-            onAvailabilityToggle={handleAvailabilityToggle}
+            onAvailabilityToggle={
+              trainerSoftGate ? undefined : handleAvailabilityToggle
+            }
             onPressHourlyRate={() => openShell("editProfile", { focusField: "hourly_rate" })}
           />
           <View style={gutter}>
             {showTrainerHomeSkeleton ? (
               <TrainerHomeSkeleton />
-            ) : (
+            ) : trainerSoftGate ? null : (
               <>
                 <HomeHeroCarousel contentWidth={marketplaceContentWidth} />
                 <HomeOffersCarousel />
@@ -892,12 +903,14 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
             {!hasProfilePhoto && (
               <ProfilePhotoRequiredBanner onAddPhoto={openEditProfile} />
             )}
-            <LiveLessonDashboardBanners
-              activeSessions={nowSessions}
-              completedSessions={completedSessions}
-              accountType={accountType}
-              isTrainer={isTrainer}
-            />
+            {trainerSoftGate ? null : (
+              <LiveLessonDashboardBanners
+                activeSessions={nowSessions}
+                completedSessions={completedSessions}
+                accountType={accountType}
+                isTrainer={isTrainer}
+              />
+            )}
             <TrainerDashboardHub
               marketplaceHeader
               name={name}
@@ -933,17 +946,21 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
       </TabScreenShell>
     )}
 
-      <AIFloatingButton onPress={() => setAiOpen(true)} />
+      {trainerSoftGate ? null : (
+        <AIFloatingButton onPress={() => setAiOpen(true)} />
+      )}
 
       <Modal visible={aiOpen} animationType="slide" onRequestClose={() => setAiOpen(false)}>
         <AIAssistantScreen onClose={() => setAiOpen(false)} />
       </Modal>
-      <LockerLiveLessonBanner
-        nowSessions={nowSessions}
-        upcomingConfirmed={upcomingConfirmed}
-        onOpenSession={openSession}
-        isTrainer={isTrainer}
-      />
+      {trainerSoftGate ? null : (
+        <LockerLiveLessonBanner
+          nowSessions={nowSessions}
+          upcomingConfirmed={upcomingConfirmed}
+          onOpenSession={openSession}
+          isTrainer={isTrainer}
+        />
+      )}
     </>
   );
 }
