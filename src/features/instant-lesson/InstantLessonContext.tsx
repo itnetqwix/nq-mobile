@@ -547,11 +547,16 @@ export function InstantLessonProvider({
     trainerAutoMeetingLessonRef.current = lid;
     clearExpiryTimer();
     void stopRinging();
+    markLessonDismissed(lid);
     onNavigateToMeeting(lid, { skipLobby: true });
-    setTrainerIncoming((prev) =>
-      prev?.step === "accepted" ? { ...prev, minimized: true } : prev
-    );
-  }, [trainerIncoming, onNavigateToMeeting, clearExpiryTimer, stopRinging]);
+    setTrainerIncoming(null);
+  }, [
+    trainerIncoming,
+    onNavigateToMeeting,
+    clearExpiryTimer,
+    stopRinging,
+    markLessonDismissed,
+  ]);
 
   const minimizeTrainerAccepted = useCallback(() => {
     void stopRinging();

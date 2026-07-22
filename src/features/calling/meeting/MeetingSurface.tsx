@@ -240,13 +240,22 @@ export function MeetingSurface({
   }, [audioRoute]);
 
   /** Small client-side buffer (5 s) before the trainer auto-starts the timer —
-   *  same as the web. Lets both sides settle their connection. */
+   *  same as the web. Starts only once both parties are in the live room. */
   const [timerBufferElapsed, setTimerBufferElapsed] = useState(false);
+  const bothUsersForTimer =
+    (presence.trainerConnected != null && presence.traineeConnected != null
+      ? presence.trainerConnected && presence.traineeConnected
+      : !!bothJoined) &&
+    (!!remoteStream || !!bothJoined || !!peerJoined);
+
   useEffect(() => {
-    if (!partnerInSession) return;
+    if (!bothUsersForTimer) {
+      setTimerBufferElapsed(false);
+      return;
+    }
     const id = setTimeout(() => setTimerBufferElapsed(true), 5000);
     return () => clearTimeout(id);
-  }, [partnerInSession]);
+  }, [bothUsersForTimer]);
 
   /** Re-announce join + refresh presence when partner/video is slow to connect. */
   const bothJoinedRef = useRef(bothJoined);
@@ -271,11 +280,6 @@ export function MeetingSurface({
     }, delayMs);
     return () => clearTimeout(timer);
   }, [lessonId, partnerInSession, recoverConnection, socket]);
-
-  const bothUsersForTimer =
-    presence.trainerConnected != null && presence.traineeConnected != null
-      ? presence.trainerConnected && presence.traineeConnected
-      : !!bothJoined;
 
   const lessonTimer = useLessonTimer({
     socket,
@@ -1095,8 +1099,11 @@ export function MeetingSurface({
     setHandoffOpen,
     handoffSummary,
     handoffLoading,
+    wrapUpOpen,
+    setWrapUpOpen,
     ratingDoneThisSession,
     setRatingDoneThisSession,
+    gamePlanOpenedFromWrapUpRef,
     postCallFlowStartedRef,
     postCallFlowStarted,
     ratingsOpen,
@@ -1114,6 +1121,7 @@ export function MeetingSurface({
     leaveBusy,
     submitLeaveReason,
     openHandoff,
+    continueAfterWrapUp,
     openPostCallFlow,
     skipWaitingAndEnd,
     departure,
@@ -1848,6 +1856,8 @@ export function MeetingSurface({
         screenshot={screenshot}
         gamePlanOpen={gamePlanOpen}
         setGamePlanOpen={setGamePlanOpen}
+        gamePlanOpenedFromWrapUpRef={gamePlanOpenedFromWrapUpRef}
+        setWrapUpOpen={setWrapUpOpen}
         setRatingsOpen={setRatingsOpen}
         traineeExtendOpen={traineeExtendOpen}
         setTraineeExtendOpen={setTraineeExtendOpen}
@@ -1874,6 +1884,8 @@ export function MeetingSurface({
         openHandoff={openHandoff}
         setRatingDoneThisSession={setRatingDoneThisSession}
         endedNotifiedRef={endedNotifiedRef}
+        wrapUpOpen={wrapUpOpen}
+        continueAfterWrapUp={continueAfterWrapUp}
         handoffOpen={handoffOpen}
         setHandoffOpen={setHandoffOpen}
         handoffLoading={handoffLoading}

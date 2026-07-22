@@ -157,7 +157,7 @@ describe("live lesson structural smoke", () => {
     expect(sync).toContain("lockProgresses: lockFromPayload");
   });
 
-  it("leave lesson copy + trainer skips wrap-up + shrunk handoff when rated", () => {
+  it("leave lesson copy + trainer wrap-up + shrunk handoff when rated", () => {
     const copy = read("lessonExitCopy.ts");
     expect(copy).toContain("leaveLessonHangupLabel");
     expect(copy).toContain("leaveLessonConfirmTitle");
@@ -165,11 +165,11 @@ describe("live lesson structural smoke", () => {
     expect(copy).toContain("departureStayHint");
     expect(copy).toMatch(/timer pauses|keeps counting/);
     const meeting = meetingSurface();
-    expect(meeting).not.toContain("TrainerLessonWrapUpSheet");
+    expect(meeting).toContain("TrainerLessonWrapUpSheet");
+    expect(meeting).toContain("wrapUpOpen");
     expect(meeting).toContain("ratingDoneThisSession");
-    const postCall = read("meeting/useMeetingPostCallFlow.ts");
-    expect(postCall).toContain("Skip trainer wrap-up");
-    expect(postCall).toContain("setRatingsOpen(true)");
+    const wrap = read("components/TrainerLessonWrapUpSheet.tsx");
+    expect(wrap).toContain("Continue");
     const handoff = read("components/SessionHandoffScreen.tsx");
     expect(handoff).toContain("ratingAlreadyDone");
     const actions = read("components/ActionButtons.tsx");

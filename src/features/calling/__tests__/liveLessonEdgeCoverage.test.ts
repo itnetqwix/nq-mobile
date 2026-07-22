@@ -195,9 +195,9 @@ describe("live lesson edge coverage (QA #7–12)", () => {
     it("both roles reach post-call when partner accepts end", () => {
       const meeting = meetingBundle();
       expect(meeting).toContain("onPartnerAcceptedEnd");
+      expect(meeting).toContain("setWrapUpOpen(true)");
       expect(meeting).toContain("setRatingsOpen(true)");
       expect(meeting).toContain("openPostCallFlow");
-      expect(meeting).toContain("Skip trainer wrap-up");
     });
   });
 

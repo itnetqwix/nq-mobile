@@ -108,7 +108,7 @@ export function SessionScreenshotDetailsModal({
       },
       preview: {
         width: "100%",
-        height: 340,
+        height: 200,
         backgroundColor: palette.overlayVideo,
         borderRadius: radii.sm,
       },

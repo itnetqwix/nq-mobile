@@ -285,6 +285,7 @@ export function SessionGamePlanModal({
       const data = res?.data ?? res;
       setReportItems(parseReportScreenshotItems(data?.reportData));
       if (data?.title) setTitle(String(data.title));
+      else setTitle((prev) => prev || "Lesson game plan");
       if (data?.description) setTopic(String(data.description));
       const ps = data?.publish_status;
       setPublishStatus(ps === "draft" || ps === "published" ? ps : null);
@@ -555,10 +556,8 @@ export function SessionGamePlanModal({
   );
 
   const save = async (publish: boolean, alsoSendToChat = false) => {
-    if (!title.trim()) {
-      Alert.alert(t("calling.gamePlan.titleRequired"), t("calling.gamePlan.titleRequiredSave"));
-      return;
-    }
+    const planTitle = title.trim() || "Lesson game plan";
+    if (!title.trim()) setTitle(planTitle);
     const action: typeof savingAction =
       publish && alsoSendToChat
         ? "publish_notify"
@@ -631,8 +630,8 @@ export function SessionGamePlanModal({
         sessions: sessionId,
         trainer: trainerId,
         trainee: traineeId,
-        title: title.trim(),
-        topic: topic.trim() || title.trim(),
+        title: planTitle,
+        topic: topic.trim() || planTitle,
         reportData: payloadItems,
         publish,
         ...(pdfAttached
@@ -652,7 +651,7 @@ export function SessionGamePlanModal({
 
       if (publish && alsoSendToChat) {
         try {
-          await sendSummaryToChat(title.trim(), topic.trim());
+          await sendSummaryToChat(planTitle, topic.trim());
         } catch {
           Alert.alert(
             publish ? t("calling.gamePlan.published") : t("calling.gamePlan.draftSaved"),

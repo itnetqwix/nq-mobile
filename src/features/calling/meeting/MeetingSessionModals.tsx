@@ -24,6 +24,7 @@ import {
   type SessionWarningKind,
 } from "../components/SessionTimeWarningModal";
 import { TrainerExtensionRequestModal } from "../components/TrainerExtensionRequestModal";
+import { TrainerLessonWrapUpSheet } from "../components/TrainerLessonWrapUpSheet";
 import type { SessionHandoffSummary } from "../sessionLiveApi";
 import type { UseSessionExtensionFlow } from "../useSessionExtensionFlow";
 import { markSessionRatingShown, stashPendingSessionRating } from "../postSessionRatingStore";
@@ -83,6 +84,8 @@ export type MeetingSessionModalsProps = {
   screenshot: ScreenshotApi;
   gamePlanOpen: boolean;
   setGamePlanOpen: (open: boolean) => void;
+  gamePlanOpenedFromWrapUpRef: React.MutableRefObject<boolean>;
+  setWrapUpOpen: (open: boolean) => void;
   setRatingsOpen: (open: boolean) => void;
   traineeExtendOpen: boolean;
   setTraineeExtendOpen: (open: boolean) => void;
@@ -110,6 +113,8 @@ export type MeetingSessionModalsProps = {
   openHandoff: () => void | Promise<void>;
   setRatingDoneThisSession: (v: boolean) => void;
   endedNotifiedRef: React.MutableRefObject<boolean>;
+  wrapUpOpen: boolean;
+  continueAfterWrapUp: () => void | Promise<void>;
   handoffOpen: boolean;
   setHandoffOpen: (open: boolean) => void;
   handoffLoading: boolean;
@@ -146,6 +151,8 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
     screenshot,
     gamePlanOpen,
     setGamePlanOpen,
+    gamePlanOpenedFromWrapUpRef,
+    setWrapUpOpen,
     setRatingsOpen,
     traineeExtendOpen,
     setTraineeExtendOpen,
@@ -172,6 +179,8 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
     openHandoff,
     setRatingDoneThisSession,
     endedNotifiedRef,
+    wrapUpOpen,
+    continueAfterWrapUp,
     handoffOpen,
     setHandoffOpen,
     handoffLoading,
@@ -182,7 +191,7 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
 
   return (
     <>
-      {ratingsOpen ? (
+      {wrapUpOpen || ratingsOpen ? (
         <Animated.View
           pointerEvents="none"
           entering={FadeIn.duration(durations.base)}
@@ -256,6 +265,10 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
             }
             onClose={() => {
               setGamePlanOpen(false);
+              if (gamePlanOpenedFromWrapUpRef.current) {
+                gamePlanOpenedFromWrapUpRef.current = false;
+                setWrapUpOpen(true);
+              }
             }}
           />
         </>
@@ -398,6 +411,20 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
         quickExtendCurrency="$"
         onDismiss={() => setActiveWarning(null)}
         autoDismissMs={5000}
+      />
+
+      <TrainerLessonWrapUpSheet
+        visible={wrapUpOpen}
+        onContinue={() => void continueAfterWrapUp()}
+        sessionId={lessonId}
+        traineeId={peerId}
+        traineeName={peerDisplayName}
+        screenshotCount={screenshot.screenshotKeys.length}
+        onOpenGamePlan={() => {
+          gamePlanOpenedFromWrapUpRef.current = true;
+          setWrapUpOpen(false);
+          setGamePlanOpen(true);
+        }}
       />
 
       <RatingsModal

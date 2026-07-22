@@ -1065,8 +1065,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonEdgeCoverage.test.ts": {
-    "mtime": 1784726796.1186478,
-    "ast_hash": "f8b418851f986554828ea1d5ad838a0d",
+    "mtime": 1784739145.1360755,
+    "ast_hash": "cfa33e83d7c9719f6aaa918d57fe69af",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonPostCallLogic.test.ts": {
@@ -1075,8 +1075,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonQaMatrix.test.ts": {
-    "mtime": 1784726795.247588,
-    "ast_hash": "20e73d34dbb17a43fa529592919a5cbf",
+    "mtime": 1784739144.2356188,
+    "ast_hash": "2245ff73d7cb060fb23e3e706eb3b888",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonQaMatrixCoverage.test.ts": {
@@ -1740,8 +1740,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/liveLessonQaMatrixStatus.ts": {
-    "mtime": 1784726804.5342822,
-    "ast_hash": "59590dca2cf42937256fa04f386be184",
+    "mtime": 1784739145.7557502,
+    "ast_hash": "dd746a880cb23c5c3f540776c65b13e8",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingChrome.tsx": {
@@ -1765,13 +1765,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSessionModals.tsx": {
-    "mtime": 1784726863.1188242,
-    "ast_hash": "9362c0145ac3465cf7234b4e9489ad57",
+    "mtime": 1784739090.6173496,
+    "ast_hash": "6ba5259d1f371822725ed48b7b957512",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1784726872.0814078,
-    "ast_hash": "66d666e879be98b7c2a0fb81b71288a5",
+    "mtime": 1784739142.1869876,
+    "ast_hash": "6233167fc7470aa8954f218d74c7d352",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
@@ -1790,8 +1790,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingPostCallFlow.ts": {
-    "mtime": 1784726855.7150793,
-    "ast_hash": "5867b29919c3057b7fc40559f37f50fa",
+    "mtime": 1784739054.1321893,
+    "ast_hash": "cb68e441da32d8afb4d7b0b26173303d",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingScreenshotGlue.ts": {
@@ -3180,8 +3180,8 @@
     "semantic_hash": ""
   },
   "src/features/instant-lesson/InstantLessonContext.tsx": {
-    "mtime": 1784138751.5838642,
-    "ast_hash": "5a3c4223b6673e18be475a252d3bc84d",
+    "mtime": 1784739104.4315298,
+    "ast_hash": "d6cf86571463b8abe511ac290c4d9b93",
     "semantic_hash": ""
   },
   "src/features/instant-lesson/InstantLessonStatusBanner.tsx": {
