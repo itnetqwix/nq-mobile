@@ -1095,11 +1095,8 @@ export function MeetingSurface({
     setHandoffOpen,
     handoffSummary,
     handoffLoading,
-    wrapUpOpen,
-    setWrapUpOpen,
     ratingDoneThisSession,
     setRatingDoneThisSession,
-    gamePlanOpenedFromWrapUpRef,
     postCallFlowStartedRef,
     postCallFlowStarted,
     ratingsOpen,
@@ -1117,7 +1114,6 @@ export function MeetingSurface({
     leaveBusy,
     submitLeaveReason,
     openHandoff,
-    continueAfterWrapUp,
     openPostCallFlow,
     skipWaitingAndEnd,
     departure,
@@ -1852,8 +1848,6 @@ export function MeetingSurface({
         screenshot={screenshot}
         gamePlanOpen={gamePlanOpen}
         setGamePlanOpen={setGamePlanOpen}
-        gamePlanOpenedFromWrapUpRef={gamePlanOpenedFromWrapUpRef}
-        setWrapUpOpen={setWrapUpOpen}
         setRatingsOpen={setRatingsOpen}
         traineeExtendOpen={traineeExtendOpen}
         setTraineeExtendOpen={setTraineeExtendOpen}
@@ -1880,8 +1874,6 @@ export function MeetingSurface({
         openHandoff={openHandoff}
         setRatingDoneThisSession={setRatingDoneThisSession}
         endedNotifiedRef={endedNotifiedRef}
-        wrapUpOpen={wrapUpOpen}
-        continueAfterWrapUp={continueAfterWrapUp}
         handoffOpen={handoffOpen}
         setHandoffOpen={setHandoffOpen}
         handoffLoading={handoffLoading}

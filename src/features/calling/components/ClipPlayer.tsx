@@ -1016,12 +1016,7 @@ export function ClipPlayer({
                           height: baseContainRect.height,
                           zIndex: 4,
                         }
-                      : frameRect.width > 0
-                        ? {
-                            ...StyleSheet.absoluteFillObject,
-                            zIndex: 4,
-                          }
-                        : { display: "none" }
+                      : { display: "none" }
                   }
                   pointerEvents="box-none"
                   collapsable={false}

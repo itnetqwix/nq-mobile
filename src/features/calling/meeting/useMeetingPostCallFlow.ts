@@ -64,9 +64,7 @@ export function useMeetingPostCallFlow({
   const [handoffOpen, setHandoffOpen] = useState(false);
   const [handoffSummary, setHandoffSummary] = useState<SessionHandoffSummary | null>(null);
   const [handoffLoading, setHandoffLoading] = useState(false);
-  const [wrapUpOpen, setWrapUpOpen] = useState(false);
   const [ratingDoneThisSession, setRatingDoneThisSession] = useState(false);
-  const gamePlanOpenedFromWrapUpRef = useRef(false);
   const postCallFlowStartedRef = useRef(false);
   const [postCallFlowStarted, setPostCallFlowStarted] = useState(false);
   const [ratingsOpen, setRatingsOpen] = useState(false);
@@ -94,17 +92,6 @@ export function useMeetingPostCallFlow({
     }
   }, [lessonId]);
 
-  const continueAfterWrapUp = useCallback(async () => {
-    setWrapUpOpen(false);
-    const already = await hasShownSessionRating(lessonId);
-    if (already) {
-      setRatingDoneThisSession(true);
-      void openHandoff();
-      return;
-    }
-    setRatingsOpen(true);
-  }, [lessonId, openHandoff]);
-
   const openPostCallFlow = useCallback(async () => {
     if (postCallFlowStartedRef.current) return;
     setAwaitingPartnerEnd(false);
@@ -114,18 +101,17 @@ export function useMeetingPostCallFlow({
     clearTrainerIncoming();
     refreshSessionsAfterLessonEnd();
     onPostCallFlowStart();
-    if (!isTrainer) {
-      const already = await hasShownSessionRating(lessonId);
-      if (already) setRatingDoneThisSession(true);
-      if (!already) setRatingsOpen(true);
-      else void openHandoff();
+    // Skip trainer wrap-up sheet — ratings (or handoff if already rated) for both roles.
+    const already = await hasShownSessionRating(lessonId);
+    if (already) {
+      setRatingDoneThisSession(true);
+      void openHandoff();
       return;
     }
-    setWrapUpOpen(true);
+    setRatingsOpen(true);
   }, [
     clearTraineeBooking,
     clearTrainerIncoming,
-    isTrainer,
     lessonId,
     onPostCallFlowStart,
     openHandoff,
@@ -390,11 +376,8 @@ export function useMeetingPostCallFlow({
     setHandoffOpen,
     handoffSummary,
     handoffLoading,
-    wrapUpOpen,
-    setWrapUpOpen,
     ratingDoneThisSession,
     setRatingDoneThisSession,
-    gamePlanOpenedFromWrapUpRef,
     postCallFlowStartedRef,
     postCallFlowStarted,
     setPostCallFlowStarted,
@@ -414,7 +397,6 @@ export function useMeetingPostCallFlow({
     leaveBusy,
     submitLeaveReason,
     openHandoff,
-    continueAfterWrapUp,
     openPostCallFlow,
     skipWaitingAndEnd,
     departure,

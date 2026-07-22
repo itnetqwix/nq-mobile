@@ -715,8 +715,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/api/authApi.ts": {
-    "mtime": 1784626706.7582693,
-    "ast_hash": "d5bfad4e56487475f1879327d4a6e1c3",
+    "mtime": 1784654735.4738858,
+    "ast_hash": "9a3abf3a6f029d61a0cce246aa12f2c3",
     "semantic_hash": ""
   },
   "src/features/auth/api/authSessionsApi.ts": {
@@ -740,13 +740,13 @@
     "semantic_hash": ""
   },
   "src/features/auth/api/socialAuth.ts": {
-    "mtime": 1779097603.4512286,
-    "ast_hash": "0befae727cfae3fa545eb30dff08c06d",
+    "mtime": 1784654707.885678,
+    "ast_hash": "8f424da3b29af04216cecee72689f9ed",
     "semantic_hash": ""
   },
   "src/features/auth/api/types.ts": {
-    "mtime": 1780508490.8903656,
-    "ast_hash": "977581187e03e72ab5f13278b6a17618",
+    "mtime": 1784654732.4226873,
+    "ast_hash": "42b21f040288bfd6c83b18a27698bd66",
     "semantic_hash": ""
   },
   "src/features/auth/components/AppUnlockGate.tsx": {
@@ -755,8 +755,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/components/AppleSignInButton.tsx": {
-    "mtime": 1781788810.4395585,
-    "ast_hash": "d48072f7e249505c1b59bfac6a92da54",
+    "mtime": 1784654728.7380903,
+    "ast_hash": "8cf2e947647fbb09e13af7482e1a252f",
     "semantic_hash": ""
   },
   "src/features/auth/components/AuthEscapeLink.tsx": {
@@ -775,8 +775,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/components/GoogleSignInButton.tsx": {
-    "mtime": 1779692360.1294243,
-    "ast_hash": "896558aa12a4519190c84d0bbf8706c5",
+    "mtime": 1784654727.9653375,
+    "ast_hash": "b82db33ec62ed37d3edfa083ee3f4a2f",
     "semantic_hash": ""
   },
   "src/features/auth/components/LegalTermsAcceptance.tsx": {
@@ -895,8 +895,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/screens/SignUpScreen.tsx": {
-    "mtime": 1784626706.785922,
-    "ast_hash": "959cd6093c16c7af7205d3c240ac3cc9",
+    "mtime": 1784654736.7737093,
+    "ast_hash": "9a885d714c18a91f3109e0a5ef37422a",
     "semantic_hash": ""
   },
   "src/features/auth/screens/WakeUpScreen.tsx": {
@@ -2755,8 +2755,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerDashboardHub.tsx": {
-    "mtime": 1784653270.4300444,
-    "ast_hash": "ef12d120be420f1b81765c78d84f0314",
+    "mtime": 1784661889.3603504,
+    "ast_hash": "68e965d438e47f219042b0bad9c94b2c",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerEarningsSnapshot.tsx": {
@@ -2970,8 +2970,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/DashboardHomeScreen.tsx": {
-    "mtime": 1784194785.7506144,
-    "ast_hash": "5f3ba15fd0b2d85340afbf6a6847678d",
+    "mtime": 1784661973.0709581,
+    "ast_hash": "07bff81d1e77dfa86217314661ce6503",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/EditProfileScreen.tsx": {
@@ -3500,8 +3500,8 @@
     "semantic_hash": ""
   },
   "src/features/onboarding/profileCompletion.ts": {
-    "mtime": 1784482012.052359,
-    "ast_hash": "62a056b21667c2b3099453a3c388d8ea",
+    "mtime": 1784661967.0051606,
+    "ast_hash": "84e9f88116fc4088b8a95f1d9865f52b",
     "semantic_hash": ""
   },
   "src/features/ops/opsEventsApi.ts": {
@@ -5010,8 +5010,8 @@
     "semantic_hash": ""
   },
   "src/lib/user/resolveShowAsOnline.ts": {
-    "mtime": 1778835932.166772,
-    "ast_hash": "3304eb95b9b1891f5d83763bb9647fbb",
+    "mtime": 1784661860.0363505,
+    "ast_hash": "e925762fbc4e8f9ced2a911c3726ea26",
     "semantic_hash": ""
   },
   "src/lib/user/resolveTraineeTimeZone.ts": {
@@ -5160,8 +5160,8 @@
     "semantic_hash": ""
   },
   "src/navigation/types.ts": {
-    "mtime": 1782713338.001142,
-    "ast_hash": "6332952e79f557907f4ed76ca8ba6838",
+    "mtime": 1784654729.714217,
+    "ast_hash": "fcdb1bc8108735e916df69d84da5a19b",
     "semantic_hash": ""
   },
   "src/navigation/useFloatingTabBarBottomInset.ts": {
@@ -5590,18 +5590,18 @@
     "semantic_hash": ""
   },
   "src/features/verification/softGate/SoftGateLockedScreen.tsx": {
-    "mtime": 1784653164.0955591,
-    "ast_hash": "9023915ab0464756ec6f50f65a855306",
+    "mtime": 1784653422.542479,
+    "ast_hash": "189808782deb5c8c62897a3c5fcf3308",
     "semantic_hash": ""
   },
   "src/features/verification/softGate/TrainerReviewHubCard.tsx": {
-    "mtime": 1784653197.781769,
-    "ast_hash": "4cf4f544ccd28278772e60cebbaffbac",
+    "mtime": 1784653423.4999683,
+    "ast_hash": "2da3361034635506005ff2aea25f7495",
     "semantic_hash": ""
   },
   "src/features/verification/softGate/TrainerSoftGateContext.tsx": {
-    "mtime": 1784653178.372948,
-    "ast_hash": "47f0486d95aa55af84f83cf9d7776fdc",
+    "mtime": 1784661881.1516914,
+    "ast_hash": "6c88190f36ba5243583e1919f0889a1c",
     "semantic_hash": ""
   }
 }

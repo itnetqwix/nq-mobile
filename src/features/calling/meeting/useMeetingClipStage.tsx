@@ -100,7 +100,7 @@ export function useMeetingClipStage(args: {
       scrubPaneIndex: paneIndex,
       zoom: zoomPan?.zoom,
       pan: zoomPan?.pan,
-      zoomGesturesEnabled: isTrainer && !!clipId,
+      zoomGesturesEnabled: isTrainer && !!clipId && !canDrawRef.current,
       onZoomPanChange: clipId
         ? (nextZoom: number, nextPan: { x: number; y: number }, emit?: ZoomPanEmitMode) => {
             clipSync.setZoomPan(String(clipId), nextZoom, nextPan, {

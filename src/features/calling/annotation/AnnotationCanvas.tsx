@@ -328,6 +328,8 @@ export function AnnotationCanvas({
       Gesture.Pan()
         .enabled(enabled)
         .minDistance(0)
+        // Keep draw gestures from fighting clip pinch/pan while armed.
+        .shouldCancelWhenOutside(false)
         .onStart((e) => {
           runOnJS(onPanStart)(e.x, e.y);
         })
