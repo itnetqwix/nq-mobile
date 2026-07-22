@@ -20,6 +20,8 @@ export type GamePlanSessionMetaInput = {
   trainerName?: string;
   traineeName?: string;
   firstPublishedAt?: Date | string | null;
+  publishedAt?: Date | string | null;
+  publishStatus?: "draft" | "published" | null;
   updatedAt?: Date | string | null;
   frameCount?: number;
 };
@@ -159,6 +161,27 @@ export function formatGamePlanFooterRows(
   const { expertTz, enthusiastTz } = resolveZones(meta);
   const primaryTz = enthusiastTz || expertTz || null;
 
+  const sid = meta.sessionId ? String(meta.sessionId).trim() : "";
+  if (sid) {
+    rows.push({
+      label: "Session ID",
+      value: sid.length >= 8 ? `…${sid.slice(-8)}` : sid,
+    });
+  }
+
+  const firstPub =
+    toDate(meta.firstPublishedAt) ?? toDate(meta.publishedAt);
+  const updated = toDate(meta.updatedAt);
+  if (firstPub && updated && updated.getTime() - firstPub.getTime() > 60_000) {
+    rows.push({ label: "Updated", value: formatStamp(updated, primaryTz) });
+  } else if (firstPub) {
+    rows.push({ label: "Published", value: formatStamp(firstPub, primaryTz) });
+  } else if (meta.publishStatus === "published" && updated) {
+    rows.push({ label: "Published", value: formatStamp(updated, primaryTz) });
+  } else if (meta.publishStatus === "draft") {
+    rows.push({ label: "Status", value: "Draft" });
+  }
+
   if (start) {
     rows.push({ label: "Date", value: formatDate(start, primaryTz) });
 
@@ -194,22 +217,6 @@ export function formatGamePlanFooterRows(
     rows.push({ label: "Duration", value: duration });
   } else if (extMin > 0) {
     rows.push({ label: "Duration", value: `+${extMin} min extended` });
-  }
-
-  const sid = meta.sessionId ? String(meta.sessionId) : "";
-  if (sid) {
-    rows.push({
-      label: "Session ID",
-      value: sid.length >= 8 ? `…${sid.slice(-8)}` : sid,
-    });
-  }
-
-  const firstPub = toDate(meta.firstPublishedAt);
-  const updated = toDate(meta.updatedAt);
-  if (firstPub && updated && updated.getTime() - firstPub.getTime() > 60_000) {
-    rows.push({ label: "Updated", value: formatStamp(updated, primaryTz) });
-  } else if (firstPub) {
-    rows.push({ label: "Published", value: formatStamp(firstPub, primaryTz) });
   }
 
   return rows;
