@@ -12,6 +12,24 @@ describe("clipMediaUrl", () => {
     );
   });
 
+  it("skips HLS stream_url while Phase 2 is deferred and prefers progressive", () => {
+    const clip = {
+      stream_url: "https://cdn.example.com/clips/a/master.m3u8",
+      video_url: "https://data.netqwix.com/clips/a/v.mp4",
+    };
+    expect(getClipPlaybackUrl(clip)).toBe(
+      "https://data.netqwix.com/clips/a/v.mp4"
+    );
+  });
+
+  it("returns empty when only an adaptive URL is available in Phase 1", () => {
+    expect(
+      getClipPlaybackUrl({
+        stream_url: "https://cdn.example.com/clips/a/master.m3u8",
+      })
+    ).toBe("");
+  });
+
   it("resolves locker thumbnails via the data CDN", () => {
     const clip = { thumbnail: "thumbnails/user123/1700000000_abcd.jpg" };
     expect(getClipThumbnailUrl(clip)).toBe(

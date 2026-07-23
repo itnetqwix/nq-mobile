@@ -1,6 +1,10 @@
 /**
  * Reports local clip buffer readiness to the lesson room and tracks
  * backend sessionPhase (waiting → buffering → countdown → live).
+ *
+ * Phase 1 delivery: progressive MP4 only (`LESSON_CLIP_DELIVERY` in sessionContract).
+ * Phase 2 HLS/ABR is deferred on purpose — do not add adaptive playlist
+ * switching here until that constant is flipped.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

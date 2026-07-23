@@ -189,7 +189,7 @@ describe("buildGamePlanPdfHtml layout", () => {
     expect(html).not.toContain("Created by");
   });
 
-  it("puts date, duration, and dual time zones in the cover footer", async () => {
+  it("puts date, duration, and dual time zones in the expert session footer", async () => {
     const { buildGamePlanPdfHtml } = await import("../gamePlanPdfHtml");
     const html = buildGamePlanPdfHtml(
       ["data:image/jpeg;base64,abc"],
@@ -208,7 +208,8 @@ describe("buildGamePlanPdfHtml layout", () => {
         timeZone: "America/New_York",
       }
     );
-    expect(html).toContain("coverFooter");
+    expect(html).toContain("expertSessionMeta");
+    expect(html).not.toContain('class="coverFooter"');
     expect(html).toContain("Date");
     expect(html).toContain("Duration");
     expect(html).toContain("30 min");

@@ -1,4 +1,5 @@
 import { dataCdnUrl, s3ProdUrl } from "./imageUtils";
+import { phase1ClipPlaybackUrl } from "./sessions/sessionContract";
 
 /** Public CDN — used for legacy clip assets on the data host. */
 export const ASSET_R2_BASE = "https://data.netqwix.com/";
@@ -70,22 +71,30 @@ function resolveClipThumbnailUrlFromKey(key: string): string {
 /**
  * Best-effort playback URL for a clip document returned by `/common/get-clips`
  * or `ON_VIDEO_SELECT` (prefer `playbackUrl` / `video_url` from the emitter).
+ * Phase 1: progressive only — adaptive (m3u8/mpd) rejected while HLS deferred.
  */
 export function getClipPlaybackUrl(clip: any): string {
   if (!clip) return "";
 
-  const direct =
-    clip.playbackUrl ??
-    clip.video_url ??
-    clip.videoUrl ??
-    clip.file_url ??
-    clip.fileUrl ??
-    clip.url ??
-    clip.stream_url;
-  if (isHttpUrl(direct)) return direct;
+  const candidates = [
+    clip.playbackUrl,
+    clip.video_url,
+    clip.videoUrl,
+    clip.file_url,
+    clip.fileUrl,
+    clip.url,
+    clip.stream_url,
+  ];
+  for (const direct of candidates) {
+    if (!isHttpUrl(direct)) continue;
+    const gated = phase1ClipPlaybackUrl(direct);
+    if (gated) return gated;
+  }
 
   const fileKey = pickClipFileKey(clip);
-  if (fileKey) return playbackUrlFromFileKey(fileKey);
+  if (fileKey) {
+    return phase1ClipPlaybackUrl(playbackUrlFromFileKey(fileKey)) ?? "";
+  }
 
   return "";
 }
@@ -96,7 +105,8 @@ export function getClipPlaybackUrlFallback(clip: any): string {
   if (!fileKey || isHttpUrl(fileKey)) return "";
   const primary = playbackUrlFromFileKey(fileKey);
   const alt = dataCdnUrl(normalizeObjectKey(fileKey));
-  return alt !== primary ? alt : "";
+  if (alt === primary) return "";
+  return phase1ClipPlaybackUrl(alt) ?? "";
 }
 
 /** Swap S3 prod ↔ data CDN when only a resolved URL is available (e.g. viewer playlist). */

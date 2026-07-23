@@ -1800,8 +1800,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1784826742.2331448,
-    "ast_hash": "e46bc50e9ab74184e9d4e3446b921be4",
+    "mtime": 1784827344.0844772,
+    "ast_hash": "846fe2980bad5b113fd04e2cb12271b3",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
@@ -5625,8 +5625,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/hooks/useLessonVideoReadiness.ts": {
-    "mtime": 1784826749.8582687,
-    "ast_hash": "38ca1d468636e3473f7434924300c6c1",
+    "mtime": 1784827217.8170505,
+    "ast_hash": "cf7786b55be60bcad1abebeccd1e3f29",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/lessonVideoReadyUtils.test.ts": {

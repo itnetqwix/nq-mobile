@@ -1030,8 +1030,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/annotationCoords.test.ts": {
-    "mtime": 1784401202.9808755,
-    "ast_hash": "17db311ba4a94f9a7640ee3397121422",
+    "mtime": 1784828446.6452763,
+    "ast_hash": "22ab9321454660470b108559db91ca49",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/captureQuality.test.ts": {
@@ -1660,8 +1660,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanPdfHtml.ts": {
-    "mtime": 1784401202.7753782,
-    "ast_hash": "85cf115b458efac57cfe3887de649297",
+    "mtime": 1784828454.6783292,
+    "ast_hash": "dc65388519aee35fed4d0eb3c96bcd2d",
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanPdfStrategy.ts": {

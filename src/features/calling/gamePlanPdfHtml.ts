@@ -73,6 +73,82 @@ function frameInitials(name: string): string {
   return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
 }
 
+function isStackedDualScreenshotAspect(width: number, height: number): boolean {
+  return width > 0 && height > 0 && height / width >= 1.1;
+}
+
+function peekDataUrlRasterSize(
+  dataUrl: string
+): { width: number; height: number } | null {
+  const match =
+    /^data:image\/(png|jpe?g);base64,([A-Za-z0-9+/=\s]+)$/i.exec(
+      dataUrl.trim()
+    );
+  if (!match) return null;
+  const mime = match[1].toLowerCase();
+  const b64 = match[2].replace(/\s/g, "");
+  try {
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    if (mime === "png") {
+      if (bytes.length < 24) return null;
+      const width =
+        (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
+      const height =
+        (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
+      return { width, height };
+    }
+    let i = 2;
+    while (i < bytes.length - 8) {
+      if (bytes[i] !== 0xff) {
+        i += 1;
+        continue;
+      }
+      const marker = bytes[i + 1];
+      if (marker === 0xd8 || marker === 0xd9) {
+        i += 2;
+        continue;
+      }
+      const len = (bytes[i + 2] << 8) | bytes[i + 3];
+      if (
+        marker >= 0xc0 &&
+        marker <= 0xcf &&
+        marker !== 0xc4 &&
+        marker !== 0xc8 &&
+        marker !== 0xcc
+      ) {
+        const height = (bytes[i + 5] << 8) | bytes[i + 6];
+        const width = (bytes[i + 7] << 8) | bytes[i + 8];
+        return { width, height };
+      }
+      i += 2 + len;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function isStackedDualSrc(src: string | null): boolean {
+  if (!src?.startsWith("data:image/")) return false;
+  const dims = peekDataUrlRasterSize(src);
+  return dims
+    ? isStackedDualScreenshotAspect(dims.width, dims.height)
+    : false;
+}
+
+function frameImageBlockHtml(src: string | null, index: number): string {
+  if (!src) return `<div class="framePlaceholder">Image unavailable</div>`;
+  if (isStackedDualSrc(src)) {
+    return `<div class="frameDualPair" aria-label="Frame ${index + 1} dual clips">
+      <div class="frameDualPane frameDualPane--top"><img src="${src}" alt="" /></div>
+      <div class="frameDualPane frameDualPane--bot"><img src="${src}" alt="" /></div>
+    </div>`;
+  }
+  return `<img class="frameSideImg" src="${src}" alt="Frame ${index + 1}" />`;
+}
+
 /**
  * GAME PLAN PDF skeleton (live + practice):
  * 1) Cover — logo + title + people/purpose up top; date/duration/session ID in footer
@@ -109,7 +185,11 @@ export function buildGamePlanPdfHtml(
     traineeName: createdFor,
     frameCount,
   });
-  const footerRows = formatGamePlanFooterRows(meta ?? {});
+  const footerRows = formatGamePlanFooterRows(meta ?? {}).filter((r) =>
+    /^(Session ID|Date|Time|Duration|Enthusiast time|Expert time)$/i.test(
+      r.label
+    )
+  );
 
   const coverMetaRows = coverRows
     .map(
@@ -147,17 +227,22 @@ export function buildGamePlanPdfHtml(
 
       const rows = pair
         .map(({ index, src, item }) => {
-          const frameTitle = item?.title?.trim() || `Frame ${index + 1}`;
+          const customTitle = item?.title?.trim() ?? "";
+          const showTitle =
+            customTitle &&
+            customTitle.toLowerCase() !== `frame ${index + 1}`;
           const frameDesc = item?.description?.trim() ?? "";
-          const imageBlock = src
-            ? `<img class="frameSideImg" src="${src}" alt="Frame ${index + 1}" />`
-            : `<div class="framePlaceholder">Image unavailable</div>`;
+          const imageBlock = frameImageBlockHtml(src, index);
           return `
         <article class="frameRow${singleHero ? " frameRow--hero" : ""}">
           <div class="frameImgCol">${imageBlock}</div>
           <div class="frameTextCol">
             <p class="frameRowEyebrow">Frame ${index + 1} of ${frameCount}</p>
-            <h2 class="frameRowTitle">${esc(frameTitle)}</h2>
+            ${
+              showTitle
+                ? `<h2 class="frameRowTitle">${esc(customTitle)}</h2>`
+                : ""
+            }
             ${
               frameDesc
                 ? `<p class="frameRowNotes">${esc(frameDesc)}</p>`
@@ -245,7 +330,6 @@ export function buildGamePlanPdfHtml(
         z-index: 0;
       }
       .coverMain,
-      .coverFooter,
       .framePageHeader,
       .frameRows,
       .expertCard {
@@ -353,31 +437,6 @@ export function buildGamePlanPdfHtml(
         color: ${PDF.bodyText};
         font-weight: 700;
       }
-      .coverFooter {
-        margin-top: auto;
-        padding-top: 18px;
-        border-top: 1px solid ${PDF.rule};
-      }
-      .coverFooterTitle {
-        margin: 0 0 10px;
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: ${PDF.subtleText};
-      }
-      .coverFooter .metaCard {
-        background: #ffffff;
-        padding: 12px 14px;
-        gap: 8px;
-      }
-      .coverFooter .metaLabel {
-        flex: 0 0 128px;
-      }
-      .coverFooter .metaValue {
-        font-weight: 500;
-        font-size: 12px;
-      }
       .framesPage {
         page-break-before: always;
         min-height: 90vh;
@@ -453,22 +512,48 @@ export function buildGamePlanPdfHtml(
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #ffffff;
+        background: #111;
         border-radius: 8px;
         overflow: hidden;
-        min-height: 200px;
+        min-height: 240px;
       }
       .framesPage--hero .frameImgCol {
-        min-height: 52vh;
+        min-height: 56vh;
+      }
+      .frameDualPair {
+        display: flex;
+        flex-direction: row;
+        gap: 2px;
+        width: 100%;
+        align-items: stretch;
+        background: #111;
+      }
+      .frameDualPane {
+        flex: 1;
+        overflow: hidden;
+        aspect-ratio: 16 / 9;
+        position: relative;
+        background: #111;
+      }
+      .frameDualPane img {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        height: 200%;
+        object-fit: cover;
+        object-position: center top;
+      }
+      .frameDualPane--bot img {
+        top: -100%;
       }
       .frameSideImg {
         width: 100%;
-        max-height: 46vh;
+        max-height: 58vh;
         object-fit: contain;
-        background: #ffffff;
+        background: #111;
       }
       .framesPage--hero .frameSideImg {
-        max-height: 58vh;
+        max-height: 68vh;
       }
       .framePlaceholder {
         width: 100%;
@@ -532,20 +617,36 @@ export function buildGamePlanPdfHtml(
       }
       .expertCard {
         margin-top: 28px;
-        display: flex;
-        flex-direction: row;
-        align-items: flex-start;
-        gap: 24px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
         padding: 24px;
         border: 1px solid ${PDF.rule};
         border-radius: 14px;
         background: ${PDF.metaCardBg};
       }
+      .expertCardHalf {
+        display: flex;
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 18px;
+        min-width: 0;
+      }
+      .expertCardHalf + .expertCardHalf {
+        border-left: 1px solid ${PDF.rule};
+        padding-left: 20px;
+      }
+      .expertSessionMeta {
+        flex: 1;
+        min-width: 0;
+      }
+      .expertSessionMeta .metaRow { margin-bottom: 10px; }
+      .expertSessionMeta .metaRow:last-child { margin-bottom: 0; }
       .expertPhotoWrap {
-        flex: 0 0 148px;
-        width: 148px;
-        height: 148px;
-        border-radius: 74px;
+        flex: 0 0 120px;
+        width: 120px;
+        height: 120px;
+        border-radius: 60px;
         overflow: hidden;
         border: 3px solid ${PDF.brand};
         background: #ffffff;
@@ -634,46 +735,46 @@ export function buildGamePlanPdfHtml(
           }
         </div>
       </div>
-      ${
-        footerRows.length > 0
-          ? `<footer class="coverFooter">
-        <p class="coverFooterTitle">Session details</p>
-        <div class="metaCard">${footerMetaRows}</div>
-      </footer>`
-          : ""
-      }
     </section>
     ${
       framePages ||
       `<p class="emptyFrames">No screenshots were attached to this plan.</p>`
     }
     ${
-      createdBy || expertAbout || trainerPhoto
+      createdBy || expertAbout || trainerPhoto || footerRows.length > 0
         ? `
     <footer class="expertFooter">
       ${pageWatermark}
       <header class="framePageHeader">
         <div class="framePageHeaderText">
           <p class="framePageEyebrow">Your Expert</p>
-          <h2 class="framePageTitle">Expert</h2>
+          <h2 class="framePageTitle">Expert &amp; session</h2>
         </div>
         ${smallLogo}
       </header>
       <div class="expertCard">
-        <div class="expertPhotoWrap">${expertPhotoBlock}</div>
-        <div class="expertInfo">
-          <p class="expertEyebrow">NetQwix expert</p>
-          <h3 class="expertName">${esc(createdBy)}</h3>
-          ${
-            expertSpecialty
-              ? `<p class="expertSpecialty">${esc(expertSpecialty)}</p>`
-              : ""
-          }
-          ${
-            expertAbout
-              ? `<p class="expertBio">${esc(expertAbout)}</p>`
-              : `<p class="expertBioMuted">Expert profile details will appear here when available on the expert account.</p>`
-          }
+        <div class="expertCardHalf">
+          <div class="expertPhotoWrap">${expertPhotoBlock}</div>
+          <div class="expertInfo">
+            <p class="expertEyebrow">NetQwix expert</p>
+            <h3 class="expertName">${esc(createdBy)}</h3>
+            ${
+              expertSpecialty
+                ? `<p class="expertSpecialty">${esc(expertSpecialty)}</p>`
+                : ""
+            }
+            ${
+              expertAbout
+                ? `<p class="expertBio">${esc(expertAbout)}</p>`
+                : `<p class="expertBioMuted">Expert profile details will appear here when available on the expert account.</p>`
+            }
+          </div>
+        </div>
+        <div class="expertCardHalf expertSessionMeta">
+          <div>
+            <p class="expertEyebrow">Session</p>
+            ${footerMetaRows || `<p class="expertBioMuted">Session details unavailable.</p>`}
+          </div>
         </div>
       </div>
     </footer>`
