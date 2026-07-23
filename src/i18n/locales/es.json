@@ -372,7 +372,7 @@
     "processingPayment": "Processing payment",
     "topUpFailed": "Top-up failed",
     "trainerWallet": "Expert wallet",
-    "trainerWalletSub": "Earnings from sessions are paid to your connected Stripe account. Enthusiasts add funds here to pay for lessons with debit or credit card.",
+    "trainerWalletSub": "Lesson earnings land in your NetQwix wallet first. Connect Stripe when you want to withdraw to your bank. Enthusiasts add funds here to pay for lessons with debit or credit card.",
     "topUpUnavailable": "Top-up unavailable",
     "topUpUnavailableSub": "Wallet top-up is not available in your region yet. You can still pay with card at checkout.",
     "goBack": "Go back",
