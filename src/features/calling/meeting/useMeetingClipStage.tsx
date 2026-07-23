@@ -38,6 +38,15 @@ export function useMeetingClipStage(args: {
   canDrawRef: React.MutableRefObject<boolean>;
   annotationTargetUserIdRef: React.MutableRefObject<any>;
   emitAnnotationStrokeRef: React.MutableRefObject<any>;
+  clipsInteractive?: boolean;
+  onPaneReady?: (paneIndex: 0 | 1) => void;
+  onPaneBuffered?: (
+    paneIndex: 0 | 1,
+    bufferedSeconds: number,
+    durationSeconds: number
+  ) => void;
+  /** Absolute buffered end times per pane (from ClipPlayer bufferedPosition). */
+  clipBufferedEndsRef?: React.MutableRefObject<[number, number]>;
 }) {
   const {
     clipSync,
@@ -64,6 +73,10 @@ export function useMeetingClipStage(args: {
     canDrawRef,
     annotationTargetUserIdRef,
     emitAnnotationStrokeRef,
+    clipsInteractive = true,
+    onPaneReady,
+    onPaneBuffered,
+    clipBufferedEndsRef,
   } = args;
 
   const isClipAtEnd = useCallback(
@@ -171,6 +184,10 @@ export function useMeetingClipStage(args: {
           return next;
         });
       },
+      onReady: () => onPaneReady?.(paneIndex as 0 | 1),
+      onBufferedSeconds: (bufferedSeconds: number, durationSeconds: number) => {
+        onPaneBuffered?.(paneIndex as 0 | 1, bufferedSeconds, durationSeconds);
+      },
       onEnded: () => {
         clipEndedRef.current[paneIndex] = true;
         clipProgressRefs.current[paneIndex] = clipDurations[paneIndex] || 0;
@@ -220,28 +237,50 @@ export function useMeetingClipStage(args: {
 
   const handleClipSeek = useCallback(
     (paneIndex: 0 | 1, sec: number, commit = true) => {
+      if (!clipsInteractive) return;
       clipEndedRef.current[paneIndex] = false;
-      clipProgressRefs.current[paneIndex] = sec;
+      const duration = clipDurations[paneIndex] || 0;
+      const bufferedEnd = clipBufferedEndsRef?.current?.[paneIndex] ?? 0;
+      const clamped =
+        bufferedEnd > 0
+          ? Math.max(0, Math.min(sec, bufferedEnd, duration || sec))
+          : Math.max(0, duration > 0 ? Math.min(sec, duration) : sec);
+      clipProgressRefs.current[paneIndex] = clamped;
       // Thumb already tracks via ClipPlaybackControls scrubSeconds — skip React
       // progress churn while dragging so seeks stay smooth.
       if (commit) {
         setClipProgresses((prev) => {
           const next: [number, number] = [...prev];
-          next[paneIndex] = sec;
+          next[paneIndex] = clamped;
           return next;
         });
       }
       const clip = clipSync.selectedClips[paneIndex];
       const id = clip ? clipIdOf(clip) : null;
-      clipSync.seek(sec, { forceEmit: commit, videoId: id ?? undefined });
+      clipSync.seek(clamped, { forceEmit: commit, videoId: id ?? undefined });
     },
-    [clipSync]
+    [clipSync, clipsInteractive, clipDurations, clipBufferedEndsRef]
   );
 
   const handleLockedClipSeek = useCallback(
     (sec: number, commit = true) => {
+      if (!clipsInteractive) return;
       const current = clipProgressRefs.current as [number, number];
-      const [p0, p1] = resolveLockedSeekProgresses(sec, clipDurations, current);
+      const [raw0, raw1] = resolveLockedSeekProgresses(
+        sec,
+        clipDurations,
+        current
+      );
+      const b0 = clipBufferedEndsRef?.current?.[0] ?? 0;
+      const b1 = clipBufferedEndsRef?.current?.[1] ?? 0;
+      const p0 =
+        b0 > 0
+          ? Math.max(0, Math.min(raw0, b0, clipDurations[0] || raw0))
+          : raw0;
+      const p1 =
+        b1 > 0
+          ? Math.max(0, Math.min(raw1, b1, clipDurations[1] || raw1))
+          : raw1;
       clipEndedRef.current = [false, false];
       clipProgressRefs.current = [p0, p1];
       // Thumb already tracks via ClipPlaybackControls scrubSeconds — skip React
@@ -251,10 +290,11 @@ export function useMeetingClipStage(args: {
       }
       clipSync.seekLocked([p0, p1], { forceEmit: commit });
     },
-    [clipDurations, clipSync]
+    [clipDurations, clipSync, clipsInteractive, clipBufferedEndsRef]
   );
 
   const handleLockedClipTogglePlay = useCallback(() => {
+    if (!clipsInteractive) return;
     if (!clipSync.isPlaying) {
       const bothEnded = isClipAtEnd(0) && isClipAtEnd(1);
       const [a0, a1] = clipSync.lockProgresses;
@@ -273,10 +313,11 @@ export function useMeetingClipStage(args: {
       }
     }
     clipSync.togglePlay();
-  }, [clipSync, handleClipSeek, isClipAtEnd]);
+  }, [clipSync, handleClipSeek, isClipAtEnd, clipsInteractive]);
 
   const handleClipTogglePlay = useCallback(
     (paneIndex: 0 | 1) => {
+      if (!clipsInteractive) return;
       const clip = clipSync.selectedClips[paneIndex];
       const id = clip ? clipIdOf(clip) : null;
       if (!id) return;
@@ -294,10 +335,17 @@ export function useMeetingClipStage(args: {
       }
       clipSync.togglePlay(undefined, id);
     },
-    [clipSync, handleClipSeek, handleLockedClipTogglePlay, isClipAtEnd]
+    [
+      clipSync,
+      handleClipSeek,
+      handleLockedClipTogglePlay,
+      isClipAtEnd,
+      clipsInteractive,
+    ]
   );
 
   const handleSingleClipTogglePlay = useCallback(() => {
+    if (!clipsInteractive) return;
     const clip = clipSync.selectedClips[0];
     const id = clip ? clipIdOf(clip) : null;
     if (!id) return;
@@ -305,7 +353,7 @@ export function useMeetingClipStage(args: {
       handleClipSeek(0, 0);
     }
     clipSync.togglePlay(undefined, id);
-  }, [clipSync, handleClipSeek, isClipAtEnd]);
+  }, [clipSync, handleClipSeek, isClipAtEnd, clipsInteractive]);
 
   const handleToggleLock = useCallback(() => {
     if (clipSync.lockMode) {

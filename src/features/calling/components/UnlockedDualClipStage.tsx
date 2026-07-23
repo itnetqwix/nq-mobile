@@ -62,6 +62,8 @@ type Props = {
     layout: { x: number; y: number; width: number; height: number }
   ) => void;
   capturing?: boolean;
+  clipsInteractive?: boolean;
+  bufferedFractions?: [number, number];
 };
 
 export function UnlockedDualClipStage({
@@ -77,6 +79,8 @@ export function UnlockedDualClipStage({
   onToggleExpand,
   onPaneLayout,
   capturing = false,
+  clipsInteractive = true,
+  bufferedFractions,
 }: Props) {
   const showBoth = clipFocusIndex == null;
 
@@ -122,7 +126,8 @@ export function UnlockedDualClipStage({
                     progressSeconds={progressSecondsByPane[paneIndex]}
                     durationSeconds={durationSecondsByPane[paneIndex]}
                     onSeek={(sec, commit) => onSeek(paneIndex, sec, commit)}
-                    disabled={!uri}
+                    disabled={!uri || !clipsInteractive}
+                    bufferedFraction={bufferedFractions?.[paneIndex]}
                     showExpand={!!onToggleExpand}
                     isExpanded={clipFocusIndex === paneIndex}
                     onToggleExpand={

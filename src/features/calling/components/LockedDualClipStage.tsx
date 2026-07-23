@@ -32,6 +32,8 @@ type Props = {
   /** Locked playback — shared timeline scrubs both panes via lockProgresses. */
   seekEnabled?: boolean;
   paneLabels?: [string, string];
+  clipsInteractive?: boolean;
+  bufferedFraction?: number;
 };
 
 export function LockedDualClipStage({
@@ -49,6 +51,8 @@ export function LockedDualClipStage({
   hideTimeline = false,
   seekEnabled = true,
   paneLabels,
+  clipsInteractive = true,
+  bufferedFraction,
 }: Props) {
   const singlePaneFocus = focusPaneIndex === 0 || focusPaneIndex === 1;
 
@@ -98,8 +102,9 @@ export function LockedDualClipStage({
             progressSeconds={progressSeconds}
             durationSeconds={durationSeconds}
             onSeek={onSeek}
-            seekEnabled={seekEnabled}
-            disabled={!uris[0] || !uris[1]}
+            seekEnabled={seekEnabled && clipsInteractive}
+            disabled={!uris[0] || !uris[1] || !clipsInteractive}
+            bufferedFraction={bufferedFraction}
           />
         </View>
       ) : null}

@@ -57,6 +57,8 @@ type Props = {
   leadingTools?: React.ReactNode;
   /** Shown under the timer when paused/running due to partner disconnect. */
   statusHint?: string | null;
+  /** Pre-LIVE shared countdown (after both VIDEO_READY). */
+  startingInSeconds?: number | null;
 };
 
 export function TimeRemaining({
@@ -75,6 +77,7 @@ export function TimeRemaining({
   alignRight = false,
   leadingTools,
   statusHint,
+  startingInSeconds = null,
 }: Props) {
   const [color, setColor] = useState(meetingTheme.success);
   const [warning, setWarning] = useState<Warning>(null);
@@ -113,8 +116,16 @@ export function TimeRemaining({
     }
   }, [remainingSeconds, bothUsersJoined, onCrossThreshold]);
 
-  const display =
-    !bothUsersJoined && remainingSeconds == null && status === "waiting"
+  const waitingForStart =
+    bothUsersJoined &&
+    status === "waiting" &&
+    remainingSeconds == null &&
+    startingInSeconds != null &&
+    startingInSeconds > 0;
+
+  const display = waitingForStart
+    ? `0:${String(startingInSeconds).padStart(2, "0")}`
+    : !bothUsersJoined && remainingSeconds == null && status === "waiting"
       ? "00:00"
       : format(remainingSeconds);
 

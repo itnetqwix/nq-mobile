@@ -41,7 +41,26 @@ export const LESSON_SOCKET_EVENTS = {
   TIMER_PAUSE_REQUEST: "LESSON_TIMER_PAUSE_REQUEST",
   TIMER_RESUME_REQUEST: "LESSON_TIMER_RESUME_REQUEST",
   END_EARLY_REQUEST: "LESSON_END_EARLY_REQUEST",
+  VIDEO_LOADING: "LESSON_VIDEO_LOADING",
+  VIDEO_BUFFERING: "LESSON_VIDEO_BUFFERING",
+  VIDEO_READY: "LESSON_VIDEO_READY",
+  SESSION_PHASE: "LESSON_SESSION_PHASE",
 } as const;
+
+/** Backend-authoritative readiness phase (also on LESSON_STATE_SYNC.sessionPhase). */
+export const LESSON_SESSION_PHASE = {
+  WAITING_FOR_USERS: "waiting_for_users",
+  BUFFERING_VIDEO: "buffering_video",
+  BOTH_READY: "both_ready",
+  COUNTDOWN: "countdown",
+  LIVE: "live",
+  ENDED: "ended",
+} as const;
+
+export type LessonSessionPhase =
+  (typeof LESSON_SESSION_PHASE)[keyof typeof LESSON_SESSION_PHASE];
+
+export const LESSON_READY_COUNTDOWN_SECONDS = 10;
 
 /** Asymmetric end-call — partner chooses whether to end the booking. */
 export const SESSION_DEPARTURE_SOCKET_EVENTS = {

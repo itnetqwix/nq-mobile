@@ -1,6 +1,6 @@
 /** Pure lesson-timer helpers (testable without React/socket). */
 
-export const TIMER_BUFFER_SECONDS = 5;
+export const TIMER_BUFFER_SECONDS = 10;
 
 export type LessonTimerSessionInput = {
   start_time?: string | Date | null;

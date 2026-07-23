@@ -74,6 +74,7 @@ export function MeetingChrome(props: {
   lessonTimer: LessonTimerChrome;
   bothUsersForTimer: boolean;
   timerStatusHint?: string | null;
+  startingInSeconds?: number | null;
   onTimerCrossThreshold: (key: "five" | "two" | "one" | "thirty") => void;
   screenshotCapturing: boolean;
   handleTrainerOverflow: (action: TrainerOverflowAction) => void;
@@ -115,6 +116,7 @@ export function MeetingChrome(props: {
     lessonTimer,
     bothUsersForTimer,
     timerStatusHint,
+    startingInSeconds = null,
     onTimerCrossThreshold,
     screenshotCapturing,
     handleTrainerOverflow,
@@ -204,6 +206,7 @@ export function MeetingChrome(props: {
         status={lessonTimer.status}
         bothUsersJoined={bothUsersForTimer}
         statusHint={timerStatusHint}
+        startingInSeconds={startingInSeconds}
         showCoachControls={isTrainer}
         variant={isInstant ? "instant" : "scheduled"}
         timerLabel="Timer"

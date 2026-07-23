@@ -44,6 +44,8 @@ export type MeetingClipAnnotationStageProps = {
   lockedProgress: number;
   clipDurations: [number, number];
   clipProgresses: [number, number];
+  clipsInteractive?: boolean;
+  clipBufferedFractions?: [number, number];
   activePaneIndex: 0 | 1;
   annotationArmed: boolean;
   annotationToolbarOpen: boolean;
@@ -216,6 +218,13 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                 focusPaneIndex={p.lockedAnnotating ? p.lockedAnnotPane : null}
                 hideTimeline={p.lockedAnnotating}
                 paneLabels={p.clipScreenshotLabels}
+                clipsInteractive={p.clipsInteractive !== false}
+                bufferedFraction={
+                  Math.max(
+                    p.clipBufferedFractions?.[0] ?? 0,
+                    p.clipBufferedFractions?.[1] ?? 0
+                  )
+                }
               />
             ) : p.dualClip && p.clipPaneUris[0] && p.clipPaneUris[1] ? (
               <UnlockedDualClipStage
@@ -252,6 +261,8 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                 }
                 onPaneLayout={p.handleAnnotationPaneLayout}
                 capturing={p.capturing}
+                clipsInteractive={p.clipsInteractive !== false}
+                bufferedFractions={p.clipBufferedFractions}
               />
             ) : (
               <View
@@ -294,7 +305,8 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                             progressSeconds={p.clipProgresses[0]}
                             durationSeconds={p.clipDurations[0]}
                             onSeek={(sec, commit) => p.onClipSeek(0, sec, commit)}
-                            disabled={!p.activeClipUri}
+                            disabled={!p.activeClipUri || p.clipsInteractive === false}
+                            bufferedFraction={p.clipBufferedFractions?.[0]}
                           />
                         </View>
                       ) : null}

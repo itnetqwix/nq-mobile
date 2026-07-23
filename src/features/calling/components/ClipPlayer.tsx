@@ -81,6 +81,8 @@ type Props = {
   onDurationSeconds?: (seconds: number) => void;
   onEnded?: () => void;
   onReady?: () => void;
+  /** Absolute buffered end time in seconds + duration (expo-video bufferedPosition). */
+  onBufferedSeconds?: (bufferedSeconds: number, durationSeconds: number) => void;
   onFrameLayout?: (width: number, height: number) => void;
   /** Intrinsic video dimensions (for annotation UV mapping). */
   onNaturalSize?: (width: number, height: number) => void;
@@ -118,6 +120,7 @@ export function ClipPlayer({
   onDurationSeconds,
   onEnded,
   onReady,
+  onBufferedSeconds,
   onFrameLayout,
   onNaturalSize,
   onAnnotationVideoRect,
@@ -806,12 +809,18 @@ export function ClipPlayer({
   onDurationSecondsRef.current = onDurationSeconds;
   const onEndedRef = useRef(onEnded);
   onEndedRef.current = onEnded;
+  const onBufferedSecondsRef = useRef(onBufferedSeconds);
+  onBufferedSecondsRef.current = onBufferedSeconds;
 
   useEventListener(player, "timeUpdate", ({ currentTime }) => {
     // Don't fight the scrub thumb / remote scrub with stale decoder timestamps.
     if (scrubbingRef.current) return;
     onProgressSecondsRef.current?.(currentTime || 0);
     if (player.duration > 0) onDurationSecondsRef.current?.(player.duration);
+    const buffered = player.bufferedPosition;
+    if (typeof buffered === "number" && buffered >= 0 && player.duration > 0) {
+      onBufferedSecondsRef.current?.(buffered, player.duration);
+    }
   });
 
   useEventListener(player, "playToEnd", () => {

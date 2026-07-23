@@ -25,6 +25,10 @@ import {
 } from "../../../navigation/navigationRef";
 import { GamePlanStatusPill } from "../components/GamePlanStatusPill";
 import { useLessonLiveState } from "../hooks/useLessonLiveState";
+import { useLessonVideoReadiness } from "../hooks/useLessonVideoReadiness";
+import {
+  LESSON_SESSION_PHASE,
+} from "../../../lib/sessions/sessionContract";
 import {
   fetchSessionJoinReadiness,
 } from "../sessionLiveApi";
@@ -239,23 +243,14 @@ export function MeetingSurface({
     Alert.alert("Audio output", "Choose where call audio plays.", options);
   }, [audioRoute]);
 
-  /** Small client-side buffer (5 s) before the trainer auto-starts the timer —
-   *  same as the web. Starts only once both parties are in the live room. */
+  /** Small client-side unlock once backend marks the lesson LIVE (after
+   *  VIDEO_READY + 10s countdown). Until then keep timerBufferElapsed false. */
   const [timerBufferElapsed, setTimerBufferElapsed] = useState(false);
   const bothUsersForTimer =
     (presence.trainerConnected != null && presence.traineeConnected != null
       ? presence.trainerConnected && presence.traineeConnected
       : !!bothJoined) &&
     (!!remoteStream || !!bothJoined || !!peerJoined);
-
-  useEffect(() => {
-    if (!bothUsersForTimer) {
-      setTimerBufferElapsed(false);
-      return;
-    }
-    const id = setTimeout(() => setTimerBufferElapsed(true), 5000);
-    return () => clearTimeout(id);
-  }, [bothUsersForTimer]);
 
   /** Re-announce join + refresh presence when partner/video is slow to connect. */
   const bothJoinedRef = useRef(bothJoined);
@@ -372,6 +367,29 @@ export function MeetingSurface({
       : undefined,
   });
 
+  const videoReadiness = useLessonVideoReadiness({
+    socket,
+    sessionId: lessonId,
+    selectedClips: clipSync.selectedClips,
+    bothInLesson: bothUsersForTimer,
+    timerStatus: lessonTimer.status,
+  });
+
+  useEffect(() => {
+    if (!bothUsersForTimer) {
+      setTimerBufferElapsed(false);
+      return;
+    }
+    setTimerBufferElapsed(
+      videoReadiness.clipsInteractive ||
+        videoReadiness.sessionPhase === LESSON_SESSION_PHASE.LIVE
+    );
+  }, [
+    bothUsersForTimer,
+    videoReadiness.clipsInteractive,
+    videoReadiness.sessionPhase,
+  ]);
+
   const clipPaneUrisEarly = useMemo(
     () =>
       clipSync.selectedClips
@@ -389,6 +407,18 @@ export function MeetingSurface({
   const setAnnotationArmed = useMeetingAnnotationStore((s) => s.setArmed);
   const setAnnotationToolbarOpen = useMeetingAnnotationStore((s) => s.setToolbarOpen);
   const resetMeetingAnnotation = useMeetingAnnotationStore((s) => s.reset);
+
+  useEffect(() => {
+    if (videoReadiness.clipsInteractive) return;
+    if (!annotationArmed) return;
+    setAnnotationArmed(false);
+    setAnnotationToolbarOpen(false);
+  }, [
+    videoReadiness.clipsInteractive,
+    annotationArmed,
+    setAnnotationArmed,
+    setAnnotationToolbarOpen,
+  ]);
 
   const [measuredActionBarHeight, setMeasuredActionBarHeight] =
     useState(ACTION_BAR_HEIGHT);
@@ -616,6 +646,14 @@ export function MeetingSurface({
   } | null>(null);
   const [clipDurations, setClipDurations] = useState<[number, number]>([0, 0]);
   const [clipProgresses, setClipProgresses] = useState<[number, number]>([0, 0]);
+  const [clipBufferedEnds, setClipBufferedEnds] = useState<[number, number]>([
+    0, 0,
+  ]);
+  const clipBufferedEndsRef = useRef<[number, number]>([0, 0]);
+  clipBufferedEndsRef.current = clipBufferedEnds;
+  const paneReadyRef = useRef<[boolean, boolean]>([false, false]);
+  const paneBufferedAheadRef = useRef<[number, number]>([0, 0]);
+  const reportPaneStates = videoReadiness.reportPaneStates;
   const [annotationLayerKey, setAnnotationLayerKey] = useState(0);
   const [clipNaturalSize, setClipNaturalSize] = useState<{
     width: number;
@@ -970,6 +1008,9 @@ export function MeetingSurface({
     paneOffsetRef.current = {};
     setClipPaneVideoRects({});
     setMeasuredAnnotationRect(null);
+    paneReadyRef.current = [false, false];
+    paneBufferedAheadRef.current = [0, 0];
+    setClipBufferedEnds([0, 0]);
   }, [clipSelectionKey]);
 
   /** Single shared clip fills the stage (trainer pick or trainee share). */
@@ -1062,7 +1103,56 @@ export function MeetingSurface({
     canDrawRef,
     annotationTargetUserIdRef,
     emitAnnotationStrokeRef,
+    clipsInteractive: videoReadiness.clipsInteractive,
+    clipBufferedEndsRef,
+    onPaneReady: (paneIndex) => {
+      paneReadyRef.current[paneIndex] = true;
+      reportPaneStates([
+        {
+          ready: paneReadyRef.current[0],
+          bufferedAhead: paneBufferedAheadRef.current[0],
+        },
+        {
+          ready: paneReadyRef.current[1],
+          bufferedAhead: paneBufferedAheadRef.current[1],
+        },
+      ]);
+    },
+    onPaneBuffered: (paneIndex, bufferedSeconds, durationSeconds) => {
+      const current = clipProgressRefs.current[paneIndex] || 0;
+      const ahead = Math.max(0, bufferedSeconds - current);
+      paneBufferedAheadRef.current[paneIndex] = ahead;
+      setClipBufferedEnds((prev) => {
+        if (Math.abs(prev[paneIndex] - bufferedSeconds) < 0.15) return prev;
+        const next: [number, number] = [...prev];
+        next[paneIndex] = bufferedSeconds;
+        return next;
+      });
+      if (ahead >= 2.5) {
+        paneReadyRef.current[paneIndex] = true;
+      }
+      reportPaneStates([
+        {
+          ready: paneReadyRef.current[0],
+          bufferedAhead: paneBufferedAheadRef.current[0],
+        },
+        {
+          ready: paneReadyRef.current[1],
+          bufferedAhead: paneBufferedAheadRef.current[1],
+        },
+      ]);
+      void durationSeconds;
+    },
   });
+
+  const clipBufferedFractions: [number, number] = [
+    clipDurations[0] > 0
+      ? Math.min(1, Math.max(0, clipBufferedEnds[0] / clipDurations[0]))
+      : 0,
+    clipDurations[1] > 0
+      ? Math.min(1, Math.max(0, clipBufferedEnds[1] / clipDurations[1]))
+      : 0,
+  ];
 
   const handleTrainerOverflow = useCallback(
     (action: TrainerOverflowAction) => {
@@ -1170,6 +1260,22 @@ export function MeetingSurface({
 
   const meetingStatusBanner = liveLessonUx.statusBanner;
   const timerStatusHint = liveLessonUx.timerHint;
+  const readinessBanner =
+    !videoReadiness.clipsInteractive && bothUsersForTimer
+      ? videoReadiness.sessionPhase === LESSON_SESSION_PHASE.COUNTDOWN &&
+        videoReadiness.countdownSecondsLeft != null
+        ? `Both ready — starting in ${videoReadiness.countdownSecondsLeft}s`
+        : videoReadiness.sessionPhase === LESSON_SESSION_PHASE.BOTH_READY
+          ? "Both ready — starting soon…"
+          : videoReadiness.sessionPhase ===
+                LESSON_SESSION_PHASE.BUFFERING_VIDEO ||
+              videoReadiness.localReady
+            ? videoReadiness.localReady
+              ? "Waiting for partner’s video…"
+              : "Loading videos…"
+            : null
+      : null;
+  const chromeStatusHint = readinessBanner || timerStatusHint;
 
   const {
     pipBounds,
@@ -1219,10 +1325,11 @@ export function MeetingSurface({
       drawingSync.setTrainerDrawingEnabled(false);
       return;
     }
+    if (!videoReadiness.clipsInteractive) return;
     setAnnotationArmed(true);
     setAnnotationToolbarOpen(true);
     drawingSync.setTrainerDrawingEnabled(true);
-  }, [annotationArmed, annotationToolbarOpen, drawingSync]);
+  }, [annotationArmed, annotationToolbarOpen, drawingSync, videoReadiness.clipsInteractive]);
 
   const handleAnnotationToolbarDrawingToggle = useCallback(() => {
     if (annotationArmed) {
@@ -1232,12 +1339,16 @@ export function MeetingSurface({
       setAnnotationLayerKey((k) => k + 1);
       return;
     }
+    if (!videoReadiness.clipsInteractive) return;
     setAnnotationArmed(true);
     drawingSync.setTrainerDrawingEnabled(true);
-  }, [annotationArmed, drawingSync]);
+  }, [annotationArmed, drawingSync, videoReadiness.clipsInteractive]);
 
   const canDraw =
-    isTrainer && annotationArmed && !screenshot.capturing;
+    isTrainer &&
+    annotationArmed &&
+    !screenshot.capturing &&
+    videoReadiness.clipsInteractive;
   canDrawRef.current = canDraw;
   const focusedIsLocal = inLiveFocus && String(meetingLayout.focusedStreamId) === String(myId);
 
@@ -1553,6 +1664,8 @@ export function MeetingSurface({
         lockedProgress={lockedProgress}
         clipDurations={clipDurations}
         clipProgresses={clipProgresses}
+        clipsInteractive={videoReadiness.clipsInteractive}
+        clipBufferedFractions={clipBufferedFractions}
         activePaneIndex={activePaneIndex}
         annotationArmed={annotationArmed}
         annotationToolbarOpen={annotationToolbarOpen}
@@ -1778,7 +1891,8 @@ export function MeetingSurface({
         instantRecording={instantRecording}
         lessonTimer={lessonTimer}
         bothUsersForTimer={bothUsersForTimer}
-        timerStatusHint={timerStatusHint}
+        timerStatusHint={chromeStatusHint}
+        startingInSeconds={videoReadiness.countdownSecondsLeft}
         onTimerCrossThreshold={onTimerCrossThreshold}
         screenshotCapturing={screenshot.capturing}
         handleTrainerOverflow={handleTrainerOverflow}

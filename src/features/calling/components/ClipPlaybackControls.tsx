@@ -80,6 +80,8 @@ type Props = {
   size?: "default" | "compact" | "slim";
   hideTimeLabels?: boolean;
   onLightBackground?: boolean;
+  /** 0–1 how far media is buffered (YouTube-style grey track). */
+  bufferedFraction?: number;
 };
 
 /** Trainer-only clip timeline (play/pause + scrub). Trainee follows via socket. */
@@ -99,6 +101,7 @@ export function ClipPlaybackControls({
   size = "default",
   hideTimeLabels = false,
   onLightBackground = false,
+  bufferedFraction,
 }: Props) {
   const metrics = useMemo(() => getControlMetrics(size), [size]);
   const light = onLightBackground;
@@ -429,6 +432,18 @@ export function ClipPlaybackControls({
                       light && styles.trackLight,
                     ]}
                   >
+                    {bufferedFraction != null && bufferedFraction > 0 ? (
+                      <View
+                        pointerEvents="none"
+                        style={[
+                          styles.bufferFill,
+                          {
+                            width: `${Math.min(1, Math.max(0, bufferedFraction)) * 100}%`,
+                          },
+                          light && styles.bufferFillLight,
+                        ]}
+                      />
+                    ) : null}
                     <Animated.View
                       style={[
                         styles.fill,
@@ -600,6 +615,17 @@ const styles = StyleSheet.create({
   },
   trackLight: {
     backgroundColor: meetingTheme.trackBgLight,
+  },
+  bufferFill: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: "rgba(255,255,255,0.28)",
+    borderRadius: 3,
+  },
+  bufferFillLight: {
+    backgroundColor: "rgba(15,23,42,0.22)",
   },
   fill: {
     position: "absolute",
