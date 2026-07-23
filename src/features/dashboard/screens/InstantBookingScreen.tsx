@@ -91,8 +91,9 @@ export function InstantBookingScreen() {
   const { data: onlineUsers = [], isLoading, isRefetching, refetch } = useQuery({
     queryKey: queryKeys.presence.onlineUsers,
     queryFn: fetchOnlineUsers,
-    staleTime: 30_000,
-    refetchInterval: 30_000,
+    staleTime: 60_000,
+    // Card list reconcile only — presence dots are socket-driven elsewhere.
+    refetchInterval: 60_000,
   });
 
   const onlineTrainers = Array.isArray(onlineUsers)

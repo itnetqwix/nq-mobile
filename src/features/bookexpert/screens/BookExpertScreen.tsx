@@ -199,8 +199,9 @@ export function BookExpertScreen({ bookLessonTrainerId }: Props) {
   const { data: onlineRaw = [] } = useQuery({
     queryKey: queryKeys.presence.bookExpertOnline,
     queryFn: fetchOnlineUsers,
-    staleTime: 30_000,
-    refetchInterval: isGuest ? false : 30_000,
+    staleTime: 60_000,
+    // Live green dots come from socket; API is for bookable card reconcile.
+    refetchInterval: isGuest ? false : 60_000,
     enabled: !isGuest,
   });
 

@@ -2785,8 +2785,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerDashboardHub.tsx": {
-    "mtime": 1784661889.3603504,
-    "ast_hash": "68e965d438e47f219042b0bad9c94b2c",
+    "mtime": 1784803843.8621137,
+    "ast_hash": "1197f867651290fee98b59b3ff7f65c8",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerEarningsSnapshot.tsx": {
@@ -3000,8 +3000,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/DashboardHomeScreen.tsx": {
-    "mtime": 1784661973.0709581,
-    "ast_hash": "07bff81d1e77dfa86217314661ce6503",
+    "mtime": 1784803733.911214,
+    "ast_hash": "5eb789e6d74b31e13b1c0f2fc6b81ee5",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/EditProfileScreen.tsx": {
@@ -5080,8 +5080,8 @@
     "semantic_hash": ""
   },
   "src/lib/trainer/bookability.ts": {
-    "mtime": 1784803080.9431472,
-    "ast_hash": "949d0fcaa5f25d996ec19c61adecfb96",
+    "mtime": 1784803663.7377043,
+    "ast_hash": "a859e16053ea01d98d712f46dc368c6c",
     "semantic_hash": ""
   },
   "src/lib/ui/useOverlaySheetStyles.ts": {

@@ -1,6 +1,11 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { AccountType } from "../constants/accountType";
 import type { RootState } from "../store/store";
+import {
+  onlineListHasUserId,
+  presenceChangedUserId,
+  type PresencePayload,
+} from "./presence/ingestPresencePayload";
 import { queryKeys } from "./queryKeys";
 
 /** Lazy read avoids store ↔ queryInvalidation require cycle at module init. */
@@ -10,14 +15,19 @@ function readAuthAccountType(): RootState["auth"]["accountType"] {
   return store.getState().auth.accountType;
 }
 
-/** Coalesce bursty `userStatus` / `onlineUser` socket broadcasts into one refetch wave. */
-const PRESENCE_INVALIDATION_DEBOUNCE_MS = 30_000;
+/**
+ * Presence green dots come from socket (`useOnlinePresence`).
+ * REST online lists sync only when a presence change needs card data
+ * (new online id not in cache / offline id still listed).
+ */
+const PRESENCE_LIST_SYNC_DEBOUNCE_MS = 400;
 const SOCKET_RECONNECT_FRESH_MS = 30_000;
 /** Batch invalidations so one socket burst → one refetch wave, not N parallel refetches. */
 const INVALIDATION_COALESCE_MS = 2_000;
 
-let presenceInvalidateTimer: ReturnType<typeof setTimeout> | null = null;
-let presenceInvalidateClient: QueryClient | null = null;
+let presenceListSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let presenceListSyncClient: QueryClient | null = null;
+let presenceListSyncForce = false;
 let lastPresenceOnlineHash: string | null = null;
 
 let coalesceClient: QueryClient | null = null;
@@ -62,6 +72,47 @@ function invalidateQueryIfStale(
   if (!queryRecentlyFetched(queryClient, queryKey)) {
     scheduleInvalidate(queryClient, queryKey as QueryKey);
   }
+}
+
+function cachedOnlineListsHaveUser(
+  queryClient: QueryClient,
+  userId: string
+): boolean {
+  return (
+    onlineListHasUserId(
+      queryClient.getQueryData(queryKeys.presence.bookExpertOnline),
+      userId
+    ) ||
+    onlineListHasUserId(
+      queryClient.getQueryData(queryKeys.presence.onlineUsers),
+      userId
+    )
+  );
+}
+
+function schedulePresenceListSync(queryClient: QueryClient, force: boolean): void {
+  presenceListSyncForce = presenceListSyncForce || force;
+  presenceListSyncClient = queryClient;
+  if (presenceListSyncTimer) clearTimeout(presenceListSyncTimer);
+  presenceListSyncTimer = setTimeout(() => {
+    presenceListSyncTimer = null;
+    const client = presenceListSyncClient;
+    const forceSync = presenceListSyncForce;
+    presenceListSyncClient = null;
+    presenceListSyncForce = false;
+    if (!client) return;
+
+    // Trainers: student green dots are socket-only; no online-experts list to sync.
+    if (readAuthAccountType() === AccountType.TRAINER) return;
+
+    if (forceSync) {
+      scheduleInvalidate(client, queryKeys.presence.bookExpertOnline);
+      scheduleInvalidate(client, queryKeys.presence.onlineUsers);
+      return;
+    }
+    invalidateQueryIfStale(client, queryKeys.presence.bookExpertOnline);
+    invalidateQueryIfStale(client, queryKeys.presence.onlineUsers);
+  }, PRESENCE_LIST_SYNC_DEBOUNCE_MS);
 }
 
 /** Session list tabs only — never `sessions.all` (that prefix refetches every cached lesson row). */
@@ -176,40 +227,38 @@ export function invalidateOnWalletSocketEvent(queryClient: QueryClient): void {
 }
 
 /**
- * Presence-only refresh (online lists, recent trainees/trainers).
- * Debounced — socket broadcasts fire on every connect/heartbeat cluster.
+ * Presence-only: live dots are socket-driven; REST sync is gap-based.
+ * Does not refetch recent trainees/trainers on every connect ping.
  */
 export function invalidateOnPresenceSocketEvent(
   queryClient: QueryClient,
-  payload?: { user?: Record<string, unknown> }
+  payload?: PresencePayload
 ): void {
   const onlineHash = payload?.user
-    ? Object.keys(payload.user).sort().join(",")
+    ? Object.keys(payload.user as Record<string, unknown>)
+        .sort()
+        .join(",")
     : null;
   if (onlineHash && onlineHash === lastPresenceOnlineHash) {
     return;
   }
   if (onlineHash) lastPresenceOnlineHash = onlineHash;
 
-  presenceInvalidateClient = queryClient;
-  if (presenceInvalidateTimer) clearTimeout(presenceInvalidateTimer);
-  presenceInvalidateTimer = setTimeout(() => {
-    presenceInvalidateTimer = null;
-    const client = presenceInvalidateClient;
-    presenceInvalidateClient = null;
-    if (!client) return;
+  const uid = presenceChangedUserId(payload);
+  if (!uid) return;
 
-    const accountType = readAuthAccountType();
-    if (accountType === AccountType.TRAINEE) {
-      invalidateQueryIfStale(client, queryKeys.presence.bookExpertOnline);
-      return;
-    }
-    if (accountType === AccountType.TRAINER) {
-      invalidateQueryIfStale(client, queryKeys.presence.recentTrainees);
-      return;
-    }
-    invalidateQueryIfStale(client, queryKeys.presence.onlineUsers);
-  }, PRESENCE_INVALIDATION_DEBOUNCE_MS);
+  const status =
+    typeof payload?.status === "string" ? payload.status.toLowerCase() : "";
+  const online = status !== "offline";
+  const haveCard = cachedOnlineListsHaveUser(queryClient, uid);
+
+  if (online && !haveCard) {
+    schedulePresenceListSync(queryClient, true);
+    return;
+  }
+  if (!online && haveCard) {
+    schedulePresenceListSync(queryClient, false);
+  }
 }
 
 /** Banners, tips, legal, blogs, FAQ — after `CMS_UPDATED` socket broadcast. */
@@ -256,7 +305,7 @@ export function invalidateForSocketEvent(
   if (presenceEvents.includes(event)) {
     invalidateOnPresenceSocketEvent(
       queryClient,
-      payload as { user?: Record<string, unknown> } | undefined
+      payload as PresencePayload | undefined
     );
   }
   if (event.includes("friend")) {
@@ -269,10 +318,11 @@ export function invalidateForSocketEvent(
 
 /** Refresh after socket reconnect — skip queries fetched within the last 30s. */
 export function invalidateOnSocketReconnect(queryClient: QueryClient): void {
-  if (presenceInvalidateTimer) {
-    clearTimeout(presenceInvalidateTimer);
-    presenceInvalidateTimer = null;
-    presenceInvalidateClient = null;
+  if (presenceListSyncTimer) {
+    clearTimeout(presenceListSyncTimer);
+    presenceListSyncTimer = null;
+    presenceListSyncClient = null;
+    presenceListSyncForce = false;
   }
 
   invalidateQueryIfStale(queryClient, queryKeys.sessions.upcoming);
@@ -280,6 +330,7 @@ export function invalidateOnSocketReconnect(queryClient: QueryClient): void {
   const accountType = readAuthAccountType();
   if (accountType === AccountType.TRAINEE) {
     invalidateQueryIfStale(queryClient, queryKeys.presence.bookExpertOnline);
+    invalidateQueryIfStale(queryClient, queryKeys.presence.onlineUsers);
     invalidateQueryIfStale(queryClient, queryKeys.trainee.favorites);
   }
   if (accountType === AccountType.TRAINER) {
