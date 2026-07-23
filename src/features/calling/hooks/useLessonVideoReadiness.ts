@@ -238,6 +238,10 @@ export function useLessonVideoReadiness({
   const reportPaneStates = useCallback(
     (states: Array<{ ready: boolean; bufferedAhead?: number }>) => {
       if (!bothInLesson || !selectedClips.length) return;
+      // Already ready for this clip set — ignore brief stalls (progressive MP4).
+      if (lastEmitRef.current.ready && lastEmitRef.current.key === clipKey) {
+        return;
+      }
       const needed = Math.min(selectedClips.length, 2);
       let minBuf = Infinity;
       for (let i = 0; i < needed; i += 1) {
@@ -255,7 +259,7 @@ export function useLessonVideoReadiness({
       }
       emitReady(Number.isFinite(minBuf) ? minBuf : MIN_BUFFER_SECONDS);
     },
-    [bothInLesson, selectedClips.length, emitReady, emitBuffering]
+    [bothInLesson, selectedClips.length, clipKey, emitReady, emitBuffering]
   );
 
   const clipsInteractive = sessionPhase === LESSON_SESSION_PHASE.LIVE;

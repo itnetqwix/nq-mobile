@@ -3,11 +3,14 @@
  */
 
 export const MIN_BUFFER_SECONDS = 2.5;
+/** Leave runway so sync seeks don't land on the buffer edge (instant stall). */
+export const REMOTE_SEEK_BUFFER_HEADROOM_SECONDS = 0.5;
 
 export function clampSeekToBufferedEnd(
   targetSeconds: number,
   bufferedEndSeconds: number | null | undefined,
-  duration = Infinity
+  duration = Infinity,
+  headroomSeconds = 0
 ): number {
   const max = Number.isFinite(duration) && duration > 0 ? duration : Infinity;
   let t = Math.max(0, Math.min(targetSeconds, max));
@@ -16,7 +19,8 @@ export function clampSeekToBufferedEnd(
     Number.isFinite(bufferedEndSeconds) &&
     bufferedEndSeconds > 0
   ) {
-    t = Math.min(t, bufferedEndSeconds);
+    const cap = Math.max(0, bufferedEndSeconds - Math.max(0, headroomSeconds));
+    t = Math.min(t, cap > 0 ? cap : bufferedEndSeconds);
   }
   return t;
 }

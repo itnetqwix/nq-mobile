@@ -30,6 +30,10 @@ import {
   LESSON_SESSION_PHASE,
 } from "../../../lib/sessions/sessionContract";
 import {
+  clampSeekToBufferedEnd,
+  REMOTE_SEEK_BUFFER_HEADROOM_SECONDS,
+} from "../lessonVideoReadyUtils";
+import {
   fetchSessionJoinReadiness,
 } from "../sessionLiveApi";
 import { getClipPlaybackUrl } from "../../../lib/clipMediaUrl";
@@ -819,10 +823,21 @@ export function MeetingSurface({
     if (!clipSync.seekHint || isTrainer) return;
     const { progress, videoId, lockProgresses } = clipSync.seekHint;
     if (!Number.isFinite(progress)) return;
+    const clampPane = (pane: 0 | 1, raw: number) =>
+      clampSeekToBufferedEnd(
+        raw,
+        clipBufferedEndsRef.current[pane],
+        clipDurations[pane] || Infinity,
+        REMOTE_SEEK_BUFFER_HEADROOM_SECONDS
+      );
     if (clipSync.lockMode && clipSync.selectedClips.length >= 2) {
       if (lockProgresses) {
-        clipProgressRefs.current = [...lockProgresses];
-        setClipProgresses([lockProgresses[0], lockProgresses[1]]);
+        const next: [number, number] = [
+          clampPane(0, lockProgresses[0]),
+          clampPane(1, lockProgresses[1]),
+        ];
+        clipProgressRefs.current = next;
+        setClipProgresses(next);
         return;
       }
       if (!videoId) return;
@@ -832,14 +847,21 @@ export function MeetingSurface({
       (c) => clipIdOf(c) === String(videoId)
     );
     if (paneIndex !== 0 && paneIndex !== 1) return;
-    clipProgressRefs.current[paneIndex] = progress;
+    const clamped = clampPane(paneIndex, progress);
+    clipProgressRefs.current[paneIndex] = clamped;
     setClipProgresses((prev) => {
       const next: [number, number] = [...prev];
-      next[paneIndex] = progress;
-      if (Math.abs(prev[paneIndex] - progress) < 0.05) return prev;
+      next[paneIndex] = clamped;
+      if (Math.abs(prev[paneIndex] - clamped) < 0.05) return prev;
       return next;
     });
-  }, [clipSync.seekHint, clipSync.lockMode, clipSync.selectedClips, isTrainer]);
+  }, [
+    clipSync.seekHint,
+    clipSync.lockMode,
+    clipSync.selectedClips,
+    isTrainer,
+    clipDurations,
+  ]);
 
   const [debouncedSeekHint, setDebouncedSeekHint] = useState(clipSync.seekHint);
 
