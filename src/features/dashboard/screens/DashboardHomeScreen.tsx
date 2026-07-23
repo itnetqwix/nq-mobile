@@ -29,6 +29,11 @@ import { radii, space, typography, useThemeColors, useThemedStyles } from "../..
 import { queryKeys } from "../../../lib/queryKeys";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { resolveShowAsOnline } from "../../../lib/user/resolveShowAsOnline";
+import {
+  formatTrainerGoOnlineMessage,
+  getTrainerBookability,
+  trainerGoOnlineChecklist,
+} from "../../../lib/trainer/bookability";
 import { TabScreenShell, useHorizontalGutter } from "../../../lib/layout";
 import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTabBarBottomInset";
 import { useCmsHome } from "../../content/hooks/useCmsHome";
@@ -376,6 +381,12 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
   const { openSession } = useSessionBooking();
   const queryClient = useQueryClient();
   const showAsOnline = resolveShowAsOnline(user);
+  const goOnlineReady = useMemo(
+    () => getTrainerBookability(user as Record<string, unknown> | null),
+    [user]
+  );
+  const goOnlineItems = trainerGoOnlineChecklist(goOnlineReady);
+  const canGoOnline = goOnlineReady.ok;
   const gutter = useHorizontalGutter("md");
   const isTrainee = accountType === AccountType.TRAINEE;
   const marketplaceScrollBottom = useMarketplaceScrollPadding({
@@ -408,6 +419,17 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
           "You can go online after NetQwix confirms your profile."
         );
         return;
+      }
+      if (next) {
+        const ready = getTrainerBookability(user as Record<string, unknown> | null);
+        if (!ready.ok) {
+          Alert.alert(
+            "Finish setup to go online",
+            formatTrainerGoOnlineMessage(ready) ||
+              "Add your About, hourly rate, and weekly availability first."
+          );
+          return;
+        }
       }
       const previous = resolveShowAsOnline(user);
       patchUser({ showAsOnline: next });
@@ -891,6 +913,80 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
             }
             onPressHourlyRate={() => openShell("editProfile", { focusField: "hourly_rate" })}
           />
+          {!trainerSoftGate && !showAsOnline && !canGoOnline ? (
+            <View
+              style={[
+                gutter,
+                {
+                  marginTop: space.sm,
+                  marginBottom: space.sm,
+                  borderRadius: radii.md,
+                  borderWidth: 1,
+                  borderColor: themeColors.warning + "55",
+                  backgroundColor: themeColors.warningSubtle,
+                  padding: space.sm,
+                  gap: 4,
+                },
+              ]}
+            >
+              <Text style={[typography.caption, { color: themeColors.text, fontWeight: "700" }]}>
+                Finish setup to go online
+              </Text>
+              <Text
+                style={[
+                  typography.caption,
+                  { color: themeColors.textSecondary, lineHeight: 18 },
+                ]}
+              >
+                Complete these so enthusiasts can find you for instant lessons:
+              </Text>
+              {goOnlineItems.map((item) => (
+                <Text
+                  key={item.reason}
+                  style={[
+                    typography.caption,
+                    { color: themeColors.textSecondary, lineHeight: 18 },
+                  ]}
+                >
+                  • {item.label}
+                </Text>
+              ))}
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 6 }}>
+                {goOnlineReady.reasons.includes("missing_availability") ? (
+                  <Pressable
+                    onPress={() => openShell("trainerSchedule")}
+                    accessibilityRole="button"
+                  >
+                    <Text
+                      style={[
+                        typography.caption,
+                        { color: themeColors.primary, fontWeight: "700" },
+                      ]}
+                    >
+                      Open Schedule
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {goOnlineReady.reasons.some(
+                  (r) => r === "missing_about" || r === "missing_hourly_rate"
+                ) ? (
+                  <Pressable
+                    onPress={() => openShell("editProfile")}
+                    accessibilityRole="button"
+                  >
+                    <Text
+                      style={[
+                        typography.caption,
+                        { color: themeColors.primary, fontWeight: "700" },
+                      ]}
+                    >
+                      Open Settings
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
           <View style={gutter}>
             {showTrainerHomeSkeleton ? (
               <TrainerHomeSkeleton />

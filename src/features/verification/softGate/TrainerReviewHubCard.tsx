@@ -27,14 +27,21 @@ export function TrainerReviewHubCard() {
     if (payoutsReady) return null;
     return (
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[typography.titleMd, { color: c.text }]}>Set up payouts</Text>
+        <Text style={[typography.titleMd, { color: c.text }]}>Withdraw to your bank</Text>
         <Text style={[typography.body, { color: c.textSecondary, marginTop: space.xs }]}>
-          Your profile is confirmed. Connect your US bank account with Stripe to accept paid bookings.
+          Lesson earnings land in your NetQwix wallet first. Connect Stripe when you’re ready to
+          withdraw to your US bank — you can accept paid bookings without this.
         </Text>
         <Button
           label="Set up payouts"
-          onPress={() => openShellSurface(navigation, { surfaceId: "settings" })}
+          onPress={() => openShellSurface(navigation, { surfaceId: "wallet" })}
           style={{ marginTop: space.md }}
+        />
+        <Button
+          label="Open wallet"
+          variant="secondary"
+          onPress={() => openShellSurface(navigation, { surfaceId: "wallet" })}
+          style={{ marginTop: space.sm }}
         />
       </View>
     );

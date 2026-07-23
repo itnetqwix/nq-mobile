@@ -33,6 +33,8 @@ import {
   resolvePinSessionTokenForSubmit,
   validateWalletPinBeforeSubmit,
 } from "../../wallet/security/walletPinPaymentFlow";
+import { getTrainerBookability } from "../../../lib/trainer/bookability";
+import { getTrainerHourlyRate } from "../../bookexpert/lib/trainerUtils";
 
 function trainerIdOf(t: WizardTrainer): string {
   if (!t) return "";
@@ -184,10 +186,10 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     return true;
   }, [couponCode]);
 
-  const trainerHourlyRate = Number(
-    (trainer as Record<string, unknown>)?.extraInfo
-      ? ((trainer as any).extraInfo as Record<string, unknown>)?.hourly_rate
-      : (trainer as any)?.userInfo?.extraInfo?.hourly_rate ?? 0
+  const trainerHourlyRate = getTrainerHourlyRate(trainer as Record<string, unknown>) ?? 0;
+  const bookability = useMemo(
+    () => getTrainerBookability(trainer as Record<string, unknown>),
+    [trainer]
   );
   const expectedPrice = Number(((trainerHourlyRate / 60) * durationMinutes).toFixed(2));
   const requiresPayment = trainerHourlyRate > 0 && expectedPrice > 0;
@@ -472,6 +474,14 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
   });
 
   const handleSendRequest = useCallback(() => {
+    if (!bookability.ok || trainerHourlyRate <= 0) {
+      Alert.alert(
+        "Not bookable yet",
+        bookability.message ||
+          "This expert needs to finish their profile before you can book."
+      );
+      return;
+    }
     if (!validateCoupon()) return;
     if (requiresPayment && payableAmount > 0 && chargingPrice > 0) {
       const paid =
@@ -487,12 +497,15 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     if (eligibilityQuery.data && !eligibilityQuery.data.eligible) {
       Alert.alert(
         "Cannot book now",
-        eligibilityQuery.data.reasons.join("\n") || "This coach is not available for an instant lesson."
+        eligibilityQuery.data.reasons.join("\n") ||
+          "This coach is not available for an instant lesson."
       );
       return;
     }
     submitMutation.mutate();
   }, [
+    bookability,
+    trainerHourlyRate,
     validateCoupon,
     submitMutation,
     eligibilityQuery.data,

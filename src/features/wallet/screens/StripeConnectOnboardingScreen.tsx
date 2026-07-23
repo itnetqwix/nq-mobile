@@ -157,9 +157,13 @@ export function StripeConnectOnboardingScreen(_props: Props) {
       : statusLoading
         ? t("common.loading", { defaultValue: "Loading…" })
         : complete
-          ? t("wallet.stripeConnectComplete", { defaultValue: "You're ready to receive payouts." })
+          ? t("wallet.stripeConnectComplete", {
+              defaultValue:
+                "You're ready to withdraw. Lesson earnings stay in your wallet until you cash out.",
+            })
           : t("wallet.stripeConnectIncomplete", {
-              defaultValue: "Finish bank details in Stripe to unlock payouts.",
+              defaultValue:
+                "Finish bank details in Stripe to withdraw wallet earnings to your bank.",
             });
 
   return (
@@ -179,7 +183,8 @@ export function StripeConnectOnboardingScreen(_props: Props) {
           </Text>
           <Text style={styles.heroSub}>
             {t("wallet.stripeConnectSub", {
-              defaultValue: "One quick Stripe setup so lesson earnings land in your bank.",
+              defaultValue:
+                "Lesson earnings land in your NetQwix wallet first. Connect Stripe when you want to withdraw to your bank.",
             })}
           </Text>
         </View>
@@ -218,7 +223,8 @@ export function StripeConnectOnboardingScreen(_props: Props) {
           state={steps.readyStep}
           title={t("wallet.stripeStepReady", { defaultValue: "Receive payouts" })}
           body={t("wallet.stripeStepReadyBody", {
-            defaultValue: "Lesson earnings transfer to your bank after each session.",
+            defaultValue:
+              "Withdraw available wallet balance to your bank after Stripe verification.",
           })}
         />
       </Card>

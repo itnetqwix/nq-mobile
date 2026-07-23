@@ -22,6 +22,10 @@ import { ProfileCompletionPill } from "@/features/onboarding";
 import { TrainerReviewHubCard } from "../../../verification/softGate/TrainerReviewHubCard";
 import { useTrainerSoftGate } from "../../../verification/softGate/TrainerSoftGateContext";
 import { Ionicons } from "@expo/vector-icons";
+import {
+  getTrainerBookability,
+  trainerGoOnlineChecklist,
+} from "../../../../lib/trainer/bookability";
 
 type Props = {
   name: string;
@@ -194,8 +198,15 @@ function TrainerDashboardHubInner({
 }: Props & { onOpenFeature: (id: string, extra?: any) => void }) {
   const { t } = useAppTranslation();
   const theme = useThemedStyles((palette) => createTrainerDashboardStyles(palette));
+  const c = useThemeColors();
   const { softGate } = useTrainerSoftGate();
   const { pendingSessions } = useDashboardSessions(accountType);
+  const goOnlineReady = React.useMemo(
+    () => getTrainerBookability(user ?? null),
+    [user]
+  );
+  const goOnlineItems = trainerGoOnlineChecklist(goOnlineReady);
+  const canGoOnline = goOnlineReady.ok;
 
   useQuery({
     queryKey: queryKeys.trainer.slots,
@@ -239,6 +250,52 @@ function TrainerDashboardHubInner({
               onToggle={onAvailabilityToggle}
             />
           </Pressable>
+          {!showAsOnline && !canGoOnline ? (
+            <View
+              style={{
+                marginTop: space.sm,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: c.warning + "55",
+                backgroundColor: c.warningSubtle,
+                padding: space.sm,
+                gap: 4,
+              }}
+            >
+              <Text style={[typography.caption, { color: c.text, fontWeight: "700" }]}>
+                Finish setup to go online
+              </Text>
+              <Text style={[typography.caption, { color: c.textSecondary, lineHeight: 18 }]}>
+                Complete these so enthusiasts can find you for instant lessons:
+              </Text>
+              {goOnlineItems.map((item) => (
+                <Text
+                  key={item.reason}
+                  style={[typography.caption, { color: c.textSecondary, lineHeight: 18 }]}
+                >
+                  • {item.label}
+                </Text>
+              ))}
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 6 }}>
+                {goOnlineReady.reasons.includes("missing_availability") ? (
+                  <Pressable onPress={onOpenSchedule} accessibilityRole="button">
+                    <Text style={[typography.caption, { color: c.primary, fontWeight: "700" }]}>
+                      Open Schedule
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {goOnlineReady.reasons.some(
+                  (r) => r === "missing_about" || r === "missing_hourly_rate"
+                ) ? (
+                  <Pressable onPress={onSettings} accessibilityRole="button">
+                    <Text style={[typography.caption, { color: c.primary, fontWeight: "700" }]}>
+                      Open Settings
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
         </View>
       ) : null}
 

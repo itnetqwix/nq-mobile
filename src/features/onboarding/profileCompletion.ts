@@ -282,7 +282,7 @@ export function computeProfileCompletion(
     {
       id: "hourly_rate",
       label: "Set your hourly rate",
-      hint: "Required before you can accept paid bookings.",
+      hint: "Required before trainees can book you (earnings go to your wallet).",
       icon: "pricetag-outline",
       weight: 14,
       done: hasMeaningfulRate(u),

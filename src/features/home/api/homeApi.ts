@@ -25,9 +25,12 @@ function normalizeOnlineTrainerRows(raw: unknown): any[] {
       fullName: t.fullName ?? t.fullname,
       profile_picture: t.profile_picture,
       category: t.category,
-      account_type: "Trainer",
+      account_type: t.account_type ?? "Trainer",
+      status: t.status,
+      trainer_verification: t.trainer_verification,
       extraInfo: t.extraInfo,
       stripe_account_id: t.stripe_account_id,
+      is_kyc_completed: t.is_kyc_completed,
       commission: t.commission,
       is_online: listedOnline,
     });

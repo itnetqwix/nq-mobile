@@ -4,6 +4,36 @@
     "ast_hash": "62d2c41099c148f55558cc01b4870a80",
     "semantic_hash": ""
   },
+  "jest.config.js": {
+    "mtime": 1780490268.0645947,
+    "ast_hash": "476ff4562b1ba5fd7bc4ef3c3a7a5fb0",
+    "semantic_hash": ""
+  },
+  "scripts/run-payment-flow-coverage.mjs": {
+    "mtime": 1781721440.0477812,
+    "ast_hash": "b606894f726dabdb1c40d84e0329b938",
+    "semantic_hash": ""
+  },
+  "tsconfig.json": {
+    "mtime": 1784194712.8298671,
+    "ast_hash": "1daa171ae8696bcbcd565c5badea6a6b",
+    "semantic_hash": ""
+  },
+  ".github/workflows/test.yml": {
+    "mtime": 1781718780.1592228,
+    "ast_hash": "20aa1925a29eea49dd2b22ce34b2c594",
+    "semantic_hash": ""
+  },
+  "PROJECT_DOCUMENTATION.md": {
+    "mtime": 1780490401.85395,
+    "ast_hash": "3690883de4f81e82512b2ed6295a59ba",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1783661054.6046426,
+    "ast_hash": "f09524350795d5b3ee9778d0e7f5d343",
+    "semantic_hash": ""
+  },
   "App.tsx": {
     "mtime": 1778500475.0997393,
     "ast_hash": "a6e3d7581dcb8cfec2d7eae75cb28936",
@@ -37,11 +67,6 @@
   "index.ts": {
     "mtime": 1784021040.534686,
     "ast_hash": "f4b95c16ea5bfd6210d48ac3dae48f40",
-    "semantic_hash": ""
-  },
-  "jest.config.js": {
-    "mtime": 1780490268.0645947,
-    "ast_hash": "476ff4562b1ba5fd7bc4ef3c3a7a5fb0",
     "semantic_hash": ""
   },
   "jest.setup.js": {
@@ -137,11 +162,6 @@
   "scripts/run-live-lesson-qa-matrix.ts": {
     "mtime": 1783612901.0736246,
     "ast_hash": "f19f52dcd3216a54bad8a25cd345e5a0",
-    "semantic_hash": ""
-  },
-  "scripts/run-payment-flow-coverage.mjs": {
-    "mtime": 1781721440.0477812,
-    "ast_hash": "b606894f726dabdb1c40d84e0329b938",
     "semantic_hash": ""
   },
   "scripts/start-live-lesson-dev.sh": {
@@ -549,6 +569,11 @@
     "ast_hash": "54cffd600adec324e5deac9a93aaf0a9",
     "semantic_hash": ""
   },
+  "src/components/ui/SetupStepProgress.tsx": {
+    "mtime": 1784626706.7514493,
+    "ast_hash": "4634780509683df690770c497749711a",
+    "semantic_hash": ""
+  },
   "src/components/ui/Sheet.tsx": {
     "mtime": 1784626706.7841709,
     "ast_hash": "e746dffc84d42d6905ae0a3f50355cf2",
@@ -924,6 +949,11 @@
     "ast_hash": "2738aa726df3fa729fe958f0805017f5",
     "semantic_hash": ""
   },
+  "src/features/auth/session/rememberMe.ts": {
+    "mtime": 1784626706.7849424,
+    "ast_hash": "30627fb03bddf8f34d9f8dde53334fbc",
+    "semantic_hash": ""
+  },
   "src/features/auth/session/tokenStorage.ts": {
     "mtime": 1784626706.7579355,
     "ast_hash": "acfb7b9d0d36821f00a138ff6f857d4e",
@@ -950,8 +980,8 @@
     "semantic_hash": ""
   },
   "src/features/bookexpert/components/TrainerBrowseCard.tsx": {
-    "mtime": 1784194785.1862557,
-    "ast_hash": "269429b6d501b7a6e93fb24b95519787",
+    "mtime": 1784803131.5542035,
+    "ast_hash": "a484506c2e09f3f478b3f970436f7fe7",
     "semantic_hash": ""
   },
   "src/features/bookexpert/components/TrainerBrowseFiltersSheet.tsx": {
@@ -960,8 +990,8 @@
     "semantic_hash": ""
   },
   "src/features/bookexpert/components/TrainerProfileModal.tsx": {
-    "mtime": 1784279551.7191954,
-    "ast_hash": "c711a9c1d9ffcde90de9733addbf01cb",
+    "mtime": 1784803115.402228,
+    "ast_hash": "052676e1b1cfbcf53c0b5d7814d278b2",
     "semantic_hash": ""
   },
   "src/features/bookexpert/lib/compareTrainersStore.ts": {
@@ -1530,8 +1560,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionGamePlanModal.tsx": {
-    "mtime": 1784196966.3498082,
-    "ast_hash": "12f9ca04c8e7edbb849dbc94f25f31e8",
+    "mtime": 1784739457.9955494,
+    "ast_hash": "1eeb5394de838d7d40a87be58e0f4578",
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionHandoffScreen.tsx": {
@@ -1550,8 +1580,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionScreenshotDetailsModal.tsx": {
-    "mtime": 1784194785.3557389,
-    "ast_hash": "fcca5e5fa77521af074ee3824bb85311",
+    "mtime": 1784739457.4537387,
+    "ast_hash": "1c7f9fb338e1d3eb8dd7cc531fff3018",
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionScreenshotSheet.tsx": {
@@ -1640,8 +1670,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanSessionMeta.ts": {
-    "mtime": 1784139060.5767202,
-    "ast_hash": "adad8aacd9b609c43d1c1f60f67bfe6b",
+    "mtime": 1784741581.4073327,
+    "ast_hash": "3bcb2ecfd75bcde9c0e93f397ca32de5",
     "semantic_hash": ""
   },
   "src/features/calling/hooks/useAdaptiveLessonNetwork.ts": {
@@ -2755,8 +2785,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerDashboardHub.tsx": {
-    "mtime": 1784661889.3603504,
-    "ast_hash": "68e965d438e47f219042b0bad9c94b2c",
+    "mtime": 1784803843.8621137,
+    "ast_hash": "1197f867651290fee98b59b3ff7f65c8",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerEarningsSnapshot.tsx": {
@@ -2970,8 +3000,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/DashboardHomeScreen.tsx": {
-    "mtime": 1784661973.0709581,
-    "ast_hash": "07bff81d1e77dfa86217314661ce6503",
+    "mtime": 1784803733.911214,
+    "ast_hash": "5eb789e6d74b31e13b1c0f2fc6b81ee5",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/EditProfileScreen.tsx": {
@@ -3219,6 +3249,11 @@
     "ast_hash": "43b119a96182bb19077fdc241f2b8ba5",
     "semantic_hash": ""
   },
+  "src/features/instant-lesson/booking-wizard/WizardStepMotion.tsx": {
+    "mtime": 1784626706.7792573,
+    "ast_hash": "8d2da84b47f81567eb00e0943f6e3168",
+    "semantic_hash": ""
+  },
   "src/features/instant-lesson/booking-wizard/WizardTitleBlock.tsx": {
     "mtime": 1784194785.2802825,
     "ast_hash": "e23f203a410760e6e0594f9da4ecc940",
@@ -3275,8 +3310,8 @@
     "semantic_hash": ""
   },
   "src/features/instant-lesson/booking-wizard/useInstantLessonBookingWizard.ts": {
-    "mtime": 1784189274.3612297,
-    "ast_hash": "1fe2f6b2b5bd22bc62210d7b71bacf49",
+    "mtime": 1784803174.4474988,
+    "ast_hash": "cea6baf7e9b421db5a31c67b8e4e575a",
     "semantic_hash": ""
   },
   "src/features/instant-lesson/cancelInstantLessonApi.ts": {
@@ -3464,6 +3499,11 @@
     "ast_hash": "599f01d055a61368b0ceade1231a028d",
     "semantic_hash": ""
   },
+  "src/features/onboarding/__tests__/profileCompletion.check.ts": {
+    "mtime": 1784482076.9329102,
+    "ast_hash": "06d4ba3a021f37e1eeab09199fb11e6b",
+    "semantic_hash": ""
+  },
   "src/features/onboarding/coachMarks/CoachMark.tsx": {
     "mtime": 1779706707.2156637,
     "ast_hash": "b96e0a94c48008995d8dc7b087b3710d",
@@ -3500,8 +3540,8 @@
     "semantic_hash": ""
   },
   "src/features/onboarding/profileCompletion.ts": {
-    "mtime": 1784661967.0051606,
-    "ast_hash": "84e9f88116fc4088b8a95f1d9865f52b",
+    "mtime": 1784803203.412987,
+    "ast_hash": "6c957296903e4c7fd2782447089b59e8",
     "semantic_hash": ""
   },
   "src/features/ops/opsEventsApi.ts": {
@@ -3740,8 +3780,8 @@
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/useScheduledBookingWizard.ts": {
-    "mtime": 1784279551.720047,
-    "ast_hash": "9c17ca714f3a464b2ca489a79974d40b",
+    "mtime": 1784803197.722381,
+    "ast_hash": "2b8417e681689c0a2af535a8e205e74b",
     "semantic_hash": ""
   },
   "src/features/sessions/SessionActionModal.tsx": {
@@ -4049,6 +4089,21 @@
     "ast_hash": "0d16572ce6860ead944791b621d0dd5f",
     "semantic_hash": ""
   },
+  "src/features/verification/softGate/SoftGateLockedScreen.tsx": {
+    "mtime": 1784653422.542479,
+    "ast_hash": "189808782deb5c8c62897a3c5fcf3308",
+    "semantic_hash": ""
+  },
+  "src/features/verification/softGate/TrainerReviewHubCard.tsx": {
+    "mtime": 1784803201.6698222,
+    "ast_hash": "bd4d8afd5f2b1b4e834e35af3d21935d",
+    "semantic_hash": ""
+  },
+  "src/features/verification/softGate/TrainerSoftGateContext.tsx": {
+    "mtime": 1784661881.1516914,
+    "ast_hash": "6c88190f36ba5243583e1919f0889a1c",
+    "semantic_hash": ""
+  },
   "src/features/verification/verificationApi.ts": {
     "mtime": 1784653131.410239,
     "ast_hash": "667bd89e89720eb2fcc557db02a85d5e",
@@ -4085,8 +4140,8 @@
     "semantic_hash": ""
   },
   "src/features/wallet/components/TrainerWalletHome.tsx": {
-    "mtime": 1784189566.1726525,
-    "ast_hash": "88697e38462e0cd1f6a0ce2554c51679",
+    "mtime": 1784803228.554114,
+    "ast_hash": "56d1832655f08d7e500e712b083ebfcc",
     "semantic_hash": ""
   },
   "src/features/wallet/components/TrainerWithdrawSection.tsx": {
@@ -4185,8 +4240,8 @@
     "semantic_hash": ""
   },
   "src/features/wallet/screens/StripeConnectOnboardingScreen.tsx": {
-    "mtime": 1784189566.1798606,
-    "ast_hash": "7d91474e9472e3cba3a8df427a560ae0",
+    "mtime": 1784803205.5816114,
+    "ast_hash": "8a42fa758055254180e7c10b807812df",
     "semantic_hash": ""
   },
   "src/features/wallet/screens/TrainerEarningsScreen.tsx": {
@@ -4684,9 +4739,29 @@
     "ast_hash": "383db74f296dee700385f86872939609",
     "semantic_hash": ""
   },
+  "src/lib/motion/AnimatedProgressBar.tsx": {
+    "mtime": 1784626706.7595756,
+    "ast_hash": "70396dee0d99001cde18961efdca7a28",
+    "semantic_hash": ""
+  },
+  "src/lib/motion/CrossfadeMount.tsx": {
+    "mtime": 1784626706.7848668,
+    "ast_hash": "45d7c466e7947aa25208ecfc8e33b037",
+    "semantic_hash": ""
+  },
   "src/lib/motion/FadeInView.tsx": {
     "mtime": 1784626706.7384088,
     "ast_hash": "4ae7a593378baf64a3c7f604d91edacd",
+    "semantic_hash": ""
+  },
+  "src/lib/motion/LoadingSuccessLabel.tsx": {
+    "mtime": 1784626706.785024,
+    "ast_hash": "fc421b76d5abf2c50647aa532ed1f7d6",
+    "semantic_hash": ""
+  },
+  "src/lib/motion/ScreenEnterMotion.tsx": {
+    "mtime": 1784626706.7472842,
+    "ast_hash": "685fe9f564f18ad900a51b7535d67c16",
     "semantic_hash": ""
   },
   "src/lib/network/netInfoBootstrap.ts": {
@@ -5004,6 +5079,11 @@
     "ast_hash": "8f011f7f148b067c0a72938a689a2fd1",
     "semantic_hash": ""
   },
+  "src/lib/trainer/bookability.ts": {
+    "mtime": 1784803663.7377043,
+    "ast_hash": "a859e16053ea01d98d712f46dc368c6c",
+    "semantic_hash": ""
+  },
   "src/lib/ui/useOverlaySheetStyles.ts": {
     "mtime": 1783620615.6310658,
     "ast_hash": "02ea54337f835b6514bfa2a97ab7af2a",
@@ -5017,6 +5097,11 @@
   "src/lib/user/resolveTraineeTimeZone.ts": {
     "mtime": 1780485931.0648298,
     "ast_hash": "b13132454d1f79b55822ee7d1a0dae16",
+    "semantic_hash": ""
+  },
+  "src/navigation/AnimatedTabIcon.tsx": {
+    "mtime": 1784626706.7848697,
+    "ast_hash": "1990125f1d6ee0eeacb428e8f31ee55a",
     "semantic_hash": ""
   },
   "src/navigation/AppScreenHeader.tsx": {
@@ -5349,29 +5434,9 @@
     "ast_hash": "0842db977fd0299d725b70b50e32ecbf",
     "semantic_hash": ""
   },
-  "tsconfig.json": {
-    "mtime": 1784194712.8298671,
-    "ast_hash": "1daa171ae8696bcbcd565c5badea6a6b",
-    "semantic_hash": ""
-  },
   ".github/workflows/maestro-e2e.yml": {
     "mtime": 1782297060.1437254,
     "ast_hash": "f5a5854c36a79080257a46c77e4e12d2",
-    "semantic_hash": ""
-  },
-  ".github/workflows/test.yml": {
-    "mtime": 1781718780.1592228,
-    "ast_hash": "20aa1925a29eea49dd2b22ce34b2c594",
-    "semantic_hash": ""
-  },
-  "PROJECT_DOCUMENTATION.md": {
-    "mtime": 1780490401.85395,
-    "ast_hash": "3690883de4f81e82512b2ed6295a59ba",
-    "semantic_hash": ""
-  },
-  "README.md": {
-    "mtime": 1783661054.6046426,
-    "ast_hash": "f09524350795d5b3ee9778d0e7f5d343",
     "semantic_hash": ""
   },
   "design.md": {
@@ -5542,66 +5607,6 @@
   "assets/sounds/instant_lesson_ring.wav": {
     "mtime": 1779213248.4774961,
     "ast_hash": "f27acf9f8841d0f2ca7f8edf600f1c41",
-    "semantic_hash": ""
-  },
-  "src/components/ui/SetupStepProgress.tsx": {
-    "mtime": 1784626706.7514493,
-    "ast_hash": "4634780509683df690770c497749711a",
-    "semantic_hash": ""
-  },
-  "src/features/onboarding/__tests__/profileCompletion.check.ts": {
-    "mtime": 1784482076.9329102,
-    "ast_hash": "06d4ba3a021f37e1eeab09199fb11e6b",
-    "semantic_hash": ""
-  },
-  "src/lib/motion/ScreenEnterMotion.tsx": {
-    "mtime": 1784626706.7472842,
-    "ast_hash": "685fe9f564f18ad900a51b7535d67c16",
-    "semantic_hash": ""
-  },
-  "src/navigation/AnimatedTabIcon.tsx": {
-    "mtime": 1784626706.7848697,
-    "ast_hash": "1990125f1d6ee0eeacb428e8f31ee55a",
-    "semantic_hash": ""
-  },
-  "src/features/auth/session/rememberMe.ts": {
-    "mtime": 1784626706.7849424,
-    "ast_hash": "30627fb03bddf8f34d9f8dde53334fbc",
-    "semantic_hash": ""
-  },
-  "src/features/instant-lesson/booking-wizard/WizardStepMotion.tsx": {
-    "mtime": 1784626706.7792573,
-    "ast_hash": "8d2da84b47f81567eb00e0943f6e3168",
-    "semantic_hash": ""
-  },
-  "src/lib/motion/AnimatedProgressBar.tsx": {
-    "mtime": 1784626706.7595756,
-    "ast_hash": "70396dee0d99001cde18961efdca7a28",
-    "semantic_hash": ""
-  },
-  "src/lib/motion/CrossfadeMount.tsx": {
-    "mtime": 1784626706.7848668,
-    "ast_hash": "45d7c466e7947aa25208ecfc8e33b037",
-    "semantic_hash": ""
-  },
-  "src/lib/motion/LoadingSuccessLabel.tsx": {
-    "mtime": 1784626706.785024,
-    "ast_hash": "fc421b76d5abf2c50647aa532ed1f7d6",
-    "semantic_hash": ""
-  },
-  "src/features/verification/softGate/SoftGateLockedScreen.tsx": {
-    "mtime": 1784653422.542479,
-    "ast_hash": "189808782deb5c8c62897a3c5fcf3308",
-    "semantic_hash": ""
-  },
-  "src/features/verification/softGate/TrainerReviewHubCard.tsx": {
-    "mtime": 1784653423.4999683,
-    "ast_hash": "2da3361034635506005ff2aea25f7495",
-    "semantic_hash": ""
-  },
-  "src/features/verification/softGate/TrainerSoftGateContext.tsx": {
-    "mtime": 1784661881.1516914,
-    "ast_hash": "6c88190f36ba5243583e1919f0889a1c",
     "semantic_hash": ""
   }
 }

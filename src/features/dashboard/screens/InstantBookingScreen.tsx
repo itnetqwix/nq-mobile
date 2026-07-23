@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { FlashList } from "@shopify/flash-list";
 import {
+  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -26,6 +27,7 @@ import { fetchOnlineUsers } from "../../home/api/homeApi";
 import { InstantLessonBookingWizardModal } from "../../instant-lesson/booking-wizard";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { getTrainerBookability } from "../../../lib/trainer/bookability";
 
 function TrainerAvatar({ uri, name, size = 56 }: { uri?: string; name?: string; size?: number }) {
   const c = useThemeColors();
@@ -127,6 +129,7 @@ export function InstantBookingScreen() {
           keyExtractor={flatListKeyExtractor}
           renderItem={({ item }) => {
             const name = item?.fullname ?? item?.fullName ?? t("instantBooking.trainerDefault");
+            const bookability = getTrainerBookability(item as Record<string, unknown>);
             return (
               <View style={styles.trainerCard}>
                 <TrainerAvatar uri={item?.profile_picture} name={name} size={56} />
@@ -145,7 +148,18 @@ export function InstantBookingScreen() {
                   leftIcon="flash"
                   size="sm"
                   fullWidth={false}
-                  onPress={() => setWizardTrainer(item)}
+                  disabled={!bookability.ok}
+                  onPress={() => {
+                    if (!bookability.ok) {
+                      Alert.alert(
+                        "Not bookable yet",
+                        bookability.message ||
+                          "This expert needs to finish their profile before you can book."
+                      );
+                      return;
+                    }
+                    setWizardTrainer(item);
+                  }}
                 />
               </View>
             );

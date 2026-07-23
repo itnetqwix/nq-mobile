@@ -65,6 +65,7 @@ import {
   resolvePinSessionTokenForSubmit,
   validateWalletPinBeforeSubmit,
 } from "../wallet/security/walletPinPaymentFlow";
+import { getTrainerBookability } from "../../lib/trainer/bookability";
 
 export type ScheduledTrainer = Record<string, unknown> | null;
 
@@ -119,6 +120,10 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
   });
   const tname = trainerNameOf(trainer);
   const hourlyRate = trainerHourlyRate(trainer);
+  const bookability = useMemo(
+    () => getTrainerBookability(trainer),
+    [trainer]
+  );
   const traineeTz = resolveTraineeTimeZone(user as Record<string, unknown> | undefined);
   const userStripeId = String((user as Record<string, unknown>)?.stripe_account_id ?? "");
   const trainerStripeId = String(getTrainerField(trainer, "stripe_account_id") ?? "");
@@ -859,6 +864,14 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
   });
 
   const handleSubmit = useCallback(() => {
+    if (!bookability.ok || hourlyRate <= 0) {
+      Alert.alert(
+        "Not bookable yet",
+        bookability.message ||
+          "This expert needs to finish their profile before you can book."
+      );
+      return;
+    }
     if (!validateCoupon()) return;
     const requiresPayment = hourlyRate > 0 && expectedPrice > 0;
     const promoMadeFree = requiresPayment && chargingPrice === 0 && !paymentIntentId;
@@ -879,6 +892,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     }
     submitMutation.mutate();
   }, [
+    bookability,
     validateCoupon,
     submitMutation,
     hourlyRate,

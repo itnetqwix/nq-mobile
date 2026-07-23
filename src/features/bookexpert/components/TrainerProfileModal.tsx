@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -52,6 +53,10 @@ import { FavoriteHeartButton } from "../../dashboard/components/trainee/Favorite
 import { FriendSocialStrip } from "../../dashboard/components/trainee/FriendSocialStrip";
 import { PublicSocialLinksRow } from "../../../components/social/PublicSocialLinksRow";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import {
+  getTrainerBookability,
+  trainerBookabilityChecklist,
+} from "../../../lib/trainer/bookability";
 
 type Props = {
   visible: boolean;
@@ -142,6 +147,9 @@ export function TrainerProfileModal({
   const bio = getTrainerBio(data);
   const reviews = extractTrainerReviews(data);
   const online = isOnline(trainerId) || !!(data as { is_online?: boolean })?.is_online;
+  const bookability = getTrainerBookability(data);
+  const bookabilityItems = trainerBookabilityChecklist(bookability);
+  const canBook = bookability.ok;
   const teachingStyle = getTrainerExtraSection(data, "teaching_style");
   const credentials = getTrainerExtraSection(data, "credentials_and_affiliations");
   const curriculum = getTrainerExtraSection(data, "curriculum");
@@ -176,6 +184,10 @@ export function TrainerProfileModal({
   }, [todayDaySlots, todayIso, traineeTimeZone, data]);
 
   const openSchedule = () => {
+    if (!canBook) {
+      Alert.alert("Not bookable yet", bookability.message);
+      return;
+    }
     requireAuth(() => {
       onSchedule(data);
       onDismiss();
@@ -189,6 +201,10 @@ export function TrainerProfileModal({
 
   const openInstant = () => {
     if (!online) return;
+    if (!canBook) {
+      Alert.alert("Not bookable yet", bookability.message);
+      return;
+    }
     requireAuth(() => {
       onInstant(data);
       onDismiss();
@@ -286,7 +302,13 @@ export function TrainerProfileModal({
                     <Text style={styles.statValue}>${hourly.toFixed(0)}</Text>
                     <Text style={styles.statLabel}>/hr</Text>
                   </View>
-                ) : null}
+                ) : (
+                  <View style={styles.statTile}>
+                    <Ionicons name="cash-outline" size={16} color={themeColors.textMuted} />
+                    <Text style={[styles.statValue, { color: themeColors.textMuted }]}>—</Text>
+                    <Text style={styles.statLabel}>Rate not set</Text>
+                  </View>
+                )}
                 {completedCount > 0 ? (
                   <View style={styles.statTile}>
                     <Ionicons name="checkmark-circle-outline" size={16} color={themeColors.success} />
@@ -297,6 +319,32 @@ export function TrainerProfileModal({
                   </View>
                 ) : null}
               </View>
+
+              {!canBook ? (
+                <View
+                  style={{
+                    marginTop: space.sm,
+                    width: "100%",
+                    borderRadius: radii.md,
+                    borderWidth: 1,
+                    borderColor: themeColors.warning + "55",
+                    backgroundColor: themeColors.warning + "18",
+                    padding: space.sm,
+                  }}
+                >
+                  <Text style={[typography.caption, { color: themeColors.text, fontWeight: "700" }]}>
+                    Not bookable yet
+                  </Text>
+                  {bookabilityItems.map((item) => (
+                    <Text
+                      key={item.reason}
+                      style={[typography.caption, { color: themeColors.textSecondary, marginTop: 2 }]}
+                    >
+                      • {item.label}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
 
               <PublicSocialLinksRow user={data} size="sm" />
               <FriendSocialStrip trainer={data} />
@@ -545,7 +593,9 @@ export function TrainerProfileModal({
         )}
 
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-          {!online ? (
+          {!canBook ? (
+            <Text style={styles.footerHint}>This expert hasn’t finished profile setup yet.</Text>
+          ) : !online ? (
             <Text style={styles.footerHint}>{t("expertProfile.instantOfflineHint")}</Text>
           ) : null}
           <View style={styles.footerBtns}>
@@ -553,9 +603,9 @@ export function TrainerProfileModal({
               <Button
                 label={t("expertProfile.instantLesson")}
                 leftIcon="flash"
-                disabled={!online}
+                disabled={!online || !canBook}
                 onPress={openInstant}
-                accessibilityState={{ disabled: !online }}
+                accessibilityState={{ disabled: !online || !canBook }}
               />
             </View>
             <View style={{ flex: 1 }}>
@@ -563,7 +613,9 @@ export function TrainerProfileModal({
                 label={t("expertProfile.schedule")}
                 variant="secondary"
                 leftIcon="calendar-outline"
+                disabled={!canBook}
                 onPress={openSchedule}
+                accessibilityState={{ disabled: !canBook }}
               />
             </View>
           </View>

@@ -136,7 +136,8 @@ export function TrainerWalletHome({ navigation }: Props) {
             <Ionicons name="alert-circle-outline" size={22} color={c.warning} />
             <Text style={styles.connectBannerText}>
               {t("wallet.stripeConnectIncomplete", {
-                defaultValue: "Complete payout setup to receive earnings.",
+                defaultValue:
+                  "Connect your bank to withdraw wallet earnings. You can accept bookings without this.",
               })}
             </Text>
             <Ionicons name="chevron-forward" size={18} color={c.textMuted} />

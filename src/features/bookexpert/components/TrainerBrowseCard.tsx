@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { OnlinePulseBorder, VerifiedBadge } from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
@@ -18,6 +18,7 @@ import {
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { FavoriteHeartButton } from "../../dashboard/components/trainee/FavoriteHeartButton";
 import { FriendSocialStrip } from "../../dashboard/components/trainee/FriendSocialStrip";
+import { getTrainerBookability } from "../../../lib/trainer/bookability";
 
 export type TrainerBrowseCardProps = {
   trainer: Record<string, unknown>;
@@ -66,6 +67,8 @@ export function TrainerBrowseCard({
   const completedCount = getTrainerCompletedSessionCount(trainer);
   const verified = isTrainerVerified(trainer);
   const hourly = getTrainerHourlyRate(trainer);
+  const bookability = React.useMemo(() => getTrainerBookability(trainer), [trainer]);
+  const canBook = bookability.ok;
   const todaySlotsCount = getTrainerTodaySlotsCount(trainer);
   const nextSlots = React.useMemo(() => getTrainerNextSlots(trainer, 2), [trainer]);
   const showMostLiked =
@@ -228,9 +231,19 @@ export function TrainerBrowseCard({
             <View style={styles.heartSpacer} />
           )}
           <Pressable
-            style={[styles.actionBtn, styles.actionBtnFlex, !showOnline && styles.actionBtnDisabled]}
-            onPress={() => showOnline && onBook(trainer)}
-            disabled={!showOnline}
+            style={[
+              styles.actionBtn,
+              styles.actionBtnFlex,
+              (!showOnline || !canBook) && styles.actionBtnDisabled,
+            ]}
+            onPress={() => {
+              if (!canBook) {
+                Alert.alert("Not bookable yet", bookability.message);
+                return;
+              }
+              if (showOnline) onBook(trainer);
+            }}
+            disabled={!showOnline || !canBook}
           >
             <Ionicons name="flash" size={14} color={themeColors.brandTextOn} />
             <Text style={styles.actionBtnText} numberOfLines={1}>
@@ -239,8 +252,20 @@ export function TrainerBrowseCard({
           </Pressable>
           <Pressable
             testID="book-expert-schedule"
-            style={[styles.actionBtn, styles.actionBtnOutline, styles.actionBtnFlex]}
-            onPress={() => onSchedule(trainer)}
+            style={[
+              styles.actionBtn,
+              styles.actionBtnOutline,
+              styles.actionBtnFlex,
+              !canBook && styles.actionBtnDisabled,
+            ]}
+            onPress={() => {
+              if (!canBook) {
+                Alert.alert("Not bookable yet", bookability.message);
+                return;
+              }
+              onSchedule(trainer);
+            }}
+            disabled={!canBook}
           >
             <Ionicons name="calendar-outline" size={14} color={themeColors.brandNavy} />
             <Text style={[styles.actionBtnText, styles.actionBtnTextOutline]} numberOfLines={1}>

@@ -58,8 +58,11 @@ function buildTipPool(
     ...(!showAsOnline
       ? [{
           icon: "radio" as const,
-          title: t("trainerDashboard.tipGoLiveTitle", { defaultValue: "Go live now" }),
-          body: t("trainerDashboard.tipGoLiveBody", { defaultValue: "Experts who go live get up to 3× more instant bookings." }),
+          title: t("trainerDashboard.tipGoLiveTitle", { defaultValue: "Ready to go live?" }),
+          body: t("trainerDashboard.tipGoLiveBody", {
+            defaultValue:
+              "Set About, hourly rate, and weekly availability first — then flip Online so enthusiasts can book you instantly.",
+          }),
           tone: "success" as TipTone,
         }]
       : []),
