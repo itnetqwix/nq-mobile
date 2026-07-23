@@ -1800,8 +1800,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1784827344.0844772,
-    "ast_hash": "846fe2980bad5b113fd04e2cb12271b3",
+    "mtime": 1784835653.0209239,
+    "ast_hash": "36d0f68e2525f743ac1801750c05c30d",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
@@ -4430,8 +4430,8 @@
     "semantic_hash": ""
   },
   "src/lib/__tests__/clipMediaUrl.test.ts": {
-    "mtime": 1783666990.154973,
-    "ast_hash": "e8654403ddff44e9ea29ebb1297f848f",
+    "mtime": 1784828984.6080656,
+    "ast_hash": "2245eb65abd824b9a39c1957b0c69b3b",
     "semantic_hash": ""
   },
   "src/lib/__tests__/offlineActionQueue.test.ts": {
@@ -4550,8 +4550,8 @@
     "semantic_hash": ""
   },
   "src/lib/clipMediaUrl.ts": {
-    "mtime": 1783666991.9980078,
-    "ast_hash": "ce3c9f4d93747f2f4653a8a231becb82",
+    "mtime": 1784828980.527583,
+    "ast_hash": "286e85afb1248d5df261d6f776a46ed6",
     "semantic_hash": ""
   },
   "src/lib/clips/traineeClipGroups.ts": {
@@ -4990,8 +4990,8 @@
     "semantic_hash": ""
   },
   "src/lib/sessions/sessionContract.ts": {
-    "mtime": 1784825553.2556994,
-    "ast_hash": "8e5599abc33259346e6aa981c46bf09c",
+    "mtime": 1784828941.0917978,
+    "ast_hash": "b1c218a33705e659ac8c50cce1c8b08d",
     "semantic_hash": ""
   },
   "src/lib/sessions/sessionRatingUtils.ts": {
@@ -5625,18 +5625,18 @@
     "semantic_hash": ""
   },
   "src/features/calling/hooks/useLessonVideoReadiness.ts": {
-    "mtime": 1784827217.8170505,
-    "ast_hash": "cf7786b55be60bcad1abebeccd1e3f29",
+    "mtime": 1784835631.0915184,
+    "ast_hash": "731b8f2e84ce8c1994612364ebbcf59b",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/lessonVideoReadyUtils.test.ts": {
-    "mtime": 1784826711.3595283,
-    "ast_hash": "1e33b91d52802c7e8635b8375df03ce7",
+    "mtime": 1784835642.4579675,
+    "ast_hash": "6c135abb9c7d0478cce7e1728451e757",
     "semantic_hash": ""
   },
   "src/features/calling/lessonVideoReadyUtils.ts": {
-    "mtime": 1784826706.8134096,
-    "ast_hash": "29644b2b3152d5bc43d69a2c6b8ae84b",
+    "mtime": 1784835642.1683524,
+    "ast_hash": "aa706e982fd45206fd9f9e67e7441a7f",
     "semantic_hash": ""
   }
 }

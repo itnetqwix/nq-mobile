@@ -84,7 +84,7 @@ type Props = {
   bufferedFraction?: number;
 };
 
-/** Trainer-only clip timeline (play/pause + scrub). Trainee follows via socket. */
+/** Trainer-only clip timeline (play/pause/replay + scrub). Trainee follows via socket. */
 export function ClipPlaybackControls({
   isPlaying,
   progressSeconds,
@@ -105,6 +105,10 @@ export function ClipPlaybackControls({
 }: Props) {
   const metrics = useMemo(() => getControlMetrics(size), [size]);
   const light = onLightBackground;
+  const atClipEnd =
+    !isPlaying &&
+    durationSeconds > 0 &&
+    progressSeconds >= durationSeconds - 0.25;
   const trackWidthRef = useRef(1);
   const trackPageXRef = useRef(0);
   const trackRef = useRef<View>(null);
@@ -386,14 +390,16 @@ export function ClipPlaybackControls({
           ]}
           onPress={onTogglePlay}
           disabled={disabled}
-          accessibilityLabel={isPlaying ? "Pause clip" : "Play clip"}
+          accessibilityLabel={
+            isPlaying ? "Pause clip" : atClipEnd ? "Replay clip" : "Play clip"
+          }
           accessibilityRole="button"
         >
           <Ionicons
-            name={isPlaying ? "pause" : "play"}
+            name={isPlaying ? "pause" : atClipEnd ? "refresh" : "play"}
             size={metrics.playIconSize}
             color={meetingTheme.onPrimary}
-            style={!isPlaying ? styles.playIconOffset : undefined}
+            style={!isPlaying && !atClipEnd ? styles.playIconOffset : undefined}
           />
         </Pressable>
 
