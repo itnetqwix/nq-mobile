@@ -213,7 +213,8 @@ export function useMeetingScreenshot({
         format: "jpg",
         quality: CAPTURE_JPEG_QUALITY,
         result: "tmpfile",
-        width: 1080,
+        // Side-by-side dual panes (960+3+960) — matches ScreenshotCompositeHost.
+        width: 1923,
       });
       setCompositeFrameUris([]);
       framesReadyPromiseRef.current = null;

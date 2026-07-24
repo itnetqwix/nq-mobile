@@ -1,7 +1,7 @@
 # Graph Report - nq-mobile  (2026-07-24)
 
 ## Corpus Check
-- 1108 files · ~921,727 words
+- 1108 files · ~921,767 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `62b914cc`
+- Built from commit: `2f58ebf0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -603,7 +603,7 @@
 
 ### Community 0 - "Live Call Modal Components"
 Cohesion: 0.03
-Nodes (167): updatePerFriendContentSettings(), Props, styles, TraineeProfileModal(), DesignSystemScreen(), styles, useDesignSystemStyles(), useInlineSaved() (+159 more)
+Nodes (163): updatePerFriendContentSettings(), Props, styles, TraineeProfileModal(), DesignSystemScreen(), styles, useDesignSystemStyles(), useInlineSaved() (+155 more)
 
 ### Community 1 - "Trainer Presence & Schedule"
 Cohesion: 0.12
@@ -623,7 +623,7 @@ Nodes (135): locker, brandFooterSub, brandFooterTitle, chooseVideo, clipDefault,
 
 ### Community 5 - "Social Feed & Friends"
 Cohesion: 0.02
-Nodes (171): LessonSummaryCard(), Props, styles, formatInsightDate(), Props, ReviewAnalysisCard(), styles, DeletionOtpStartResult (+163 more)
+Nodes (174): LessonSummaryCard(), Props, styles, formatInsightDate(), Props, ReviewAnalysisCard(), styles, DeletionOtpStartResult (+166 more)
 
 ### Community 6 - "Clip Share Inbox"
 Cohesion: 0.21
@@ -779,7 +779,7 @@ Nodes (55): LockerClip, fetchRecentTrainees(), postMyClipsGrouped(), ClipShareIn
 
 ### Community 44 - "Api Homeapi"
 Cohesion: 0.04
-Nodes (89): NestedCategoryGroup, SharedClipsGroup, fetchFriends(), CapturedShareSheet(), CapturedShareTarget, OPTIONS, Props, styles (+81 more)
+Nodes (91): NestedCategoryGroup, SharedClipsGroup, fetchFriends(), CapturedShareSheet(), CapturedShareTarget, OPTIONS, Props, styles (+83 more)
 
 ### Community 45 - "Locales Ar Chats"
 Cohesion: 0.04
@@ -867,7 +867,7 @@ Nodes (35): fetchStorageInfo(), getNetQwixLogoDataUrl(), GamePlanSessionMetaInpu
 
 ### Community 66 - "Components Instantlessonsessionactions"
 Cohesion: 0.08
-Nodes (32): ClipTaxonomy, ClipTaxonomyCategory, ClipTaxonomySubcategory, createLibrarySubmission(), deleteLockerClip(), extractData(), fetchClipTaxonomy(), fetchMyLibrarySubmissions() (+24 more)
+Nodes (34): ClipTaxonomy, ClipTaxonomyCategory, ClipTaxonomySubcategory, createLibrarySubmission(), deleteLockerClip(), extractData(), fetchClipTaxonomy(), fetchMyLibrarySubmissions() (+26 more)
 
 ### Community 67 - "Locales Ar Locker"
 Cohesion: 0.05
@@ -919,7 +919,7 @@ Nodes (20): useFontScale(), CompactA11yGuard, useCompactA11yGuard(), Breakpoint,
 
 ### Community 79 - "Auth Authsessionguard Isinauthgraceperiod"
 Cohesion: 0.06
-Nodes (50): useVoiceInput(), fetchOnlineUsers(), fetchTrainersWithSlots(), fetchSportCategories(), Props, SORT_OPTIONS, TrainerBrowseFiltersSheet(), ForYouTrainersSection() (+42 more)
+Nodes (47): useVoiceInput(), fetchOnlineUsers(), fetchTrainersWithSlots(), fetchSportCategories(), Props, SORT_OPTIONS, TrainerBrowseFiltersSheet(), ForYouTrainersSection() (+39 more)
 
 ### Community 80 - "Calling Clips Phases"
 Cohesion: 0.06
@@ -939,7 +939,7 @@ Nodes (53): confirmProceedToPaymentIfWalletShort(), formatBrand(), formatSavedCa
 
 ### Community 84 - "Api Homeapi Fetchinstantlessoneligibility"
 Cohesion: 0.02
-Nodes (143): useAiAssistantStyles(), fetchMyTrainerStats(), TrainerScheduleDay, Props, styles, useStyles(), WizardTitleBlock(), NetQwixLoader() (+135 more)
+Nodes (137): useAiAssistantStyles(), fetchMyTrainerStats(), TrainerScheduleDay, Props, styles, useStyles(), WizardTitleBlock(), NetQwixLoader() (+129 more)
 
 ### Community 85 - "Components Trainerprofilemodal"
 Cohesion: 0.11
@@ -967,7 +967,7 @@ Nodes (59): useReduceMotion(), useInlineClipRecording(), CapturedClipPlayer(), f
 
 ### Community 91 - "Api Masterapi Fetchmasterrow"
 Cohesion: 0.03
-Nodes (76): parseAiEnvelope(), ReviewAnalysisPayload, fetchReviewAnalysis(), fetchSmartSchedule(), SmartSchedulePayload, UseVoiceInputOptions, VoiceInputError, VoiceInputResult (+68 more)
+Nodes (75): parseAiEnvelope(), ReviewAnalysisPayload, fetchReviewAnalysis(), fetchSmartSchedule(), SmartSchedulePayload, UseVoiceInputOptions, VoiceInputError, VoiceInputResult (+67 more)
 
 ### Community 92 - "Community 92"
 Cohesion: 0.18
@@ -983,7 +983,7 @@ Nodes (11): CELL_MINUTES_OPTIONS, cellHeightForGranularity(), CellMinutes, DAYS,
 
 ### Community 95 - "Components Authescapelink"
 Cohesion: 0.05
-Nodes (70): SmartScheduleSuggestion, addEventToCalendar(), CalendarEvent, googleCalendarUrl(), resolveDates(), toUtcCompact(), Props, ScheduleBookingCalendar() (+62 more)
+Nodes (69): SmartScheduleSuggestion, addEventToCalendar(), CalendarEvent, googleCalendarUrl(), resolveDates(), toUtcCompact(), Props, ScheduleBookingCalendar() (+61 more)
 
 ### Community 96 - "Community 96"
 Cohesion: 0.07
@@ -1038,8 +1038,8 @@ Cohesion: 0.14
 Nodes (22): GuestFavoriteRow, appendEvent(), buildReplayPayload(), Event, EventKind, FavoriteRow, readGuestFavoriteIds(), recordGuestFavoriteEvent() (+14 more)
 
 ### Community 109 - "Instant Lesson Instantlessoncallkeep"
-Cohesion: 0.10
-Nodes (25): useHapticRefresh(), UseHapticRefreshOptions, UseHapticRefreshResult, AutoTopUpScreen(), formatSessionLabel(), getStatusConfig(), REASONS, ReportIssueScreen() (+17 more)
+Cohesion: 0.18
+Nodes (11): GlobalMessageSearchResults(), Props, GroupMembersSheet(), useSheetStyles(), FAQ_SECTIONS, FaqItem, FaqSection, normalizeAppCopy() (+3 more)
 
 ### Community 110 - "Api Privacyapi"
 Cohesion: 0.14
@@ -1242,8 +1242,8 @@ Cohesion: 0.25
 Nodes (12): CallPreferences, emit(), getCallPreferences(), hydrateCallPreferences(), Listener, listeners, setBackgroundBlurEnabled(), setJoinAudioOnlyPref() (+4 more)
 
 ### Community 160 - "Booking Bookingwizardvalidation"
-Cohesion: 0.03
-Nodes (125): AIFloatingButton(), Props, styles, useFabStyles(), VoiceInputState, Tip, GlobalMessageSearchResults(), Props (+117 more)
+Cohesion: 0.02
+Nodes (128): AIFloatingButton(), Props, styles, useFabStyles(), VoiceInputState, Tip, HomeBannerStrip(), Props (+120 more)
 
 ### Community 161 - "Locales Ar Faq"
 Cohesion: 0.12
@@ -2415,7 +2415,7 @@ Nodes (10): common, back, cancel, close, done, error, loading, ok (+2 more)
 
 ### Community 457 - "Community 457"
 Cohesion: 0.02
-Nodes (170): AIAssistantScreen(), postWriteUs(), postMagicLinkRequest(), NetqwixLogo(), Props, styles, AuthEscapeLink(), Props (+162 more)
+Nodes (189): AIAssistantScreen(), postWriteUs(), postMagicLinkRequest(), NetqwixLogo(), Props, styles, AuthEscapeLink(), Props (+181 more)
 
 ### Community 458 - "Community 458"
 Cohesion: 0.40

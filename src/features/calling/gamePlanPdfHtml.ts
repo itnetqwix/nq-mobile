@@ -73,6 +73,7 @@ function frameInitials(name: string): string {
   return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
 }
 
+/** Legacy vertical dual stacks only — new captures are already side-by-side. */
 function isStackedDualScreenshotAspect(width: number, height: number): boolean {
   if (!(width > 0) || !(height > 0)) return false;
   const ratio = height / width;
@@ -511,12 +512,12 @@ export function buildGamePlanPdfHtml(
         min-height: 70vh;
       }
       .frameImgCol {
-        flex: 0 0 80%;
-        max-width: 80%;
-        width: 80%;
+        flex: 0 0 86%;
+        max-width: 86%;
+        width: 86%;
         display: flex;
         align-items: center;
-        justify-content: center;
+        justify-content: flex-start;
         background: #000;
         border-radius: 0;
         overflow: hidden;
@@ -608,7 +609,9 @@ export function buildGamePlanPdfHtml(
         line-height: 1.45;
         color: ${PDF.bodyText};
         white-space: pre-wrap;
+        overflow-wrap: anywhere;
         word-break: break-word;
+        max-width: 100%;
       }
       .frameRowNotesMuted {
         margin: 0;

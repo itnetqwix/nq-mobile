@@ -1302,7 +1302,7 @@ export function MeetingSurface({
   const {
     pipBounds,
     focusPipSize,
-    focusPipPosition,
+    focusPipPosition
     inClipMode,
     inLiveFocus,
     defaultLiveLocalPipPosition,

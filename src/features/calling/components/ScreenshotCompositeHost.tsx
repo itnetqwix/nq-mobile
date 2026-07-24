@@ -9,10 +9,10 @@ type Props = {
   onFramesReady?: () => void;
 };
 
-const COMPOSITE_WIDTH = 1080;
-const COMPOSITE_PANE_HEIGHT = 720;
+const PANE_W = 960;
+const PANE_H = 540;
 
-/** On-screen (near-invisible) stack to merge dual-clip thumbnails before upload. */
+/** Near-invisible host: dual clips side-by-side before upload (matches PDF layout). */
 export function ScreenshotCompositeHost({
   frameUris,
   captureRef,
@@ -42,7 +42,8 @@ export function ScreenshotCompositeHost({
         position: "absolute",
         left: 0,
         top: 0,
-        width: COMPOSITE_WIDTH,
+        width: PANE_W * 2 + 3,
+        flexDirection: "row",
         backgroundColor: "#000",
         opacity: Platform.OS === "android" ? 0.02 : 0.01,
         zIndex: -1,
@@ -53,8 +54,9 @@ export function ScreenshotCompositeHost({
           key={`${uri}-${i}`}
           source={{ uri }}
           style={{
-            width: COMPOSITE_WIDTH,
-            height: COMPOSITE_PANE_HEIGHT,
+            width: PANE_W,
+            height: PANE_H,
+            marginRight: i === 0 ? 3 : 0,
             backgroundColor: "#000",
           }}
           resizeMode="cover"

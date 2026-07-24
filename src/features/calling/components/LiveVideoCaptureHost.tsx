@@ -39,7 +39,7 @@ export function LiveVideoCaptureHost({ stream, captureRef }: Props) {
         <RTCView
           key={rtcKey}
           streamURL={streamId}
-          objectFit="contain"
+          objectFit="cover"
           style={styles.rtc}
           zOrder={0}
         />
