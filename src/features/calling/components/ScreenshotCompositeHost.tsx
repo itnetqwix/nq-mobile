@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { Image, Platform, View, type LayoutChangeEvent } from "react-native";
-import { meetingTheme } from "../meetingTheme";
 
 type Props = {
   frameUris: string[];
@@ -44,7 +43,7 @@ export function ScreenshotCompositeHost({
         left: 0,
         top: 0,
         width: COMPOSITE_WIDTH,
-        backgroundColor: meetingTheme.clipStage,
+        backgroundColor: "#000",
         opacity: Platform.OS === "android" ? 0.02 : 0.01,
         zIndex: -1,
       }}
@@ -56,9 +55,9 @@ export function ScreenshotCompositeHost({
           style={{
             width: COMPOSITE_WIDTH,
             height: COMPOSITE_PANE_HEIGHT,
-            backgroundColor: meetingTheme.clipStage,
+            backgroundColor: "#000",
           }}
-          resizeMode="contain"
+          resizeMode="cover"
           onLoadEnd={() => setLoadedCount((n) => n + 1)}
         />
       ))}

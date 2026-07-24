@@ -6,7 +6,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -48,6 +47,7 @@ import { getNetQwixLogoDataUrl } from "../gamePlanBrandLogo";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { LockerViewerModal } from "../../dashboard/components/locker/LockerViewerModal";
 import { ReportImageCropModal } from "./ReportImageCropModal";
+import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
 import {
   parseReportScreenshotItems,
   PDF_FRAME_IMAGE_MISSING_PLACEHOLDER,
@@ -831,10 +831,9 @@ export function SessionGamePlanModal({
                           <Ionicons name="trash-outline" size={18} color={c.danger} />
                         </Pressable>
                       </View>
-                      <Image
-                        source={{ uri: getS3ImageUrl(item.imageUrl) }}
+                      <ScreenshotPdfPreview
+                        uri={getS3ImageUrl(item.imageUrl)}
                         style={styles.shotImage}
-                        resizeMode="contain"
                       />
                       <Text style={styles.shotIndex}>
                         {t("calling.gamePlan.frame", { n: index + 1 })}

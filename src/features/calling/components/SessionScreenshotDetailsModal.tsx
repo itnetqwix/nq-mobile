@@ -7,7 +7,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -35,6 +34,7 @@ import {
 } from "../reportDataUtils";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { ReportImageCropModal } from "./ReportImageCropModal";
+import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { keyboardAvoidingBehavior } from "../../../lib/keyboard";
@@ -361,8 +361,8 @@ export function SessionScreenshotDetailsModal({
               <View style={styles.body}>
                 {previewUri ? (
                   <>
-                    <Image
-                      source={{ uri: previewUri }}
+                    <ScreenshotPdfPreview
+                      uri={previewUri}
                       style={styles.preview}
                       resizeMode="cover"
                     />

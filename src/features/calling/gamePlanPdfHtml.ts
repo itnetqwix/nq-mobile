@@ -74,7 +74,11 @@ function frameInitials(name: string): string {
 }
 
 function isStackedDualScreenshotAspect(width: number, height: number): boolean {
-  return width > 0 && height > 0 && height / width >= 1.1;
+  if (!(width > 0) || !(height > 0)) return false;
+  const ratio = height / width;
+  if (ratio < 1.1 || ratio > 1.5) return false;
+  const halfRatio = height / 2 / width;
+  return halfRatio >= 0.45 && halfRatio <= 0.8;
 }
 
 function peekDataUrlRasterSize(
@@ -410,8 +414,8 @@ export function buildGamePlanPdfHtml(
         align-items: baseline;
       }
       .metaLabel {
-        flex: 0 0 118px;
-        font-size: 10px;
+        flex: 0 0 100px;
+        font-size: 9px;
         font-weight: 700;
         color: ${PDF.subtleText};
         text-transform: uppercase;
@@ -419,10 +423,11 @@ export function buildGamePlanPdfHtml(
       }
       .metaValue {
         flex: 1;
-        font-size: 13px;
-        line-height: 1.4;
+        font-size: 11px;
+        line-height: 1.35;
         font-weight: 600;
         color: ${PDF.bodyText};
+        word-break: break-word;
       }
       .coverNotes {
         margin: 4px 0 0;
@@ -490,15 +495,15 @@ export function buildGamePlanPdfHtml(
       }
       .frameRow {
         display: flex;
-        flex-direction: column;
+        flex-direction: row;
         align-items: stretch;
         gap: 10px;
         flex: 1;
         min-height: 0;
-        padding: 12px;
+        padding: 8px;
         border: 1px solid ${PDF.rule};
-        border-radius: 12px;
-        background: ${PDF.metaCardBg};
+        border-radius: 10px;
+        background: transparent;
         page-break-inside: avoid;
       }
       .frameRow--hero {
@@ -506,14 +511,14 @@ export function buildGamePlanPdfHtml(
         min-height: 70vh;
       }
       .frameImgCol {
-        flex: 1 1 auto;
-        width: 100%;
-        max-width: 100%;
+        flex: 0 0 80%;
+        max-width: 80%;
+        width: 80%;
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #111;
-        border-radius: 8px;
+        background: #000;
+        border-radius: 0;
         overflow: hidden;
         min-height: 240px;
       }
@@ -523,17 +528,19 @@ export function buildGamePlanPdfHtml(
       .frameDualPair {
         display: flex;
         flex-direction: row;
-        gap: 2px;
+        gap: 3px;
         width: 100%;
         align-items: stretch;
-        background: #111;
+        background: #000;
       }
       .frameDualPane {
         flex: 1;
         overflow: hidden;
         aspect-ratio: 16 / 9;
         position: relative;
-        background: #111;
+        background: #000;
+        border: 1.5px solid #000;
+        box-sizing: border-box;
       }
       .frameDualPane img {
         position: absolute;
@@ -548,12 +555,14 @@ export function buildGamePlanPdfHtml(
       }
       .frameSideImg {
         width: 100%;
-        max-height: 58vh;
+        max-height: 62vh;
         object-fit: contain;
-        background: #111;
+        background: #000;
+        border: 1.5px solid #000;
+        box-sizing: border-box;
       }
       .framesPage--hero .frameSideImg {
-        max-height: 68vh;
+        max-height: 72vh;
       }
       .framePlaceholder {
         width: 100%;
@@ -562,46 +571,49 @@ export function buildGamePlanPdfHtml(
         align-items: center;
         justify-content: center;
         color: ${PDF.placeholderText};
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 600;
         text-align: center;
         padding: 16px;
       }
       .frameTextCol {
-        flex: 0 0 auto;
+        flex: 1;
         min-width: 0;
         display: flex;
         flex-direction: column;
         justify-content: flex-start;
         padding: 2px 2px 0;
+        overflow: hidden;
       }
       .frameRowEyebrow {
-        margin: 0 0 8px;
-        font-size: 10px;
+        margin: 0 0 6px;
+        font-size: 8px;
         font-weight: 700;
         letter-spacing: 0.1em;
         text-transform: uppercase;
         color: ${PDF.subtleText};
       }
       .frameRowTitle {
-        margin: 0 0 10px;
-        font-size: 17px;
+        margin: 0 0 8px;
+        font-size: 12px;
         font-weight: 800;
         line-height: 1.3;
         letter-spacing: -0.01em;
         color: ${PDF.headingText};
+        word-break: break-word;
       }
       .frameRowNotes {
         margin: 0;
-        font-size: 13px;
-        line-height: 1.55;
+        font-size: 10px;
+        line-height: 1.45;
         color: ${PDF.bodyText};
         white-space: pre-wrap;
+        word-break: break-word;
       }
       .frameRowNotesMuted {
         margin: 0;
-        font-size: 13px;
-        line-height: 1.55;
+        font-size: 10px;
+        line-height: 1.45;
         color: ${PDF.subtleText};
         font-style: italic;
       }
@@ -643,10 +655,10 @@ export function buildGamePlanPdfHtml(
       .expertSessionMeta .metaRow { margin-bottom: 10px; }
       .expertSessionMeta .metaRow:last-child { margin-bottom: 0; }
       .expertPhotoWrap {
-        flex: 0 0 120px;
-        width: 120px;
-        height: 120px;
-        border-radius: 60px;
+        flex: 0 0 140px;
+        width: 140px;
+        height: 140px;
+        border-radius: 70px;
         overflow: hidden;
         border: 3px solid ${PDF.brand};
         background: #ffffff;
