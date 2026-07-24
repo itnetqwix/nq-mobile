@@ -75,11 +75,9 @@ function frameInitials(name: string): string {
 
 /** Legacy vertical dual stacks only — new captures are already side-by-side. */
 function isStackedDualScreenshotAspect(width: number, height: number): boolean {
-  if (!(width > 0) || !(height > 0)) return false;
-  const ratio = height / width;
-  if (ratio < 1.1 || ratio > 1.5) return false;
-  const halfRatio = height / 2 / width;
-  return halfRatio >= 0.45 && halfRatio <= 0.8;
+  // Keep in sync with screenshotLayout.isStackedDualScreenshotAspect.
+  if (!(width > 0) || !(height > 0) || width >= height) return false;
+  return false;
 }
 
 function peekDataUrlRasterSize(

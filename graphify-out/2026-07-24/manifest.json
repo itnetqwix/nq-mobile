@@ -1055,8 +1055,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/clipSeekSync.test.ts": {
-    "mtime": 1784058300.9280677,
-    "ast_hash": "bb7c2cd7a5de53dd93db20dccec96ea8",
+    "mtime": 1784891219.0447073,
+    "ast_hash": "cded33cfc33549eb3e38e8e74ec68b0f",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/clipZoomPanUtils.test.ts": {
@@ -1305,8 +1305,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/clipSeekSync.ts": {
-    "mtime": 1784058176.7758334,
-    "ast_hash": "379f8bc90466e1f55f450b05fe278ab8",
+    "mtime": 1784891203.403633,
+    "ast_hash": "fd435c0975f23fc0ac2e136628db1eca",
     "semantic_hash": ""
   },
   "src/features/calling/clipSocketParity.ts": {
@@ -1810,8 +1810,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingClipStage.tsx": {
-    "mtime": 1784826740.20824,
-    "ast_hash": "0335bc4d4760eecf6a89b54d8ab2a9fe",
+    "mtime": 1784891212.3843,
+    "ast_hash": "35318aac8deda879d51f36d3b3823006",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingPipControllers.ts": {

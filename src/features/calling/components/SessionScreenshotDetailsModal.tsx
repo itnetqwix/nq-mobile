@@ -364,7 +364,7 @@ export function SessionScreenshotDetailsModal({
                     <ScreenshotPdfPreview
                       uri={previewUri}
                       style={styles.preview}
-                      resizeMode="cover"
+                      resizeMode="contain"
                     />
                     <View style={styles.toolRow}>
                       <Pressable

@@ -11,17 +11,21 @@ export function resolveScreenshotClipPanes(args: {
 }
 
 /**
- * Dual-clip captures are stacked vertically then shown side-by-side in the PDF.
- * Mobile composite ≈ 1.33; web dual stack ≈ 1.125. Tall single frames must not split.
+ * Legacy vertical dual stacks only — new captures are already side-by-side landscape.
+ *
+ * Prefer false on ambiguity: a 3:4 / 4:3 single clip (e.g. 1080×1440) shares the
+ * same aspect as the old mobile stack and must NOT be split into fake side-by-side.
+ * New duals are landscape (width > height) and never need this path.
  */
 export function isStackedDualScreenshotAspect(
   width: number,
   height: number
 ): boolean {
   if (!(width > 0) || !(height > 0)) return false;
-  const ratio = height / width;
-  if (ratio < 1.1 || ratio > 1.5) return false;
-  const halfRatio = height / 2 / width;
-  return halfRatio >= 0.45 && halfRatio <= 0.8;
+  // New side-by-side composites + all singles that are landscape.
+  if (width >= height) return false;
+  // ponytail: disable aspect-only split — false positives on single clips; upgrade
+  // with capture metadata / seam detection if legacy stacked assets must reflow.
+  return false;
 }
 

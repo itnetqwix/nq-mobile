@@ -18,13 +18,14 @@ describe("resolveScreenshotClipPanes", () => {
 });
 
 describe("isStackedDualScreenshotAspect", () => {
-  it("treats dual composites as stacked", () => {
-    expect(isStackedDualScreenshotAspect(1080, 1440)).toBe(true);
-    expect(isStackedDualScreenshotAspect(1280, 1440)).toBe(true);
+  it("never splits new side-by-side landscapes", () => {
+    expect(isStackedDualScreenshotAspect(1923, 540)).toBe(false);
+    expect(isStackedDualScreenshotAspect(1280, 720)).toBe(false);
   });
 
-  it("keeps single landscape and tall frames intact", () => {
-    expect(isStackedDualScreenshotAspect(1280, 720)).toBe(false);
+  it("keeps single frames intact (incl. 3:4 that matched legacy stack aspect)", () => {
+    expect(isStackedDualScreenshotAspect(1080, 1440)).toBe(false);
     expect(isStackedDualScreenshotAspect(1080, 1920)).toBe(false);
+    expect(isStackedDualScreenshotAspect(1280, 1440)).toBe(false);
   });
 });

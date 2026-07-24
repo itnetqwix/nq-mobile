@@ -13,6 +13,7 @@ import {
   captureClipFrames,
 } from "./captureClipScreenshot";
 import { acceptNonBlankCapture } from "./captureQuality";
+import { composeSideBySideFrames } from "./composeSideBySideFrames";
 import { normalizeReportImageKeys } from "./reportDataUtils";
 import { requestScreenshotUpload, fetchSessionReport } from "./meetingReportApi";
 
@@ -196,6 +197,12 @@ export function useMeetingScreenshot({
   const captureCompositeFromFrames = useCallback(
     async (frameUris: string[]): Promise<string | null> => {
       if (frameUris.length < 2) return frameUris[0] ?? null;
+      // Skia side-by-side (aspect-preserving) — keeps per-pane burn-in aligned.
+      // Falls back to the near-invisible Image host if Skia compose fails.
+      const skia = await composeSideBySideFrames(frameUris);
+      const skiaOk = await acceptNonBlankCapture(skia);
+      if (skiaOk) return skiaOk;
+
       let resolveReady!: () => void;
       const readyPromise = new Promise<void>((resolve) => {
         resolveReady = resolve;
@@ -207,13 +214,10 @@ export function useMeetingScreenshot({
         delay(COMPOSITE_LAYOUT_DELAY_MS).then(() => undefined),
       ]);
       await delay(40);
-      // Match practice: plain captureRef on Image stack — NOT RTC captureViewShot
-      // (iOS texture often returns a solid white frame that passes black-only blank checks).
       const raw = await captureRef(compositeHostRef, {
         format: "jpg",
         quality: CAPTURE_JPEG_QUALITY,
         result: "tmpfile",
-        // Side-by-side dual panes (960+3+960) — matches ScreenshotCompositeHost.
         width: 1923,
       });
       setCompositeFrameUris([]);

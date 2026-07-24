@@ -1130,8 +1130,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/screenshotLayout.test.ts": {
-    "mtime": 1784886294.0072868,
-    "ast_hash": "1905af1c7e20cec298bfe2cea9fbf2d8",
+    "mtime": 1784899201.8314035,
+    "ast_hash": "7e101d3658ef5bc37a9a24b5cd4505e7",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/screenshotUploadQueue.test.ts": {
@@ -1545,8 +1545,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ScreenshotCompositeHost.tsx": {
-    "mtime": 1784889738.3423786,
-    "ast_hash": "c6aedf1e9ec5156a39274eeeb2c9de89",
+    "mtime": 1784899199.632754,
+    "ast_hash": "b19edde7139fe477e24cc93fbdedbe14",
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionDepartureModal.tsx": {
@@ -1580,8 +1580,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionScreenshotDetailsModal.tsx": {
-    "mtime": 1784886294.007199,
-    "ast_hash": "e2647d8459329acff67fafa5ec996ad3",
+    "mtime": 1784899251.5215235,
+    "ast_hash": "31af194ce21ee09f79cad1602ccbcfc5",
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionScreenshotSheet.tsx": {
@@ -1660,8 +1660,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanPdfHtml.ts": {
-    "mtime": 1784890006.9019926,
-    "ast_hash": "f4bcb7f9b4dbd2a6c0bd462a15fc56c6",
+    "mtime": 1784899202.2370727,
+    "ast_hash": "f53be3f4ca5534289400549ec62f1f88",
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanPdfStrategy.ts": {
@@ -1920,8 +1920,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/screenshotLayout.ts": {
-    "mtime": 1784886294.0112202,
-    "ast_hash": "51cb31e427a849f7e1fc416b575bb1b8",
+    "mtime": 1784899173.1921957,
+    "ast_hash": "1c36ed9f8f7e1d2a38c78a42e17253fb",
     "semantic_hash": ""
   },
   "src/features/calling/screenshotUploadQueue.ts": {
@@ -2020,8 +2020,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useMeetingScreenshot.ts": {
-    "mtime": 1784889799.806812,
-    "ast_hash": "e203cd5d6a3f6efe6d6bf14066514eb7",
+    "mtime": 1784899196.4571378,
+    "ast_hash": "4420bcf768342498e9f6332efae9ec3d",
     "semantic_hash": ""
   },
   "src/features/calling/useScreenshotUploadRetry.ts": {
@@ -3625,8 +3625,8 @@
     "semantic_hash": ""
   },
   "src/features/practice-session/PracticeStudio.tsx": {
-    "mtime": 1784103998.9863129,
-    "ast_hash": "67cfdb7b90a45c32f3c871523e280350",
+    "mtime": 1784899239.805385,
+    "ast_hash": "602a233b49f1d3ffb0148d70b020dcff",
     "semantic_hash": ""
   },
   "src/features/practice-session/PracticeTrainerGuide.tsx": {
@@ -5640,8 +5640,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ScreenshotPdfPreview.tsx": {
-    "mtime": 1784886293.9721763,
-    "ast_hash": "37111e8e9142d2184fdccc767475854b",
+    "mtime": 1784899248.6799626,
+    "ast_hash": "9d397e4582109a1788ac55267992f895",
+    "semantic_hash": ""
+  },
+  "src/features/calling/composeSideBySideFrames.ts": {
+    "mtime": 1784899172.8168585,
+    "ast_hash": "49fb9c54b5e23f3542a218be90beaf8b",
     "semantic_hash": ""
   }
 }

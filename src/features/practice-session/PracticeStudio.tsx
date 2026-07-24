@@ -40,6 +40,7 @@ import {
 import { composeAnnotationBurnInJpeg } from "../calling/annotationBurnInCompose";
 import { captureClipFrames } from "../calling/captureClipScreenshot";
 import { acceptNonBlankCapture } from "../calling/captureQuality";
+import { composeSideBySideFrames } from "../calling/composeSideBySideFrames";
 import {
   captureLiveVideoFrame,
   isMediaStreamVideoReady,
@@ -643,30 +644,32 @@ export function PracticeStudio({ onExit }: Props) {
           if (ok) accepted.push(ok);
         }
         if (accepted.length >= 2) {
-          // Burn each pane onto its own frame, then stack — UV is per-clip.
+          // Burn each pane onto its own frame, then side-by-side — UV is per-clip.
           const burned0 = await burnInAnnotations(accepted[0]!, sources[0]?.paneIndex ?? 0);
           const burned1 = await burnInAnnotations(accepted[1]!, sources[1]?.paneIndex ?? 1);
-          const ready = new Promise<void>((resolve) => {
-            compositeReadyResolveRef.current = resolve;
-          });
-          setCompositeFrameUris([burned0, burned1]);
-          await Promise.race([
-            ready,
-            new Promise<void>((r) => setTimeout(r, 280)),
-          ]);
-          await new Promise<void>((r) => setTimeout(r, 40));
-          if (compositeHostRef.current) {
+          const composed = await composeSideBySideFrames([burned0, burned1]);
+          uri = (await acceptNonBlankCapture(composed)) ?? null;
+          if (!uri && compositeHostRef.current) {
+            const ready = new Promise<void>((resolve) => {
+              compositeReadyResolveRef.current = resolve;
+            });
+            setCompositeFrameUris([burned0, burned1]);
+            await Promise.race([
+              ready,
+              new Promise<void>((r) => setTimeout(r, 280)),
+            ]);
+            await new Promise<void>((r) => setTimeout(r, 40));
             uri = await acceptNonBlankCapture(
               await captureRef(compositeHostRef, {
                 format: "jpg",
                 quality: 0.96,
                 result: "tmpfile",
-                width: 1080,
+                width: 1923,
               })
             );
+            setCompositeFrameUris([]);
+            compositeReadyResolveRef.current = null;
           }
-          setCompositeFrameUris([]);
-          compositeReadyResolveRef.current = null;
           clipAlreadyBurned = true;
         } else {
           const pane = sources[0]?.paneIndex ?? 0;

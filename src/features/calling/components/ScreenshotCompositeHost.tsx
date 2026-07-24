@@ -59,7 +59,7 @@ export function ScreenshotCompositeHost({
             marginRight: i === 0 ? 3 : 0,
             backgroundColor: "#000",
           }}
-          resizeMode="cover"
+          resizeMode="contain"
           onLoadEnd={() => setLoadedCount((n) => n + 1)}
         />
       ))}
