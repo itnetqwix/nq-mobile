@@ -1293,7 +1293,7 @@ export function MeetingSurface({
                 LESSON_SESSION_PHASE.BUFFERING_VIDEO ||
               videoReadiness.localReady
             ? videoReadiness.localReady
-              ? "Waiting for partner’s video…"
+              ? "Video Syncing..."
               : "Loading videos…"
             : null
       : null;
