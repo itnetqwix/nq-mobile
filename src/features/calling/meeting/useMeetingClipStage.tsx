@@ -7,6 +7,7 @@ import type { ContentRect } from "../annotationCoords";
 import type { ZoomPanEmitMode } from "../components/ClipPlayer";
 import {
   computeSeekTargetMsForPane,
+  resolveLockEnterProgresses,
   resolveLockedSeekProgresses,
 } from "../clipSeekSync";
 import { clipIdOf, resolveClipPlayback } from "../clipSyncUtils";
@@ -363,8 +364,11 @@ export function useMeetingClipStage(args: {
     if (clipSync.clipFocusIndex != null) {
       clipSync.setClipFocus(null);
     }
-    // Lock anchors: keep clip 1 where scrubbed; clip 2 always starts at 0.
-    const progresses: [number, number] = [clipProgresses[0], 0];
+    // Preserve each clip's scrubbed offset (same as pre-Jul-15 lock enter).
+    const progresses = resolveLockEnterProgresses([
+      clipProgresses[0],
+      clipProgresses[1],
+    ]);
     clipEndedRef.current = [false, false];
     clipProgressRefs.current = progresses;
     setClipProgresses(progresses);

@@ -4,6 +4,7 @@ import {
   CLIP_PLAYER_TIME_UPDATE_SEC,
   computeSeekTargetMsForPane,
   nextAndroidChaseTarget,
+  resolveLockEnterProgresses,
   resolveLockedSeekProgresses,
   resolveLockedTimelineProgress,
   SCRUB_SEEK_TOLERANCE_SEC,
@@ -154,6 +155,11 @@ describe("clipSeekSync", () => {
     expect(resolveLockedSeekProgresses(8, [10, 12], [3, 5])).toEqual([6, 8]);
     // shorter clamps at end
     expect(resolveLockedSeekProgresses(20, [10, 4], [1, 1])).toEqual([10, 4]);
+  });
+
+  it("lock enter preserves both scrubbed offsets", () => {
+    expect(resolveLockEnterProgresses([2, 4])).toEqual([2, 4]);
+    expect(resolveLockEnterProgresses([-1, 3.5])).toEqual([0, 3.5]);
   });
 
   it("locked timeline progress reads the longer clip", () => {

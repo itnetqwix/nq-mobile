@@ -130,6 +130,16 @@ export function resolveLockedSeekProgresses(
   return video0Longer ? [longerNext, shorterNext] : [shorterNext, longerNext];
 }
 
+/** Snapshot both pane times when entering lock — preserve independent scrub offsets. */
+export function resolveLockEnterProgresses(
+  current: [number, number]
+): [number, number] {
+  return [
+    Math.max(0, Number(current[0]) || 0),
+    Math.max(0, Number(current[1]) || 0),
+  ];
+}
+
 /** Slider / heartbeat value while locked — always the longer clip's time (web range value). */
 export function resolveLockedTimelineProgress(
   progresses: [number, number],

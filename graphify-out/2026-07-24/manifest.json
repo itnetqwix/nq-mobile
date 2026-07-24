@@ -1130,7 +1130,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/screenshotLayout.test.ts": {
-    "mtime": 1784883765.9540136,
+    "mtime": 1784886294.0072868,
     "ast_hash": "1905af1c7e20cec298bfe2cea9fbf2d8",
     "semantic_hash": ""
   },
@@ -1430,8 +1430,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/LiveVideoCaptureHost.tsx": {
-    "mtime": 1784118399.6479728,
-    "ast_hash": "7a7818e45bc1b1c1ad33597dd538da3d",
+    "mtime": 1784889946.1664276,
+    "ast_hash": "a0d81fb008b3c7e0d338b1e0e6d29d05",
     "semantic_hash": ""
   },
   "src/features/calling/components/LockedDualClipStage.tsx": {
@@ -1525,7 +1525,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/RatingsModal.tsx": {
-    "mtime": 1784881576.373973,
+    "mtime": 1784886293.960705,
     "ast_hash": "a84050427df18e4e96b7ac83231b694e",
     "semantic_hash": ""
   },
@@ -1545,8 +1545,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ScreenshotCompositeHost.tsx": {
-    "mtime": 1784883765.381704,
-    "ast_hash": "3bb199da984234a9fb085095c6092d33",
+    "mtime": 1784889738.3423786,
+    "ast_hash": "c6aedf1e9ec5156a39274eeeb2c9de89",
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionDepartureModal.tsx": {
@@ -1560,7 +1560,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionGamePlanModal.tsx": {
-    "mtime": 1784884048.4341762,
+    "mtime": 1784886293.948424,
     "ast_hash": "8c3a040559a9c6aa5e4e8337b710f342",
     "semantic_hash": ""
   },
@@ -1580,7 +1580,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionScreenshotDetailsModal.tsx": {
-    "mtime": 1784884051.37016,
+    "mtime": 1784886294.007199,
     "ast_hash": "e2647d8459329acff67fafa5ec996ad3",
     "semantic_hash": ""
   },
@@ -1660,8 +1660,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanPdfHtml.ts": {
-    "mtime": 1784883961.252604,
-    "ast_hash": "e02d2b03a2fab44dc06602d55c6bda5d",
+    "mtime": 1784890006.9019926,
+    "ast_hash": "f4bcb7f9b4dbd2a6c0bd462a15fc56c6",
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanPdfStrategy.ts": {
@@ -1800,8 +1800,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1784839198.1263366,
-    "ast_hash": "9a29c2837cc042ce71dec451a6929870",
+    "mtime": 1784888148.334691,
+    "ast_hash": "045061c11c30bfcd8e8b3a920a572610",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
@@ -1920,7 +1920,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/screenshotLayout.ts": {
-    "mtime": 1784883733.4670856,
+    "mtime": 1784886294.0112202,
     "ast_hash": "51cb31e427a849f7e1fc416b575bb1b8",
     "semantic_hash": ""
   },
@@ -2020,8 +2020,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useMeetingScreenshot.ts": {
-    "mtime": 1784101816.790044,
-    "ast_hash": "d3cb29163ad618dd7905f7858bd786b5",
+    "mtime": 1784889799.806812,
+    "ast_hash": "e203cd5d6a3f6efe6d6bf14066514eb7",
     "semantic_hash": ""
   },
   "src/features/calling/useScreenshotUploadRetry.ts": {
@@ -5640,7 +5640,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ScreenshotPdfPreview.tsx": {
-    "mtime": 1784883894.2734985,
+    "mtime": 1784886293.9721763,
     "ast_hash": "37111e8e9142d2184fdccc767475854b",
     "semantic_hash": ""
   }
