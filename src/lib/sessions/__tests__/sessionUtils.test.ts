@@ -196,9 +196,21 @@ describe("sessionUtils", () => {
       session_start_time: "14:00",
       session_end_time: "15:00",
       time_zone: "America/New_York",
+      start_time: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
     };
     expect(isPendingBooking(scheduledPending)).toBe(true);
     expect(shouldShowInDashboardPending(scheduledPending)).toBe(true);
     expect(shouldShowInDashboardRequests(scheduledPending)).toBe(true);
+  });
+
+  it("hides past-start scheduled pending from dashboard requests", () => {
+    const past = {
+      is_instant: false,
+      status: "booked",
+      start_time: new Date(Date.now() - 60_000).toISOString(),
+    };
+    expect(isPendingBooking(past)).toBe(true);
+    expect(shouldShowInDashboardPending(past)).toBe(false);
+    expect(shouldShowInDashboardRequests(past)).toBe(false);
   });
 });

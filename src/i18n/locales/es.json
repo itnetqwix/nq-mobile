@@ -995,6 +995,8 @@
       "trainerCancelled": "Cancelada por el entrenador",
       "traineeCancelled": "Cancelada por el alumno",
       "traineeCancelledScheduled": "Cancelada por el alumno antes de la confirmación",
+      "unconfirmedExpired": "Sin confirmar — expiró a la hora de inicio",
+      "overlapSuperseded": "Cancelada — se confirmó otra sesión solapada primero",
       "cancelled": "Cancelada"
     },
     "cancelBookingTitle": "¿Cancelar esta reserva?",

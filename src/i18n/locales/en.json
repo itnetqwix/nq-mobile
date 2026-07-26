@@ -2505,6 +2505,8 @@
       "trainerCancelled": "Cancelled by expert",
       "traineeCancelled": "Cancelled by enthusiast",
       "traineeCancelledScheduled": "Cancelled by enthusiast before confirmation",
+      "unconfirmedExpired": "Unconfirmed — expired at start time",
+      "overlapSuperseded": "Cancelled — overlapping session confirmed first",
       "cancelled": "Cancelled"
     },
     "cancelBookingTitle": "Cancel this booking?",

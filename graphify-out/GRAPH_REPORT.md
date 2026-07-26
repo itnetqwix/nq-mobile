@@ -1,16 +1,16 @@
-# Graph Report - nq-mobile  (2026-07-25)
+# Graph Report - nq-mobile  (2026-07-26)
 
 ## Corpus Check
-- 1111 files · ~922,308 words
+- 1111 files · ~922,409 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 11520 nodes · 25900 edges · 540 communities (512 shown, 28 thin omitted)
+- 11520 nodes · 25901 edges · 536 communities (508 shown, 28 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 120 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c846165c`
+- Built from commit: `7063474a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -454,7 +454,6 @@
 - [[_COMMUNITY_Community 436|Community 436]]
 - [[_COMMUNITY_Community 438|Community 438]]
 - [[_COMMUNITY_Community 439|Community 439]]
-- [[_COMMUNITY_Community 440|Community 440]]
 - [[_COMMUNITY_Community 441|Community 441]]
 - [[_COMMUNITY_Community 442|Community 442]]
 - [[_COMMUNITY_Community 444|Community 444]]
@@ -506,7 +505,6 @@
 - [[_COMMUNITY_Community 497|Community 497]]
 - [[_COMMUNITY_Community 498|Community 498]]
 - [[_COMMUNITY_Community 499|Community 499]]
-- [[_COMMUNITY_Community 500|Community 500]]
 - [[_COMMUNITY_Community 501|Community 501]]
 - [[_COMMUNITY_Community 502|Community 502]]
 - [[_COMMUNITY_Community 503|Community 503]]
@@ -520,7 +518,6 @@
 - [[_COMMUNITY_Community 511|Community 511]]
 - [[_COMMUNITY_Community 513|Community 513]]
 - [[_COMMUNITY_Community 514|Community 514]]
-- [[_COMMUNITY_Community 515|Community 515]]
 - [[_COMMUNITY_Community 516|Community 516]]
 - [[_COMMUNITY_Community 517|Community 517]]
 - [[_COMMUNITY_Community 518|Community 518]]
@@ -532,7 +529,6 @@
 - [[_COMMUNITY_Community 529|Community 529]]
 - [[_COMMUNITY_Community 530|Community 530]]
 - [[_COMMUNITY_Community 531|Community 531]]
-- [[_COMMUNITY_Community 532|Community 532]]
 - [[_COMMUNITY_Community 533|Community 533]]
 - [[_COMMUNITY_Community 534|Community 534]]
 - [[_COMMUNITY_Community 535|Community 535]]
@@ -571,10 +567,10 @@
   src/features/instant-lesson/instantLessonCallKeep.ts → scripts/generate-app-icons.mjs
 - `useAvatarCacheBust()` --calls--> `require`  [INFERRED]
   src/lib/avatarCacheBust.ts → scripts/generate-app-icons.mjs
-- `readAuthAccountType()` --calls--> `require`  [INFERRED]
-  src/lib/queryInvalidation.ts → scripts/generate-app-icons.mjs
-- `loadMediaLibrary()` --calls--> `require`  [INFERRED]
-  src/lib/media/downloadVideoToLibrary.ts → scripts/generate-app-icons.mjs
+- `clarity()` --calls--> `require`  [INFERRED]
+  src/lib/clarity.ts → scripts/generate-app-icons.mjs
+- `initMobileSentry()` --calls--> `require`  [INFERRED]
+  src/lib/sentry.ts → scripts/generate-app-icons.mjs
 
 ## Import Cycles
 - 1-file cycle: `metro.config.js -> metro.config.js`
@@ -588,19 +584,19 @@
 - **Trainee Mid-Lesson Clips Phased Rollout** — calling_clips_phases_phase0_contract, calling_clips_phases_phase1_trainee_send, calling_clips_phases_phase2_trainer_receive_sync [EXTRACTED 1.00]
 - **System States Global Gate Providers** — system_states_readme_system_gate_provider, system_states_readme_use_session_expired_navigation, system_states_readme_use_update_required_gate [EXTRACTED 1.00]
 
-## Communities (540 total, 28 thin omitted)
+## Communities (536 total, 28 thin omitted)
 
 ### Community 0 - "Live Call Modal Components"
 Cohesion: 0.03
-Nodes (157): postUpdateMobileNumber(), ProfileUpdate, Props, styles, TraineeProfileModal(), DesignSystemScreen(), styles, useDesignSystemStyles() (+149 more)
+Nodes (166): DeletionOtpStartResult, postUpdateMobileNumber(), ProfileUpdate, DesignSystemScreen(), styles, useDesignSystemStyles(), bumpAvatarCacheBust(), _listeners (+158 more)
 
 ### Community 1 - "Trainer Presence & Schedule"
-Cohesion: 0.05
-Nodes (66): DeletionOtpStartResult, AuthEscapeLink(), Props, useStyles(), CallSlotTakenOverModal(), Props, useStyles(), CredentialRowEditor() (+58 more)
+Cohesion: 0.03
+Nodes (102): useReduceMotion(), LessonSummaryCard(), Props, styles, styles, useSharedStepStyles(), Props, styles (+94 more)
 
 ### Community 2 - "Home Content & CMS"
-Cohesion: 0.17
-Nodes (15): assertLocalFileIsPdf(), isLocalFilePdf(), buildPdfJsViewerHtml(), PdfJsViewerMode, pdfReadAccessDirectoryFromFileUri(), s3KeyFromMediaUri(), pdfReadAccessDirectory(), ResolvedPdfForViewing (+7 more)
+Cohesion: 0.24
+Nodes (12): assertLocalFileIsPdf(), isLocalFilePdf(), buildPdfJsViewerHtml(), PdfJsViewerMode, pdfReadAccessDirectoryFromFileUri(), s3KeyFromMediaUri(), pdfReadAccessDirectory(), ResolvedPdfForViewing (+4 more)
 
 ### Community 3 - "English Auth Translations"
 Cohesion: 0.02
@@ -611,8 +607,8 @@ Cohesion: 0.01
 Nodes (135): locker, brandFooterSub, brandFooterTitle, chooseVideo, clipDefault, clipSizeUnknown, clipTooLargeBody, clipTooLargeTitle (+127 more)
 
 ### Community 5 - "Social Feed & Friends"
-Cohesion: 0.02
-Nodes (139): NetqwixMark(), Props, styles, precallNetworkLabel(), ChatDaySeparator(), Props, styles, ChatPinnedBanner() (+131 more)
+Cohesion: 0.03
+Nodes (80): NetqwixMark(), Props, styles, precallNetworkLabel(), Args, InlineClipCapture, useInlineClipRecording(), CompareColumn() (+72 more)
 
 ### Community 6 - "Clip Share Inbox"
 Cohesion: 0.09
@@ -631,8 +627,8 @@ Cohesion: 0.04
 Nodes (100): useAnnotationSync(), fetchMeetingSession(), fetchScheduledMeetings(), ActiveCall, registerActiveCall(), unregisterActiveCall(), CallProvider(), CALL_EVENTS (+92 more)
 
 ### Community 10 - "Clip Picker & Trainer Slots"
-Cohesion: 0.12
-Nodes (32): isGoogleConfigured(), isGoogleConfiguredForPlatform(), parseVerifyResponse(), postAppleVerify(), postGoogleVerify(), signInWithAppleNative(), SocialAuthResult, useGoogleAuthRequest() (+24 more)
+Cohesion: 0.06
+Nodes (63): postForgotPassword(), MagicLinkRequestResult, MagicLinkVerifyTokens, postMagicLinkRequest(), postMagicLinkVerify(), isGoogleConfigured(), isGoogleConfiguredForPlatform(), parseVerifyResponse() (+55 more)
 
 ### Community 11 - "Arabic Wallet Translations"
 Cohesion: 0.03
@@ -767,8 +763,8 @@ Cohesion: 0.12
 Nodes (20): parseAiEnvelope(), ReviewAnalysisPayload, fetchReviewAnalysis(), fetchSmartSchedule(), SmartSchedulePayload, SmartScheduleSuggestion, useMonthAvailabilityMap(), GroupedTimeSlots (+12 more)
 
 ### Community 44 - "Api Homeapi"
-Cohesion: 0.02
-Nodes (136): useReduceMotion(), AIFloatingButton(), Props, styles, useFabStyles(), styles, useSharedStepStyles(), Props (+128 more)
+Cohesion: 0.04
+Nodes (105): reapplyAccount(), CapturedClipPlayer(), formatTime(), Props, styles, CapturedShareSheet(), CapturedShareTarget, OPTIONS (+97 more)
 
 ### Community 45 - "Locales Ar Chats"
 Cohesion: 0.04
@@ -803,12 +799,12 @@ Cohesion: 0.04
 Nodes (51): chats, accept, addFriendsFromCommunity, addParticipants, archive, archived, archivedChatsA11y, archivedEmptyBody (+43 more)
 
 ### Community 53 - "Community 53"
-Cohesion: 0.05
-Nodes (44): BookingReminderCadence, patchUserNotificationSettings(), postAccountPrivacy(), UserNotificationPrefs, BlockedUser, DataExportBundle, DataExportResult, DataExportStatus (+36 more)
+Cohesion: 0.03
+Nodes (68): BookingReminderCadence, patchUserNotificationSettings(), postAccountPrivacy(), UserNotificationPrefs, BlockedUser, DataExportBundle, DataExportResult, DataExportStatus (+60 more)
 
 ### Community 54 - "Ai Aiactions"
 Cohesion: 0.06
-Nodes (56): ActionHandlers, emitInstantLessonIncomingRequest(), emitInstantLessonPhase(), getInstantLessonActionHandlers(), Handlers, InstantLessonIncomingPayload, InstantLessonPhasePayload, registerInstantLessonActionHandlers() (+48 more)
+Nodes (47): ActionHandlers, emitInstantLessonPhase(), Handlers, InstantLessonIncomingPayload, InstantLessonPhasePayload, registerInstantLessonActionHandlers(), registerInstantLessonHandlers(), answeredCallUuids (+39 more)
 
 ### Community 55 - "Calling Callcontext"
 Cohesion: 0.11
@@ -823,36 +819,36 @@ Cohesion: 0.05
 Nodes (49): useCall(), leaveLessonHangupLabel(), computeFallbackRemainingSeconds(), computeTimerRemainingAtTick(), deriveDurationSeconds(), LessonTimerSessionInput, LessonTimerStatus, parseHHMMToMinutes() (+41 more)
 
 ### Community 58 - "Calling Sessionextensionapi Extensionquote"
-Cohesion: 0.14
-Nodes (20): ensureChannels(), presentInboxNotification(), audienceMatchesAccountType(), CATEGORY_AUDIENCE, normalizeAccountRole(), NOTIFICATION_KIND_AUDIENCE, NotificationAudience, resolveNotificationAudience() (+12 more)
+Cohesion: 0.10
+Nodes (31): emitInstantLessonIncomingRequest(), getInstantLessonActionHandlers(), dismissInstantLessonIncomingCall(), parseInstantLessonNotificationData(), stashInstantLessonNotificationAction(), ensureChannels(), presentInboxNotification(), audienceMatchesAccountType() (+23 more)
 
 ### Community 59 - "Components Earningstrendscard"
-Cohesion: 0.07
-Nodes (26): NetQwixMeetingModule, Module, ModuleDefinition, NetQwixMeetingModule, compilerOptions, allowJs, allowSyntheticDefaultImports, baseUrl (+18 more)
+Cohesion: 0.09
+Nodes (21): compilerOptions, allowJs, allowSyntheticDefaultImports, baseUrl, esModuleInterop, forceConsistentCasingInFileNames, isolatedModules, jsx (+13 more)
 
 ### Community 60 - "Booking Bookingwalletguard"
 Cohesion: 0.03
-Nodes (83): addFavoriteTrainer(), extractArray(), favoritesRequestConfig, fetchFavoriteTrainers(), removeFavoriteTrainer(), BookedSessionStatus, BrowseTrainersParams, ClipUploadSignClip (+75 more)
+Nodes (85): BookedSessionStatus, BrowseTrainersParams, ClipUploadSignClip, ClipUploadSignPayload, ClipUploadSignRow, EndSessionEarlyResponse, extractApiArray(), fetchAllUsers() (+77 more)
 
 ### Community 61 - "Components Chatdayseparator"
 Cohesion: 0.07
 Nodes (35): archiveChatConversation(), cancelScheduledMessage(), ChatMessageRow, clearChatConversation(), createGroupWithInvites(), deleteChatConversation(), deleteGroup(), exitGroup() (+27 more)
 
 ### Community 62 - "Context Authcontext"
-Cohesion: 0.05
-Nodes (38): LessonSummaryCard(), Props, styles, formatInsightDate(), Props, ReviewAnalysisCard(), styles, reapplyAccount() (+30 more)
+Cohesion: 0.08
+Nodes (25): fetchTrainerSlots(), postTrainerSlots(), TrainerScheduleDay, countSlotsNextWeek(), hasThursdaySlot(), compare(), DayState, fmt12() (+17 more)
 
 ### Community 63 - "Api Clipsapi"
 Cohesion: 0.04
 Nodes (46): $100 / 1-hour lesson cheat sheet, A) Scheduled lesson (book ahead), Admin: dynamic fees (for operations team), Admin & safety (behind the scenes), B) Instant lesson (right now), Edge cases & special situations, Escrow release — what can delay payout?, Example A — Trainee pays by **card** (+38 more)
 
 ### Community 64 - "Api Homeapi Setonlineavailability"
-Cohesion: 0.07
-Nodes (46): lockerMutated, socketCacheEvent, socketReconnected, userSignedIn, userSignedOut, bumpAuthEpoch(), getAuthEpoch(), markAuthSessionEstablished() (+38 more)
+Cohesion: 0.19
+Nodes (9): emitSessionExpired(), emitUnauthorized(), listeners, onSessionExpired(), SessionExpiredListener, sessionExpiredListeners, UnauthorizedListener, listeners (+1 more)
 
 ### Community 65 - "Coachmarks Coachmark"
-Cohesion: 0.12
-Nodes (27): getNetQwixLogoDataUrl(), reportPayloadHasImages(), shouldGenerateClientGamePlanPdf(), shouldUseServerGamePlanPdfStitch(), delay(), fetchSessionReport(), postWithRetry(), removeReportImage() (+19 more)
+Cohesion: 0.09
+Nodes (39): getNetQwixLogoDataUrl(), reportPayloadHasImages(), shouldGenerateClientGamePlanPdf(), shouldUseServerGamePlanPdfStitch(), GamePlanSessionMetaInput, delay(), fetchSessionReport(), postWithRetry() (+31 more)
 
 ### Community 66 - "Components Instantlessonsessionactions"
 Cohesion: 0.08
@@ -891,24 +887,24 @@ Cohesion: 0.05
 Nodes (42): locker, chooseVideo, clipDefault, friendDefault, friendsSelected_one, friendsSelected_other, keepAppOpen, myClips (+34 more)
 
 ### Community 75 - "Ai Aiassistantscreen Aiassistantscreen"
-Cohesion: 0.03
-Nodes (116): postTrainerSlots(), ClipShareInboxBanner(), InboxCard(), Props, useBannerStyles(), useCardStyles(), EarningsTrendsCard(), Range (+108 more)
+Cohesion: 0.02
+Nodes (147): formatInsightDate(), Props, ReviewAnalysisCard(), styles, addFavoriteTrainer(), extractArray(), favoritesRequestConfig, fetchFavoriteTrainers() (+139 more)
 
 ### Community 76 - "Config Dashboardroutes"
 Cohesion: 0.06
-Nodes (32): fetchStorageInfo(), WEB_APP_ORIGIN, legalUrlForSlug(), LegalUrlSlug, buildLegalDocumentHtml(), useStorageCheckoutFlow(), HomeNavigator(), Stack (+24 more)
+Nodes (41): LockerClip, NestedCategoryGroup, fetchFriends(), postMyClipsGrouped(), ClipShareFriendsModal(), FriendRow, Props, ShareTab (+33 more)
 
 ### Community 77 - "Api Homeapi Putprofile"
-Cohesion: 0.12
-Nodes (15): consumePendingAuthIntent(), hydratePendingAuthIntent(), peekPendingAuthIntent(), setPendingAuthIntent(), Flavor, GuestTabGateScreen(), MockStyles, Props (+7 more)
+Cohesion: 0.19
+Nodes (8): peekPendingAuthIntent(), Flavor, GuestTabGateScreen(), MockStyles, Props, styles, useGuestTabGateStyles(), useMockStyles()
 
 ### Community 78 - "Api Clipsshareapi Postclipsharerequests"
-Cohesion: 0.17
-Nodes (20): SpaceKey, useMarketplaceContentWidth(), useMarketplaceTopPadding(), Breakpoint, breakpoints, resolveBreakpoint(), scaleSize(), SpaceKey (+12 more)
+Cohesion: 0.10
+Nodes (18): HomeNav, PendingAuthResumeBridge(), Props, clearDeferredBookResume(), DeferredBookResume, emit(), listeners, setDeferredBookResume() (+10 more)
 
 ### Community 79 - "Auth Authsessionguard Isinauthgraceperiod"
-Cohesion: 0.08
-Nodes (31): Props, SORT_OPTIONS, TrainerBrowseFiltersSheet(), countActiveFilters(), DEFAULT_BROWSE_FILTERS, filtersToApiParams(), PRICE_FILTER_OPTIONS, PriceFilterKey (+23 more)
+Cohesion: 0.15
+Nodes (17): NestedBackHandler, ShellNestedBackContext, ShellNestedBackContextValue, ShellNestedBackProvider(), useShellNestedBack(), useShellNestedBackRegistration(), withShellNestedBack(), clearShellNestedBackHandlers() (+9 more)
 
 ### Community 80 - "Calling Clips Phases"
 Cohesion: 0.06
@@ -928,11 +924,11 @@ Nodes (38): confirmProceedToPaymentIfWalletShort(), TopUpFlowPhase, TopUpFlowRes
 
 ### Community 84 - "Api Homeapi Fetchinstantlessoneligibility"
 Cohesion: 0.02
-Nodes (141): fetchMyTrainerStats(), MyTrainerStats, TrainerScheduleDay, NetQwixLoader(), OFFLINE, ONLINE, Props, styles (+133 more)
+Nodes (131): useAiAssistantStyles(), CallSlotTakenOverModal(), Props, useStyles(), OFFLINE, ONLINE, Props, styles (+123 more)
 
 ### Community 85 - "Components Trainerprofilemodal"
 Cohesion: 0.13
-Nodes (35): makeCardStyles(), TrainerBrowseCard(), TrainerBrowseCardProps, useCardStyles(), Props, TrainerProfileModal(), buildRow(), sortTrainersForDiscover() (+27 more)
+Nodes (31): makeCardStyles(), TrainerBrowseCard(), TrainerBrowseCardProps, useCardStyles(), Props, TrainerProfileModal(), sortTrainersForDiscover(), asRecordArray() (+23 more)
 
 ### Community 86 - "Ai Smartscheduleapi Smartschedulesuggestion"
 Cohesion: 0.05
@@ -948,7 +944,7 @@ Nodes (47): endSessionEarly(), initiateSessionDeparture(), isSessionEndedFromDep
 
 ### Community 89 - "Api Axiosauthmeta"
 Cohesion: 0.10
-Nodes (25): MagicLinkRequestResult, MagicLinkVerifyTokens, postMagicLinkRequest(), postMagicLinkVerify(), NetqwixLogo(), Props, styles, AuthModalChrome() (+17 more)
+Nodes (17): NetQwixMeetingModule, readAuthAccountType(), Module, ModuleDefinition, NetQwixMeetingModule, assets, BG, __dirname (+9 more)
 
 ### Community 90 - "Api Browserrequestheaders"
 Cohesion: 0.23
@@ -956,15 +952,15 @@ Nodes (32): instantPhase(), isInstantAwaitingAccept(), isInstantExpiredForLists(
 
 ### Community 91 - "Api Masterapi Fetchmasterrow"
 Cohesion: 0.06
-Nodes (29): UseVoiceInputOptions, VoiceInputError, VoiceInputResult, VoiceInputState, cancelPendingDeletion(), confirmAccountDeletionOtp(), confirmHibernateOtp(), getLifecycleState() (+21 more)
+Nodes (27): UseVoiceInputOptions, VoiceInputError, VoiceInputResult, VoiceInputState, cancelPendingDeletion(), confirmAccountDeletionOtp(), confirmHibernateOtp(), getLifecycleState() (+19 more)
 
 ### Community 92 - "Community 92"
-Cohesion: 0.10
-Nodes (25): PhoneCountryInput(), Props, useStyles(), ReferralSignupParams, useReferralSignupParams(), clearSignupDraft(), loadSignupDraft(), saveSignupDraft() (+17 more)
+Cohesion: 0.07
+Nodes (33): checkSignupContact(), sendSignupOtp(), SignupContactCheck, verifySignupOtp(), PhoneCountryInput(), Props, useStyles(), ContactGate (+25 more)
 
 ### Community 93 - "Calling Callqualityutils"
-Cohesion: 0.15
-Nodes (19): FrameDraft, PracticeGamePlanSheet(), Props, useStyles(), PracticeHistoryList(), Props, useStyles(), copyIntoSandbox() (+11 more)
+Cohesion: 0.23
+Nodes (12): PracticeHistoryList(), Props, useStyles(), copyIntoSandbox(), deletePracticeHistoryRecord(), ensureDir(), ensureFileUri(), keyFor() (+4 more)
 
 ### Community 94 - "Api Homeapi Fetchsessiondetail"
 Cohesion: 0.16
@@ -975,8 +971,8 @@ Cohesion: 0.06
 Nodes (51): addEventToCalendar(), CalendarEvent, googleCalendarUrl(), resolveDates(), toUtcCompact(), DayAvailabilityState, buildTrainerMonthDayStateMap(), LUXON_WEEKDAY_TO_KEY (+43 more)
 
 ### Community 96 - "Community 96"
-Cohesion: 0.05
-Nodes (50): fetchNotifications(), patchNotificationsMarkRead(), LogRocketAuthBridge(), useProactiveTokenRefresh(), INSTANT_ALLOWED_MINUTES, isInstantDurationAllowed(), isScheduledSlotInPast(), shouldOpenTrainerScheduledBookingPopup() (+42 more)
+Cohesion: 0.04
+Nodes (72): fetchNotifications(), patchNotificationsMarkRead(), ClarityAuthBridge(), onUnauthorized(), useProactiveTokenRefresh(), INSTANT_ALLOWED_MINUTES, isInstantDurationAllowed(), isScheduledSlotInPast() (+64 more)
 
 ### Community 97 - "Locales Es"
 Cohesion: 0.06
@@ -987,8 +983,8 @@ Cohesion: 0.03
 Nodes (89): buildFullscreenPayload(), buildLockModeFields(), CLIP_EVENTS, ClipPlayPausePayload, ClipSeekPayload, ClipSelectPayload, ClipUserInfo, readLockMode() (+81 more)
 
 ### Community 99 - "Api Notificationsprefsapi"
-Cohesion: 0.15
-Nodes (24): buildChatMediaList(), ChatMediaItem, ChatMediaKind, inferChatMediaKind(), resolveChatMediaUri(), assetCdnUrlFromFileKey(), getAlternatePlaybackUrl(), getClipPlaybackUrl() (+16 more)
+Cohesion: 0.12
+Nodes (29): buildChatMediaList(), ChatMediaItem, ChatMediaKind, inferChatMediaKind(), resolveChatMediaUri(), assetCdnUrlFromFileKey(), getAlternatePlaybackUrl(), getClipPlaybackUrl() (+21 more)
 
 ### Community 100 - "Api Trainernotesapi"
 Cohesion: 0.07
@@ -1027,8 +1023,8 @@ Cohesion: 0.14
 Nodes (22): GuestFavoriteRow, appendEvent(), buildReplayPayload(), Event, EventKind, FavoriteRow, readGuestFavoriteIds(), recordGuestFavoriteEvent() (+14 more)
 
 ### Community 109 - "Instant Lesson Instantlessoncallkeep"
-Cohesion: 0.13
-Nodes (13): SHELL_SURFACES, shellSurfaceById(), ShellSurfaceMeta, UTILITY_SURFACE_IDS, WebAppRouteMap, AccountTypeValue, WebRoutes, localizedNavLabel() (+5 more)
+Cohesion: 0.17
+Nodes (14): Props, SORT_OPTIONS, TrainerBrowseFiltersSheet(), countActiveFilters(), DEFAULT_BROWSE_FILTERS, filtersToApiParams(), PRICE_FILTER_OPTIONS, PriceFilterKey (+6 more)
 
 ### Community 110 - "Api Privacyapi"
 Cohesion: 0.24
@@ -1040,7 +1036,7 @@ Nodes (16): EARLY_END_REASON_OPTIONS, EarlyEndReasonOption, EarlyEndReasonPayloa
 
 ### Community 112 - "Community 112"
 Cohesion: 0.03
-Nodes (63): LockerClip, NestedCategoryGroup, postMyClipsGrouped(), ClipShareFriendsModal(), FriendRow, Props, ShareTab, useStyles() (+55 more)
+Nodes (136): AIAssistantScreen(), useVoiceInput(), fetchBookingTransactions(), fetchMyRaiseConcerns(), postRaiseConcern(), postWriteUs(), RaiseConcernReason, ProfileCompletionPill() (+128 more)
 
 ### Community 113 - "Instant Lesson Instantlessonbridge"
 Cohesion: 0.07
@@ -1051,12 +1047,12 @@ Cohesion: 0.15
 Nodes (33): InstantLessonSessionActions(), Props, styles, getStatusTone(), Props, SessionPreviewRow(), getBadgeTone(), SessionCard() (+25 more)
 
 ### Community 115 - "Locales Ru"
-Cohesion: 0.11
-Nodes (35): GracePeriodBanner(), Props, useStyles(), normalizeAppCopy(), CURRENCY_SYMBOL_FALLBACK, currencySymbol(), fallbackCurrencyFormat(), formatCurrency() (+27 more)
+Cohesion: 0.08
+Nodes (42): GracePeriodBanner(), Props, useStyles(), ShellSurfaceMeta, localizedNavLabel(), NAV_I18N_KEYS, localizedShellTitle(), SHELL_KEYS (+34 more)
 
 ### Community 116 - "Calling Sessionextensionapi"
-Cohesion: 0.18
-Nodes (23): deleteFileCache(), ensureCacheDir(), filePath(), readFileCache(), writeFileCache(), DEFAULT_LOADER_TIPS, advanceDeck(), buildDeck() (+15 more)
+Cohesion: 0.16
+Nodes (25): fetchMasterRow(), fetchSportCategories(), deleteFileCache(), ensureCacheDir(), filePath(), readFileCache(), writeFileCache(), DEFAULT_LOADER_TIPS (+17 more)
 
 ### Community 117 - "Calling Uselessontimer Uselessontimer"
 Cohesion: 0.11
@@ -1103,20 +1099,20 @@ Cohesion: 0.09
 Nodes (23): nav, aboutUs, bookLesson, chats, clips, contactUs, dashboard, faq (+15 more)
 
 ### Community 128 - "Api Cmsapi"
-Cohesion: 0.18
-Nodes (14): exitAuthAsGuest(), ParentNav, LoginScreen(), useLoginStyles(), biometricLabel(), isAppUnlockEnabled(), promptEnableAppUnlock(), requireAppUnlock() (+6 more)
+Cohesion: 0.29
+Nodes (9): accessTokenExpiresWithin(), decodeJwtPayload(), getAccessTokenExpiryMs(), biometricLabel(), isAppUnlockEnabled(), promptEnableAppUnlock(), requireAppUnlock(), setAppUnlockEnabled() (+1 more)
 
 ### Community 129 - "Calling Callpreferences"
-Cohesion: 0.04
-Nodes (75): AIAssistantScreen(), useAiAssistantStyles(), useVoiceInput(), HomeCategoryChip, HomeCategoryChipsRow(), Props, useStyles(), HomeOffersCarousel() (+67 more)
+Cohesion: 0.03
+Nodes (114): AIFloatingButton(), Props, styles, useFabStyles(), BannerPlacement, CmsHomeBundle, fetchCmsHome(), fetchHomeBanners() (+106 more)
 
 ### Community 130 - "Components Trainerbrowsecard"
-Cohesion: 0.15
-Nodes (20): createStorageCheckout(), postClipPresignUpload(), isLocalDevApiHost(), StorageCheckoutInterval, collectCauseChain(), devLocalTransportHint(), getApiErrorMessage(), isIpRestrictedApiKeyMessage() (+12 more)
+Cohesion: 0.09
+Nodes (30): createStorageCheckout(), postClipPresignUpload(), API_BASE_URL_CONFIGURED, DEVDUDES_LABEL, DEVDUDES_URL, _extraDevdudes, normalizeEnvUrl(), SERVER_GAME_PLAN_PDF_ENABLED (+22 more)
 
 ### Community 131 - "App Themednavigationcontainer"
-Cohesion: 0.05
-Nodes (55): FetchImpl, fetchWithTimeout(), getCurrentUser(), isAbortError(), isTransientNetworkError(), loginHeaders(), parseLoginJson(), parseUserMeResponse() (+47 more)
+Cohesion: 0.09
+Nodes (34): FetchImpl, fetchWithTimeout(), getCurrentUser(), isAbortError(), isTransientNetworkError(), loginHeaders(), parseLoginJson(), parseUserMeResponse() (+26 more)
 
 ### Community 132 - "Components Legaltermsacceptance"
 Cohesion: 0.32
@@ -1127,8 +1123,8 @@ Cohesion: 0.10
 Nodes (21): magicLink, backToOptions, cellA11y, checkSpamHint, entryCta, failedBody, failedTitle, featurePoint1 (+13 more)
 
 ### Community 134 - "Community 134"
-Cohesion: 0.06
-Nodes (46): AUTH_NO_SIGNOUT_PATHS, AuthAxiosMeta, bearerFromAuthHeader(), getAuthAxiosMeta(), GUEST_OR_OPTIONAL_AUTH_SOFT_401_PATHS, isAuthCredentialExchangePath(), isAuthNoSignOutPath(), isSoft401Path() (+38 more)
+Cohesion: 0.08
+Nodes (36): AUTH_NO_SIGNOUT_PATHS, AuthAxiosMeta, bearerFromAuthHeader(), getAuthAxiosMeta(), GUEST_OR_OPTIONAL_AUTH_SOFT_401_PATHS, isAuthCredentialExchangePath(), isAuthNoSignOutPath(), isSoft401Path() (+28 more)
 
 ### Community 135 - "Components Ratingsmodal"
 Cohesion: 0.02
@@ -1147,8 +1143,8 @@ Cohesion: 0.11
 Nodes (19): activeSessions, lastActive, loadError, noOthers, remove, removeSessionBody, removeSessionTitle, revokeAllOthers (+11 more)
 
 ### Community 139 - "Locales En"
-Cohesion: 0.11
-Nodes (22): isLikelyPdf(), GamePlanViewerPayload, resolveSessionGamePlanViewer(), sessionPartyIds(), formatMs(), formatSec(), LockerAudioPlayer(), Props (+14 more)
+Cohesion: 0.43
+Nodes (6): formatMs(), formatSec(), LockerAudioPlayer(), Props, styles, useStyles()
 
 ### Community 140 - "Locales Es Activesessions"
 Cohesion: 0.11
@@ -1179,28 +1175,28 @@ Cohesion: 0.15
 Nodes (10): MeetingLiveNotesPanel(), Props, styles, MeetingTraineeNotesPanel(), Props, styles, EMPTY, LiveNote (+2 more)
 
 ### Community 147 - "Api Trainerpromoapi"
-Cohesion: 0.16
-Nodes (14): STORAGE_KEYS, applyLanguageFromUser(), applyRtlLocale(), isRtlLocale(), localeRequiresRtlReload(), RTL_LANGUAGE_ROOTS, initialLng, APP_LANGUAGES (+6 more)
+Cohesion: 0.18
+Nodes (14): AuthEscapeLink(), Props, useStyles(), PendingReviewScreen(), Props, StepKey, TimelineStep(), useStyles() (+6 more)
 
 ### Community 148 - "Brand Brandedsessionloader"
-Cohesion: 0.13
-Nodes (24): CoachMark(), Props, CoachMarkOverlay(), Layout, styles, useCoachMarkStyles(), CoachMarkAnchor, CoachMarkContext (+16 more)
+Cohesion: 0.09
+Nodes (36): CoachMark(), Props, CoachMarkOverlay(), Layout, styles, useCoachMarkStyles(), CoachMarkAnchor, CoachMarkContext (+28 more)
 
 ### Community 149 - "Community 149"
 Cohesion: 0.32
 Nodes (7): buildIceConfiguration(), DEFAULT_STUN_ICE_SERVERS, RtcIceServer, fetchWebIceServers(), getIceConfigUrl(), ICE_CONFIG_URL, PeerApiResponse
 
 ### Community 150 - "Instant Lesson Instantlessonbridge"
-Cohesion: 0.19
-Nodes (10): NetQwixLoaderBackdrop, NetQwixLoaderVariant, Props, SIZES, AppUnlockGate(), Props, LoaderTipCarousel(), Props (+2 more)
+Cohesion: 0.27
+Nodes (7): NetQwixLoaderBackdrop, NetQwixLoaderVariant, Props, SIZES, LoaderTipCarousel(), Props, useRotatingLoaderTip()
 
 ### Community 151 - "A11y Index"
 Cohesion: 0.06
 Nodes (42): ExtensionOptions, ExtensionQuote, fetchSessionExtensionOptions(), EXTENSION_DURATIONS, FALLBACK_EXTENSION_DURATIONS, formatCountdown(), Props, SessionExtensionModal() (+34 more)
 
 ### Community 152 - "Api Chatactionsapi Deletechatmessage"
-Cohesion: 0.05
-Nodes (37): HomeNav, PendingAuthResumeBridge(), Props, DASHBOARD_ROUTE_IDS, DASHBOARD_ROUTES, dashboardRouteById(), DashboardRouteId, DashboardRouteMeta (+29 more)
+Cohesion: 0.08
+Nodes (25): DASHBOARD_ROUTE_IDS, DASHBOARD_ROUTES, dashboardRouteById(), DashboardRouteId, DashboardRouteMeta, GUEST_BROWSE_ROUTE_IDS, HOME_QUICK_ROUTE_IDS, isDashboardRouteAllowed() (+17 more)
 
 ### Community 153 - "Api Homeapi Posttrainerslots"
 Cohesion: 0.12
@@ -1208,11 +1204,11 @@ Nodes (16): faq, askSub, askTitle, couldNotSend, emailSupport, heroSub, heroTitl
 
 ### Community 154 - "Api Socialauth"
 Cohesion: 0.07
-Nodes (47): cachedOnlineListsHaveUser(), coalesceKeys, flushScheduledInvalidationsForTests(), invalidateChats(), invalidateContent(), invalidateForSocketEvent(), invalidateFriends(), invalidateLocker() (+39 more)
+Nodes (46): lockerMutated, socketCacheEvent, socketReconnected, userSignedIn, userSignedOut, cachedOnlineListsHaveUser(), coalesceKeys, flushScheduledInvalidationsForTests() (+38 more)
 
 ### Community 155 - "Components Sessionscalendar"
 Cohesion: 0.08
-Nodes (41): Props, RememberDeviceCheckbox(), styles, Props, styles, SystemStateActions(), Props, SystemStateHero() (+33 more)
+Nodes (45): Props, RememberDeviceCheckbox(), styles, Props, styles, SystemStateActions(), Props, SystemStateHero() (+37 more)
 
 ### Community 156 - "Locales En Wallet"
 Cohesion: 0.12
@@ -1231,8 +1227,8 @@ Cohesion: 0.14
 Nodes (15): BannerInput, MeetingStatusBanner, resolveMeetingStatusBanner(), ExtensionPhase, Args, formatCountdown(), LiveLessonModalKind, LiveLessonUxState (+7 more)
 
 ### Community 160 - "Booking Bookingwizardvalidation"
-Cohesion: 0.16
-Nodes (21): badgeStyles, DiscoverHomeChrome(), formatHourlyRate(), InstantLink, InstantLinkBanner(), metaStyles, ProfileIdentity(), Props (+13 more)
+Cohesion: 0.08
+Nodes (38): HomeCategoryChip, HomeCategoryChipsRow(), Props, useStyles(), HomeQuickAction, HomeQuickActionsRow(), Props, useStyles() (+30 more)
 
 ### Community 161 - "Locales Ar Faq"
 Cohesion: 0.12
@@ -1304,31 +1300,31 @@ Nodes (16): monthly, one_time, yearly, storage, checkoutError, currentBadge, cur
 
 ### Community 178 - "Community 178"
 Cohesion: 0.18
-Nodes (15): BannerPlacement, CmsHomeBundle, fetchCmsHome(), fetchHomeBanners(), fetchHomeTips(), HomeBanner, Tip, unwrapRecord() (+7 more)
+Nodes (11): introImages, INTRO_SLIDES, IntroSlide, IntroDot(), IntroOnboardingScreen(), IntroSlideHero(), Props, styles (+3 more)
 
 ### Community 179 - "Api Referralapi"
 Cohesion: 0.12
 Nodes (16): reconsent, acceptA11y, acceptLabel, alertTitle, body, continue, failed, mustAccept (+8 more)
 
 ### Community 180 - "Community 180"
-Cohesion: 0.04
-Nodes (62): AppRoot(), styles, SystemStateHooks(), ClarityAuthBridge(), DeferredNavigation(), LazyStripeProvider(), Props, PostBootBridges() (+54 more)
+Cohesion: 0.05
+Nodes (47): clearOnlineBackgroundGrace(), setOnlineAvailability(), setOnlineBackgroundGrace(), AppRoot(), styles, SystemStateHooks(), DeferredNavigation(), LazyStripeProvider() (+39 more)
 
 ### Community 181 - "Crypto Chatencryption"
 Cohesion: 0.27
 Nodes (13): ChatKeyPair, decryptChatBytes(), decryptChatPayload(), encryptChatBytes(), encryptChatPayload(), generateChatKeyPair(), isEncryptedChatContent(), loadOrCreateLocalChatKeys() (+5 more)
 
 ### Community 182 - "Locales En Points"
-Cohesion: 0.33
-Nodes (6): tabs, bookNow, capture, chats, home, sessions
+Cohesion: 0.12
+Nodes (15): legal, menu, dashboard, member, openSettings, tools, splash, preparing (+7 more)
 
 ### Community 183 - "Config Shellsurfaces"
-Cohesion: 0.12
-Nodes (16): BrandedSessionLoader(), AuthNavigator(), CaptureNavigator(), DashboardDrawerShell(), OnboardingNavigator(), OnboardingStackParamList, Props, Stack (+8 more)
+Cohesion: 0.10
+Nodes (22): BrandedSessionLoader(), AppUnlockGate(), Props, clearIntroOnboardingComplete(), getIntroOnboardingCompleteSync(), isIntroOnboardingComplete(), setIntroOnboardingComplete(), AuthNavigator() (+14 more)
 
 ### Community 184 - "Community 184"
-Cohesion: 0.22
-Nodes (15): putProfile(), getTrainerExtra(), needsTrainerProfileSetup(), saveTrainerCredentials(), Props, Stack, TrainerProfileSetupStackParamList, CertificatesSetupScreen() (+7 more)
+Cohesion: 0.21
+Nodes (16): putProfile(), getTrainerExtra(), needsTrainerProfileSetup(), saveTrainerCredentials(), Props, Stack, TrainerProfileSetupNavigator(), TrainerProfileSetupStackParamList (+8 more)
 
 ### Community 185 - "Locales Es Coaches"
 Cohesion: 0.12
@@ -1347,8 +1343,8 @@ Cohesion: 0.25
 Nodes (12): CallPreferences, emit(), getCallPreferences(), hydrateCallPreferences(), Listener, listeners, setBackgroundBlurEnabled(), setJoinAudioOnlyPref() (+4 more)
 
 ### Community 189 - "Community 189"
-Cohesion: 0.14
-Nodes (7): BannerCta, HomeBannerCarousel(), Props, styles, useBannerCarouselStyles(), dismissedBanners, listeners
+Cohesion: 0.21
+Nodes (10): applyPresenceToIds(), asId(), idsFromPresencePayload(), presenceChangedUserId(), PresenceParseResult, PresencePayload, ids, offline (+2 more)
 
 ### Community 190 - "Community 190"
 Cohesion: 0.08
@@ -1363,8 +1359,8 @@ Cohesion: 0.11
 Nodes (18): 14.10 Sessions tab, 14.11 Chats, 14.12 Friends & Students, 14.13 Wallet, 14.14 Settings — full sub-page inventory, 14.15 Onboarding & gates (screen list), 14.1 Home — Trainee (`DashboardHomeScreen`), 14.2 Home — Trainer (`DashboardHomeScreen` trainer branch) (+10 more)
 
 ### Community 193 - "Community 193"
-Cohesion: 0.16
-Nodes (25): buildGamePlanPdfHtml(), chunkFrames(), chunkGamePlanFramePages(), esc(), frameImageBlockHtml(), frameInitials(), GamePlanPdfMeta, isStackedDualScreenshotAspect() (+17 more)
+Cohesion: 0.17
+Nodes (24): buildGamePlanPdfHtml(), chunkFrames(), chunkGamePlanFramePages(), esc(), frameImageBlockHtml(), frameInitials(), GamePlanPdfMeta, isStackedDualScreenshotAspect() (+16 more)
 
 ### Community 194 - "Community 194"
 Cohesion: 0.12
@@ -1383,20 +1379,20 @@ Cohesion: 0.22
 Nodes (10): getTrainerFriendsWhoBooked(), getTrainerFriendsWhoFavorited(), normalizeFriendPeers(), TrainerFriendPeer, FriendSocialStrip(), PeerAvatar(), Props, StripStyles (+2 more)
 
 ### Community 198 - "Lib Deferredbookresume"
-Cohesion: 0.14
-Nodes (19): anyNonEmptyArray(), anyNonEmptyString(), asObjectArray(), computeProfileCompletion(), hasCertificates(), hasEducation(), hasMeaningfulRate(), hasPublishedAvailability() (+11 more)
+Cohesion: 0.29
+Nodes (7): formatTrainerGoOnlineMessage(), getTrainerBookability(), GO_ONLINE_LABELS, isConfirmedTrainer(), REASON_LABELS, TrainerBookabilityReason, TrainerBookabilityResult
 
 ### Community 200 - "Community 200"
 Cohesion: 0.22
-Nodes (12): LinkItem, Props, PublicSocialLinksRow(), useStyles(), buildSocialLinksPayload(), getSocialLinksFromUser(), isValidSocialUrl(), normalizeSocialUrl() (+4 more)
+Nodes (13): LinkItem, Props, PublicSocialLinksRow(), useStyles(), buildSocialLinksPayload(), getSocialLinksFromUser(), hasPublicSocialLinks(), isValidSocialUrl() (+5 more)
 
 ### Community 201 - "Community 201"
-Cohesion: 0.32
+Cohesion: 0.35
 Nodes (10): mergeExperts(), clearRecentTrainers(), getRecentTrainers(), keyFor(), pickSnapshot(), readList(), recordRecentTrainer(), writeList() (+2 more)
 
 ### Community 202 - "Community 202"
-Cohesion: 0.08
-Nodes (32): ChatMediaViewerModal(), MediaPage(), Props, useMediaViewerStyles(), ChatVideoThumbnail(), Props, styles, MediaLoadingOverlay() (+24 more)
+Cohesion: 0.07
+Nodes (38): ChatMediaViewerModal(), MediaPage(), Props, useMediaViewerStyles(), ChatVideoThumbnail(), Props, styles, brandImages (+30 more)
 
 ### Community 203 - "Community 203"
 Cohesion: 0.13
@@ -1427,16 +1423,16 @@ Cohesion: 0.07
 Nodes (27): 10. Cases Handled (Cross-cutting), 11. Environment & Build, 12. How to Extend (Convention), 13. Useful Cross-references, 1. Project Overview, 2. Entry Points, 3. Top-level Folder Map (`src/`), 4. Navigation Topology (+19 more)
 
 ### Community 210 - "Community 210"
-Cohesion: 0.10
-Nodes (19): legal, points, balance, errorTitle, history, howToEarn, inviteHowBody, inviteHowTitle (+11 more)
+Cohesion: 0.13
+Nodes (15): points, balance, errorTitle, history, howToEarn, inviteHowBody, inviteHowTitle, needMore (+7 more)
 
 ### Community 211 - "Community 211"
 Cohesion: 0.29
 Nodes (11): fetchChatMessagesPage(), CachedChatMessage, CacheIndex, conversationKey(), indexKey(), readCachedChatMessages(), readIndex(), trimMessages() (+3 more)
 
 ### Community 212 - "Community 212"
-Cohesion: 0.33
-Nodes (10): attachLogRocketSessionHeader(), clearLogRocketUser(), getLogRocketSessionUrlSync(), identifyLogRocketUser(), initMobileLogRocket(), LogRocketUser, lr(), readAppId() (+2 more)
+Cohesion: 0.11
+Nodes (23): LogRocketAuthBridge(), Props, clarity(), clearClarityUser(), identifyClarityUser(), initMobileClarity(), PROJECT_ID, setClarityScreenName() (+15 more)
 
 ### Community 213 - "Community 213"
 Cohesion: 0.14
@@ -1455,8 +1451,8 @@ Cohesion: 0.29
 Nodes (7): title, description, primary, title, systemStates, payment_success, phone_verification_pending
 
 ### Community 217 - "Community 217"
-Cohesion: 0.27
-Nodes (8): checkSignupContact(), sendSignupOtp(), SignupContactCheck, verifySignupOtp(), ContactGate, Props, SignupInlineOtp(), styles
+Cohesion: 0.20
+Nodes (10): common, back, cancel, close, done, error, loading, ok (+2 more)
 
 ### Community 218 - "Locales Fr Payment"
 Cohesion: 0.29
@@ -1471,8 +1467,8 @@ Cohesion: 0.29
 Nodes (7): title, description, primary, title, systemStates, payment_success, phone_verification_pending
 
 ### Community 221 - "Community 221"
-Cohesion: 0.29
-Nodes (7): trainerAvailability, saveTimezone, timezoneError, timezoneSaved, timezoneSavedBody, timezoneSubtitle, timezoneTitle
+Cohesion: 0.20
+Nodes (10): common, back, cancel, close, done, error, loading, ok (+2 more)
 
 ### Community 222 - "Locales Ko Payment"
 Cohesion: 0.29
@@ -1492,7 +1488,7 @@ Nodes (12): Accessibility, Anti-patterns (this codebase), Brand palette (semanti
 
 ### Community 226 - "Community 226"
 Cohesion: 0.12
-Nodes (24): captureClipFrames(), captureClipFrameUri(), withTimeout(), composeSideBySideFrames(), uint8ToBase64(), requestScreenshotUpload(), enqueueScreenshotUpload(), flushScreenshotUploadQueue() (+16 more)
+Nodes (25): captureClipFrames(), captureClipFrameUri(), withTimeout(), composeSideBySideFrames(), uint8ToBase64(), requestScreenshotUpload(), normalizeReportImageKeys(), enqueueScreenshotUpload() (+17 more)
 
 ### Community 227 - "Community 227"
 Cohesion: 0.32
@@ -1507,8 +1503,8 @@ Cohesion: 0.13
 Nodes (28): fetchSessionDetail(), BookingDetailsModal(), fmtDate(), fmtMoney(), Props, styles, useStyles(), ESCROW_LABELS (+20 more)
 
 ### Community 230 - "Community 230"
-Cohesion: 0.17
-Nodes (18): Props, ScreenshotPdfPreview(), styles, SessionGamePlanModal(), Props, SessionScreenshotDetailsModal(), styles, computeScrollKeyboardPadding() (+10 more)
+Cohesion: 0.16
+Nodes (20): SessionGamePlanModal(), SessionScreenshotDetailsModal(), computeScrollKeyboardPadding(), keyboardAvoidingBehavior(), keyboardScrollExtraInset(), ScrollKeyboardPaddingOptions, useKeyboardScrollPadding(), useKeyboardSheetInsets() (+12 more)
 
 ### Community 231 - "Locales Ar Account"
 Cohesion: 0.40
@@ -2219,12 +2215,12 @@ Cohesion: 0.50
 Nodes (4): update_required, description, primary, title
 
 ### Community 410 - "Community 410"
-Cohesion: 0.60
-Nodes (4): clearIntroOnboardingComplete(), getIntroOnboardingCompleteSync(), isIntroOnboardingComplete(), setIntroOnboardingComplete()
+Cohesion: 0.29
+Nodes (5): BRAND, NEUTRALS_DARK, NEUTRALS_LIGHT, Palette, STATUS
 
 ### Community 411 - "Community 411"
-Cohesion: 0.07
-Nodes (27): common, back, cancel, close, done, error, loading, ok (+19 more)
+Cohesion: 0.08
+Nodes (24): errors, generic, network, menu, dashboard, member, openSettings, tools (+16 more)
 
 ### Community 412 - "Community 412"
 Cohesion: 0.13
@@ -2239,8 +2235,8 @@ Cohesion: 0.14
 Nodes (13): devDependencies, @expo/ngrok, jest, patch-package, ts-jest, @types/jest, @types/luxon, @types/react (+5 more)
 
 ### Community 415 - "Community 415"
-Cohesion: 0.33
-Nodes (5): loneFive, noReviews, solidMany, top, weakMany
+Cohesion: 0.29
+Nodes (6): loneFive, noReviews, solidMany, top, weakMany, pickMostLikedTrainerIds()
 
 ### Community 416 - "Community 416"
 Cohesion: 0.22
@@ -2295,16 +2291,16 @@ Cohesion: 0.40
 Nodes (4): FavoriteHeartButton(), Particle, Props, useStyles()
 
 ### Community 429 - "Community 429"
-Cohesion: 0.20
-Nodes (10): common, back, cancel, close, done, error, loading, ok (+2 more)
+Cohesion: 0.70
+Nodes (3): parseWithdrawAmountDollars(), validateBankWithdrawPrereq(), withdrawRequiresPin()
 
 ### Community 430 - "Community 430"
 Cohesion: 0.11
 Nodes (21): bootstrapCallRejoinStore(), LastInterruptedSession, listeners, notify(), setLastInterruptedSession(), useLastInterruptedSession(), allowWebMeetingFallback(), shouldUseNativeMeeting() (+13 more)
 
 ### Community 431 - "Community 431"
-Cohesion: 0.19
-Nodes (11): HomeBannerCta, bannerImageUri(), HeroCard(), HomeHeroCarousel(), openCta(), Props, styles, useHeroStyles() (+3 more)
+Cohesion: 0.60
+Nodes (4): downloadVideoToLibrary(), extensionFromUrl(), loadMediaLibrary(), MediaLibraryModule
 
 ### Community 432 - "Community 432"
 Cohesion: 0.17
@@ -2334,17 +2330,13 @@ Nodes (7): CSS, Naming, NetQwix Design Tokens, Tailwind (v4), Token files, TypeS
 Cohesion: 0.29
 Nodes (7): NSExceptionAllowsInsecureHTTPLoads, NSAppTransportSecurity, NSExceptionAllowsInsecureHTTPLoads, NSAllowsLocalNetworking, NSExceptionDomains, 127.0.0.1, localhost
 
-### Community 440 - "Community 440"
-Cohesion: 0.23
-Nodes (8): clearOnlineBackgroundGrace(), setOnlineAvailability(), setOnlineBackgroundGrace(), cancelTrainerOnlineGraceNotifications(), ensureTrainerAvailabilityNotificationChannel(), scheduleTrainerOnlineGraceNotifications(), TrainerOnlinePresenceBridge(), resolveShowAsOnline()
-
 ### Community 441 - "Community 441"
 Cohesion: 0.50
 Nodes (3): meetingBundle(), read(), ROOT
 
 ### Community 442 - "Community 442"
-Cohesion: 0.08
-Nodes (24): errors, generic, network, menu, dashboard, member, openSettings, tools (+16 more)
+Cohesion: 0.07
+Nodes (27): common, back, cancel, close, done, error, loading, ok (+19 more)
 
 ### Community 444 - "Community 444"
 Cohesion: 0.33
@@ -2387,8 +2379,8 @@ Cohesion: 0.33
 Nodes (5): Dependencies, Global gates, Registry, System states (mobile), Usage
 
 ### Community 457 - "Community 457"
-Cohesion: 0.02
-Nodes (157): fetchFriendRequests(), fetchFriends(), fetchSentFriendRequests(), fetchTrainerSlots(), postAcceptFriendRequest(), postCancelFriendRequest(), postRejectFriendRequest(), postRemoveFriend() (+149 more)
+Cohesion: 0.04
+Nodes (73): VideoTile(), Conversation, ForwardPickerSheet(), Props, GlobalMessageSearchResults(), Props, MessageActionId, MessageActionsSheet() (+65 more)
 
 ### Community 458 - "Community 458"
 Cohesion: 0.40
@@ -2455,24 +2447,20 @@ Cohesion: 0.07
 Nodes (29): 1. Current Architecture (High Level), 2. Key Pain Points Observed, 3.1. Extract domain-specific hooks / services, 3.2. Normalize socket event handling, 3.3. Clarify routing and layout structure, 3.4. Standardize time and timezone utilities, 3.5. Make large components composable, 3. Stabilization Strategy (What To Change) (+21 more)
 
 ### Community 497 - "Community 497"
-Cohesion: 0.09
-Nodes (33): RefreshAccessResult, refreshAccessToken(), refreshAccessTokenResult(), AuthSessionRow, ensureAuthSessionRegistered(), fetchAuthSessions(), postLogout(), revokeAllAuthSessions() (+25 more)
+Cohesion: 0.07
+Nodes (48): RefreshAccessResult, refreshAccessToken(), refreshAccessTokenResult(), AuthSessionRow, ensureAuthSessionRegistered(), fetchAuthSessions(), postLogout(), revokeAllAuthSessions() (+40 more)
 
 ### Community 498 - "Community 498"
-Cohesion: 0.07
-Nodes (27): common, back, cancel, close, done, error, loading, ok (+19 more)
-
-### Community 500 - "Community 500"
-Cohesion: 0.43
-Nodes (6): FuzzyHaystack, FuzzyHit, fuzzySearch(), levenshtein(), normalise(), scoreField()
+Cohesion: 0.08
+Nodes (24): errors, generic, network, menu, dashboard, member, openSettings, tools (+16 more)
 
 ### Community 501 - "Community 501"
 Cohesion: 0.29
 Nodes (7): ios, appleTeamId, bitcode, buildNumber, bundleIdentifier, icon, supportsTablet
 
 ### Community 502 - "Community 502"
-Cohesion: 0.22
-Nodes (6): asArray(), CompareTrainerRow, emit(), hydrateCompareTrainersStore(), listeners, state
+Cohesion: 0.21
+Nodes (9): asArray(), buildRow(), CompareTrainerRow, emit(), hydrateCompareTrainersStore(), listeners, state, getTrainerCompletedSessionCount() (+1 more)
 
 ### Community 503 - "Community 503"
 Cohesion: 0.22
@@ -2491,8 +2479,8 @@ Cohesion: 0.25
 Nodes (8): player, capturedLabel, delete, deleteA11y, emptyText, emptyTitle, share, shareA11y
 
 ### Community 508 - "Community 508"
-Cohesion: 0.11
-Nodes (27): EarnRule, fetchPointsBalance(), fetchPointsCatalog(), fetchPointsLedger(), PointsBalance, PointsLedgerEntry, postRedeemPoints(), buildCoachPromoShareMessage() (+19 more)
+Cohesion: 0.10
+Nodes (29): apiClient, EarnRule, fetchPointsBalance(), fetchPointsCatalog(), fetchPointsLedger(), PointsBalance, PointsLedgerEntry, postRedeemPoints() (+21 more)
 
 ### Community 509 - "Community 509"
 Cohesion: 0.29
@@ -2503,16 +2491,12 @@ Cohesion: 0.29
 Nodes (7): quickLabel, discard, placeholder, save, saving, subtitle, title
 
 ### Community 513 - "Community 513"
-Cohesion: 0.29
-Nodes (8): IDLE, resolveUserId(), useTrainerVerificationGate(), VerificationGateState, needsTrainerOnboarding(), CachedVerificationGate, readVerificationGateCache(), writeVerificationGateCache()
+Cohesion: 0.11
+Nodes (20): IDLE, resolveUserId(), useTrainerVerificationGate(), VerificationGateState, SOFT_GATE_ALLOWED_SURFACES, SoftGateContext, SoftGateContextValue, TrainerSoftGateProvider() (+12 more)
 
 ### Community 514 - "Community 514"
 Cohesion: 0.20
 Nodes (10): common, back, cancel, close, done, error, loading, ok (+2 more)
-
-### Community 515 - "Community 515"
-Cohesion: 0.31
-Nodes (8): clampRect(), CropRect, HandleId, Props, ReportImageCropModal(), resizeFromHandle(), styles, ReportImageCropModal()
 
 ### Community 516 - "Community 516"
 Cohesion: 0.20
@@ -2535,8 +2519,8 @@ Cohesion: 0.25
 Nodes (8): 7. Critical flows (storyboard as multi-frame sequences), Flow A — Instant book → live lesson, Flow B — Leave lesson (asymmetric end), Flow C — Dual clip lock, Flow D — Screenshot → game plan, Flow E — 100% promo, Flow F — Practice session (trainer), Flow G — Live leave (trainer annotate path)
 
 ### Community 523 - "Community 523"
-Cohesion: 0.17
-Nodes (19): fetchImageKeysAsBase64DataUrls(), imageKeyFromEntry(), normalizeReportImageKeys(), parseReportScreenshotItems(), remoteImageToDataUrl(), reportScreenshotUrl(), requireBase64DataUrlsForPdf(), resolveBase64DataUrlsForPdf() (+11 more)
+Cohesion: 0.21
+Nodes (16): fetchImageKeysAsBase64DataUrls(), imageKeyFromEntry(), remoteImageToDataUrl(), reportScreenshotUrl(), requireBase64DataUrlsForPdf(), resolveBase64DataUrlsForPdf(), resolveOneKeyToDataUrl(), dataCdnUrl() (+8 more)
 
 ### Community 524 - "Community 524"
 Cohesion: 0.33
@@ -2549,10 +2533,6 @@ Nodes (7): 14.7.1 Landing screen (app light theme) — current layout, 14.7.2 Ac
 ### Community 531 - "Community 531"
 Cohesion: 0.33
 Nodes (6): 6.1 Roles, 6.2 Bottom tab bar (role matrix), 6.3 Drawer / More menu (role matrix), 6.4 Post-login gate chain (generate as blocking full screens), 6.5 Quick reference — role × capability, 6. Role model & access control (read before generating any screen)
-
-### Community 532 - "Community 532"
-Cohesion: 0.40
-Nodes (5): menu, dashboard, member, openSettings, tools
 
 ### Community 533 - "Community 533"
 Cohesion: 0.67
@@ -2630,11 +2610,11 @@ Nodes (3): 8. Files to Delete, Consolidate (Don't Delete — Move + Merge), Dele
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `useThemeColors()` connect `Live Call Modal Components` to `Api Cmsapi`, `Calling Callpreferences`, `Trainer Presence & Schedule`, `Community 515`, `Social Feed & Friends`, `Clip Share Inbox`, `Community 519`, `AI Review & Insights`, `Active Call Registry`, `Clip Picker & Trainer Slots`, `Locales En`, `Brand Brandedsessionloader`, `Api Pointsapi Fetchpointsbalance`, `A11y Index`, `Components Sessionscalendar`, `Booking Bookingwizardvalidation`, `A11y Usereducemotion Usereducemotion`, `Components Pendingauthresumebridge`, `Calling Clipevents`, `Api Homeapi`, `Community 428`, `Community 430`, `Community 431`, `Community 178`, `Community 434`, `Community 53`, `Calling Callcontext`, `Config Shellsurfaces`, `Community 184`, `Community 186`, `Booking Bookingwalletguard`, `Components Chatdayseparator`, `Context Authcontext`, `Community 189`, `Coachmarks Coachmark`, `Community 450`, `Community 196`, `Community 197`, `Community 200`, `Community 457`, `Community 202`, `Ai Aiassistantscreen Aiassistantscreen`, `Config Dashboardroutes`, `Api Homeapi Putprofile`, `Api Clipsshareapi Postclipsharerequests`, `Auth Authsessionguard Isinauthgraceperiod`, `Components Chatmessagestatus`, `Calling Lessonnetworktier Lessonnetworktier`, `Community 466`, `Api Homeapi Fetchinstantlessoneligibility`, `Components Trainerprofilemodal`, `Api Axiosauthmeta`, `Community 217`, `Community 92`, `Calling Callqualityutils`, `Api Homeapi Fetchsessiondetail`, `Components Authescapelink`, `Community 229`, `Community 230`, `Locales De`, `Community 105`, `Api Homeapi Postwriteus`, `Community 112`, `Community 114`, `Locales Ru`, `Community 508`?**
+- **Why does `useThemeColors()` connect `Live Call Modal Components` to `Calling Callpreferences`, `Trainer Presence & Schedule`, `Social Feed & Friends`, `Clip Share Inbox`, `Community 519`, `AI Review & Insights`, `Active Call Registry`, `Clip Picker & Trainer Slots`, `Locales En`, `Api Trainerpromoapi`, `Brand Brandedsessionloader`, `Api Pointsapi Fetchpointsbalance`, `A11y Index`, `Components Sessionscalendar`, `Booking Bookingwizardvalidation`, `A11y Usereducemotion Usereducemotion`, `Components Pendingauthresumebridge`, `Calling Clipevents`, `Api Homeapi`, `Community 428`, `Community 430`, `Community 434`, `Community 178`, `Community 53`, `Calling Callcontext`, `Config Shellsurfaces`, `Community 184`, `Community 186`, `Booking Bookingwalletguard`, `Components Chatdayseparator`, `Context Authcontext`, `Coachmarks Coachmark`, `Community 450`, `Community 196`, `Community 197`, `Community 200`, `Community 457`, `Community 202`, `Ai Aiassistantscreen Aiassistantscreen`, `Config Dashboardroutes`, `Api Homeapi Putprofile`, `Auth Authsessionguard Isinauthgraceperiod`, `Components Chatmessagestatus`, `Calling Lessonnetworktier Lessonnetworktier`, `Community 466`, `Api Homeapi Fetchinstantlessoneligibility`, `Components Trainerprofilemodal`, `Community 92`, `Calling Callqualityutils`, `Api Homeapi Fetchsessiondetail`, `Components Authescapelink`, `Community 229`, `Community 230`, `Locales De`, `Community 105`, `Api Homeapi Postwriteus`, `Instant Lesson Instantlessoncallkeep`, `Community 112`, `Community 114`, `Locales Ru`, `Community 508`?**
   _High betweenness centrality (0.066) - this node is a cross-community bridge._
-- **Why does `useThemedStyles()` connect `Api Homeapi Fetchinstantlessoneligibility` to `Live Call Modal Components`, `Calling Callpreferences`, `Trainer Presence & Schedule`, `Community 515`, `Api Cmsapi`, `Social Feed & Friends`, `Clip Share Inbox`, `AI Review & Insights`, `Active Call Registry`, `Clip Picker & Trainer Slots`, `Locales En`, `Brand Brandedsessionloader`, `Api Pointsapi Fetchpointsbalance`, `Instant Lesson Instantlessonbridge`, `A11y Index`, `Components Sessionscalendar`, `Booking Bookingwizardvalidation`, `A11y Usereducemotion Usereducemotion`, `Calling Annotationcoords`, `Components Pendingauthresumebridge`, `Api Homeapi`, `Community 428`, `Community 430`, `Community 431`, `Community 178`, `Community 434`, `Community 53`, `Calling Callcontext`, `Api Magiclinkapi Postmagiclinkrequest`, `Community 186`, `Booking Bookingwalletguard`, `Components Chatdayseparator`, `Community 189`, `Context Authcontext`, `Coachmarks Coachmark`, `Community 450`, `Community 196`, `Community 197`, `Community 200`, `Community 457`, `Community 202`, `Ai Aiassistantscreen Aiassistantscreen`, `Config Dashboardroutes`, `Api Homeapi Putprofile`, `Components Chatmessagestatus`, `Calling Lessonnetworktier Lessonnetworktier`, `Community 466`, `Components Trainerprofilemodal`, `Api Axiosauthmeta`, `Community 219`, `Community 92`, `Calling Callqualityutils`, `Api Homeapi Fetchsessiondetail`, `Community 229`, `Community 230`, `Locales De`, `Community 105`, `Api Homeapi Postwriteus`, `Calling Useclipsync Hiddenvideosmap`, `Community 112`, `Community 114`, `Locales Ru`, `Community 508`?**
+- **Why does `useThemedStyles()` connect `Api Homeapi Fetchinstantlessoneligibility` to `Live Call Modal Components`, `Calling Callpreferences`, `Trainer Presence & Schedule`, `Social Feed & Friends`, `Clip Share Inbox`, `AI Review & Insights`, `Active Call Registry`, `Clip Picker & Trainer Slots`, `Locales En`, `Api Trainerpromoapi`, `Brand Brandedsessionloader`, `Api Pointsapi Fetchpointsbalance`, `Instant Lesson Instantlessonbridge`, `A11y Index`, `Components Sessionscalendar`, `Booking Bookingwizardvalidation`, `A11y Usereducemotion Usereducemotion`, `Calling Annotationcoords`, `Components Pendingauthresumebridge`, `Api Homeapi`, `Community 428`, `Community 430`, `Community 434`, `Community 178`, `Community 53`, `Calling Callcontext`, `Api Magiclinkapi Postmagiclinkrequest`, `Community 186`, `Booking Bookingwalletguard`, `Components Chatdayseparator`, `Context Authcontext`, `Coachmarks Coachmark`, `Community 450`, `Community 196`, `Community 197`, `Community 200`, `Community 457`, `Community 202`, `Ai Aiassistantscreen Aiassistantscreen`, `Config Dashboardroutes`, `Api Homeapi Putprofile`, `Components Chatmessagestatus`, `Calling Lessonnetworktier Lessonnetworktier`, `Community 466`, `Components Trainerprofilemodal`, `Community 219`, `Community 92`, `Calling Callqualityutils`, `Api Homeapi Fetchsessiondetail`, `Community 229`, `Community 230`, `Locales De`, `Community 105`, `Api Homeapi Postwriteus`, `Calling Useclipsync Hiddenvideosmap`, `Community 112`, `Community 114`, `Locales Ru`, `Community 508`?**
   _High betweenness centrality (0.053) - this node is a cross-community bridge._
-- **Why does `locker` connect `English Locker Translations` to `Community 210`?**
+- **Why does `locker` connect `English Locker Translations` to `Locales En Points`?**
   _High betweenness centrality (0.037) - this node is a cross-community bridge._
 - **Are the 9 inferred relationships involving `useThemeColors()` (e.g. with `Button()` and `Card()`) actually correct?**
   _`useThemeColors()` has 9 INFERRED edges - model-reasoned connections that need verification._

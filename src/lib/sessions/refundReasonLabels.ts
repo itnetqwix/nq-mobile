@@ -9,6 +9,8 @@ export const REFUND_REASON_I18N_KEYS: Record<string, string> = {
   trainer_cancelled_scheduled: "sessions.outcome.trainerCancelled",
   trainee_cancelled: "sessions.outcome.traineeCancelled",
   trainee_cancelled_scheduled: "sessions.outcome.traineeCancelledScheduled",
+  scheduled_unconfirmed_expired: "sessions.outcome.unconfirmedExpired",
+  scheduled_overlap_superseded: "sessions.outcome.overlapSuperseded",
 };
 
 export function getRefundReasonI18nKey(reason?: string | null): string | null {

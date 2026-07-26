@@ -351,6 +351,11 @@ export function isInstantExpiredForLists(session: any, now = new Date()): boolea
 export function shouldShowInDashboardPending(session: any, now = new Date()): boolean {
   if (!isPendingBooking(session)) return false;
   if (isInstantLesson(session) && isInstantAcceptExpired(session, now)) return false;
+  // Scheduled: hide once start has passed (backend also auto-cancels).
+  if (!isInstantLesson(session)) {
+    const start = getSessionStart(session);
+    if (start && start.getTime() <= now.getTime()) return false;
+  }
   return true;
 }
 
