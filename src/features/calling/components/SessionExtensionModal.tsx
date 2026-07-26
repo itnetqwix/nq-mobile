@@ -5,14 +5,14 @@
  *
  *   1. "Request"    — chip picker (5/10/15/30) + price preview + "Ask coach"
  *   2. "Awaiting"   — spinner + countdown to trainer auto-decline, cancel CTA
- *   3. "Payment"    — wallet vs. card + amount, kicks off Stripe sheet
+ *   3. "Payment"    — auto-starts wallet→mixed→card after accept (PIN gates only)
  *
  * Phase transitions arrive via socket events through the hook; this component
  * never holds the source of truth for the request itself.
  */
 
 import { Ionicons } from "@expo/vector-icons";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -44,6 +44,7 @@ import { navigateToWalletSecurity } from "../../../navigation/navigationRef";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { resolveMixedPortions } from "../../payments/wizardPaymentLogic";
 import { extensionDismissPrompt } from "../sessionExtensionFlowLogic";
+import { resolveExtensionAutoPay } from "../resolveExtensionAutoPay";
 
 const FALLBACK_EXTENSION_DURATIONS = [5, 10, 15, 30] as const;
 
@@ -290,8 +291,18 @@ export function SessionExtensionModal({
     }
   }, [minutes, requestExtension]);
 
-  const handlePay = useCallback(async () => {
-    if (wallet.needsPinSetup) {
+  const handlePay = useCallback(async (forced?: "wallet" | "card" | "mixed") => {
+    const mode =
+      forced ??
+      (paymentMethod === "card"
+        ? "card"
+        : wallet.canPayWithWallet
+          ? "wallet"
+          : canPayExtensionMixed
+            ? "mixed"
+            : "card");
+
+    if ((mode === "wallet" || mode === "mixed") && wallet.needsPinSetup) {
       Alert.alert(
         "Set up wallet PIN",
         "Create a 6-digit wallet PIN in Wallet security before paying with wallet.",
@@ -303,43 +314,43 @@ export function SessionExtensionModal({
       return;
     }
 
-    if (paymentMethod === "wallet" && extensionChargeMinor > 0) {
-      if (canPayExtensionMixed) {
-        let token = pinSessionToken ?? wallet.storedPinToken ?? undefined;
-        const mixedPinWallet = {
-          ...wallet,
-          ...computeWalletPaymentOption({
-            priceDollars: extensionChargeTotal,
-            availableDollars: wallet.available,
-            walletPayEnabled: wallet.walletPayEnabled,
-            pinSet: wallet.pinSet,
-            pinCheckDollars: mixedSplit.walletPortion,
-          }),
-        };
-        const gate = await resolveWalletPinSessionForPayment(mixedPinWallet, pin, token, {
-          onSetupPin: navigateToWalletSecurity,
-        });
-        if (!gate.ok) return;
-        token = gate.token;
-        if (token && token !== pinSessionToken) {
-          setPinSessionToken(token);
-          setPin("");
-        }
-        await payAndConfirm({
-          method: "mixed",
-          walletAmountDollars: mixedSplit.walletPortion,
-          pinSessionToken: token,
-          customer: userStripeId || undefined,
-          quoteId: quote?.pricingQuote?.quoteId,
-          chargeTotalCents: extensionChargeMinor,
-          billingAddress: {
-            country: billingAddress.country,
-            state: billingAddress.state,
-          },
-        });
-        return;
+    if (mode === "mixed" && extensionChargeMinor > 0) {
+      let token = pinSessionToken ?? wallet.storedPinToken ?? undefined;
+      const mixedPinWallet = {
+        ...wallet,
+        ...computeWalletPaymentOption({
+          priceDollars: extensionChargeTotal,
+          availableDollars: wallet.available,
+          walletPayEnabled: wallet.walletPayEnabled,
+          pinSet: wallet.pinSet,
+          pinCheckDollars: mixedSplit.walletPortion,
+        }),
+      };
+      const gate = await resolveWalletPinSessionForPayment(mixedPinWallet, pin, token, {
+        onSetupPin: navigateToWalletSecurity,
+      });
+      if (!gate.ok) return;
+      token = gate.token;
+      if (token && token !== pinSessionToken) {
+        setPinSessionToken(token);
+        setPin("");
       }
+      await payAndConfirm({
+        method: "mixed",
+        walletAmountDollars: mixedSplit.walletPortion,
+        pinSessionToken: token,
+        customer: userStripeId || undefined,
+        quoteId: quote?.pricingQuote?.quoteId,
+        chargeTotalCents: extensionChargeMinor,
+        billingAddress: {
+          country: billingAddress.country,
+          state: billingAddress.state,
+        },
+      });
+      return;
+    }
 
+    if (mode === "wallet" && extensionChargeMinor > 0) {
       if (!wallet.canPayWithWallet) {
         if (onAddFunds && wallet.shortfall > 0) {
           Alert.alert(
@@ -382,18 +393,16 @@ export function SessionExtensionModal({
       return;
     }
 
-    if (paymentMethod === "card") {
-      await payAndConfirm({
-        method: "card",
-        customer: userStripeId || undefined,
-        quoteId: quote?.pricingQuote?.quoteId,
-        chargeTotalCents: extensionChargeMinor,
-        billingAddress: {
-          country: billingAddress.country,
-          state: billingAddress.state,
-        },
-      });
-    }
+    await payAndConfirm({
+      method: "card",
+      customer: userStripeId || undefined,
+      quoteId: quote?.pricingQuote?.quoteId,
+      chargeTotalCents: extensionChargeMinor,
+      billingAddress: {
+        country: billingAddress.country,
+        state: billingAddress.state,
+      },
+    });
   }, [
     payAndConfirm,
     paymentMethod,
@@ -409,6 +418,67 @@ export function SessionExtensionModal({
     canPayExtensionMixed,
     mixedSplit.walletPortion,
   ]);
+
+  /** After trainer accepts: auto-start pay (wallet → mixed → card). PIN gates only. */
+  const autoPayKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!visible || phase !== "awaiting_payment" || !request?.requestId) return;
+    if (autoPayKeyRef.current === request.requestId) return;
+
+    const hasToken = Boolean(pinSessionToken || wallet.storedPinToken);
+    const mixedPinNeeded = (() => {
+      if (!canPayExtensionMixed || wallet.canPayWithWallet) return false;
+      const opt = computeWalletPaymentOption({
+        priceDollars: extensionChargeTotal,
+        availableDollars: wallet.available,
+        walletPayEnabled: wallet.walletPayEnabled,
+        pinSet: wallet.pinSet,
+        pinCheckDollars: mixedSplit.walletPortion,
+      });
+      return opt.needsPin && !hasToken;
+    })();
+    const walletPinNeeded =
+      wallet.canPayWithWallet && wallet.needsPin && !hasToken;
+
+    const decision = resolveExtensionAutoPay({
+      chargeTotal: extensionChargeTotal,
+      walletPayEnabled: wallet.walletPayEnabled,
+      canPayWithWallet: wallet.canPayWithWallet,
+      canPayMixed: canPayExtensionMixed,
+      needsPinUnlock: walletPinNeeded || mixedPinNeeded,
+      needsPinSetup:
+        (wallet.canPayWithWallet || canPayExtensionMixed) && wallet.needsPinSetup,
+    });
+
+    autoPayKeyRef.current = request.requestId;
+    if (decision.action !== "pay") {
+      setPaymentMethod("wallet");
+      return;
+    }
+    setPaymentMethod(decision.method === "card" ? "card" : "wallet");
+    void handlePay(decision.method);
+  }, [
+    visible,
+    phase,
+    request?.requestId,
+    extensionChargeTotal,
+    wallet,
+    canPayExtensionMixed,
+    mixedSplit.walletPortion,
+    pinSessionToken,
+    handlePay,
+  ]);
+
+  /** PIN entered after accept → continue auto-pay without a second tap. */
+  const pinAutoKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!visible || phase !== "awaiting_payment") return;
+    if (pin.length !== 6 || !request?.requestId) return;
+    const key = `${request.requestId}:${pin}`;
+    if (pinAutoKeyRef.current === key) return;
+    pinAutoKeyRef.current = key;
+    void handlePay(wallet.canPayWithWallet ? "wallet" : "mixed");
+  }, [pin, visible, phase, request?.requestId, wallet.canPayWithWallet, handlePay]);
 
   const handleRetryPayment = useCallback(async () => {
     const mins = request?.minutes ?? minutes;
@@ -496,9 +566,8 @@ export function SessionExtensionModal({
       <>
         {renderHeader("Pay to extend")}
         <Text style={styles.sub}>
-          Coach approved. The lesson timer is paused until you pay or cancel this request.
-          Complete payment in the next {formatCountdown(expiryCountdown)} to add{" "}
-          {request?.minutes ?? minutes} minutes.
+          Coach approved. Payment starts automatically (wallet if available, otherwise
+          card). Timer stays paused until payment finishes or you cancel.
         </Text>
         <View style={styles.timerPausedBanner}>
           <Ionicons name="pause-circle-outline" size={18} color={meetingTheme.primary} />

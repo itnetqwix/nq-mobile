@@ -1555,8 +1555,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionExtensionModal.tsx": {
-    "mtime": 1784138668.7560694,
-    "ast_hash": "a296337b8d22720f880e682c8a7bb6f7",
+    "mtime": 1785087066.182907,
+    "ast_hash": "c9a024dff8afef94147f2d58f3467022",
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionGamePlanModal.tsx": {
@@ -5682,6 +5682,16 @@
   "src/app/__tests__/lazyStripeProviderKey.check.ts": {
     "mtime": 1785085608.6570418,
     "ast_hash": "6c26a212faed51903e6310645785ee83",
+    "semantic_hash": ""
+  },
+  "src/features/calling/__tests__/resolveExtensionAutoPay.check.ts": {
+    "mtime": 1785086984.142772,
+    "ast_hash": "17c0888c5fba7203800d533c4c0556dc",
+    "semantic_hash": ""
+  },
+  "src/features/calling/resolveExtensionAutoPay.ts": {
+    "mtime": 1785086982.6408055,
+    "ast_hash": "8153e2ba119826f8e94943c08a96439c",
     "semantic_hash": ""
   }
 }
