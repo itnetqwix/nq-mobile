@@ -2245,6 +2245,22 @@
         "title": "Session cancelled",
         "description": "A scheduled session was cancelled. No payout will be issued for this booking."
       },
+      "scheduled_unconfirmed_expired": {
+        "title": "Session expired — not confirmed",
+        "description": "Your expert did not confirm before the start time. The booking was cancelled and your payment is being returned to your wallet."
+      },
+      "scheduled_unconfirmed_expired_trainer": {
+        "title": "Unconfirmed session expired",
+        "description": "A pending scheduled session passed its start time without confirmation and was cancelled. No payout will be issued."
+      },
+      "scheduled_overlap_superseded": {
+        "title": "Session cancelled — schedule conflict",
+        "description": "Another overlapping session was confirmed first. This booking was cancelled and your payment is being returned to your wallet."
+      },
+      "scheduled_overlap_superseded_trainer": {
+        "title": "Pending session superseded",
+        "description": "You confirmed another overlapping session first. This pending request was cancelled automatically. No payout will be issued."
+      },
       "trainee_clips_joining": {
         "title": "{{enthusiast}} selected videos and joining",
         "description": "{{traineeName}} is joining with videos attached."

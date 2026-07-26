@@ -303,17 +303,19 @@ export function NotificationProvider({
       if (isNewInInbox) {
         dispatch(incrementUnreadCount());
         pushToQueue(localized);
-        void presentInboxNotification(
-          localized.title,
-          localized.description,
-          {
-            ...bookingInfo,
-            kind: bookingInfo.kind ?? "inbox",
-            audience: inboxData.audience,
-            category: inboxData.category,
-            notificationId: localized._id,
-          }
-        );
+        if (!localized._id) {
+          void presentInboxNotification(
+            localized.title,
+            localized.description,
+            {
+              ...bookingInfo,
+              kind: bookingInfo.kind ?? "inbox",
+              audience: inboxData.audience,
+              category: inboxData.category,
+              notificationId: localized._id,
+            }
+          );
+        }
       }
 
       const kind = String(bookingInfo.kind ?? "").toLowerCase();
@@ -346,7 +348,11 @@ export function NotificationProvider({
         kind === "instant_lesson_accept_expired" ||
         kind === "instant_lesson_accept_expired_trainer" ||
         kind === "scheduled_cancelled" ||
-        kind === "scheduled_cancelled_trainer"
+        kind === "scheduled_cancelled_trainer" ||
+        kind === "scheduled_unconfirmed_expired" ||
+        kind === "scheduled_unconfirmed_expired_trainer" ||
+        kind === "scheduled_overlap_superseded" ||
+        kind === "scheduled_overlap_superseded_trainer"
       ) {
         /* wallet/session refresh handled by SocketQueryInvalidationBridge */
       }

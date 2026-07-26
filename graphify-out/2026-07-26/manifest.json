@@ -195,8 +195,8 @@
     "semantic_hash": ""
   },
   "src/api/authRefresh.ts": {
-    "mtime": 1784963656.7307847,
-    "ast_hash": "f23aa795dc2851be20ccd22fdb6d58f8",
+    "mtime": 1785059490.7280564,
+    "ast_hash": "0a56a5577274d848b481dfadcbfca73f",
     "semantic_hash": ""
   },
   "src/api/axiosAuthMeta.ts": {
@@ -740,13 +740,13 @@
     "semantic_hash": ""
   },
   "src/features/auth/api/authApi.ts": {
-    "mtime": 1784654735.4738858,
-    "ast_hash": "9a3abf3a6f029d61a0cce246aa12f2c3",
+    "mtime": 1785059490.0650268,
+    "ast_hash": "c74afe644e1068d4e3195413f9e87d08",
     "semantic_hash": ""
   },
   "src/features/auth/api/authSessionsApi.ts": {
-    "mtime": 1779692460.7542741,
-    "ast_hash": "7335985f87ebe242238c7ee9031747b0",
+    "mtime": 1785059496.3802414,
+    "ast_hash": "786ff89d9f2f87dfb9bf59d820ee18fd",
     "semantic_hash": ""
   },
   "src/features/auth/api/magicLinkApi.ts": {
@@ -940,8 +940,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/session/clientSessionHeaders.ts": {
-    "mtime": 1784377559.2185216,
-    "ast_hash": "8f2e10bad32740c55b870ddd3fe599c0",
+    "mtime": 1785059489.7933314,
+    "ast_hash": "e28adbab0c7be60df6fe0696c68ae5a0",
     "semantic_hash": ""
   },
   "src/features/auth/session/keepOtherDevices.ts": {

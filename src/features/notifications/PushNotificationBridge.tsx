@@ -41,6 +41,7 @@ import {
   setActiveNotificationAccountType,
   shouldDeliverOnThisDevice,
 } from "../../lib/notifications/notificationDeliveryGate";
+import { markRemoteNotificationPresented } from "./inboxLocalNotification";
 
 function notificationPresentationFlags(data: Record<string, unknown> | undefined) {
   if (!shouldDeliverOnThisDevice(data)) {
@@ -63,6 +64,7 @@ function notificationPresentationFlags(data: Record<string, unknown> | undefined
 Notifications.setNotificationHandler({
   handleNotification: async (notification) => {
     const data = notification.request.content.data as Record<string, unknown> | undefined;
+    markRemoteNotificationPresented(data);
     return notificationPresentationFlags(data);
   },
 });
@@ -154,6 +156,7 @@ export function PushNotificationBridge() {
   useEffect(() => {
     const received = Notifications.addNotificationReceivedListener((notification) => {
       const data = notification.request.content.data as Record<string, unknown> | undefined;
+      markRemoteNotificationPresented(data);
       if (!shouldDeliverOnThisDevice(data)) return;
       const payload = parseInstantLessonNotificationData(data);
       if (!payload) return;
