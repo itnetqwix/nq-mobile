@@ -195,8 +195,8 @@
     "semantic_hash": ""
   },
   "src/api/authRefresh.ts": {
-    "mtime": 1784014156.9294107,
-    "ast_hash": "7780222abfa447df8ca2de7ea1fda693",
+    "mtime": 1784963656.7307847,
+    "ast_hash": "f23aa795dc2851be20ccd22fdb6d58f8",
     "semantic_hash": ""
   },
   "src/api/axiosAuthMeta.ts": {
@@ -1500,8 +1500,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/MeetingTrainerOverflowMenu.tsx": {
-    "mtime": 1783622376.5349512,
-    "ast_hash": "406d6a4ae56dc84bcbb3a7aed1a17ac1",
+    "mtime": 1784963635.4771287,
+    "ast_hash": "06decd8ff9413bb1bdaee63c6730edc9",
     "semantic_hash": ""
   },
   "src/features/calling/components/NetworkLessonBanner.tsx": {
@@ -1775,8 +1775,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingChrome.tsx": {
-    "mtime": 1784826200.6378825,
-    "ast_hash": "d60204ab8492a224a04745d0bc3b4150",
+    "mtime": 1784963633.822926,
+    "ast_hash": "fdfc95bd71f2c3f6f51436d2f44e7fa2",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingClipAnnotationStage.tsx": {
@@ -1800,8 +1800,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1784888148.334691,
-    "ast_hash": "045061c11c30bfcd8e8b3a920a572610",
+    "mtime": 1784963635.927742,
+    "ast_hash": "43df2fede6bc4d00b04f02bb35f65649",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
@@ -4375,8 +4375,8 @@
     "semantic_hash": ""
   },
   "src/i18n/locales/en.json": {
-    "mtime": 1784806552.9190443,
-    "ast_hash": "174d5835da763619aeb912d63dd65df6",
+    "mtime": 1785055302.550103,
+    "ast_hash": "433cb350bccedd313c9d7e5d1f1d0e41",
     "semantic_hash": ""
   },
   "src/i18n/locales/es.json": {
@@ -5300,8 +5300,8 @@
     "semantic_hash": ""
   },
   "src/store/slices/authSlice.ts": {
-    "mtime": 1784626706.7183712,
-    "ast_hash": "bc2e75af5734681729431f1fa6dfbdc2",
+    "mtime": 1784963633.4587524,
+    "ast_hash": "21ff47f5066a362180337209a1a49c51",
     "semantic_hash": ""
   },
   "src/store/slices/instantLessonSlice.ts": {
@@ -5647,6 +5647,16 @@
   "src/features/calling/composeSideBySideFrames.ts": {
     "mtime": 1784899172.8168585,
     "ast_hash": "49fb9c54b5e23f3542a218be90beaf8b",
+    "semantic_hash": ""
+  },
+  "src/lib/auth/isDefinitiveAuthFailure.selfcheck.ts": {
+    "mtime": 1784963650.7077155,
+    "ast_hash": "019be9530becf71610b95d44350c1f33",
+    "semantic_hash": ""
+  },
+  "src/lib/auth/isDefinitiveAuthFailure.ts": {
+    "mtime": 1784963646.723972,
+    "ast_hash": "d94432bc90d0721267f6280678cc0802",
     "semantic_hash": ""
   }
 }

@@ -1179,13 +1179,6 @@ export function MeetingSurface({
   const handleTrainerOverflow = useCallback(
     (action: TrainerOverflowAction) => {
       switch (action) {
-        case "screenshot":
-          handleTakeScreenshot();
-          break;
-        case "gallery":
-          void screenshot.refreshScreenshots();
-          setScreenshotSheetOpen(true);
-          break;
         case "lock":
           handleToggleLock();
           break;
@@ -1203,7 +1196,7 @@ export function MeetingSurface({
           break;
       }
     },
-    [handleTakeScreenshot, handleToggleLock, instantRecording, openAudioOutputPicker, screenshot]
+    [handleToggleLock, instantRecording, openAudioOutputPicker]
   );
 
   const {

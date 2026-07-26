@@ -244,17 +244,6 @@ export function MeetingChrome(props: {
                     ]
                   : []),
                 {
-                  id: "screenshot",
-                  label: "Take screenshot",
-                  icon: "camera-outline",
-                  disabled: screenshotCapturing,
-                },
-                {
-                  id: "gallery",
-                  label: "View captures",
-                  icon: "images-outline",
-                },
-                {
                   id: "audio",
                   label: `Audio · ${audioRoute.routeLabel}`,
                   icon: "volume-high-outline",

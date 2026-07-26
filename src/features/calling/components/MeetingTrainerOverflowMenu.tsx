@@ -3,12 +3,7 @@ import React, { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { meetingTheme } from "../meetingTheme";
 
-export type TrainerOverflowAction =
-  | "screenshot"
-  | "gallery"
-  | "lock"
-  | "audio"
-  | "record";
+export type TrainerOverflowAction = "lock" | "audio" | "record";
 
 type MenuItem = {
   id: TrainerOverflowAction;

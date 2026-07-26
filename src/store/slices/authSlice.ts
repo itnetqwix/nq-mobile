@@ -19,7 +19,10 @@ import {
   saveSession,
 } from "../../features/auth/session/tokenStorage";
 import { getKeepOtherDevicesSignedIn } from "../../features/auth/session/keepOtherDevices";
-import { refreshAccessToken } from "../../api/authRefresh";
+import {
+  isDefinitiveAuthFailure,
+  refreshAccessTokenResult,
+} from "../../api/authRefresh";
 import { registerMyChatPublicKey } from "../../features/chats/crypto/chatKeysApi";
 import { applyLanguageFromUser } from "../../i18n/applyLanguageFromUser";
 import { getGlobalQueryClient } from "../queryClientRef";
@@ -69,12 +72,12 @@ export const hydrateAuth = createAsyncThunk(
         accountType: at ?? resolveAccountType(me),
         signedIn: true as const,
       };
-    } catch {
+    } catch (firstError) {
       if (hydrateEpoch !== getAuthEpoch()) {
         return rejectWithValue("superseded");
       }
-      const refreshed = await refreshAccessToken();
-      if (refreshed) {
+      const refreshResult = await refreshAccessTokenResult();
+      if (refreshResult === "ok") {
         try {
           const [me, at] = await Promise.all([
             getCurrentUser({ skipAuthSignOut: true }),
@@ -92,15 +95,43 @@ export const hydrateAuth = createAsyncThunk(
             accountType: at ?? resolveAccountType(me),
             signedIn: true as const,
           };
-        } catch {
-          /* fall through to clear */
+        } catch (afterRefreshError) {
+          if (isDefinitiveAuthFailure(afterRefreshError)) {
+            const tokenNow = await getAccessToken();
+            if (tokenNow) await clearSession();
+            return rejectWithValue("hydrate_failed");
+          }
+          // Network blip after a successful refresh — keep the session.
+          const at = await getAccountType();
+          markAuthSessionEstablished();
+          return {
+            user: null,
+            accountType: at,
+            signedIn: true as const,
+          };
         }
       }
-      const tokenNow = await getAccessToken();
-      if (tokenNow && tokenNow === tokenAtStart) {
-        await clearSession();
+
+      // Only wipe tokens when auth is definitively invalid (web parity).
+      if (
+        refreshResult === "unauthorized" ||
+        isDefinitiveAuthFailure(firstError)
+      ) {
+        const tokenNow = await getAccessToken();
+        if (tokenNow && tokenNow === tokenAtStart) {
+          await clearSession();
+        }
+        return rejectWithValue("hydrate_failed");
       }
-      return rejectWithValue("hydrate_failed");
+
+      // Transport / transient failure — keep SecureStore tokens.
+      const at = await getAccountType();
+      markAuthSessionEstablished();
+      return {
+        user: null,
+        accountType: at,
+        signedIn: true as const,
+      };
     }
   }
 );

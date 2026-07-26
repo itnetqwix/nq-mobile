@@ -324,19 +324,19 @@
     "reminderCadence": {
       "standard": {
         "title": "Standard",
-        "subtitle": "Push 24 hours, 1 hour, and 10 minutes before a session"
+        "subtitle": "Email + push 24 hours, 1 hour, and 10 minutes before"
       },
       "minimal": {
         "title": "Minimal",
-        "subtitle": "One push, 1 hour before a session"
+        "subtitle": "Email + push 1 hour before a session"
       },
       "aggressive": {
         "title": "Don't let me forget",
-        "subtitle": "24 hours, 1 hour, 10 minutes, and right at start"
+        "subtitle": "24h, 1h, 10 min (email+push), plus 1 min push"
       },
       "off": {
         "title": "Off",
-        "subtitle": "Skip session reminder pushes (you'll still see in-app alerts)"
+        "subtitle": "Skip session reminders (you'll still see in-app alerts)"
       }
     },
     "signOutAllSubtitle": "End every session, on every device, right now.",
