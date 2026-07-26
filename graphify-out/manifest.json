@@ -260,8 +260,8 @@
     "semantic_hash": ""
   },
   "src/app/LazyStripeProvider.tsx": {
-    "mtime": 1782371255.567125,
-    "ast_hash": "603cf2e013a75b36c433245197b49b9d",
+    "mtime": 1785085596.6631541,
+    "ast_hash": "1cfbda5b547727f0e5aad895f3076fcc",
     "semantic_hash": ""
   },
   "src/app/LogRocketAuthBridge.tsx": {
@@ -615,8 +615,8 @@
     "semantic_hash": ""
   },
   "src/config/env.ts": {
-    "mtime": 1781788810.36183,
-    "ast_hash": "2982521953c3da9222460326cecbe997",
+    "mtime": 1785085589.2984672,
+    "ast_hash": "e891852f898f34f1008b671f2a808577",
     "semantic_hash": ""
   },
   "src/config/resolveDevApiBaseUrl.ts": {
@@ -1525,7 +1525,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/RatingsModal.tsx": {
-    "mtime": 1785062647.9579413,
+    "mtime": 1785084698.0751843,
     "ast_hash": "a84050427df18e4e96b7ac83231b694e",
     "semantic_hash": ""
   },
@@ -3065,8 +3065,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/SettingsScreen.tsx": {
-    "mtime": 1784480089.7144096,
-    "ast_hash": "f1991c3b697e8dcbd87f61b72cc7234c",
+    "mtime": 1785084698.0753071,
+    "ast_hash": "d069a067e5d91f9fd9f3edfe637b9cc6",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/ShellSurfaceScreen.tsx": {
@@ -3130,8 +3130,8 @@
     "semantic_hash": ""
   },
   "src/features/home/api/homeApi.ts": {
-    "mtime": 1784805332.5214465,
-    "ast_hash": "b08ca88244e78169992052dc6f5cb30f",
+    "mtime": 1785084698.1225336,
+    "ast_hash": "b7b955aef2da9abd605acc2ccb9c913b",
     "semantic_hash": ""
   },
   "src/features/home/components/HomeCategoryChipsRow.tsx": {
@@ -3300,8 +3300,8 @@
     "semantic_hash": ""
   },
   "src/features/instant-lesson/booking-wizard/steps/WizardStepPayment.tsx": {
-    "mtime": 1784626706.7583313,
-    "ast_hash": "d1657776a69feaaf17a579479a68ffa7",
+    "mtime": 1785085607.531872,
+    "ast_hash": "65e01fb856768fc53256df88e200e64e",
     "semantic_hash": ""
   },
   "src/features/instant-lesson/booking-wizard/types.ts": {
@@ -3860,8 +3860,8 @@
     "semantic_hash": ""
   },
   "src/features/settings/api/privacyApi.ts": {
-    "mtime": 1782651092.261339,
-    "ast_hash": "6e29b97aeb0049f077b127fda78f2990",
+    "mtime": 1785084698.0755131,
+    "ast_hash": "8b799368472439568fb9d572f6ed5c78",
     "semantic_hash": ""
   },
   "src/features/settings/hooks/useStorageCheckoutFlow.ts": {
@@ -5667,6 +5667,21 @@
   "src/lib/sessions/__tests__/crossClientContract.test.ts": {
     "mtime": 1785063467.5659811,
     "ast_hash": "21b45d21e5d0db7a63072e794c618d47",
+    "semantic_hash": ""
+  },
+  "src/features/settings/__tests__/privacyReaders.test.ts": {
+    "mtime": 1785084698.0752592,
+    "ast_hash": "1b72e5ba2755ac7855b9cce19f1000e0",
+    "semantic_hash": ""
+  },
+  "src/features/settings/lib/settingsReaders.ts": {
+    "mtime": 1785084698.0752695,
+    "ast_hash": "532b60f0346e44adf09a3bc02f43b1a7",
+    "semantic_hash": ""
+  },
+  "src/app/__tests__/lazyStripeProviderKey.check.ts": {
+    "mtime": 1785085608.6570418,
+    "ast_hash": "6c26a212faed51903e6310645785ee83",
     "semantic_hash": ""
   }
 }

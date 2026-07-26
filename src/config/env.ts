@@ -61,6 +61,16 @@ export const STRIPE_PUBLISHABLE_KEY =
     .replace(/\s+/g, "")
     .trim() || "";
 
+export function stripePublishableKeyMode(): "live" | "test" | null {
+  if (STRIPE_PUBLISHABLE_KEY.startsWith("pk_live_")) return "live";
+  if (STRIPE_PUBLISHABLE_KEY.startsWith("pk_test_")) return "test";
+  return null;
+}
+
+export function isStripePublishableKeyConfigured(): boolean {
+  return Boolean(STRIPE_PUBLISHABLE_KEY);
+}
+
 /**
  * Apple Pay merchant id — must match `@stripe/stripe-react-native` plugin in app.json
  * and the merchant ID registered in Apple Developer + Stripe.

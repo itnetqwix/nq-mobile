@@ -56,6 +56,7 @@ import {
   fetchFriends,
   postAccountPrivacy,
   putProfile,
+  readNotificationPrefs,
   type UserNotificationPrefs,
 } from "../../home/api/homeApi";
 import { setReadReceiptsEnabled } from "../../chats/api/chatActionsApi";
@@ -71,21 +72,6 @@ import {
 import { OnboardingWalkthrough, resetCoachMarks, ProfileCompletionPill } from "../../onboarding";
 import { fuzzySearch } from "../../../lib/search/fuzzyMatch";
 import { useDebouncedValue } from "../../../lib/search/useDebouncedValue";
-
-function readNotificationPrefs(user: Record<string, unknown> | null): UserNotificationPrefs {
-  const n = (user?.notifications ?? {}) as Partial<UserNotificationPrefs>;
-  return {
-    promotional: {
-      email: n.promotional?.email !== false,
-      sms: n.promotional?.sms !== false,
-    },
-    transactional: {
-      email: n.transactional?.email !== false,
-      sms: n.transactional?.sms !== false,
-    },
-    bookingReminderCadence: n.bookingReminderCadence ?? "standard",
-  };
-}
 
 export function SettingsScreen() {
   const { t  } = useAppTranslation();

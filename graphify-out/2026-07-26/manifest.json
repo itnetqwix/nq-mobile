@@ -3065,8 +3065,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/SettingsScreen.tsx": {
-    "mtime": 1784480089.7144096,
-    "ast_hash": "f1991c3b697e8dcbd87f61b72cc7234c",
+    "mtime": 1785083952.0474076,
+    "ast_hash": "d069a067e5d91f9fd9f3edfe637b9cc6",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/ShellSurfaceScreen.tsx": {
@@ -3130,8 +3130,8 @@
     "semantic_hash": ""
   },
   "src/features/home/api/homeApi.ts": {
-    "mtime": 1784805332.5214465,
-    "ast_hash": "b08ca88244e78169992052dc6f5cb30f",
+    "mtime": 1785084026.940646,
+    "ast_hash": "b7b955aef2da9abd605acc2ccb9c913b",
     "semantic_hash": ""
   },
   "src/features/home/components/HomeCategoryChipsRow.tsx": {
@@ -3785,8 +3785,8 @@
     "semantic_hash": ""
   },
   "src/features/sessions/SessionActionModal.tsx": {
-    "mtime": 1785062647.9578848,
-    "ast_hash": "da3b7bc5eb05b2b3fffe397195911dee",
+    "mtime": 1785064980.6272593,
+    "ast_hash": "72c5e58718af65d9eebe95112d02afac",
     "semantic_hash": ""
   },
   "src/features/sessions/SessionBookingContext.tsx": {
@@ -3860,8 +3860,8 @@
     "semantic_hash": ""
   },
   "src/features/settings/api/privacyApi.ts": {
-    "mtime": 1782651092.261339,
-    "ast_hash": "6e29b97aeb0049f077b127fda78f2990",
+    "mtime": 1785084023.8221748,
+    "ast_hash": "8b799368472439568fb9d572f6ed5c78",
     "semantic_hash": ""
   },
   "src/features/settings/hooks/useStorageCheckoutFlow.ts": {
@@ -4375,8 +4375,8 @@
     "semantic_hash": ""
   },
   "src/i18n/locales/en.json": {
-    "mtime": 1785060809.2607763,
-    "ast_hash": "49b3e765e36b99eff6a6f0fda59c0c48",
+    "mtime": 1785064980.0830092,
+    "ast_hash": "7ce6beae601fda251b2fbb428ffd0dc9",
     "semantic_hash": ""
   },
   "src/i18n/locales/es.json": {
@@ -4955,8 +4955,8 @@
     "semantic_hash": ""
   },
   "src/lib/sessions/__tests__/sessionUtils.test.ts": {
-    "mtime": 1785058693.5303166,
-    "ast_hash": "79ce6a91c68714afe69fb8d64de62d1a",
+    "mtime": 1785064988.0800846,
+    "ast_hash": "e886fe8113ab381e4989a4fc5535a8d2",
     "semantic_hash": ""
   },
   "src/lib/sessions/formatDualTimezone.ts": {
@@ -5000,8 +5000,8 @@
     "semantic_hash": ""
   },
   "src/lib/sessions/sessionUtils.ts": {
-    "mtime": 1785058687.243584,
-    "ast_hash": "83fc6646bb9313c853151126bf848522",
+    "mtime": 1785064946.3288388,
+    "ast_hash": "735aaa66456151d2b4978b581f5fbec4",
     "semantic_hash": ""
   },
   "src/lib/sessions/shouldOfferSessionRating.ts": {
@@ -5667,6 +5667,16 @@
   "src/lib/sessions/__tests__/crossClientContract.test.ts": {
     "mtime": 1785063467.5659811,
     "ast_hash": "21b45d21e5d0db7a63072e794c618d47",
+    "semantic_hash": ""
+  },
+  "src/features/settings/__tests__/privacyReaders.test.ts": {
+    "mtime": 1785084027.024916,
+    "ast_hash": "1b72e5ba2755ac7855b9cce19f1000e0",
+    "semantic_hash": ""
+  },
+  "src/features/settings/lib/settingsReaders.ts": {
+    "mtime": 1785084007.8322864,
+    "ast_hash": "532b60f0346e44adf09a3bc02f43b1a7",
     "semantic_hash": ""
   }
 }

@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useStripe } from "@stripe/stripe-react-native";
+import { isStripePublishableKeyConfigured } from "../../../../config/env";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -185,6 +186,15 @@ export function WizardStepPayment({
         setSetupError(null);
         setLoading(false);
         return { skip: true };
+      }
+      if (!isStripePublishableKeyConfigured()) {
+        if (isStale()) return null;
+        setSetupError(
+          "Card payments are not configured. Set EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY."
+        );
+        setPaymentReady(false);
+        setLoading(false);
+        return null;
       }
       setLoading(true);
       setSetupError(null);

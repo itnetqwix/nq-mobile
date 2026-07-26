@@ -1,16 +1,20 @@
-/**
- * Privacy & trust client — block-list, profile-visibility, data-export, 2FA.
- *
- * The endpoints here may not all be live on the backend yet; this module
- * mirrors the conventions used in `homeApi.ts` and consolidates the
- * payload shapes so screens stay declarative. When an endpoint is missing
- * the request will surface a `404` and the caller is expected to show a
- * "not available yet" alert — the UI degrades gracefully rather than
- * vanishing entirely.
- */
-
 import { apiClient } from "../../../api/client";
 import { API_ROUTES } from "../../../config/apiRoutes";
+import {
+  DEFAULT_PROFILE_VISIBILITY,
+  readFriendContentSettings,
+  readProfileVisibility,
+  type FriendContentSettings,
+  type ProfileVisibility,
+} from "../lib/settingsReaders";
+
+export {
+  DEFAULT_PROFILE_VISIBILITY,
+  readFriendContentSettings,
+  readProfileVisibility,
+  type FriendContentSettings,
+  type ProfileVisibility,
+};
 
 export type BlockedUser = {
   _id: string;
@@ -51,27 +55,6 @@ export async function unblockUserById(userId: string): Promise<void> {
 
 /* ── Friend content sharing ─────────────────────────────────────────────── */
 
-export type FriendContentSettings = {
-  allow_friends_view_my_clips: boolean;
-  allow_friends_upload_to_me: boolean;
-  per_friend_overrides?: {
-    friend_id: string;
-    allow_view_clips?: boolean;
-    allow_upload?: boolean;
-  }[];
-};
-
-export function readFriendContentSettings(
-  user: Record<string, unknown> | null
-): FriendContentSettings {
-  const raw = (user?.friend_content_settings ?? {}) as Partial<FriendContentSettings>;
-  return {
-    allow_friends_view_my_clips: raw.allow_friends_view_my_clips !== false,
-    allow_friends_upload_to_me: raw.allow_friends_upload_to_me !== false,
-    per_friend_overrides: raw.per_friend_overrides ?? [],
-  };
-}
-
 export async function updateFriendContentSettings(
   patch: Partial<Pick<FriendContentSettings, "allow_friends_view_my_clips" | "allow_friends_upload_to_me">>
 ): Promise<FriendContentSettings> {
@@ -90,37 +73,6 @@ export async function updatePerFriendContentSettings(
 }
 
 /* ── Profile visibility ─────────────────────────────────────────────────── */
-
-export type ProfileVisibility = {
-  /** Show "Last active 2m ago" to others in chat + community lists. */
-  show_last_active: boolean;
-  /** Surface this profile to community search and trainer browse. */
-  show_in_community_search: boolean;
-  /** Accept DMs from people who aren't yet friends. */
-  allow_message_requests_from_non_friends: boolean;
-  /** Show online/presence dot to non-friends. */
-  show_online_status: boolean;
-};
-
-export const DEFAULT_PROFILE_VISIBILITY: ProfileVisibility = {
-  show_last_active: true,
-  show_in_community_search: true,
-  allow_message_requests_from_non_friends: true,
-  show_online_status: true,
-};
-
-export function readProfileVisibility(user: Record<string, unknown> | null): ProfileVisibility {
-  const raw = (user?.privacy_visibility ?? {}) as Partial<ProfileVisibility>;
-  return {
-    show_last_active: raw.show_last_active ?? DEFAULT_PROFILE_VISIBILITY.show_last_active,
-    show_in_community_search:
-      raw.show_in_community_search ?? DEFAULT_PROFILE_VISIBILITY.show_in_community_search,
-    allow_message_requests_from_non_friends:
-      raw.allow_message_requests_from_non_friends ??
-      DEFAULT_PROFILE_VISIBILITY.allow_message_requests_from_non_friends,
-    show_online_status: raw.show_online_status ?? DEFAULT_PROFILE_VISIBILITY.show_online_status,
-  };
-}
 
 export async function updateProfileVisibility(
   patch: Partial<ProfileVisibility>
