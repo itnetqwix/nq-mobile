@@ -27,6 +27,7 @@ import {
   canEnterLesson,
   canJoinSession,
   canPromptEarlySessionEnd,
+  countOverlappingPendingSessions,
   formatSessionWhen,
   getBookedWindowEnd,
   getJoinDisabledReason,
@@ -327,6 +328,33 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
       );
       return;
     }
+    const siblings =
+      queryClient.getQueryData<any[]>(queryKeys.sessions.upcoming) ??
+      queryClient.getQueryData<any[]>(queryKeys.sessions.list("booked")) ??
+      [];
+    const overlapN = countOverlappingPendingSessions(viewSession, siblings);
+    if (overlapN > 0) {
+      const ok = await new Promise<boolean>((resolve) => {
+        Alert.alert(
+          t("sessions.actionModal.confirmSession"),
+          t("sessions.actionModal.overlapConfirmBody", {
+            count: overlapN,
+          }),
+          [
+            {
+              text: t("common.cancel"),
+              style: "cancel",
+              onPress: () => resolve(false),
+            },
+            {
+              text: t("common.continue"),
+              onPress: () => resolve(true),
+            },
+          ]
+        );
+      });
+      if (!ok) return;
+    }
     setBusy("confirm");
     const priorStatus = viewSession?.status;
     const optimistic = { ...viewSession, status: "confirmed" };
@@ -370,7 +398,16 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
     } finally {
       setBusy(null);
     }
-  }, [sessionId, viewSession, user, emitNotification, invalidateSessionsCache, onSessionUpdated, queryClient, t]);
+  }, [
+    sessionId,
+    viewSession,
+    user,
+    emitNotification,
+    invalidateSessionsCache,
+    onSessionUpdated,
+    queryClient,
+    t,
+  ]);
 
   const handleDecline = useCallback(() => {
     if (!sessionId) return;

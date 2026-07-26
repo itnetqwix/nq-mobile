@@ -11,6 +11,7 @@ import {
   isSessionConfirmedForJoin,
   isSessionInProgress,
   isWithinBookedLessonWindow,
+  countOverlappingPendingSessions,
   shouldShowInDashboardPending,
   shouldShowInDashboardRequests,
 } from "../sessionUtils";
@@ -212,5 +213,24 @@ describe("sessionUtils", () => {
     expect(isPendingBooking(past)).toBe(true);
     expect(shouldShowInDashboardPending(past)).toBe(false);
     expect(shouldShowInDashboardRequests(past)).toBe(false);
+  });
+
+  it("counts overlapping pending siblings for confirm warn (web parity)", () => {
+    const a = {
+      _id: "a",
+      is_instant: false,
+      status: "booked",
+      start_time: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+      end_time: new Date(Date.now() + 3.5 * 60 * 60 * 1000).toISOString(),
+    };
+    const b = {
+      _id: "b",
+      is_instant: false,
+      status: "booked",
+      start_time: new Date(Date.now() + 3.25 * 60 * 60 * 1000).toISOString(),
+      end_time: new Date(Date.now() + 3.75 * 60 * 60 * 1000).toISOString(),
+    };
+    expect(countOverlappingPendingSessions(a, [a, b])).toBe(1);
+    expect(countOverlappingPendingSessions(a, [a])).toBe(0);
   });
 });

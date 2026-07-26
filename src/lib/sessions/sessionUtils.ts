@@ -364,6 +364,34 @@ export function shouldShowInDashboardRequests(session: any, now = new Date()): b
   return shouldShowInDashboardPending(session, now);
 }
 
+/**
+ * Pending scheduled siblings that would be auto-cancelled on confirm
+ * (backend first-confirm-wins + SCHEDULED_BOOKING_BUFFER_MS).
+ * Keep in sync with netqwix_frontend_v2 `countOverlappingPendingSessions`.
+ */
+export function countOverlappingPendingSessions(
+  target: any,
+  all: any[],
+  bufferMs = 15 * 60 * 1000
+): number {
+  if (isInstantLesson(target)) return 0;
+  const tStart = getSessionStart(target)?.getTime();
+  const tEnd = getSessionEnd(target)?.getTime();
+  if (tStart == null || tEnd == null) return 0;
+  const targetId = String(target._id ?? target.id ?? "");
+  let n = 0;
+  for (const row of all) {
+    const id = String(row._id ?? row.id ?? "");
+    if (!id || id === targetId || isInstantLesson(row)) continue;
+    if (!isPendingBooking(row)) continue;
+    const s = getSessionStart(row)?.getTime();
+    const e = getSessionEnd(row)?.getTime();
+    if (s == null || e == null) continue;
+    if (s < tEnd + bufferMs && e > tStart - bufferMs) n += 1;
+  }
+  return n;
+}
+
 /** Trainer/trainee dashboard “Upcoming” preview (non-active, non-pending). */
 export function shouldShowInDashboardUpcoming(session: any, now = new Date()): boolean {
   const status = normalizeSessionStatus(session?.status);
