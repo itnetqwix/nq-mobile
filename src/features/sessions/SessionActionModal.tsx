@@ -15,6 +15,7 @@ import { Button, ImageWithSkeleton, Pill } from "../../components/ui";
 import { AccountType } from "../../constants/accountType";
 import { useAuth } from "../auth/context/AuthContext";
 import { fetchSessionDetail, updateBookedSessionStatus } from "../home/api/homeApi";
+import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import { invalidateSessions, patchSessionInQueryCaches } from "../../lib/queryInvalidation";
 import {
   enqueueOfflineSessionStatusUpdate,
@@ -130,6 +131,11 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   const completed = status === "completed";
   const terminal = viewSession ? isSessionTerminalForUI(viewSession) : false;
   const instant = isInstantLesson(viewSession);
+  const confirmPastStart = useMemo(() => {
+    if (!viewSession || !pending || instant || terminal) return false;
+    const start = getSessionStart(viewSession);
+    return !!start && start.getTime() <= Date.now();
+  }, [viewSession, pending, instant, terminal]);
 
   const { trainerId: planTrainerId, traineeId: planTraineeId } = useMemo(
     () => sessionPartyIds(viewSession),
@@ -312,7 +318,15 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   }, [queryClient]);
 
   const handleConfirm = useCallback(async () => {
-    if (!sessionId) return;
+    if (!sessionId || !viewSession) return;
+    const start = getSessionStart(viewSession);
+    if (start && start.getTime() <= Date.now()) {
+      Alert.alert(
+        t("sessions.actionModal.confirmFailedTitle"),
+        "This session can no longer be confirmed because the start time has passed."
+      );
+      return;
+    }
     setBusy("confirm");
     const priorStatus = viewSession?.status;
     const optimistic = { ...viewSession, status: "confirmed" };
@@ -350,13 +364,13 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
           t("sessions.actionModal.offlineConfirmBody")
         );
       } else {
-        const msg = e instanceof Error ? e.message : t("sessions.actionModal.confirmFailed");
+        const msg = getApiErrorMessage(e, t("sessions.actionModal.confirmFailed"));
         Alert.alert(t("sessions.actionModal.confirmFailedTitle"), msg);
       }
     } finally {
       setBusy(null);
     }
-  }, [sessionId, viewSession, user, emitNotification, invalidateSessionsCache, onSessionUpdated, queryClient]);
+  }, [sessionId, viewSession, user, emitNotification, invalidateSessionsCache, onSessionUpdated, queryClient, t]);
 
   const handleDecline = useCallback(() => {
     if (!sessionId) return;
@@ -800,7 +814,11 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
             ) : null}
 
             {pending && isTrainer && !terminal ? (
-              <Text style={styles.hint}>{t("sessions.actionModal.trainerPendingHint")}</Text>
+              <Text style={styles.hint}>
+                {confirmPastStart
+                  ? "Start time has passed — this request can no longer be confirmed."
+                  : t("sessions.actionModal.trainerPendingHint")}
+              </Text>
             ) : null}
 
             {!terminal && !joinEnabled && !!joinHint ? (
@@ -826,7 +844,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                     }
                     leftIcon="checkmark-circle-outline"
                     onPress={handleConfirm}
-                    disabled={!!busy}
+                    disabled={!!busy || confirmPastStart}
                     loading={busy === "confirm"}
                   />
                   <Button

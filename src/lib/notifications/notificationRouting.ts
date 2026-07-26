@@ -44,6 +44,25 @@ export function buildNotificationRoute(item: {
     return { kind: "tab", tab: "Schedule" };
   }
 
+  // Cancelled / expired / superseded — never open Meeting (stale join).
+  if (
+    kind === "instant_lesson_declined" ||
+    kind === "instant_lesson_join_expired" ||
+    kind === "instant_lesson_join_expired_trainer" ||
+    kind === "instant_lesson_accept_expired" ||
+    kind === "instant_lesson_accept_expired_trainer" ||
+    kind === "instant_lesson_expire" ||
+    kind === "instant_lesson_refund" ||
+    kind === "scheduled_cancelled" ||
+    kind === "scheduled_cancelled_trainer" ||
+    kind === "scheduled_unconfirmed_expired" ||
+    kind === "scheduled_unconfirmed_expired_trainer" ||
+    kind === "scheduled_overlap_superseded" ||
+    kind === "scheduled_overlap_superseded_trainer"
+  ) {
+    return { kind: "feature", featureId: "upcoming-sessions" };
+  }
+
   if (
     kind === "meeting" ||
     kind === "instant_lesson_accept" ||
@@ -185,6 +204,27 @@ export function routePushNotificationTap(
 
   if (kind === "instant_lesson_request") {
     return navigateNotificationRoute({ kind: "tab", tab: "Schedule" });
+  }
+
+  if (
+    kind === "instant_lesson_declined" ||
+    kind === "instant_lesson_join_expired" ||
+    kind === "instant_lesson_join_expired_trainer" ||
+    kind === "instant_lesson_accept_expired" ||
+    kind === "instant_lesson_accept_expired_trainer" ||
+    kind === "instant_lesson_expire" ||
+    kind === "instant_lesson_refund" ||
+    kind === "scheduled_cancelled" ||
+    kind === "scheduled_cancelled_trainer" ||
+    kind === "scheduled_unconfirmed_expired" ||
+    kind === "scheduled_unconfirmed_expired_trainer" ||
+    kind === "scheduled_overlap_superseded" ||
+    kind === "scheduled_overlap_superseded_trainer"
+  ) {
+    return navigateNotificationRoute({
+      kind: "feature",
+      featureId: "upcoming-sessions",
+    });
   }
 
   if (
