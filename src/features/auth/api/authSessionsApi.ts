@@ -7,6 +7,7 @@ import {
   saveSession,
   getAccountType,
 } from "../session/tokenStorage";
+import { getClientSessionHeaders } from "../session/clientSessionHeaders";
 
 export type AuthSessionRow = {
   id: string;
@@ -44,7 +45,11 @@ function unwrapSessions(payload: unknown): AuthSessionRow[] {
 export async function ensureAuthSessionRegistered(): Promise<void> {
   const existing = await getSessionId();
   if (existing) return;
-  const res = await apiClient.post(API_ROUTES.auth.sessionsRegister, {});
+  const res = await apiClient.post(
+    API_ROUTES.auth.sessionsRegister,
+    {},
+    { headers: getClientSessionHeaders({ rich: true }) }
+  );
   const tokens = extractLoginTokens(res.data);
   if (!tokens) return;
   const accountType = (await getAccountType()) ?? tokens.account_type;

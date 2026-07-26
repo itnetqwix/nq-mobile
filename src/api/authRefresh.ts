@@ -37,7 +37,7 @@ export async function refreshAccessTokenResult(): Promise<RefreshAccessResult> {
           timeout: 30_000,
           headers: {
             "Content-Type": "application/json",
-            ...getClientSessionHeaders(),
+            ...getClientSessionHeaders({ rich: true }),
             ...(sessionId ? { "X-NQ-Session-Id": sessionId } : {}),
           },
         }

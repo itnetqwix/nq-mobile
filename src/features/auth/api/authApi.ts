@@ -41,7 +41,7 @@ function loginHeaders(): Record<string, string> {
     Accept: "application/json",
     "Content-Type": "application/json",
     "User-Agent": browserLikeUserAgent(),
-    ...getClientSessionHeaders(),
+    ...getClientSessionHeaders({ rich: true }),
   };
 }
 

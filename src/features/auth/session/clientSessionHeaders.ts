@@ -38,17 +38,30 @@ function screenHeader(): string {
   return `${Math.round(width)}x${Math.round(height)}`;
 }
 
-/** Headers sent on auth + API calls so the backend can label login sessions. */
-export function getClientSessionHeaders(): Record<string, string> {
+export type ClientSessionHeaderOptions = {
+  /**
+   * Include screen / timezone / network. Use for login, refresh, and session
+   * register so Active Sessions stays rich. Default lean for every API call.
+   */
+  rich?: boolean;
+};
+
+/** Lean headers for normal API traffic (stored fields are already pruned server-side). */
+export function getLeanClientSessionHeaders(): Record<string, string> {
   const platform = Platform.OS === "ios" ? "ios" : Platform.OS === "android" ? "android" : "web";
-  const headers: Record<string, string> = {
+  return {
     "X-NQ-Client": "mobile",
     "X-NQ-Platform": platform,
     "X-NQ-Device-Label": buildDeviceLabel(),
     "X-NQ-Device-Id": sanitizeHttpHeaderValue(stableDeviceId()),
     "X-NQ-App-Version": sanitizeHttpHeaderValue(String(Constants.expoConfig?.version ?? "")),
-    "X-NQ-Screen": sanitizeHttpHeaderValue(screenHeader()),
   };
+}
+
+/** Rich headers for auth / session create only. */
+export function getRichClientSessionHeaders(): Record<string, string> {
+  const headers = getLeanClientSessionHeaders();
+  headers["X-NQ-Screen"] = sanitizeHttpHeaderValue(screenHeader());
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (tz) headers["X-NQ-Timezone"] = sanitizeHttpHeaderValue(tz);
@@ -59,4 +72,14 @@ export function getClientSessionHeaders(): Record<string, string> {
     headers["X-NQ-Network"] = sanitizeHttpHeaderValue(cachedNetworkType);
   }
   return headers;
+}
+
+/**
+ * Headers sent on auth + API calls so the backend can label login sessions.
+ * Default is lean; pass `{ rich: true }` for login / refresh / session register.
+ */
+export function getClientSessionHeaders(
+  opts: ClientSessionHeaderOptions = {}
+): Record<string, string> {
+  return opts.rich ? getRichClientSessionHeaders() : getLeanClientSessionHeaders();
 }
