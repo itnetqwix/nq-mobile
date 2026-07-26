@@ -1,6 +1,23 @@
 type LedgerMetadata = {
   kind?: string;
   session_id?: string;
+  refund_reason?: string;
+  reason?: string;
+};
+
+/** English labels — keep aligned with web `refundReasonLabels.ts` / sessions.outcome i18n. */
+const REFUND_REASON_LABELS: Record<string, string> = {
+  accept_expired: "Request expired",
+  join_expired: "Join window missed",
+  declined: "Declined",
+  no_show: "No show",
+  scheduled_trainer_no_show: "No show",
+  trainer_cancelled: "Coach cancelled",
+  trainer_cancelled_scheduled: "Coach cancelled",
+  trainee_cancelled: "Session cancelled",
+  trainee_cancelled_scheduled: "Cancelled before confirmation",
+  scheduled_unconfirmed_expired: "Unconfirmed — expired at start time",
+  scheduled_overlap_superseded: "Cancelled — overlapping session confirmed first",
 };
 
 export function ledgerReferenceLabel(
@@ -9,6 +26,10 @@ export function ledgerReferenceLabel(
 ): string {
   const t = String(referenceType ?? "").toLowerCase();
   const kind = String(metadata?.kind ?? "").toLowerCase();
+  const reasonKey = String(metadata?.refund_reason ?? metadata?.reason ?? "")
+    .trim()
+    .toLowerCase();
+  const refundLabel = REFUND_REASON_LABELS[reasonKey] ?? null;
 
   if (t === "topup") return "Top-up";
   if (t === "extension" || kind === "extension") return "Extension hold";
@@ -16,7 +37,9 @@ export function ledgerReferenceLabel(
     return kind === "extension" ? "Extension hold" : "Lesson hold";
   }
   if (t === "booking") return kind === "extension" ? "Extension payment" : "Lesson payment";
-  if (t === "refund" || t === "escrow_refund") return "Refund";
+  if (t === "refund" || t === "escrow_refund") {
+    return refundLabel ? `Refund · ${refundLabel}` : "Refund";
+  }
   if (t === "payout") return "Payout";
   if (t === "escrow_release") return "Payment released";
   if (t === "adjustment") return "Balance adjustment";

@@ -3785,8 +3785,8 @@
     "semantic_hash": ""
   },
   "src/features/sessions/SessionActionModal.tsx": {
-    "mtime": 1784194785.4034016,
-    "ast_hash": "1796b4ac1d57cd3377114fd5b6109f0e",
+    "mtime": 1785062453.8699253,
+    "ast_hash": "da3b7bc5eb05b2b3fffe397195911dee",
     "semantic_hash": ""
   },
   "src/features/sessions/SessionBookingContext.tsx": {
@@ -4790,8 +4790,8 @@
     "semantic_hash": ""
   },
   "src/lib/notifications/notificationRouting.ts": {
-    "mtime": 1784196365.5081384,
-    "ast_hash": "ceb3c8c5db481e350bc75fe351bc85fc",
+    "mtime": 1785062435.1475928,
+    "ast_hash": "ae1e84fcfa01082c9863732aa296066e",
     "semantic_hash": ""
   },
   "src/lib/offline/offlineActionQueue.ts": {
@@ -5657,6 +5657,11 @@
   "src/lib/auth/isDefinitiveAuthFailure.ts": {
     "mtime": 1784963646.723972,
     "ast_hash": "d94432bc90d0721267f6280678cc0802",
+    "semantic_hash": ""
+  },
+  "src/lib/notifications/__tests__/notificationRouting.test.ts": {
+    "mtime": 1785062534.442113,
+    "ast_hash": "26314cf72e8edbdbf11802e3ad5b8176",
     "semantic_hash": ""
   }
 }

@@ -1525,7 +1525,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/RatingsModal.tsx": {
-    "mtime": 1784886293.960705,
+    "mtime": 1785062647.9579413,
     "ast_hash": "a84050427df18e4e96b7ac83231b694e",
     "semantic_hash": ""
   },
@@ -3785,7 +3785,7 @@
     "semantic_hash": ""
   },
   "src/features/sessions/SessionActionModal.tsx": {
-    "mtime": 1785062453.8699253,
+    "mtime": 1785062647.9578848,
     "ast_hash": "da3b7bc5eb05b2b3fffe397195911dee",
     "semantic_hash": ""
   },
@@ -4220,8 +4220,8 @@
     "semantic_hash": ""
   },
   "src/features/wallet/lib/ledgerLabels.ts": {
-    "mtime": 1781798116.0710025,
-    "ast_hash": "e0783a24d8556ffb5b672e5834482731",
+    "mtime": 1785063462.1910954,
+    "ast_hash": "598464efea247f0f859a4f50439749f1",
     "semantic_hash": ""
   },
   "src/features/wallet/navigation/WalletNavigator.tsx": {
@@ -4790,7 +4790,7 @@
     "semantic_hash": ""
   },
   "src/lib/notifications/notificationRouting.ts": {
-    "mtime": 1785062435.1475928,
+    "mtime": 1785062647.957799,
     "ast_hash": "ae1e84fcfa01082c9863732aa296066e",
     "semantic_hash": ""
   },
@@ -5660,8 +5660,13 @@
     "semantic_hash": ""
   },
   "src/lib/notifications/__tests__/notificationRouting.test.ts": {
-    "mtime": 1785062534.442113,
+    "mtime": 1785062647.9580948,
     "ast_hash": "26314cf72e8edbdbf11802e3ad5b8176",
+    "semantic_hash": ""
+  },
+  "src/lib/sessions/__tests__/crossClientContract.test.ts": {
+    "mtime": 1785063467.5659811,
+    "ast_hash": "21b45d21e5d0db7a63072e794c618d47",
     "semantic_hash": ""
   }
 }
