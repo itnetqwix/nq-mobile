@@ -6,7 +6,8 @@ export function useWalletBalance(enabled = true) {
   return useQuery<WalletBalance>({
     queryKey: queryKeys.wallet.balance,
     queryFn: fetchWalletBalance,
-    staleTime: 45_000,
+    staleTime: 0,
+    refetchOnReconnect: true,
     enabled,
   });
 }

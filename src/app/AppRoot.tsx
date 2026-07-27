@@ -149,9 +149,20 @@ export function AppRoot() {
                 persister,
                 maxAge: PERSIST_MAX_AGE_MS,
                 dehydrateOptions: {
-                  shouldDehydrateQuery: (query) =>
-                    Array.isArray(query.queryKey) &&
-                    query.queryKey[0] === queryKeys.sessions.all[0],
+                  shouldDehydrateQuery: (query) => {
+                    if (!Array.isArray(query.queryKey)) return false;
+                    if (query.queryKey[0] !== queryKeys.sessions.all[0]) return false;
+                    // Persist session *lists* only — never money-adjacent detail/join (NET-36).
+                    const second = query.queryKey[1];
+                    if (
+                      second === "detail" ||
+                      second === "join-readiness" ||
+                      second === "handoff"
+                    ) {
+                      return false;
+                    }
+                    return true;
+                  },
                 },
               }}
             >
