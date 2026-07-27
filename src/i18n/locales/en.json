@@ -1375,7 +1375,9 @@
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
-    "network": "Network error. Check your connection."
+    "network": "Network error. Check your connection.",
+    "moneyOfflineTitle": "You're offline",
+    "moneyOfflineBody": "Connect to the internet to book or pay. We won't charge from a cached quote while you're offline."
   },
   "systemStates": {
     "offline": {

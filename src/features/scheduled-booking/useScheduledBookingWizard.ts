@@ -22,6 +22,10 @@ import {
 import { queryKeys } from "../../lib/queryKeys";
 import { upsertSessionInQueryCaches } from "../../lib/queryInvalidation";
 import { confirmProceedToPaymentIfWalletShort } from "../../lib/booking/bookingWalletGuard";
+import {
+  assertOnlineForMoney,
+  requireOnlineForMoney,
+} from "../../lib/network/requireOnlineForMoney";
 import { resolvePaymentMethodHint } from "../../lib/payments/pricingQuoteHint";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import { chargeTotalDollars } from "../payments/pricingTypes";
@@ -718,6 +722,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
 
   const submitMutation = useMutation({
     mutationFn: async () => {
+      assertOnlineForMoney();
       if (!tid || !selectedStart || !sessionEnd) throw new Error("Missing session time.");
       const from = toHHmm(selectedStart);
       const to = toHHmm(sessionEnd);
@@ -890,6 +895,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
         return;
       }
     }
+    if (!requireOnlineForMoney()) return;
     submitMutation.mutate();
   }, [
     bookability,

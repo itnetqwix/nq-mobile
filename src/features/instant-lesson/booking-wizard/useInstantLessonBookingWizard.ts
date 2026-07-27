@@ -21,6 +21,10 @@ import { fetchSessionPricingQuote } from "../../payments/fetchSessionPricingQuot
 import type { PricingQuote } from "../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../payments/pricingTypes";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
+import {
+  assertOnlineForMoney,
+  requireOnlineForMoney,
+} from "../../../lib/network/requireOnlineForMoney";
 import { confirmProceedToPaymentIfWalletShort } from "../../../lib/booking/bookingWalletGuard";
 import { resolvePaymentMethodHint } from "../../../lib/payments/pricingQuoteHint";
 import { postReferralPreviewCheckout } from "../../referral/api/referralApi";
@@ -405,6 +409,7 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
 
   const submitMutation = useMutation({
     mutationFn: async () => {
+      assertOnlineForMoney();
       if (!tid) throw new Error("Missing trainer.");
       const bookingPayload: Record<string, unknown> = {
         trainer_id: tid,
@@ -502,6 +507,7 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
       );
       return;
     }
+    if (!requireOnlineForMoney()) return;
     submitMutation.mutate();
   }, [
     bookability,

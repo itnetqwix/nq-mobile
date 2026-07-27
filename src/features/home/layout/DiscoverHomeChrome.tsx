@@ -454,7 +454,11 @@ export function DiscoverHomeChrome({
           {avatar}
           <View style={styles.profileCol}>
             <View style={styles.nameRow}>
-              <Text style={[styles.name, text.titleLg, { color: c.text }]} numberOfLines={1}>
+              <Text
+                style={[styles.name, text.titleLg, { color: c.text, flexShrink: 1 }]}
+                numberOfLines={2}
+                maxFontSizeMultiplier={1.35}
+              >
                 {displayName}
               </Text>
               {trailing}

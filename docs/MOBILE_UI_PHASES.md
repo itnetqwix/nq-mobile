@@ -181,4 +181,5 @@ Run on iOS + Android (light + dark) before release. Code paths are wired; boxes 
 
 ### Accessibility
 - [x] Auth + pay/booking baseline — see `docs/A11Y_BASELINE.md` (FormField labels/errors, Dynamic Type clamp, payment CTA labels)
-- [ ] iPhone SE + large Dynamic Type — marketplace headline doesn't clip
+- [x] Marketplace Dynamic Type — Discover name wraps (2 lines); hero title/body use `useScaledTypography` + clamp
+- [ ] iPhone SE + large Dynamic Type — marketplace lists/cards device QA

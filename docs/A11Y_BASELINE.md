@@ -33,6 +33,7 @@ Manual: iOS Settings → Accessibility → Display & Text Size → Larger Text; 
 
 ## Out of scope
 
-- Full marketplace Dynamic Type audit
+- Full marketplace list-card Dynamic Type QA on device
 - Meeting stage a11y (separate)
 - SEO (N/A on native)
+- Full-screen offline modal (`useNetworkStatus` still stubbed — slim banner + money gates instead)

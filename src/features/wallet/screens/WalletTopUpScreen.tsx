@@ -25,6 +25,7 @@ import { useWalletBalance } from "../hooks/useWalletBalance";
 import type { WalletStackParamList } from "../navigation/WalletNavigator";
 import { useShellHeaderTitle } from "../../../navigation/useShellHeaderTitle";
 import { queryKeys } from "../../../lib/queryKeys";
+import { requireOnlineForMoney } from "../../../lib/network/requireOnlineForMoney";
 import { useSubmitGuard } from "../../../lib/timing";
 import { fetchWalletConfig } from "../walletApi";
 import { STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../../config/env";
@@ -147,6 +148,12 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
   );
 
   const handleNativePay = async () => {
+    if (!requireOnlineForMoney({
+      title: t("errors.moneyOfflineTitle"),
+      body: t("errors.moneyOfflineBody"),
+    })) {
+      return;
+    }
     const dollars = parseFloat(amount);
     const err = validateAmount(dollars);
     if (err) {
@@ -181,6 +188,14 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
   };
 
   const handleSubmit = async () => {
+    if (
+      !requireOnlineForMoney({
+        title: t("errors.moneyOfflineTitle"),
+        body: t("errors.moneyOfflineBody"),
+      })
+    ) {
+      return;
+    }
     await guardSubmit(async () => {
       const dollars = parseFloat(amount);
       const err = validateAmount(dollars);

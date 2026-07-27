@@ -14,7 +14,8 @@ import { HeroCarouselSkeleton, ImageWithSkeleton } from "../../../components/ui"
 import { useContentWidth } from "../../../lib/layout";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
-import { radii, space, typography, useTheme, themedShadow, useThemeColors, useThemedStyles } from "../../../theme";
+import { radii, space, typography, useScaledTypography, useTheme, themedShadow, useThemeColors, useThemedStyles } from "../../../theme";
+import { A11Y_MAX_FONT_SIZE_MULTIPLIER } from "../../../lib/a11y";
 import { type HomeBanner, type HomeBannerCta } from "../../content/api/contentApi";
 import { useCmsHomeHero } from "../../content/hooks/useCmsHome";
 import { dismissedBanners } from "../../content/dismissedBanners";
@@ -109,6 +110,7 @@ function HeroCard({
 }) {
   const c = useThemeColors();
   const styles = useHeroStyles();
+  const text = useScaledTypography();
   const imageUri = bannerImageUri(banner);
   const tappable = !!(banner.cta_url || banner.ctas?.length);
 
@@ -126,11 +128,19 @@ function HeroCard({
         <View style={[styles.cardImage, { backgroundColor: c.brandAccentSubtle }]} />
       )}
       <View style={styles.cardOverlay}>
-        <Text style={styles.cardTitle} numberOfLines={2}>
+        <Text
+          style={[styles.cardTitle, text.titleSm]}
+          numberOfLines={3}
+          maxFontSizeMultiplier={A11Y_MAX_FONT_SIZE_MULTIPLIER}
+        >
           {banner.title}
         </Text>
         {banner.body ? (
-          <Text style={styles.cardBody} numberOfLines={2}>
+          <Text
+            style={[styles.cardBody, text.bodySm]}
+            numberOfLines={3}
+            maxFontSizeMultiplier={A11Y_MAX_FONT_SIZE_MULTIPLIER}
+          >
             {banner.body}
           </Text>
         ) : null}
@@ -350,12 +360,10 @@ function useHeroStyles() {
         backgroundColor: palette.mediaScrim,
       },
       cardTitle: {
-        ...typography.titleSm,
         fontWeight: "800",
         color: palette.brandTextOn,
       },
       cardBody: {
-        ...typography.bodySm,
         color: palette.surfaceOnMedia,
         marginTop: 2,
       },

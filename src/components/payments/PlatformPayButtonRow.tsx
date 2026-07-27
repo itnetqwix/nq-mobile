@@ -31,6 +31,7 @@ import {
 } from "@stripe/stripe-react-native";
 import { space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../config/env";
+import { requireOnlineForMoney } from "../../lib/network/requireOnlineForMoney";
 
 type Props = {
   /** Stripe PaymentIntent client secret to confirm against the native sheet. */
@@ -109,6 +110,7 @@ export function PlatformPayButtonRow({
 
   const handlePress = async () => {
     if (busy) return;
+    if (!requireOnlineForMoney()) return;
     setBusy(true);
     try {
       const result = await confirmPlatformPayPayment(clientSecret, {

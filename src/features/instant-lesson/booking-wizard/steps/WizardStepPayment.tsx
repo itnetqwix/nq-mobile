@@ -14,6 +14,8 @@ import {
 import { apiClient } from "../../../../api/client";
 import { API_ROUTES } from "../../../../config/apiRoutes";
 import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
+import { requireOnlineForMoney } from "../../../../lib/network/requireOnlineForMoney";
+import { useNetworkOnline } from "../../../../lib/networkStatusStore";
 import {
   parseCreatePaymentIntentResponse,
   resolvePaymentIntentBookingType,
@@ -113,6 +115,7 @@ export function WizardStepPayment({
   /** Server-side payment intent is denominated in this currency; trainee
    *  locale picks the symbol if the server didn't return one explicitly. */
   const activeCurrency = useActiveCurrency();
+  const online = useNetworkOnline();
   const [loading, setLoading] = useState(true);
   const [setupError, setSetupError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
@@ -365,6 +368,7 @@ export function WizardStepPayment({
   );
 
   const handleWalletPay = useCallback(async () => {
+    if (!requireOnlineForMoney()) return;
     setPaying(true);
     try {
       await wallet.refetchBalance();
@@ -406,6 +410,7 @@ export function WizardStepPayment({
   ]);
 
   const handleMixedPay = useCallback(async () => {
+    if (!requireOnlineForMoney()) return;
     setPaying(true);
     try {
       await wallet.refetchBalance();
@@ -482,6 +487,7 @@ export function WizardStepPayment({
   ]);
 
   const handlePay = useCallback(async () => {
+    if (!requireOnlineForMoney()) return;
     if (priceInfo?.skip || payableAmount <= 0) {
       await completePayment({ paymentIntentId: null, chargingPrice: 0 });
       return;
@@ -517,6 +523,19 @@ export function WizardStepPayment({
   return (
     <View testID="wizard-step-payment" style={sharedStepStyles.card}>
       <Text style={sharedStepStyles.sectionTitle}>Payment</Text>
+      {!online ? (
+        <View
+          style={styles.offlineBox}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+        >
+          <Ionicons name="cloud-offline-outline" size={20} color={c.danger} />
+          <Text style={styles.offlineText}>
+            You're offline. Connect to book or pay — we won't charge from a
+            cached quote.
+          </Text>
+        </View>
+      ) : null}
 
       <View style={styles.summaryBox}>
         <View style={styles.summaryLine}>
@@ -616,11 +635,11 @@ export function WizardStepPayment({
             testID="wizard-payment-wallet"
             style={[sharedStepStyles.primaryBtn, paying && sharedStepStyles.btnDisabled]}
             onPress={handleWalletPay}
-            disabled={wallet.needsPinSetup || paying || paySuccess}
+            disabled={wallet.needsPinSetup || paying || paySuccess || !online}
             accessibilityRole="button"
             accessibilityLabel={`Pay ${fmt(totalToCharge, { currency: activeCurrency })} with wallet`}
             accessibilityState={{
-              disabled: wallet.needsPinSetup || paying || paySuccess,
+              disabled: wallet.needsPinSetup || paying || paySuccess || !online,
               busy: paying,
             }}
           >
@@ -647,11 +666,14 @@ export function WizardStepPayment({
           <Pressable
             testID="wizard-payment-card"
             style={[sharedStepStyles.primaryBtn, styles.cardBtn, (!paymentReady || paying) && sharedStepStyles.btnDisabled]}
-            disabled={!paymentReady || paying}
+            disabled={!paymentReady || paying || !online}
             onPress={handlePay}
             accessibilityRole="button"
             accessibilityLabel="Pay with card"
-            accessibilityState={{ disabled: !paymentReady || paying, busy: paying }}
+            accessibilityState={{
+              disabled: !paymentReady || paying || !online,
+              busy: paying,
+            }}
           >
             {paying || paySuccess ? (
               <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.iconPrimary}>
@@ -697,12 +719,13 @@ export function WizardStepPayment({
           <Pressable
             testID="wizard-payment-mixed"
             style={[sharedStepStyles.primaryBtn, (loading || paying || wallet.needsPinSetup) && sharedStepStyles.btnDisabled]}
-            disabled={loading || paying || paySuccess || wallet.needsPinSetup}
+            disabled={loading || paying || paySuccess || wallet.needsPinSetup || !online}
             onPress={handleMixedPay}
             accessibilityRole="button"
             accessibilityLabel={`Pay ${fmt(mixedSplit.walletPortion, { currency: activeCurrency })} from wallet and ${fmt(mixedSplit.cardPortion, { currency: activeCurrency })} by card`}
             accessibilityState={{
-              disabled: loading || paying || paySuccess || wallet.needsPinSetup,
+              disabled:
+                loading || paying || paySuccess || wallet.needsPinSetup || !online,
               busy: paying,
             }}
           >
@@ -760,6 +783,7 @@ export function WizardStepPayment({
           disabled={
             paying ||
             paySuccess ||
+            !online ||
             (!paymentReady && !isFree && !(wallet.canPayWithWallet && wallet.walletPayEnabled))
           }
           onPress={handlePay}
@@ -775,7 +799,10 @@ export function WizardStepPayment({
             disabled:
               paying ||
               paySuccess ||
-              (!paymentReady && !isFree && !(wallet.canPayWithWallet && wallet.walletPayEnabled)),
+              !online ||
+              (!paymentReady &&
+                !isFree &&
+                !(wallet.canPayWithWallet && wallet.walletPayEnabled)),
             busy: paying,
           }}
         >
@@ -829,13 +856,14 @@ export function WizardStepPayment({
         </Pressable>
       )}
 
-      {!loading && !setupError && !isFree && priceInfo?.clientSecret ? (
+      {!loading && !setupError && !isFree && priceInfo?.clientSecret && online ? (
         <PlatformPayButtonRow
           clientSecret={priceInfo.clientSecret}
           amount={totalToCharge}
           currency={activeCurrency}
           merchantName="NetQwix"
           onSuccess={async (intentId) => {
+            if (!requireOnlineForMoney()) return;
             await completePayment({
               paymentIntentId: intentId,
               chargingPrice: totalToCharge,
@@ -887,6 +915,23 @@ function usePaymentStyles() {
         backgroundColor: palette.surfaceMuted,
         borderWidth: 1,
         borderColor: palette.danger + "44",
+      },
+      offlineBox: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: space.sm,
+        padding: space.md,
+        marginBottom: space.sm,
+        borderRadius: radii.md,
+        backgroundColor: palette.surfaceMuted,
+        borderWidth: 1,
+        borderColor: palette.danger + "44",
+      },
+      offlineText: {
+        flex: 1,
+        color: palette.text,
+        fontSize: 14,
+        lineHeight: 20,
       },
       errorText: {
         color: palette.text,
