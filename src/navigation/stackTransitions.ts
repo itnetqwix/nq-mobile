@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
 
 /** Unified motion timing — tuned for smooth native-stack on iOS + Android. */
-export const STACK_TRANSITION_MS = 280;
+export const STACK_TRANSITION_MS = 220;
 
 const iosPush = Platform.OS === "ios" ? ("default" as const) : ("slide_from_right" as const);
 

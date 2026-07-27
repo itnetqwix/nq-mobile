@@ -45,10 +45,13 @@ Flows fall back to visible English labels where `testID` is not wired. Set devic
 
 | Job | When | What |
 |-----|------|------|
-| `validate-flows` | Every PR/push | `npm run test:e2e:validate` — flow file structure |
+| `validate-flows` | Every PR/push | `npm run test:e2e:validate` — critical paths + structure |
 | `maestro-smoke` | Manual / weekly schedule | Full simulator run on macOS |
+| Mobile unit tests | Every PR | `test:phase4` + `store:preflight` + payment coverage |
 
-Enable full E2E in GitHub:
+Critical-path map: [`docs/MAESTRO_CRITICAL_PATHS.md`](../../docs/MAESTRO_CRITICAL_PATHS.md).
+
+Enable full device E2E in GitHub:
 
 1. Set repository variable `MAESTRO_E2E_ENABLED` = `true`
 2. Add secrets: `MAESTRO_APP_ID`, `TRAINEE_EMAIL`, `TRAINEE_PASSWORD` (optional trainer creds)

@@ -18,4 +18,8 @@ jobs:
       - run: npm run sync:api-contract
       - name: OpenAPI contract artifact
         run: test -f docs/openapi.mobile.json
+      - name: Phase 4 payment unit regressions
+        run: npm run test:phase4
+      - name: Store release preflight
+        run: npm run store:preflight
       - run: npm run test:payment-flow

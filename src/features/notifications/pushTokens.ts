@@ -174,16 +174,40 @@ export async function configureAndroidChannels(): Promise<void> {
  * silent so we only ask after the user explicitly opts in to a notify-able
  * feature.
  */
+export type PushRegistryHealth = {
+  status: "ok" | "no_permission" | "no_device" | "register_failed" | "unknown";
+  kind?: "expo" | "native";
+  updatedAt?: number;
+  message?: string;
+};
+
+let lastPushHealth: PushRegistryHealth = { status: "unknown" };
+
+export function getPushRegistryHealth(): PushRegistryHealth {
+  return lastPushHealth;
+}
+
+function setPushRegistryHealth(next: PushRegistryHealth) {
+  lastPushHealth = next;
+}
+
 export async function registerDevicePushToken(): Promise<RegisterTokenPayload | null> {
-  if (!Device.isDevice) return null;
+  if (!Device.isDevice) {
+    setPushRegistryHealth({ status: "no_device", updatedAt: Date.now() });
+    return null;
+  }
 
   try {
     const perm = await Notifications.getPermissionsAsync();
-    if (!perm.granted) return null;
+    if (!perm.granted) {
+      setPushRegistryHealth({ status: "no_permission", updatedAt: Date.now() });
+      return null;
+    }
   } catch (err) {
     if (__DEV__) {
       console.warn("[pushTokens] permissions check failed", err);
     }
+    setPushRegistryHealth({ status: "no_permission", updatedAt: Date.now() });
     return null;
   }
 
@@ -212,10 +236,18 @@ export async function registerDevicePushToken(): Promise<RegisterTokenPayload | 
     if (__DEV__) {
       console.warn("[pushTokens] failed to get token", err);
     }
+    setPushRegistryHealth({
+      status: "register_failed",
+      updatedAt: Date.now(),
+      message: err instanceof Error ? err.message : "token_failed",
+    });
     return null;
   }
 
-  if (!token) return null;
+  if (!token) {
+    setPushRegistryHealth({ status: "register_failed", updatedAt: Date.now() });
+    return null;
+  }
 
   const payload: RegisterTokenPayload = {
     token,
@@ -232,7 +264,18 @@ export async function registerDevicePushToken(): Promise<RegisterTokenPayload | 
       JSON.stringify(payload),
       { headers: { "Content-Type": "application/json" } }
     );
+    setPushRegistryHealth({
+      status: "ok",
+      kind: payload.kind,
+      updatedAt: Date.now(),
+    });
   } catch (err: any) {
+    setPushRegistryHealth({
+      status: "register_failed",
+      kind: payload.kind,
+      updatedAt: Date.now(),
+      message: err?.message,
+    });
     /** Register is best-effort — never throw; 404 ok in mixed deploys. */
     if (__DEV__ && err?.response?.status !== 404) {
       const body = err?.response?.data;

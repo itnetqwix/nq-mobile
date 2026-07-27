@@ -33,10 +33,32 @@ import {
   setMuteUntil,
   updateNotificationPreferences,
 } from "../api/notificationsPrefsApi";
-import { ensureNotificationPermissions, requestPushPermissionForReason } from "../pushTokens";
+import {
+  ensureNotificationPermissions,
+  getPushRegistryHealth,
+  registerDevicePushToken,
+  requestPushPermissionForReason,
+  type PushRegistryHealth,
+} from "../pushTokens";
 import { QuietHoursSheet } from "../components/QuietHoursSheet";
 import { MuteForSheet } from "../components/MuteForSheet";
 
+function pushHealthCopy(health: PushRegistryHealth): string | null {
+  switch (health.status) {
+    case "ok":
+      return health.kind
+        ? `Push token registered (${health.kind})`
+        : "Push token registered";
+    case "no_permission":
+      return null;
+    case "no_device":
+      return "Push unavailable on simulator";
+    case "register_failed":
+      return "Push token not registered with NetQwix — try toggling a push category";
+    default:
+      return null;
+  }
+}
 const CATEGORY_ICONS: Record<
   NotificationCategoryId,
   keyof typeof Ionicons.glyphMap
@@ -92,6 +114,9 @@ export function NotificationPreferencesScreen() {
   const [pushPermStatus, setPushPermStatus] = useState<"granted" | "denied" | "undetermined">(
     "undetermined"
   );
+  const [pushHealth, setPushHealth] = useState<PushRegistryHealth>(() =>
+    getPushRegistryHealth()
+  );
   const [muteSheetOpen, setMuteSheetOpen] = useState(false);
   const [quietSheetOpen, setQuietSheetOpen] = useState(false);
 
@@ -99,6 +124,10 @@ export function NotificationPreferencesScreen() {
     void (async () => {
       const s = await ensureNotificationPermissions();
       setPushPermStatus(s);
+      if (s === "granted") {
+        await registerDevicePushToken();
+      }
+      setPushHealth(getPushRegistryHealth());
     })();
   }, []);
 
@@ -131,6 +160,7 @@ export function NotificationPreferencesScreen() {
         return;
       }
       setPushPermStatus("granted");
+      setPushHealth(getPushRegistryHealth());
     }
     const previous = prefs?.channels[category];
     queryClient.setQueryData(
@@ -235,6 +265,13 @@ export function NotificationPreferencesScreen() {
                 }),
                 onPress: () => void Linking.openSettings(),
               }}
+            />
+          ) : null}
+          {pushPermStatus === "granted" && pushHealthCopy(pushHealth) ? (
+            <Banner
+              tone={pushHealth.status === "ok" ? "success" : "warning"}
+              title="Device push"
+              description={pushHealthCopy(pushHealth) ?? undefined}
             />
           ) : null}
 

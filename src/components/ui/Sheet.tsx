@@ -110,14 +110,14 @@ export function Sheet({
     Animated.parallel([
       Animated.spring(translateY, {
         toValue: 0,
-        damping: 22,
-        stiffness: 280,
-        mass: 0.85,
+        damping: 20,
+        stiffness: 320,
+        mass: 0.75,
         useNativeDriver: true,
       }),
       Animated.timing(opacity, {
         toValue: 1,
-        duration: durations.base,
+        duration: durations.fast,
         useNativeDriver: true,
       }),
     ]).start();

@@ -21,10 +21,17 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import { useReduceMotion } from "../../lib/a11y/useReduceMotion";
 import { A11Y_MAX_FONT_SIZE_MULTIPLIER } from "../../lib/a11y";
 import type { AppColors } from "../../theme";
 import { haptics } from "../../lib/haptics";
-import { radii, space, typography, useThemeColors } from "../../theme";
+import { durations, radii, space, typography, useThemeColors } from "../../theme";
 
 export type ButtonVariant =
   | "primary"
@@ -75,6 +82,8 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const c = useThemeColors();
+  const reduceMotion = useReduceMotion();
+  const pressScale = useSharedValue(1);
   const text = label ?? title ?? "";
   const isDisabled = !!disabled || !!loading || !!success;
   const palette = getVariantPalette(variant, c);
@@ -99,7 +108,12 @@ export function Button({
     [haptic, isDisabled, onPress, variant]
   );
 
+  const scaleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pressScale.value }],
+  }));
+
   return (
+    <Animated.View style={[fullWidth ? { alignSelf: "stretch" } : undefined, scaleStyle]}>
     <Pressable
       {...rest}
       onPress={handlePress}
@@ -107,6 +121,22 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={rest.accessibilityLabel ?? text}
       accessibilityState={{ disabled: isDisabled, busy: !!loading }}
+      onPressIn={(e) => {
+        if (!reduceMotion && !isDisabled) {
+          pressScale.value = withSpring(0.97, {
+            damping: 18,
+            stiffness: 420,
+            mass: 0.4,
+          });
+        }
+        rest.onPressIn?.(e);
+      }}
+      onPressOut={(e) => {
+        if (!reduceMotion) {
+          pressScale.value = withTiming(1, { duration: durations.fast });
+        }
+        rest.onPressOut?.(e);
+      }}
       style={({ pressed }) => [
         styles.base,
         {
@@ -158,6 +188,7 @@ export function Button({
         </View>
       )}
     </Pressable>
+    </Animated.View>
   );
 }
 

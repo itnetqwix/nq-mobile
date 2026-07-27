@@ -165,3 +165,17 @@ When changing a feature, update the repository-specific document and this file i
 5. New permissions, sensitive data, and background jobs are called out.
 6. Happy path plus denial, offline, retry, cancellation, expiry, and recovery paths are covered.
 
+## 8. CI, push prefs, and motion (NET-38 / NET-41)
+
+| Command | When |
+|---------|------|
+| `npm run test:e2e:validate` | Every PR — Maestro critical-path map |
+| `npm run test:phase4` | Every PR — payment unit regressions |
+| `npm run store:preflight` | Every PR + before store builds |
+| Maestro E2E workflow | Weekly / manual device smoke |
+
+- Critical paths: `docs/MAESTRO_CRITICAL_PATHS.md`
+- Store / EAS: `docs/STORE_RELEASE.md`, `eas.json` (`development` / `preview` / `production`)
+- Push prefs parity: `docs/PUSH_PREFS_PARITY.md` (VAPID: backend `docs/VAPID_ROTATION.md`)
+- Motion: `docs/UX_MOTION.md`
+
