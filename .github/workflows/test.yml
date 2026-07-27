@@ -15,4 +15,7 @@ jobs:
           node-version: "20"
           cache: npm
       - run: npm ci --legacy-peer-deps
+      - run: npm run sync:api-contract
+      - name: OpenAPI contract artifact
+        run: test -f docs/openapi.mobile.json
       - run: npm run test:payment-flow
