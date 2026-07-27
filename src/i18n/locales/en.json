@@ -41,7 +41,9 @@
     "tryAgain": "Try again",
     "somethingWentWrong": "Something went wrong",
     "or": "or",
-    "delete": "Delete"
+    "delete": "Delete",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "nav": {
     "dashboard": "Dashboard",

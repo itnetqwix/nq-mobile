@@ -13,3 +13,7 @@
 export { useReduceMotion } from "./useReduceMotion";
 export { useFontScale, clampFontScale, scaleFont, FONT_SCALE_BOUNDS } from "./useFontScale";
 export { useScreenReader } from "./useScreenReader";
+export {
+  A11Y_MAX_FONT_SIZE_MULTIPLIER,
+  fieldAccessibilityProps,
+} from "./fieldA11y";

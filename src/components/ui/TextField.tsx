@@ -1,5 +1,9 @@
 import React from "react";
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import {
+  A11Y_MAX_FONT_SIZE_MULTIPLIER,
+  fieldAccessibilityProps,
+} from "../../lib/a11y";
 import { radii, space, useThemeColors, useThemedStyles } from "../../theme";
 
 type Props = TextInputProps & {
@@ -7,8 +11,14 @@ type Props = TextInputProps & {
   error?: string;
 };
 
-export function TextField({ label, error, style, ...rest }: Props) {
+export function TextField({ label, error, style, accessibilityLabel, accessibilityHint, maxFontSizeMultiplier, ...rest }: Props) {
   const c = useThemeColors();
+  const a11y = fieldAccessibilityProps({
+    label,
+    error,
+    accessibilityLabel,
+    accessibilityHint,
+  });
   const styles = useThemedStyles((colors) =>
     StyleSheet.create({
       wrap: {
@@ -43,13 +53,31 @@ export function TextField({ label, error, style, ...rest }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{label}</Text>
+      <Text
+        style={styles.label}
+        maxFontSizeMultiplier={A11Y_MAX_FONT_SIZE_MULTIPLIER}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      >
+        {label}
+      </Text>
       <TextInput
         placeholderTextColor={c.textMuted}
         style={[styles.input, error ? styles.inputError : null, style]}
         {...rest}
+        accessibilityLabel={a11y.accessibilityLabel}
+        accessibilityHint={a11y.accessibilityHint}
+        maxFontSizeMultiplier={maxFontSizeMultiplier ?? a11y.maxFontSizeMultiplier}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text
+          style={styles.error}
+          accessibilityLiveRegion="polite"
+          maxFontSizeMultiplier={A11Y_MAX_FONT_SIZE_MULTIPLIER}
+        >
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }

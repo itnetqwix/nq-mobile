@@ -574,10 +574,15 @@ export function WizardStepPayment({
       )}
 
       {!loading && setupError ? (
-        <View style={styles.errorBox}>
+        <View style={styles.errorBox} accessibilityRole="alert" accessibilityLiveRegion="polite">
           <Ionicons name="alert-circle-outline" size={22} color={c.danger} />
           <Text style={styles.errorText}>{setupError}</Text>
-          <Pressable style={sharedStepStyles.primaryBtn} onPress={bootstrapPayment}>
+          <Pressable
+            style={sharedStepStyles.primaryBtn}
+            onPress={bootstrapPayment}
+            accessibilityRole="button"
+            accessibilityLabel="Try again"
+          >
             <Text style={sharedStepStyles.primaryBtnText}>Try again</Text>
           </Pressable>
         </View>
@@ -600,6 +605,8 @@ export function WizardStepPayment({
               placeholder="6-digit PIN"
               value={pin}
               onChangeText={setPin}
+              accessibilityLabel="Wallet PIN, 6 digits"
+              maxFontSizeMultiplier={1.35}
             />
           ) : null}
           <Text style={sharedStepStyles.muted}>
@@ -610,6 +617,12 @@ export function WizardStepPayment({
             style={[sharedStepStyles.primaryBtn, paying && sharedStepStyles.btnDisabled]}
             onPress={handleWalletPay}
             disabled={wallet.needsPinSetup || paying || paySuccess}
+            accessibilityRole="button"
+            accessibilityLabel={`Pay ${fmt(totalToCharge, { currency: activeCurrency })} with wallet`}
+            accessibilityState={{
+              disabled: wallet.needsPinSetup || paying || paySuccess,
+              busy: paying,
+            }}
           >
             {paying || paySuccess ? (
               <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.brandTextOn}>
@@ -636,6 +649,9 @@ export function WizardStepPayment({
             style={[sharedStepStyles.primaryBtn, styles.cardBtn, (!paymentReady || paying) && sharedStepStyles.btnDisabled]}
             disabled={!paymentReady || paying}
             onPress={handlePay}
+            accessibilityRole="button"
+            accessibilityLabel="Pay with card"
+            accessibilityState={{ disabled: !paymentReady || paying, busy: paying }}
           >
             {paying || paySuccess ? (
               <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.iconPrimary}>
@@ -671,6 +687,8 @@ export function WizardStepPayment({
               placeholder="6-digit PIN"
               value={pin}
               onChangeText={setPin}
+              accessibilityLabel="Wallet PIN, 6 digits"
+              maxFontSizeMultiplier={1.35}
             />
           ) : null}
           <Text style={sharedStepStyles.muted}>
@@ -681,6 +699,12 @@ export function WizardStepPayment({
             style={[sharedStepStyles.primaryBtn, (loading || paying || wallet.needsPinSetup) && sharedStepStyles.btnDisabled]}
             disabled={loading || paying || paySuccess || wallet.needsPinSetup}
             onPress={handleMixedPay}
+            accessibilityRole="button"
+            accessibilityLabel={`Pay ${fmt(mixedSplit.walletPortion, { currency: activeCurrency })} from wallet and ${fmt(mixedSplit.cardPortion, { currency: activeCurrency })} by card`}
+            accessibilityState={{
+              disabled: loading || paying || paySuccess || wallet.needsPinSetup,
+              busy: paying,
+            }}
           >
             {paying || paySuccess ? (
               <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.brandTextOn}>
@@ -711,7 +735,12 @@ export function WizardStepPayment({
             Need {fmt(wallet.shortfall, { currency: activeCurrency })} more in your wallet.
           </Text>
           {onAddFunds ? (
-            <Pressable onPress={() => onAddFunds(wallet.shortfall)} style={styles.addFundsLink}>
+            <Pressable
+              onPress={() => onAddFunds(wallet.shortfall)}
+              style={styles.addFundsLink}
+              accessibilityRole="button"
+              accessibilityLabel={`Add funds, need ${fmt(wallet.shortfall, { currency: activeCurrency })} more`}
+            >
               <Text style={styles.addFundsText}>Add funds</Text>
             </Pressable>
           ) : null}
@@ -734,6 +763,21 @@ export function WizardStepPayment({
             (!paymentReady && !isFree && !(wallet.canPayWithWallet && wallet.walletPayEnabled))
           }
           onPress={handlePay}
+          accessibilityRole="button"
+          accessibilityLabel={
+            isFree
+              ? "Continue, free"
+              : wallet.canPayWithWallet && wallet.walletPayEnabled
+                ? "Pay with card"
+                : `Pay ${fmt(payableAmount, { currency: activeCurrency })}`
+          }
+          accessibilityState={{
+            disabled:
+              paying ||
+              paySuccess ||
+              (!paymentReady && !isFree && !(wallet.canPayWithWallet && wallet.walletPayEnabled)),
+            busy: paying,
+          }}
         >
           {paying || paySuccess ? (
             <LoadingSuccessLabel

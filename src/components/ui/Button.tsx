@@ -21,6 +21,7 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import { A11Y_MAX_FONT_SIZE_MULTIPLIER } from "../../lib/a11y";
 import type { AppColors } from "../../theme";
 import { haptics } from "../../lib/haptics";
 import { radii, space, typography, useThemeColors } from "../../theme";
@@ -104,6 +105,7 @@ export function Button({
       onPress={handlePress}
       disabled={isDisabled}
       accessibilityRole="button"
+      accessibilityLabel={rest.accessibilityLabel ?? text}
       accessibilityState={{ disabled: isDisabled, busy: !!loading }}
       style={({ pressed }) => [
         styles.base,
@@ -139,6 +141,9 @@ export function Button({
               { color: labelColor, fontSize: sizing.fontSize },
             ]}
             numberOfLines={1}
+            maxFontSizeMultiplier={A11Y_MAX_FONT_SIZE_MULTIPLIER}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
           >
             {text}
           </Text>

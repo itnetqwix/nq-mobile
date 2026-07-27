@@ -180,4 +180,5 @@ Run on iOS + Android (light + dark) before release. Code paths are wired; boxes 
 - [ ] Logout clears local tokens
 
 ### Accessibility
+- [x] Auth + pay/booking baseline — see `docs/A11Y_BASELINE.md` (FormField labels/errors, Dynamic Type clamp, payment CTA labels)
 - [ ] iPhone SE + large Dynamic Type — marketplace headline doesn't clip

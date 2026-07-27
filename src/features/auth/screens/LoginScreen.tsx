@@ -274,6 +274,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
             pressed && { opacity: 0.85 },
           ]}
           accessibilityRole="button"
+          accessibilityLabel={t("auth.magicLink.entryCta")}
         >
           <Ionicons name="mail-outline" size={18} color={c.brandAccent} />
           <Text style={[styles.magicLinkText, { color: c.text }]}>

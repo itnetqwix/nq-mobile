@@ -10,6 +10,10 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import {
+  A11Y_MAX_FONT_SIZE_MULTIPLIER,
+  fieldAccessibilityProps,
+} from "../../lib/a11y";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 
 export type FormFieldProps = TextInputProps & {
@@ -44,11 +48,22 @@ export function FormField({
   labelAdornment,
   onFocus,
   onBlur,
+  accessibilityLabel,
+  accessibilityHint,
+  maxFontSizeMultiplier,
   ...rest
 }: FormFieldProps) {
   const c = useThemeColors();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? c.danger : focused ? c.brandAccent : c.inputBorder;
+  const a11y = fieldAccessibilityProps({
+    label,
+    hint,
+    error,
+    required,
+    accessibilityLabel,
+    accessibilityHint,
+  });
 
   const styles = useThemedStyles((colors) =>
     StyleSheet.create({
@@ -81,14 +96,24 @@ export function FormField({
       {label ? (
         labelAdornment ? (
           <View style={styles.labelRow}>
-            <Text style={[typography.label, styles.label, { marginBottom: 0 }]}>
+            <Text
+              style={[typography.label, styles.label, { marginBottom: 0 }]}
+              maxFontSizeMultiplier={A11Y_MAX_FONT_SIZE_MULTIPLIER}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            >
               {label}
               {required ? <Text style={{ color: c.danger }}> *</Text> : null}
             </Text>
             {labelAdornment}
           </View>
         ) : (
-          <Text style={[typography.label, styles.label]}>
+          <Text
+            style={[typography.label, styles.label]}
+            maxFontSizeMultiplier={A11Y_MAX_FONT_SIZE_MULTIPLIER}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
             {label}
             {required ? <Text style={{ color: c.danger }}> *</Text> : null}
           </Text>
@@ -100,6 +125,11 @@ export function FormField({
         <TextInput
           placeholderTextColor={c.textMuted}
           {...rest}
+          accessibilityLabel={a11y.accessibilityLabel}
+          accessibilityHint={a11y.accessibilityHint}
+          maxFontSizeMultiplier={
+            maxFontSizeMultiplier ?? a11y.maxFontSizeMultiplier
+          }
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -126,11 +156,19 @@ export function FormField({
       </View>
 
       {error ? (
-        <Text style={[typography.caption, { color: c.danger, marginTop: 4 }]}>
+        <Text
+          style={[typography.caption, { color: c.danger, marginTop: 4 }]}
+          accessibilityRole="text"
+          accessibilityLiveRegion="polite"
+          maxFontSizeMultiplier={A11Y_MAX_FONT_SIZE_MULTIPLIER}
+        >
           {error}
         </Text>
       ) : hint ? (
-        <Text style={[typography.caption, { color: c.textMuted, marginTop: 4 }]}>
+        <Text
+          style={[typography.caption, { color: c.textMuted, marginTop: 4 }]}
+          maxFontSizeMultiplier={A11Y_MAX_FONT_SIZE_MULTIPLIER}
+        >
           {hint}
         </Text>
       ) : null}
