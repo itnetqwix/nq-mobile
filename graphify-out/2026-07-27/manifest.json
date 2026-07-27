@@ -20,8 +20,8 @@
     "semantic_hash": ""
   },
   ".github/workflows/test.yml": {
-    "mtime": 1781718780.1592228,
-    "ast_hash": "20aa1925a29eea49dd2b22ce34b2c594",
+    "mtime": 1785170279.5045009,
+    "ast_hash": "be0a4626a189f3007a5a84f344d1b498",
     "semantic_hash": ""
   },
   "PROJECT_DOCUMENTATION.md": {
@@ -50,8 +50,8 @@
     "semantic_hash": ""
   },
   "docs/openapi.mobile.json": {
-    "mtime": 1779432608.5279422,
-    "ast_hash": "21abbac49d917ded9aeef3722472bb31",
+    "mtime": 1785170283.6883466,
+    "ast_hash": "70eed9f501cb98cfb773b23fb06896e7",
     "semantic_hash": ""
   },
   "eas.json": {
@@ -245,8 +245,8 @@
     "semantic_hash": ""
   },
   "src/app/AppRoot.tsx": {
-    "mtime": 1784653223.8114905,
-    "ast_hash": "5c41b8cc3cd2f117a022a5b6637f9bc9",
+    "mtime": 1785172732.917098,
+    "ast_hash": "c0c14b17211c19dbe37f58f89665c31a",
     "semantic_hash": ""
   },
   "src/app/ClarityAuthBridge.tsx": {
@@ -4180,8 +4180,8 @@
     "semantic_hash": ""
   },
   "src/features/wallet/hooks/useWalletBalance.ts": {
-    "mtime": 1779428906.089099,
-    "ast_hash": "15552ecbfbcd0a702db5459e3ef6fb24",
+    "mtime": 1785172735.2073307,
+    "ast_hash": "542b191fd86ec32e46218efcf9ea580c",
     "semantic_hash": ""
   },
   "src/features/wallet/hooks/useWalletPaymentOption.ts": {
@@ -5692,6 +5692,11 @@
   "src/features/calling/resolveExtensionAutoPay.ts": {
     "mtime": 1785086982.6408055,
     "ast_hash": "8153e2ba119826f8e94943c08a96439c",
+    "semantic_hash": ""
+  },
+  "docs/QUERY_PERSIST.md": {
+    "mtime": 1785172738.1418457,
+    "ast_hash": "d3d024d2c2bf29d3f3dab01f7c9976ad",
     "semantic_hash": ""
   }
 }

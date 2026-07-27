@@ -420,8 +420,8 @@
     "semantic_hash": ""
   },
   "src/components/ui/Button.tsx": {
-    "mtime": 1784626706.7841172,
-    "ast_hash": "a611862193ac392792d759d85f9ad5b4",
+    "mtime": 1785174689.0106187,
+    "ast_hash": "8d68810192325ce686a0c68744e25b20",
     "semantic_hash": ""
   },
   "src/components/ui/Card.tsx": {
@@ -450,8 +450,8 @@
     "semantic_hash": ""
   },
   "src/components/ui/FormField.tsx": {
-    "mtime": 1779706707.1340055,
-    "ast_hash": "04ef02a3b49f040a3986d23c8b8ed789",
+    "mtime": 1785174672.661735,
+    "ast_hash": "a0191d6f7193dfa86968f71b5911b30b",
     "semantic_hash": ""
   },
   "src/components/ui/Header.tsx": {
@@ -520,8 +520,8 @@
     "semantic_hash": ""
   },
   "src/components/ui/PasswordVisibilityToggle.tsx": {
-    "mtime": 1779097603.4518821,
-    "ast_hash": "3897e59cfb2b0543d5ebeccd346849ae",
+    "mtime": 1785174683.2652214,
+    "ast_hash": "cc743a8b9dbdc33533c79a7b4592ff7e",
     "semantic_hash": ""
   },
   "src/components/ui/Pill.tsx": {
@@ -590,8 +590,8 @@
     "semantic_hash": ""
   },
   "src/components/ui/TextField.tsx": {
-    "mtime": 1778922346.5630996,
-    "ast_hash": "f089d8b9bc5243d030be3ab7e498132a",
+    "mtime": 1785174678.1494033,
+    "ast_hash": "7a49daaf55894b54c38e105ad2bd924e",
     "semantic_hash": ""
   },
   "src/components/ui/TimeZoneSearchModal.tsx": {
@@ -905,8 +905,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/screens/LoginScreen.tsx": {
-    "mtime": 1784626706.7558155,
-    "ast_hash": "9122b029cf342495fef52c3167f0f101",
+    "mtime": 1785174730.4049175,
+    "ast_hash": "23f013c95da6b12b672d1670d1fdf6df",
     "semantic_hash": ""
   },
   "src/features/auth/screens/MagicLinkRequestScreen.tsx": {
@@ -3300,8 +3300,8 @@
     "semantic_hash": ""
   },
   "src/features/instant-lesson/booking-wizard/steps/WizardStepPayment.tsx": {
-    "mtime": 1785085607.531872,
-    "ast_hash": "65e01fb856768fc53256df88e200e64e",
+    "mtime": 1785174711.415077,
+    "ast_hash": "fc1860786a61a15962ba0c2a6fcd4113",
     "semantic_hash": ""
   },
   "src/features/instant-lesson/booking-wizard/types.ts": {
@@ -4375,8 +4375,8 @@
     "semantic_hash": ""
   },
   "src/i18n/locales/en.json": {
-    "mtime": 1785064980.0830092,
-    "ast_hash": "7ce6beae601fda251b2fbb428ffd0dc9",
+    "mtime": 1785174683.7407122,
+    "ast_hash": "3a397b39da82bc7a0a41660e2c46e7b6",
     "semantic_hash": ""
   },
   "src/i18n/locales/es.json": {
@@ -4465,8 +4465,8 @@
     "semantic_hash": ""
   },
   "src/lib/a11y/index.ts": {
-    "mtime": 1779706707.1341107,
-    "ast_hash": "ed7b102b8232af36cba27facf9c2ff61",
+    "mtime": 1785174667.540481,
+    "ast_hash": "314b2ede14d83eb1f9cbe25287d74cf2",
     "semantic_hash": ""
   },
   "src/lib/a11y/useFontScale.ts": {
@@ -5460,8 +5460,8 @@
     "semantic_hash": ""
   },
   "docs/MOBILE_UI_PHASES.md": {
-    "mtime": 1780642810.1718154,
-    "ast_hash": "7ce7413f3226e8ff78149cad7b241d5b",
+    "mtime": 1785174723.2564108,
+    "ast_hash": "ca966b774d0d75b96adb2b3611b4d8d7",
     "semantic_hash": ""
   },
   "docs/PAYMENT_FLOW_SIMPLE_GUIDE.md": {
@@ -5697,6 +5697,21 @@
   "docs/QUERY_PERSIST.md": {
     "mtime": 1785172738.1418457,
     "ast_hash": "d3d024d2c2bf29d3f3dab01f7c9976ad",
+    "semantic_hash": ""
+  },
+  "src/lib/a11y/fieldA11y.selfcheck.ts": {
+    "mtime": 1785174657.3626726,
+    "ast_hash": "136788c185aec645184e64b996af1723",
+    "semantic_hash": ""
+  },
+  "src/lib/a11y/fieldA11y.ts": {
+    "mtime": 1785174729.5076385,
+    "ast_hash": "71e3b0cf07a6d4b8bfda3cbfaf5b97e0",
+    "semantic_hash": ""
+  },
+  "docs/A11Y_BASELINE.md": {
+    "mtime": 1785174722.2430108,
+    "ast_hash": "8dc65aa5dbcb9e2fed96093e533a4ec4",
     "semantic_hash": ""
   }
 }
