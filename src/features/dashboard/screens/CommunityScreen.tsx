@@ -160,7 +160,9 @@ function MemberCard({
           {showOnline ? (
             <Text style={styles.liveStatus} numberOfLines={1}>
               {isTrainer
-                ? t("community.trainerAvailable", { defaultValue: "Available for instant lesson" })
+                ? t("community.trainerOnline", {
+                    defaultValue: "Online now",
+                  })
                 : t("community.memberActive", { defaultValue: "Active in app" })}
             </Text>
           ) : null}

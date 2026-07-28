@@ -52,6 +52,7 @@ import { useFavoriteTrainers } from "../../dashboard/hooks/useFavoriteTrainers";
 import { FavoriteHeartButton } from "../../dashboard/components/trainee/FavoriteHeartButton";
 import { FriendSocialStrip } from "../../dashboard/components/trainee/FriendSocialStrip";
 import { PublicSocialLinksRow } from "../../../components/social/PublicSocialLinksRow";
+import { PeerConnectActions } from "./PeerConnectActions";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   getTrainerBookability,
@@ -109,6 +110,26 @@ export function TrainerProfileModal({
     !isGuest && showFavorite
   );
   const trainerId = getTrainerId(trainer);
+  const currentUserId = String(
+    (user as { _id?: string; id?: string } | null)?._id ??
+      (user as { _id?: string; id?: string } | null)?.id ??
+      ""
+  );
+  const isSelf =
+    Boolean(trainerId) && Boolean(currentUserId) && trainerId === currentUserId;
+  const showPeerConnect =
+    !isGuest && !isSelf && Boolean(currentUserId) && Boolean(trainerId);
+
+  useEffect(() => {
+    if (!visible || !isSelf) return;
+    Alert.alert(
+      t("expertProfile.ownProfileTitle", { defaultValue: "Your profile" }),
+      t("expertProfile.ownProfileBody", {
+        defaultValue: "That’s you — edit your profile from Settings.",
+      })
+    );
+    onDismiss();
+  }, [visible, isSelf, onDismiss, t]);
 
   const { data: enriched, isLoading } = useQuery({
     queryKey: ["trainerProfile", trainerId, traineeTimeZone],
@@ -143,7 +164,7 @@ export function TrainerProfileModal({
   }, [visible, trainerId]);
 
   const data = (enriched ?? trainer) as Record<string, unknown> | null;
-  if (!data) return null;
+  if (!data || isSelf) return null;
 
   const name = getTrainerName(data);
   const categories = getTrainerCategories(data);
@@ -368,8 +389,16 @@ export function TrainerProfileModal({
                     { color: themeColors.textMuted, marginTop: space.sm, textAlign: "center" },
                   ]}
                 >
-                  Peer view — booking is for enthusiasts. Connect via friends below.
+                  Peer view — booking is for enthusiasts. Connect below.
                 </Text>
+              ) : null}
+
+              {showPeerConnect && trainerId ? (
+                <PeerConnectActions
+                  peerId={trainerId}
+                  currentUserId={currentUserId}
+                  enabled={showPeerConnect}
+                />
               ) : null}
 
               <PublicSocialLinksRow user={data} size="sm" />
