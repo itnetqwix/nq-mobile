@@ -57,6 +57,7 @@ import {
   getTrainerBookability,
   trainerBookabilityChecklist,
 } from "../../../lib/trainer/bookability";
+import { trainerProfileViewerFlags } from "../../../lib/trainer/trainerProfileViewer";
 
 type Props = {
   visible: boolean;
@@ -95,11 +96,18 @@ export function TrainerProfileModal({
   const styles = useMemo(() => makeStyles(themeColors), [themeColors]);
   const insets = useSafeAreaInsets();
   const { isOnline } = useOnlinePresence();
-  const { user } = useAuth();
+  const { user, accountType } = useAuth();
   const isGuest = useGuestMode();
   const { requireAuth } = useRequireAuth();
+  const { showBooking, showFavorite } = trainerProfileViewerFlags(
+    isGuest ? null : accountType
+  );
+  // Guests keep favourite CTA (sign-up prompt); trainers never see it.
+  const showFavoriteUi = showFavorite || isGuest;
   const traineeTimeZone = resolveTraineeTimeZone(user ?? undefined);
-  const { isFavorite, toggleFavorite } = useFavoriteTrainers(!isGuest);
+  const { isFavorite, toggleFavorite } = useFavoriteTrainers(
+    !isGuest && showFavorite
+  );
   const trainerId = getTrainerId(trainer);
 
   const { data: enriched, isLoading } = useQuery({
@@ -125,7 +133,7 @@ export function TrainerProfileModal({
         bookedDateIso: todayIso,
         traineeTimeZone,
       }),
-    enabled: visible && !!trainerId,
+    enabled: visible && !!trainerId && showBooking,
     staleTime: 60_000,
   });
 
@@ -149,7 +157,7 @@ export function TrainerProfileModal({
   const online = isOnline(trainerId) || !!(data as { is_online?: boolean })?.is_online;
   const bookability = getTrainerBookability(data);
   const bookabilityItems = trainerBookabilityChecklist(bookability);
-  const canBook = bookability.ok;
+  const canBook = showBooking && bookability.ok;
   const teachingStyle = getTrainerExtraSection(data, "teaching_style");
   const credentials = getTrainerExtraSection(data, "credentials_and_affiliations");
   const curriculum = getTrainerExtraSection(data, "curriculum");
@@ -224,22 +232,26 @@ export function TrainerProfileModal({
             <Ionicons name="chevron-down" size={28} color={themeColors.text} />
           </Pressable>
           <Text style={styles.headerTitle}>{t("expertProfile.title")}</Text>
-          <FavoriteHeartButton
-            active={isGuest ? false : isFavorite(data)}
-            onPress={() => {
-              if (isGuest) {
-                requireAuth(undefined, {
-                  intent: "favorite",
-                  messageKey: "guest.signInToContinue",
-                  screen: "SignUp",
-                });
-                return;
-              }
-              toggleFavorite(data);
-            }}
-            accessibilityLabel={t("traineeDiscover.favoriteA11y", { name })}
-            size={24}
-          />
+          {showFavoriteUi ? (
+            <FavoriteHeartButton
+              active={isGuest ? false : isFavorite(data)}
+              onPress={() => {
+                if (isGuest) {
+                  requireAuth(undefined, {
+                    intent: "favorite",
+                    messageKey: "guest.signInToContinue",
+                    screen: "SignUp",
+                  });
+                  return;
+                }
+                toggleFavorite(data);
+              }}
+              accessibilityLabel={t("traineeDiscover.favoriteA11y", { name })}
+              size={24}
+            />
+          ) : (
+            <View style={{ width: 24 }} />
+          )}
         </View>
 
         {isLoading ? (
@@ -251,7 +263,10 @@ export function TrainerProfileModal({
             style={styles.scroll}
             contentContainerStyle={[
               styles.scrollContent,
-              { paddingBottom: insets.bottom + (online ? 100 : 128) },
+              {
+                paddingBottom:
+                  insets.bottom + (showBooking ? (online ? 100 : 128) : 24),
+              },
             ]}
             showsVerticalScrollIndicator={false}
           >
@@ -320,7 +335,7 @@ export function TrainerProfileModal({
                 ) : null}
               </View>
 
-              {!canBook ? (
+              {showBooking && !canBook ? (
                 <View
                   style={{
                     marginTop: space.sm,
@@ -346,10 +361,22 @@ export function TrainerProfileModal({
                 </View>
               ) : null}
 
+              {!showBooking ? (
+                <Text
+                  style={[
+                    typography.caption,
+                    { color: themeColors.textMuted, marginTop: space.sm, textAlign: "center" },
+                  ]}
+                >
+                  Peer view — booking is for enthusiasts. Connect via friends below.
+                </Text>
+              ) : null}
+
               <PublicSocialLinksRow user={data} size="sm" />
               <FriendSocialStrip trainer={data} />
             </View>
 
+            {showBooking ? (
             <ProfileSection title={t("expertProfile.todayAvailability")} styles={styles}>
               {todayOpenCount != null && todayOpenCount > 0 ? (
                 <>
@@ -455,6 +482,7 @@ export function TrainerProfileModal({
                 </>
               )}
             </ProfileSection>
+            ) : null}
 
             {categories.length > 0 && (
               <ProfileSection title={t("expertProfile.specialties")} styles={styles}>
@@ -592,6 +620,7 @@ export function TrainerProfileModal({
           </ScrollView>
         )}
 
+        {showBooking ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
           {!canBook ? (
             <Text style={styles.footerHint}>This expert hasn’t finished profile setup yet.</Text>
@@ -620,6 +649,7 @@ export function TrainerProfileModal({
             </View>
           </View>
         </View>
+        ) : null}
       </View>
     </Modal>
   );
