@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import {
   Alert,
@@ -106,6 +106,13 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     ?.trim()
     .toUpperCase();
   const referrerIdParam = (route.params?.referrerId ?? deepReferral.referrerId)?.trim();
+  const inviteWantsExpert = deepReferral.asExpert === true;
+  const inviteWantsExpertRef = useRef(inviteWantsExpert);
+  inviteWantsExpertRef.current = inviteWantsExpert;
+
+  useEffect(() => {
+    if (inviteWantsExpert) setAccountType(AccountType.TRAINER);
+  }, [inviteWantsExpert]);
 
   const referralResolveQuery = useQuery({
     queryKey: ["referralResolve", referralCodeParam, referrerIdParam],
@@ -141,7 +148,10 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
         setPhoneCountry(split.country);
         setPhoneNational(split.national);
       }
-      if (draft.accountType) setAccountType(draft.accountType);
+      // A fresh Expert invite outranks whatever role the stale draft held.
+      if (draft.accountType && !inviteWantsExpertRef.current) {
+        setAccountType(draft.accountType);
+      }
       if (draft.category !== undefined) setCategory(draft.category);
       if (draft.emailVerified) setEmailVerified(true);
       if (draft.phoneVerified) setPhoneVerified(true);

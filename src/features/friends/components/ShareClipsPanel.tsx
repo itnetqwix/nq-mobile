@@ -19,6 +19,7 @@ import {
   Skeleton,
   SkeletonGroup,
 } from "../../../components/ui";
+import { canReceiveClipUploads } from "../../../constants/accountType";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -109,12 +110,13 @@ export function ShareClipsPanel({ preselectedFriendId }: ShareClipsPanelProps) {
   );
 
   /**
-   * NetQwix-only enforcement: even though the backend doesn't validate the recipient,
-   * we only allow sending to addresses that resolve to a real NetQwix user account.
-   * Use Invite Friends for non-members instead.
+   * Videos only ever land in an enthusiast's locker, so experts are not offered
+   * as share targets. Without this the picked id survives into the upload
+   * screen and the backend rejects the share after the video is already up.
    */
   const friendRows = useMemo(() => {
     return (friendsQ.data ?? [])
+      .filter((f: any) => canReceiveClipUploads(f?.account_type ?? f?.accountType))
       .map((f: any) => ({
         _id: String(f._id ?? f.id ?? f.user_id ?? ""),
         fullname: f.fullname ?? f.full_name ?? f.name ?? "Friend",
@@ -187,7 +189,10 @@ export function ShareClipsPanel({ preselectedFriendId }: ShareClipsPanelProps) {
 
       <Text style={styles.label}>Friends</Text>
       {friendRows.length === 0 ? (
-        <Text style={styles.pickEmpty}>No friends yet. Add friends from the Community.</Text>
+        <Text style={styles.pickEmpty}>
+          No enthusiasts to share with. Videos can only go to an enthusiast&apos;s
+          locker — add enthusiasts from the Community.
+        </Text>
       ) : (
         <View style={styles.pickList}>
           {friendRows.map((u) => {

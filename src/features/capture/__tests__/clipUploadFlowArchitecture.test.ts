@@ -40,6 +40,19 @@ describe("locker upload flow architecture", () => {
     expect(upload).toContain("uploadForFriend");
   });
 
+  it("every friend picker that shares a video filters experts out", () => {
+    // A picker without this leaks an expert id into the upload payload and the
+    // backend only rejects it after the video has finished uploading.
+    const pickers = [
+      "features/friends/components/ShareClipsPanel.tsx",
+      "features/dashboard/components/locker/ClipUploadModal.tsx",
+      "features/clips/components/ClipShareFriendsModal.tsx",
+    ];
+    for (const rel of pickers) {
+      expect(readSrc(rel)).toContain("canReceiveClipUploads");
+    }
+  });
+
   it("friend detail gates upload on canUpload from backend", () => {
     const screen = readSrc("features/friends/screens/FriendDetailScreen.tsx");
     expect(screen).toContain("canUpload");
