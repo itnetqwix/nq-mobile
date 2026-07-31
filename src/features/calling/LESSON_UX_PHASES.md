@@ -45,7 +45,7 @@ Use this checklist when verifying releases. Network adaptation is tracked separa
 | Join-readiness header fallbacks | Done | `userController.getSessionJoinReadiness` |
 | `LESSON_TIME_PAUSED.reason` | Done | From `LESSON_TIMER_PAUSE_REQUEST` body |
 | Handoff summary (trainer game plan) | Done | Existing fields surfaced in UI |
-| SESSION_LEAVE grace 45s | Done | `socket.service.ts` |
+| Drop handled in two beats: clock holds at 10s, leave confirms at 45s (90s native) | Done | `lessonDisconnectTimerPolicy.ts` |
 | Extension payment idempotency | Done | Stable keys; HTTP dedup on all extension POSTs |
 | Session recording m4a presign | Done | `format: "m4a"` on `addSessionRecording` |
 
@@ -91,9 +91,9 @@ Manual device pass still required for WebRTC timing, Stripe sheet, and two-devic
 
 | ID | Coverage | Scenario | Mobile | Backend |
 |----|----------|----------|--------|---------|
-| 1 | **device** | Trainer network <45s | recoverConnection, foreground recovery | `SESSION_LEAVE_GRACE_MS` 45s |
-| 2 | **device** | Trainer offline >45s | presence banner | `confirmTrainerLeaveAfterGrace` |
-| 3 | **device** | Trainee offline >45s | presence banner | `confirmTraineeLeaveAfterGrace` |
+| 1 | **device** | Trainer network <10s | recoverConnection, foreground recovery | clock never held |
+| 2 | **device** | Trainer offline >10s | presence banner | clock held; leave only at `LEAVE_CONFIRM_DELAY_MS` |
+| 3 | **device** | Trainee offline >10s | presence banner | 30s grace from the hold, then clock runs |
 | 4 | code | Trainer End call | `SessionDepartureModal` | `initiateSessionDeparture` |
 | 5 | code | Partner Stay | `departure.respond(false)` | pause + `STAYED` |
 | 6 | code | Partner End | `openPostCallFlow` | `endLessonEarly` |

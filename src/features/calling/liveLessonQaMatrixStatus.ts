@@ -18,7 +18,7 @@ export const LIVE_LESSON_QA_STATUS: QaMatrixStatusRow[] = [
     id: 1,
     coverage: "device",
     mobile: "useCallForegroundRecovery, recoverConnection, useSessionPresence",
-    backend: "SESSION_LEAVE_GRACE_MS 45s — socket.service.ts",
+    backend: "LEAVE_CLOCK_HOLD_DELAY_MS 10s / LEAVE_CONFIRM_DELAY_MS 45s (90s native) — lessonDisconnectTimerPolicy.ts",
   },
   {
     id: 2,

@@ -4,11 +4,11 @@
  * Print checklist: npx tsx scripts/run-live-lesson-qa-matrix.ts
  */
 export const LIVE_LESSON_QA_MATRIX = [
-  { id: 1, scenario: "Trainer loses network <45s, returns", expected: "No PARTICIPANT_LEFT; media recovers" },
-  { id: 2, scenario: "Trainer offline >45s", expected: "Timer paused; trainee sees coach-left banner" },
-  { id: 3, scenario: "Trainee offline >45s", expected: "Timer keeps running; coach sees trainee-disconnect banner" },
+  { id: 1, scenario: "Trainer loses network <10s, returns", expected: "Partner sees reconnecting banner at once; clock never held; no PARTICIPANT_LEFT; media recovers" },
+  { id: 2, scenario: "Trainer offline >10s but back before 45s", expected: "Timer paused open-ended at 10s, trainee sees coach-left banner; rejoin resumes the clock and no leave is ever confirmed" },
+  { id: 3, scenario: "Trainee offline >10s", expected: "Timer paused for 30s grace from the 10s mark; coach sees paused-while-rejoining banner" },
   { id: 4, scenario: "Either role taps Leave lesson", expected: "Partner gets Stay/End lesson modal with timer policy copy" },
-  { id: 5, scenario: "Partner chooses Stay in lesson", expected: "Trainer leave pauses timer; trainee leave keeps counting" },
+  { id: 5, scenario: "Partner chooses Stay in lesson", expected: "Trainer leave pauses timer; trainee leave pauses for the 30s grace" },
   { id: 6, scenario: "Partner chooses End lesson", expected: "endLessonEarly for both; post-call flow" },
   { id: 7, scenario: "Trainer rejoins after Stay", expected: "clearDepartureOnRejoin; dashboard rejoin UX" },
   { id: 8, scenario: "Trainer rejoin blocked (overlap)", expected: "SessionRejoinBlockedModal" },
@@ -24,8 +24,9 @@ export const LIVE_LESSON_QA_MATRIX = [
   { id: 18, scenario: "Extension rejected at timer 0", expected: "Explicit rejection surfaced" },
   {
     id: 19,
-    scenario: "ICE reconnect while both in-call",
-    expected: "No duplicate peer-joined toast (reason=reconnect suppressed)",
+    scenario: "Rejoin while partner is still in-call",
+    expected:
+      "Partner receives the relayed join and reconnects media within seconds; no duplicate peer-joined toast (client dedupes peerId)",
   },
   {
     id: 20,

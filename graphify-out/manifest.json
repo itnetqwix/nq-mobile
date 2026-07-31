@@ -1090,8 +1090,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonArchitecture.test.ts": {
-    "mtime": 1785496695.3720977,
-    "ast_hash": "8708e674ffb93e81df36c5edf78531c9",
+    "mtime": 1785504046.6166892,
+    "ast_hash": "6313da6f123d6d94390e6b01c897019e",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonEdgeCoverage.test.ts": {
@@ -1425,8 +1425,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/LiveLessonDashboardBanners.tsx": {
-    "mtime": 1783612042.0493555,
-    "ast_hash": "b042013c18ebbff215b73b73100bf39c",
+    "mtime": 1785506755.3711686,
+    "ast_hash": "90568eb7b8309b4a022b3d7adf104be8",
     "semantic_hash": ""
   },
   "src/features/calling/components/LiveVideoCaptureHost.tsx": {
@@ -1765,13 +1765,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/liveLessonQaMatrix.ts": {
-    "mtime": 1785477278.1358383,
-    "ast_hash": "27dce9b7d0ac2d988b3e09f276d0b1d0",
+    "mtime": 1785505581.4849606,
+    "ast_hash": "329e30f5b0d073365842fb36b056a91b",
     "semantic_hash": ""
   },
   "src/features/calling/liveLessonQaMatrixStatus.ts": {
-    "mtime": 1785477279.113615,
-    "ast_hash": "1337e7796efc8e15c4391a33e350c7f6",
+    "mtime": 1785505590.5199542,
+    "ast_hash": "a3fc8fa65876204504241ead5753d859",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingChrome.tsx": {
@@ -2040,8 +2040,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useSessionPresence.ts": {
-    "mtime": 1785477274.5859137,
-    "ast_hash": "5103287739a5baf369dabe9776016d46",
+    "mtime": 1785505566.3892667,
+    "ast_hash": "5340886afd623f275c443d3a3cfdffdb",
     "semantic_hash": ""
   },
   "src/features/calling/useVideoPipLayout.ts": {
@@ -3830,8 +3830,8 @@
     "semantic_hash": ""
   },
   "src/features/sessions/components/SessionEarlyEndActions.tsx": {
-    "mtime": 1784194785.4800825,
-    "ast_hash": "43485e57eb8e64984f558e1fd1818575",
+    "mtime": 1785506294.7741122,
+    "ast_hash": "fce3d6660054d0ada9cd6050b24c5e89",
     "semantic_hash": ""
   },
   "src/features/sessions/components/SessionsCalendar.tsx": {
@@ -5530,8 +5530,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/LESSON_UX_PHASES.md": {
-    "mtime": 1783612901.0916555,
-    "ast_hash": "32f1afc62c7a1eca84bbbbc51f4bbffa",
+    "mtime": 1785505605.7716517,
+    "ast_hash": "479f442bb1f4fde7907a256e32ff6226",
     "semantic_hash": ""
   },
   "src/features/system-states/README.md": {

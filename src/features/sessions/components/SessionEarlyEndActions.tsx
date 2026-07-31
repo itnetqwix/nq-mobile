@@ -5,6 +5,7 @@ import { Button } from "../../../components/ui";
 import { endSessionEarly } from "../../home/api/homeApi";
 import { EarlyEndReasonModal } from "../../calling/components/EarlyEndReasonModal";
 import type { EarlyEndReasonPayload } from "../../calling/earlyEndReasons";
+import { setLastInterruptedSession } from "../../calling/callRejoinStore";
 import { invalidateSessions, patchSessionInQueryCaches } from "../../../lib/queryInvalidation";
 import {
   canEnterLesson,
@@ -51,6 +52,7 @@ export function SessionEarlyEndActions({
         };
         patchSessionInQueryCaches(queryClient, sessionId, patch);
         invalidateSessions(queryClient);
+        setLastInterruptedSession(null);
         setReasonOpen(false);
         onActionComplete?.();
         Alert.alert(

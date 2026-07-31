@@ -66,6 +66,21 @@ describe("live lesson architecture", () => {
     );
   });
 
+  it("presence hook reacts to every leave signal the server sends", () => {
+    const presence = read("useSessionPresence.ts");
+    // A status the hook ignores is the "frozen tile, no message" bug: the
+    // partner sits watching a dead video with nothing explaining why.
+    expect(presence).toContain('"reconnecting"');
+    expect(presence).toContain("rejoinGraceEndsAt");
+    // Trainee-leave copy has to branch: the clock is held while grace remains,
+    // and genuinely keeps running once their grace budget is spent.
+    expect(presence).toContain("while they rejoin");
+    expect(presence).toContain("${graceSeconds}s");
+    expect(presence).toContain("lesson timer is still running");
+    // And the banner must correct itself once the grace expires.
+    expect(presence).toContain("running again");
+  });
+
   it("extension API uses idempotency on all mutating routes", () => {
     const src = read("sessionExtensionApi.ts");
     for (const route of [

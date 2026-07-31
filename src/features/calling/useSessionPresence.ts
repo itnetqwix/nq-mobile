@@ -50,6 +50,27 @@ function partnerLabel(name: string, kind: PartnerRole): string {
   return displayNameOrRole(name, kind);
 }
 
+/**
+ * The clock behaves differently by role, so the banner has to say which one is
+ * happening — "they left" alone leaves the other person guessing whether they
+ * are still being billed.
+ */
+function leaveMessage(
+  role: PartnerRole,
+  peerDisplayName: string,
+  leaveKind: string | undefined,
+  graceSeconds: number
+): string {
+  const who = partnerLabel(peerDisplayName, role);
+  if (role === "trainer") {
+    return `${who} left — lesson timer paused. Waiting for them to rejoin…`;
+  }
+  const how = leaveKind === "voluntary" ? "left the session" : "lost connection";
+  return graceSeconds > 0
+    ? `${who} ${how} — lesson timer paused for ${graceSeconds}s while they rejoin.`
+    : `${who} ${how} — lesson timer is still running.`;
+}
+
 export function useSessionPresence({
   socket,
   sessionId,
@@ -67,6 +88,7 @@ export function useSessionPresence({
     useState<PresenceBannerVariant>("info");
   const [partnerReconnecting, setPartnerReconnecting] = useState(false);
 
+  const graceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const staleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const staleDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const successDismissRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -74,12 +96,14 @@ export function useSessionPresence({
   const trainerConnectedRef = useRef<boolean | null>(isTrainer ? true : null);
   const traineeConnectedRef = useRef<boolean | null>(isTrainer ? null : true);
   const partnerLeftKindRef = useRef<PartnerRole | null>(null);
+  const partnerReconnectingRef = useRef(false);
   const mediaPartnerJoinedRef = useRef(mediaPartnerJoined);
   const lessonActiveRef = useRef(lessonActive);
 
   trainerConnectedRef.current = trainerConnected;
   traineeConnectedRef.current = traineeConnected;
   partnerLeftKindRef.current = partnerLeftKind;
+  partnerReconnectingRef.current = partnerReconnecting;
   mediaPartnerJoinedRef.current = mediaPartnerJoined;
   lessonActiveRef.current = lessonActive;
 
@@ -94,6 +118,13 @@ export function useSessionPresence({
     if (staleDebounceRef.current) {
       clearTimeout(staleDebounceRef.current);
       staleDebounceRef.current = null;
+    }
+  }, []);
+
+  const clearGraceTimer = useCallback(() => {
+    if (graceTimerRef.current) {
+      clearTimeout(graceTimerRef.current);
+      graceTimerRef.current = null;
     }
   }, []);
 
@@ -167,20 +198,89 @@ export function useSessionPresence({
       }
     };
 
+    /** Say what the clock is doing while they are away, and keep saying it
+     *  honestly once the grace runs out. Shared by the drop's clock-hold beat
+     *  and the confirmed leave — the clock reads the same in both. */
+    const showLeaveCopy = (
+      role: PartnerRole,
+      leaveKind: string | undefined,
+      graceEndsAt: string | null
+    ) => {
+      clearGraceTimer();
+      const remaining = graceEndsAt
+        ? new Date(graceEndsAt).getTime() - Date.now()
+        : -1;
+      setPresenceMessage(
+        leaveMessage(role, peerDisplayName, leaveKind, Math.round(remaining / 1000))
+      );
+      setPresenceVariant("warning");
+
+      // The server restarts the clock at the deadline whether or not they came
+      // back, so the banner has to stop claiming the lesson is still paused.
+      if (remaining <= 0) return;
+      graceTimerRef.current = setTimeout(() => {
+        graceTimerRef.current = null;
+        if (partnerLeftKindRef.current == null && !partnerReconnectingRef.current) {
+          return;
+        }
+        setPresenceMessage(
+          `${partnerLabel(peerDisplayName, role)} has not rejoined — lesson timer is running again.`
+        );
+        setPresenceVariant("warning");
+      }, remaining);
+    };
+
+    /** One place to react to "they are gone", however the server phrased it. */
+    const applyPartnerLeft = (
+      role: PartnerRole,
+      leaveKind: string | undefined,
+      graceEndsAt: string | null
+    ) => {
+      clearStaleDebounce();
+      setPartnerLeftKind(role);
+      setPartnerReconnecting(false);
+      if (role === "trainer") setTrainerConnected(false);
+      else setTraineeConnected(false);
+      showLeaveCopy(role, leaveKind, graceEndsAt);
+    };
+
     const handleStatusChanged = (payload: {
       sessionId?: string;
       role?: string;
       status?: string;
       userId?: string;
       leaveKind?: string;
+      timerPaused?: boolean;
+      rejoinGraceEndsAt?: string | null;
     }) => {
       if (!matchesSession(payload)) return;
       const role = partnerRoleFromPayload(payload.role);
       if (!role || role !== partnerRole) return;
       if (!isPeer(payload.userId)) return;
 
+      // Server saw their socket drop and is holding the seat. Say so now
+      // rather than leaving a frozen tile unexplained until the grace expires.
+      if (payload.status === "reconnecting") {
+        if (partnerLeftKindRef.current != null) return;
+        clearStaleDebounce();
+        setPartnerReconnecting(true);
+        // Second beat of the same drop: the clock has now reacted. Switch from
+        // "waiting" to what the timer actually did, so nobody has to guess
+        // whether this silence is costing them.
+        if (payload.timerPaused) {
+          showLeaveCopy(role, payload.leaveKind, payload.rejoinGraceEndsAt ?? null);
+          return;
+        }
+        setPresenceMessage(
+          `${partnerLabel(peerDisplayName, role)} lost connection. Waiting for them to reconnect…`
+        );
+        setPresenceVariant("warning");
+        return;
+      }
+
       if (payload.status === "connected") {
         setPartnerReconnecting(false);
+        clearGraceTimer();
         clearStaleTimer();
         clearStaleDebounce();
         setPartnerLeftKind((prev) => {
@@ -200,24 +300,11 @@ export function useSessionPresence({
       }
 
       if (payload.status === "disconnected") {
-        setPartnerReconnecting(false);
-        clearStaleDebounce();
-        setPartnerLeftKind(role);
-        const voluntaryLeave = payload.leaveKind === "voluntary";
-        if (role === "trainer") {
-          setTrainerConnected(false);
-          setPresenceMessage(
-            `${partnerLabel(peerDisplayName, role)} left — lesson timer paused. Waiting for them to rejoin…`
-          );
-        } else {
-          setTraineeConnected(false);
-          setPresenceMessage(
-            voluntaryLeave
-              ? `${partnerLabel(peerDisplayName, role)} left the session — timer is still running.`
-              : `${partnerLabel(peerDisplayName, role)} lost connection — timer is still running.`
-          );
-        }
-        setPresenceVariant("warning");
+        applyPartnerLeft(
+          role,
+          payload.leaveKind,
+          payload.rejoinGraceEndsAt ?? null
+        );
       }
     };
 
@@ -226,30 +313,14 @@ export function useSessionPresence({
       role?: string;
       userId?: string;
       leaveKind?: string;
+      rejoinGraceEndsAt?: string | null;
     }) => {
       if (!matchesSession(payload)) return;
       const role = partnerRoleFromPayload(payload.role);
       if (!role || role !== partnerRole) return;
       if (payload.userId && !isPeer(payload.userId)) return;
 
-      clearStaleDebounce();
-      setPartnerLeftKind(role);
-      setPartnerReconnecting(false);
-      const voluntaryLeave = payload.leaveKind === "voluntary";
-      if (role === "trainer") {
-        setTrainerConnected(false);
-        setPresenceMessage(
-          `${partnerLabel(peerDisplayName, role)} has left the session. The timer has been paused. Waiting for them to rejoin…`
-        );
-      } else {
-        setTraineeConnected(false);
-        setPresenceMessage(
-          voluntaryLeave
-            ? `${partnerLabel(peerDisplayName, role)} has left the session. The timer is still running.`
-            : `${partnerLabel(peerDisplayName, role)} disconnected. The timer is still running.`
-        );
-      }
-      setPresenceVariant("warning");
+      applyPartnerLeft(role, payload.leaveKind, payload.rejoinGraceEndsAt ?? null);
     };
 
     const applyStaleBanner = () => {
@@ -302,6 +373,7 @@ export function useSessionPresence({
     return () => {
       clearStaleTimer();
       clearStaleDebounce();
+      clearGraceTimer();
       if (successDismissRef.current) clearTimeout(successDismissRef.current);
       socket.off(TIMER_STATE_SYNC, handleStateSync);
       socket.off("PARTICIPANT_STATUS_CHANGED", handleStatusChanged);
@@ -319,6 +391,7 @@ export function useSessionPresence({
     partnerRole,
     clearStaleTimer,
     clearStaleDebounce,
+    clearGraceTimer,
     showSuccessThenClear,
     isPartnerConnectedInSync,
   ]);
@@ -334,6 +407,7 @@ export function useSessionPresence({
   useEffect(() => {
     if (trainerConnected !== true || traineeConnected !== true) return;
     setPartnerReconnecting(false);
+    clearGraceTimer();
     setPresenceMessage((msg) => {
       if (!msg) return null;
       if (
@@ -345,7 +419,7 @@ export function useSessionPresence({
       }
       return msg;
     });
-  }, [trainerConnected, traineeConnected]);
+  }, [trainerConnected, traineeConnected, clearGraceTimer]);
 
   useEffect(() => {
     if (!partnerConnected) return;
