@@ -28,6 +28,7 @@ import {
 } from "../sessionLiveApi";
 import { useSessionDeparture } from "../useSessionDeparture";
 import type { EarlyEndReasonPayload } from "../earlyEndReasons";
+import type { LessonEndedBy } from "../useLessonTimer";
 import { useInstantLesson } from "../../instant-lesson/InstantLessonContext";
 
 export function useMeetingPostCallFlow({
@@ -74,6 +75,7 @@ export function useMeetingPostCallFlow({
   const [awaitingPartnerTimedOut, setAwaitingPartnerTimedOut] = useState(false);
   const [partnerStayedAfterDeparture, setPartnerStayedAfterDeparture] = useState(false);
   const [rejoinBlockedDismissed, setRejoinBlockedDismissed] = useState(false);
+  const [endedNotice, setEndedNotice] = useState<LessonEndedBy | null>(null);
   const [leaveReasonOpen, setLeaveReasonOpen] = useState(false);
   const [endPartnerReasonOpen, setEndPartnerReasonOpen] = useState(false);
   const [leaveBusy, setLeaveBusy] = useState(false);
@@ -105,15 +107,7 @@ export function useMeetingPostCallFlow({
     setRatingsOpen(true);
   }, [lessonId, openHandoff]);
 
-  const openPostCallFlow = useCallback(async () => {
-    if (postCallFlowStartedRef.current) return;
-    setAwaitingPartnerEnd(false);
-    postCallFlowStartedRef.current = true;
-    setPostCallFlowStarted(true);
-    clearTraineeBooking();
-    clearTrainerIncoming();
-    refreshSessionsAfterLessonEnd();
-    onPostCallFlowStart();
+  const startPostCallSteps = useCallback(async () => {
     if (!isTrainer) {
       const already = await hasShownSessionRating(lessonId);
       if (already) setRatingDoneThisSession(true);
@@ -123,15 +117,38 @@ export function useMeetingPostCallFlow({
     }
     // Trainer: wrap-up (recap + game-plan PDF) then rating / handoff.
     setWrapUpOpen(true);
-  }, [
-    clearTraineeBooking,
-    clearTrainerIncoming,
-    isTrainer,
-    lessonId,
-    onPostCallFlowStart,
-    openHandoff,
-    refreshSessionsAfterLessonEnd,
-  ]);
+  }, [isTrainer, lessonId, openHandoff]);
+
+  /** `endedByPeer` → tell them who ended the lesson and why before rating. */
+  const openPostCallFlow = useCallback(
+    async (endedByPeer?: LessonEndedBy | null) => {
+      if (postCallFlowStartedRef.current) return;
+      setAwaitingPartnerEnd(false);
+      postCallFlowStartedRef.current = true;
+      setPostCallFlowStarted(true);
+      clearTraineeBooking();
+      clearTrainerIncoming();
+      refreshSessionsAfterLessonEnd();
+      onPostCallFlowStart();
+      if (endedByPeer) {
+        setEndedNotice(endedByPeer);
+        return;
+      }
+      await startPostCallSteps();
+    },
+    [
+      clearTraineeBooking,
+      clearTrainerIncoming,
+      onPostCallFlowStart,
+      refreshSessionsAfterLessonEnd,
+      startPostCallSteps,
+    ]
+  );
+
+  const dismissEndedNotice = useCallback(() => {
+    setEndedNotice(null);
+    void startPostCallSteps();
+  }, [startPostCallSteps]);
 
   const finishSessionWithReason = useCallback(
     async (reason: EarlyEndReasonPayload) => {
@@ -408,6 +425,8 @@ export function useMeetingPostCallFlow({
     setPartnerStayedAfterDeparture,
     rejoinBlockedDismissed,
     setRejoinBlockedDismissed,
+    endedNotice,
+    dismissEndedNotice,
     leaveReasonOpen,
     setLeaveReasonOpen,
     endPartnerReasonOpen,

@@ -214,7 +214,7 @@ export function useSessionPresence({
           setPresenceMessage(
             voluntaryLeave
               ? `${partnerLabel(peerDisplayName, role)} left the session — timer is still running.`
-              : `${partnerLabel(peerDisplayName, role)} lost connection — lesson timer paused. Waiting for them to rejoin…`
+              : `${partnerLabel(peerDisplayName, role)} lost connection — timer is still running.`
           );
         }
         setPresenceVariant("warning");
@@ -246,7 +246,7 @@ export function useSessionPresence({
         setPresenceMessage(
           voluntaryLeave
             ? `${partnerLabel(peerDisplayName, role)} has left the session. The timer is still running.`
-            : `${partnerLabel(peerDisplayName, role)} disconnected. The lesson timer has been paused. Waiting for them to rejoin…`
+            : `${partnerLabel(peerDisplayName, role)} disconnected. The timer is still running.`
         );
       }
       setPresenceVariant("warning");

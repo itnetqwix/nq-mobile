@@ -74,7 +74,7 @@ describe("useLiveLessonUxState", () => {
     expect(state.activeModal).toBe("extension_waiting_coach");
   });
 
-  it("maps trainee_disconnected pause to timer hint", () => {
+  it("maps legacy trainee_disconnected pause without claiming timer policy pause", () => {
     const state = useLiveLessonUxState({
       ...baseArgs,
       isTrainer: true,
@@ -90,6 +90,7 @@ describe("useLiveLessonUxState", () => {
       },
     });
     expect(state.timerHint?.toLowerCase()).toContain("enthusiast");
+    expect(state.timerHint?.toLowerCase()).not.toContain("paused —");
   });
 
   it("maps trainer_left pause to timer hint", () => {

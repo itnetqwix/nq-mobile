@@ -70,6 +70,14 @@ export type PendingExtensionRequestSnapshot = {
   requestedBy: string;
 };
 
+/** Who ended the lesson early and the reason they picked, from `LESSON_TIME_ENDED`.
+ *  Null for a natural end at the booked window (nobody ended it). */
+export type LessonEndedBy = {
+  userId: string | null;
+  role: "trainer" | "trainee" | null;
+  reason: { code: string; text: string | null } | null;
+};
+
 /** Minimal shape of a booked-session row we read for the fallback countdown.
  *  Matches what the backend returns on `/sessions/*` lookups — every field is
  *  optional so we can degrade gracefully whatever the caller has in hand. */
@@ -123,6 +131,7 @@ export function useLessonTimer({
   const [pauseReason, setPauseReason] = useState<string | null>(null);
   const [pendingExtensionRequest, setPendingExtensionRequest] =
     useState<PendingExtensionRequestSnapshot | null>(null);
+  const [endedBy, setEndedBy] = useState<LessonEndedBy | null>(null);
 
   const stopInterval = useCallback(() => {
     if (intervalRef.current) {
@@ -300,6 +309,22 @@ export function useLessonTimer({
     const handleEnded = (data: any) => {
       if (!matches(data)) return;
       setStatus("ended");
+      const endedByUserId = data?.endedByUserId ? String(data.endedByUserId) : null;
+      if (endedByUserId || data?.endReason) {
+        setEndedBy({
+          userId: endedByUserId,
+          role:
+            data?.endedByRole === "trainer" || data?.endedByRole === "trainee"
+              ? data.endedByRole
+              : null,
+          reason: data?.endReason?.code
+            ? {
+                code: String(data.endReason.code),
+                text: data.endReason.text ? String(data.endReason.text) : null,
+              }
+            : null,
+        });
+      }
       stopInterval();
       setAuthoritativeTimer((prev) => ({
         sessionId,
@@ -511,6 +536,7 @@ export function useLessonTimer({
     bothConnectedFromSync,
     pauseReason,
     pendingExtensionRequest,
+    endedBy,
     requestStart,
     requestPause,
     requestResume,

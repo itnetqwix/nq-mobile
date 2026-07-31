@@ -628,7 +628,7 @@
     "shareMyClips": "Videos",
     "shareFriends": "Friends",
     "selectFriends": "Select friends to share with",
-    "noFriendsForShare": "No friends found. Add friends from the Community.",
+    "noFriendsForShare": "No enthusiasts on your friends list. Clips can only be shared to an enthusiast's locker.",
     "friendsSelected_one": "{{count}} friend selected",
     "friendsSelected_other": "{{count}} friends selected",
     "permissionTitle": "Permission needed",

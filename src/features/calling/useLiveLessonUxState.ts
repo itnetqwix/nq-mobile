@@ -125,11 +125,13 @@ export function useLiveLessonUxState(input: Args): LiveLessonUxState {
       lessonTimer.pauseReason === "trainee_disconnected" &&
       lessonTimer.status === "paused"
     ) {
-      return `Paused — ${getRoleTerm("trainee").toLowerCase()} disconnected`;
+      // Legacy pause reason — new policy does not pause on trainee leave.
+      return `${getRoleTerm("trainee")} disconnected — waiting for rejoin`;
     }
     if (
-      (lessonTimer.pauseReason === "trainee_left" || presence.partnerLeftKind === "trainee") &&
-      lessonTimer.status === "running"
+      (lessonTimer.pauseReason === "trainee_left" ||
+        presence.partnerLeftKind === "trainee") &&
+      lessonTimer.status !== "paused"
     ) {
       return `${getRoleTerm("trainee")} left — timer running`;
     }

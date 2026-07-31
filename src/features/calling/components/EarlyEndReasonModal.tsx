@@ -36,6 +36,11 @@ type Props = {
   busy?: boolean;
   onCancel: () => void;
   onConfirm: (payload: EarlyEndReasonPayload) => void;
+  /** Optional third action — used by the session-ended notice to report a session. */
+  onReport?: (payload: EarlyEndReasonPayload) => void;
+  reportLabel?: string;
+  reportBusy?: boolean;
+  reportDone?: boolean;
 };
 
 const REASON_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -59,6 +64,10 @@ export function EarlyEndReasonModal({
   busy = false,
   onCancel,
   onConfirm,
+  onReport,
+  reportLabel = "Report this session",
+  reportBusy = false,
+  reportDone = false,
 }: Props) {
   const insets = useSafeAreaInsets();
   const options = useMemo(
@@ -197,6 +206,24 @@ export function EarlyEndReasonModal({
             >
               <Text style={styles.btnGhostText}>{cancelLabel}</Text>
             </Pressable>
+            {onReport ? (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.btnReport,
+                  pressed && { opacity: 0.85 },
+                  (reportBusy || reportDone) && styles.btnDisabled,
+                ]}
+                onPress={() => onReport(payload)}
+                disabled={reportBusy || reportDone}
+                accessibilityRole="button"
+                accessibilityLabel={reportLabel}
+              >
+                <Ionicons name="flag-outline" size={16} color={meetingTheme.danger ?? "#ba1a1a"} />
+                <Text style={styles.btnReportText}>
+                  {reportDone ? "Report sent" : reportBusy ? "Sending…" : reportLabel}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -338,6 +365,18 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     alignItems: "center",
     justifyContent: "center",
+  },
+  btnReport: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  btnReportText: {
+    color: meetingTheme.danger ?? "#ba1a1a",
+    fontWeight: "700",
+    fontSize: 13,
   },
   btnDisabled: { opacity: 0.45 },
   btnPrimaryText: {

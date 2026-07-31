@@ -484,7 +484,10 @@ export async function postWriteUs(payload: WriteUsPayload): Promise<void> {
  * Web parity "Raise concern" — used for both "Report a technical issue" and "Request a refund".
  * Tied to a specific booking via `booking_id`.
  */
-export type RaiseConcernReason = "Technical issue" | "Request for Refund";
+export type RaiseConcernReason =
+  | "Technical issue"
+  | "Request for Refund"
+  | "Session report";
 
 export type RaiseConcernPayload = {
   name?: string;

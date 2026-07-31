@@ -29,8 +29,8 @@ export const LIVE_LESSON_QA_STATUS: QaMatrixStatusRow[] = [
   {
     id: 3,
     coverage: "device",
-    mobile: "trainee-disconnect banner; useLessonNetworkOutagePause (trainer)",
-    backend: "confirmTraineeLeaveAfterGrace → pauseLessonTimer",
+    mobile: "trainee-disconnect banner (timer still running)",
+    backend: "finalizeLessonParticipantDisconnect trainee → no pauseLessonTimer",
   },
   {
     id: 4,
@@ -41,8 +41,8 @@ export const LIVE_LESSON_QA_STATUS: QaMatrixStatusRow[] = [
   {
     id: 5,
     coverage: "code",
-    mobile: "departure.respond(false) + timer paused hints",
-    backend: "respondSessionDeparture stay → pauseLessonTimer + STAYED event",
+    mobile: "departure.respond(false) + asymmetric timer hints",
+    backend: "respondSessionDeparture stay; pause only if trainer left",
   },
   {
     id: 6,

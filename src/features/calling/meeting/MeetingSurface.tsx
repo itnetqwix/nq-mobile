@@ -54,6 +54,7 @@ import {
   unregisterActiveCall,
 } from "../activeCallRegistry";
 import { useLessonTimer } from "../useLessonTimer";
+import { annotationUnlocked } from "../annotationGate";
 import { useAudioRoute } from "../useAudioRoute";
 import { useClipSync } from "../useClipSync";
 import {
@@ -97,6 +98,7 @@ import { ClipMiniPip } from "../components/ClipMiniPip";
 import { MeetingPeerJoinedToast } from "../components/MeetingPeerJoinedToast";
 import { MeetingCoachChip } from "../components/MeetingCoachChip";
 import { NetworkLessonBanner } from "../components/NetworkLessonBanner";
+import { SessionEndedNoticeSheet } from "../components/SessionEndedNoticeSheet";
 import type { ContentRect } from "../annotationCoords";
 import { DualVideoStrip } from "../components/DualVideoStrip";
 import { useInstantLessonRecording } from "../useInstantLessonRecording";
@@ -412,18 +414,6 @@ export function MeetingSurface({
   const setAnnotationToolbarOpen = useMeetingAnnotationStore((s) => s.setToolbarOpen);
   const resetMeetingAnnotation = useMeetingAnnotationStore((s) => s.reset);
 
-  useEffect(() => {
-    if (videoReadiness.clipsInteractive) return;
-    if (!annotationArmed) return;
-    setAnnotationArmed(false);
-    setAnnotationToolbarOpen(false);
-  }, [
-    videoReadiness.clipsInteractive,
-    annotationArmed,
-    setAnnotationArmed,
-    setAnnotationToolbarOpen,
-  ]);
-
   const [measuredActionBarHeight, setMeasuredActionBarHeight] =
     useState(ACTION_BAR_HEIGHT);
   const [measuredAnnotationToolbarHeight, setMeasuredAnnotationToolbarHeight] =
@@ -452,6 +442,21 @@ export function MeetingSurface({
     peerId,
     isTrainer,
   });
+
+  // Clip buffering only blocks marks that land on a clip — the live cameras
+  // stay annotatable so the pen is never dead on a peer's tile.
+  const drawUnlocked = annotationUnlocked({
+    hasClipStage,
+    inLiveFocus: meetingLayout.focusedStreamId != null,
+    clipsInteractive: videoReadiness.clipsInteractive,
+  });
+
+  useEffect(() => {
+    if (drawUnlocked) return;
+    if (!annotationArmed) return;
+    setAnnotationArmed(false);
+    setAnnotationToolbarOpen(false);
+  }, [drawUnlocked, annotationArmed, setAnnotationArmed, setAnnotationToolbarOpen]);
 
   useNativeMeetingPip({
     enabled: partnerInSession && !!remoteStream,
@@ -1219,6 +1224,8 @@ export function MeetingSurface({
     setPartnerStayedAfterDeparture,
     rejoinBlockedDismissed,
     setRejoinBlockedDismissed,
+    endedNotice,
+    dismissEndedNotice,
     leaveReasonOpen,
     setLeaveReasonOpen,
     endPartnerReasonOpen,
@@ -1295,7 +1302,7 @@ export function MeetingSurface({
   const {
     pipBounds,
     focusPipSize,
-    focusPipPosition
+    focusPipPosition,
     inClipMode,
     inLiveFocus,
     defaultLiveLocalPipPosition,
@@ -1340,11 +1347,11 @@ export function MeetingSurface({
       drawingSync.setTrainerDrawingEnabled(false);
       return;
     }
-    if (!videoReadiness.clipsInteractive) return;
+    if (!drawUnlocked) return;
     setAnnotationArmed(true);
     setAnnotationToolbarOpen(true);
     drawingSync.setTrainerDrawingEnabled(true);
-  }, [annotationArmed, annotationToolbarOpen, drawingSync, videoReadiness.clipsInteractive]);
+  }, [annotationArmed, annotationToolbarOpen, drawingSync, drawUnlocked]);
 
   const handleAnnotationToolbarDrawingToggle = useCallback(() => {
     if (annotationArmed) {
@@ -1354,16 +1361,13 @@ export function MeetingSurface({
       setAnnotationLayerKey((k) => k + 1);
       return;
     }
-    if (!videoReadiness.clipsInteractive) return;
+    if (!drawUnlocked) return;
     setAnnotationArmed(true);
     drawingSync.setTrainerDrawingEnabled(true);
-  }, [annotationArmed, drawingSync, videoReadiness.clipsInteractive]);
+  }, [annotationArmed, drawingSync, drawUnlocked]);
 
   const canDraw =
-    isTrainer &&
-    annotationArmed &&
-    !screenshot.capturing &&
-    videoReadiness.clipsInteractive;
+    isTrainer && annotationArmed && !screenshot.capturing && drawUnlocked;
   canDrawRef.current = canDraw;
   const focusedIsLocal = inLiveFocus && String(meetingLayout.focusedStreamId) === String(myId);
 
@@ -1550,10 +1554,15 @@ export function MeetingSurface({
           persistInInbox: true,
         });
       }
-      void openPostCallFlow();
+      const endedBy = lessonTimer.endedBy;
+      const endedByPeer =
+        !!myId && !!endedBy?.userId && endedBy.userId !== String(myId);
+      void openPostCallFlow(endedByPeer ? endedBy : null);
     })();
   }, [
     lessonTimer.status,
+    lessonTimer.endedBy,
+    myId,
     pushLocalToast,
     lessonId,
     openPostCallFlow,
@@ -1957,6 +1966,15 @@ export function MeetingSurface({
         />
       ) : null}
 
+
+      <SessionEndedNoticeSheet
+        visible={!!endedNotice}
+        lessonId={lessonId}
+        role={isTrainer ? "trainer" : "trainee"}
+        peerName={peerDisplayName}
+        reason={endedNotice?.reason ?? null}
+        onContinue={dismissEndedNotice}
+      />
 
       <MeetingSessionModals
         lessonId={lessonId}

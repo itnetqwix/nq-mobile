@@ -6,7 +6,7 @@
 export const LIVE_LESSON_QA_MATRIX = [
   { id: 1, scenario: "Trainer loses network <45s, returns", expected: "No PARTICIPANT_LEFT; media recovers" },
   { id: 2, scenario: "Trainer offline >45s", expected: "Timer paused; trainee sees coach-left banner" },
-  { id: 3, scenario: "Trainee offline >45s", expected: "Timer paused; coach sees trainee-disconnect banner" },
+  { id: 3, scenario: "Trainee offline >45s", expected: "Timer keeps running; coach sees trainee-disconnect banner" },
   { id: 4, scenario: "Either role taps Leave lesson", expected: "Partner gets Stay/End lesson modal with timer policy copy" },
   { id: 5, scenario: "Partner chooses Stay in lesson", expected: "Trainer leave pauses timer; trainee leave keeps counting" },
   { id: 6, scenario: "Partner chooses End lesson", expected: "endLessonEarly for both; post-call flow" },

@@ -19,7 +19,7 @@ import {
 } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AccountType } from "../../../../constants/accountType";
+import { AccountType, canReceiveClipUploads } from "../../../../constants/accountType";
 import { fetchClipTaxonomy } from "../../../clips/api/clipsApi";
 import { useAuth } from "../../../auth/context/AuthContext";
 import { fetchFriends, fetchStorageInfo, uploadLockerClip } from "../../../home/api/homeApi";
@@ -294,12 +294,19 @@ export function ClipUploadModal({
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const subcategories = selectedCategory?.subcategories ?? [];
 
-  const { data: friendsList = [] } = useQuery<any[]>({
+  const { data: allFriends = [] } = useQuery<any[]>({
     queryKey: queryKeys.friends.forClipShare,
     queryFn: fetchFriends,
     enabled: visible && shareTarget === SHARE_FRIENDS,
     staleTime: 60_000,
   });
+  const friendsList = useMemo(
+    () =>
+      allFriends.filter((f: any) =>
+        canReceiveClipUploads(f?.account_type ?? f?.accountType)
+      ),
+    [allFriends]
+  );
 
   useEffect(() => {
     if (!visible) {

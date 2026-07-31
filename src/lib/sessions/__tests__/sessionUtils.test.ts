@@ -1,5 +1,6 @@
 /** Matrix: P4, B8 — instant vs scheduled join windows */
 import {
+  canEnterLesson,
   canJoinSession,
   canPromptEarlySessionEnd,
   canRejoinLesson,
@@ -124,6 +125,7 @@ describe("sessionUtils", () => {
   it("hides live banner once booked window ends (late-rejoin grace does not count)", () => {
     const during = new Date("2026-06-15T14:30:00.000Z");
     const afterEnd = new Date("2026-06-15T15:05:00.000Z");
+    const afterLateGrace = new Date("2026-06-15T15:20:00.000Z");
     const session = {
       is_instant: false,
       status: "confirmed",
@@ -136,8 +138,9 @@ describe("sessionUtils", () => {
     };
     expect(isWithinBookedLessonWindow(session, during)).toBe(true);
     expect(isWithinBookedLessonWindow(session, afterEnd)).toBe(false);
-    // Late rejoins may still be allowed, but the floating banner must not stay up.
-    expect(canRejoinLesson(session, afterEnd)).toBe(true);
+    expect(canRejoinLesson(session, during)).toBe(true);
+    // First-join late grace (end+15m) can still allow enter; after that, blocked.
+    expect(canEnterLesson(session, afterLateGrace)).toBe(false);
   });
 
   it("keeps early-ended session on confirmed tab until booked window closes", () => {

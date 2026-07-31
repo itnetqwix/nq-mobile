@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { canReceiveClipUploads } from "../../../constants/accountType";
 import { Button, FriendRowSkeleton, ImageWithSkeleton, SkeletonGroup } from "../../../components/ui";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
@@ -60,6 +61,7 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
       .map((f) => {
         const id = String(f._id ?? f.id ?? f.user_id ?? "");
         if (!id) return null;
+        if (!canReceiveClipUploads(f.account_type ?? f.accountType)) return null;
         return {
           id,
           name: f.fullname ?? f.full_name ?? f.name ?? f.email ?? t("locker.friendDefault"),

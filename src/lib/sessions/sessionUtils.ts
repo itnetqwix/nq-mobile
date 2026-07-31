@@ -529,39 +529,34 @@ export function isSessionInProgress(session: any, now = new Date()): boolean {
 }
 
 /**
- * Rejoin an in-progress lesson (same booking id) until the scheduled window ends.
- * Used when a user dropped and needs to return before the server marks completed.
+ * Rejoin an in-progress lesson (same booking id) until the booked window ends.
+ * Parity with web `sessionUtils.canRejoinLesson` + backend `validateDepartedPartyRejoin`.
  */
 export function canRejoinLesson(session: any, now = new Date()): boolean {
   const status = normalizeSessionStatus(session?.status);
   if (status === "cancelled" || status === "completed") return false;
   if (isLessonEffectivelyEnded(session, now)) return false;
+  if (session?.actual_end_at) {
+    const endedMs = new Date(session.actual_end_at).getTime();
+    if (Number.isFinite(endedMs) && now.getTime() >= endedMs) return false;
+  }
+  // Still inside the normal join window → treat as join, not rejoin.
   if (canJoinSession(session, now)) return true;
 
-  if (isInstantLesson(session)) {
-    if (isInstantLessonLive(session, now)) {
-      const endMs = getInstantLessonEndMs(session);
-      if (endMs == null) return status === "confirmed" || status === "upcoming";
-      return (
-        now.getTime() <= endMs &&
-        (status === "confirmed" || status === "upcoming")
-      );
-    }
-    /** Trainer accepted but neither side fully joined yet — keep rejoinable
-     *  until the booked duration is exhausted so an accidental exit doesn't
-     *  lock the trainer out before any join event was recorded. */
-    if (session?.accepted_at && (status === "confirmed" || status === "upcoming")) {
-      const endMs = getInstantLessonEndMs(session);
-      if (endMs != null) return now.getTime() <= endMs;
-    }
-    return false;
-  }
+  // Booked window ended → no rejoin (matches backend validateDepartedPartyRejoin).
+  const bookedEnd = getSessionEnd(session);
+  if (bookedEnd && now.getTime() > bookedEnd.getTime()) return false;
 
-  const start = getSessionStart(session);
-  if (!start) return false;
-  const end = getSessionEnd(session);
-  const endMs = (end ?? start).getTime() + LATE_JOIN_MS;
-  return now.getTime() <= endMs && (status === "confirmed" || status === "upcoming");
+  const joined =
+    !!session?.both_joined_at ||
+    !!session?.first_joined_at ||
+    String(session?.instant_phase ?? "").toUpperCase() === "ACTIVE" ||
+    isInstantLessonLive(session, now);
+
+  // Rejoin only after someone actually entered the lesson.
+  if (!joined) return false;
+
+  return status === "confirmed" || status === "upcoming";
 }
 
 /** Whether the Join button should be enabled (web `meetingAvailability` parity). */
