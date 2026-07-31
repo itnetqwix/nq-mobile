@@ -55,6 +55,17 @@ describe("live lesson architecture", () => {
     expect(src).toContain("openPostCallFlow");
   });
 
+  it("lesson clips play muted so their audio cannot echo into the live mic", () => {
+    const player = read("components/ClipPlayer.tsx");
+    expect(player).toContain("muted = true");
+    expect(player).toContain("p.muted = muted");
+    // Lesson surfaces take the default; only solo practice opts back into sound.
+    expect(meetingBundle()).not.toMatch(/muted[:=]\s*\{?false/);
+    expect(read("../practice-session/PracticeClipStage.tsx")).toContain(
+      "muted: false"
+    );
+  });
+
   it("extension API uses idempotency on all mutating routes", () => {
     const src = read("sessionExtensionApi.ts");
     for (const route of [

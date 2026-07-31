@@ -70,6 +70,11 @@ type Props = {
   scrubAcceptLocked?: boolean;
   /** Pane index for locked dual lockProgresses[pane]. */
   scrubPaneIndex?: 0 | 1;
+  /**
+   * Defaults to muted: in a lesson the clip's audio leaves the speaker and
+   * comes straight back in through the live mic. Solo surfaces opt back in.
+   */
+  muted?: boolean;
   zoom?: number;
   pan?: PanPoint;
   /** Trainer can pinch-zoom and drag within the clip frame. */
@@ -111,6 +116,7 @@ export function ClipPlayer({
   scrubVideoId = null,
   scrubAcceptLocked = false,
   scrubPaneIndex = 0,
+  muted = true,
   zoom = 1,
   pan,
   zoomGesturesEnabled = false,
@@ -182,10 +188,16 @@ export function ClipPlayer({
 
   const player = useVideoPlayer(uri ? { uri } : null, (p) => {
     p.loop = false;
+    p.muted = muted;
     p.timeUpdateEventInterval = CLIP_PLAYER_TIME_UPDATE_SEC;
     p.seekTolerance = { toleranceBefore: 0, toleranceAfter: 0 };
     p.scrubbingModeOptions = { scrubbingModeEnabled: false };
   });
+
+  // The initializer only runs at creation, so track later flips too.
+  useEffect(() => {
+    player.muted = muted;
+  }, [player, muted]);
 
   const reportAnnotationRect = useCallback(() => {
     const { w, h } = frameSize.current;

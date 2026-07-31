@@ -1150,8 +1150,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/useLiveLessonUxState.test.ts": {
-    "mtime": 1784185914.7846591,
-    "ast_hash": "f1a01dc2b553472317254584551ad082",
+    "mtime": 1785477301.474755,
+    "ast_hash": "450393f05907dcf00684e8ab574fa8e6",
     "semantic_hash": ""
   },
   "src/features/calling/activeCallRegistry.ts": {
@@ -1765,13 +1765,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/liveLessonQaMatrix.ts": {
-    "mtime": 1783881870.199698,
-    "ast_hash": "78b3091b5cac26c2b72fbd2e3b936aa1",
+    "mtime": 1785477278.1358383,
+    "ast_hash": "27dce9b7d0ac2d988b3e09f276d0b1d0",
     "semantic_hash": ""
   },
   "src/features/calling/liveLessonQaMatrixStatus.ts": {
-    "mtime": 1784739145.7557502,
-    "ast_hash": "dd746a880cb23c5c3f540776c65b13e8",
+    "mtime": 1785477279.113615,
+    "ast_hash": "1337e7796efc8e15c4391a33e350c7f6",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingChrome.tsx": {
@@ -2005,8 +2005,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useLiveLessonUxState.ts": {
-    "mtime": 1784186026.9936285,
-    "ast_hash": "22f7f4cdf9c40d2a7acdf79eac1bc1db",
+    "mtime": 1785477300.6865435,
+    "ast_hash": "1e53ef09a546c5c358e6c65098f17855",
     "semantic_hash": ""
   },
   "src/features/calling/useMeetingChromeInsets.ts": {
@@ -2040,8 +2040,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useSessionPresence.ts": {
-    "mtime": 1784138664.7316976,
-    "ast_hash": "8a745738ba703b2de34037997e070863",
+    "mtime": 1785477274.5859137,
+    "ast_hash": "5103287739a5baf369dabe9776016d46",
     "semantic_hash": ""
   },
   "src/features/calling/useVideoPipLayout.ts": {
@@ -4955,8 +4955,8 @@
     "semantic_hash": ""
   },
   "src/lib/sessions/__tests__/sessionUtils.test.ts": {
-    "mtime": 1785064988.0800846,
-    "ast_hash": "e886fe8113ab381e4989a4fc5535a8d2",
+    "mtime": 1785477288.1925673,
+    "ast_hash": "86cc7d7d705609a480858ecb584a39d4",
     "semantic_hash": ""
   },
   "src/lib/sessions/formatDualTimezone.ts": {
@@ -5000,8 +5000,8 @@
     "semantic_hash": ""
   },
   "src/lib/sessions/sessionUtils.ts": {
-    "mtime": 1785064946.3288388,
-    "ast_hash": "735aaa66456151d2b4978b581f5fbec4",
+    "mtime": 1785477272.1155827,
+    "ast_hash": "a46f4132988a3addb54da95086689565",
     "semantic_hash": ""
   },
   "src/lib/sessions/shouldOfferSessionRating.ts": {

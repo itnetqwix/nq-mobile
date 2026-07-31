@@ -94,6 +94,8 @@ export function PracticeClipStage({
       (s) => s.paneIndex == null || s.paneIndex === paneIndex
     );
     return {
+      // Solo rehearsal — no live mic to echo into, so keep the clip audible.
+      muted: false,
       isPlaying: playingByPane[paneIndex],
       seekTargetMs: seekTargetMs[paneIndex],
       seekNonce: seekNonce[paneIndex],
@@ -164,6 +166,7 @@ export function PracticeClipStage({
       <View style={styles.singlePlayer}>
         <ClipPlayer
           uri={uris[0]!}
+          muted={false}
           isPlaying={playingByPane[0]}
           seekTargetMs={seekTargetMs[0]}
           seekNonce={seekNonce[0]}

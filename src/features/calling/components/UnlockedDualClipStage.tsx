@@ -11,6 +11,7 @@ import { ClipZoomControls } from "./ClipZoomControls";
 import { meetingTheme } from "../meetingTheme";
 
 export type ClipPlayerPaneProps = {
+  muted?: boolean;
   isPlaying: boolean;
   seekTargetMs: number | null;
   seekNonce?: number | null;
