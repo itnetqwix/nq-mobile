@@ -103,8 +103,16 @@ export function useAnnotationSync({
         return;
       }
       if (parsed && typeof parsed === "object") {
+        // targetUserId names the stream drawn on, not the recipient — both call
+        // participants' streams are on screen, so only a third party's is dropped.
         const target = parsed.targetUserId;
-        if (target && String(target) !== String(userInfo.from_user)) return;
+        if (
+          target &&
+          String(target) !== String(userInfo.from_user) &&
+          String(target) !== String(userInfo.to_user)
+        ) {
+          return;
+        }
         setRemoteStrokes((s) => [...s, parsed]);
       }
     };
@@ -130,7 +138,7 @@ export function useAnnotationSync({
       socket.off(ANNOTATION_EVENTS.ON_CLEAR_CANVAS, onClear);
       socket.off(ANNOTATION_EVENTS.TOGGLE_DRAWING_MODE, onToggle);
     };
-  }, [socket, userInfo.from_user, isTrainer, sessionId]);
+  }, [socket, userInfo.from_user, userInfo.to_user, isTrainer, sessionId]);
 
   const flushPendingStroke = useCallback(() => {
     const pending = pendingStrokeRef.current;

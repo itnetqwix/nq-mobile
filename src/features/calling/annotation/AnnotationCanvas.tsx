@@ -17,8 +17,14 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
 
 import { useThemedStyles } from "../../../theme";
+import {
+  canvasPointToContentUV,
+  contentUVToCanvasPoint,
+  type AnnotationFitMode,
+  type ContentAspect,
+} from "../annotationCoords";
 import { meetingTheme } from "../meetingTheme";
-import { layerPointToUV, strokeUVsToLayerPoints, uvToLayerPoint } from "./coords";
+import { layerPointToUV, uvToLayerPoint } from "./coords";
 import { annotationStrokePath, freehandPathFromPoints, shapePath } from "./strokePaths";
 import type {
   AnnotationShapeKind,
@@ -48,6 +54,14 @@ type Props = {
   targetUserId?: string | null;
   /** Filter remotes to this pane when set. */
   filterPaneIndex?: 0 | 1 | null;
+  /**
+   * Intrinsic size of the media under this layer. When set, strokes are stored
+   * and synced in SOURCE-media UV instead of layer UV. Required for live tiles:
+   * a phone's portrait tile and a laptop's landscape tile `cover`-crop the same
+   * stream differently, so layer UVs name different pixels on each device.
+   */
+  contentAspect?: ContentAspect | null;
+  contentFit?: AnnotationFitMode;
   onStrokeComplete?: (stroke: AnnotationStroke, canvasSize: CanvasSize) => void;
 };
 
@@ -63,6 +77,8 @@ export function AnnotationCanvas({
   stage = "clip",
   targetUserId = null,
   filterPaneIndex = null,
+  contentAspect = null,
+  contentFit = "cover",
   onStrokeComplete,
 }: Props) {
   const [strokes, setStrokes] = useState<LocalStroke[]>([]);
@@ -144,20 +160,66 @@ export function AnnotationCanvas({
     setCanvasSize(size);
   }, []);
 
+  const contentAspectRef = useRef(contentAspect);
+  const contentFitRef = useRef(contentFit);
+  contentAspectRef.current = contentAspect;
+  contentFitRef.current = contentFit;
+
   const emitStroke = useCallback(
     (stroke: AnnotationStroke) => {
       const size = canvasSizeRef.current;
+      const aspect = contentAspectRef.current;
       onStrokeComplete?.(
         {
           ...stroke,
           paneIndex: stageRef.current === "clip" ? paneIndexRef.current : undefined,
           stage: stageRef.current,
           targetUserId: targetUserIdRef.current,
+          ...(aspect
+            ? { contentAspect: aspect, contentFit: contentFitRef.current }
+            : {}),
         },
         size
       );
     },
     [onStrokeComplete]
+  );
+
+  /** Layer px → the UV space this layer syncs in (source-media when aspect known). */
+  const pointToSyncUV = useCallback((x: number, y: number, size: CanvasSize) => {
+    const aspect = contentAspectRef.current;
+    if (aspect && aspect.width > 0 && aspect.height > 0) {
+      const uv = canvasPointToContentUV(
+        x,
+        y,
+        size.width,
+        size.height,
+        aspect,
+        contentFitRef.current
+      );
+      if (uv) return uv;
+    }
+    return layerPointToUV(x, y, size);
+  }, []);
+
+  /** Inverse of {@link pointToSyncUV} — used to paint incoming strokes. */
+  const syncUVToPoint = useCallback(
+    (u: number, v: number, size: CanvasSize, aspect?: ContentAspect | null, fit?: AnnotationFitMode) => {
+      const a = aspect ?? contentAspectRef.current;
+      if (a && a.width > 0 && a.height > 0) {
+        const p = contentUVToCanvasPoint(
+          u,
+          v,
+          size.width,
+          size.height,
+          a,
+          fit ?? contentFitRef.current
+        );
+        if (p) return p;
+      }
+      return uvToLayerPoint(u, v, size);
+    },
+    []
   );
 
   const toUVStroke = useCallback(
@@ -169,20 +231,20 @@ export function AnnotationCanvas({
     ): AnnotationStroke => {
       const size = canvasSizeRef.current;
       const stroke: AnnotationStroke = {
-        points: pts.map((p) => layerPointToUV(p.x, p.y, size)),
+        points: pts.map((p) => pointToSyncUV(p.x, p.y, size)),
         color: colorRef.current,
         width: strokeWidthRef.current,
         kind,
         text,
       };
       if (bounds) {
-        const a = layerPointToUV(bounds.x0, bounds.y0, size);
-        const b = layerPointToUV(bounds.x1, bounds.y1, size);
+        const a = pointToSyncUV(bounds.x0, bounds.y0, size);
+        const b = pointToSyncUV(bounds.x1, bounds.y1, size);
         stroke.shapeBounds = { u0: a.u, v0: a.v, u1: b.u, v1: b.v };
       }
       return stroke;
     },
-    []
+    [pointToSyncUV]
   );
 
   const finishShape = useCallback(
@@ -358,12 +420,15 @@ export function AnnotationCanvas({
   const remoteRendered = useMemo(() => {
     return visibleRemotes.map((stroke, i) => {
       const size = canvasSize;
+      // A stroke's own aspect wins — the sender may have drawn on a different tile.
+      const toPoint = (u: number, v: number) =>
+        syncUVToPoint(u, v, size, stroke.contentAspect, stroke.contentFit);
       let path: SkPath;
       let textPos: LayerPoint | null = null;
       const isText = isTextStroke(stroke);
       if (stroke.shapeBounds && !isText) {
-        const a = uvToLayerPoint(stroke.shapeBounds.u0, stroke.shapeBounds.v0, size);
-        const b = uvToLayerPoint(stroke.shapeBounds.u1, stroke.shapeBounds.v1, size);
+        const a = toPoint(stroke.shapeBounds.u0, stroke.shapeBounds.v0);
+        const b = toPoint(stroke.shapeBounds.u1, stroke.shapeBounds.v1);
         path = annotationStrokePath(stroke.kind, [], {
           x0: a.x,
           y0: a.y,
@@ -371,7 +436,7 @@ export function AnnotationCanvas({
           y1: b.y,
         });
       } else {
-        const pts = strokeUVsToLayerPoints(stroke.points, size);
+        const pts = stroke.points.map((p) => toPoint(p.u, p.v));
         path = annotationStrokePath(stroke.kind, pts);
         if (isText && pts[0]) textPos = pts[0];
       }
@@ -384,7 +449,7 @@ export function AnnotationCanvas({
         textPos,
       };
     });
-  }, [canvasSize, visibleRemotes]);
+  }, [canvasSize, syncUVToPoint, visibleRemotes]);
 
   // Labels shown on this device (Expert local + Enthusiast remote receive).
   const displayTextLabels = useMemo(() => {
@@ -451,7 +516,10 @@ export function AnnotationCanvas({
                 ))
               : null}
             {displayTextLabels.map((t, i) => {
-              const p = strokeUVsToLayerPoints(t.points, canvasSize)[0];
+              const uv = t.points[0];
+              const p = uv
+                ? syncUVToPoint(uv.u, uv.v, canvasSize, t.contentAspect, t.contentFit)
+                : null;
               if (!p || !t.text || !font) return null;
               return (
                 <SkiaText

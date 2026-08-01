@@ -63,6 +63,18 @@ type Args = {
   drawingEmitMinMs?: number;
 };
 
+/** Spaces whose u/v are normalized against the media frame (need contentAspect). */
+function isVideoUvSpace(raw: unknown): boolean {
+  const s = String(raw ?? "");
+  return s === "videoUv" || s === "contentUv";
+}
+
+/** Any normalized space — as opposed to absolute sender pixels. */
+function isNormalizedUvSpace(raw: unknown): boolean {
+  const s = String(raw ?? "");
+  return isVideoUvSpace(raw) || s === "layerUv" || s === "normalizedCanvas";
+}
+
 function parseIncomingStrokePayload(
   payload: Record<string, unknown>,
   canvasSize?: { width: number; height: number }
@@ -106,10 +118,31 @@ function parseIncomingStrokePayload(
 
   if (typeof parsed === "object" && parsed !== null) {
     const obj = parsed as Record<string, unknown>;
+    // Web (and mobile) emit text as its own kind — without this the label is dropped.
+    if (
+      (obj.kind === "text" || obj.shapeKind === "text") &&
+      Array.isArray(obj.points) &&
+      obj.points.length > 0
+    ) {
+      const p = obj.points[0] as { u?: number; v?: number; x?: number; y?: number };
+      const isVideoUv = isVideoUvSpace(obj.coordSpace);
+      return {
+        points: [{ x: Number(p.u ?? p.x ?? 0), y: Number(p.v ?? p.y ?? 0) }],
+        color: String(obj.color ?? DEFAULT_STROKE_COLOR),
+        width: Number(obj.width ?? 4),
+        kind: "text",
+        text: String(obj.text ?? ""),
+        coordSpace: isVideoUv ? "contentUv" : "normalizedCanvas",
+        targetUserId: obj.targetUserId != null ? String(obj.targetUserId) : null,
+        sourceCanvasSize: canvasSize,
+        paneIndex: obj.paneIndex === 1 ? 1 : obj.paneIndex === 0 ? 0 : undefined,
+        stage: obj.stage === "live" || obj.stage === "clip" ? obj.stage : undefined,
+        ...readStrokeAspectMeta(obj),
+      };
+    }
     if (obj.kind === "freehand" && Array.isArray(obj.points)) {
       const coordSpace = String(obj.coordSpace ?? "");
-      const isVideoUv =
-        coordSpace === "videoUv" || coordSpace === "contentUv";
+      const isVideoUv = isVideoUvSpace(coordSpace);
       const pts = obj.points as Array<{ u?: number; v?: number; x?: number; y?: number }>;
       if (isVideoUv && pts[0] && typeof pts[0].u === "number") {
         return {
@@ -127,7 +160,7 @@ function parseIncomingStrokePayload(
       }
       const cw = canvasSize?.width ?? 1;
       const ch = canvasSize?.height ?? 1;
-      if (coordSpace === "normalizedCanvas") {
+      if (isNormalizedUvSpace(coordSpace)) {
         return {
           points: pts.map((p) => ({
             x: Number(p.u ?? p.x ?? 0),
@@ -161,11 +194,9 @@ function parseIncomingStrokePayload(
     }
     if (obj.kind === "shape" && obj.start && obj.end) {
       const coordSpace = String(obj.coordSpace ?? "");
-      const isVideoUv =
-        coordSpace === "videoUv" || coordSpace === "contentUv";
       const start = obj.start as { u?: number; v?: number; x?: number; y?: number };
       const end = obj.end as { u?: number; v?: number; x?: number; y?: number };
-      if (isVideoUv && typeof start.u === "number") {
+      if (isNormalizedUvSpace(coordSpace) && typeof start.u === "number") {
         const shapeName = String(obj.shape ?? "rect").toLowerCase();
         const kind: AnnotationShapeKind =
           shapeName === "circle" || shapeName === "oval"
@@ -187,7 +218,7 @@ function parseIncomingStrokePayload(
             x1: Number(end.u ?? 0),
             y1: Number(end.v ?? 0),
           },
-          coordSpace: "contentUv",
+          coordSpace: isVideoUvSpace(coordSpace) ? "contentUv" : "normalizedCanvas",
           targetUserId: obj.targetUserId != null ? String(obj.targetUserId) : null,
           sourceCanvasSize: canvasSize,
           paneIndex: obj.paneIndex === 1 ? 1 : obj.paneIndex === 0 ? 0 : undefined,
@@ -240,8 +271,42 @@ function readStrokeAspectMeta(
   return {};
 }
 
+/**
+ * Wire name for a normalized stroke space, or null for legacy absolute pixels.
+ * `videoUv` carries a contentAspect so the receiver can undo its own crop;
+ * `layerUv` is a plain fraction of the sender's layer box.
+ */
+function wireUvSpace(stroke: RemoteStroke): "videoUv" | "layerUv" | null {
+  if (stroke.coordSpace === "contentUv") return "videoUv";
+  if (stroke.coordSpace === "normalizedCanvas") return "layerUv";
+  return null;
+}
+
 function serializeStrokeForSocket(stroke: RemoteStroke): string {
-  const useContentUv = stroke.coordSpace === "contentUv";
+  const uvSpace = wireUvSpace(stroke);
+  const meta = {
+    coordSpace: uvSpace,
+    targetUserId: stroke.targetUserId ?? undefined,
+    contentAspect: stroke.contentAspect,
+    contentFit: stroke.contentFit,
+    paneIndex: stroke.paneIndex,
+    stage: stroke.stage,
+  };
+
+  // Text: `kind: "text"` is the only form nq-frontend parses.
+  if (uvSpace && stroke.kind === "text" && stroke.points[0]) {
+    const p = stroke.points[0];
+    return JSON.stringify({
+      ...meta,
+      kind: "text",
+      text: stroke.text ?? "",
+      points: [{ u: p.x, v: p.y }],
+      color: stroke.color,
+      width: stroke.width,
+      shapeKind: "text",
+    });
+  }
+
   if (
     stroke.shapeBounds &&
     stroke.kind &&
@@ -257,19 +322,15 @@ function serializeStrokeForSocket(stroke: RemoteStroke): string {
           : stroke.kind === "arrow"
             ? "arrow"
             : "rect";
-    if (useContentUv) {
+    const theme = { strokeStyle: stroke.color, lineWidth: stroke.width };
+    if (uvSpace) {
       return JSON.stringify({
+        ...meta,
         kind: "shape",
-        coordSpace: "videoUv",
-        targetUserId: stroke.targetUserId ?? undefined,
-        contentAspect: stroke.contentAspect,
-        contentFit: stroke.contentFit,
-        paneIndex: stroke.paneIndex,
-        stage: stroke.stage,
         shape: webShape,
         start: { u: b.x0, v: b.y0 },
         end: { u: b.x1, v: b.y1 },
-        theme: { strokeStyle: stroke.color, lineWidth: stroke.width },
+        theme,
       });
     }
     return JSON.stringify({
@@ -280,34 +341,20 @@ function serializeStrokeForSocket(stroke: RemoteStroke): string {
       shape: webShape,
       start: { x: b.x0, y: b.y0 },
       end: { x: b.x1, y: b.y1 },
-      theme: { strokeStyle: stroke.color, lineWidth: stroke.width },
+      theme,
     });
   }
-  if (useContentUv && stroke.points.length > 0) {
+
+  if (uvSpace && stroke.points.length > 0) {
     return JSON.stringify({
+      ...meta,
       kind: "freehand",
-      coordSpace: "videoUv",
-      targetUserId: stroke.targetUserId ?? undefined,
-      contentAspect: stroke.contentAspect,
-      contentFit: stroke.contentFit,
-      paneIndex: stroke.paneIndex,
-      stage: stroke.stage,
       points: stroke.points.map((p) => ({ u: p.x, v: p.y })),
       color: stroke.color,
       width: stroke.width,
     });
   }
-  if (stroke.coordSpace === "normalizedCanvas" && stroke.points.length > 0) {
-    return JSON.stringify({
-      kind: "freehand",
-      coordSpace: "normalizedCanvas",
-      paneIndex: stroke.paneIndex,
-      stage: stroke.stage,
-      points: stroke.points.map((p) => ({ u: p.x, v: p.y })),
-      color: stroke.color,
-      width: stroke.width,
-    });
-  }
+
   return JSON.stringify({
     stroke: {
       ...stroke,

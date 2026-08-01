@@ -23,6 +23,9 @@ type Props = {
   stage?: "clip" | "live";
   targetUserId?: string | null;
   filterPaneIndex?: 0 | 1 | null;
+  /** Intrinsic media size — switches sync to source-media UV (cross-device live). */
+  contentAspect?: { width: number; height: number } | null;
+  contentFit?: "contain" | "cover";
   onStrokeComplete?: (stroke: AnnotationStroke, canvasSize: CanvasSize) => void;
   style?: ViewStyle;
 };
@@ -40,6 +43,8 @@ export function AnnotationLayer({
   stage,
   targetUserId,
   filterPaneIndex,
+  contentAspect,
+  contentFit,
   onStrokeComplete,
   style,
 }: Props) {
@@ -75,6 +80,8 @@ export function AnnotationLayer({
         stage={stage}
         targetUserId={targetUserId}
         filterPaneIndex={filterPaneIndex}
+        contentAspect={contentAspect}
+        contentFit={contentFit}
         onStrokeComplete={onStrokeComplete}
       />
     </View>

@@ -1372,7 +1372,7 @@ export function MeetingSurface({
   const focusedIsLocal = inLiveFocus && String(meetingLayout.focusedStreamId) === String(myId);
 
   const emitAnnotationStroke = useCallback(
-    (stroke: Parameters<typeof drawingSync.emitStroke>[0], size: { width: number; height: number }) => {
+    (stroke: AnnotationStroke, size: { width: number; height: number }) => {
       const strokePane =
         stroke.paneIndex === 0 || stroke.paneIndex === 1 ? stroke.paneIndex : null;
       if (!inLiveFocus && hasClipStage && strokePane != null) {
@@ -1482,6 +1482,15 @@ export function MeetingSurface({
     return peerId;
   }, [focusedIsLocal, inLiveFocus, myId, peerId]);
   annotationTargetUserIdRef.current = annotationTargetUserId;
+
+  // Live strokes normalize against the source frame of the video being drawn on,
+  // so a phone and a desktop land on the same pixel regardless of tile shape.
+  const liveContentAspect = useMemo(
+    () =>
+      (annotationTargetUserId === myId ? localVideoAspect : remoteVideoAspect) ??
+      undefined,
+    [annotationTargetUserId, localVideoAspect, myId, remoteVideoAspect]
+  );
 
   const exitClipMode = useCallback(() => {
     setActiveClipUri(null);
@@ -1749,6 +1758,7 @@ export function MeetingSurface({
         annotationColor={annotationColor}
         annotationStrokes={annotationStrokes}
         annotationTargetUserId={annotationTargetUserId}
+        liveContentAspect={liveContentAspect}
         emitAnnotationStroke={emitAnnotationStroke}
         styles={styles}
       />

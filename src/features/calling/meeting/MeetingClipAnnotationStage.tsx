@@ -103,6 +103,7 @@ export type MeetingClipAnnotationStageProps = {
   annotationColor: string;
   annotationStrokes: any;
   annotationTargetUserId: string | undefined;
+  liveContentAspect?: { width: number; height: number };
   emitAnnotationStroke: (stroke: any, size: any) => void;
   styles: Record<string, any>;
 };
@@ -369,6 +370,8 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
             color={p.annotationColor}
             remoteStrokes={p.annotationStrokes}
             stage="live"
+            contentAspect={p.liveContentAspect}
+            contentFit="cover"
             targetUserId={p.annotationTargetUserId}
             onStrokeComplete={p.emitAnnotationStroke}
           />

@@ -8,6 +8,27 @@ import type { AnnotationShapeKind, AnnotationStroke, CanvasSize, LayerUV } from 
 
 const DEFAULT_COLOR = meetingTheme.annotationStrokePalette[0];
 
+/**
+ * Coordinate space of a stroke's u/v on the wire.
+ *
+ * `videoUv` = normalized against the source media frame, so the receiver can
+ * undo its own `contain`/`cover` crop and land on the same pixel even though its
+ * tile has a different shape (phone portrait ↔ laptop landscape).
+ * `layerUv` = plain fraction of the sender's layer box; only aligns when both
+ * sides show the same box shape.
+ */
+function uvMeta(stroke: AnnotationStroke) {
+  const a = stroke.contentAspect;
+  if (a && a.width > 0 && a.height > 0) {
+    return {
+      coordSpace: "videoUv" as const,
+      contentAspect: a,
+      contentFit: stroke.contentFit ?? "contain",
+    };
+  }
+  return { coordSpace: "layerUv" as const };
+}
+
 export function serializeAnnotationStroke(stroke: AnnotationStroke): string {
   if (
     stroke.shapeBounds &&
@@ -26,7 +47,7 @@ export function serializeAnnotationStroke(stroke: AnnotationStroke): string {
             : "rect";
     return JSON.stringify({
       kind: "shape",
-      coordSpace: "layerUv",
+      ...uvMeta(stroke),
       paneIndex: stroke.paneIndex,
       stage: stroke.stage,
       targetUserId: stroke.targetUserId ?? undefined,
@@ -40,7 +61,7 @@ export function serializeAnnotationStroke(stroke: AnnotationStroke): string {
     const p = stroke.points[0];
     return JSON.stringify({
       kind: "text",
-      coordSpace: "layerUv",
+      ...uvMeta(stroke),
       paneIndex: stroke.paneIndex,
       stage: stroke.stage,
       targetUserId: stroke.targetUserId ?? undefined,
@@ -53,7 +74,7 @@ export function serializeAnnotationStroke(stroke: AnnotationStroke): string {
   }
   return JSON.stringify({
     kind: "freehand",
-    coordSpace: "layerUv",
+    ...uvMeta(stroke),
     paneIndex: stroke.paneIndex,
     stage: stroke.stage,
     targetUserId: stroke.targetUserId ?? undefined,
@@ -63,10 +84,25 @@ export function serializeAnnotationStroke(stroke: AnnotationStroke): string {
   });
 }
 
-function readPaneStage(obj: Record<string, unknown>): Pick<AnnotationStroke, "paneIndex" | "stage"> {
+function readPaneStage(
+  obj: Record<string, unknown>
+): Pick<AnnotationStroke, "paneIndex" | "stage" | "contentAspect" | "contentFit"> {
   return {
     paneIndex: obj.paneIndex === 1 ? 1 : obj.paneIndex === 0 ? 0 : undefined,
     stage: obj.stage === "live" || obj.stage === "clip" ? obj.stage : undefined,
+    ...readAspect(obj),
+  };
+}
+
+/** Sender's media aspect — without it a videoUv stroke degrades to layer UV. */
+function readAspect(
+  obj: Record<string, unknown>
+): Pick<AnnotationStroke, "contentAspect" | "contentFit"> {
+  const a = obj.contentAspect as { width?: number; height?: number } | undefined;
+  if (!a || !(Number(a.width) > 0) || !(Number(a.height) > 0)) return {};
+  return {
+    contentAspect: { width: Number(a.width), height: Number(a.height) },
+    contentFit: obj.contentFit === "cover" ? "cover" : "contain",
   };
 }
 

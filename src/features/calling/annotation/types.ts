@@ -40,6 +40,13 @@ export type AnnotationStroke = {
   targetUserId?: string | null;
   /** Sender layer bitmap size — clip-mode scale fallback / width hint. */
   sourceCanvasSize?: CanvasSize;
+  /**
+   * When set, `points` / `shapeBounds` are normalized in the SOURCE media frame
+   * rather than the layer box, so the same UV names the same pixel on a phone
+   * and a laptop whose tiles crop the stream differently.
+   */
+  contentAspect?: { width: number; height: number };
+  contentFit?: "contain" | "cover";
 };
 
 export const ANNOTATION_EVENTS = {
