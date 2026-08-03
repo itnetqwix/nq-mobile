@@ -543,10 +543,11 @@ export function ClipUploadModal({
     [workingVideos, uploadBusy, batchThumbs, toPickerAsset]
   );
 
+  // Multi-friend selection (parity with web Friends target — more than one enthusiast)
   const toggleFriend = (friendId: string) => {
     haptics.select();
     setSelectedFriendIds((prev) =>
-      prev.includes(friendId) ? [] : [friendId]
+      prev.includes(friendId) ? prev.filter((id) => id !== friendId) : [...prev, friendId]
     );
   };
 

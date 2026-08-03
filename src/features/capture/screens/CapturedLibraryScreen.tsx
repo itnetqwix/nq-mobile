@@ -33,7 +33,7 @@ import {
   capturedClipFileExists,
 } from "../capturedClipsStorage";
 import type * as ImagePicker from "expo-image-picker";
-import { promptImportCapturedVideo } from "../pickCapturedVideo";
+import { promptImportCapturedVideos } from "../pickCapturedVideo";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import { floatingTabBarBottomInset } from "../../../navigation/FloatingTabBar";
 import type { CaptureStackParamList } from "../../../navigation/CaptureNavigator";
@@ -290,22 +290,70 @@ export function CapturedLibraryScreen() {
   );
 
   const onImportVideo = useCallback(() => {
-    promptImportCapturedVideo((asset) => {
+    promptImportCapturedVideos((assets) => {
       void (async () => {
-        let thumbUri: string | null = null;
-        try {
-          const thumb = await VideoThumbnails.getThumbnailAsync(asset.uri, { time: 500 });
-          thumbUri = thumb.uri;
-        } catch {
-          /* no thumb */
+        if (assets.length === 1) {
+          const asset = assets[0]!;
+          let thumbUri: string | null = null;
+          try {
+            const thumb = await VideoThumbnails.getThumbnailAsync(asset.uri, { time: 500 });
+            thumbUri = thumb.uri;
+          } catch {
+            /* no thumb */
+          }
+          setPendingAsset(asset);
+          setPendingThumbUri(thumbUri);
+          setDefaultLabel("");
+          setLabelModalVisible(true);
+          return;
         }
-        setPendingAsset(asset);
-        setPendingThumbUri(thumbUri);
-        setDefaultLabel("");
-        setLabelModalVisible(true);
+
+        // Multi-import: save each with a default label so share/upload can pick
+        // them up without a sequential labeling loop (web multi-pick parity).
+        try {
+          for (let i = 0; i < assets.length; i += 1) {
+            const asset = assets[i]!;
+            let thumbUri: string | undefined;
+            try {
+              const thumb = await VideoThumbnails.getThumbnailAsync(asset.uri, { time: 500 });
+              thumbUri = thumb.uri;
+            } catch {
+              /* no thumb */
+            }
+            const label =
+              asset.fileName?.replace(/\.[^/.]+$/, "").trim() ||
+              t("capture.library.importedLabel", {
+                defaultValue: "Imported video {{n}}",
+                n: i + 1,
+              });
+            await saveCapturedClip(userId, {
+              id: `capture_${Date.now()}_${i}`,
+              uri: asset.uri,
+              createdAt: new Date().toISOString(),
+              label,
+              durationSecs:
+                asset.duration != null ? Math.round(asset.duration) : undefined,
+              fileSizeBytes: asset.fileSize,
+              mimeType: asset.mimeType ?? "video/mp4",
+              thumbUri,
+            });
+          }
+          haptics.success();
+          void load();
+          Alert.alert(
+            t("capture.library.importDoneTitle", { defaultValue: "Videos imported" }),
+            t("capture.library.importDoneBody", {
+              defaultValue:
+                "{{count}} videos ready. Select them to upload or share with friends.",
+              count: assets.length,
+            })
+          );
+        } catch {
+          Alert.alert(t("common.error"), t("capture.library.saveErrorBody"));
+        }
       })();
     });
-  }, []);
+  }, [load, t, userId]);
 
   const { startRecording, busy: recordingBusy } = useInlineClipRecording({
     onCaptured: onInlineCaptured,

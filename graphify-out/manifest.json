@@ -1160,13 +1160,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/annotation/AnnotationCanvas.tsx": {
-    "mtime": 1784736635.220137,
-    "ast_hash": "43daeba082fb4bc0e39d4e2337f14c3a",
+    "mtime": 1785567801.238477,
+    "ast_hash": "c6800244e556d0c1c5398af2498b89ff",
     "semantic_hash": ""
   },
   "src/features/calling/annotation/AnnotationLayer.tsx": {
-    "mtime": 1783921008.7552435,
-    "ast_hash": "c6ad488d8c274343fadeba07b5d99305",
+    "mtime": 1785567801.2376018,
+    "ast_hash": "5dbe4c763d9d3489c431dafa9b4d1674",
     "semantic_hash": ""
   },
   "src/features/calling/annotation/AnnotationToolbar.tsx": {
@@ -1190,13 +1190,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/annotation/index.ts": {
-    "mtime": 1783957993.46593,
+    "mtime": 1785564936.0735166,
     "ast_hash": "1550507a3bca61041917e0c04a40c55c",
     "semantic_hash": ""
   },
   "src/features/calling/annotation/serialize.ts": {
-    "mtime": 1784291463.2063894,
-    "ast_hash": "a96424bf7011da3f67ac7388c43fa502",
+    "mtime": 1785567801.2379658,
+    "ast_hash": "f125f2f74ae184566a6f8da410dbf76f",
     "semantic_hash": ""
   },
   "src/features/calling/annotation/strokePaths.ts": {
@@ -1205,13 +1205,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/annotation/types.ts": {
-    "mtime": 1783920928.3225105,
-    "ast_hash": "522d0a493aefb609280ba0d89c775ac7",
+    "mtime": 1785567801.200925,
+    "ast_hash": "2a417fc65db3a376eac287aa92f30dcf",
     "semantic_hash": ""
   },
   "src/features/calling/annotation/useAnnotationSync.ts": {
-    "mtime": 1784197411.1416721,
-    "ast_hash": "d3136ce9e250caae33e6c659545af07e",
+    "mtime": 1785567801.2007277,
+    "ast_hash": "659f1f247952968b0dad1b3b1e16c802",
     "semantic_hash": ""
   },
   "src/features/calling/annotationBurnInCompose.ts": {
@@ -1765,7 +1765,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/liveLessonQaMatrix.ts": {
-    "mtime": 1785508764.8323987,
+    "mtime": 1785681999.5495832,
     "ast_hash": "329e30f5b0d073365842fb36b056a91b",
     "semantic_hash": ""
   },
@@ -1780,8 +1780,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingClipAnnotationStage.tsx": {
-    "mtime": 1784826172.6800346,
-    "ast_hash": "18fdba3df3d6683825c2f3a9f74f9d75",
+    "mtime": 1785567801.2370942,
+    "ast_hash": "a96e3818c05d1975809773d1f6f382f0",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingInlineBanners.tsx": {
@@ -1800,8 +1800,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1785488513.9489343,
-    "ast_hash": "ae84f5719ab3aa9d01172bfb6306cd6b",
+    "mtime": 1785567801.2383068,
+    "ast_hash": "7b09016a774dcf8c1f19a36097687d1f",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
@@ -1985,8 +1985,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useDrawingSync.ts": {
-    "mtime": 1784197429.130683,
-    "ast_hash": "654ef9fa569448b5fe6ead7dc59ca26c",
+    "mtime": 1785567801.2385087,
+    "ast_hash": "ccc36fc155d50df2ebcb5885863eb2bc",
     "semantic_hash": ""
   },
   "src/features/calling/useInstantLessonRecording.ts": {
@@ -2040,7 +2040,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/useSessionPresence.ts": {
-    "mtime": 1785508764.8321984,
+    "mtime": 1785681999.537936,
     "ast_hash": "5340886afd623f275c443d3a3cfdffdb",
     "semantic_hash": ""
   },
@@ -2115,8 +2115,8 @@
     "semantic_hash": ""
   },
   "src/features/capture/pickCapturedVideo.ts": {
-    "mtime": 1782294000.7899585,
-    "ast_hash": "555fe5f8ad72ac9780efc95fb06981aa",
+    "mtime": 1785737802.5049834,
+    "ast_hash": "23b499baa93b6d2c9145fe08f3c1477d",
     "semantic_hash": ""
   },
   "src/features/capture/screens/CaptureScreen.tsx": {
@@ -2130,8 +2130,8 @@
     "semantic_hash": ""
   },
   "src/features/capture/screens/CapturedLibraryScreen.tsx": {
-    "mtime": 1784626706.7832458,
-    "ast_hash": "0ffb688ba899233151e0381a0ee34cf6",
+    "mtime": 1785737854.7993877,
+    "ast_hash": "745575ba266496e421d9e4d8a1a73ef8",
     "semantic_hash": ""
   },
   "src/features/capture/uploadCapturedClipsBatch.ts": {
@@ -2645,8 +2645,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/locker/ClipUploadModal.tsx": {
-    "mtime": 1785479866.4088874,
-    "ast_hash": "87fa6b8e5227251a943d669f4a366e7b",
+    "mtime": 1785737870.829839,
+    "ast_hash": "afdec02c15e443e80c6e4e226ac761fa",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/locker/ClipUploadPrepareModal.tsx": {
