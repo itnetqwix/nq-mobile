@@ -1,16 +1,16 @@
 # Graph Report - nq-mobile  (2026-08-03)
 
 ## Corpus Check
-- 1136 files · ~934,549 words
+- 1136 files · ~934,533 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 11663 nodes · 26260 edges · 550 communities (516 shown, 34 thin omitted)
+- 11663 nodes · 26260 edges · 549 communities (515 shown, 34 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 121 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9e769299`
+- Built from commit: `0f60a5b9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -483,7 +483,6 @@
 - [[_COMMUNITY_Community 465|Community 465]]
 - [[_COMMUNITY_Community 466|Community 466]]
 - [[_COMMUNITY_Community 467|Community 467]]
-- [[_COMMUNITY_Community 468|Community 468]]
 - [[_COMMUNITY_Community 469|Community 469]]
 - [[_COMMUNITY_Community 470|Community 470]]
 - [[_COMMUNITY_Community 471|Community 471]]
@@ -597,7 +596,7 @@
 - **Trainee Mid-Lesson Clips Phased Rollout** — calling_clips_phases_phase0_contract, calling_clips_phases_phase1_trainee_send, calling_clips_phases_phase2_trainer_receive_sync [EXTRACTED 1.00]
 - **System States Global Gate Providers** — system_states_readme_system_gate_provider, system_states_readme_use_session_expired_navigation, system_states_readme_use_update_required_gate [EXTRACTED 1.00]
 
-## Communities (550 total, 34 thin omitted)
+## Communities (549 total, 34 thin omitted)
 
 ### Community 0 - "Live Call Modal Components"
 Cohesion: 0.03
@@ -677,7 +676,7 @@ Nodes (72): wallet, activity, activitySub, addFunds, addFundsSecurely, addFundsS
 
 ### Community 19 - "Calling Captureclipscreenshot"
 Cohesion: 0.07
-Nodes (47): ClipScrubEvent, Listener, listeners, publishClipScrub(), subscribeClipScrub(), bumpScrubCounter(), counters, isScrubDebugEnabled() (+39 more)
+Nodes (49): ClipScrubEvent, Listener, listeners, practiceScrubVideoId(), publishClipScrub(), subscribeClipScrub(), bumpScrubCounter(), counters (+41 more)
 
 ### Community 20 - "Api Pointsapi Fetchpointsbalance"
 Cohesion: 0.05
@@ -1052,8 +1051,8 @@ Cohesion: 0.07
 Nodes (39): fetchSportCategories(), Props, SORT_OPTIONS, TrainerBrowseFiltersSheet(), useGuestMode(), RootNav, useRequireAuth(), consumePendingAuthIntent() (+31 more)
 
 ### Community 113 - "Instant Lesson Instantlessonbridge"
-Cohesion: 0.04
-Nodes (106): useAnnotationSync(), fetchMeetingSession(), ActiveCall, getActiveCall(), registerActiveCall(), unregisterActiveCall(), useCall(), CALL_EVENTS (+98 more)
+Cohesion: 0.03
+Nodes (110): useAnnotationSync(), fetchMeetingSession(), ActiveCall, getActiveCall(), registerActiveCall(), unregisterActiveCall(), useCall(), CALL_EVENTS (+102 more)
 
 ### Community 114 - "Community 114"
 Cohesion: 0.15
@@ -2385,7 +2384,7 @@ Nodes (9): record, cameraPermissionBody, cameraPermissionTitle, description, hea
 
 ### Community 450 - "Community 450"
 Cohesion: 0.09
-Nodes (49): AnnotationCanvas(), LocalStroke, Props, styles, AnnotationLayer(), Props, annotationStrokesToBurnInRemote(), annotationStrokeToAbsolute() (+41 more)
+Nodes (47): AnnotationCanvas(), LocalStroke, Props, styles, AnnotationLayer(), Props, annotationStrokesToBurnInRemote(), annotationStrokeToAbsolute() (+39 more)
 
 ### Community 451 - "Community 451"
 Cohesion: 0.17
@@ -2438,10 +2437,6 @@ Nodes (3): Deploy on Vercel, Getting Started, Learn More
 ### Community 465 - "Community 465"
 Cohesion: 0.29
 Nodes (6): Design principles, Frontend Design, Ground it in the subject, More on writing in design, Process: brainstorm, explore, plan, critique, build, critique again, Restraint and self-critique
-
-### Community 468 - "Community 468"
-Cohesion: 0.40
-Nodes (4): CallUserInfo, Emitters, SignalingHandlers, useCallSignaling()
 
 ### Community 473 - "Community 473"
 Cohesion: 0.70

@@ -266,8 +266,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
 
   const verifyError = (): string | null => {
     if (!isSsoSignup && !emailVerified) return t("auth.verifyEmailOtp");
-    // ponytail: SSO skips SMS OTP while Twilio is suspended; password signup still requires it.
-    if (!isSsoSignup && !phoneVerified) return t("auth.verifyPhoneOtp");
+    // Phone SMS OTP not required once email (or SSO) is trusted.
     if (!acceptedTermsAndPrivacy) return t("auth.legalTermsRequired");
     if (!tcpa) return t("auth.tcpaRequired");
     return null;
@@ -522,26 +521,20 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               {isSsoSignup
                 ? t("auth.verifyStepHintSso", {
                     defaultValue:
-                      "Your email is already verified with Google or Apple. Accept the terms below to finish — SMS code is not required for social signup right now.",
+                      "Your email is already verified with Google or Apple. Accept the terms below to finish.",
                   })
-                : t("auth.verifyStepHint")}
+                : t("auth.verifyStepHintEmailOnly", {
+                    defaultValue:
+                      "Verify your email to continue. SMS code is not required right now.",
+                  })}
             </Text>
             {!isSsoSignup ? (
-              <>
-                <SignupInlineOtp
-                  channel="email"
-                  email={email}
-                  verified={emailVerified}
-                  onVerified={() => setEmailVerified(true)}
-                />
-                <SignupInlineOtp
-                  channel="sms"
-                  mobile={mobile}
-                  disabled={!emailVerified}
-                  verified={phoneVerified}
-                  onVerified={() => setPhoneVerified(true)}
-                />
-              </>
+              <SignupInlineOtp
+                channel="email"
+                email={email}
+                verified={emailVerified}
+                onVerified={() => setEmailVerified(true)}
+              />
             ) : (
               <View style={styles.ssoVerified}>
                 <Ionicons name="checkmark-circle" size={18} color={c.success} />
