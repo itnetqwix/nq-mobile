@@ -294,6 +294,7 @@ export const API_ROUTES = {
     extendSessionEndTime: "/common/extend-session-end-time",
     upload: "/common/upload",
     videoUploadUrl: "/common/video-upload-url",
+    notifyClipShareEmails: "/common/notify-clip-share-emails",
     savedSessionsUploadUrl: "/common/saved-sessions-upload-url",
     getAllSavedSessions: "/common/get-all-saved-sessions",
     pdfUploadUrl: "/common/pdf-upload-url",

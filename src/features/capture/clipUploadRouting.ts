@@ -44,6 +44,21 @@ export function shouldRefreshUploaderLockerFromWire(args: {
   return true;
 }
 
+/** True when upload targets friends / email invite / upload-for-friend — one batched notify email. */
+export function shouldNotifyClipShareEmails(args: {
+  uploadForFriend?: boolean;
+  shareTarget?: ClipShareTargetWire;
+  targetUserId?: string;
+  shareOptionsType?: string;
+}): boolean {
+  if (args.uploadForFriend || args.targetUserId?.trim()) return true;
+  if (args.shareTarget === SHARE_FRIENDS || args.shareTarget === SHARE_EMAIL) return true;
+  if (args.shareOptionsType === SHARE_FRIENDS || args.shareOptionsType === SHARE_BACKEND_NEW_USERS) {
+    return true;
+  }
+  return false;
+}
+
 export function buildShareOptionsForUpload(args: {
   uploadForFriend?: boolean;
   shareTarget: ClipShareTargetWire;

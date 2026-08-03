@@ -2,6 +2,7 @@ import {
   buildShareOptionsForUpload,
   confirmEndpointUsesFriendUpload,
   parseShareEmails,
+  shouldNotifyClipShareEmails,
   shouldRefreshUploaderLocker,
   shouldRefreshUploaderLockerFromWire,
   shouldTagClipAfterUpload,
@@ -78,5 +79,14 @@ describe("clipUploadRouting", () => {
         shareOptionsType: SHARE_FRIENDS,
       })
     ).toBe(true);
+  });
+
+  it("friend / email / upload-for-friend trigger batched share-email notify", () => {
+    expect(
+      shouldNotifyClipShareEmails({ uploadForFriend: true, shareTarget: SHARE_MY_CLIPS })
+    ).toBe(true);
+    expect(shouldNotifyClipShareEmails({ shareTarget: SHARE_FRIENDS })).toBe(true);
+    expect(shouldNotifyClipShareEmails({ shareTarget: SHARE_EMAIL })).toBe(true);
+    expect(shouldNotifyClipShareEmails({ shareTarget: SHARE_MY_CLIPS })).toBe(false);
   });
 });

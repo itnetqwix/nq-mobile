@@ -33,6 +33,7 @@ describe("capture multi-video share contract", () => {
     expect(modal).toContain("allowsMultipleSelection: true");
     expect(modal).toContain("uploadCapturedClipsBatch");
     expect(modal).toContain("prev.includes(friendId) ? prev.filter");
+    expect(modal).toContain("notifyClipShareEmails");
   });
 
   it("share options wire Friends + emails correctly", () => {

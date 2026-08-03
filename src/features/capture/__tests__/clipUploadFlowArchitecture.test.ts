@@ -31,6 +31,15 @@ describe("locker upload flow architecture", () => {
     expect(modal).toContain("uploadForFriend");
     expect(modal).toContain("SHARE_BACKEND_NEW_USERS");
     expect(modal).toContain("targetUserId: uploadForFriend?.id");
+    expect(modal).toContain("notifyClipShareEmails");
+  });
+
+  it("batches friend share emails via notify after multi-clip upload", () => {
+    const api = readSrc("features/home/api/homeApi.ts");
+    expect(api).toContain("notifyClipShareEmails");
+    expect(api).toContain("notifyClipShareEmails");
+    const routes = readSrc("config/apiRoutes.ts");
+    expect(routes).toContain("notify-clip-share-emails");
   });
 
   it("capture library passes uploadForFriend through upload screen", () => {
@@ -78,6 +87,14 @@ describe("locker upload flow architecture", () => {
     expect(confirm).toContain("user_id: targetUserId");
     expect(confirm).toContain("uploaded_by_user_id");
     expect(confirm).toContain("canUploadToFriend");
+    // Email deferred to notify-clip-share-emails (one mail per batch, not per clip)
+    expect(confirm).not.toMatch(/sendRawEmail/);
+  });
+
+  (backendAvailable ? it : it.skip)("backend notify finds upload-for-friend clips by uploaded_by", () => {
+    const common = readBackend("modules/common/commonService.ts")!;
+    expect(common).toContain("uploaded_by_user_id: sharerId");
+    expect(common).toContain("notifyClipShareEmails");
   });
 
   (backendAvailable ? it : it.skip)("backend email share skips uploader locker row", () => {

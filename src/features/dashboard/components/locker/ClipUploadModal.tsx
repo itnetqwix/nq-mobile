@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountType, canReceiveClipUploads } from "../../../../constants/accountType";
 import { fetchClipTaxonomy } from "../../../clips/api/clipsApi";
 import { useAuth } from "../../../auth/context/AuthContext";
-import { fetchFriends, fetchStorageInfo, uploadLockerClip } from "../../../home/api/homeApi";
+import { fetchFriends, fetchStorageInfo, notifyClipShareEmails, uploadLockerClip } from "../../../home/api/homeApi";
 import { lockerMutated } from "../../../../store/actions/cacheInvalidation";
 import { useAppDispatch } from "../../../../store/hooks";
 import { MAX_CLIP_FILE_BYTES, formatStorageGb, formatStorageMb } from "../../../../lib/storageLimits";
@@ -53,6 +53,7 @@ import {
 } from "../../../capture/clipUploadShareTarget";
 import {
   buildShareOptionsForUpload,
+  shouldNotifyClipShareEmails,
   shouldRefreshUploaderLocker,
   shouldTagClipAfterUpload,
 } from "../../../capture/clipUploadRouting";
@@ -767,6 +768,13 @@ export function ClipUploadModal({
           onProgress: setBatchProgress,
         });
 
+        if (
+          clipIds.length &&
+          shouldNotifyClipShareEmails({ uploadForFriend: !!uploadForFriend, shareTarget })
+        ) {
+          await notifyClipShareEmails(clipIds).catch(() => {});
+        }
+
         for (const id of clipIds) {
           if (runClipTagging) {
             apiClient.post(API_ROUTES.ai.tagClip(String(id))).catch(() => {});
@@ -929,6 +937,13 @@ export function ClipUploadModal({
 
       if (clipId && shouldTagClipAfterUpload({ uploadForFriend, shareTarget })) {
         apiClient.post(API_ROUTES.ai.tagClip(String(clipId))).catch(() => {});
+      }
+
+      if (
+        clipId &&
+        shouldNotifyClipShareEmails({ uploadForFriend: !!uploadForFriend, shareTarget })
+      ) {
+        await notifyClipShareEmails([clipId]).catch(() => {});
       }
 
       haptics.success();

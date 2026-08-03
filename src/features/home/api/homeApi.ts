@@ -752,6 +752,13 @@ export async function postClipConfirm(
   return { clipId: body.clipId ?? null };
 }
 
+/** After multi-clip upload for friends / email — one email with all titles. */
+export async function notifyClipShareEmails(clipIds: string[]): Promise<void> {
+  const ids = [...new Set(clipIds.map((id) => String(id || "").trim()).filter(Boolean))];
+  if (!ids.length) return;
+  await apiClient.post(API_ROUTES.common.notifyClipShareEmails, { clipIds: ids });
+}
+
 /** Presign → PUT video + thumbnail → confirm (replaces `/common/video-upload-url`). */
 export async function uploadLockerClip(params: {
   videoUri: string;

@@ -4,9 +4,12 @@ import {
   type OfflineAction,
   type OfflineActionResult,
 } from "../../lib/offline/offlineActionQueue";
-import { uploadLockerClip } from "../home/api/homeApi";
+import { uploadLockerClip, notifyClipShareEmails } from "../home/api/homeApi";
 import { deleteCapturedClip } from "./capturedClipsStorage";
-import { shouldRefreshUploaderLockerFromWire } from "./clipUploadRouting";
+import {
+  shouldNotifyClipShareEmails,
+  shouldRefreshUploaderLockerFromWire,
+} from "./clipUploadRouting";
 import { lockerMutated } from "../../store/actions/cacheInvalidation";
 import { store } from "../../store";
 
@@ -52,7 +55,7 @@ async function executeCaptureClipUpload(
 ): Promise<OfflineActionResult> {
   if (!isCaptureUploadPayload(action.payload)) return "drop";
   const p = action.payload;
-  await uploadLockerClip({
+  const { clipId } = await uploadLockerClip({
     videoUri: p.videoUri,
     videoMime: p.videoMime,
     videoSizeBytes: p.videoSizeBytes,
@@ -64,6 +67,15 @@ async function executeCaptureClipUpload(
     shareOptions: p.shareOptions,
     targetUserId: p.targetUserId,
   });
+  if (
+    clipId &&
+    shouldNotifyClipShareEmails({
+      targetUserId: p.targetUserId,
+      shareOptionsType: p.shareOptions.type,
+    })
+  ) {
+    await notifyClipShareEmails([clipId]).catch(() => {});
+  }
   if (p.captureClipId && !p.targetUserId) {
     await deleteCapturedClip(p.userId ?? null, p.captureClipId).catch(() => {});
   }
