@@ -93,7 +93,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [emailVerified, setEmailVerified] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(isSsoSignup);
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [accountType, setAccountType] = useState<string>(AccountType.TRAINEE);
   const [category, setCategory] = useState<string | null>(null);
@@ -266,7 +266,8 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
 
   const verifyError = (): string | null => {
     if (!isSsoSignup && !emailVerified) return t("auth.verifyEmailOtp");
-    if (!phoneVerified) return t("auth.verifyPhoneOtp");
+    // ponytail: SSO skips SMS OTP while Twilio is suspended; password signup still requires it.
+    if (!isSsoSignup && !phoneVerified) return t("auth.verifyPhoneOtp");
     if (!acceptedTermsAndPrivacy) return t("auth.legalTermsRequired");
     if (!tcpa) return t("auth.tcpaRequired");
     return null;
@@ -517,7 +518,14 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
 
         {step === "verify" ? (
           <Stack gap="md">
-            <Text style={styles.categoryHint}>{t("auth.verifyStepHint")}</Text>
+            <Text style={styles.categoryHint}>
+              {isSsoSignup
+                ? t("auth.verifyStepHintSso", {
+                    defaultValue:
+                      "Your email is already verified with Google or Apple. Accept the terms below to finish — SMS code is not required for social signup right now.",
+                  })
+                : t("auth.verifyStepHint")}
+            </Text>
             {!isSsoSignup ? (
               <>
                 <SignupInlineOtp
@@ -535,12 +543,12 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
                 />
               </>
             ) : (
-              <SignupInlineOtp
-                channel="sms"
-                mobile={mobile}
-                verified={phoneVerified}
-                onVerified={() => setPhoneVerified(true)}
-              />
+              <View style={styles.ssoVerified}>
+                <Ionicons name="checkmark-circle" size={18} color={c.success} />
+                <Text style={styles.ssoVerifiedText}>
+                  {t("auth.emailVerifiedWith", { provider: ssoLabel })}
+                </Text>
+              </View>
             )}
             {/* T&C required on verify step for ALL signup paths */}
             <LegalTermsAcceptance
