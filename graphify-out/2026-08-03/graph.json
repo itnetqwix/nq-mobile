@@ -790,7 +790,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L33",
       "id": "docs_openapi_mobile_paths_admin_call_diagnostics",
-      "community": 413,
+      "community": 100,
       "norm_label": "/admin/call-diagnostics"
     },
     {
@@ -799,7 +799,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L34",
       "id": "docs_openapi_mobile_admin_call_diagnostics_post",
-      "community": 413,
+      "community": 100,
       "norm_label": "post"
     },
     {
@@ -844,7 +844,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L84",
       "id": "docs_openapi_mobile_paths_admin_dashboard_metrics",
-      "community": 100,
+      "community": 413,
       "norm_label": "/admin/dashboard-metrics"
     },
     {
@@ -853,7 +853,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L85",
       "id": "docs_openapi_mobile_admin_dashboard_metrics_post",
-      "community": 100,
+      "community": 413,
       "norm_label": "post"
     },
     {
@@ -1294,7 +1294,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L407",
       "id": "docs_openapi_mobile_paths_ai_transcribe_input",
-      "community": 413,
+      "community": 100,
       "norm_label": "/ai/transcribe-input"
     },
     {
@@ -1303,7 +1303,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L408",
       "id": "docs_openapi_mobile_ai_transcribe_input_post",
-      "community": 413,
+      "community": 100,
       "norm_label": "post"
     },
     {
@@ -1366,7 +1366,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L475",
       "id": "docs_openapi_mobile_paths_auth_logout",
-      "community": 413,
+      "community": 100,
       "norm_label": "/auth/logout"
     },
     {
@@ -1375,7 +1375,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L476",
       "id": "docs_openapi_mobile_auth_logout_post",
-      "community": 413,
+      "community": 100,
       "norm_label": "post"
     },
     {
@@ -1456,7 +1456,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L560",
       "id": "docs_openapi_mobile_paths_auth_sessions_register",
-      "community": 413,
+      "community": 100,
       "norm_label": "/auth/sessions/register"
     },
     {
@@ -1465,7 +1465,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L561",
       "id": "docs_openapi_mobile_auth_sessions_register_post",
-      "community": 413,
+      "community": 100,
       "norm_label": "post"
     },
     {
@@ -1618,7 +1618,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L713",
       "id": "docs_openapi_mobile_paths_auth_verify_google_login",
-      "community": 100,
+      "community": 413,
       "norm_label": "/auth/verify-google-login"
     },
     {
@@ -1627,7 +1627,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L714",
       "id": "docs_openapi_mobile_auth_verify_google_login_post",
-      "community": 100,
+      "community": 413,
       "norm_label": "post"
     },
     {
@@ -11330,7 +11330,7 @@
       "label": "stepLabel()",
       "file_type": "code",
       "source_file": "src/features/auth/screens/SignUpScreen.tsx",
-      "source_location": "L634",
+      "source_location": "L627",
       "id": "screens_signupscreen_steplabel",
       "community": 131,
       "norm_label": "steplabel()"
@@ -11339,7 +11339,7 @@
       "label": "StepPill()",
       "file_type": "code",
       "source_file": "src/features/auth/screens/SignUpScreen.tsx",
-      "source_location": "L655",
+      "source_location": "L648",
       "id": "screens_signupscreen_steppill",
       "community": 131,
       "norm_label": "steppill()"
@@ -11348,7 +11348,7 @@
       "label": "TypeChip()",
       "file_type": "code",
       "source_file": "src/features/auth/screens/SignUpScreen.tsx",
-      "source_location": "L678",
+      "source_location": "L671",
       "id": "screens_signupscreen_typechip",
       "community": 131,
       "norm_label": "typechip()"
@@ -11357,7 +11357,7 @@
       "label": "useSignUpStyles()",
       "file_type": "code",
       "source_file": "src/features/auth/screens/SignUpScreen.tsx",
-      "source_location": "L695",
+      "source_location": "L688",
       "id": "screens_signupscreen_usesignupstyles",
       "community": 131,
       "norm_label": "usesignupstyles()"
@@ -14923,7 +14923,7 @@
       "source_file": "src/features/calling/clipScrubBus.ts",
       "source_location": "L60",
       "id": "calling_clipscrubbus_practicescrubvideoid",
-      "community": 450,
+      "community": 19,
       "norm_label": "practicescrubvideoid()"
     },
     {
@@ -21835,7 +21835,7 @@
       "source_file": "src/features/calling/useCallSignaling.ts",
       "source_location": "L1",
       "id": "calling_usecallsignaling",
-      "community": 468,
+      "community": 113,
       "norm_label": "usecallsignaling.ts"
     },
     {
@@ -21844,7 +21844,7 @@
       "source_file": "src/features/calling/useCallSignaling.ts",
       "source_location": "L12",
       "id": "calling_usecallsignaling_calluserinfo",
-      "community": 468,
+      "community": 113,
       "norm_label": "calluserinfo"
     },
     {
@@ -21853,7 +21853,7 @@
       "source_file": "src/features/calling/useCallSignaling.ts",
       "source_location": "L25",
       "id": "calling_usecallsignaling_signalinghandlers",
-      "community": 468,
+      "community": 113,
       "norm_label": "signalinghandlers"
     },
     {
@@ -21862,7 +21862,7 @@
       "source_file": "src/features/calling/useCallSignaling.ts",
       "source_location": "L40",
       "id": "calling_usecallsignaling_emitters",
-      "community": 468,
+      "community": 113,
       "norm_label": "emitters"
     },
     {
@@ -21871,7 +21871,7 @@
       "source_file": "src/features/calling/useCallSignaling.ts",
       "source_location": "L65",
       "id": "calling_usecallsignaling_usecallsignaling",
-      "community": 468,
+      "community": 113,
       "norm_label": "usecallsignaling()"
     },
     {
@@ -37657,7 +37657,7 @@
       "source_file": "src/features/practice-session/PracticeClipStage.tsx",
       "source_location": "L53",
       "id": "practice_session_practiceclipstage_practiceclipstage",
-      "community": 450,
+      "community": 19,
       "norm_label": "practiceclipstage()"
     },
     {
@@ -97371,7 +97371,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L645",
-      "community": 100,
+      "community": 413,
       "norm_label": "/common/chat-clear",
       "id": "docs_openapi_mobile_paths_common_chat_clear"
     },
@@ -97380,7 +97380,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L646",
-      "community": 100,
+      "community": 413,
       "norm_label": "post",
       "id": "docs_openapi_mobile_common_chat_clear_post"
     },
@@ -97443,7 +97443,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L713",
-      "community": 100,
+      "community": 413,
       "norm_label": "/common/chat-create-group",
       "id": "docs_openapi_mobile_paths_common_chat_create_group"
     },
@@ -97452,7 +97452,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L714",
-      "community": 100,
+      "community": 413,
       "norm_label": "post",
       "id": "docs_openapi_mobile_common_chat_create_group_post"
     },
@@ -202889,9 +202889,9 @@
       "source_file": "src/features/capture/__tests__/captureMultiImportContract.test.ts",
       "source_location": "L9",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_capturemultiimportcontract_test",
-      "target": "tests_capturemultiimportcontract_test_read",
-      "confidence_score": 1.0
+      "target": "tests_capturemultiimportcontract_test_read"
     },
     {
       "relation": "contains",
@@ -202899,9 +202899,9 @@
       "source_file": "src/features/capture/__tests__/captureMultiImportContract.test.ts",
       "source_location": "L7",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_capturemultiimportcontract_test",
-      "target": "tests_capturemultiimportcontract_test_root",
-      "confidence_score": 1.0
+      "target": "tests_capturemultiimportcontract_test_root"
     },
     {
       "relation": "contains",
@@ -383368,5 +383368,5 @@
       "source_file": "src/features/system-states/README.md"
     }
   ],
-  "built_at_commit": "9e769299acf7e274c63e0b4a96f4a632d0f4a228"
+  "built_at_commit": "0f60a5b943747b6473696dae6e42071226a27e98"
 }

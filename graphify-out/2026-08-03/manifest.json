@@ -920,8 +920,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/screens/SignUpScreen.tsx": {
-    "mtime": 1785770411.189331,
-    "ast_hash": "dbe176e61e3c83cdec5111879d5e584e",
+    "mtime": 1785772036.5180767,
+    "ast_hash": "03845ea91a7a810c3477fb176c55683a",
     "semantic_hash": ""
   },
   "src/features/auth/screens/WakeUpScreen.tsx": {

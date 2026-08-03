@@ -5200,8 +5200,8 @@
     "semantic_hash": ""
   },
   "src/navigation/TrainerProfileSetupNavigator.tsx": {
-    "mtime": 1784626706.7842643,
-    "ast_hash": "d309aecd50826bbb299702be0857b809",
+    "mtime": 1785773539.271203,
+    "ast_hash": "47e7b9500a8144ff219829fc58e45849",
     "semantic_hash": ""
   },
   "src/navigation/activeNavState.ts": {

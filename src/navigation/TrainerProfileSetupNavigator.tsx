@@ -1,6 +1,11 @@
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React, { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  Text,
+  View,
+} from "react-native";
 import { useAuth } from "../features/auth/context/AuthContext";
 import { CertificatesSetupScreen } from "../features/trainer-profile/screens/CertificatesSetupScreen";
 import { DegreesSetupScreen } from "../features/trainer-profile/screens/DegreesSetupScreen";
@@ -15,8 +20,10 @@ import type {
   TrainerWorkExperience,
 } from "../features/trainer-profile/types/trainerCredentials";
 import { nestedStackScreenOptions } from "./stackTransitions";
+import { space, typography, useThemeColors } from "../theme";
 
 export type TrainerProfileSetupStackParamList = {
+  CredentialsHub: undefined;
   Certificates: undefined;
   WorkExperience: undefined;
   Degrees: undefined;
@@ -25,6 +32,94 @@ export type TrainerProfileSetupStackParamList = {
 const Stack = createNativeStackNavigator<TrainerProfileSetupStackParamList>();
 
 type Props = { onComplete: () => void };
+
+type HubProps = {
+  certificates: TrainerCertificate[];
+  workExperience: TrainerWorkExperience[];
+  degrees: TrainerDegree[];
+  onOpen: (screen: "Certificates" | "WorkExperience" | "Degrees") => void;
+  onSkipAll: () => void;
+  onFinish: () => void;
+};
+
+function CredentialsHub({
+  certificates,
+  workExperience,
+  degrees,
+  onOpen,
+  onSkipAll,
+  onFinish,
+}: HubProps) {
+  const c = useThemeColors();
+  const rows = [
+    {
+      key: "Certificates" as const,
+      title: "Certificates",
+      hint: "Add licenses and certifications",
+      count: certificates.length,
+    },
+    {
+      key: "WorkExperience" as const,
+      title: "Work experience",
+      hint: "Roles and coaching history",
+      count: workExperience.length,
+    },
+    {
+      key: "Degrees" as const,
+      title: "Education",
+      hint: "Degrees and institutions",
+      count: degrees.length,
+    },
+  ];
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.background, padding: space.lg, gap: space.md }}>
+      <Text style={[typography.titleLg, { color: c.text }]}>Complete your expert profile</Text>
+      <Text style={[typography.body, { color: c.textSecondary }]}>
+        Open any section below — fill what you have now and finish when you are ready.
+      </Text>
+      {rows.map((row) => (
+        <Pressable
+          key={row.key}
+          onPress={() => onOpen(row.key)}
+          style={{
+            borderWidth: 1,
+            borderColor: c.border,
+            backgroundColor: c.surface,
+            borderRadius: 12,
+            padding: space.md,
+            gap: 4,
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={row.title}
+        >
+          <Text style={[typography.titleSm, { color: c.text }]}>{row.title}</Text>
+          <Text style={[typography.caption, { color: c.textSecondary }]}>{row.hint}</Text>
+          <Text style={[typography.caption, { color: c.primary, fontWeight: "600" }]}>
+            {row.count > 0 ? `${row.count} saved · Open` : "Not started · Open"}
+          </Text>
+        </Pressable>
+      ))}
+      <Pressable
+        onPress={onFinish}
+        style={{
+          marginTop: space.md,
+          backgroundColor: c.primary,
+          borderRadius: 12,
+          paddingVertical: 14,
+          alignItems: "center",
+        }}
+      >
+        <Text style={[typography.body, { color: "#fff", fontWeight: "700" }]}>
+          Save and continue
+        </Text>
+      </Pressable>
+      <Pressable onPress={onSkipAll} style={{ paddingVertical: 12, alignItems: "center" }}>
+        <Text style={[typography.body, { color: c.textSecondary }]}>Skip for now</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 export function TrainerProfileSetupNavigator({ onComplete }: Props) {
   const { user, refreshUser } = useAuth();
@@ -66,47 +161,61 @@ export function TrainerProfileSetupNavigator({ onComplete }: Props) {
 
   return (
     <Stack.Navigator screenOptions={nestedStackScreenOptions({ animation: "fade" })}>
-      <Stack.Screen name="Certificates">
+      <Stack.Screen name="CredentialsHub" options={{ title: "Expert profile" }}>
         {({ navigation }) => (
-          <CertificatesSetupScreen
-            initial={certificates}
-            onSkip={() => void persist({}, { skipped: true })}
-            onNext={(items) => {
-              setCertificates(items);
-              navigation.navigate("WorkExperience");
-            }}
-          />
-        )}
-      </Stack.Screen>
-      <Stack.Screen name="WorkExperience">
-        {({ navigation }) => (
-          <WorkExperienceSetupScreen
-            initial={workExperience}
-            onSkip={() => void persist({ certificates }, { skipped: true })}
-            onNext={(items) => {
-              setWorkExperience(items);
-              navigation.navigate("Degrees");
-            }}
-          />
-        )}
-      </Stack.Screen>
-      <Stack.Screen name="Degrees">
-        {() => (
-          <DegreesSetupScreen
-            initial={degrees}
-            onSkip={() =>
-              void persist({ certificates, work_experience: workExperience }, { skipped: true })
-            }
-            onFinish={(items) =>
+          <CredentialsHub
+            certificates={certificates}
+            workExperience={workExperience}
+            degrees={degrees}
+            onOpen={(screen) => navigation.navigate(screen)}
+            onSkipAll={() =>
               void persist(
-                {
-                  certificates,
-                  work_experience: workExperience,
-                  degrees: items,
-                },
+                { certificates, work_experience: workExperience, degrees },
+                { skipped: true }
+              )
+            }
+            onFinish={() =>
+              void persist(
+                { certificates, work_experience: workExperience, degrees },
                 { completed: true }
               )
             }
+          />
+        )}
+      </Stack.Screen>
+      <Stack.Screen name="Certificates" options={{ title: "Certificates" }}>
+        {({ navigation }) => (
+          <CertificatesSetupScreen
+            initial={certificates}
+            onSkip={() => navigation.goBack()}
+            onNext={(items) => {
+              setCertificates(items);
+              navigation.goBack();
+            }}
+          />
+        )}
+      </Stack.Screen>
+      <Stack.Screen name="WorkExperience" options={{ title: "Work experience" }}>
+        {({ navigation }) => (
+          <WorkExperienceSetupScreen
+            initial={workExperience}
+            onSkip={() => navigation.goBack()}
+            onNext={(items) => {
+              setWorkExperience(items);
+              navigation.goBack();
+            }}
+          />
+        )}
+      </Stack.Screen>
+      <Stack.Screen name="Degrees" options={{ title: "Education" }}>
+        {({ navigation }) => (
+          <DegreesSetupScreen
+            initial={degrees}
+            onSkip={() => navigation.goBack()}
+            onFinish={(items) => {
+              setDegrees(items);
+              navigation.goBack();
+            }}
           />
         )}
       </Stack.Screen>
