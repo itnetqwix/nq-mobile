@@ -1,6 +1,6 @@
 {
   "package.json": {
-    "mtime": 1785835810.2773516,
+    "mtime": 1785838340.960705,
     "ast_hash": "7eb38bf322398fcba0e9020132b1b055",
     "semantic_hash": ""
   },
@@ -1280,8 +1280,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/clipEvents.ts": {
-    "mtime": 1784291413.2295861,
-    "ast_hash": "f4a5f088571980e9dba213d86f011a59",
+    "mtime": 1785840524.712624,
+    "ast_hash": "21c2428ec8b964bde6cbc1897bbaf7c4",
     "semantic_hash": ""
   },
   "src/features/calling/clipScrubBus.ts": {
@@ -1365,7 +1365,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1785496595.6760397,
+    "mtime": 1785839461.3232203,
     "ast_hash": "5e8e82cc8c76b9228958e7361ade14c1",
     "semantic_hash": ""
   },
@@ -1765,7 +1765,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/liveLessonQaMatrix.ts": {
-    "mtime": 1785681999.5495832,
+    "mtime": 1785838340.9608688,
     "ast_hash": "329e30f5b0d073365842fb36b056a91b",
     "semantic_hash": ""
   },
@@ -1800,8 +1800,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1785567801.2383068,
-    "ast_hash": "7b09016a774dcf8c1f19a36097687d1f",
+    "mtime": 1785840542.8019822,
+    "ast_hash": "ce60c8182ba7fb6ef37900b481959411",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
@@ -2040,7 +2040,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/useSessionPresence.ts": {
-    "mtime": 1785681999.537936,
+    "mtime": 1785838340.9608045,
     "ast_hash": "5340886afd623f275c443d3a3cfdffdb",
     "semantic_hash": ""
   },
@@ -5785,13 +5785,18 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonJourney.test.ts": {
-    "mtime": 1785835712.7290287,
+    "mtime": 1785838340.9607906,
     "ast_hash": "5d43d16e9fdc1d65e3cce2e891e9c72f",
     "semantic_hash": ""
   },
   "src/features/calling/liveLessonJourney.ts": {
-    "mtime": 1785835708.3947728,
+    "mtime": 1785838340.961064,
     "ast_hash": "ea2924b67184761761833fd7022f7018",
+    "semantic_hash": ""
+  },
+  "src/features/calling/hooks/useMeetingScreenshotPresence.ts": {
+    "mtime": 1785840524.8838255,
+    "ast_hash": "bde4462d2c67242d7365c0a6acc889e1",
     "semantic_hash": ""
   }
 }

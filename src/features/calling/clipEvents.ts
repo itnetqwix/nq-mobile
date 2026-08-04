@@ -17,6 +17,8 @@ export const CLIP_EVENTS = {
   ON_VIDEO_ZOOM_PAN: "ON_VIDEO_ZOOM_PAN",
   /** Trainer-driven PIP positions/sizes (mobile ↔ web). */
   MEETING_TILE_LAYOUT: "MEETING_TILE_LAYOUT",
+  /** Peer status while trainer captures / titles a game-plan shot. */
+  MEETING_SCREENSHOT_STATE: "MEETING_SCREENSHOT_STATE",
 } as const;
 
 export type ClipUserInfo = {

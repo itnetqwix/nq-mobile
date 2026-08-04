@@ -4,6 +4,7 @@ import {
   Alert,
   StatusBar,
   StyleSheet,
+  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -121,6 +122,7 @@ import {
 } from "./MeetingInlineBanners";
 import { MeetingChrome } from "./MeetingChrome";
 import { useMeetingScreenshotGlue } from "./useMeetingScreenshotGlue";
+import { useMeetingScreenshotPresence } from "../hooks/useMeetingScreenshotPresence";
 import type { TrainerOverflowAction } from "../components/MeetingTrainerOverflowMenu";
 import { MeetingSessionModals } from "./MeetingSessionModals";
 import { MeetingClipAnnotationStage } from "./MeetingClipAnnotationStage";
@@ -938,6 +940,15 @@ export function MeetingSurface({
     pushLocalToast,
   });
 
+  const { peerCapturing } = useMeetingScreenshotPresence({
+    socket,
+    sessionId: lessonId,
+    fromUserId: myId,
+    toUserId: peerId,
+    isTrainer,
+    active: isTrainer && (screenshot.capturing || screenshotDetailsOpen),
+  });
+
   const instantRecording = useInstantLessonRecording({
     socket,
     sessionId: lessonId,
@@ -1678,6 +1689,22 @@ export function MeetingSurface({
         />
       ) : null}
 
+      {!isTrainer && peerCapturing ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.peerScreenshotChip,
+            { top: chrome.insets.top + 8 },
+          ]}
+          accessibilityRole="text"
+          accessibilityLiveRegion="polite"
+        >
+          <Text style={styles.peerScreenshotChipText} numberOfLines={2}>
+            Expert is updating your game plan
+          </Text>
+        </View>
+      ) : null}
+
       <MeetingClipAnnotationStage
         isTrainer={isTrainer}
         hasClipStage={hasClipStage}
@@ -2236,6 +2263,24 @@ const styles = StyleSheet.create({
     top: 8,
     alignSelf: "center",
     zIndex: 12,
+  },
+  peerScreenshotChip: {
+    position: "absolute",
+    left: 12,
+    maxWidth: "52%",
+    zIndex: 14,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: "rgba(0,0,0,0.72)",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255,255,255,0.14)",
+  },
+  peerScreenshotChipText: {
+    color: "rgba(255,255,255,0.92)",
+    fontSize: 11,
+    fontWeight: "600",
+    lineHeight: 14,
   },
   coachChipRowDraw: {
     top: 40,
