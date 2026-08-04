@@ -41,6 +41,8 @@
     "test:e2e:validate": "node scripts/validate-maestro-flows.mjs",
     "test:watch": "jest --watch",
     "test:live-lesson-qa": "npx tsx scripts/run-live-lesson-qa-matrix.ts",
+    "test:live-lesson": "jest --testPathPattern=\"liveLessonJourney\" --forceExit",
+    "test:live-lesson:all": "jest --testPathPattern=\"liveLesson\" --forceExit",
     "test:e2e": "maestro test e2e/maestro",
     "postinstall": "patch-package"
   },
