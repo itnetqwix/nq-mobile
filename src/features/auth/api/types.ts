@@ -14,6 +14,8 @@ export type SignUpPayload = {
   password: string;
   mobile_no: string;
   account_type: string;
+  /** YYYY-MM-DD — required; trainer 13+ / trainee 10+ */
+  date_of_birth: string;
   category?: string | null;
   tcpa?: boolean;
   /** Required: user accepted Terms & Conditions and Privacy Policy. */

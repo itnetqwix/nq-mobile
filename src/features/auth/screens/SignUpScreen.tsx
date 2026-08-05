@@ -58,6 +58,10 @@ import {
   loadSignupDraft,
   saveSignupDraft,
 } from "../lib/signupDraftStorage";
+import {
+  minAgeForAccountType,
+  validateSignupDateOfBirth,
+} from "../lib/agePolicy";
 
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
@@ -97,6 +101,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [accountType, setAccountType] = useState<string>(AccountType.TRAINEE);
   const [category, setCategory] = useState<string | null>(null);
+  const [dateOfBirth, setDateOfBirth] = useState("");
   const [tcpa, setTcpa] = useState(false);
   const [acceptedTermsAndPrivacy, setAcceptedTermsAndPrivacy] = useState(false);
   const deepReferral = useReferralSignupParams();
@@ -153,6 +158,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
         setAccountType(draft.accountType);
       }
       if (draft.category !== undefined) setCategory(draft.category);
+      if (draft.dateOfBirth) setDateOfBirth(draft.dateOfBirth);
       if (draft.emailVerified) setEmailVerified(true);
       if (draft.phoneVerified) setPhoneVerified(true);
     });
@@ -167,10 +173,22 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       mobile,
       accountType,
       category,
+      dateOfBirth,
       emailVerified,
       phoneVerified,
     });
-  }, [step, fullname, email, mobile, accountType, category, emailVerified, phoneVerified, isSsoSignup]);
+  }, [
+    step,
+    fullname,
+    email,
+    mobile,
+    accountType,
+    category,
+    dateOfBirth,
+    emailVerified,
+    phoneVerified,
+    isSsoSignup,
+  ]);
 
   const isTrainerAccount = accountType === AccountType.TRAINER;
 
@@ -261,6 +279,10 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     if (!isValidNationalPhone(phoneCountry, phoneNational)) {
       return t("auth.phoneInvalid");
     }
+    const ageErr = validateSignupDateOfBirth(dateOfBirth, accountType);
+    if (ageErr) {
+      return t("auth.agePolicyError", { defaultValue: ageErr });
+    }
     return null;
   };
 
@@ -293,6 +315,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     password: usePassword,
     mobile_no: mobile,
     account_type: accountType,
+    date_of_birth: dateOfBirth.trim(),
     category: isTrainerAccount ? (category ?? undefined) : undefined,
     tcpa,
     accepted_terms_and_privacy: acceptedTermsAndPrivacy,
@@ -511,6 +534,21 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               }}
               required
             />
+            <FormField
+              label={t("auth.dateOfBirth", { defaultValue: "Date of birth" })}
+              value={dateOfBirth}
+              onChangeText={setDateOfBirth}
+              placeholder="YYYY-MM-DD"
+              autoCapitalize="none"
+              keyboardType="numbers-and-punctuation"
+              required
+            />
+            <Text style={styles.categoryHint}>
+              {t("auth.agePolicyHint", {
+                defaultValue: "You must be at least {{minAge}} years old for this account type.",
+                minAge: minAgeForAccountType(accountType),
+              })}
+            </Text>
             <Button label={t("auth.continue")} size="lg" onPress={onContinueFromProfile} />
           </Stack>
         ) : null}

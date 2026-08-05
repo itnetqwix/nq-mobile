@@ -58,7 +58,7 @@ export function TrainerSoftGateProvider({ children }: { children: React.ReactNod
       reviewStatus: (s?.review_status as ReviewStatus | null) ?? null,
       feedbackMessage: s?.feedback_message || "",
       rejectionReason: s?.rejection_reason || "",
-      payoutsReady: Boolean(s?.payouts_ready),
+      payoutsReady: true, // KYC process removed
       status: s,
       refetch: () => {
         void qc.invalidateQueries({ queryKey: ["verification", "status"] });

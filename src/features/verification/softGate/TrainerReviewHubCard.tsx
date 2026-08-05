@@ -15,7 +15,7 @@ const SUPPORT_EMAIL = "support@netqwix.com";
 
 export function TrainerReviewHubCard() {
   const c = useThemeColors();
-  const { softGate, reviewStatus, feedbackMessage, rejectionReason, payoutsReady, refetch, status } =
+  const { softGate, reviewStatus, feedbackMessage, rejectionReason, refetch, status } =
     useTrainerSoftGate();
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const [busy, setBusy] = useState(false);
@@ -24,27 +24,8 @@ export function TrainerReviewHubCard() {
   if (!softGate && reviewStatus !== "confirmed") return null;
 
   if (reviewStatus === "confirmed" || (!softGate && status?.status === "approved")) {
-    if (payoutsReady) return null;
-    return (
-      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[typography.titleMd, { color: c.text }]}>Withdraw to your bank</Text>
-        <Text style={[typography.body, { color: c.textSecondary, marginTop: space.xs }]}>
-          Lesson earnings land in your NetQwix wallet first. Connect Stripe when you’re ready to
-          withdraw to your US bank — you can accept paid bookings without this.
-        </Text>
-        <Button
-          label="Set up payouts"
-          onPress={() => openShellSurface(navigation, { surfaceId: "wallet" })}
-          style={{ marginTop: space.md }}
-        />
-        <Button
-          label="Open wallet"
-          variant="secondary"
-          onPress={() => openShellSurface(navigation, { surfaceId: "wallet" })}
-          style={{ marginTop: space.sm }}
-        />
-      </View>
-    );
+    // KYC process removed — no "set up payouts" wall after confirm.
+    return null;
   }
 
   const chip =
@@ -125,8 +106,21 @@ export function TrainerReviewHubCard() {
           </Text>
           <Text style={[typography.body, { color: c.textSecondary, marginTop: space.xs }]}>
             We’re reviewing your profile. You’ll usually hear back within 24–48 hours. Meanwhile, finish
-            your profile below — Schedule and bookings unlock when you’re confirmed.
+            your profile below — Schedule and bookings unlock when you’re confirmed. After edits, notify
+            admin so they pull the latest version.
           </Text>
+          <Button
+            label="Open Settings"
+            variant="secondary"
+            onPress={() => openShellSurface(navigation, { surfaceId: "settings" })}
+            style={{ marginTop: space.md }}
+          />
+          <Button
+            label={busy ? "Sending…" : "I’ve updated — notify admin"}
+            onPress={() => void onNotify()}
+            disabled={busy}
+            style={{ marginTop: space.sm }}
+          />
         </>
       )}
 

@@ -9,6 +9,7 @@ export type SignupDraft = {
   mobile?: string;
   accountType?: string;
   category?: string | null;
+  dateOfBirth?: string;
   emailVerified?: boolean;
   phoneVerified?: boolean;
   updatedAt?: string;

@@ -1,5 +1,7 @@
 /**
- * Normalize clip socket payloads from web (`nq-frontend-main`) and mobile.
+ * Normalize clip socket payloads from web (`netqwix_frontend_v2`) and mobile.
+ * Emit shape must stay identical so trainer web ↔ trainee app (and vice versa)
+ * share one play/scrub process.
  */
 
 import type { ClipUserInfo } from "./clipEvents";
@@ -10,11 +12,36 @@ export type PlayPauseEmitArgs = {
   videoId?: string | null;
   userInfo: ClipUserInfo;
   sessionId?: string;
+  /** Authoritative clip time so receivers seek before play (web parity). */
+  progress?: number;
+  lockProgresses?: [number, number];
+  sentAt?: number;
 };
 
-/** Emit shape understood by web clip-mode and legacy video.jsx handlers. */
+/** Emit shape understood by web useMeetingClipSync and mobile useClipSync. */
 export function buildPlayPauseEmitPayload(args: PlayPauseEmitArgs): Record<string, unknown> {
-  const { isPlaying, both, videoId, userInfo, sessionId } = args;
+  const {
+    isPlaying,
+    both,
+    videoId,
+    userInfo,
+    sessionId,
+    progress,
+    lockProgresses,
+    sentAt,
+  } = args;
+  const sync =
+    typeof progress === "number" && Number.isFinite(progress)
+      ? { progress, sentAt: sentAt ?? Date.now() }
+      : typeof sentAt === "number"
+        ? { sentAt }
+        : {};
+  const lock =
+    Array.isArray(lockProgresses) &&
+    typeof lockProgresses[0] === "number" &&
+    typeof lockProgresses[1] === "number"
+      ? { lockProgresses }
+      : {};
   if (both) {
     return {
       both: true,
@@ -23,6 +50,8 @@ export function buildPlayPauseEmitPayload(args: PlayPauseEmitArgs): Record<strin
       isPlayingAll: isPlaying,
       userInfo,
       sessionId,
+      ...sync,
+      ...lock,
     };
   }
   return {
@@ -31,6 +60,8 @@ export function buildPlayPauseEmitPayload(args: PlayPauseEmitArgs): Record<strin
     isPlaying,
     userInfo,
     sessionId,
+    ...sync,
+    ...lock,
   };
 }
 

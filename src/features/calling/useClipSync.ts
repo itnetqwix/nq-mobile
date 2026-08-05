@@ -184,6 +184,8 @@ export function useClipSync({
     both: boolean;
     videoId?: string;
     playing: boolean;
+    progress?: number;
+    lockProgresses?: [number, number];
   } | null>(null);
 
   const userInfo: ClipUserInfo = { from_user: fromUserId, to_user: toUserId };
@@ -209,14 +211,49 @@ export function useClipSync({
     pendingRemotePlayRef.current = null;
     if (pending.both) {
       setIsPlaying(pending.playing);
-      if (pending.playing) applyPlayingMapForAllClips(true);
-      else setPlayingByClipId({});
+      if (pending.playing) {
+        applyPlayingMapForAllClips(true);
+        if (pending.lockProgresses) {
+          setLockProgresses(pending.lockProgresses);
+          setSeekHint({
+            videoId: "",
+            progress: pending.progress ?? pending.lockProgresses[0],
+            receivedAt: Date.now(),
+            lockProgresses: pending.lockProgresses,
+            scrubbing: false,
+          });
+        } else if (typeof pending.progress === "number") {
+          setSeekHint({
+            videoId: "",
+            progress: pending.progress,
+            receivedAt: Date.now(),
+            scrubbing: false,
+          });
+        }
+      } else {
+        setPlayingByClipId({});
+      }
       return;
     }
     if (pending.videoId) {
       if (pending.playing) {
         setPlayingByClipId({ [pending.videoId]: true });
         setActiveClipId(pending.videoId);
+        setIsPlaying(true);
+        if (typeof pending.progress === "number") {
+          lastProgressByClipId.current[pending.videoId] = pending.progress;
+          setSeekHint({
+            videoId: pending.videoId,
+            progress: pending.progress,
+            receivedAt: Date.now(),
+            scrubbing: false,
+          });
+          publishClipScrub({
+            videoId: pending.videoId,
+            progressSec: pending.progress,
+            scrubbing: false,
+          });
+        }
       } else {
         setPlayingByClipId((prev) => ({ ...prev, [pending.videoId!]: false }));
       }
@@ -333,9 +370,23 @@ export function useClipSync({
       if (!matchesSession(payload) || !isFromPeer(payload)) return;
       const both = isBothClipsPayload(payload ?? {}, lockModeRef.current);
       const nextPlaying = playStateFromPayload(payload ?? {});
+      // Web coach always sends progress on play — seek before play (same process).
+      const progress = seekProgressFromPayload(payload ?? {}) ?? undefined;
+      const lockRaw = payload?.lockProgresses;
+      const lockFromPlay: [number, number] | undefined =
+        Array.isArray(lockRaw) &&
+        typeof lockRaw[0] === "number" &&
+        typeof lockRaw[1] === "number"
+          ? [Number(lockRaw[0]) || 0, Number(lockRaw[1]) || 0]
+          : undefined;
       if (both) {
         if (selectedClipsRef.current.length === 0) {
-          pendingRemotePlayRef.current = { both: true, playing: nextPlaying };
+          pendingRemotePlayRef.current = {
+            both: true,
+            playing: nextPlaying,
+            progress,
+            lockProgresses: lockFromPlay,
+          };
           return;
         }
         if (lockModeRef.current && pendingPlayAfterLockRef.current == null) {
@@ -346,9 +397,27 @@ export function useClipSync({
           setPlayingByClipId({});
         } else {
           applyPlayingMapForAllClips(true);
-          setSeekHint((prev) =>
-            prev ? { ...prev, scrubbing: false, receivedAt: Date.now() } : prev
-          );
+          if (lockFromPlay) {
+            setLockProgresses(lockFromPlay);
+            setSeekHint({
+              videoId: "",
+              progress: progress ?? lockFromPlay[0],
+              receivedAt: Date.now(),
+              lockProgresses: lockFromPlay,
+              scrubbing: false,
+            });
+          } else if (typeof progress === "number") {
+            setSeekHint({
+              videoId: "",
+              progress,
+              receivedAt: Date.now(),
+              scrubbing: false,
+            });
+          } else {
+            setSeekHint((prev) =>
+              prev ? { ...prev, scrubbing: false, receivedAt: Date.now() } : prev
+            );
+          }
         }
         return;
       }
@@ -362,18 +431,38 @@ export function useClipSync({
       }
       if (!vid) return;
       if (selectedClipsRef.current.length === 0) {
-        pendingRemotePlayRef.current = { both: false, videoId: vid, playing: nextPlaying };
+        pendingRemotePlayRef.current = {
+          both: false,
+          videoId: vid,
+          playing: nextPlaying,
+          progress,
+        };
         return;
       }
       if (nextPlaying) {
         setPlayingByClipId({ [vid]: true });
         setActiveClipId(vid);
         setIsPlaying(true);
-        setSeekHint((prev) =>
-          prev && String(prev.videoId) === String(vid)
-            ? { ...prev, scrubbing: false, receivedAt: Date.now() }
-            : prev
-        );
+        if (typeof progress === "number") {
+          lastProgressByClipId.current[vid] = progress;
+          setSeekHint({
+            videoId: vid,
+            progress,
+            receivedAt: Date.now(),
+            scrubbing: false,
+          });
+          publishClipScrub({
+            videoId: vid,
+            progressSec: progress,
+            scrubbing: false,
+          });
+        } else {
+          setSeekHint((prev) =>
+            prev && String(prev.videoId) === String(vid)
+              ? { ...prev, scrubbing: false, receivedAt: Date.now() }
+              : prev
+          );
+        }
       } else {
         setPlayingByClipId((prev) => ({ ...prev, [vid]: false }));
         setIsPlaying(false);
@@ -919,6 +1008,19 @@ export function useClipSync({
       if (!vid && !bothLocked) return;
       if (bothLocked) {
         const nextState = typeof next === "boolean" ? next : !isPlaying;
+        // Web emits progress + lockProgresses on play so peers seek then play.
+        const p0 =
+          lastProgressByClipId.current[
+            selectedClips[0] ? String(clipIdOf(selectedClips[0])) : ""
+          ] ?? lockProgresses[0];
+        const p1 =
+          lastProgressByClipId.current[
+            selectedClips[1] ? String(clipIdOf(selectedClips[1])) : ""
+          ] ?? lockProgresses[1];
+        const lockSnap: [number, number] = [
+          Number.isFinite(p0) ? p0 : lockProgresses[0],
+          Number.isFinite(p1) ? p1 : lockProgresses[1],
+        ];
         if (isTrainer && shouldEmit) {
           socket.emit(
             CLIP_EVENTS.ON_VIDEO_PLAY_PAUSE,
@@ -928,6 +1030,9 @@ export function useClipSync({
               videoId: vid,
               userInfo,
               sessionId,
+              progress: lockSnap[0],
+              lockProgresses: lockSnap,
+              sentAt: Date.now(),
             })
           );
         }
@@ -943,6 +1048,7 @@ export function useClipSync({
       if (!vid) return;
       const current = playingByClipId[vid] ?? false;
       const nextState = typeof next === "boolean" ? next : !current;
+      const progress = lastProgressByClipId.current[String(vid)];
       if (isTrainer && shouldEmit) {
         socket.emit(
           CLIP_EVENTS.ON_VIDEO_PLAY_PAUSE,
@@ -952,6 +1058,8 @@ export function useClipSync({
             videoId: vid,
             userInfo,
             sessionId,
+            progress: typeof progress === "number" ? progress : undefined,
+            sentAt: Date.now(),
           })
         );
       }
@@ -974,6 +1082,7 @@ export function useClipSync({
       isPlaying,
       isTrainer,
       lockMode,
+      lockProgresses,
       applyPlayingMapForAllClips,
       playingByClipId,
       selectedClips,
@@ -1250,11 +1359,15 @@ export function useClipSync({
           both: true,
           userInfo,
           sessionId,
+          progress: lockProgresses[0],
+          lockProgresses,
+          sentAt: Date.now(),
         })
       );
     } else {
       Object.entries(playingByClipId).forEach(([videoId, playing]) => {
         if (!playing) return;
+        const progress = lastProgressByClipId.current[String(videoId)];
         socket.emit(
           CLIP_EVENTS.ON_VIDEO_PLAY_PAUSE,
           buildPlayPauseEmitPayload({
@@ -1263,6 +1376,8 @@ export function useClipSync({
             videoId,
             userInfo,
             sessionId,
+            progress: typeof progress === "number" ? progress : undefined,
+            sentAt: Date.now(),
           })
         );
       });
@@ -1342,6 +1457,7 @@ export function useClipSync({
         both: false,
         scrubbing: false,
         playing: true,
+        heartbeat: true,
         userInfo,
         sessionId,
       });
@@ -1354,21 +1470,24 @@ export function useClipSync({
     if (!isTrainer || !socket || !sessionId || !isPlaying) return;
     const tick = () => {
       if (lockMode && selectedClips.length >= 2) {
-        for (const clip of selectedClips.slice(0, 2)) {
-          const id = clipIdOf(clip);
-          const progress = id ? lastProgressByClipId.current[String(id)] : undefined;
-          if (typeof progress !== "number" || !id) continue;
-          socket.emit(CLIP_EVENTS.ON_VIDEO_TIME, {
-            videoId: id,
-            progress,
-            both: false,
-            playing: true,
-            heartbeat: true,
-            lockMode,
-            userInfo,
-            sessionId,
-          });
-        }
+        const id0 = selectedClips[0] ? clipIdOf(selectedClips[0]) : null;
+        const id1 = selectedClips[1] ? clipIdOf(selectedClips[1]) : null;
+        const p0 = id0 ? lastProgressByClipId.current[String(id0)] : undefined;
+        const p1 = id1 ? lastProgressByClipId.current[String(id1)] : undefined;
+        if (typeof p0 !== "number" || typeof p1 !== "number" || !id0) return;
+        // Web trainee expects lockProgresses on dual-lock heartbeats (same process).
+        socket.emit(CLIP_EVENTS.ON_VIDEO_TIME, {
+          videoId: id0,
+          progress: p0,
+          both: true,
+          playing: true,
+          heartbeat: true,
+          scrubbing: false,
+          lockMode: true,
+          lockProgresses: [p0, p1] as [number, number],
+          userInfo,
+          sessionId,
+        });
         return;
       }
       const vid =
@@ -1382,6 +1501,7 @@ export function useClipSync({
         both: false,
         playing: true,
         heartbeat: true,
+        scrubbing: false,
         lockMode,
         userInfo,
         sessionId,
