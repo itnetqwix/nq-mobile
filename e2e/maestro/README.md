@@ -16,11 +16,33 @@ Set `APP_ID` to your iOS bundle id or Android package from `app.json`.
 ## Run
 
 ```bash
+# Auth (sign-in, forgot password, magic link, signup wizard shell)
+maestro test e2e/maestro/auth-signin.yaml
+maestro test e2e/maestro/auth-signin-invalid.yaml
+maestro test e2e/maestro/auth-forgot-password.yaml
+maestro test e2e/maestro/auth-magic-link.yaml
+maestro test e2e/maestro/auth-signup-navigation.yaml
+maestro test e2e/maestro/auth-signup-trainee.yaml
+
+# Booking / wallet
 maestro test e2e/maestro/scheduled-booking-wizard.yaml
 maestro test e2e/maestro/scheduled-book-call-gameplan.yaml
 maestro test e2e/maestro/instant-book-accept-join-end.yaml
 maestro test e2e/maestro/wallet-topup-book-cancel.yaml
 ```
+
+### Auth suite
+
+| Flow | Covers |
+|------|--------|
+| `auth-signin.yaml` | Email + password login → Book Expert |
+| `auth-signin-invalid.yaml` | Wrong password error stays on sign-in |
+| `auth-forgot-password.yaml` | Reset link request success dialog |
+| `auth-magic-link.yaml` | Magic-link request → code screen (email OTP not automated) |
+| `auth-signup-navigation.yaml` | Routing between Login / Sign up / Forgot / Magic link |
+| `auth-signup-trainee.yaml` | Enthusiast signup steps through profile → verify shell |
+
+Email OTP for complete signup/magic-link verify is out-of-band; set `SIGNUP_EMAIL_OTP` only when you have a code. Structural + password/age rules also run in Jest: `src/features/auth/__tests__/authFlows.logic.test.ts`.
 
 ### Scheduled booking wizard (`scheduled-booking-wizard.yaml`)
 

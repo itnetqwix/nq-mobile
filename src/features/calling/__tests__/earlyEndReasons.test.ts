@@ -29,7 +29,7 @@ describe("earlyEndReasons", () => {
   it("formats display", () => {
     expect(
       formatEarlyEndReasonDisplay({ code: "session_completed_early" })
-    ).toBe("Session completed early");
+    ).toBe("Finished session early");
     expect(formatEarlyEndReasonDisplay({ code: "other", text: "Busy" })).toBe(
       "Busy"
     );

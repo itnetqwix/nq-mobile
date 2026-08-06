@@ -1096,7 +1096,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L220",
       "id": "docs_openapi_mobile_paths_admin_user_reviews_id",
-      "community": 413,
+      "community": 100,
       "norm_label": "/admin/user-reviews/{id}"
     },
     {
@@ -1105,7 +1105,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L221",
       "id": "docs_openapi_mobile_admin_user_reviews_id_post",
-      "community": 413,
+      "community": 100,
       "norm_label": "post"
     },
     {
@@ -1114,7 +1114,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L237",
       "id": "docs_openapi_mobile_paths_admin_user_timeline_id",
-      "community": 413,
+      "community": 100,
       "norm_label": "/admin/user-timeline/{id}"
     },
     {
@@ -1123,7 +1123,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L238",
       "id": "docs_openapi_mobile_admin_user_timeline_id_post",
-      "community": 413,
+      "community": 100,
       "norm_label": "post"
     },
     {
@@ -1150,7 +1150,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L271",
       "id": "docs_openapi_mobile_paths_ai_chat_assistant",
-      "community": 570,
+      "community": 413,
       "norm_label": "/ai/chat-assistant"
     },
     {
@@ -1159,7 +1159,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L272",
       "id": "docs_openapi_mobile_ai_chat_assistant_post",
-      "community": 570,
+      "community": 413,
       "norm_label": "post"
     },
     {
@@ -1168,7 +1168,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L288",
       "id": "docs_openapi_mobile_paths_ai_enhance_profile",
-      "community": 100,
+      "community": 413,
       "norm_label": "/ai/enhance-profile"
     },
     {
@@ -1177,7 +1177,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L289",
       "id": "docs_openapi_mobile_ai_enhance_profile_post",
-      "community": 100,
+      "community": 413,
       "norm_label": "post"
     },
     {
@@ -1186,7 +1186,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L305",
       "id": "docs_openapi_mobile_paths_ai_lesson_summary_id",
-      "community": 100,
+      "community": 413,
       "norm_label": "/ai/lesson-summary/{id}"
     },
     {
@@ -1195,7 +1195,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L306",
       "id": "docs_openapi_mobile_ai_lesson_summary_id_post",
-      "community": 100,
+      "community": 413,
       "norm_label": "post"
     },
     {
@@ -1330,7 +1330,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L441",
       "id": "docs_openapi_mobile_paths_auth_forgot_password",
-      "community": 100,
+      "community": 413,
       "norm_label": "/auth/forgot-password"
     },
     {
@@ -1339,7 +1339,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L442",
       "id": "docs_openapi_mobile_auth_forgot_password_post",
-      "community": 100,
+      "community": 413,
       "norm_label": "post"
     },
     {
@@ -1402,7 +1402,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L509",
       "id": "docs_openapi_mobile_paths_auth_magic_link_verify",
-      "community": 413,
+      "community": 100,
       "norm_label": "/auth/magic-link/verify"
     },
     {
@@ -1411,7 +1411,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L510",
       "id": "docs_openapi_mobile_auth_magic_link_verify_post",
-      "community": 413,
+      "community": 100,
       "norm_label": "post"
     },
     {
@@ -1690,7 +1690,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L781",
       "id": "docs_openapi_mobile_paths_clips_account_reapply",
-      "community": 413,
+      "community": 100,
       "norm_label": "/clips/account/reapply"
     },
     {
@@ -1699,7 +1699,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L782",
       "id": "docs_openapi_mobile_clips_account_reapply_post",
-      "community": 413,
+      "community": 100,
       "norm_label": "post"
     },
     {
@@ -1726,7 +1726,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L815",
       "id": "docs_openapi_mobile_paths_clips_library_submissions_mine",
-      "community": 413,
+      "community": 100,
       "norm_label": "/clips/library-submissions/mine"
     },
     {
@@ -1735,7 +1735,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L816",
       "id": "docs_openapi_mobile_clips_library_submissions_mine_post",
-      "community": 413,
+      "community": 100,
       "norm_label": "post"
     },
     {
@@ -1744,7 +1744,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L832",
       "id": "docs_openapi_mobile_paths_clips_share_requests",
-      "community": 100,
+      "community": 413,
       "norm_label": "/clips/share-requests"
     },
     {
@@ -1753,7 +1753,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L833",
       "id": "docs_openapi_mobile_clips_share_requests_post",
-      "community": 100,
+      "community": 413,
       "norm_label": "post"
     },
     {
@@ -5455,7 +5455,7 @@
       "source_file": "src/app/ClarityAuthBridge.tsx",
       "source_location": "L1",
       "id": "app_clarityauthbridge",
-      "community": 79,
+      "community": 110,
       "norm_label": "clarityauthbridge.tsx"
     },
     {
@@ -5464,7 +5464,7 @@
       "source_file": "src/app/ClarityAuthBridge.tsx",
       "source_location": "L7",
       "id": "app_clarityauthbridge_clarityauthbridge",
-      "community": 79,
+      "community": 110,
       "norm_label": "clarityauthbridge()"
     },
     {
@@ -5527,7 +5527,7 @@
       "source_file": "src/app/LogRocketAuthBridge.tsx",
       "source_location": "L7",
       "id": "app_logrocketauthbridge_logrocketauthbridge",
-      "community": 79,
+      "community": 110,
       "norm_label": "logrocketauthbridge()"
     },
     {
@@ -10504,7 +10504,7 @@
       "source_file": "src/features/auth/context/AuthContext.tsx",
       "source_location": "L40",
       "id": "context_authcontext_authprovider",
-      "community": 110,
+      "community": 497,
       "norm_label": "authprovider()"
     },
     {
@@ -32122,7 +32122,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L1",
       "id": "screens_trainerschedulescreen",
-      "community": 178,
+      "community": 2,
       "norm_label": "trainerschedulescreen.tsx"
     },
     {
@@ -32131,7 +32131,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L46",
       "id": "screens_trainerschedulescreen_weekdays",
-      "community": 178,
+      "community": 2,
       "norm_label": "weekdays"
     },
     {
@@ -32140,7 +32140,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L56",
       "id": "screens_trainerschedulescreen_slot",
-      "community": 178,
+      "community": 2,
       "norm_label": "slot"
     },
     {
@@ -32149,7 +32149,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L57",
       "id": "screens_trainerschedulescreen_daystate",
-      "community": 178,
+      "community": 2,
       "norm_label": "daystate"
     },
     {
@@ -32158,7 +32158,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L60",
       "id": "screens_trainerschedulescreen_tohmsstring",
-      "community": 178,
+      "community": 2,
       "norm_label": "tohmsstring()"
     },
     {
@@ -32167,7 +32167,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L66",
       "id": "screens_trainerschedulescreen_parsehms",
-      "community": 178,
+      "community": 2,
       "norm_label": "parsehms()"
     },
     {
@@ -32176,7 +32176,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L72",
       "id": "screens_trainerschedulescreen_fmt12",
-      "community": 178,
+      "community": 2,
       "norm_label": "fmt12()"
     },
     {
@@ -32185,7 +32185,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L80",
       "id": "screens_trainerschedulescreen_compare",
-      "community": 178,
+      "community": 2,
       "norm_label": "compare()"
     },
     {
@@ -32194,7 +32194,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L89",
       "id": "screens_trainerschedulescreen_builddefaultdays",
-      "community": 178,
+      "community": 2,
       "norm_label": "builddefaultdays()"
     },
     {
@@ -32203,7 +32203,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L93",
       "id": "screens_trainerschedulescreen_mergeserverwithdefaults",
-      "community": 178,
+      "community": 2,
       "norm_label": "mergeserverwithdefaults()"
     },
     {
@@ -32212,7 +32212,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L103",
       "id": "screens_trainerschedulescreen_hasoverlap",
-      "community": 178,
+      "community": 2,
       "norm_label": "hasoverlap()"
     },
     {
@@ -32221,7 +32221,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L117",
       "id": "screens_trainerschedulescreen_validate",
-      "community": 178,
+      "community": 2,
       "norm_label": "validate()"
     },
     {
@@ -32230,7 +32230,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L132",
       "id": "screens_trainerschedulescreen_hours",
-      "community": 178,
+      "community": 2,
       "norm_label": "hours"
     },
     {
@@ -32239,7 +32239,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L133",
       "id": "screens_trainerschedulescreen_minutes",
-      "community": 178,
+      "community": 2,
       "norm_label": "minutes"
     },
     {
@@ -32248,7 +32248,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L135",
       "id": "screens_trainerschedulescreen_timepickermodal",
-      "community": 178,
+      "community": 2,
       "norm_label": "timepickermodal()"
     },
     {
@@ -32266,7 +32266,7 @@
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L565",
       "id": "screens_trainerschedulescreen_usestyles",
-      "community": 178,
+      "community": 2,
       "norm_label": "usestyles()"
     },
     {
@@ -33328,7 +33328,7 @@
       "source_file": "src/features/home/api/homeApi.ts",
       "source_location": "L593",
       "id": "api_homeapi_fetchtrainerslots",
-      "community": 178,
+      "community": 2,
       "norm_label": "fetchtrainerslots()"
     },
     {
@@ -33337,7 +33337,7 @@
       "source_file": "src/features/home/api/homeApi.ts",
       "source_location": "L602",
       "id": "api_homeapi_posttrainerslots",
-      "community": 178,
+      "community": 2,
       "norm_label": "posttrainerslots()"
     },
     {
@@ -41455,7 +41455,7 @@
       "source_file": "src/features/system-states/hooks/useSessionExpiredNavigation.ts",
       "source_location": "L1",
       "id": "hooks_usesessionexpirednavigation",
-      "community": 157,
+      "community": 77,
       "norm_label": "usesessionexpirednavigation.ts"
     },
     {
@@ -41743,7 +41743,7 @@
       "source_file": "src/features/system-states/providers/SystemStateContext.tsx",
       "source_location": "L21",
       "id": "providers_systemstatecontext_systemstateprovider",
-      "community": 110,
+      "community": 155,
       "norm_label": "systemstateprovider()"
     },
     {
@@ -42452,7 +42452,7 @@
       "label": "styles",
       "file_type": "code",
       "source_file": "src/features/verification/softGate/TrainerReviewHubCard.tsx",
-      "source_location": "L154",
+      "source_location": "L148",
       "id": "softgate_trainerreviewhubcard_styles",
       "community": 9,
       "norm_label": "styles"
@@ -43442,43 +43442,16 @@
       "label": "Props",
       "file_type": "code",
       "source_file": "src/features/wallet/screens/StripeConnectOnboardingScreen.tsx",
-      "source_location": "L21",
+      "source_location": "L11",
       "id": "screens_stripeconnectonboardingscreen_props",
       "community": 131,
       "norm_label": "props"
     },
     {
-      "label": "StepState",
-      "file_type": "code",
-      "source_file": "src/features/wallet/screens/StripeConnectOnboardingScreen.tsx",
-      "source_location": "L23",
-      "id": "screens_stripeconnectonboardingscreen_stepstate",
-      "community": 131,
-      "norm_label": "stepstate"
-    },
-    {
-      "label": "PayoutStep()",
-      "file_type": "code",
-      "source_file": "src/features/wallet/screens/StripeConnectOnboardingScreen.tsx",
-      "source_location": "L25",
-      "id": "screens_stripeconnectonboardingscreen_payoutstep",
-      "community": 131,
-      "norm_label": "payoutstep()"
-    },
-    {
-      "label": "stepStyles",
-      "file_type": "code",
-      "source_file": "src/features/wallet/screens/StripeConnectOnboardingScreen.tsx",
-      "source_location": "L55",
-      "id": "screens_stripeconnectonboardingscreen_stepstyles",
-      "community": 131,
-      "norm_label": "stepstyles"
-    },
-    {
       "label": "StripeConnectOnboardingScreen()",
       "file_type": "code",
       "source_file": "src/features/wallet/screens/StripeConnectOnboardingScreen.tsx",
-      "source_location": "L62",
+      "source_location": "L16",
       "id": "screens_stripeconnectonboardingscreen_stripeconnectonboardingscreen",
       "community": 131,
       "norm_label": "stripeconnectonboardingscreen()"
@@ -85870,7 +85843,7 @@
       "source_file": "src/lib/booking/__tests__/bookingWizardValidation.test.ts",
       "source_location": "L1",
       "id": "tests_bookingwizardvalidation_test",
-      "community": 110,
+      "community": 178,
       "norm_label": "bookingwizardvalidation.test.ts"
     },
     {
@@ -85915,7 +85888,7 @@
       "source_file": "src/lib/booking/bookingWizardValidation.ts",
       "source_location": "L1",
       "id": "booking_bookingwizardvalidation",
-      "community": 110,
+      "community": 178,
       "norm_label": "bookingwizardvalidation.ts"
     },
     {
@@ -85924,7 +85897,7 @@
       "source_file": "src/lib/booking/bookingWizardValidation.ts",
       "source_location": "L5",
       "id": "booking_bookingwizardvalidation_instant_allowed_minutes",
-      "community": 110,
+      "community": 178,
       "norm_label": "instant_allowed_minutes"
     },
     {
@@ -85933,7 +85906,7 @@
       "source_file": "src/lib/booking/bookingWizardValidation.ts",
       "source_location": "L7",
       "id": "booking_bookingwizardvalidation_isinstantdurationallowed",
-      "community": 110,
+      "community": 178,
       "norm_label": "isinstantdurationallowed()"
     },
     {
@@ -85942,7 +85915,7 @@
       "source_file": "src/lib/booking/bookingWizardValidation.ts",
       "source_location": "L12",
       "id": "booking_bookingwizardvalidation_isscheduledslotinpast",
-      "community": 110,
+      "community": 178,
       "norm_label": "isscheduledslotinpast()"
     },
     {
@@ -85951,7 +85924,7 @@
       "source_file": "src/lib/booking/bookingWizardValidation.ts",
       "source_location": "L20",
       "id": "booking_bookingwizardvalidation_shouldopentrainerscheduledbookingpopup",
-      "community": 110,
+      "community": 178,
       "norm_label": "shouldopentrainerscheduledbookingpopup()"
     },
     {
@@ -86050,7 +86023,7 @@
       "source_file": "src/lib/clarity.ts",
       "source_location": "L1",
       "id": "lib_clarity",
-      "community": 79,
+      "community": 149,
       "norm_label": "clarity.ts"
     },
     {
@@ -86059,7 +86032,7 @@
       "source_file": "src/lib/clarity.ts",
       "source_location": "L5",
       "id": "lib_clarity_project_id",
-      "community": 79,
+      "community": 149,
       "norm_label": "project_id"
     },
     {
@@ -86068,7 +86041,7 @@
       "source_file": "src/lib/clarity.ts",
       "source_location": "L11",
       "id": "lib_clarity_clarity",
-      "community": 79,
+      "community": 149,
       "norm_label": "clarity()"
     },
     {
@@ -86077,7 +86050,7 @@
       "source_file": "src/lib/clarity.ts",
       "source_location": "L20",
       "id": "lib_clarity_shouldinit",
-      "community": 79,
+      "community": 149,
       "norm_label": "shouldinit()"
     },
     {
@@ -86086,7 +86059,7 @@
       "source_file": "src/lib/clarity.ts",
       "source_location": "L34",
       "id": "lib_clarity_initmobileclarity",
-      "community": 79,
+      "community": 149,
       "norm_label": "initmobileclarity()"
     },
     {
@@ -86095,7 +86068,7 @@
       "source_file": "src/lib/clarity.ts",
       "source_location": "L47",
       "id": "lib_clarity_identifyclarityuser",
-      "community": 79,
+      "community": 149,
       "norm_label": "identifyclarityuser()"
     },
     {
@@ -86104,7 +86077,7 @@
       "source_file": "src/lib/clarity.ts",
       "source_location": "L66",
       "id": "lib_clarity_clearclarityuser",
-      "community": 79,
+      "community": 110,
       "norm_label": "clearclarityuser()"
     },
     {
@@ -86113,7 +86086,7 @@
       "source_file": "src/lib/clarity.ts",
       "source_location": "L70",
       "id": "lib_clarity_setclarityscreenname",
-      "community": 79,
+      "community": 149,
       "norm_label": "setclarityscreenname()"
     },
     {
@@ -92881,7 +92854,7 @@
       "source_file": "src/store/hooks.ts",
       "source_location": "L4",
       "id": "store_hooks_useappdispatch",
-      "community": 110,
+      "community": 77,
       "norm_label": "useappdispatch()"
     },
     {
@@ -92962,7 +92935,7 @@
       "source_file": "src/store/selectors.ts",
       "source_location": "L3",
       "id": "store_selectors_selectauthstatus",
-      "community": 79,
+      "community": 110,
       "norm_label": "selectauthstatus()"
     },
     {
@@ -92971,7 +92944,7 @@
       "source_file": "src/store/selectors.ts",
       "source_location": "L4",
       "id": "store_selectors_selectauthuser",
-      "community": 79,
+      "community": 110,
       "norm_label": "selectauthuser()"
     },
     {
@@ -97538,6 +97511,33 @@
       "norm_label": "colors"
     },
     {
+      "label": "StepState",
+      "file_type": "code",
+      "source_file": "src/features/wallet/screens/StripeConnectOnboardingScreen.tsx",
+      "source_location": "L23",
+      "community": 131,
+      "norm_label": "stepstate",
+      "id": "screens_stripeconnectonboardingscreen_stepstate"
+    },
+    {
+      "label": "PayoutStep()",
+      "file_type": "code",
+      "source_file": "src/features/wallet/screens/StripeConnectOnboardingScreen.tsx",
+      "source_location": "L25",
+      "community": 131,
+      "norm_label": "payoutstep()",
+      "id": "screens_stripeconnectonboardingscreen_payoutstep"
+    },
+    {
+      "label": "stepStyles",
+      "file_type": "code",
+      "source_file": "src/features/wallet/screens/StripeConnectOnboardingScreen.tsx",
+      "source_location": "L55",
+      "community": 131,
+      "norm_label": "stepstyles",
+      "id": "screens_stripeconnectonboardingscreen_stepstyles"
+    },
+    {
       "label": "files",
       "file_type": "code",
       "source_file": "scripts/validate-maestro-flows.mjs",
@@ -97659,7 +97659,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L713",
-      "community": 413,
+      "community": 100,
       "norm_label": "/common/chat-create-group",
       "id": "docs_openapi_mobile_paths_common_chat_create_group"
     },
@@ -97668,7 +97668,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L714",
-      "community": 413,
+      "community": 100,
       "norm_label": "post",
       "id": "docs_openapi_mobile_common_chat_create_group_post"
     },
@@ -97677,7 +97677,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L730",
-      "community": 100,
+      "community": 413,
       "norm_label": "/common/chat-create-group-invite",
       "id": "docs_openapi_mobile_paths_common_chat_create_group_invite"
     },
@@ -97686,7 +97686,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L731",
-      "community": 100,
+      "community": 413,
       "norm_label": "post",
       "id": "docs_openapi_mobile_common_chat_create_group_invite_post"
     },
@@ -97731,7 +97731,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L781",
-      "community": 100,
+      "community": 413,
       "norm_label": "/common/chat-edit-message",
       "id": "docs_openapi_mobile_paths_common_chat_edit_message"
     },
@@ -97740,7 +97740,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L782",
-      "community": 100,
+      "community": 413,
       "norm_label": "post",
       "id": "docs_openapi_mobile_common_chat_edit_message_post"
     },
@@ -97767,7 +97767,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L815",
-      "community": 100,
+      "community": 570,
       "norm_label": "/common/chat-group-invites",
       "id": "docs_openapi_mobile_paths_common_chat_group_invites"
     },
@@ -97776,7 +97776,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L816",
-      "community": 100,
+      "community": 570,
       "norm_label": "post",
       "id": "docs_openapi_mobile_common_chat_group_invites_post"
     },
@@ -97785,7 +97785,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L832",
-      "community": 413,
+      "community": 100,
       "norm_label": "/common/chat-group/{id}",
       "id": "docs_openapi_mobile_paths_common_chat_group_id"
     },
@@ -97794,7 +97794,7 @@
       "file_type": "code",
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L833",
-      "community": 413,
+      "community": 100,
       "norm_label": "post",
       "id": "docs_openapi_mobile_common_chat_group_id_post"
     },
@@ -101304,7 +101304,7 @@
       "file_type": "code",
       "source_file": "src/features/dashboard/screens/TrainerScheduleScreen.tsx",
       "source_location": "L559",
-      "community": 178,
+      "community": 2,
       "norm_label": "styles",
       "id": "screens_trainerschedulescreen_styles"
     },
@@ -154848,9 +154848,9 @@
       "source_file": "src/features/auth/lib/agePolicy.ts",
       "source_location": "L37",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "lib_agepolicy",
-      "target": "lib_agepolicy_agefromdob",
-      "confidence_score": 1.0
+      "target": "lib_agepolicy_agefromdob"
     },
     {
       "relation": "contains",
@@ -154858,9 +154858,9 @@
       "source_file": "src/features/auth/lib/agePolicy.ts",
       "source_location": "L9",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "lib_agepolicy",
-      "target": "lib_agepolicy_minageforaccounttype",
-      "confidence_score": 1.0
+      "target": "lib_agepolicy_minageforaccounttype"
     },
     {
       "relation": "contains",
@@ -154868,9 +154868,9 @@
       "source_file": "src/features/auth/lib/agePolicy.ts",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "lib_agepolicy",
-      "target": "lib_agepolicy_parsedateofbirth",
-      "confidence_score": 1.0
+      "target": "lib_agepolicy_parsedateofbirth"
     },
     {
       "relation": "contains",
@@ -154878,9 +154878,9 @@
       "source_file": "src/features/auth/lib/agePolicy.ts",
       "source_location": "L45",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "lib_agepolicy",
-      "target": "lib_agepolicy_validatesignupdateofbirth",
-      "confidence_score": 1.0
+      "target": "lib_agepolicy_validatesignupdateofbirth"
     },
     {
       "relation": "imports_from",
@@ -154889,9 +154889,9 @@
       "source_file": "src/features/auth/screens/SignUpScreen.tsx",
       "source_location": "L61",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "screens_signupscreen",
-      "target": "lib_agepolicy",
-      "confidence_score": 1.0
+      "target": "lib_agepolicy"
     },
     {
       "relation": "calls",
@@ -154900,9 +154900,9 @@
       "source_file": "src/features/auth/lib/agePolicy.ts",
       "source_location": "L53",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "lib_agepolicy_validatesignupdateofbirth",
-      "target": "lib_agepolicy_minageforaccounttype",
-      "confidence_score": 1.0
+      "target": "lib_agepolicy_minageforaccounttype"
     },
     {
       "relation": "imports",
@@ -154911,9 +154911,9 @@
       "source_file": "src/features/auth/screens/SignUpScreen.tsx",
       "source_location": "L61",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "screens_signupscreen",
-      "target": "lib_agepolicy_minageforaccounttype",
-      "confidence_score": 1.0
+      "target": "lib_agepolicy_minageforaccounttype"
     },
     {
       "relation": "calls",
@@ -154933,9 +154933,9 @@
       "source_file": "src/features/auth/lib/agePolicy.ts",
       "source_location": "L50",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "lib_agepolicy_validatesignupdateofbirth",
-      "target": "lib_agepolicy_parsedateofbirth",
-      "confidence_score": 1.0
+      "target": "lib_agepolicy_parsedateofbirth"
     },
     {
       "relation": "calls",
@@ -154944,9 +154944,9 @@
       "source_file": "src/features/auth/lib/agePolicy.ts",
       "source_location": "L54",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "lib_agepolicy_validatesignupdateofbirth",
-      "target": "lib_agepolicy_agefromdob",
-      "confidence_score": 1.0
+      "target": "lib_agepolicy_agefromdob"
     },
     {
       "relation": "imports",
@@ -154955,9 +154955,9 @@
       "source_file": "src/features/auth/screens/SignUpScreen.tsx",
       "source_location": "L61",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "screens_signupscreen",
-      "target": "lib_agepolicy_validatesignupdateofbirth",
-      "confidence_score": 1.0
+      "target": "lib_agepolicy_validatesignupdateofbirth"
     },
     {
       "relation": "contains",
@@ -301707,17 +301707,6 @@
       "relation": "calls",
       "context": "call",
       "confidence": "EXTRACTED",
-      "source_file": "src/features/wallet/screens/StripeConnectOnboardingScreen.tsx",
-      "source_location": "L35",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "screens_stripeconnectonboardingscreen_payoutstep",
-      "target": "theme_themecontext_usethemecolors"
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/features/wallet/screens/StripeConnectOnboardingScreen.tsx",
       "source_location": "L156",
@@ -372407,6 +372396,17 @@
       "source_location": "L267",
       "weight": 1.0,
       "source": "screens_dashboardhomescreen_friendrequestwebtile",
+      "target": "theme_themecontext_usethemecolors"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/features/wallet/screens/StripeConnectOnboardingScreen.tsx",
+      "source_location": "L35",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "screens_stripeconnectonboardingscreen_payoutstep",
       "target": "theme_themecontext_usethemecolors"
     },
     {

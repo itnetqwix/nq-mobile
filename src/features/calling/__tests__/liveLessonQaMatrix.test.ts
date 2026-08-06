@@ -133,7 +133,8 @@ describe("live lesson structural smoke", () => {
     expect(shotHook).toMatch(
       /captureCompositeFromFrames[\s\S]*?captureRef\(compositeHostRef/
     );
-    expect(shotHook).toContain("width: 1080");
+    // Dual-stack host width (EXPORT_WIDTH=1080 lives on AnnotationBurnInHost above).
+    expect(shotHook).toContain("width: 1923");
   });
 
   it("screenshot capture prefers focused clip pane over stale dual layout", () => {

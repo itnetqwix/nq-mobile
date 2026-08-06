@@ -48,7 +48,7 @@ describe("practice session studio", () => {
     const guide = read("PracticeTrainerGuide.tsx");
     expect(guide).toContain("Live lesson controls");
     expect(guide).toContain("Annotate");
-    expect(guide).toContain("Lock clips");
+    expect(guide).toContain("Lock videos");
     expect(guide).toContain("Screenshot");
     expect(guide).toContain("No pinch-zoom in practice");
     expect(guide).toContain("Past practice");
@@ -104,7 +104,8 @@ describe("practice session studio", () => {
     expect(player).toContain('surfaceType={Platform.OS === "android" ? "textureView" : undefined}');
     expect(player).toContain("useDecodeOnlyFlag: true");
     expect(player).toContain("allowSkippingMediaCodecFlush: true");
-    expect(player).not.toContain("android-still-only");
+    // Warm filmstrip mid-scrub: still frames via Skia (scrub-v7); cold strip chases Exo.
+    expect(player).toContain("android-still-only");
     expect(player).not.toContain("requestAnimationFrame");
   });
 

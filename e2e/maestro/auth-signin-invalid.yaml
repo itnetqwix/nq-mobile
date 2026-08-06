@@ -1,0 +1,46 @@
+# Auth: bad password fails and stays on sign-in
+appId: ${APP_ID}
+env:
+  TRAINEE_EMAIL: ${TRAINEE_EMAIL}
+  TRAINEE_PASSWORD: ${TRAINEE_PASSWORD}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      - "Sign in"
+      - "Welcome back"
+      - "Book Expert"
+    timeout: 60000
+- runFlow:
+    when:
+      notVisible: "Welcome back"
+    commands:
+      - tapOn:
+          text: "Sign in"
+          optional: true
+      - tapOn:
+          text: "Profile"
+          optional: true
+      - tapOn:
+          text: "Sign in"
+          optional: true
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 30000
+- tapOn: "Email"
+- inputText: ${TRAINEE_EMAIL}
+- tapOn: "Password"
+- inputText: "WrongPassword!1"
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible:
+      - "Sign in failed"
+      - "Check your email and password"
+      - "Sign in"
+    timeout: 30000
+# Still on auth after dismiss
+- tapOn:
+    text: "OK"
+    optional: true
+- assertVisible: "Sign in"

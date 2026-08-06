@@ -1,0 +1,32 @@
+# Auth: email/password sign-in (trainee) → Book Expert home
+# Requires staging TRAINEE_EMAIL / TRAINEE_PASSWORD
+appId: ${APP_ID}
+env:
+  TRAINEE_EMAIL: ${TRAINEE_EMAIL}
+  TRAINEE_PASSWORD: ${TRAINEE_PASSWORD}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      - "Sign in"
+      - "Welcome back"
+      - "Book Expert"
+    timeout: 60000
+# Guest home may show before auth — open login if needed
+- runFlow:
+    when:
+      visible: "Book Expert"
+      notVisible: "Sign in"
+    commands:
+      - tapOn:
+          text: "Sign in"
+          optional: true
+      - tapOn:
+          text: "Profile"
+          optional: true
+      - tapOn:
+          text: "Sign in"
+          optional: true
+- runFlow: flows/login-trainee.yaml
+- assertVisible: "Book Expert"

@@ -1,0 +1,50 @@
+# Auth: magic-link request UI (stops before inbox/OTP — code is out-of-band)
+appId: ${APP_ID}
+env:
+  TRAINEE_EMAIL: ${TRAINEE_EMAIL}
+  TRAINEE_PASSWORD: ${TRAINEE_PASSWORD}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      - "Sign in"
+      - "Welcome back"
+      - "Book Expert"
+    timeout: 60000
+- runFlow:
+    when:
+      notVisible: "Email me a sign-in link"
+    commands:
+      - tapOn:
+          text: "Sign in"
+          optional: true
+      - tapOn:
+          text: "Profile"
+          optional: true
+      - tapOn:
+          text: "Sign in"
+          optional: true
+- extendedWaitUntil:
+    visible: "Email me a sign-in link"
+    timeout: 30000
+- tapOn: "Email me a sign-in link"
+- extendedWaitUntil:
+    visible: "Sign in with email"
+    timeout: 15000
+- assertVisible: "Send me the link"
+- tapOn: "Email"
+- eraseText
+- inputText: ${TRAINEE_EMAIL}
+- tapOn: "Send me the link"
+- extendedWaitUntil:
+    visible:
+      - "Check your email"
+      - "Verify and sign in"
+      - "Resend code"
+    timeout: 30000
+- assertVisible: "Back to other sign-in options"
+- tapOn: "Back to other sign-in options"
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 15000

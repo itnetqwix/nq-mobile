@@ -69,7 +69,8 @@ describe("timeSlotUtils", () => {
   });
 
   it("builds a 6-week Monday-start month grid with bookable days in horizon", () => {
-    const anchor = DateTime.fromISO("2026-06-15", { zone });
+    // Anchor near "now" so in-month cells are not entirely past (fixed 2026-06 is stale).
+    const anchor = DateTime.now().setZone(zone).plus({ days: 14 });
     const { weeks, bookableDays } = buildCalendarMonthGrid(anchor, zone, 60);
     expect(weeks).toHaveLength(6);
     expect(weeks[0]).toHaveLength(7);

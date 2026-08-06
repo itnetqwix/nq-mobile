@@ -15,6 +15,13 @@ const requiredEnv = ["APP_ID", "TRAINEE_EMAIL", "TRAINEE_PASSWORD"];
 /** Critical money/trust paths — must exist (see docs/MAESTRO_CRITICAL_PATHS.md). */
 const CRITICAL_PATHS = [
   "flows/login-trainee.yaml",
+  "flows/open-auth.yaml",
+  "auth-signin.yaml",
+  "auth-signin-invalid.yaml",
+  "auth-forgot-password.yaml",
+  "auth-magic-link.yaml",
+  "auth-signup-trainee.yaml",
+  "auth-signup-navigation.yaml",
   "scheduled-booking-wizard.yaml",
   "scheduled-book-call-gameplan.yaml",
   "instant-book-accept-join-end.yaml",

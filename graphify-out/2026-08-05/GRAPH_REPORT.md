@@ -1,7 +1,7 @@
 # Graph Report - nq-mobile  (2026-08-05)
 
 ## Corpus Check
-- 1141 files · ~937,248 words
+- 1141 files · ~936,563 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -633,7 +633,7 @@ Nodes (44): useReduceMotion(), fetchSportCategories(), AuthEscapeLink(), Props, 
 
 ### Community 2 - "Home Content & CMS"
 Cohesion: 0.03
-Nodes (73): BookedSessionStatus, BookingReminderCadence, BrowseTrainersParams, ClipUploadSignClip, ClipUploadSignPayload, ClipUploadSignRow, createStorageCheckout(), EndSessionEarlyResponse (+65 more)
+Nodes (88): BookedSessionStatus, BookingReminderCadence, BrowseTrainersParams, ClipUploadSignClip, ClipUploadSignPayload, ClipUploadSignRow, createStorageCheckout(), EndSessionEarlyResponse (+80 more)
 
 ### Community 3 - "English Auth Translations"
 Cohesion: 0.02
@@ -933,15 +933,15 @@ Nodes (44): VoiceInputState, HomeCategoryChip, HomeCategoryChipsRow(), Props, us
 
 ### Community 77 - "Api Homeapi Putprofile"
 Cohesion: 0.06
-Nodes (51): lockerMutated, socketCacheEvent, socketReconnected, userSignedIn, userSignedOut, bumpAuthEpoch(), getAuthEpoch(), isInAuthGracePeriod() (+43 more)
+Nodes (52): lockerMutated, socketCacheEvent, socketReconnected, userSignedIn, userSignedOut, bumpAuthEpoch(), getAuthEpoch(), isInAuthGracePeriod() (+44 more)
 
 ### Community 78 - "Api Clipsshareapi Postclipsharerequests"
 Cohesion: 0.20
 Nodes (12): applyLanguageFromUser(), applyRtlLocale(), isRtlLocale(), localeRequiresRtlReload(), RTL_LANGUAGE_ROOTS, initialLng, APP_LANGUAGES, AppLanguageCode (+4 more)
 
 ### Community 79 - "Auth Authsessionguard Isinauthgraceperiod"
-Cohesion: 0.14
-Nodes (21): ClarityAuthBridge(), LogRocketAuthBridge(), clarity(), clearClarityUser(), identifyClarityUser(), initMobileClarity(), PROJECT_ID, setClarityScreenName() (+13 more)
+Cohesion: 0.32
+Nodes (10): attachLogRocketSessionHeader(), clearLogRocketUser(), getLogRocketSessionUrlSync(), identifyLogRocketUser(), initMobileLogRocket(), LogRocketUser, lr(), readAppId() (+2 more)
 
 ### Community 80 - "Calling Clips Phases"
 Cohesion: 0.06
@@ -1065,7 +1065,7 @@ Nodes (32): computeScrollKeyboardPadding(), keyboardAvoidingBehavior(), keyboard
 
 ### Community 110 - "Api Privacyapi"
 Cohesion: 0.05
-Nodes (54): fetchNotifications(), patchNotificationsMarkRead(), INSTANT_ALLOWED_MINUTES, isInstantDurationAllowed(), isScheduledSlotInPast(), shouldOpenTrainerScheduledBookingPopup(), LoaderContext, LoaderContextValue (+46 more)
+Nodes (52): fetchNotifications(), patchNotificationsMarkRead(), ClarityAuthBridge(), LogRocketAuthBridge(), LoaderContext, LoaderContextValue, LoaderProvider(), styles (+44 more)
 
 ### Community 111 - "Calling Useclipsync Hiddenvideosmap"
 Cohesion: 0.14
@@ -1220,8 +1220,8 @@ Cohesion: 0.24
 Nodes (11): HomeMainCont(), Props, HomeUploadInviteRow(), Props, Props, RecentUsersGrid(), Props, TrainerBoxCard() (+3 more)
 
 ### Community 149 - "Community 149"
-Cohesion: 0.13
-Nodes (14): Props, AppStatusBar(), BRAND, NEUTRALS_DARK, NEUTRALS_LIGHT, Palette, STATUS, buildNavigationTheme() (+6 more)
+Cohesion: 0.10
+Nodes (20): Props, clarity(), identifyClarityUser(), initMobileClarity(), PROJECT_ID, setClarityScreenName(), shouldInit(), AppStatusBar() (+12 more)
 
 ### Community 150 - "Instant Lesson Instantlessonbridge"
 Cohesion: 0.20
@@ -1245,7 +1245,7 @@ Nodes (47): cachedOnlineListsHaveUser(), coalesceKeys, flushScheduledInvalidatio
 
 ### Community 155 - "Components Sessionscalendar"
 Cohesion: 0.08
-Nodes (42): Props, RememberDeviceCheckbox(), styles, Props, styles, SystemStateActions(), Props, SystemStateHero() (+34 more)
+Nodes (43): Props, RememberDeviceCheckbox(), styles, Props, styles, SystemStateActions(), Props, SystemStateHero() (+35 more)
 
 ### Community 156 - "Locales En Wallet"
 Cohesion: 0.12
@@ -1336,8 +1336,8 @@ Cohesion: 0.12
 Nodes (16): monthly, one_time, yearly, storage, checkoutError, currentBadge, currentPlan, interval (+8 more)
 
 ### Community 178 - "Community 178"
-Cohesion: 0.13
-Nodes (15): fetchTrainerSlots(), postTrainerSlots(), compare(), DayState, fmt12(), hasOverlap(), HOURS, MINUTES (+7 more)
+Cohesion: 0.53
+Nodes (4): INSTANT_ALLOWED_MINUTES, isInstantDurationAllowed(), isScheduledSlotInPast(), shouldOpenTrainerScheduledBookingPopup()
 
 ### Community 179 - "Api Referralapi"
 Cohesion: 0.12
@@ -2513,7 +2513,7 @@ Nodes (29): 1. Current Architecture (High Level), 2. Key Pain Points Observed, 3
 
 ### Community 497 - "Community 497"
 Cohesion: 0.07
-Nodes (46): RefreshAccessResult, refreshAccessToken(), refreshAccessTokenResult(), AuthSessionRow, ensureAuthSessionRegistered(), fetchAuthSessions(), postLogout(), revokeAllAuthSessions() (+38 more)
+Nodes (47): RefreshAccessResult, refreshAccessToken(), refreshAccessTokenResult(), AuthSessionRow, ensureAuthSessionRegistered(), fetchAuthSessions(), postLogout(), revokeAllAuthSessions() (+39 more)
 
 ### Community 498 - "Community 498"
 Cohesion: 0.16
@@ -2775,9 +2775,9 @@ Nodes (3): 8. Files to Delete, Consolidate (Don't Delete — Move + Merge), Dele
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `useThemeColors()` connect `Live Call Modal Components` to `Api Cmsapi`, `Trainer Presence & Schedule`, `Home Content & CMS`, `App Themednavigationcontainer`, `Community 512`, `Social Feed & Friends`, `Community 134`, `Clip Share Inbox`, `AI Review & Insights`, `Active Call Registry`, `Community 520`, `Locales En`, `Components Legaltermsacceptance`, `Community 517`, `Calling Callpreferences`, `Api Trainerpromoapi`, `Api Pointsapi Fetchpointsbalance`, `Community 149`, `Instant Lesson Instantlessonbridge`, `Brand Brandedsessionloader`, `Community 280`, `Components Sessionscalendar`, `Community 158`, `Community 159`, `Community 549`, `A11y Usereducemotion Usereducemotion`, `Locales Es Faq`, `Calling Callcontext Usecall`, `Components Pendingauthresumebridge`, `Community 555`, `Api Homeapi`, `Community 429`, `Community 559`, `Community 178`, `Community 53`, `Ai Aiactions`, `Calling Callcontext`, `Locales En Points`, `Components Chatdayseparator`, `Context Authcontext`, `Api Homeapi Setonlineavailability`, `Coachmarks Coachmark`, `Components Instantlessonsessionactions`, `Community 197`, `Lib Deferredbookresume`, `Community 456`, `Community 457`, `Community 202`, `Config Dashboardroutes`, `Calling Lessonnetworktier Lessonnetworktier`, `Community 466`, `Api Homeapi Fetchinstantlessoneligibility`, `Community 468`, `Community 217`, `Api Browserrequestheaders`, `Community 92`, `Community 221`, `Components Authescapelink`, `Community 226`, `Calling Callrejoinstore`, `Locales De`, `Instant Lesson Instantlessoncallkeep`, `Community 112`, `Instant Lesson Instantlessonbridge`, `Community 114`, `Community 500`, `Locales Ja`?**
+- **Why does `useThemeColors()` connect `Live Call Modal Components` to `Api Cmsapi`, `Trainer Presence & Schedule`, `Home Content & CMS`, `App Themednavigationcontainer`, `Community 512`, `Social Feed & Friends`, `Community 134`, `Clip Share Inbox`, `AI Review & Insights`, `Active Call Registry`, `Community 520`, `Locales En`, `Components Legaltermsacceptance`, `Community 517`, `Calling Callpreferences`, `Api Trainerpromoapi`, `Api Pointsapi Fetchpointsbalance`, `Community 149`, `Instant Lesson Instantlessonbridge`, `Brand Brandedsessionloader`, `Community 280`, `Components Sessionscalendar`, `Community 158`, `Community 159`, `Community 549`, `A11y Usereducemotion Usereducemotion`, `Locales Es Faq`, `Calling Callcontext Usecall`, `Components Pendingauthresumebridge`, `Community 555`, `Api Homeapi`, `Community 429`, `Community 559`, `Community 53`, `Ai Aiactions`, `Calling Callcontext`, `Locales En Points`, `Components Chatdayseparator`, `Context Authcontext`, `Api Homeapi Setonlineavailability`, `Coachmarks Coachmark`, `Components Instantlessonsessionactions`, `Community 197`, `Lib Deferredbookresume`, `Community 456`, `Community 457`, `Community 202`, `Config Dashboardroutes`, `Calling Lessonnetworktier Lessonnetworktier`, `Community 466`, `Api Homeapi Fetchinstantlessoneligibility`, `Community 468`, `Community 217`, `Api Browserrequestheaders`, `Community 92`, `Community 221`, `Components Authescapelink`, `Community 226`, `Calling Callrejoinstore`, `Locales De`, `Instant Lesson Instantlessoncallkeep`, `Community 112`, `Instant Lesson Instantlessonbridge`, `Community 114`, `Community 500`, `Locales Ja`?**
   _High betweenness centrality (0.079) - this node is a cross-community bridge._
-- **Why does `useThemedStyles()` connect `Active Call Registry` to `Live Call Modal Components`, `Trainer Presence & Schedule`, `Home Content & CMS`, `Api Cmsapi`, `Community 512`, `Social Feed & Friends`, `Clip Share Inbox`, `AI Review & Insights`, `App Themednavigationcontainer`, `Community 520`, `Community 134`, `Locales En`, `Api Pointsapi Fetchpointsbalance`, `Brand Brandedsessionloader`, `Instant Lesson Instantlessonbridge`, `Community 534`, `Components Sessionscalendar`, `Community 158`, `A11y Usereducemotion Usereducemotion`, `Calling Annotationcoords`, `Locales Es Faq`, `Calling Callcontext Usecall`, `Components Pendingauthresumebridge`, `Community 555`, `Api Homeapi`, `Community 429`, `Community 559`, `Community 178`, `Community 53`, `Ai Aiactions`, `Calling Callcontext`, `Locales En Points`, `Calling Sessionextensionapi Extensionquote`, `Community 186`, `Components Chatdayseparator`, `Context Authcontext`, `Api Homeapi Setonlineavailability`, `Coachmarks Coachmark`, `Community 450`, `Community 197`, `Lib Deferredbookresume`, `Community 456`, `Community 457`, `Community 202`, `Config Dashboardroutes`, `Calling Lessonnetworktier Lessonnetworktier`, `Api Homeapi Fetchinstantlessoneligibility`, `Community 468`, `Community 217`, `Api Browserrequestheaders`, `Community 92`, `Community 226`, `Calling Callrejoinstore`, `Community 230`, `Locales De`, `Instant Lesson Instantlessoncallkeep`, `Community 112`, `Community 114`, `Community 500`, `Locales Ja`?**
+- **Why does `useThemedStyles()` connect `Active Call Registry` to `Live Call Modal Components`, `Trainer Presence & Schedule`, `Home Content & CMS`, `Api Cmsapi`, `Community 512`, `Social Feed & Friends`, `Clip Share Inbox`, `AI Review & Insights`, `App Themednavigationcontainer`, `Community 520`, `Community 134`, `Locales En`, `Api Pointsapi Fetchpointsbalance`, `Brand Brandedsessionloader`, `Instant Lesson Instantlessonbridge`, `Community 534`, `Components Sessionscalendar`, `Community 158`, `A11y Usereducemotion Usereducemotion`, `Calling Annotationcoords`, `Locales Es Faq`, `Calling Callcontext Usecall`, `Components Pendingauthresumebridge`, `Community 555`, `Api Homeapi`, `Community 429`, `Community 559`, `Community 53`, `Ai Aiactions`, `Calling Callcontext`, `Locales En Points`, `Calling Sessionextensionapi Extensionquote`, `Community 186`, `Components Chatdayseparator`, `Context Authcontext`, `Api Homeapi Setonlineavailability`, `Coachmarks Coachmark`, `Community 450`, `Community 197`, `Lib Deferredbookresume`, `Community 456`, `Community 457`, `Community 202`, `Config Dashboardroutes`, `Calling Lessonnetworktier Lessonnetworktier`, `Api Homeapi Fetchinstantlessoneligibility`, `Community 468`, `Community 217`, `Api Browserrequestheaders`, `Community 92`, `Community 226`, `Calling Callrejoinstore`, `Community 230`, `Locales De`, `Instant Lesson Instantlessoncallkeep`, `Community 112`, `Community 114`, `Community 500`, `Locales Ja`?**
   _High betweenness centrality (0.045) - this node is a cross-community bridge._
 - **Why does `settings` connect `English Settings Translations` to `Locales En Aggressive`, `Components Comparetrainersmodal`?**
   _High betweenness centrality (0.044) - this node is a cross-community bridge._

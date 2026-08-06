@@ -160,8 +160,8 @@
     "semantic_hash": ""
   },
   "scripts/validate-maestro-flows.mjs": {
-    "mtime": 1785176107.9735763,
-    "ast_hash": "c2dd1eda37c06645a22a645a6d592c49",
+    "mtime": 1785920365.6257458,
+    "ast_hash": "9369d4769f5c3524c6e0dfea924a3452",
     "semantic_hash": ""
   },
   "skills-lock.json": {
@@ -1065,8 +1065,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/earlyEndReasons.test.ts": {
-    "mtime": 1784104988.3374314,
-    "ast_hash": "2bd33283ee498e19590e658a5ac62401",
+    "mtime": 1785920305.3964133,
+    "ast_hash": "831277cd8221228747531108dcc8e6d3",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/extensionPaymentRecoverability.test.ts": {
@@ -1115,8 +1115,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonQaMatrix.test.ts": {
-    "mtime": 1784739144.2356188,
-    "ast_hash": "2245ff73d7cb060fb23e3e706eb3b888",
+    "mtime": 1785920328.606025,
+    "ast_hash": "60da656b5612244ffecd1b3422b4666c",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonQaMatrixCoverage.test.ts": {
@@ -3700,8 +3700,8 @@
     "semantic_hash": ""
   },
   "src/features/practice-session/__tests__/practiceStudio.smoke.test.ts": {
-    "mtime": 1784056873.6103644,
-    "ast_hash": "73ed16e6f1dfd59936d38684b51d2423",
+    "mtime": 1785920311.1242728,
+    "ast_hash": "e288a888c0c26ca284116367e11ee792",
     "semantic_hash": ""
   },
   "src/features/practice-session/__tests__/usePracticeStrokes.test.ts": {
@@ -3770,8 +3770,8 @@
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/__tests__/timeSlotUtils.test.ts": {
-    "mtime": 1782374072.896418,
-    "ast_hash": "ec2fbb3c866128c03f222cb1a51fd49c",
+    "mtime": 1785920313.0951316,
+    "ast_hash": "f598fb814e73a285d055f2b38b69c166",
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/components/ScheduleBookingCalendar.tsx": {
@@ -5635,8 +5635,8 @@
     "semantic_hash": ""
   },
   "docs/MAESTRO_CRITICAL_PATHS.md": {
-    "mtime": 1785176003.2129333,
-    "ast_hash": "504d0e443650427a165694ae12570f2f",
+    "mtime": 1785920367.3255708,
+    "ast_hash": "d604087daf6930d538ec834d02c523e7",
     "semantic_hash": ""
   },
   "docs/MOBILE_UI_PHASES.md": {
@@ -5680,8 +5680,8 @@
     "semantic_hash": ""
   },
   "e2e/maestro/README.md": {
-    "mtime": 1785176153.8665278,
-    "ast_hash": "1728bf1eb69335944da55f55d463be38",
+    "mtime": 1785920376.304684,
+    "ast_hash": "08fd8ce3d1bf8ed650d62e0c1f65e83b",
     "semantic_hash": ""
   },
   "e2e/maestro/flows/login-trainee.yaml": {
@@ -5807,6 +5807,41 @@
   "src/features/auth/lib/agePolicy.ts": {
     "mtime": 1785913453.3812702,
     "ast_hash": "e6734dffe53f0557f746b9f77ed457d7",
+    "semantic_hash": ""
+  },
+  "src/features/auth/__tests__/authFlows.logic.test.ts": {
+    "mtime": 1785920331.364672,
+    "ast_hash": "a8d8ec931b746c40b9af678c377ffdf1",
+    "semantic_hash": ""
+  },
+  "e2e/maestro/auth-magic-link.yaml": {
+    "mtime": 1785920412.1772068,
+    "ast_hash": "ccbacccff96c56f633e0fcd34ae1abad",
+    "semantic_hash": ""
+  },
+  "e2e/maestro/auth-signin-invalid.yaml": {
+    "mtime": 1785920409.2500682,
+    "ast_hash": "50483b9db3b3590c5740f0ba0ce694e5",
+    "semantic_hash": ""
+  },
+  "e2e/maestro/auth-signin.yaml": {
+    "mtime": 1785920334.2990658,
+    "ast_hash": "5df3da8d217a4a7e5901019caf8f6fff",
+    "semantic_hash": ""
+  },
+  "e2e/maestro/auth-signup-navigation.yaml": {
+    "mtime": 1785920413.8398247,
+    "ast_hash": "84b0cad7d8af85725069ef9b547f4f28",
+    "semantic_hash": ""
+  },
+  "e2e/maestro/auth-signup-trainee.yaml": {
+    "mtime": 1785920412.9791217,
+    "ast_hash": "4efb21e9c83f804b50226e69cca1dfa1",
+    "semantic_hash": ""
+  },
+  "e2e/maestro/flows/open-auth.yaml": {
+    "mtime": 1785920354.1505182,
+    "ast_hash": "a9ae108f3e0bebec1604376d564df688",
     "semantic_hash": ""
   }
 }

@@ -1,0 +1,81 @@
+# Auth: Enthusiast signup wizard through profile (verify OTP is out-of-band).
+# Optional env SIGNUP_EMAIL — defaults to unique address each run.
+# Full account create needs real email OTP; this flow asserts the multi-step UI.
+appId: ${APP_ID}
+env:
+  TRAINEE_EMAIL: ${TRAINEE_EMAIL}
+  TRAINEE_PASSWORD: ${TRAINEE_PASSWORD}
+  SIGNUP_EMAIL: ${SIGNUP_EMAIL}
+  SIGNUP_FULL_NAME: ${SIGNUP_FULL_NAME}
+  SIGNUP_PHONE: ${SIGNUP_PHONE}
+  SIGNUP_DOB: ${SIGNUP_DOB}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      - "Sign in"
+      - "Welcome back"
+      - "Book Expert"
+      - "Create account"
+    timeout: 60000
+- runFlow:
+    when:
+      notVisible: "Create account"
+    commands:
+      - tapOn:
+          text: "Sign in"
+          optional: true
+      - tapOn:
+          text: "Profile"
+          optional: true
+      - tapOn:
+          text: "Sign in"
+          optional: true
+- extendedWaitUntil:
+    visible:
+      - "Create account"
+      - "Don't have an account?"
+    timeout: 30000
+- tapOn:
+    text: "Create account"
+    optional: true
+- tapOn:
+    text: "Create an account"
+    optional: true
+- extendedWaitUntil:
+    visible: "Account type"
+    timeout: 20000
+- assertVisible: "Enthusiast"
+- assertVisible: "Expert"
+# Stay Enthusiast for this path
+- tapOn: "Enthusiast"
+- tapOn: "Continue"
+# Trainee skips sport category → profile
+- extendedWaitUntil:
+    visible: "Full name"
+    timeout: 20000
+- tapOn: "Full name"
+- inputText: ${SIGNUP_FULL_NAME}
+- tapOn: "Email"
+- inputText: ${SIGNUP_EMAIL}
+- tapOn: "Phone"
+- inputText: ${SIGNUP_PHONE}
+- scrollUntilVisible:
+    element: "Date of birth"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Date of birth"
+- inputText: ${SIGNUP_DOB}
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible:
+      - "Verify"
+      - "Send email OTP"
+      - "Verification code"
+      - "Terms"
+    timeout: 30000
+# Full create needs inbox OTP — not automated. Optional fields for manual complete runs.
+- tapOn:
+    text: "Send email OTP"
+    optional: true
