@@ -135,7 +135,7 @@ export function TrainerBrowseCard({
           </View>
           <View style={styles.cardInfo}>
             <View style={styles.cardTitleRow}>
-              <Text style={styles.trainerName} numberOfLines={1}>
+              <Text style={styles.trainerName} numberOfLines={2}>
                 {name}
               </Text>
               {verified ? (
@@ -319,7 +319,14 @@ function useCardStyles() {
       justifyContent: "space-between",
       gap: 6,
     },
-    trainerName: { ...typography.bodySm, color: colors.text, flex: 1, fontWeight: "700" },
+    trainerName: {
+      ...typography.bodySm,
+      color: colors.text,
+      flex: 1,
+      flexShrink: 1,
+      minWidth: 0,
+      fontWeight: "700",
+    },
     trainerCat: { ...typography.caption, color: colors.textMuted, marginTop: 2 },
     metaRow: {
       flexDirection: "row",

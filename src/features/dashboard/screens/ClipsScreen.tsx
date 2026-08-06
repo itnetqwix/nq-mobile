@@ -587,7 +587,7 @@ export function ClipsScreen() {
 
   const sharedClipsFlat = useMemo(() => {
     const all = sharedGroups.flatMap((grp) => dedupeClipsById(grp.clips));
-    return dedupeClipsById(all);
+    return sortClipsByCreatedAtDesc(dedupeClipsById(all));
   }, [sharedGroups]);
 
   const myClipCount = useMemo(

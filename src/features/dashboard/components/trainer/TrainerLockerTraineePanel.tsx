@@ -8,6 +8,7 @@ import {
   parseTraineeClipGroups,
 } from "../../../../lib/clips/traineeClipGroups";
 import type { LockerClip } from "../../../clips/api/clipsApi";
+import { sortClipsByCreatedAtDesc } from "../../../clips/sortClipsByCreatedAt";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemedStyles } from "../../../../theme";
 import { TrainerRecentTraineesSection } from "./TrainerRecentTraineesSection";
@@ -72,7 +73,7 @@ export function TrainerLockerTraineePanel({
               defaultValue: "{{name}}'s clips",
             })}
           </Text>
-          {selectedGroup.clips.map((clip, index) =>
+          {sortClipsByCreatedAtDesc(selectedGroup.clips).map((clip, index) =>
             renderClipRow(clip, `trainee-clip-${selectedGroup.traineeId}-${String(clip._id ?? index)}`, index)
           )}
         </View>

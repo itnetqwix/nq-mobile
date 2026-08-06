@@ -83,7 +83,12 @@ export function playableBookingClips(
   session: Record<string, any> | null | undefined,
   readinessClips?: JoinReadinessClipLike[] | null
 ): ClipRecord[] {
-  return mergeSessionClips(session, readinessClips).filter(isPlayableVideoClip);
+  const clips = mergeSessionClips(session, readinessClips).filter(isPlayableVideoClip);
+  return [...clips].sort((a, b) => {
+    const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
+  });
 }
 
 /** True when booking rows only carry clip ids — need a fresh scheduled-meetings fetch. */

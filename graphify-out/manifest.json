@@ -160,7 +160,7 @@
     "semantic_hash": ""
   },
   "scripts/validate-maestro-flows.mjs": {
-    "mtime": 1785920365.6257458,
+    "mtime": 1785999754.2604177,
     "ast_hash": "9369d4769f5c3524c6e0dfea924a3452",
     "semantic_hash": ""
   },
@@ -970,8 +970,8 @@
     "semantic_hash": ""
   },
   "src/features/bookexpert/components/TrainerBrowseCard.tsx": {
-    "mtime": 1784803131.5542035,
-    "ast_hash": "a484506c2e09f3f478b3f970436f7fe7",
+    "mtime": 1786035772.7107844,
+    "ast_hash": "2f2f96fa885ff39acb5797ae8e97fde1",
     "semantic_hash": ""
   },
   "src/features/bookexpert/components/TrainerBrowseFiltersSheet.tsx": {
@@ -1065,7 +1065,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/earlyEndReasons.test.ts": {
-    "mtime": 1785920305.3964133,
+    "mtime": 1785999754.3041506,
     "ast_hash": "831277cd8221228747531108dcc8e6d3",
     "semantic_hash": ""
   },
@@ -1115,7 +1115,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonQaMatrix.test.ts": {
-    "mtime": 1785920328.606025,
+    "mtime": 1785999754.273346,
     "ast_hash": "60da656b5612244ffecd1b3422b4666c",
     "semantic_hash": ""
   },
@@ -1335,8 +1335,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/clipSyncUtils.ts": {
-    "mtime": 1783415251.383151,
-    "ast_hash": "27a7288647cbad4a84c247e64baf8143",
+    "mtime": 1786035752.535069,
+    "ast_hash": "63eba12b4144bf9ac3f4e849dc47ed92",
     "semantic_hash": ""
   },
   "src/features/calling/clipZoomPanUtils.ts": {
@@ -1820,7 +1820,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/liveLessonQaMatrix.ts": {
-    "mtime": 1785852437.4850814,
+    "mtime": 1786016041.3559754,
     "ast_hash": "329e30f5b0d073365842fb36b056a91b",
     "semantic_hash": ""
   },
@@ -2100,7 +2100,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/useSessionPresence.ts": {
-    "mtime": 1785852437.4835603,
+    "mtime": 1786016041.355588,
     "ast_hash": "5340886afd623f275c443d3a3cfdffdb",
     "semantic_hash": ""
   },
@@ -2875,8 +2875,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerLockerTraineePanel.tsx": {
-    "mtime": 1784626706.7513487,
-    "ast_hash": "6848d958a820070a7153ec9a881d6df0",
+    "mtime": 1786035738.8773508,
+    "ast_hash": "e5a735499a1110f482416e3f24fbd7c9",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerPulseHero.tsx": {
@@ -3045,8 +3045,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/ClipsScreen.tsx": {
-    "mtime": 1784653257.6668768,
-    "ast_hash": "ebf532e567a0aa45dcaddb9bb3f5db47",
+    "mtime": 1786035720.856464,
+    "ast_hash": "3ae5d4aca005635f69406b8e5fae43a6",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/CommunityScreen.tsx": {
@@ -3700,7 +3700,7 @@
     "semantic_hash": ""
   },
   "src/features/practice-session/__tests__/practiceStudio.smoke.test.ts": {
-    "mtime": 1785920311.1242728,
+    "mtime": 1785999754.2369673,
     "ast_hash": "e288a888c0c26ca284116367e11ee792",
     "semantic_hash": ""
   },
@@ -3770,7 +3770,7 @@
     "semantic_hash": ""
   },
   "src/features/scheduled-booking/__tests__/timeSlotUtils.test.ts": {
-    "mtime": 1785920313.0951316,
+    "mtime": 1785999754.2373412,
     "ast_hash": "f598fb814e73a285d055f2b38b69c166",
     "semantic_hash": ""
   },
@@ -5635,7 +5635,7 @@
     "semantic_hash": ""
   },
   "docs/MAESTRO_CRITICAL_PATHS.md": {
-    "mtime": 1785920367.3255708,
+    "mtime": 1785999754.2369835,
     "ast_hash": "d604087daf6930d538ec834d02c523e7",
     "semantic_hash": ""
   },
@@ -5680,7 +5680,7 @@
     "semantic_hash": ""
   },
   "e2e/maestro/README.md": {
-    "mtime": 1785920376.304684,
+    "mtime": 1785999754.2599213,
     "ast_hash": "08fd8ce3d1bf8ed650d62e0c1f65e83b",
     "semantic_hash": ""
   },
@@ -5810,37 +5810,37 @@
     "semantic_hash": ""
   },
   "src/features/auth/__tests__/authFlows.logic.test.ts": {
-    "mtime": 1785920331.364672,
+    "mtime": 1785999754.2717485,
     "ast_hash": "a8d8ec931b746c40b9af678c377ffdf1",
     "semantic_hash": ""
   },
   "e2e/maestro/auth-magic-link.yaml": {
-    "mtime": 1785920412.1772068,
+    "mtime": 1785999754.2734613,
     "ast_hash": "ccbacccff96c56f633e0fcd34ae1abad",
     "semantic_hash": ""
   },
   "e2e/maestro/auth-signin-invalid.yaml": {
-    "mtime": 1785920409.2500682,
+    "mtime": 1785999754.2734513,
     "ast_hash": "50483b9db3b3590c5740f0ba0ce694e5",
     "semantic_hash": ""
   },
   "e2e/maestro/auth-signin.yaml": {
-    "mtime": 1785920334.2990658,
+    "mtime": 1785999754.259958,
     "ast_hash": "5df3da8d217a4a7e5901019caf8f6fff",
     "semantic_hash": ""
   },
   "e2e/maestro/auth-signup-navigation.yaml": {
-    "mtime": 1785920413.8398247,
+    "mtime": 1785999754.3040922,
     "ast_hash": "84b0cad7d8af85725069ef9b547f4f28",
     "semantic_hash": ""
   },
   "e2e/maestro/auth-signup-trainee.yaml": {
-    "mtime": 1785920412.9791217,
+    "mtime": 1785999754.3079152,
     "ast_hash": "4efb21e9c83f804b50226e69cca1dfa1",
     "semantic_hash": ""
   },
   "e2e/maestro/flows/open-auth.yaml": {
-    "mtime": 1785920354.1505182,
+    "mtime": 1785999754.2727866,
     "ast_hash": "a9ae108f3e0bebec1604376d564df688",
     "semantic_hash": ""
   }
