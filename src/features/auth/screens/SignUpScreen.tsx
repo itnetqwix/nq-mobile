@@ -111,13 +111,19 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     ?.trim()
     .toUpperCase();
   const referrerIdParam = (route.params?.referrerId ?? deepReferral.referrerId)?.trim();
-  const inviteWantsExpert = deepReferral.asExpert === true;
-  const inviteWantsExpertRef = useRef(inviteWantsExpert);
-  inviteWantsExpertRef.current = inviteWantsExpert;
+  const lockedInviteType =
+    (route.params?.lockedAccountType as
+      | typeof AccountType.TRAINER
+      | typeof AccountType.TRAINEE
+      | undefined) ??
+    deepReferral.lockedAccountType ??
+    (deepReferral.asExpert === true ? AccountType.TRAINER : null);
+  const lockedInviteTypeRef = useRef(lockedInviteType);
+  lockedInviteTypeRef.current = lockedInviteType;
 
   useEffect(() => {
-    if (inviteWantsExpert) setAccountType(AccountType.TRAINER);
-  }, [inviteWantsExpert]);
+    if (lockedInviteType) setAccountType(lockedInviteType);
+  }, [lockedInviteType]);
 
   const referralResolveQuery = useQuery({
     queryKey: ["referralResolve", referralCodeParam, referrerIdParam],
@@ -153,8 +159,8 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
         setPhoneCountry(split.country);
         setPhoneNational(split.national);
       }
-      // A fresh Expert invite outranks whatever role the stale draft held.
-      if (draft.accountType && !inviteWantsExpertRef.current) {
+      // A fresh invite-role lock outranks whatever role the stale draft held.
+      if (draft.accountType && !lockedInviteTypeRef.current) {
         setAccountType(draft.accountType);
       }
       if (draft.category !== undefined) setCategory(draft.category);
@@ -309,22 +315,25 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     return null;
   };
 
-  const buildPayload = (usePassword: string, sso?: boolean): SignUpPayload => ({
-    fullname: fullname.trim(),
-    email: email.trim(),
-    password: usePassword,
-    mobile_no: mobile,
-    account_type: accountType,
-    date_of_birth: dateOfBirth.trim(),
-    category: isTrainerAccount ? (category ?? undefined) : undefined,
-    tcpa,
-    accepted_terms_and_privacy: acceptedTermsAndPrivacy,
-    isGoogleRegister: Boolean(sso && route.params?.ssoProvider === "google"),
-    isAppleRegister: Boolean(sso && route.params?.ssoProvider === "apple"),
-    sso_signup_token: sso ? route.params?.ssoSignupToken : undefined,
-    ...(referralCodeParam ? { referral_code: referralCodeParam } : {}),
-    ...(referrerIdParam ? { referrer_id: referrerIdParam } : {}),
-  });
+  const buildPayload = (usePassword: string, sso?: boolean): SignUpPayload => {
+    const seat = lockedInviteType ?? accountType;
+    return {
+      fullname: fullname.trim(),
+      email: email.trim(),
+      password: usePassword,
+      mobile_no: mobile,
+      account_type: seat,
+      date_of_birth: dateOfBirth.trim(),
+      category: seat === AccountType.TRAINER ? (category ?? undefined) : undefined,
+      tcpa,
+      accepted_terms_and_privacy: acceptedTermsAndPrivacy,
+      isGoogleRegister: Boolean(sso && route.params?.ssoProvider === "google"),
+      isAppleRegister: Boolean(sso && route.params?.ssoProvider === "apple"),
+      sso_signup_token: sso ? route.params?.ssoSignupToken : undefined,
+      ...(referralCodeParam ? { referral_code: referralCodeParam } : {}),
+      ...(referrerIdParam ? { referrer_id: referrerIdParam } : {}),
+    };
+  };
 
   const onContinueFromAccountType = () => {
     setStep(isTrainerAccount ? "category" : "profile");
@@ -450,12 +459,23 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               />
             ) : null}
             <Text style={styles.sectionLabel}>{t("auth.accountTypeLabel")}</Text>
-            <Text style={styles.categoryHint}>{t("auth.accountTypeStepHint")}</Text>
+            <Text style={styles.categoryHint}>
+              {lockedInviteType
+                ? t("auth.accountTypeInviteLocked", {
+                    defaultValue:
+                      lockedInviteType === AccountType.TRAINER
+                        ? "This invite is for Expert signup only."
+                        : "This invite is for Enthusiast signup only.",
+                  })
+                : t("auth.accountTypeStepHint")}
+            </Text>
             <View style={styles.row}>
               <TypeChip
                 label={t("auth.trainee")}
                 selected={accountType === AccountType.TRAINEE}
+                disabled={Boolean(lockedInviteType && lockedInviteType !== AccountType.TRAINEE)}
                 onPress={() => {
+                  if (lockedInviteType && lockedInviteType !== AccountType.TRAINEE) return;
                   setAccountType(AccountType.TRAINEE);
                   setCategory(null);
                 }}
@@ -463,7 +483,11 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               <TypeChip
                 label={t("auth.trainer")}
                 selected={accountType === AccountType.TRAINER}
-                onPress={() => setAccountType(AccountType.TRAINER)}
+                disabled={Boolean(lockedInviteType && lockedInviteType !== AccountType.TRAINER)}
+                onPress={() => {
+                  if (lockedInviteType && lockedInviteType !== AccountType.TRAINER) return;
+                  setAccountType(AccountType.TRAINER);
+                }}
               />
             </View>
             <Button label={t("auth.continue")} size="lg" onPress={onContinueFromAccountType} />
@@ -710,14 +734,24 @@ function TypeChip({
   label,
   selected,
   onPress,
+  disabled = false,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
+  disabled?: boolean;
 }) {
   const styles = useSignUpStyles();
   return (
-    <Pressable onPress={onPress} style={[styles.chip, selected && styles.chipSelected]}>
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={[
+        styles.chip,
+        selected && styles.chipSelected,
+        disabled && !selected && styles.chipDisabled,
+      ]}
+    >
       <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
     </Pressable>
   );
@@ -802,6 +836,9 @@ function useSignUpStyles() {
       chipSelected: {
         borderColor: palette.brandAccent,
         backgroundColor: palette.brandAccentSubtle,
+      },
+      chipDisabled: {
+        opacity: 0.4,
       },
       chipText: { color: palette.text, fontWeight: "600" },
       chipTextSelected: { color: palette.brandAccent },

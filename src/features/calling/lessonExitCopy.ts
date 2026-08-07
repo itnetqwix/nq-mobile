@@ -8,8 +8,7 @@ import { ROLE_LABEL, yourPartnerRole } from "../../lib/intl/terminology";
 export type DepartureRole = "trainer" | "trainee";
 
 export function leaveLessonHangupLabel(_isTrainer: boolean): string {
-  // Both roles initiate the same asymmetric departure — Leave, not End-for-all.
-  return "Leave lesson";
+  return "End";
 }
 
 export function leaveLessonConfirmTitle(): string {

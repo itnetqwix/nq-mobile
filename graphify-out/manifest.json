@@ -905,8 +905,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/screens/SignUpScreen.tsx": {
-    "mtime": 1785913582.6624687,
-    "ast_hash": "93d28c408081c4e239fd20c8580c9da8",
+    "mtime": 1786094567.0124588,
+    "ast_hash": "535d4b1bfbf46b1c5558ed8914923d59",
     "semantic_hash": ""
   },
   "src/features/auth/screens/WakeUpScreen.tsx": {
@@ -1080,8 +1080,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/lessonExitCopy.test.ts": {
-    "mtime": 1783881934.4735243,
-    "ast_hash": "748c322fa5c0d94251374805800418c6",
+    "mtime": 1786095475.9498894,
+    "ast_hash": "0afbbfdbbff570fd6391c7c77405d376",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/lessonTimerLogic.test.ts": {
@@ -1130,8 +1130,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/reportDataUtils.test.ts": {
-    "mtime": 1783939001.7279751,
-    "ast_hash": "2c971a932227b26aa033b925825aad71",
+    "mtime": 1786097557.4997995,
+    "ast_hash": "311c677b59bd9e40076516dc0bfce691",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/resolveDisplayNaturalSize.test.ts": {
@@ -1590,8 +1590,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionGamePlanModal.tsx": {
-    "mtime": 1784886293.948424,
-    "ast_hash": "8c3a040559a9c6aa5e4e8337b710f342",
+    "mtime": 1786095468.678132,
+    "ast_hash": "ced6b30f1e5a18923ea66c26b6697aed",
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionHandoffScreen.tsx": {
@@ -1775,8 +1775,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/lessonExitCopy.ts": {
-    "mtime": 1784185728.6734445,
-    "ast_hash": "6425b6c44fe17db0ba03733810b73133",
+    "mtime": 1786095474.1624722,
+    "ast_hash": "2bb3b17945e53799bb1d00a7516b40b1",
     "semantic_hash": ""
   },
   "src/features/calling/lessonNetworkTier.ts": {
@@ -1950,8 +1950,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/reportDataUtils.ts": {
-    "mtime": 1783938951.1209648,
-    "ast_hash": "42bec2219c147cbba3a4d1f8e433c381",
+    "mtime": 1786097556.7650392,
+    "ast_hash": "fe0cf6bc266c487d2d8e6b32a07fbb25",
     "semantic_hash": ""
   },
   "src/features/calling/resolveExtensionAutoPay.ts": {
@@ -2775,8 +2775,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/shared/ReferFriendsBanner.tsx": {
-    "mtime": 1784194785.6942172,
-    "ast_hash": "c1e1f22e2154639d8c886f427edd487e",
+    "mtime": 1786094504.5931253,
+    "ast_hash": "2c1520a1a89ba66216458e494bcf85e7",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/shared/TipsForYouSection.tsx": {
@@ -3100,8 +3100,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/InviteFriendsScreen.tsx": {
-    "mtime": 1784194785.8027582,
-    "ast_hash": "5e23755192ceb50891f0ab6e8091ee9e",
+    "mtime": 1786094441.893072,
+    "ast_hash": "6bde88e8863d588a5df265ebdf244c74",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/MeetingRoomScreen.tsx": {
@@ -3740,8 +3740,8 @@
     "semantic_hash": ""
   },
   "src/features/referral/hooks/useReferralSignupParams.ts": {
-    "mtime": 1785519177.8093932,
-    "ast_hash": "4015f2d06ca36ce9768d8e65963c651f",
+    "mtime": 1786094454.0694594,
+    "ast_hash": "e378bb0e7044493f8e0becb7d0937849",
     "semantic_hash": ""
   },
   "src/features/schedule/screens/ScheduleScreen.tsx": {
@@ -4715,8 +4715,8 @@
     "semantic_hash": ""
   },
   "src/lib/imageUtils.ts": {
-    "mtime": 1779945053.0890658,
-    "ast_hash": "673ecb6cefab19f89c2b5995d1fb4976",
+    "mtime": 1786097548.516622,
+    "ast_hash": "e03d2dd547803ba236576e6edd8b6966",
     "semantic_hash": ""
   },
   "src/lib/intl/__tests__/currency.test.ts": {
@@ -5395,8 +5395,8 @@
     "semantic_hash": ""
   },
   "src/navigation/types.ts": {
-    "mtime": 1784654729.714217,
-    "ast_hash": "fcdb1bc8108735e916df69d84da5a19b",
+    "mtime": 1786094548.3480968,
+    "ast_hash": "5d0e74f75f85d46ccacf561add26dfcf",
     "semantic_hash": ""
   },
   "src/navigation/useFloatingTabBarBottomInset.ts": {
@@ -5842,6 +5842,16 @@
   "e2e/maestro/flows/open-auth.yaml": {
     "mtime": 1785999754.2727866,
     "ast_hash": "a9ae108f3e0bebec1604376d564df688",
+    "semantic_hash": ""
+  },
+  "src/features/referral/lib/signupInviteLink.selfcheck.ts": {
+    "mtime": 1786094524.11814,
+    "ast_hash": "af1e9cda992a3044e5c898fcdc36899c",
+    "semantic_hash": ""
+  },
+  "src/features/referral/lib/signupInviteLink.ts": {
+    "mtime": 1786094337.1782262,
+    "ast_hash": "12a5d5d0fb0fceb5dd2d6dc04432321c",
     "semantic_hash": ""
   }
 }

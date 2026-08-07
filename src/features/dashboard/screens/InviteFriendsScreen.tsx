@@ -39,6 +39,7 @@ import {
   type ReferralRewardPreviewPoints,
 } from "../../referral/api/referralApi";
 import { DashboardPersonTile } from "../components/shared/DashboardPersonTile";
+import { withSignupInviteRole } from "../../referral/lib/signupInviteLink";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -58,16 +59,19 @@ type ReferralRow = {
 /**
  * Build a referral link that the deep-link signup screen can consume.
  *
- * The web signup page reads `?ref=<referrerUserId>` to attribute a new
- * account back to its inviter (see backend `inviteFriend` which writes the
- * referrer id on the `ReferredUser` record). Falls back to the bare web
- * origin if we don't have a user id (e.g. mid-onboarding before /auth/me
- * has populated).
+ * The web signup page reads `?ref=<referrerUserId>` / `?code=` for attribution
+ * and `?role=expert|enthusiast` to lock the seat.
  */
-function buildReferralLink(userId: string | null | undefined, code?: string | null): string {
-  if (code) return `${WEB_APP_ORIGIN}/signup?code=${encodeURIComponent(code)}`;
-  if (!userId) return WEB_APP_ORIGIN;
-  return `${WEB_APP_ORIGIN}/signup?ref=${encodeURIComponent(userId)}`;
+function buildReferralLink(
+  userId: string | null | undefined,
+  code: string | null | undefined,
+  inviteTarget: string
+): string {
+  let base: string;
+  if (code) base = `${WEB_APP_ORIGIN}/sign-up?code=${encodeURIComponent(code)}`;
+  else if (!userId) base = `${WEB_APP_ORIGIN}/sign-up`;
+  else base = `${WEB_APP_ORIGIN}/sign-up?ref=${encodeURIComponent(userId)}`;
+  return withSignupInviteRole(base, inviteTarget);
 }
 
 function rewardSummaryPoints(preview: ReferralRewardPreviewPoints | undefined): string {
@@ -115,12 +119,15 @@ export function InviteFriendsScreen() {
   const program = programQuery.data;
 
   const referralLink = useMemo(() => {
-    if (program?.webLink) return program.webLink;
-    return buildReferralLink(
-      (user as { _id?: string } | null | undefined)?._id,
-      program?.referralCode
-    );
-  }, [user, program]);
+    const base = program?.webLink
+      ? program.webLink
+      : buildReferralLink(
+          (user as { _id?: string } | null | undefined)?._id,
+          program?.referralCode,
+          inviteTarget
+        );
+    return withSignupInviteRole(base, inviteTarget);
+  }, [user, program, inviteTarget]);
 
   const activeRewardPreviewPoints = useMemo(() => {
     if (!program?.rewardMatrixPoints) return undefined;
@@ -522,6 +529,22 @@ export function InviteFriendsScreen() {
                 "Enter one or more emails. We will send your friend a personal invite to join NetQwix.",
             })}
           </Text>
+
+          <Text style={[styles.cardEyebrow, { color: c.textMuted, marginTop: space.sm }]}>
+            {t("invites.inviteAsTitle", { defaultValue: "Invite them to join as" })}
+          </Text>
+          <View style={styles.targetRow}>
+            <TargetChip
+              label={t("invites.targetTrainee", { defaultValue: "Enthusiast" })}
+              selected={inviteTarget === AccountType.TRAINEE}
+              onPress={() => setInviteTarget(AccountType.TRAINEE)}
+            />
+            <TargetChip
+              label={t("invites.targetTrainer", { defaultValue: "Expert" })}
+              selected={inviteTarget === AccountType.TRAINER}
+              onPress={() => setInviteTarget(AccountType.TRAINER)}
+            />
+          </View>
 
           <View style={{ gap: space.sm, marginTop: space.sm }}>
             <Text style={styles.label}>{t("invites.emailLabel")}</Text>

@@ -74,6 +74,8 @@ type Props = {
   traineeName?: string;
   /** Edit an existing locker plan (no post-call chat flow). */
   lockerEdit?: boolean;
+  /** PDF Preview CTA — off during live lesson; on for locker edits. */
+  allowPdfPreview?: boolean;
   onSaved?: () => void;
   onClose: () => void;
 };
@@ -86,9 +88,11 @@ export function SessionGamePlanModal({
   trainerName,
   traineeName,
   lockerEdit = false,
+  allowPdfPreview,
   onSaved,
   onClose,
 }: Props) {
+  const showPdfPreview = allowPdfPreview ?? lockerEdit;
   const { t } = useAppTranslation();
   const { user: authUser } = useAuth();
   const c = useThemeColors();
@@ -878,21 +882,23 @@ export function SessionGamePlanModal({
               {lockerEdit ? (
                 <>
                   <View style={styles.footerSecondaryRow}>
-                    <Pressable
-                      style={[
-                        styles.footerSecondaryBtn,
-                        styles.btnPreviewOutline,
-                        (saving || previewBusy) && styles.btnDisabled,
-                      ]}
-                      onPress={() => void previewPdf()}
-                      disabled={saving || previewBusy || reportItems.length === 0}
-                    >
-                      <Text style={styles.btnPreviewText}>
-                        {previewBusy
-                          ? t("calling.gamePlan.previewBuilding")
-                          : t("calling.gamePlan.previewPdf")}
-                      </Text>
-                    </Pressable>
+                    {showPdfPreview ? (
+                      <Pressable
+                        style={[
+                          styles.footerSecondaryBtn,
+                          styles.btnPreviewOutline,
+                          (saving || previewBusy) && styles.btnDisabled,
+                        ]}
+                        onPress={() => void previewPdf()}
+                        disabled={saving || previewBusy || reportItems.length === 0}
+                      >
+                        <Text style={styles.btnPreviewText}>
+                          {previewBusy
+                            ? t("calling.gamePlan.previewBuilding")
+                            : t("calling.gamePlan.previewPdf")}
+                        </Text>
+                      </Pressable>
+                    ) : null}
                     <Pressable
                       style={[styles.footerSecondaryBtn, saving && styles.btnDisabled]}
                       onPress={() => void save(false)}
@@ -918,21 +924,23 @@ export function SessionGamePlanModal({
               ) : (
                 <>
                   <View style={styles.footerSecondaryRow}>
-                    <Pressable
-                      style={[
-                        styles.footerSecondaryBtn,
-                        styles.btnPreviewOutline,
-                        (saving || previewBusy) && styles.btnDisabled,
-                      ]}
-                      onPress={() => void previewPdf()}
-                      disabled={saving || previewBusy || reportItems.length === 0}
-                    >
-                      <Text style={styles.btnPreviewText} numberOfLines={1}>
-                        {previewBusy
-                          ? t("calling.gamePlan.previewBuilding")
-                          : t("calling.gamePlan.previewPdf")}
-                      </Text>
-                    </Pressable>
+                    {showPdfPreview ? (
+                      <Pressable
+                        style={[
+                          styles.footerSecondaryBtn,
+                          styles.btnPreviewOutline,
+                          (saving || previewBusy) && styles.btnDisabled,
+                        ]}
+                        onPress={() => void previewPdf()}
+                        disabled={saving || previewBusy || reportItems.length === 0}
+                      >
+                        <Text style={styles.btnPreviewText} numberOfLines={1}>
+                          {previewBusy
+                            ? t("calling.gamePlan.previewBuilding")
+                            : t("calling.gamePlan.previewPdf")}
+                        </Text>
+                      </Pressable>
+                    ) : null}
                     <Pressable
                       style={[styles.footerSecondaryBtn, saving && styles.btnDisabled]}
                       onPress={() => void save(false)}

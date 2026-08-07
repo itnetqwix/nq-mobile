@@ -22,6 +22,7 @@ import {
   fetchReferralProgram,
   postReferralInvites,
 } from "../../../referral/api/referralApi";
+import { withSignupInviteRole } from "../../../referral/lib/signupInviteLink";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -38,6 +39,9 @@ export function ReferFriendsBanner({ onPressInvite }: Props) {
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);
   const [localErr, setLocalErr] = useState("");
+  const [inviteTarget, setInviteTarget] = useState<
+    typeof AccountType.TRAINEE | typeof AccountType.TRAINER
+  >(AccountType.TRAINEE);
 
   const programQuery = useQuery({
     queryKey: queryKeys.referral.program,
@@ -47,13 +51,18 @@ export function ReferFriendsBanner({ onPressInvite }: Props) {
   const program = programQuery.data;
 
   const referralLink = useMemo(() => {
-    if (program?.webLink) return program.webLink;
-    const refCode = String((user as any)?.referral_code ?? "");
-    const userId = String((user as any)?._id ?? "");
-    if (refCode) return `${WEB_APP_ORIGIN}/signup?code=${encodeURIComponent(refCode)}`;
-    if (userId) return `${WEB_APP_ORIGIN}/signup?ref=${encodeURIComponent(userId)}`;
-    return WEB_APP_ORIGIN;
-  }, [program, user]);
+    let base: string;
+    if (program?.webLink) {
+      base = program.webLink;
+    } else {
+      const refCode = String((user as any)?.referral_code ?? "");
+      const userId = String((user as any)?._id ?? "");
+      if (refCode) base = `${WEB_APP_ORIGIN}/sign-up?code=${encodeURIComponent(refCode)}`;
+      else if (userId) base = `${WEB_APP_ORIGIN}/sign-up?ref=${encodeURIComponent(userId)}`;
+      else base = `${WEB_APP_ORIGIN}/sign-up`;
+    }
+    return withSignupInviteRole(base, inviteTarget);
+  }, [program, user, inviteTarget]);
 
   const rewardHint = useMemo(() => {
     const pts = program?.rewardMatrixPoints?.inviteTrainee?.referrerSignupPoints;
@@ -97,7 +106,7 @@ export function ReferFriendsBanner({ onPressInvite }: Props) {
     }
     setSending(true);
     try {
-      const { results } = await postReferralInvites([raw], AccountType.TRAINEE);
+      const { results } = await postReferralInvites([raw], inviteTarget);
       const row = results[0];
       if (!row?.ok) {
         setLocalErr(row?.error ?? t("invites.failedFor", { emails: raw }));
@@ -115,7 +124,7 @@ export function ReferFriendsBanner({ onPressInvite }: Props) {
     } finally {
       setSending(false);
     }
-  }, [email, queryClient, t]);
+  }, [email, inviteTarget, queryClient, t]);
 
   return (
     <View style={styles.banner}>
@@ -137,12 +146,38 @@ export function ReferFriendsBanner({ onPressInvite }: Props) {
         </View>
       </View>
 
+      <View style={styles.targetRow}>
+        {(
+          [
+            { id: AccountType.TRAINEE, label: t("invites.targetTrainee", { defaultValue: "Enthusiast" }) },
+            { id: AccountType.TRAINER, label: t("invites.targetTrainer", { defaultValue: "Expert" }) },
+          ] as const
+        ).map((opt) => {
+          const selected = inviteTarget === opt.id;
+          return (
+            <Pressable
+              key={opt.id}
+              onPress={() => setInviteTarget(opt.id)}
+              style={[styles.targetChip, selected && styles.targetChipSelected]}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+            >
+              <Text style={[styles.targetChipText, selected && styles.targetChipTextSelected]}>
+                {opt.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       <View style={styles.bullets}>
         <Text style={styles.bullet}>
           • {t("invite.bannerBullet1", { defaultValue: "Send an email invite below" })}
         </Text>
         <Text style={styles.bullet}>
-          • {t("invite.bannerBullet2", { defaultValue: "Friends sign up as enthusiast or expert" })}
+          • {t("invite.bannerBullet2", {
+            defaultValue: "They can only sign up as the seat you picked",
+          })}
         </Text>
         <Text style={styles.bullet}>
           • {t("invite.bannerBullet3", { defaultValue: "Track invites on the full refer page" })}
@@ -259,6 +294,33 @@ function useStyles() {
       bullets: {
         gap: 2,
         paddingLeft: 2,
+      },
+      targetRow: {
+        flexDirection: "row",
+        gap: space.xs,
+      },
+      targetChip: {
+        flex: 1,
+        minHeight: 36,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
+        paddingHorizontal: space.sm,
+      },
+      targetChipSelected: {
+        borderColor: palette.brandNavy,
+        backgroundColor: palette.brandNavy,
+      },
+      targetChipText: {
+        fontSize: 12,
+        fontWeight: "700",
+        color: palette.brandNavy,
+      },
+      targetChipTextSelected: {
+        color: palette.brandTextOn,
       },
       bullet: {
         ...typography.caption,

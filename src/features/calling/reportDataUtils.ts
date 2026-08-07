@@ -116,7 +116,7 @@ async function remoteImageToDataUrl(url: string, attempt = 0): Promise<string | 
   }
 }
 
-/** Same host rules as in-app Image — S3 for bare report keys (not data CDN). */
+/** Same host rules as in-app Image — Cloudflare data CDN for bare report keys. */
 export function reportScreenshotUrl(key: string): string {
   if (!key?.trim()) return "";
   return getProfileImageUrl(key);

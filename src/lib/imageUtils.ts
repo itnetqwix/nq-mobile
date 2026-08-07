@@ -28,6 +28,7 @@ export function getS3ImageUrl(url?: string | null): string {
 
 /**
  * Primary profile / asset URL. Prefer this over legacy `getS3ImageUrl` naming.
+ * Durable GETs use Cloudflare `data.netqwix.com` (same as web CDN default).
  */
 export function getProfileImageUrl(url?: string | null): string {
   const raw = trimKey(url);
@@ -48,14 +49,7 @@ export function getProfileImageUrl(url?: string | null): string {
   if (raw.startsWith("/")) {
     return dataCdnUrl(raw);
   }
-  if (raw.startsWith("chat-media/")) {
-    return s3ProdUrl(raw);
-  }
-  // `timestamp.jpg` profile uploads and most keys live at the S3 bucket root (web parity).
-  if (!raw.includes("/")) {
-    return s3ProdUrl(raw);
-  }
-  return s3ProdUrl(raw);
+  return dataCdnUrl(raw);
 }
 
 /**
@@ -67,10 +61,6 @@ export function getProfileImageUrlFallback(url?: string | null): string {
     return "";
   }
   const primary = getProfileImageUrl(raw);
-  if (!raw.includes("/")) {
-    const alt = dataCdnUrl(raw);
-    return alt !== primary ? alt : "";
-  }
   if (primary.startsWith(DATA_CDN_BASE)) {
     return s3ProdUrl(raw.replace(/^\//, ""));
   }

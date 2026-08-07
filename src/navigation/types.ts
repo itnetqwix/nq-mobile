@@ -19,6 +19,8 @@ export type AuthStackParamList = {
         ssoSignupToken?: string;
         referralCode?: string;
         referrerId?: string;
+        /** Locks seat when opened from an invite deep link. */
+        lockedAccountType?: "Trainer" | "Trainee";
       } & AuthScreenParams)
     | undefined;
   ForgotPassword: undefined;
