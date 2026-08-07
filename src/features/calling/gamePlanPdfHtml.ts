@@ -1,6 +1,5 @@
 import type { ReportScreenshotItem } from "./reportDataUtils";
 import {
-  formatGamePlanCoverRows,
   formatGamePlanFooterRows,
   type GamePlanSessionMetaInput,
 } from "./gamePlanSessionMeta";
@@ -175,31 +174,23 @@ export function buildGamePlanPdfHtml(
       : "Session game plan with annotated frames.");
   const frameCount = Math.max(imgDataUrls.length, items.length);
   const createdBy = meta?.trainerName?.trim() || "Expert";
-  const createdFor = meta?.traineeName?.trim() || "Enthusiast";
   const expertAbout = meta?.trainerAbout?.trim() ?? "";
   const expertSpecialty = meta?.trainerSpecialty?.trim() ?? "";
   const trainerPhoto = meta?.trainerImageDataUrl?.trim() || "";
   const coverLogo = logoImg(meta, "coverLogo");
   const smallLogo = logoImg(meta, "pageLogo");
 
-  const coverRows = formatGamePlanCoverRows({
-    ...(meta ?? {}),
-    trainerName: createdBy,
-    traineeName: createdFor,
-    frameCount,
-  });
   const footerRows = formatGamePlanFooterRows(meta ?? {}).filter((r) =>
     /^(Session ID|Date|Time|Duration|Enthusiast time|Expert time)$/i.test(
       r.label
     )
   );
 
-  const coverMetaRows = coverRows
-    .map(
-      (row) =>
-        `<div class="metaRow"><span class="metaLabel">${esc(row.label)}</span><span class="metaValue">${esc(row.value)}</span></div>`
-    )
-    .join("\n");
+  // Cover meta (Expert/Enthusiast/Lesson/Frames) removed — matches backend stitch.
+  const coverNotesHtml =
+    sessionNotes && sessionNotes !== purpose
+      ? `<p class="coverNotes"><strong>Plan notes</strong><br/>${esc(sessionNotes)}</p>`
+      : "";
 
   const footerMetaRows = footerRows
     .map(
@@ -393,19 +384,6 @@ export function buildGamePlanPdfHtml(
         line-height: 1.5;
         color: ${PDF.mutedText};
         white-space: pre-wrap;
-      }
-      .metaCard {
-        width: 100%;
-        max-width: 560px;
-        margin: 0;
-        padding: 16px 18px;
-        border: 1px solid ${PDF.rule};
-        border-radius: 12px;
-        background: ${PDF.metaCardBg};
-        text-align: left;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
       }
       .metaRow {
         display: flex;
@@ -739,14 +717,7 @@ export function buildGamePlanPdfHtml(
         <p class="coverEyebrow">NetQwix Game Plan</p>
         <h1 class="coverTitle">${esc(planTitle)}</h1>
         <p class="coverPurpose">${esc(purpose)}</p>
-        <div class="metaCard">
-          ${coverMetaRows}
-          ${
-            sessionNotes && sessionNotes !== purpose
-              ? `<p class="coverNotes"><strong>Plan notes</strong><br/>${esc(sessionNotes)}</p>`
-              : ""
-          }
-        </div>
+        ${coverNotesHtml}
       </div>
     </section>
     ${

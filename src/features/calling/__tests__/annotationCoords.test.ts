@@ -167,8 +167,12 @@ describe("buildGamePlanPdfHtml layout", () => {
     expect(html).toContain("Forehand topspin");
     expect(html).toContain("Expert");
     expect(html).toContain("Coach Pat");
-    expect(html).toContain("Enthusiast");
-    expect(html).toContain("Alex Trainee");
+    expect(html).not.toContain("Alex Trainee");
+    expect(html).not.toContain('<span class="metaLabel">Expert</span>');
+    expect(html).not.toContain('<span class="metaLabel">Enthusiast</span>');
+    expect(html).not.toContain('<span class="metaLabel">Lesson</span>');
+    expect(html).not.toContain('<span class="metaLabel">Frames</span>');
+    expect(html).not.toContain("Clips reviewed");
     expect(html).toContain("framesPage");
     expect(html).toContain("framesPage--hero");
     expect(html).toContain("frameRow--hero");
