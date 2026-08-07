@@ -182,6 +182,9 @@ export class NativeCallEngine {
       this.emitJoin();
       this.setStatus("joining");
     } catch (err) {
+      this.emitLessonAction("stream_local_fail", {
+        error: err instanceof Error ? err.message : String(err),
+      });
       this.events.onError?.(err as Error);
       this.setStatus("failed");
       throw err;
@@ -328,6 +331,10 @@ export class NativeCallEngine {
     })) as unknown as MediaStream;
     this.localStream = stream;
     this.events.onLocalStream?.(stream);
+    this.emitLessonAction("stream_local_ok", {
+      hasVideo: stream.getVideoTracks().length > 0,
+      hasAudio: stream.getAudioTracks().length > 0,
+    });
   }
 
   private async applyVideoAdaptation(tier: LessonNetworkTier) {
@@ -490,6 +497,10 @@ export class NativeCallEngine {
           this.setStatus("connected");
         }
       }
+      this.emitLessonAction("stream_remote_ok", {
+        videoTracks: this.remoteStream.getVideoTracks().length,
+        audioTracks: this.remoteStream.getAudioTracks().length,
+      });
     };
 
     (pc as any).onicecandidate = (event: any) => {
@@ -510,9 +521,13 @@ export class NativeCallEngine {
       if (state === "connected") {
         this.clearIceDisconnectTimer();
         this.setStatus("connected");
+        this.emitLessonAction("stream_connected");
         void this.applyVideoAdaptation(this.networkTier);
       } else if (state === "connecting") this.setStatus("connecting");
       else if (state === "disconnected" || state === "failed") {
+        if (state === "failed") {
+          this.emitLessonAction("stream_failed", { ice: "failed" });
+        }
         this.setStatus("reconnecting");
         this.scheduleIceRecovery();
       } else if (state === "closed" && !this.disposed) {
@@ -951,6 +966,28 @@ export class NativeCallEngine {
       });
     }
     this.events.onStatus?.(status);
+  }
+
+  /** Ops: stream milestones → CLIENT_LESSON_ACTION (admin Live Lessons). */
+  private emitLessonAction(
+    action: string,
+    detail?: Record<string, unknown>
+  ): void {
+    if (!this.socket?.connected || !this.sessionId) return;
+    try {
+      this.socket.emit("CLIENT_LESSON_ACTION", {
+        sessionId: this.sessionId,
+        role: this.role,
+        lessonAction: {
+          action,
+          ...(detail || {}),
+          at: Date.now(),
+          client: "native",
+        },
+      });
+    } catch {
+      /* non-fatal */
+    }
   }
 
   // ── Public read-only state ────────────────────────────────────────────────

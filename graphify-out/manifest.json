@@ -1010,8 +1010,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/NativeCallEngine.ts": {
-    "mtime": 1783415241.5447605,
-    "ast_hash": "4c612209d6e280b3df4fe5626e87738d",
+    "mtime": 1786131548.4845583,
+    "ast_hash": "89b36875c848ea34fa7c0e6a77b2d34b",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/annotationBurnInCompose.test.ts": {
@@ -1020,8 +1020,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/annotationCoords.test.ts": {
-    "mtime": 1784828446.6452763,
-    "ast_hash": "22ab9321454660470b108559db91ca49",
+    "mtime": 1786100488.5400953,
+    "ast_hash": "3fa71e068386ae72c6307aef21314033",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/annotationGate.test.ts": {
@@ -1695,8 +1695,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanPdfHtml.ts": {
-    "mtime": 1784899202.2370727,
-    "ast_hash": "f53be3f4ca5534289400549ec62f1f88",
+    "mtime": 1786100494.308067,
+    "ast_hash": "1c3d9180102d1c61ecea3a3c07f81fa6",
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanPdfStrategy.ts": {
@@ -1820,7 +1820,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/liveLessonQaMatrix.ts": {
-    "mtime": 1786016041.3559754,
+    "mtime": 1786125489.3251998,
     "ast_hash": "329e30f5b0d073365842fb36b056a91b",
     "semantic_hash": ""
   },
@@ -2100,7 +2100,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/useSessionPresence.ts": {
-    "mtime": 1786016041.355588,
+    "mtime": 1786125489.3252325,
     "ast_hash": "5340886afd623f275c443d3a3cfdffdb",
     "semantic_hash": ""
   },
@@ -2435,8 +2435,8 @@
     "semantic_hash": ""
   },
   "src/features/clips/api/clipsApi.ts": {
-    "mtime": 1784138668.7945168,
-    "ast_hash": "adf25b505212d143cef24d7888c78f90",
+    "mtime": 1786125720.2828782,
+    "ast_hash": "c7f9793b270ccced5e043573e268ba16",
     "semantic_hash": ""
   },
   "src/features/clips/api/clipsShareApi.ts": {
