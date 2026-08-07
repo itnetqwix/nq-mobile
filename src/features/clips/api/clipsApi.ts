@@ -82,10 +82,9 @@ export type LibrarySubmissionPayload = {
 
 function extractData<T>(res: { data?: unknown }): T {
   const body = res.data as Record<string, unknown>;
+  // Phase 4: canonical envelope; keep legacy success check for older backends briefly
   if (body?.status === "FAIL" || body?.success === 0) {
-    throw new Error(
-      String(body?.error ?? body?.message ?? "Request failed.")
-    );
+    throw new Error(String(body?.error ?? body?.message ?? "Request failed."));
   }
   return (body?.data ?? body) as T;
 }
@@ -153,6 +152,8 @@ export async function deleteLockerClip(clipId: string): Promise<void> {
     message?: string;
     error?: string;
   };
-  if (body?.status === "SUCCESS" || body?.success === 1) return;
+  if (body?.status === "SUCCESS") return;
+  // Legacy dual-compat backends during rollout
+  if (body?.success === 1) return;
   throw new Error(body?.error ?? body?.message ?? "Could not remove clip.");
 }
