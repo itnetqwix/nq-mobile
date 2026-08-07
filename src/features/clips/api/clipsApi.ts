@@ -82,6 +82,11 @@ export type LibrarySubmissionPayload = {
 
 function extractData<T>(res: { data?: unknown }): T {
   const body = res.data as Record<string, unknown>;
+  if (body?.status === "FAIL" || body?.success === 0) {
+    throw new Error(
+      String(body?.error ?? body?.message ?? "Request failed.")
+    );
+  }
   return (body?.data ?? body) as T;
 }
 
@@ -142,8 +147,12 @@ export async function reapplyAccount(): Promise<void> {
 
 export async function deleteLockerClip(clipId: string): Promise<void> {
   const res = await apiClient.delete(API_ROUTES.common.deleteClip(clipId));
-  const body = res.data as { success?: number; message?: string };
-  if (body?.success !== 1) {
-    throw new Error(body?.message ?? "Could not remove clip.");
-  }
+  const body = res.data as {
+    status?: string;
+    success?: number;
+    message?: string;
+    error?: string;
+  };
+  if (body?.status === "SUCCESS" || body?.success === 1) return;
+  throw new Error(body?.error ?? body?.message ?? "Could not remove clip.");
 }
