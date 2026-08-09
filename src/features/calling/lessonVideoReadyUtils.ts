@@ -28,8 +28,12 @@ export function clampSeekToBufferedEnd(
 export function isBufferReady(args: {
   ready: boolean;
   bufferedAhead: number;
+  /** Mid-lesson: player readyToPlay is enough — don't wait for 2.5s. */
+  soft?: boolean;
 }): boolean {
-  return args.ready && args.bufferedAhead >= MIN_BUFFER_SECONDS;
+  if (!args.ready) return false;
+  if (args.soft) return true;
+  return args.bufferedAhead >= MIN_BUFFER_SECONDS;
 }
 
 export function makeTimeRanges(

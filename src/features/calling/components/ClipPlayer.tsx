@@ -549,13 +549,8 @@ export function ClipPlayer({
       }
     };
     kickPrewarm();
-    if (/^https?:\/\//i.test(uri)) {
-      void ensureScrubClipCached(uri).then((local) => {
-        if (!local || scrubThumbPumpRef.current !== pump) return;
-        logScrub("thumb", "local-cache-ready-kick", {}, { force: true });
-        kickPrewarm();
-      });
-    }
+    // ponytail: do NOT download the whole clip here — dual-clip + WebRTC already
+    // saturate the link. ensureScrubClipCached kicks on first scrub instead.
     return () => {
       pump.dispose();
       scrubThumbPumpRef.current = null;
@@ -644,6 +639,21 @@ export function ClipPlayer({
         } catch {
           /* ignore */
         }
+        // Defer full-file scrub cache until the trainer actually scrubs.
+        if (/^https?:\/\//i.test(uri)) {
+          void ensureScrubClipCached(uri).then((local) => {
+            if (!local || scrubThumbPumpRef.current == null) return;
+            logScrub("thumb", "local-cache-ready-kick", {}, { force: true });
+            try {
+              const d = Number(player.duration);
+              if (Number.isFinite(d) && d > 0) {
+                scrubThumbPumpRef.current?.prewarm(d);
+              }
+            } catch {
+              /* ignore */
+            }
+          });
+        }
       }
       liveScrubMsRef.current = ms;
       latestScrubMsRef.current = ms;
@@ -696,6 +706,20 @@ export function ClipPlayer({
     scrubbingRef.current = scrubbing;
     if (scrubbing) {
       applyPlayStateRef.current(false);
+      // Full-file scrub cache — only when scrubbing starts (not on clip mount).
+      if (/^https?:\/\//i.test(uri)) {
+        void ensureScrubClipCached(uri).then((local) => {
+          if (!local || scrubThumbPumpRef.current == null) return;
+          try {
+            const d = Number(player.duration);
+            if (Number.isFinite(d) && d > 0) {
+              scrubThumbPumpRef.current?.prewarm(d);
+            }
+          } catch {
+            /* ignore */
+          }
+        });
+      }
       return;
     }
     // Scrub ended — invalidate chase, force one accurate seek, then drop overlay.

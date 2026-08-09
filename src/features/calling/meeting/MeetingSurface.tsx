@@ -1166,7 +1166,11 @@ export function MeetingSurface({
         next[paneIndex] = bufferedSeconds;
         return next;
       });
-      if (ahead >= 2.5) {
+      if (
+        ahead >= 2.5 ||
+        lessonTimer.status === "running" ||
+        lessonTimer.status === "paused"
+      ) {
         paneReadyRef.current[paneIndex] = true;
       }
       reportPaneStates([

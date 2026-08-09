@@ -1385,8 +1385,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1785852437.4835835,
-    "ast_hash": "5e8e82cc8c76b9228958e7361ade14c1",
+    "mtime": 1786299493.81236,
+    "ast_hash": "dd00db85f830158ea1983a9349d92a62",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipScrubSkiaOverlay.tsx": {
@@ -1750,7 +1750,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/hooks/useLessonVideoReadiness.ts": {
-    "mtime": 1784835631.0915184,
+    "mtime": 1786299507.9016554,
     "ast_hash": "731b8f2e84ce8c1994612364ebbcf59b",
     "semantic_hash": ""
   },
@@ -1800,8 +1800,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/lessonVideoReadyUtils.ts": {
-    "mtime": 1784835642.1683524,
-    "ast_hash": "aa706e982fd45206fd9f9e67e7441a7f",
+    "mtime": 1786299498.2631779,
+    "ast_hash": "2abd018ac12a0216c4306a2c426cbf74",
     "semantic_hash": ""
   },
   "src/features/calling/lib/lessonClientHeaders.ts": {
@@ -1855,8 +1855,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1785840542.8019822,
-    "ast_hash": "ce60c8182ba7fb6ef37900b481959411",
+    "mtime": 1786299514.8716362,
+    "ast_hash": "a329bef1c2c00614023e207e93c464e2",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
