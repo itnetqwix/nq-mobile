@@ -5,7 +5,7 @@ import { Button, FormField } from "../../../components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { radii, space, typography, useThemeColors } from "../../../theme";
-import { checkSignupContact, sendSignupOtp, verifySignupOtp } from "../api/signupOtpApi";
+import { checkSignupContact, sendSignupOtp, verifySignupOtp, type SignupPendingInvite } from "../api/signupOtpApi";
 
 const RESEND_SECONDS = 60;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -19,6 +19,7 @@ type Props = {
   verified: boolean;
   onVerified: () => void;
   onResetVerified?: () => void;
+  onPendingInvite?: (invite: SignupPendingInvite | null) => void;
 };
 
 type ContactGate = "idle" | "checking" | "available" | "unavailable";
@@ -30,6 +31,7 @@ export function SignupInlineOtp({
   disabled,
   verified,
   onVerified,
+  onPendingInvite,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -40,6 +42,7 @@ export function SignupInlineOtp({
   const [error, setError] = useState<string | null>(null);
   const [contactGate, setContactGate] = useState<ContactGate>("idle");
   const [contactMessage, setContactMessage] = useState<string | null>(null);
+  const [inviteNotice, setInviteNotice] = useState<string | null>(null);
 
   const destination = channel === "email" ? email?.trim() : mobile?.trim();
   const formatValid =
@@ -60,12 +63,15 @@ export function SignupInlineOtp({
     setCooldown(0);
     setContactGate("idle");
     setContactMessage(null);
-  }, [destination, channel]);
+    setInviteNotice(null);
+    if (channel === "email") onPendingInvite?.(null);
+  }, [destination, channel, onPendingInvite]);
 
   useEffect(() => {
     if (disabled || verified || !destination) {
       setContactGate("idle");
       setContactMessage(null);
+      setInviteNotice(null);
       return;
     }
     if (!formatValid) {
@@ -91,8 +97,18 @@ export function SignupInlineOtp({
           if (result.available) {
             setContactGate("available");
             setContactMessage(null);
+            if (channel === "email") {
+              const pending = result.pendingInvite?.hasInvite ? result.pendingInvite : null;
+              const notice =
+                pending?.message?.trim() ||
+                (pending ? t("auth.signupPendingInviteNotice") : null);
+              setInviteNotice(notice);
+              onPendingInvite?.(pending);
+            }
           } else {
             setContactGate("unavailable");
+            setInviteNotice(null);
+            if (channel === "email") onPendingInvite?.(null);
             setContactMessage(
               result.message ||
                 (channel === "email"
@@ -103,6 +119,8 @@ export function SignupInlineOtp({
         } catch (e) {
           if (cancelled) return;
           setContactGate("unavailable");
+          setInviteNotice(null);
+          if (channel === "email") onPendingInvite?.(null);
           setContactMessage(getApiErrorMessage(e));
         }
       })();
@@ -119,6 +137,7 @@ export function SignupInlineOtp({
     formatValid,
     verified,
     t,
+    onPendingInvite,
   ]);
 
   useEffect(() => {
@@ -239,6 +258,24 @@ export function SignupInlineOtp({
             </Text>
           ) : null}
         </View>
+      ) : null}
+
+      {inviteNotice && contactGate !== "unavailable" ? (
+        <Text
+          style={[
+            styles.hint,
+            {
+              color: c.brandNavy,
+              backgroundColor: c.brandSubtle,
+              borderRadius: radii.md,
+              overflow: "hidden",
+              paddingHorizontal: space.sm,
+              paddingVertical: space.xs,
+            },
+          ]}
+        >
+          {inviteNotice}
+        </Text>
       ) : null}
 
       {showSendButton ? (

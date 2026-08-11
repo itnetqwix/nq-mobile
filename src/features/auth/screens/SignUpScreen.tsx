@@ -34,6 +34,7 @@ import { PasswordRequirements } from "../components/PasswordRequirements";
 import { AuthEscapeLink } from "../components/AuthEscapeLink";
 import { AuthModalChrome } from "../components/AuthModalChrome";
 import { SignupInlineOtp } from "../components/SignupInlineOtp";
+import { checkSignupContact } from "../api/signupOtpApi";
 import {
   PhoneCountryInput,
   DEFAULT_PHONE_COUNTRY,
@@ -118,12 +119,44 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       | undefined) ??
     deepReferral.lockedAccountType ??
     (deepReferral.asExpert === true ? AccountType.TRAINER : null);
-  const lockedInviteTypeRef = useRef(lockedInviteType);
-  lockedInviteTypeRef.current = lockedInviteType;
+  const suggestedInviteType = lockedInviteType;
+  const suggestedInviteTypeRef = useRef(suggestedInviteType);
+  suggestedInviteTypeRef.current = suggestedInviteType;
+  const [inviteNotice, setInviteNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (lockedInviteType) setAccountType(lockedInviteType);
-  }, [lockedInviteType]);
+    if (suggestedInviteType) {
+      setAccountType(suggestedInviteType);
+      setInviteNotice(t("auth.signupPendingInviteNotice"));
+    }
+  }, [suggestedInviteType, t]);
+
+  useEffect(() => {
+    const trimmed = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await checkSignupContact("email", { email: trimmed });
+          if (cancelled) return;
+          if (res.available && res.pendingInvite?.hasInvite) {
+            setInviteNotice(
+              res.pendingInvite.message?.trim() || t("auth.signupPendingInviteNotice")
+            );
+          } else if (!suggestedInviteTypeRef.current) {
+            setInviteNotice(null);
+          }
+        } catch {
+          /* verify step surfaces contact errors */
+        }
+      })();
+    }, 450);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [email, t]);
 
   const referralResolveQuery = useQuery({
     queryKey: ["referralResolve", referralCodeParam, referrerIdParam],
@@ -159,8 +192,8 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
         setPhoneCountry(split.country);
         setPhoneNational(split.national);
       }
-      // A fresh invite-role lock outranks whatever role the stale draft held.
-      if (draft.accountType && !lockedInviteTypeRef.current) {
+      // Invite role is a soft pre-select; a draft may still override if no invite hint.
+      if (draft.accountType && !suggestedInviteTypeRef.current) {
         setAccountType(draft.accountType);
       }
       if (draft.category !== undefined) setCategory(draft.category);
@@ -316,7 +349,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   };
 
   const buildPayload = (usePassword: string, sso?: boolean): SignUpPayload => {
-    const seat = lockedInviteType ?? accountType;
+    const seat = accountType;
     return {
       fullname: fullname.trim(),
       email: email.trim(),
@@ -460,22 +493,13 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
             ) : null}
             <Text style={styles.sectionLabel}>{t("auth.accountTypeLabel")}</Text>
             <Text style={styles.categoryHint}>
-              {lockedInviteType
-                ? t("auth.accountTypeInviteLocked", {
-                    defaultValue:
-                      lockedInviteType === AccountType.TRAINER
-                        ? "This invite is for Expert signup only."
-                        : "This invite is for Enthusiast signup only.",
-                  })
-                : t("auth.accountTypeStepHint")}
+              {inviteNotice || t("auth.accountTypeStepHint")}
             </Text>
             <View style={styles.row}>
               <TypeChip
                 label={t("auth.trainee")}
                 selected={accountType === AccountType.TRAINEE}
-                disabled={Boolean(lockedInviteType && lockedInviteType !== AccountType.TRAINEE)}
                 onPress={() => {
-                  if (lockedInviteType && lockedInviteType !== AccountType.TRAINEE) return;
                   setAccountType(AccountType.TRAINEE);
                   setCategory(null);
                 }}
@@ -483,9 +507,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               <TypeChip
                 label={t("auth.trainer")}
                 selected={accountType === AccountType.TRAINER}
-                disabled={Boolean(lockedInviteType && lockedInviteType !== AccountType.TRAINER)}
                 onPress={() => {
-                  if (lockedInviteType && lockedInviteType !== AccountType.TRAINER) return;
                   setAccountType(AccountType.TRAINER);
                 }}
               />
@@ -596,6 +618,15 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
                 email={email}
                 verified={emailVerified}
                 onVerified={() => setEmailVerified(true)}
+                onPendingInvite={(invite) => {
+                  if (invite?.hasInvite) {
+                    setInviteNotice(
+                      invite.message?.trim() || t("auth.signupPendingInviteNotice")
+                    );
+                    return;
+                  }
+                  if (!suggestedInviteType) setInviteNotice(null);
+                }}
               />
             ) : (
               <View style={styles.ssoVerified}>

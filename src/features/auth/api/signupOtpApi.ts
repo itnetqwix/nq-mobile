@@ -1,10 +1,18 @@
 import { apiClient } from "../../../api/client";
 import { API_ROUTES } from "../../../config/apiRoutes";
 
+export type SignupPendingInvite = {
+  hasInvite: boolean;
+  pendingClipCount: number;
+  suggestedAccountType?: string;
+  message?: string;
+};
+
 export type SignupContactCheck = {
   available: boolean;
   normalized?: string;
   message?: string;
+  pendingInvite?: SignupPendingInvite;
 };
 
 export async function checkSignupContact(
@@ -17,10 +25,22 @@ export async function checkSignupContact(
       : { channel, mobile_no: destination.mobile_no?.trim() };
   const res = await apiClient.post(API_ROUTES.auth.signupCheckContact, body);
   const data = res.data?.data ?? res.data;
+  const pending = data?.pendingInvite;
   return {
     available: Boolean(data?.available),
     normalized: data?.normalized,
     message: data?.message,
+    pendingInvite:
+      pending?.hasInvite === true
+        ? {
+            hasInvite: true,
+            pendingClipCount: Number(pending.pendingClipCount) || 0,
+            suggestedAccountType: pending.suggestedAccountType
+              ? String(pending.suggestedAccountType)
+              : undefined,
+            message: typeof pending.message === "string" ? pending.message : undefined,
+          }
+        : undefined,
   };
 }
 

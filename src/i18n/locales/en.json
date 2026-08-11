@@ -156,6 +156,7 @@
     "stepFinish": "Finish",
     "stepPassword": "Password",
     "accountTypeStepHint": "Choose whether you want to learn from experts or teach as an expert.",
+    "signupPendingInviteNotice": "Videos are waiting for this email. You can join as Enthusiast or Expert — they'll move to your account after signup.",
     "verifyStepHint": "Verify your email and phone with the codes we send you.",
     "continueBrowsing": "Continue browsing",
     "emailVerifiedWith": "Email verified with {{provider}}",
