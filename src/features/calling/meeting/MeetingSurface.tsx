@@ -1,4 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  activateKeepAwakeAsync,
+  deactivateKeepAwake,
+} from "expo-keep-awake";
 import { useMeetingAnnotationStore } from "../../../stores/meetingAnnotationStore";
 import {
   Alert,
@@ -207,6 +211,15 @@ export function MeetingSurface({
     registerActiveCall({ sessionId: lessonId, onForceEnd: endCall });
     return () => unregisterActiveCall(lessonId);
   }, [lessonId, endCall]);
+
+  // Keep the phone screen on for the whole live lesson (and post-call wrap-up).
+  useEffect(() => {
+    const tag = `live-lesson:${lessonId}`;
+    void activateKeepAwakeAsync(tag);
+    return () => {
+      deactivateKeepAwake(tag);
+    };
+  }, [lessonId]);
 
   const { socket, reconnectFailed } = useSocket();
 

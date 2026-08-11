@@ -17,7 +17,7 @@ describe("crossClientContract", () => {
     expect(LESSON_CLIP_DELIVERY.PHASE).toBe(1);
     expect(BOOKING_SOCKET_EVENTS.STATUS_UPDATED).toBe("BOOKING_STATUS_UPDATED");
     expect(INSTANT_ACCEPT_WINDOW_MS).toBe(2 * 60 * 1000);
-    expect(INSTANT_JOIN_AFTER_ACCEPT_MS).toBe(2 * 60 * 1000);
+    expect(INSTANT_JOIN_AFTER_ACCEPT_MS).toBe(30 * 1000);
     expect(INSTANT_BUFFER_AFTER_SESSION_MS).toBe(15 * 60 * 1000);
   });
 

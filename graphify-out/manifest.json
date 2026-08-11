@@ -90,8 +90,8 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1785838340.960705,
-    "ast_hash": "7eb38bf322398fcba0e9020132b1b055",
+    "mtime": 1786469478.1815517,
+    "ast_hash": "50ef6eb498b030726ef849946ecb4b7e",
     "semantic_hash": ""
   },
   "scripts/android-dev-env.sh": {
@@ -1855,8 +1855,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1786299514.8716362,
-    "ast_hash": "a329bef1c2c00614023e207e93c464e2",
+    "mtime": 1786469507.9879797,
+    "ast_hash": "661156ccc51035e0325f85eda7492999",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
@@ -5090,8 +5090,8 @@
     "semantic_hash": ""
   },
   "src/lib/sessions/__tests__/crossClientContract.test.ts": {
-    "mtime": 1785063467.5659811,
-    "ast_hash": "21b45d21e5d0db7a63072e794c618d47",
+    "mtime": 1786469387.7727485,
+    "ast_hash": "691a59096ddfe2ccb5ba55c032457606",
     "semantic_hash": ""
   },
   "src/lib/sessions/__tests__/sessionUtils.test.ts": {
@@ -5105,8 +5105,8 @@
     "semantic_hash": ""
   },
   "src/lib/sessions/instantLessonConstants.ts": {
-    "mtime": 1779087801.780711,
-    "ast_hash": "2455c6495e2d396cbfa402433cc2577e",
+    "mtime": 1786469380.1048427,
+    "ast_hash": "a28b1930f7991af7e477649618663240",
     "semantic_hash": ""
   },
   "src/lib/sessions/reconcileCrossPlatformSessions.ts": {
