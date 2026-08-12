@@ -13,8 +13,8 @@ import {
   fetchSentFriendRequests,
   postCancelFriendRequest,
   postSendFriendRequest,
-} from "../../../home/api/homeApi";
-import { useThemeColors, radii, space, typography, type AppColors } from "../../../../theme";
+} from "../../home/api/homeApi";
+import { useThemeColors, radii, space, typography, type AppColors } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 type FriendStatus = "none" | "friends" | "request_sent";
