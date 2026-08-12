@@ -3,6 +3,10 @@ import {
   LIVE_LESSON_QA_STATUS,
   qaRowsPendingDevicePass,
 } from "../liveLessonQaMatrixStatus";
+import {
+  DEVICE_GEO_PRIORITY_CELLS,
+  DEVICE_GEO_SMOKES,
+} from "../liveLessonDeviceGeoMatrix";
 
 describe("live lesson QA matrix coverage map", () => {
   it("maps all 26 scenarios to a status row", () => {
@@ -26,5 +30,14 @@ describe("live lesson QA matrix coverage map", () => {
     expect(pending.map((r) => r.id)).toContain(21);
     expect(pending.map((r) => r.id)).not.toContain(4);
     expect(pending.map((r) => r.id)).not.toContain(26);
+  });
+
+  it("device×geo smokes point at existing QA rows", () => {
+    const ids = new Set(LIVE_LESSON_QA_MATRIX.map((r) => r.id));
+    expect(DEVICE_GEO_PRIORITY_CELLS).toHaveLength(4);
+    expect(DEVICE_GEO_SMOKES.map((s) => s.qa)).toEqual([15, 21, 20, 1, 4]);
+    for (const s of DEVICE_GEO_SMOKES) {
+      expect(ids.has(s.qa)).toBe(true);
+    }
   });
 });

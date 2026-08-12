@@ -8,6 +8,10 @@ import {
   qaRowsPendingDevicePass,
   qaRowsWithCodeCoverage,
 } from "../src/features/calling/liveLessonQaMatrixStatus";
+import {
+  DEVICE_GEO_PRIORITY_CELLS,
+  DEVICE_GEO_SMOKES,
+} from "../src/features/calling/liveLessonDeviceGeoMatrix";
 
 const statusById = new Map(LIVE_LESSON_QA_STATUS.map((r) => [r.id, r]));
 
@@ -41,6 +45,22 @@ for (const row of LIVE_LESSON_QA_MATRIX) {
   console.log(`[${String(row.id).padStart(2, "0")}] [${tag}] ${row.scenario}`);
   console.log(`     Expected: ${row.expected}\n`);
 }
+
+console.log("─── DEVICE × GEO (run these; do not automate) ───\n");
+console.log("Smokes per cell (QA id from this matrix):");
+for (const s of DEVICE_GEO_SMOKES) {
+  console.log(`  [${String(s.qa).padStart(2, "0")}] ${s.title}`);
+}
+console.log("");
+console.log("Priority cells first:");
+for (const c of DEVICE_GEO_PRIORITY_CELLS) {
+  console.log(
+    `  [${c.id}] ${c.trainer} → ${c.trainee}  ${c.geo}  — ${c.why}`
+  );
+}
+console.log("");
+console.log("After each call: nq-admin → Live lessons → copy share pack.");
+console.log("Confirm client, os, country, avgRttMs, relayPct, clip play_ok.\n");
 
 console.log("Tip: use two physical devices (trainer + trainee) on the same session.");
 console.log("Automated smoke: npm test -- liveLessonQaMatrix liveLessonQaMatrixCoverage liveLessonEdgeCoverage");
