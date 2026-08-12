@@ -21,6 +21,7 @@ export { PasswordVisibilityToggle } from "./PasswordVisibilityToggle";
 export { ImageWithSkeleton, type ImageWithSkeletonProps } from "./ImageWithSkeleton";
 export { ClipThumbnailImage, type ClipThumbnailImageProps } from "./ClipThumbnailImage";
 export { LanguagePickerModal } from "./LanguagePickerModal";
+export { MonthYearDobField } from "./MonthYearDobField";
 export { Header, type HeaderAction, type HeaderProps } from "./Header";
 export { ListRow, type ListRowProps } from "./ListRow";
 export { SettingsAccordion } from "./SettingsAccordion";

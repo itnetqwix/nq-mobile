@@ -16,12 +16,23 @@ function assert(cond: unknown, msg: string): asserts cond {
 const snap = idsFromPresencePayload({
   user: { a: {}, b: {} },
   status: "online",
-  userId: "a",
 });
 assert(snap.mode === "snapshot", "snapshot mode");
 assert(
   snap.mode === "snapshot" && snap.ids.includes("a") && snap.ids.includes("b"),
   "snapshot ids"
+);
+
+const preferDelta = idsFromPresencePayload({
+  user: { a: {}, b: {} },
+  status: "online",
+  userId: "a",
+});
+assert(
+  preferDelta.mode === "delta" &&
+    preferDelta.userId === "a" &&
+    preferDelta.online,
+  "userId prefers delta over snapshot"
 );
 
 const online = idsFromPresencePayload({ userId: "x", status: "online" });

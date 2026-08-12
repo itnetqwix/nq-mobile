@@ -135,8 +135,8 @@
     "semantic_hash": ""
   },
   "scripts/run-live-lesson-qa-matrix.ts": {
-    "mtime": 1783612901.0736246,
-    "ast_hash": "f19f52dcd3216a54bad8a25cd345e5a0",
+    "mtime": 1786534627.929192,
+    "ast_hash": "f4cc0155bb4ef95611599335fbcfd744",
     "semantic_hash": ""
   },
   "scripts/run-payment-flow-coverage.mjs": {
@@ -1120,8 +1120,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonQaMatrixCoverage.test.ts": {
-    "mtime": 1783612901.105909,
-    "ast_hash": "2f84a357c0f5a9c8adcfed939f2be1c7",
+    "mtime": 1786534636.2860215,
+    "ast_hash": "4dcd2579212ffc67db05a95da662f320",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/meetingTileUtils.test.ts": {
@@ -4985,13 +4985,13 @@
     "semantic_hash": ""
   },
   "src/lib/presence/ingestPresencePayload.selfcheck.ts": {
-    "mtime": 1784819317.6459253,
-    "ast_hash": "efe61153663c7f26413832e4702cf9a9",
+    "mtime": 1786556644.0997982,
+    "ast_hash": "94642cecf6bf2232e712f4468f46a1b9",
     "semantic_hash": ""
   },
   "src/lib/presence/ingestPresencePayload.ts": {
-    "mtime": 1784819314.01241,
-    "ast_hash": "111fbab9210ec90d2ab273672804f833",
+    "mtime": 1786556614.9700904,
+    "ast_hash": "1b38a608ea0f684f9a8b597e8eb145af",
     "semantic_hash": ""
   },
   "src/lib/presignedPut.ts": {
@@ -5852,6 +5852,11 @@
   "src/features/referral/lib/signupInviteLink.ts": {
     "mtime": 1786094337.1782262,
     "ast_hash": "12a5d5d0fb0fceb5dd2d6dc04432321c",
+    "semantic_hash": ""
+  },
+  "src/features/calling/liveLessonDeviceGeoMatrix.ts": {
+    "mtime": 1786534620.8941283,
+    "ast_hash": "31b3c3173bc1e3f9b99df6d0cf415852",
     "semantic_hash": ""
   }
 }

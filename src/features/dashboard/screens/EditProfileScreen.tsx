@@ -9,6 +9,7 @@ import {
   Card,
   FormField,
   HelpBubble,
+  MonthYearDobField,
   ScreenContainer,
   SectionHeader,
 } from "../../../components/ui";
@@ -33,6 +34,10 @@ import {
   getSocialLinksFromUser,
   isValidSocialUrl,
 } from "../../../lib/social/socialLinks";
+import {
+  toMonthYearValue,
+  validateSignupDateOfBirth,
+} from "../../auth/lib/agePolicy";
 
 const HOURLY_RATE_MIN = 10;
 const HOURLY_RATE_MAX = 999;
@@ -293,6 +298,9 @@ export function EditProfileScreen() {
           typeof extra.teaching_style === "string" ? extra.teaching_style : "",
         curriculum: typeof extra.curriculum === "string" ? extra.curriculum : "",
         mobile_no: (user?.mobile_no as string) || "",
+        date_of_birth: toMonthYearValue(user?.date_of_birth)
+          ? `${toMonthYearValue(user?.date_of_birth)}-01`
+          : "",
         hourly_rate: resolveHourlyRateFromUser(user as Record<string, unknown> | null),
       };
     },
@@ -304,6 +312,7 @@ export function EditProfileScreen() {
   const [teachingStyle, setTeachingStyle] = useState(initial.teaching_style);
   const [curriculum, setCurriculum] = useState(initial.curriculum);
   const [mobile, setMobile] = useState(initial.mobile_no);
+  const [dateOfBirth, setDateOfBirth] = useState(initial.date_of_birth);
   const [hourlyRate, setHourlyRate] = useState(initial.hourly_rate);
   const [busy, setBusy] = useState(false);
 
@@ -313,6 +322,7 @@ export function EditProfileScreen() {
     setTeachingStyle(initial.teaching_style);
     setCurriculum(initial.curriculum);
     setMobile(initial.mobile_no);
+    setDateOfBirth(initial.date_of_birth);
     setHourlyRate(initial.hourly_rate);
   }, [initial]);
 
@@ -341,6 +351,7 @@ export function EditProfileScreen() {
     teachingStyle !== initial.teaching_style ||
     curriculum !== initial.curriculum ||
     mobile !== initial.mobile_no ||
+    dateOfBirth !== initial.date_of_birth ||
     hourlyRate !== initial.hourly_rate ||
     facebook !== initialSocial.facebook ||
     instagram !== initialSocial.instagram ||
@@ -349,6 +360,12 @@ export function EditProfileScreen() {
   const save = async () => {
     if (!fullname.trim()) {
       Alert.alert(t("profile.nameRequiredTitle"), t("profile.nameRequiredBody"));
+      return;
+    }
+    const accountRole = isTrainer ? "Trainer" : "Trainee";
+    const ageErr = validateSignupDateOfBirth(dateOfBirth, accountRole);
+    if (ageErr) {
+      Alert.alert(t("profile.saveFailedTitle"), ageErr);
       return;
     }
     setBusy(true);
@@ -378,6 +395,7 @@ export function EditProfileScreen() {
 
       const profile: ProfileUpdate = {
         fullname: fullname.trim(),
+        date_of_birth: dateOfBirth.trim(),
         bio: bio.trim(),
         extraInfo: {
           ...existingExtra,
@@ -497,11 +515,11 @@ export function EditProfileScreen() {
             }
           />
 
-          {/* Mock fields for visual parity with Image 1 */}
-          <ZomatoFormField
+          {/* DOB — month + year only (matches signup). */}
+          <MonthYearDobField
             label={t("profile.dobLabel", { defaultValue: "Date of birth" })}
-            value="14/09/2001"
-            placeholder="DD/MM/YYYY"
+            value={dateOfBirth}
+            onChange={setDateOfBirth}
           />
           <ZomatoFormField
             label={t("profile.anniversaryLabel", { defaultValue: "Anniversary" })}

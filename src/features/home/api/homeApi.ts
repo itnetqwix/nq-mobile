@@ -442,6 +442,8 @@ export async function postAccountPrivacy(isPrivate: boolean): Promise<void> {
 
 export type ProfileUpdate = Partial<{
   fullname: string;
+  /** YYYY-MM or YYYY-MM-DD — month+year UI sends YYYY-MM-01 */
+  date_of_birth: string;
   bio: string;
   time_zone: string;
   preferred_locale: string;

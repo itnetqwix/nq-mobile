@@ -15,6 +15,7 @@ import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import {
   Button,
   FormField,
+  MonthYearDobField,
   PasswordVisibilityToggle,
   ScreenContainer,
   Stack,
@@ -580,18 +581,14 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               }}
               required
             />
-            <FormField
+            <MonthYearDobField
               label={t("auth.dateOfBirth", { defaultValue: "Date of birth" })}
               value={dateOfBirth}
-              onChangeText={setDateOfBirth}
-              placeholder="YYYY-MM-DD"
-              autoCapitalize="none"
-              keyboardType="numbers-and-punctuation"
-              required
+              onChange={setDateOfBirth}
             />
             <Text style={styles.categoryHint}>
               {t("auth.agePolicyHint", {
-                defaultValue: "You must be at least {{minAge}} years old for this account type.",
+                defaultValue: "Month and year only. You must be at least {{minAge}} years old for this account type.",
                 minAge: minAgeForAccountType(accountType),
               })}
             </Text>

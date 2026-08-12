@@ -48,8 +48,9 @@ describe("signup age policy", () => {
     expect(minAgeForAccountType(null)).toBe(TRAINEE_MIN_AGE);
   });
 
-  it("parses YYYY-MM-DD and rejects invalid calendar dates", () => {
+  it("parses YYYY-MM-DD and YYYY-MM and rejects invalid calendar dates", () => {
     expect(parseDateOfBirth("2000-01-15")?.getUTCDate()).toBe(15);
+    expect(parseDateOfBirth("2000-06")?.getUTCMonth()).toBe(5);
     expect(parseDateOfBirth("2000-02-30")).toBeNull();
     expect(parseDateOfBirth("01/15/2000")).toBeNull();
   });
@@ -59,7 +60,7 @@ describe("signup age policy", () => {
     const tooYoungEnthusiast = `${recent.getUTCFullYear() - 5}-01-01`;
     const okEnthusiast = "2010-06-15";
     const tooYoungExpert = "2015-01-01";
-    const okExpert = "2005-01-01";
+    const okExpert = "2005-01";
 
     expect(validateSignupDateOfBirth("", AccountType.TRAINEE)).toMatch(/required/i);
     expect(validateSignupDateOfBirth(tooYoungEnthusiast, AccountType.TRAINEE)).toMatch(

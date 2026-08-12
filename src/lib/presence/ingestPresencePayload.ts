@@ -24,6 +24,19 @@ export function idsFromPresencePayload(
 ): PresenceParseResult {
   if (!data || typeof data !== "object") return { mode: "noop" };
 
+  // Prefer delta when userId is present — process-local `user` snapshots used to
+  // replace the whole list and wipe trainers connected to other API instances.
+  const userId = asId(data.userId);
+  if (userId) {
+    const status =
+      typeof data.status === "string" ? data.status.toLowerCase() : "";
+    return {
+      mode: "delta",
+      userId,
+      online: status === "online" || status === "",
+    };
+  }
+
   if (data.user && typeof data.user === "object" && !Array.isArray(data.user)) {
     return {
       mode: "snapshot",
@@ -31,15 +44,7 @@ export function idsFromPresencePayload(
     };
   }
 
-  const userId = asId(data.userId);
-  if (!userId) return { mode: "noop" };
-
-  const status = typeof data.status === "string" ? data.status.toLowerCase() : "";
-  return {
-    mode: "delta",
-    userId,
-    online: status === "online" || status === "",
-  };
+  return { mode: "noop" };
 }
 
 export function applyPresenceToIds(
