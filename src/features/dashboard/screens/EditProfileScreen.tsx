@@ -520,6 +520,7 @@ export function EditProfileScreen() {
             label={t("profile.dobLabel", { defaultValue: "Date of birth" })}
             value={dateOfBirth}
             onChange={setDateOfBirth}
+            defaultYear=""
           />
           <ZomatoFormField
             label={t("profile.anniversaryLabel", { defaultValue: "Anniversary" })}

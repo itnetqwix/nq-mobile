@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   FlatList,
   Modal,
@@ -17,33 +17,67 @@ import {
 import { haptics } from "../../lib/haptics";
 import { radii, space, typography, useThemeColors } from "../../theme";
 
+/** Default birth year on signup when the user has not picked one yet. */
+export const DEFAULT_SIGNUP_BIRTH_YEAR = "2000";
+
 type Props = {
   value: string;
   onChange: (isoDay1: string) => void;
   label?: string;
+  /** Prefill year when empty (signup). Pass "" in profile edit for Year placeholder. */
+  defaultYear?: string;
 };
 
 /**
- * Month + year only. Emits YYYY-MM-01 for signup / profile APIs.
+ * Month + year only. Local picks so selecting one does not wipe the other.
+ * Emits YYYY-MM-01 when both are set.
  */
-export function MonthYearDobField({ value, onChange, label }: Props) {
+export function MonthYearDobField({
+  value,
+  onChange,
+  label,
+  defaultYear = DEFAULT_SIGNUP_BIRTH_YEAR,
+}: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const [open, setOpen] = useState<"month" | "year" | null>(null);
-  const monthYear = toMonthYearValue(value);
-  const [year = "", month = ""] = monthYear ? monthYear.split("-") : ["", ""];
+  const fromValue = toMonthYearValue(value);
+  const [month, setMonth] = useState(() => fromValue.split("-")[1] || "");
+  const [year, setYear] = useState(
+    () => fromValue.split("-")[0] || defaultYear
+  );
   const years = useMemo(() => dobYearOptions(), []);
+  const displayYear = year || defaultYear;
   const monthLabel =
     DOB_MONTH_OPTIONS.find((m) => m.value === month)?.label ??
     t("auth.birthMonth", { defaultValue: "Month" });
 
+  useEffect(() => {
+    const next = toMonthYearValue(value);
+    if (!next) return;
+    const [y, m] = next.split("-");
+    if (y) setYear(y);
+    if (m) setMonth(m);
+  }, [value]);
+
   function emit(nextYear: string, nextMonth: string) {
-    if (!nextYear || !nextMonth) {
+    const y = nextYear || defaultYear;
+    setYear(y);
+    setMonth(nextMonth);
+    if (!y || !nextMonth) {
       onChange("");
       return;
     }
-    onChange(`${nextYear}-${nextMonth}-01`);
+    onChange(`${y}-${nextMonth}-01`);
   }
+
+  // Heal: year default shown + month picked must reach parent.
+  useEffect(() => {
+    const y = year || defaultYear;
+    if (!y || !month) return;
+    if (toMonthYearValue(value) === `${y}-${month}`) return;
+    onChange(`${y}-${month}-01`);
+  }, [month, year, defaultYear, value, onChange]);
 
   return (
     <View style={styles.wrap}>
@@ -74,8 +108,13 @@ export function MonthYearDobField({ value, onChange, label }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("auth.birthYear", { defaultValue: "Birth year" })}
         >
-          <Text style={[typography.bodyMd, { color: year ? c.text : c.textMuted, flex: 1 }]}>
-            {year || t("auth.birthYear", { defaultValue: "Year" })}
+          <Text
+            style={[
+              typography.bodyMd,
+              { color: displayYear ? c.text : c.textMuted, flex: 1 },
+            ]}
+          >
+            {displayYear || t("auth.birthYear", { defaultValue: "Year" })}
           </Text>
           <Ionicons name="chevron-down" size={18} color={c.textMuted} />
         </Pressable>
@@ -111,7 +150,7 @@ export function MonthYearDobField({ value, onChange, label }: Props) {
                     <Pressable
                       onPress={() => {
                         haptics.select();
-                        emit(year, item.value);
+                        emit(year || defaultYear, item.value);
                         setOpen(null);
                       }}
                       style={[styles.opt, on && { backgroundColor: c.brandAccentSubtle }]}
@@ -135,7 +174,7 @@ export function MonthYearDobField({ value, onChange, label }: Props) {
                 style={{ maxHeight: 360 }}
                 initialScrollIndex={Math.max(
                   0,
-                  years.findIndex((y) => y.value === year)
+                  years.findIndex((y) => y.value === (year || defaultYear))
                 )}
                 getItemLayout={(_, index) => ({
                   length: 48,
@@ -143,7 +182,7 @@ export function MonthYearDobField({ value, onChange, label }: Props) {
                   index,
                 })}
                 renderItem={({ item }) => {
-                  const on = item.value === year;
+                  const on = item.value === (year || defaultYear);
                   return (
                     <Pressable
                       onPress={() => {
