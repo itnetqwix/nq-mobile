@@ -82,7 +82,7 @@ export function validateSignupDateOfBirth(
   dateOfBirth: string,
   accountType: string
 ): string | null {
-  if (!dateOfBirth?.trim()) return "Date of birth is required";
+  if (!dateOfBirth?.trim()) return "Select birth month and year";
   const raw = dateOfBirth.trim();
   const dob = parseDateOfBirth(raw);
   if (!dob) return "Select birth month and year";

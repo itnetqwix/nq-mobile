@@ -62,6 +62,8 @@
   "submit": {
     "production": {
       "ios": {
+        "appleId": "phil@wealthrecruiting.com",
+        "ascAppId": "6778370988",
         "appleTeamId": "ARB4LD5435"
       },
       "android": {
