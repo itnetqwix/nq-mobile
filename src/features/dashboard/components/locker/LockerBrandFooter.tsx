@@ -1,82 +1,21 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useEffect } from "react";
+import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { radii, space, typography, useThemedStyles } from "../../../../theme";
-
-function PulseOrb({ delayMs, size, color }: { delayMs: number; size: number; color: string }) {
-  const scale = useSharedValue(0.85);
-  const opacity = useSharedValue(0.35);
-
-  useEffect(() => {
-    const start = () => {
-      scale.value = withRepeat(
-        withSequence(
-          withTiming(1.12, { duration: 2200, easing: Easing.inOut(Easing.ease) }),
-          withTiming(0.85, { duration: 2200, easing: Easing.inOut(Easing.ease) })
-        ),
-        -1,
-        false
-      );
-      opacity.value = withRepeat(
-        withSequence(
-          withTiming(0.12, { duration: 2200, easing: Easing.inOut(Easing.ease) }),
-          withTiming(0.32, { duration: 2200, easing: Easing.inOut(Easing.ease) })
-        ),
-        -1,
-        false
-      );
-    };
-    const timer = setTimeout(start, delayMs);
-    return () => clearTimeout(timer);
-  }, [delayMs, opacity, scale]);
-
-  const style = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-    opacity: opacity.value,
-  }));
-
-  return (
-    <Animated.View
-      style={[
-        {
-          position: "absolute",
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: color,
-        },
-        style,
-      ]}
-    />
-  );
-}
+import { space, typography, useThemedStyles } from "../../../../theme";
 
 /**
- * Branded footer for locker surfaces — fills the tab-bar clearance with motion
- * instead of empty scroll padding.
+ * Branded footer for locker surfaces — fills the tab-bar clearance.
+ * ponytail: continuous scale pulse removed (felt like jiggle under clips).
  */
 export function LockerBrandFooter() {
   const { t } = useAppTranslation();
   const styles = useStyles();
-  const orbColor = styles.orbColor.color;
 
   return (
     <View style={styles.wrap} accessibilityRole="text">
-      <View style={styles.art}>
-        <PulseOrb delayMs={0} size={48} color={orbColor} />
-        <PulseOrb delayMs={700} size={36} color={orbColor} />
-        <View style={styles.iconBadge}>
-          <Ionicons name="shield-checkmark" size={16} color={styles.iconColor.color} />
-        </View>
+      <View style={styles.iconBadge}>
+        <Ionicons name="shield-checkmark" size={16} color={styles.iconColor.color} />
       </View>
       <Text style={styles.title}>
         {t("locker.brandFooterTitle", { defaultValue: "Your NetQwix Locker" })}
@@ -98,13 +37,6 @@ function useStyles() {
         paddingTop: space.xs,
         paddingBottom: space.xs,
       },
-      art: {
-        width: 48,
-        height: 48,
-        alignItems: "center",
-        justifyContent: "center",
-        marginBottom: 6,
-      },
       iconBadge: {
         width: 32,
         height: 32,
@@ -114,6 +46,7 @@ function useStyles() {
         backgroundColor: palette.brandSubtle,
         borderWidth: 1,
         borderColor: palette.brandAccentSubtle,
+        marginBottom: 6,
       },
       iconColor: { color: palette.brandNavy },
       title: {
@@ -130,7 +63,6 @@ function useStyles() {
         paddingHorizontal: space.lg,
         lineHeight: 18,
       },
-      orbColor: { color: palette.brandAccent },
     })
   );
 }

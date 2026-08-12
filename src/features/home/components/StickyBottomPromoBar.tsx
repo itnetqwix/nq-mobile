@@ -76,10 +76,12 @@ export function StickyBottomPromoBar({ guest, onDeepLink }: Props) {
     if (page < total - 1) setPage((p) => p + 1);
   }, [banner, page, total]);
 
-  if (isLoading || !banner) return null;
-
+  // Hooks must run unconditionally — early return used to call this after
+  // `return null` and crash with "Rendered more hooks than during the previous render".
   const stickyInsets = useMarketplaceStickyHostInsets();
   const bottom = floatingTabBarBottomInset(insets.bottom) - FLOATING_TAB_BAR_HEIGHT;
+
+  if (isLoading || !banner) return null;
 
   return (
     <View

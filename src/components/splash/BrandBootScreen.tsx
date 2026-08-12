@@ -105,6 +105,9 @@ export function BrandBootScreen({ message, animateIn = true }: Props) {
           style={styles.tagline}
           accessibilityRole="text"
           accessibilityLabel={tagline}
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.82}
         >
           {tagline}
         </Text>
@@ -137,13 +140,15 @@ const styles = StyleSheet.create({
     height: LOGO_H,
   },
   tagline: {
-    // ponytail: keep tagline larger/navy so cold-start copy isn't lost under muted status chrome
-    ...typography.subtitle,
+    // ponytail: bodyMd + wrap/shrink so "Quick Sessions over the 'Net" fits narrow phones
+    ...typography.bodyMd,
     color: SPLASH_TEXT,
     marginTop: 16,
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
+    width: "100%",
     textAlign: "center",
     letterSpacing: 0.15,
+    fontWeight: "600",
   },
   progressTrack: {
     width: PROGRESS_W,

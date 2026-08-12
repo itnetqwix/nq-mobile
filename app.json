@@ -178,6 +178,14 @@
         "label": "DEVDUDES"
       }
     },
-    "owner": "netqwix"
+    "owner": "netqwix",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/fc0cbae6-e93e-4661-8a6b-0339b19391ad",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

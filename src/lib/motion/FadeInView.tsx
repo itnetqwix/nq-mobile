@@ -2,23 +2,21 @@ import React, { useEffect, useState } from "react";
 import { StyleProp, Text, TextStyle, ViewStyle } from "react-native";
 import Animated, {
   Easing,
+  FadeIn,
   FadeInDown,
   FadeInUp,
-  ZoomIn,
   interpolate,
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
-  withRepeat,
-  withSequence,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { useReduceMotion } from "../a11y/useReduceMotion";
 import { durations, easings } from "../../theme/motion";
 
-const MAX_STAGGER_MS = 240;
-const STAGGER_STEP_MS = 40;
+const MAX_STAGGER_MS = 160;
+const STAGGER_STEP_MS = 28;
 
 type FadeInViewProps = {
   children: React.ReactNode;
@@ -27,7 +25,7 @@ type FadeInViewProps = {
   direction?: "up" | "down" | "scale";
 };
 
-/** Subtle enter animation for lists and cards. */
+/** Subtle enter animation for lists and cards — fade only (no spring/zoom jiggle). */
 export function FadeInView({
   children,
   index = 0,
@@ -39,12 +37,13 @@ export function FadeInView({
   if (reduceMotion) {
     return <Animated.View style={style}>{children}</Animated.View>;
   }
+  // ponytail: `scale` used to ZoomIn.springify() and jiggled video/cards; fade is enough
   const entering =
     direction === "scale"
-      ? ZoomIn.duration(durations.base).delay(delay).springify().damping(16)
+      ? FadeIn.duration(durations.fast).delay(delay)
       : direction === "down"
-        ? FadeInDown.duration(durations.base).delay(delay)
-        : FadeInUp.duration(durations.base).delay(delay);
+        ? FadeInDown.duration(durations.fast).delay(delay).distance(6)
+        : FadeInUp.duration(durations.fast).delay(delay).distance(6);
 
   return (
     <Animated.View entering={entering} style={style}>
@@ -112,39 +111,26 @@ export function SlideBanner({
   visible,
   children,
   style,
-  urgent,
 }: {
   visible: boolean;
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** @deprecated Ignored — urgent shake/jiggle removed. */
   urgent?: boolean;
 }) {
   const reduceMotion = useReduceMotion();
   const progress = useSharedValue(visible ? 1 : 0);
-  const shake = useSharedValue(0);
 
   useEffect(() => {
     progress.value = withTiming(visible ? 1 : 0, {
       duration: reduceMotion ? 0 : durations.base,
       easing: easings.decelerate,
     });
-    if (visible && urgent && !reduceMotion) {
-      shake.value = withSequence(
-        withTiming(1, { duration: 40 }),
-        withRepeat(withTiming(-1, { duration: 50 }), 4, true),
-        withTiming(0, { duration: 40 })
-      );
-    } else {
-      shake.value = 0;
-    }
-  }, [progress, reduceMotion, shake, urgent, visible]);
+  }, [progress, reduceMotion, visible]);
 
   const anim = useAnimatedStyle(() => ({
     opacity: progress.value,
-    transform: [
-      { translateY: interpolate(progress.value, [0, 1], [-16, 0]) },
-      { translateX: shake.value * 4 },
-    ],
+    transform: [{ translateY: interpolate(progress.value, [0, 1], [-10, 0]) }],
   }));
 
   if (!visible && reduceMotion) return null;
@@ -231,10 +217,8 @@ export function ConnectedPulse({
       return;
     }
     opacity.value = withTiming(1, { duration: durations.fast });
-    scale.value = withSequence(
-      withSpring(1.12, { damping: 10, stiffness: 180 }),
-      withSpring(1, { damping: 14, stiffness: 200 })
-    );
+    // ponytail: was spring 1.12→1 (jiggle); settle once without overshoot
+    scale.value = withTiming(1, { duration: durations.base, easing: easings.decelerate });
   }, [opacity, reduceMotion, scale]);
 
   const anim = useAnimatedStyle(() => ({

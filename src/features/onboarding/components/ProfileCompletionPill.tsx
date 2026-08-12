@@ -155,9 +155,6 @@ export function ProfileCompletionPill({
     })
   );
 
-  if ((allowSnooze && dismissed) || !accountType) return null;
-  if (completion.score >= hideAtOrAbove) return null;
-
   const handleStep = useCallback(
     (step: ProfileCompletionStep) => {
       setOpen(false);
@@ -179,6 +176,9 @@ export function ProfileCompletionPill({
 
   const handlePillPress = () => setOpen(true);
   const nextStep = completion.nextStep;
+
+  if ((allowSnooze && dismissed) || !accountType) return null;
+  if (completion.score >= hideAtOrAbove) return null;
 
   return (
     <>
