@@ -252,7 +252,7 @@ export function IntroOnboardingScreen({
         >
           <Animated.View
             key={`intro-copy-${page}`}
-            entering={FadeInUp.duration(280).distance(10)}
+            entering={FadeInUp.duration(280)}
             style={styles.footerCopy}
           >
             <View style={[styles.badge, { backgroundColor: `${activeSlide.accent}18` }]}>

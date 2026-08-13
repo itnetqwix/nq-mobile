@@ -1,0 +1,1567 @@
+env: load .env
+env: export EXPO_PUBLIC_API_BASE_URL EXPO_PUBLIC_CLARITY_PROJECT_ID EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID EXPO_PUBLIC_GOOGLE_CLIENT_ID EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID EXPO_PUBLIC_ICE_CONFIG_URL EXPO_PUBLIC_LOGROCKET_APP_ID EXPO_PUBLIC_STRIPE_APPLE_MERCHANT_IDENTIFIER EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY EXPO_PUBLIC_WEB_ORIGIN
+› Skipping dev server
+› Using --device 00008140-001641643A98801C
+› Auto signing app using team(s): ARB4LD5435
+› Planning build
+› Executing react-native Pods/hermes-engine » [CP-User] [Hermes] Replace Hermes for the right configuration, if needed
+› Executing react-native Pods/ReactNativeDependencies » [CP-User] [RNDeps] Replace React Native Dependencies for the right configuration, if needed
+› Executing react-native-webrtc Pods/JitsiWebRTC » [CP] Copy XCFrameworks
+› Executing @logrocket/react-native Pods/LogRocket » [CP] Copy XCFrameworks
+› Executing @microsoft/react-native-clarity Pods/Clarity » [CP] Copy XCFrameworks
+› Executing react-native Pods/hermes-engine » [CP] Copy XCFrameworks
+› Compiling expo-image Pods/libwebp » sharpyuv_csp.c
+› Compiling expo-image Pods/libwebp » yuv_sse41.c
+› Compiling expo-image Pods/libwebp » yuv_sse2.c
+› Compiling expo-image Pods/libwebp » yuv_mips_dsp_r2.c
+› Compiling expo-image Pods/libwebp » yuv_mips32.c
+› Compiling expo-image Pods/libwebp » upsampling_sse41.c
+› Compiling expo-image Pods/libwebp » upsampling_sse2.c
+› Compiling expo-image Pods/libwebp » upsampling_msa.c
+› Compiling expo-image Pods/libwebp » upsampling_mips_dsp_r2.c
+› Compiling expo-image Pods/libwebp » upsampling.c
+› Compiling expo-image Pods/libwebp » tree_enc.c
+› Compiling expo-image Pods/libwebp » tree_dec.c
+› Compiling expo-image Pods/libwebp » thread_utils.c
+› Compiling expo-image Pods/libwebp » syntax_enc.c
+› Compiling expo-image Pods/libwebp » ssim_sse2.c
+› Compiling expo-image Pods/libwebp » sharpyuv_sse2.c
+› Compiling expo-image Pods/libwebp » sharpyuv_gamma.c
+› Compiling expo-image Pods/libwebp » sharpyuv_cpu.c
+› Compiling expo-image Pods/libwebp » rescaler_sse2.c
+› Compiling expo-image Pods/libwebp » rescaler_msa.c
+› Compiling expo-image Pods/libwebp » rescaler_mips_dsp_r2.c
+› Compiling expo-image Pods/libwebp » rescaler_mips32.c
+› Compiling expo-image Pods/libwebp » rescaler.c
+› Compiling expo-image Pods/libwebp » random_utils.c
+› Compiling expo-image Pods/libwebp » quant_levels_dec_utils.c
+› Compiling expo-image Pods/libwebp » quant_dec.c
+› Compiling expo-image Pods/libwebp » picture_tools_enc.c
+› Compiling expo-image Pods/libwebp » lossless_sse41.c
+› Compiling expo-image Pods/libwebp » lossless_sse2.c
+› Compiling expo-image Pods/libwebp » lossless_msa.c
+› Compiling expo-image Pods/libwebp » lossless_mips_dsp_r2.c
+› Compiling expo-image Pods/libwebp » lossless_enc_sse41.c
+› Compiling expo-image Pods/libwebp » lossless_enc_sse2.c
+› Compiling expo-image Pods/libwebp » lossless_enc_msa.c
+› Compiling expo-image Pods/libwebp » lossless_enc_mips_dsp_r2.c
+› Compiling expo-image Pods/libwebp » iterator_enc.c
+› Compiling expo-image Pods/libwebp » filters_sse2.c
+› Compiling expo-image Pods/libwebp » filters_mips_dsp_r2.c
+› Compiling expo-image Pods/libwebp » filters_msa.c
+› Compiling expo-image Pods/libwebp » filter_enc.c
+› Compiling expo-image Pods/libwebp » enc_sse41.c
+› Compiling expo-image Pods/libwebp » enc_sse2.c
+› Compiling expo-image Pods/libwebp » yuv.c
+› Compiling expo-image Pods/libwebp » webp_enc.c
+› Compiling expo-image Pods/libwebp » webp_dec.c
+› Compiling expo-image Pods/libwebp » vp8l_enc.c
+› Compiling expo-image Pods/libwebp » vp8l_dec.c
+› Compiling expo-image Pods/libwebp » vp8_dec.c
+› Compiling expo-image Pods/libwebp » utils.c
+› Compiling expo-image Pods/libwebp » token_enc.c
+› Compiling expo-image Pods/libwebp » ssim.c
+› Compiling expo-image Pods/libwebp » sharpyuv_dsp.c
+› Compiling expo-image Pods/libwebp » sharpyuv.c
+› Compiling expo-image Pods/libwebp » rescaler_utils.c
+› Compiling expo-image Pods/libwebp » quant_levels_utils.c
+› Compiling expo-image Pods/libwebp » predictor_enc.c
+› Compiling expo-image Pods/libwebp » picture_rescale_enc.c
+› Compiling expo-image Pods/libwebp » picture_psnr_enc.c
+› Compiling expo-image Pods/libwebp » picture_enc.c
+› Compiling expo-image Pods/libwebp » picture_csp_enc.c
+› Compiling expo-image Pods/libwebp » palette.c
+› Compiling expo-image Pods/libwebp » yuv_neon.c
+› Compiling expo-image Pods/libwebp » sharpyuv_neon.c
+› Compiling expo-image Pods/libwebp » upsampling_neon.c
+› Compiling expo-image Pods/libwebp » rescaler_neon.c
+› Compiling expo-image Pods/libwebp » quant_enc.c
+› Compiling expo-image Pods/libwebp » near_lossless_enc.c
+› Compiling expo-image Pods/libwebp » muxread.c
+› Compiling expo-image Pods/libwebp » muxinternal.c
+› Compiling expo-image Pods/libwebp » muxedit.c
+› Compiling expo-image Pods/libwebp » lossless_neon.c
+› Compiling expo-image Pods/libwebp » lossless_enc_neon.c
+› Compiling expo-image Pods/libwebp » lossless_enc_mips32.c
+› Compiling expo-image Pods/libwebp » lossless_enc.c
+› Compiling expo-image Pods/libwebp » lossless.c
+› Compiling expo-image Pods/libwebp » io_dec.c
+› Compiling expo-image Pods/libwebp » idec_dec.c
+› Compiling expo-image Pods/libwebp » huffman_utils.c
+› Compiling expo-image Pods/libwebp » huffman_encode_utils.c
+› Compiling expo-image Pods/libwebp » histogram_enc.c
+› Compiling expo-image Pods/libwebp » frame_enc.c
+› Compiling expo-image Pods/libwebp » frame_dec.c
+› Compiling expo-image Pods/libwebp » filters_utils.c
+› Compiling expo-image Pods/libwebp » filters_neon.c
+› Compiling expo-image Pods/libwebp » filters.c
+› Compiling expo-image Pods/libwebp » enc_neon.c
+› Compiling expo-image Pods/libwebp » enc_msa.c
+› Compiling expo-image Pods/libwebp » enc_mips_dsp_r2.c
+› Compiling expo-image Pods/libwebp » enc_mips32.c
+› Compiling expo-image Pods/libwebp » enc.c
+› Compiling expo-image Pods/libwebp » dec_neon.c
+› Compiling expo-image Pods/libwebp » demux.c
+› Compiling expo-image Pods/libwebp » dec_sse2.c
+› Compiling expo-image Pods/libwebp » dec_sse41.c
+› Compiling expo-image Pods/libwebp » dec_msa.c
+› Compiling expo-image Pods/libwebp » dec_mips_dsp_r2.c
+› Compiling expo-image Pods/libwebp » dec_mips32.c
+› Compiling expo-image Pods/libwebp » dec_clip_tables.c
+› Compiling expo-image Pods/libwebp » dec.c
+› Compiling expo-image Pods/libwebp » cpu.c
+› Compiling expo-image Pods/libwebp » cost_sse2.c
+› Compiling expo-image Pods/libwebp » cost_mips_dsp_r2.c
+› Compiling expo-image Pods/libwebp » cost_neon.c
+› Compiling expo-image Pods/libwebp » cost_mips32.c
+› Compiling expo-image Pods/libwebp » cost_enc.c
+› Compiling expo-image Pods/libwebp » config_enc.c
+› Compiling expo-image Pods/libwebp » cost.c
+› Compiling expo-image Pods/libwebp » buffer_dec.c
+› Compiling expo-image Pods/libwebp » color_cache_utils.c
+› Compiling expo-image Pods/libwebp » backward_references_enc.c
+› Compiling expo-image Pods/libwebp » bit_reader_utils.c
+› Compiling expo-image Pods/libwebp » bit_writer_utils.c
+› Compiling expo-image Pods/libwebp » backward_references_cost_enc.c
+› Compiling expo-image Pods/libwebp » anim_encode.c
+› Compiling expo-image Pods/libwebp » anim_decode.c
+› Compiling expo-image Pods/libwebp » analysis_enc.c
+› Compiling expo-image Pods/libwebp » alpha_processing_sse41.c
+› Compiling expo-image Pods/libwebp » alpha_processing_sse2.c
+› Compiling expo-image Pods/libwebp » alpha_processing_neon.c
+› Compiling expo-image Pods/libwebp » alpha_processing_mips_dsp_r2.c
+› Compiling expo-image Pods/libwebp » alpha_processing.c
+› Compiling expo-image Pods/libwebp » alpha_dec.c
+› Compiling expo-image Pods/libwebp » alpha_enc.c
+› Compiling expo-image Pods/libdav1d » cpu.c
+› Compiling expo-image Pods/libdav1d » wedge.c
+› Compiling expo-image Pods/libdav1d » tables.c
+› Compiling expo-image Pods/libdav1d » scan.c
+› Compiling expo-image Pods/libdav1d » qm.c
+› Compiling expo-image Pods/libdav1d » lf_mask.c
+› Compiling expo-image Pods/libdav1d » itx_tmpl_16.c
+› Compiling expo-image Pods/libdav1d » itx_tmpl.c
+› Compiling expo-image Pods/libdav1d » itx_1d.c
+› Compiling expo-image Pods/libdav1d » getbits.c
+› Compiling expo-image Pods/libdav1d » filmgrain_tmpl_16.c
+› Compiling expo-image Pods/libdav1d » filmgrain_tmpl.c
+› Compiling expo-image Pods/libdav1d » dequant_tables.c
+› Executing react-native Pods/ReactNativeDependencies » [CP] Copy XCFrameworks
+› Copying   StripeUICore/StripeUICoreBundle.bundle/zh-Hant.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/zh-Hant.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/zh-Hans.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/zh-Hans.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/zh-HK.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/zh-HK.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/vi.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/vi.lproj
+› Compiling expo-image Pods/libdav1d » warpmv.c
+› Compiling expo-image Pods/libdav1d » thread_task.c
+› Compiling expo-image Pods/libdav1d » refmvs.c
+› Compiling expo-image Pods/libdav1d » ref.c
+› Compiling expo-image Pods/libdav1d » recon_tmpl_16.c
+› Compiling expo-image Pods/libdav1d » recon_tmpl.c
+› Compiling expo-image Pods/libdav1d » picture.c
+› Compiling expo-image Pods/libdav1d » obu.c
+› Compiling expo-image Pods/libdav1d » msac.c
+› Compiling expo-image Pods/libdav1d » mem.c
+› Compiling expo-image Pods/libdav1d » mc_tmpl_16.c
+› Compiling expo-image Pods/libdav1d » mc_tmpl.c
+› Compiling expo-image Pods/libdav1d » lr_apply_tmpl_16.c
+› Compiling expo-image Pods/libdav1d » lr_apply_tmpl.c
+› Compiling expo-image Pods/libdav1d » looprestoration_tmpl_16.c
+› Compiling expo-image Pods/libdav1d » looprestoration_tmpl.c
+› Compiling expo-image Pods/libdav1d » loopfilter_tmpl_16.c
+› Compiling expo-image Pods/libdav1d » loopfilter_tmpl.c
+› Compiling expo-image Pods/libdav1d » log.c
+› Compiling expo-image Pods/libdav1d » lib.c
+› Compiling expo-image Pods/libdav1d » lf_apply_tmpl_16.c
+› Compiling expo-image Pods/libdav1d » lf_apply_tmpl.c
+› Compiling expo-image Pods/libdav1d » ipred_tmpl_16.c
+› Compiling expo-image Pods/libdav1d » ipred_tmpl.c
+› Compiling expo-image Pods/libdav1d » ipred_prepare_tmpl_16.c
+› Compiling expo-image Pods/libdav1d » ipred_prepare_tmpl.c
+› Compiling expo-image Pods/libdav1d » intra_edge.c
+› Compiling expo-image Pods/libdav1d » fg_apply_tmpl_16.c
+› Compiling expo-image Pods/libdav1d » fg_apply_tmpl.c
+› Compiling expo-image Pods/libdav1d » data.c
+› Compiling expo-image Pods/libdav1d » cdf.c
+› Compiling expo-image Pods/libdav1d » cdef_tmpl_16.c
+› Compiling expo-image Pods/libdav1d » cdef_tmpl.c
+› Compiling expo-image Pods/libdav1d » cdef_apply_tmpl_16.c
+› Compiling expo-image Pods/libdav1d » cdef_apply_tmpl.c
+› Copying   StripeUICore/StripeUICoreBundle.bundle/tr.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/tr.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/th.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/th.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/sv.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/sv.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/sl-SI.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/sl-SI.lproj
+› Compiling Pods/libavif » write.c
+› Compiling Pods/libavif » utils.c
+› Compiling Pods/libavif » scale.c
+› Compiling Pods/libavif » reformat_libyuv.c
+› Compiling expo-image Pods/libdav1d » decode.c
+› Compiling Pods/libavif » reformat_libsharpyuv.c
+› Compiling Pods/libavif » rawdata.c
+› Compiling Pods/libavif » obu.c
+› Compiling Pods/libavif » io.c
+› Compiling Pods/libavif » exif.c
+› Compiling Pods/libavif » diag.c
+› Compiling Pods/libavif » colr.c
+› Compiling Pods/libavif » codec_dav1d.c
+› Compiling Pods/libavif » avif.c
+› Compiling Pods/libavif » alpha.c
+› Copying   StripeUICore/StripeUICoreBundle.bundle/sk-SK.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/sk-SK.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/ru.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/ru.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/ro-RO.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/ro-RO.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/pt-PT.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/pt-PT.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/pt-BR.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/pt-BR.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/pl-PL.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/pl-PL.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/nl.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/nl.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/nb.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/nb.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/mt.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/mt.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/ms-MY.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/ms-MY.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/lv-LV.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/lv-LV.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/lt-LT.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/lt-LT.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/localized_address_data.json ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/JSON/localized_address_data.json
+› Copying   StripeUICore/StripeUICoreBundle.bundle/ko.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/ko.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/ja.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/ja.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/it.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/it.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/id.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/id.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/hu.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/hu.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/hr.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/hr.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/fr.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/fr.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/fr-CA.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/fr-CA.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/fil.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/fil.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/fi.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/fi.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/et-EE.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/et-EE.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/es.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/es.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/es-419.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/es-419.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/en.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/en.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/en-GB.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/en-GB.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/el-GR.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/el-GR.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/de.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/de.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/da.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/da.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/cs-CZ.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/cs-CZ.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/ca-ES.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/ca-ES.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/bg-BG.lproj ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/Localizations/bg-BG.lproj
+› Copying   StripeUICore/StripeUICoreBundle.bundle/au_becs_bsb.json ➜ ios/Pods/StripeUICore/StripeUICore/StripeUICore/Resources/JSON/au_becs_bsb.json
+› Compiling Pods/libavif » reformat.c
+› Compiling Pods/libavif » mem.c
+› Compiling Pods/libavif » stream.c
+› Compiling Pods/libavif » read.c
+› Compiling expo-image Pods/libdav1d » cpu.c
+› Compiling expo-image Pods/libwebp » libwebp-dummy.m
+› Compiling expo-image Pods/libdav1d » libdav1d-dummy.m
+› Packaging expo-image Pods/libwebp » liblibwebp.a
+› Packaging expo-image Pods/libdav1d » liblibdav1d.a
+› Compiling Pods/libavif » libavif-dummy.m
+› Packaging Pods/libavif » liblibavif.a
+› Executing react-native Pods/React-Core-prebuilt » [CP-User] [RNDeps] Replace React Native Core for the right configuration, if needed
+› Compiling expo-dev-menu-interface Pods/expo-dev-menu-interface » expo-dev-menu-interface-dummy.m
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/zh-Hant.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/zh-Hant.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/zh-Hans.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/zh-Hans.lproj
+› Packaging expo-dev-menu-interface Pods/expo-dev-menu-interface » libexpo-dev-menu-interface.a
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/zh-HK.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/zh-HK.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/vi.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/vi.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/tr.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/tr.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/tk.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/tk.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/th.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/th.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/sv.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/sv.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/sl-SI.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/sl-SI.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/sk-SK.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/sk-SK.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/ru.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/ru.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/ro-RO.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/ro-RO.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/pt-PT.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/pt-PT.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/pt-BR.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/pt-BR.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/pl-PL.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/pl-PL.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/nl.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/nl.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/nb.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/nb.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/mt.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/mt.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/ms-MY.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/ms-MY.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/lv-LV.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/lv-LV.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/lt-LT.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/lt-LT.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/ko.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/ko.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/ja.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/ja.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/it.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/it.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/id.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/id.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/hu.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/hu.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/hr.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/hr.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/fr.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/fr.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/fr-CA.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/fr-CA.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/fil.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/fil.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/fi.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/fi.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/et-EE.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/et-EE.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/es.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/es.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/es-419.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/es-419.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/en.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/en.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/en-GB.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/en-GB.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/el-GR.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/el-GR.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/de.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/de.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/da.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/da.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/cs-CZ.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/cs-CZ.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/ca-ES.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/ca-ES.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/bg-BG.lproj ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/Localizations/bg-BG.lproj
+› Copying   StripePaymentsUI/StripePaymentsUIBundle.bundle/au_becs_bsb.json ➜ ios/Pods/StripePaymentsUI/StripePaymentsUI/StripePaymentsUI/Resources/JSON/au_becs_bsb.json
+› Executing expo-dev-menu-interface Pods/expo-dev-menu-interface » Copy generated compatibility header
+› Executing react-native Pods/React-Core-prebuilt » [CP] Copy XCFrameworks
+› Preparing Pods/StripePayments-StripePaymentsBundle » ResourceBundle-StripePaymentsBundle-StripePayments-Info.plist
+› Compiling react-native-pager-view Pods/SwiftUIIntrospect » SwiftUIIntrospect-dummy.m
+› Copying   StripePayments/StripePaymentsBundle.bundle/zh-Hant.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/zh-Hant.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/zh-Hans.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/zh-Hans.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/zh-HK.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/zh-HK.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/vi.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/vi.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/tr.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/tr.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/tk.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/tk.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/th.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/th.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/sv.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/sv.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/sl-SI.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/sl-SI.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/sk-SK.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/sk-SK.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/ru.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/ru.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/ro-RO.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/ro-RO.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/pt-PT.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/pt-PT.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/pt-BR.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/pt-BR.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/pl-PL.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/pl-PL.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/nl.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/nl.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/nb.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/nb.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/mt.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/mt.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/ms-MY.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/ms-MY.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/lv-LV.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/lv-LV.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/lt-LT.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/lt-LT.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/ko.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/ko.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/ja.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/ja.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/it.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/it.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/id.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/id.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/hu.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/hu.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/hr.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/hr.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/fr.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/fr.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/fr-CA.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/fr-CA.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/fil.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/fil.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/fi.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/fi.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/et-EE.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/et-EE.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/es.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/es.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/es-419.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/es-419.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/en.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/en.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/en-GB.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/en-GB.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/el-GR.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/el-GR.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/de.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/de.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/da.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/da.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/cs-CZ.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/cs-CZ.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/ca-ES.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/ca-ES.lproj
+› Copying   StripePayments/StripePaymentsBundle.bundle/bg-BG.lproj ➜ ios/Pods/StripePayments/StripePayments/StripePayments/Resources/Localizations/bg-BG.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/zh-Hant.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/zh-Hant.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/zh-Hans.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/zh-Hans.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/zh-HK.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/zh-HK.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/vi.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/vi.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/tr.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/tr.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/sv.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/sv.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/sl-SI.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/sl-SI.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/sk-SK.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/sk-SK.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/ru.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/ru.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/ro-RO.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/ro-RO.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/pt-PT.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/pt-PT.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/pt-BR.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/pt-BR.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/pl-PL.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/pl-PL.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/nl.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/nl.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/nb.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/nb.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/mt.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/mt.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/ms-MY.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/ms-MY.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/lv-LV.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/lv-LV.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/lt-LT.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/lt-LT.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/ko.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/ko.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/ja.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/ja.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/it.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/it.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/id.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/id.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/hu.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/hu.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/hr.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/hr.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/fr.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/fr.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/fr-CA.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/fr-CA.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/fil.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/fil.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/fi.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/fi.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/et-EE.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/et-EE.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/es.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/es.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/es-419.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/es-419.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/en.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/en.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/en-GB.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/en-GB.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/el-GR.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/el-GR.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/de.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/de.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/da.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/da.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/cs-CZ.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/cs-CZ.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/ca-ES.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/ca-ES.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/bg-BG.lproj ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/Resources/bg-BG.lproj
+› Copying   StripePayments/Stripe3DS2.bundle/PrivacyInfo.xcprivacy ➜ ios/Pods/StripePayments/Stripe3DS2/Stripe3DS2/PrivacyInfo.xcprivacy
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/zh-Hant.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/zh-Hant.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/zh-Hans.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/zh-Hans.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/zh-HK.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/zh-HK.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/vi.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/vi.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/tr.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/tr.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/tk.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/tk.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/th.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/th.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/sv.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/sv.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/sl-SI.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/sl-SI.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/sk-SK.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/sk-SK.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/ru.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/ru.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/ro-RO.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/ro-RO.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/pt-PT.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/pt-PT.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/pt-BR.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/pt-BR.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/pl-PL.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/pl-PL.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/nl.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/nl.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/nb.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/nb.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/mt.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/mt.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/ms-MY.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/ms-MY.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/lv-LV.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/lv-LV.lproj
+› Packaging react-native-pager-view Pods/SwiftUIIntrospect » libSwiftUIIntrospect.a
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/lt-LT.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/lt-LT.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/ko.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/ko.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/ja.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/ja.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/it.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/it.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/id.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/id.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/hu.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/hu.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/hr.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/hr.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/fr.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/fr.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/fr-CA.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/fr-CA.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/form_specs.json ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/JSON/form_specs.json
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/fil.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/fil.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/fi.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/fi.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/et-EE.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/et-EE.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/es.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/es.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/es-419.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/es-419.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/en.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/en.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/en-GB.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/en-GB.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/el-GR.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/el-GR.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/de.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/de.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/da.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/da.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/cs-CZ.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/cs-CZ.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/ca-ES.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/ca-ES.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/bg-BG.lproj ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/Resources/Localizations/bg-BG.lproj
+› Copying   StripePaymentSheet/StripePaymentSheetBundle.bundle/PrivacyInfo.xcprivacy ➜ ios/Pods/StripePaymentSheet/StripePaymentSheet/StripePaymentSheet/PrivacyInfo.xcprivacy
+› Preparing Pods/StripeFinancialConnections-StripeFinancialConnectionsBundle » ResourceBundle-StripeFinancialConnectionsBundle-StripeFinancialConnections-Info.plist
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/zh-Hant.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/zh-Hant.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/zh-Hans.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/zh-Hans.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/zh-HK.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/zh-HK.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/vi.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/vi.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/tr.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/tr.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/th.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/th.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/sv.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/sv.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/sl-SI.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/sl-SI.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/sk-SK.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/sk-SK.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/ru.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/ru.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/ro-RO.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/ro-RO.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/pt-PT.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/pt-PT.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/pt-BR.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/pt-BR.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/pl-PL.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/pl-PL.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/nn-NO.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/nn-NO.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/nl.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/nl.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/nb.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/nb.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/mt.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/mt.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/ms-MY.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/ms-MY.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/lv-LV.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/lv-LV.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/lt-LT.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/lt-LT.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/ko.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/ko.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/ja.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/ja.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/it.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/it.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/id.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/id.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/hu.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/hu.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/hr.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/hr.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/fr.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/fr.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/fr-CA.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/fr-CA.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/fil.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/fil.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/fi.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/fi.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/et-EE.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/et-EE.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/es.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/es.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/es-419.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/es-419.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/en.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/en.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/en-GB.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/en-GB.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/el-GR.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/el-GR.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/de.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/de.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/da.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/da.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/cs-CZ.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/cs-CZ.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/ca-ES.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/ca-ES.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/bg-BG.lproj ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/bg-BG.lproj
+› Copying   StripeFinancialConnections/StripeFinancialConnectionsBundle.bundle/PrivacyInfo.xcprivacy ➜ ios/Pods/StripeFinancialConnections/StripeFinancialConnections/StripeFinancialConnections/PrivacyInfo.xcprivacy
+› Preparing Pods/StripeCore-StripeCoreBundle » ResourceBundle-StripeCoreBundle-StripeCore-Info.plist
+› Copying   StripeCore/StripeCoreBundle.bundle/zh-Hant.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/zh-Hant.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/zh-Hans.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/zh-Hans.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/zh-HK.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/zh-HK.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/vi.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/vi.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/tr.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/tr.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/th.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/th.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/sv.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/sv.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/sl-SI.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/sl-SI.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/sk-SK.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/sk-SK.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/ru.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/ru.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/ro-RO.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/ro-RO.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/pt-PT.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/pt-PT.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/pt-BR.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/pt-BR.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/pl-PL.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/pl-PL.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/nl.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/nl.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/nb.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/nb.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/mt.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/mt.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/ms-MY.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/ms-MY.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/lv-LV.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/lv-LV.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/lt-LT.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/lt-LT.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/ko.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/ko.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/ja.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/ja.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/it.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/it.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/id.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/id.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/hu.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/hu.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/hr.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/hr.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/fr.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/fr.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/fr-CA.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/fr-CA.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/fil.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/fil.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/fi.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/fi.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/et-EE.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/et-EE.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/es.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/es.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/es-419.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/es-419.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/en.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/en.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/en-GB.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/en-GB.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/el-GR.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/el-GR.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/de.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/de.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/da.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/da.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/cs-CZ.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/cs-CZ.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/ca-ES.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/ca-ES.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/bg-BG.lproj ➜ ios/Pods/StripeCore/StripeCore/StripeCore/Resources/Localizations/bg-BG.lproj
+› Copying   StripeCore/StripeCoreBundle.bundle/PrivacyInfo.xcprivacy ➜ ios/Pods/StripeCore/StripeCore/StripeCore/PrivacyInfo.xcprivacy
+› Executing react-native-pager-view Pods/SwiftUIIntrospect » Copy generated compatibility header
+› Creating  Pods/StripePayments-StripePaymentsBundle » StripePaymentsBundle.bundle
+› Copying   Stripe/StripeBundle.bundle/PrivacyInfo.xcprivacy ➜ ios/Pods/Stripe/Stripe/StripeiOS/PrivacyInfo.xcprivacy
+› Preparing Pods/Stripe-StripeBundle » ResourceBundle-StripeBundle-Stripe-Info.plist
+› Creating  Pods/StripeFinancialConnections-StripeFinancialConnectionsBundle » StripeFinancialConnectionsBundle.bundle
+› Compiling @stripe/stripe-react-native Pods/StripeCore » StripeCore-dummy.m
+› Preparing expo-image Pods/SDWebImage-SDWebImage » ResourceBundle-SDWebImage-SDWebImage-Info.plist
+› Copying   expo-image SDWebImage/SDWebImage.bundle/PrivacyInfo.xcprivacy ➜ ios/Pods/SDWebImage/WebImage/PrivacyInfo.xcprivacy
+› Compiling expo-image Pods/SDWebImageSVGCoder » SDWebImageSVGCoderDefine.m
+› Compiling expo-image Pods/SDWebImageSVGCoder » SDImageSVGCoder.m
+› Compiling expo-image Pods/SDWebImageSVGCoder » SDWebImageSVGCoder-dummy.m
+› Compiling expo-image Pods/SDWebImageAVIFCoder » SDWebImageAVIFCoder-dummy.m
+› Compiling expo-image Pods/SDWebImage » UIView+WebCacheOperation.m
+› Compiling expo-image Pods/SDWebImage » UIView+WebCacheState.m
+› Compiling expo-image Pods/SDWebImage » UIView+WebCache.m
+› Compiling expo-image Pods/SDWebImage » UIImageView+WebCache.m
+› Compiling expo-image Pods/SDWebImage » UIImageView+HighlightedWebCache.m
+› Compiling expo-image Pods/SDWebImage » UIImage+MultiFormat.m
+› Compiling expo-image Pods/SDWebImage » UIImage+Metadata.m
+› Compiling expo-image Pods/SDWebImage » UIImage+MemoryCacheCost.m
+› Compiling expo-image Pods/SDWebImage » UIImage+GIF.m
+› Compiling expo-image Pods/SDWebImage » UIImage+ForceDecode.m
+› Compiling expo-image Pods/SDWebImageAVIFCoder » SDImageAVIFCoder.m
+› Compiling expo-image Pods/SDWebImageAVIFCoder » Conversion.m
+› Compiling expo-image Pods/SDWebImageAVIFCoder » ColorSpace.m
+› Compiling expo-image Pods/SDWebImage » UIImage+Transform.m
+› Compiling expo-image Pods/SDWebImage » UIImage+ExtendedCacheData.m
+› Compiling expo-image Pods/SDWebImage » UIColor+SDHexString.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageTransition.m
+› Compiling expo-image Pods/SDWebImage » UIButton+WebCache.m
+› Compiling expo-image Pods/SDWebImage » SDWebImagePrefetcher.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageOptionsProcessor.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageOperation.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageManager.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageIndicator.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageError.m
+› Compiling expo-image Pods/SDWebImageWebPCoder » UIImage+WebP.m
+› Compiling expo-image Pods/SDWebImageWebPCoder » SDWebImageWebPCoderDefine.m
+› Compiling expo-image Pods/SDWebImageWebPCoder » SDWebImageWebPCoder-dummy.m
+› Compiling expo-image Pods/SDWebImageWebPCoder » SDImageWebPCoder.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageDownloaderResponseModifier.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageDownloaderRequestModifier.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageDownloaderOperation.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageDownloaderDecryptor.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageDownloaderConfig.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageDownloader.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageDefine.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageCompat.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageCacheSerializer.m
+› Compiling expo-image Pods/SDWebImage » SDWebImageCacheKeyFilter.m
+› Compiling expo-image Pods/SDWebImage » SDWebImage-dummy.m
+› Compiling expo-image Pods/SDWebImage » SDWeakProxy.m
+› Compiling expo-image Pods/SDWebImage » SDMemoryCache.m
+› Compiling expo-image Pods/SDWebImage » SDInternalMacros.m
+› Compiling expo-image Pods/SDWebImage » SDImageTransformer.m
+› Compiling expo-image Pods/SDWebImage » SDImageLoadersManager.m
+› Compiling expo-image Pods/SDWebImage » SDImageLoader.m
+› Compiling expo-image Pods/SDWebImage » SDImageHEICCoder.m
+› Compiling expo-image Pods/SDWebImage » SDImageIOCoder.m
+› Compiling expo-image Pods/SDWebImage » SDImageIOAnimatedCoder.m
+› Compiling expo-image Pods/SDWebImage » SDImageGraphics.m
+› Compiling expo-image Pods/SDWebImage » SDImageFramePool.m
+› Compiling expo-image Pods/SDWebImage » SDImageGIFCoder.m
+› Compiling expo-image Pods/SDWebImage » SDImageFrame.m
+› Compiling expo-image Pods/SDWebImage » SDImageCodersManager.m
+› Compiling expo-image Pods/SDWebImage » SDImageCoderHelper.m
+› Compiling expo-image Pods/SDWebImage » SDImageCoder.m
+› Compiling expo-image Pods/SDWebImage » SDImageCachesManagerOperation.m
+› Compiling expo-image Pods/SDWebImage » SDImageCachesManager.m
+› Compiling expo-image Pods/SDWebImage » SDImageCacheDefine.m
+› Compiling expo-image Pods/SDWebImage » SDImageCacheConfig.m
+› Compiling expo-image Pods/SDWebImage » SDImageCache.m
+› Compiling expo-image Pods/SDWebImage » SDImageAssetManager.m
+› Compiling expo-image Pods/SDWebImage » SDImageAWebPCoder.m
+› Compiling expo-image Pods/SDWebImage » SDImageAPNGCoder.m
+› Compiling expo-image Pods/SDWebImage » SDGraphicsImageRenderer.m
+› Compiling expo-image Pods/SDWebImage » SDFileAttributeHelper.m
+› Compiling expo-image Pods/SDWebImage » SDDisplayLink.m
+› Compiling expo-image Pods/SDWebImage » SDDeviceHelper.m
+› Compiling expo-image Pods/SDWebImage » SDCallbackQueue.m
+› Compiling expo-image Pods/SDWebImage » SDDiskCache.m
+› Compiling expo-image Pods/SDWebImage » SDAsyncBlockOperation.m
+› Compiling expo-image Pods/SDWebImage » SDAssociatedObject.m
+› Compiling expo-image Pods/SDWebImage » SDAnimatedImageView.m
+› Compiling expo-image Pods/SDWebImage » SDAnimatedImageView+WebCache.m
+› Compiling expo-image Pods/SDWebImage » SDAnimatedImageRep.m
+› Compiling expo-image Pods/SDWebImage » SDAnimatedImagePlayer.m
+› Compiling expo-image Pods/SDWebImage » SDAnimatedImage.m
+› Compiling expo-image Pods/SDWebImage » NSImage+Compatibility.m
+› Compiling expo-image Pods/SDWebImage » NSData+ImageContentType.m
+› Compiling expo-image Pods/SDWebImage » NSButton+WebCache.m
+› Compiling expo-image Pods/SDWebImage » NSBezierPath+SDRoundedCorners.m
+› Creating  Pods/StripeCore-StripeCoreBundle » StripeCoreBundle.bundle
+› Preparing Pods/React-cxxreact-React-cxxreact_privacy » ResourceBundle-React-cxxreact_privacy-React-cxxreact-Info.plist
+› Copying   React-cxxreact/React-cxxreact_privacy.bundle/PrivacyInfo.xcprivacy ➜ node_modules/react-native/ReactCommon/cxxreact/PrivacyInfo.xcprivacy
+› Compiling react-native-webrtc Pods/react-native-webrtc » react-native-webrtc-dummy.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » SocketConnection.m
+› Packaging @stripe/stripe-react-native Pods/StripeCore » libStripeCore.a
+› Compiling react-native-webrtc Pods/react-native-webrtc » ScreenCapturePickerViewManager.m
+› Compiling @microsoft/react-native-clarity Pods/react-native-clarity » react-native-clarity-dummy.m
+› Preparing Pods/React-Core-React-Core_privacy » ResourceBundle-React-Core_privacy-React-Core-Info.plist
+› Copying   React-Core/React-Core_privacy.bundle/PrivacyInfo.xcprivacy ➜ node_modules/react-native/React/Resources/PrivacyInfo.xcprivacy
+› Preparing expo-updates Pods/ReachabilitySwift-ReachabilitySwift » ResourceBundle-ReachabilitySwift-ReachabilitySwift-Info.plist
+› Copying   expo-updates ReachabilitySwift/ReachabilitySwift.bundle/PrivacyInfo.xcprivacy ➜ ios/Pods/ReachabilitySwift/Sources/PrivacyInfo.xcprivacy
+› Preparing Pods/RNPermissions-RNPermissionsPrivacyInfo » ResourceBundle-RNPermissionsPrivacyInfo-RNPermissions-Info.plist
+› Copying   RNPermissions/RNPermissionsPrivacyInfo.bundle/PrivacyInfo.xcprivacy ➜ node_modules/react-native-permissions/ios/PrivacyInfo.xcprivacy
+› Preparing Pods/RNCAsyncStorage-RNCAsyncStorage_resources » ResourceBundle-RNCAsyncStorage_resources-RNCAsyncStorage-Info.plist
+› Compiling react-native-webrtc Pods/react-native-webrtc » WebRTCModuleOptions.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » WebRTCModule.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » WebRTCModule+VideoTrackAdapter.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » WebRTCModule+Transceivers.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » WebRTCModule+RTCPeerConnection.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » WebRTCModule+RTCMediaStream.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » WebRTCModule+RTCDataChannel.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » WebRTCModule+RTCAudioSession.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » WebRTCModule+Permissions.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » VideoEffectProcessor.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » VideoCaptureController.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » TrackCapturerEventsEmitter.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » SerializeUtils.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » ScreenCapturer.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » ScreenCaptureController.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » SampleBufferVideoCallView.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » RTCVideoViewManager.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » RTCMediaStreamTrack+React.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » RCTConvert+WebRTC.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » ProcessorProvider.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » PIPController.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » I420Converter.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » DataChannelWrapper.m
+› Compiling react-native-webrtc Pods/react-native-webrtc » CaptureController.m
+› Copying   RNCAsyncStorage/RNCAsyncStorage_resources.bundle/PrivacyInfo.xcprivacy ➜ node_modules/@react-native-async-storage/async-storage/ios/PrivacyInfo.xcprivacy
+› Preparing Pods/expo-dev-menu-EXDevMenu » ResourceBundle-EXDevMenu-expo-dev-menu-Info.plist
+› Preparing Pods/StripeUICore-StripeUICoreBundle » ResourceBundle-StripeUICoreBundle-StripeUICore-Info.plist
+› Preparing Pods/ExpoNotifications-ExpoNotifications_privacy » ResourceBundle-ExpoNotifications_privacy-ExpoNotifications-Info.plist
+› Copying   ExpoNotifications/ExpoNotifications_privacy.bundle/PrivacyInfo.xcprivacy ➜ node_modules/expo-notifications/ios/PrivacyInfo.xcprivacy
+› Preparing Pods/ExpoMediaLibrary-ExpoMediaLibrary_privacy » ResourceBundle-ExpoMediaLibrary_privacy-ExpoMediaLibrary-Info.plist
+› Copying   ExpoMediaLibrary/ExpoMediaLibrary_privacy.bundle/PrivacyInfo.xcprivacy ➜ node_modules/expo-media-library/ios/PrivacyInfo.xcprivacy
+› Preparing Pods/ExpoLocalization-ExpoLocalization_privacy » ResourceBundle-ExpoLocalization_privacy-ExpoLocalization-Info.plist
+› Copying   ExpoLocalization/ExpoLocalization_privacy.bundle/PrivacyInfo.xcprivacy ➜ node_modules/expo-localization/ios/PrivacyInfo.xcprivacy
+› Executing @stripe/stripe-react-native Pods/StripeCore » Copy generated compatibility header
+› Creating  Pods/expo-dev-menu-EXDevMenu » EXDevMenu.bundle
+› Creating  Pods/Stripe-StripeBundle » StripeBundle.bundle
+› Creating  Pods/StripeUICore-StripeUICoreBundle » StripeUICoreBundle.bundle
+› Creating  expo-image Pods/SDWebImage-SDWebImage » SDWebImage.bundle
+› Packaging expo-image Pods/SDWebImage » libSDWebImage.a
+› Creating  Pods/React-cxxreact-React-cxxreact_privacy » React-cxxreact_privacy.bundle
+› Compiling react-native-mmkv Pods/MMKVCore » openssl_md5_one.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » openssl_md5_dgst.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » openssl_cfb128.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » openssl_aes_core.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » ThreadLock_Win32.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » ThreadLock.cpp
+› Compiling react-native-incall-manager Pods/ReactNativeIncallManager » ReactNativeIncallManager-dummy.m
+› Compiling react-native-incall-manager Pods/ReactNativeIncallManager » RNInCallManager.m
+› Compiling react-native-mmkv Pods/MMKVCore » PBUtility.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MiniPBCoder_OSX.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MiniPBCoder.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MemoryFile_Win32.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MemoryFile_OSX.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MemoryFile_Linux.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MemoryFile_Android.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MemoryFile.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MMKV_OSX.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MMKV_IO.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MMKV_Android.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MMKVLog_Android.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MMKVLog.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MMKV.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » MMBuffer.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » KeyValueHolder.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » InterProcessLock_Win32.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » InterProcessLock_Android.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » InterProcessLock.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » CodedOutputData.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » CodedInputData_OSX.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » CodedInputDataCrypt_OSX.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » CodedInputDataCrypt.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » CodedInputData.cpp
+› Compiling react-native-mmkv Pods/MMKVCore » AESCrypt.cpp
+› Preparing Pods/expo-dev-launcher-EXDevLauncher » ResourceBundle-EXDevLauncher-expo-dev-launcher-Info.plist
+› Preparing Pods/StripePaymentsUI-StripePaymentsUIBundle » ResourceBundle-StripePaymentsUIBundle-StripePaymentsUI-Info.plist
+› Preparing Pods/StripePayments-Stripe3DS2 » ResourceBundle-Stripe3DS2-StripePayments-Info.plist
+› Preparing Pods/StripePaymentSheet-StripePaymentSheetBundle » ResourceBundle-StripePaymentSheetBundle-StripePaymentSheet-Info.plist
+› Compiling react-native-mmkv Pods/MMKVCore » MMKVCore-dummy.m
+› Creating  Pods/expo-dev-launcher-EXDevLauncher » EXDevLauncher.bundle
+› Compiling expo-updates Pods/ReachabilitySwift » ReachabilitySwift-dummy.m
+› Compiling react-native Pods/RCTSwiftUI » RCTSwiftUI-dummy.m
+› Packaging react-native-mmkv Pods/MMKVCore » libMMKVCore.a
+› Packaging react-native Pods/RCTSwiftUI » libRCTSwiftUI.a
+› Creating  Pods/React-Core-React-Core_privacy » React-Core_privacy.bundle
+› Preparing Pods/ExpoFileSystem-ExpoFileSystem_privacy » ResourceBundle-ExpoFileSystem_privacy-ExpoFileSystem-Info.plist
+› Copying   ExpoFileSystem/ExpoFileSystem_privacy.bundle/PrivacyInfo.xcprivacy ➜ node_modules/expo-file-system/ios/PrivacyInfo.xcprivacy
+› Preparing Pods/ExpoDevice-ExpoDevice_privacy » ResourceBundle-ExpoDevice_privacy-ExpoDevice-Info.plist
+› Copying   ExpoDevice/ExpoDevice_privacy.bundle/PrivacyInfo.xcprivacy ➜ node_modules/expo-device/ios/PrivacyInfo.xcprivacy
+› Preparing expo-updates Pods/EXUpdates-EXUpdates » ResourceBundle-EXUpdates-EXUpdates-Info.plist
+› Preparing Pods/EXConstants-ExpoConstants_privacy » ResourceBundle-ExpoConstants_privacy-EXConstants-Info.plist
+› Copying   EXConstants/ExpoConstants_privacy.bundle/PrivacyInfo.xcprivacy ➜ node_modules/expo-constants/ios/PrivacyInfo.xcprivacy
+› Preparing expo-constants Pods/EXConstants-EXConstants » ResourceBundle-EXConstants-EXConstants-Info.plist
+› Creating  Pods/StripePaymentsUI-StripePaymentsUIBundle » StripePaymentsUIBundle.bundle
+› Creating  Pods/StripePayments-Stripe3DS2 » Stripe3DS2.bundle
+› Creating  Pods/StripePaymentSheet-StripePaymentSheetBundle » StripePaymentSheetBundle.bundle
+› Executing react-native Pods/RCTSwiftUI » Copy generated compatibility header
+› Compiling @microsoft/react-native-clarity Pods/react-native-clarity » ClarityEmitter.m
+› Compiling @microsoft/react-native-clarity Pods/react-native-clarity » Clarity.m
+› Compiling expo-structured-headers Pods/EXStructuredHeaders » EXStructuredHeadersParser.m
+› Compiling expo-structured-headers Pods/EXStructuredHeaders » EXStructuredHeaders-dummy.m
+› Packaging expo-structured-headers Pods/EXStructuredHeaders » libEXStructuredHeaders.a
+› Packaging react-native-webrtc Pods/react-native-webrtc » libreact-native-webrtc.a
+› Packaging @microsoft/react-native-clarity Pods/react-native-clarity » libreact-native-clarity.a
+› Packaging react-native-incall-manager Pods/ReactNativeIncallManager » libReactNativeIncallManager.a
+› Executing react-native Pods/React-RCTFBReactNativeSpec » [CP-User] [RN]Check FBReactNativeSpec
+› Compiling expo-json-utils Pods/EXJSONUtils » NSDictionary+EXJSONUtils.m
+› Compiling expo-json-utils Pods/EXJSONUtils » EXJSONUtils-dummy.m
+› Packaging expo-json-utils Pods/EXJSONUtils » libEXJSONUtils.a
+› Compiling @stripe/stripe-react-native Pods/StripeUICore » StripeUICore-dummy.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » UIViewController+Stripe3DS2.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » UIFont+DefaultFonts.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » UIColor+ThirteenSupport.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » UIColor+DefaultColors.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » UIView+LayoutSupport.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » StripePayments-dummy.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » UIButton+CustomInitialization.m
+› Packaging @stripe/stripe-react-native Pods/StripeUICore » libStripeUICore.a
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSWhitelistView.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSWarning.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSUICustomization.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSTransaction.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSThreeDSProtocolVersion.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSThreeDS2Service.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSTextFieldCustomization.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSTextChallengeView.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSSwiftTryCatch.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSStripe3DS2Error.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSWebView.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSStackView.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSSpacerView.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSSimulatorChecker.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSSynchronousLocationManager.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSSelectionCustomization.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSSelectionButton.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSRuntimeErrorEvent.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSRuntimeException.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSSecTypeUtilities.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSProtocolErrorEvent.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSProgressViewController.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSProcessingView.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSOSVersionChecker.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSNotInitializedException.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSNavigationBarCustomization.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSLabelCustomization.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSJailbreakChecker.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSJSONWebSignature.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSJSONWebEncryption.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSJSONEncoder.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSInvalidInputException.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSIntegrityChecker.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSImageLoader.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSFooterCustomization.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSIPAddress.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSExpandableInformationView.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSException.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSErrorMessage.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSErrorMessage+Internal.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSEphemeralKeyPair.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSEllipticCurvePoint.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSDirectoryServerCertificate.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSDeviceInformationParameter.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSDeviceInformation.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSDeviceInformationManager.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSCustomization.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSDebuggerChecker.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSConfigParameters.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSCompletionEvent.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSChallengeSelectionView.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSChallengeResponseViewController.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSChallengeResponseSelectionInfoObject.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSChallengeResponseObject.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSChallengeResponseMessageExtensionObject.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSChallengeResponseImageObject.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSChallengeRequestParameters.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSChallengeParameters.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSChallengeInformationView.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSButtonCustomization.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSBrandingView.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSBundleLocator.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSAuthenticationResponseObject.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSAuthenticationRequestParameters.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSAlreadyInitializedException.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » STDSACSNetworkingManager.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » NSString+JWEHelpers.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » NSString+EmptyChecking.m
+› Executing @stripe/stripe-react-native Pods/StripeUICore » Copy generated compatibility header
+› Compiling @stripe/stripe-react-native Pods/StripePayments » NSError+Stripe3DS2.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » NSLayoutConstraint+LayoutSupport.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » NSDictionary+DecodingHelpers.m
+› Compiling @stripe/stripe-react-native Pods/StripePayments » NSData+JWEHelpers.m
+› Copying   EXApplication/ExpoApplication_privacy.bundle/PrivacyInfo.xcprivacy ➜ node_modules/expo-application/ios/PrivacyInfo.xcprivacy
+› Preparing Pods/EXApplication-ExpoApplication_privacy » ResourceBundle-ExpoApplication_privacy-EXApplication-Info.plist
+› Packaging expo-image Pods/SDWebImageWebPCoder » libSDWebImageWebPCoder.a
+› Packaging expo-image Pods/SDWebImageSVGCoder » libSDWebImageSVGCoder.a
+› Packaging expo-image Pods/SDWebImageAVIFCoder » libSDWebImageAVIFCoder.a
+› Creating  expo-updates Pods/ReachabilitySwift-ReachabilitySwift » ReachabilitySwift.bundle
+› Packaging expo-updates Pods/ReachabilitySwift » libReachabilitySwift.a
+› Creating  Pods/RNPermissions-RNPermissionsPrivacyInfo » RNPermissionsPrivacyInfo.bundle
+› Executing expo-updates Pods/ReachabilitySwift » Copy generated compatibility header
+› Creating  Pods/RNCAsyncStorage-RNCAsyncStorage_resources » RNCAsyncStorage_resources.bundle
+› Compiling expo Pods/ExpoModulesJSI » TypedArray.cpp
+› Compiling expo Pods/ExpoModulesJSI » ObjectDeallocator.cpp
+› Compiling expo Pods/ExpoModulesJSI » MemoryBuffer.cpp
+› Compiling @stripe/stripe-react-native Pods/StripeApplePay » StripeApplePay-dummy.m
+› Compiling expo Pods/ExpoModulesJSI » MainThreadInvoker.mm
+› Packaging @stripe/stripe-react-native Pods/StripeApplePay » libStripeApplePay.a
+› Compiling react-native Pods/RCTSwiftUIWrapper » RCTSwiftUIWrapper-dummy.m
+› Compiling expo Pods/ExpoModulesJSI » JSIUtils.cpp
+› Compiling expo Pods/ExpoModulesJSI » EXStringUtils.cpp
+› Compiling expo Pods/ExpoModulesJSI » EXRawJavaScriptFunction.mm
+› Compiling react-native-callkeep Pods/RNCallKeep » RNCallKeep-dummy.m
+› Compiling @logrocket/react-native Pods/logrocket-react-native » logrocket-react-native-dummy.m
+› Compiling expo Pods/ExpoModulesJSI » EXRawJavaScriptArrayBuffer.mm
+› Compiling expo Pods/ExpoModulesJSI » EXNativeArrayBuffer.mm
+› Compiling expo Pods/ExpoModulesJSI » EXJavaScriptWeakObject.mm
+› Compiling expo Pods/ExpoModulesJSI » EXJavaScriptValue.mm
+› Compiling expo Pods/ExpoModulesJSI » EXJavaScriptTypedArray.mm
+› Compiling expo Pods/ExpoModulesJSI » EXJavaScriptRuntime.mm
+› Compiling expo Pods/ExpoModulesJSI » EXJavaScriptObjectBinding.mm
+› Compiling expo Pods/ExpoModulesJSI » EXJavaScriptObject.mm
+› Compiling expo Pods/ExpoModulesJSI » EXJSIUtils.mm
+› Compiling expo Pods/ExpoModulesJSI » EXJSIConversions.mm
+› Compiling expo Pods/ExpoModulesJSI » EXArrayBuffer.mm
+› Compiling react-native Pods/RCTSwiftUIWrapper » RCTSwiftUIContainerViewWrapper.m
+› Compiling @logrocket/react-native Pods/logrocket-react-native » LogRocketNativeModule.m
+› Packaging @logrocket/react-native Pods/logrocket-react-native » liblogrocket-react-native.a
+› Packaging @stripe/stripe-react-native Pods/StripePayments » libStripePayments.a
+› Compiling react-native-callkeep Pods/RNCallKeep » RNCallKeep.m
+› Executing @stripe/stripe-react-native Pods/StripeApplePay » Copy generated compatibility header
+› Packaging react-native-callkeep Pods/RNCallKeep » libRNCallKeep.a
+› Compiling expo-modules-core Pods/ExpoModulesJSI » ExpoModulesJSI-dummy.m
+› Executing @stripe/stripe-react-native Pods/StripePayments » Copy generated compatibility header
+› Compiling expo Pods/ExpoLogBox » ExpoRedBoxSwap.mm
+› Compiling @expo/log-box Pods/ExpoLogBox » ExpoLogBox-dummy.m
+› Packaging @expo/log-box Pods/ExpoLogBox » libExpoLogBox.a
+› Packaging expo-modules-core Pods/ExpoModulesJSI » libExpoModulesJSI.a
+› Compiling @stripe/stripe-react-native Pods/StripeFinancialConnections » StripeFinancialConnections-dummy.m
+› Executing @expo/log-box Pods/ExpoLogBox » Copy generated compatibility header
+› Creating  Pods/ExpoNotifications-ExpoNotifications_privacy » ExpoNotifications_privacy.bundle
+› Creating  Pods/ExpoMediaLibrary-ExpoMediaLibrary_privacy » ExpoMediaLibrary_privacy.bundle
+› Creating  Pods/ExpoLocalization-ExpoLocalization_privacy » ExpoLocalization_privacy.bundle
+› Creating  Pods/ExpoFileSystem-ExpoFileSystem_privacy » ExpoFileSystem_privacy.bundle
+› Creating  Pods/ExpoDevice-ExpoDevice_privacy » ExpoDevice_privacy.bundle
+› Packaging react-native Pods/RCTSwiftUIWrapper » libRCTSwiftUIWrapper.a
+› Creating  expo-updates Pods/EXUpdates-EXUpdates » EXUpdates.bundle
+› Creating  Pods/EXConstants-ExpoConstants_privacy » ExpoConstants_privacy.bundle
+› Creating  expo-constants Pods/EXConstants-EXConstants » EXConstants.bundle
+› Creating  Pods/EXApplication-ExpoApplication_privacy » ExpoApplication_privacy.bundle
+› Executing nq-mobile Pods/ReactCodegen » [CP-User] Generate Specs
+› Compiling @stripe/stripe-react-native Pods/StripePaymentsUI » StripePaymentsUI-dummy.m
+› Compiling nq-mobile Pods/ReactCodegen » States.cpp
+› Compiling nq-mobile Pods/ReactCodegen » States.cpp
+› Compiling nq-mobile Pods/ReactCodegen » States.cpp
+› Compiling nq-mobile Pods/ReactCodegen » States.cpp
+› Compiling nq-mobile Pods/ReactCodegen » States.cpp
+› Compiling nq-mobile Pods/ReactCodegen » safeareacontext-generated.mm
+› Compiling nq-mobile Pods/ReactCodegen » rnworklets-generated.mm
+› Compiling nq-mobile Pods/ReactCodegen » rnviewshot-generated.mm
+› Compiling nq-mobile Pods/ReactCodegen » rnstripe-generated.mm
+› Compiling nq-mobile Pods/ReactCodegen » rnskia-generated.mm
+› Compiling nq-mobile Pods/ReactCodegen » rnscreens-generated.mm
+› Compiling nq-mobile Pods/ReactCodegen » rnreanimated-generated.mm
+› Compiling nq-mobile Pods/ReactCodegen » rngesturehandler_codegen-generated.mm
+› Compiling nq-mobile Pods/ReactCodegen » rnasyncstorage-generated.mm
+› Compiling nq-mobile Pods/ReactCodegen » States.cpp
+› Compiling nq-mobile Pods/ReactCodegen » States.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ShadowNodes.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ShadowNodes.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ShadowNodes.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ShadowNodes.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ShadowNodes.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ShadowNodes.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ShadowNodes.cpp
+› Compiling nq-mobile Pods/ReactCodegen » RNPermissionsSpec-generated.mm
+› Compiling nq-mobile Pods/ReactCodegen » RNCWebViewSpec-generated.mm
+› Compiling nq-mobile Pods/ReactCodegen » RNCNetInfoSpec-generated.mm
+› Compiling nq-mobile Pods/ReactCodegen » RCTUnstableModulesRequiringMainQueueSetupProvider.mm
+› Compiling nq-mobile Pods/ReactCodegen » RCTThirdPartyComponentsProvider.mm
+› Compiling nq-mobile Pods/ReactCodegen » RCTModulesConformingToProtocolsProvider.mm
+› Compiling nq-mobile Pods/ReactCodegen » RCTModuleProviders.mm
+› Compiling nq-mobile Pods/ReactCodegen » Props.cpp
+› Compiling nq-mobile Pods/ReactCodegen » Props.cpp
+› Compiling nq-mobile Pods/ReactCodegen » Props.cpp
+› Compiling nq-mobile Pods/ReactCodegen » Props.cpp
+› Compiling nq-mobile Pods/ReactCodegen » Props.cpp
+› Compiling nq-mobile Pods/ReactCodegen » Props.cpp
+› Compiling nq-mobile Pods/ReactCodegen » Props.cpp
+› Compiling nq-mobile Pods/ReactCodegen » NitroModulesSpec-generated.mm
+› Compiling nq-mobile Pods/ReactCodegen » EventEmitters.cpp
+› Compiling nq-mobile Pods/ReactCodegen » EventEmitters.cpp
+› Compiling nq-mobile Pods/ReactCodegen » EventEmitters.cpp
+› Compiling nq-mobile Pods/ReactCodegen » EventEmitters.cpp
+› Compiling nq-mobile Pods/ReactCodegen » EventEmitters.cpp
+› Compiling nq-mobile Pods/ReactCodegen » EventEmitters.cpp
+› Compiling nq-mobile Pods/ReactCodegen » EventEmitters.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ComponentDescriptors.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ComponentDescriptors.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ComponentDescriptors.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ComponentDescriptors.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ComponentDescriptors.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ComponentDescriptors.cpp
+› Compiling nq-mobile Pods/ReactCodegen » ComponentDescriptors.cpp
+› Packaging @stripe/stripe-react-native Pods/StripePaymentsUI » libStripePaymentsUI.a
+› Packaging @stripe/stripe-react-native Pods/StripeFinancialConnections » libStripeFinancialConnections.a
+› Executing @stripe/stripe-react-native Pods/StripePaymentsUI » Copy generated compatibility header
+› Compiling react-native-webview Pods/react-native-webview » RNCWebViewModule.mm
+› Compiling react-native-webview Pods/react-native-webview » RNCWebViewManager.mm
+› Compiling react-native-webview Pods/react-native-webview » RNCWebView.mm
+› Compiling nq-mobile Pods/ReactCodegen » ReactCodegen-dummy.m
+› Compiling react-native-webview Pods/react-native-webview » react-native-webview-dummy.m
+› Compiling react-native-view-shot Pods/react-native-view-shot » RNViewShot.mm
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaViewState.cpp
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaViewShadowNode.cpp
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaViewComponentView.mm
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaProviderComponentView.mm
+› Compiling react-native-view-shot Pods/react-native-view-shot » react-native-view-shot-dummy.m
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaContext.mm
+› Compiling react-native-webview Pods/react-native-webview » RNCWebViewImpl.m
+› Compiling react-native-webview Pods/react-native-webview » RNCWebViewDecisionManager.m
+› Packaging nq-mobile Pods/ReactCodegen » libReactCodegen.a
+› Compiling react-native-webview Pods/react-native-webview » RNCWKProcessPoolManager.m
+› Compiling react-native-webview Pods/react-native-webview » RCTConvert+WKDataDetectorTypes.m
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » react-native-safe-area-context-dummy.m
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaViewMode.m
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaViewManager.m
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaViewLocalData.m
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaViewEdgeMode.m
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaViewEdges.m
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaView.m
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaUtils.m
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaShadowView.m
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaProviderManager.m
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCOnInsetsChangeEvent.m
+› Compiling react-native-safe-area-context Pods/react-native-safe-area-context » RNCSafeAreaProvider.m
+› Executing @stripe/stripe-react-native Pods/StripeFinancialConnections » Copy generated compatibility header
+› Compiling @react-native-community/netinfo Pods/react-native-netinfo » RNCNetInfo.mm
+› Compiling @react-native-community/netinfo Pods/react-native-netinfo » react-native-netinfo-dummy.m
+› Compiling @react-native-community/netinfo Pods/react-native-netinfo » RNCConnectionStateWatcher.m
+› Compiling @react-native-community/netinfo Pods/react-native-netinfo » RNCConnectionState.m
+› Compiling react-native-pager-view Pods/react-native-pager-view » RNCPagerViewComponentView.mm
+› Compiling react-native-pager-view Pods/react-native-pager-view » react-native-pager-view-dummy.m
+› Compiling react-native-pager-view Pods/react-native-pager-view » RCTOnPageScrollEvent.m
+› Compiling nq-mobile Pods/ReactAppDependencyProvider » RCTAppDependencyProvider.mm
+› Compiling @stripe/stripe-react-native Pods/StripePaymentSheet » StripePaymentSheet-dummy.m
+› Compiling react-native-worklets Pods/RNWorklets » WorkletsVersion.cpp
+› Compiling react-native-worklets Pods/RNWorklets » WorkletsModuleProxy.cpp
+› Compiling react-native-worklets Pods/RNWorklets » WorkletsModule.mm
+› Compiling @stripe/stripe-react-native Pods/StripeIssuing » StripeIssuing-dummy.m
+› Compiling nq-mobile Pods/ReactAppDependencyProvider » ReactAppDependencyProvider-dummy.m
+› Packaging @stripe/stripe-react-native Pods/StripeIssuing » libStripeIssuing.a
+› Compiling react-native-worklets Pods/RNWorklets » WorkletsMessageThread.mm
+› Compiling react-native-worklets Pods/RNWorklets » WorkletsJSIUtils.cpp
+› Compiling react-native-worklets Pods/RNWorklets » WorkletRuntimeRegistry.cpp
+› Compiling react-native-worklets Pods/RNWorklets » WorkletRuntimeDecorator.cpp
+› Compiling react-native-worklets Pods/RNWorklets » WorkletRuntime.cpp
+› Compiling react-native-worklets Pods/RNWorklets » WorkletHermesRuntime.cpp
+› Compiling react-native-worklets Pods/RNWorklets » WorkletEventHandler.cpp
+› Compiling react-native-worklets Pods/RNWorklets » VersionUtils.cpp
+› Compiling react-native-worklets Pods/RNWorklets » ValueUnpacker.cpp
+› Compiling react-native-worklets Pods/RNWorklets » UIScheduler.cpp
+› Compiling react-native-worklets Pods/RNWorklets » UIRuntimeDecorator.cpp
+› Compiling react-native-worklets Pods/RNWorklets » SynchronizableUnpacker.cpp
+› Compiling react-native-worklets Pods/RNWorklets » SynchronizableAccess.cpp
+› Compiling react-native-worklets Pods/RNWorklets » Synchronizable.cpp
+› Compiling react-native-worklets Pods/RNWorklets » SlowAnimations.mm
+› Compiling react-native-worklets Pods/RNWorklets » Serializable.cpp
+› Compiling react-native-worklets Pods/RNWorklets » RuntimeManager.cpp
+› Compiling react-native-worklets Pods/RNWorklets » RuntimeData.cpp
+› Compiling react-native-worklets Pods/RNWorklets » RNRuntimeWorkletDecorator.cpp
+› Compiling react-native-worklets Pods/RNWorklets » PlatformLogger.mm
+› Compiling react-native-worklets Pods/RNWorklets » MemoryManager.cpp
+› Compiling react-native-worklets Pods/RNWorklets » JSScheduler.cpp
+› Compiling react-native-worklets Pods/RNWorklets » JSLogger.cpp
+› Compiling react-native-worklets Pods/RNWorklets » JSIWorkletsModuleProxy.cpp
+› Compiling react-native-worklets Pods/RNWorklets » JSISerializer.cpp
+› Compiling react-native-worklets Pods/RNWorklets » IOSUIScheduler.mm
+› Compiling react-native-worklets Pods/RNWorklets » FeatureFlags.cpp
+› Compiling react-native-worklets Pods/RNWorklets » EventLoop.cpp
+› Compiling react-native-worklets Pods/RNWorklets » EventHandlerRegistry.cpp
+› Compiling react-native-worklets Pods/RNWorklets » CustomSerializableUnpacker.cpp
+› Compiling react-native-worklets Pods/RNWorklets » AsyncQueueImpl.cpp
+› Compiling react-native-worklets Pods/RNWorklets » AnimationFrameQueue.mm
+› Compiling react-native-worklets Pods/RNWorklets » AnimationFrameBatchinator.cpp
+› Packaging @stripe/stripe-react-native Pods/StripePaymentSheet » libStripePaymentSheet.a
+› Executing @stripe/stripe-react-native Pods/StripeIssuing » Copy generated compatibility header
+› Compiling react-native-screens Pods/RNScreens » UIWindow+RNScreens.mm
+› Compiling react-native-screens Pods/RNScreens » UIViewController+RNScreens.mm
+› Compiling react-native-screens Pods/RNScreens » UIView+RNSUtility.mm
+› Compiling react-native-screens Pods/RNScreens » UIScrollView+RNScreens.mm
+› Compiling react-native-screens Pods/RNScreens » UINavigationBar+RNSUtility.mm
+› Compiling react-native-screens Pods/RNScreens » RNScreensTurboModule.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSViewInteractionManager.mm
+› Compiling react-native-screens Pods/RNScreens » RNSViewControllerInvalidator.mm
+› Compiling react-native-screens Pods/RNScreens » RNSTabsScreenViewController.mm
+› Compiling react-native-screens Pods/RNScreens » RNSTabBarControllerDelegate.mm
+› Compiling react-native-screens Pods/RNScreens » RNSTabBarController.mm
+› Compiling react-native-screens Pods/RNScreens » RNSTabBarAppearanceCoordinator.mm
+› Compiling react-native-screens Pods/RNScreens » RNSSplitViewScreenShadowNode.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSSearchBar.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScrollViewHelper.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScrollViewFinder.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScrollEdgeEffectApplicator.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScreenWindowTraits.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScreenViewEvent.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScreenState.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSScreenStackHeaderSubviewState.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSScreenStackHeaderSubviewShadowNode.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSScreenStackHeaderSubview.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScreenStackHeaderConfigState.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSScreenStackHeaderConfigShadowNode.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSScreenStackHeaderConfig.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScreenStackAnimator.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScreenStack.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScreenShadowNodeCommitHook.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSScreenShadowNode.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSScreenRemovalListener.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSScreenNavigationContainer.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScreenFooter.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScreenContentWrapper.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScreenContainer.mm
+› Compiling react-native-screens Pods/RNScreens » RNSScreen.mm
+› Compiling react-native-screens Pods/RNScreens » RNSSafeAreaViewState.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSSafeAreaViewShadowView.mm
+› Compiling react-native-screens Pods/RNScreens » RNSSafeAreaViewShadowNode.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSSafeAreaViewManager.mm
+› Compiling react-native-screens Pods/RNScreens » RNSSafeAreaViewLocalData.mm
+› Compiling react-native-screens Pods/RNScreens » RNSSafeAreaViewEdges.mm
+› Compiling react-native-screens Pods/RNScreens » RNSSafeAreaViewComponentView.mm
+› Compiling react-native-screens Pods/RNScreens » RNSReactBaseView.mm
+› Compiling react-native-screens Pods/RNScreens » RNSPercentDrivenInteractiveTransition.mm
+› Compiling react-native-screens Pods/RNScreens » RNSModule.mm
+› Compiling react-native-screens Pods/RNScreens » RNSModalScreenShadowNode.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSModalScreen.mm
+› Compiling react-native-screens Pods/RNScreens » RNSInvalidatedComponentsRegistry.mm
+› Compiling react-native-screens Pods/RNScreens » RNSImageLoadingHelper.mm
+› Compiling react-native-screens Pods/RNScreens » RNSHeaderHeightChangeEvent.mm
+› Compiling react-native-screens Pods/RNScreens » RNSGammaStubs.mm
+› Compiling react-native-screens Pods/RNScreens » RNSFullWindowOverlayShadowNode.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSFullWindowOverlay.mm
+› Compiling react-native-screens Pods/RNScreens » RNSConvert.mm
+› Compiling react-native-screens Pods/RNScreens » RNSConversions.mm
+› Compiling react-native-screens Pods/RNScreens » RNSConversions-Stack.mm
+› Compiling react-native-screens Pods/RNScreens » RNSConversions-SplitView.mm
+› Compiling react-native-screens Pods/RNScreens » RNSConversions-Fabric.mm
+› Compiling react-native-screens Pods/RNScreens » RNSConversions-BottomTabs.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsState.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsShadowNode.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsScreenEventEmitter.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsScreenComponentViewManager.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsScreenComponentView.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsHostEventEmitter.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsHostComponentViewManager.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsHostComponentView.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsHostComponentView+RNSImageLoader.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsAccessoryShadowStateProxy.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsAccessoryShadowNode.cpp
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsAccessoryEventEmitter.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsAccessoryContentComponentView.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsAccessoryComponentViewManager.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBottomTabsAccessoryComponentView.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBottomAccessoryHelper.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBarButtonItem.mm
+› Compiling react-native-screens Pods/RNScreens » RNSBackBarButtonItem.mm
+› Compiling react-native-screens Pods/RNScreens » RCTTouchHandler+RNSUtility.mm
+› Compiling react-native-screens Pods/RNScreens » RCTSurfaceTouchHandler+RNSUtility.mm
+› Compiling react-native-screens Pods/RNScreens » RCTImageComponentView+RNSScreenStackHeaderConfig.mm
+› Compiling react-native-screens Pods/RNScreens » RCTConvert+RNScreens.mm
+› Compiling react-native-screens Pods/RNScreens » RCTConvert+RNSBottomTabs.mm
+› Compiling react-native-screens Pods/RNScreens » NSString+RNSUtility.mm
+› Compiling react-native-reanimated Pods/RNReanimated » vectors.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » translate.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » steps.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » skew.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » scale.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » rotate.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » props.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » perspective.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » matrix.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » linear.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » interpolators.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » cubicBezier.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » common.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » algorithms.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » ViewStylesRepository.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » ValueInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » UpdatesRegistryManager.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » UpdatesRegistry.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » UIRuntimeDecorator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » TransitionStyleInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » TransitionProgressProvider.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » TransformsStyleInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » TransformOperationInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » TransformOperation.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » TransformOp.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » TransformMatrix3D.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » TransformMatrix2D.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » TransformMatrix.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » StyleOperationInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » StyleOperation.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » StaticPropsRegistry.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » SimpleValueInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » SharedTransitions.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » ShadowTreeCloner.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » SetGestureState.mm
+› Compiling react-native-reanimated Pods/RNReanimated » SVGStrokeDashArray.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » SVGLength.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » SVGBrush.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » ResolvableValueInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » RecordPropertiesInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » ReanimatedVersion.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » ReanimatedMountHook.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » ReanimatedModuleProxySpec.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » ReanimatedModuleProxy.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » ReanimatedModule.mm
+› Compiling react-native-reanimated Pods/RNReanimated » ReanimatedCommitHook.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » RawProgressProvider.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » RNRuntimeDecorator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » REASlowAnimations.mm
+› Compiling react-native-reanimated Pods/RNReanimated » REANodesManager.mm
+› Compiling react-native-reanimated Pods/RNReanimated » REAKeyboardEventObserver.mm
+› Compiling react-native-reanimated Pods/RNReanimated » Quaternion.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » PropsDiffer.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » PropertyInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » PropValueProcessor.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » PlatformDepMethodsHolderImpl.mm
+› Compiling react-native-reanimated Pods/RNReanimated » OperationsStyleInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » NativeProxy.mm
+› Compiling react-native-reanimated Pods/RNReanimated » LayoutAnimationsUtils.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » LayoutAnimationsProxy_Legacy.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » LayoutAnimationsProxy_Experimental.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » LayoutAnimationsProxyCommon.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » LayoutAnimationsManager.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » InterpolatorRegistry.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » InterpolatorFactory.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » GroupPropertiesInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » FilterStyleInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » FilterOperationInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » FilterOperation.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » FilterOp.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » FeatureFlags.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » EasingFunctions.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » DelayedItemsManager.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSValueVariant.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSTransitionsRegistry.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSTransitionConfig.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSTransition.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSNumber.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSLength.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSKeyword.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSKeyframesRegistry.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSKeyframesConfig.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSDropShadow.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSDiscreteArray.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSColor.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSBoxShadow.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSBoolean.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSAnimationsRegistry.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSAnimationConfig.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSAnimation.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » CSSAngle.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » ArrayPropertiesInterpolator.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » AnimationProgressProvider.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » AnimatedSensorModule.cpp
+› Compiling react-native-reanimated Pods/RNReanimated » AnimatedPropsRegistry.cpp
+› Compiling react-native-permissions Pods/RNPermissions » RNPermissions.mm
+› Compiling react-native-permissions Pods/RNPermissions » RNPermissionHandlerMicrophone.mm
+› Compiling react-native-permissions Pods/RNPermissions » RNPermissionHandlerCamera.mm
+› Compiling react-native-screens Pods/RNScreens » RNScreens-dummy.m
+› Executing @stripe/stripe-react-native Pods/StripePaymentSheet » Copy generated compatibility header
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNNativeViewHandler.mm
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNGestureHandlerRootViewComponentView.mm
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNGestureHandlerModule.mm
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNGestureHandlerManager.mm
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNGestureHandlerButtonManager.mm
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNGestureHandlerButtonComponentView.mm
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNGestureHandlerButton.mm
+› Compiling react-native-permissions Pods/RNPermissions » RNPermissions-dummy.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNGestureHandler.mm
+› Compiling react-native-worklets Pods/RNWorklets » RNWorklets-dummy.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNTapHandler.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNRotationHandler.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNRootViewGestureRecognizer.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNPinchHandler.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNPanHandler.m
+› Compiling react-native-reanimated Pods/RNReanimated » ReanimatedSensorContainer.m
+› Compiling react-native-reanimated Pods/RNReanimated » ReanimatedSensor.m
+› Compiling react-native-reanimated Pods/RNReanimated » RCTUIView+Reanimated.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNManualHandler.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNManualActivationRecognizer.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNLongPressHandler.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNHoverHandler.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNGestureHandlerRegistry.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNGestureHandlerPointerTracker.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNGestureHandlerEvents.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNGHVector.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNGHStylusData.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNForceTouchHandler.m
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNFlingHandler.m
+› Compiling @react-native-async-storage/async-storage Pods/RNCAsyncStorage » RNCAsyncStorage.mm
+› Packaging react-native-webview Pods/react-native-webview » libreact-native-webview.a
+› Packaging react-native-view-shot Pods/react-native-view-shot » libreact-native-view-shot.a
+› Executing @shopify/react-native-skia Pods/react-native-skia » [CP] Copy XCFrameworks
+› Packaging @react-native-community/netinfo Pods/react-native-netinfo » libreact-native-netinfo.a
+› Packaging react-native-safe-area-context Pods/react-native-safe-area-context » libreact-native-safe-area-context.a
+› Packaging react-native-pager-view Pods/react-native-pager-view » libreact-native-pager-view.a
+› Packaging nq-mobile Pods/ReactAppDependencyProvider » libReactAppDependencyProvider.a
+› Packaging react-native-worklets Pods/RNWorklets » libRNWorklets.a
+› Packaging react-native-screens Pods/RNScreens » libRNScreens.a
+› Packaging react-native-permissions Pods/RNPermissions » libRNPermissions.a
+› Compiling react-native-reanimated Pods/RNReanimated » RNReanimated-dummy.m
+› Executing react-native-pager-view Pods/react-native-pager-view » Copy generated compatibility header
+› Compiling @react-native-async-storage/async-storage Pods/RNCAsyncStorage » RNCAsyncStorage-dummy.m
+› Packaging @react-native-async-storage/async-storage Pods/RNCAsyncStorage » libRNCAsyncStorage.a
+› Compiling react-native-gesture-handler Pods/RNGestureHandler » RNGestureHandler-dummy.m
+› Packaging react-native-gesture-handler Pods/RNGestureHandler » libRNGestureHandler.a
+› Compiling @shopify/react-native-skia Pods/react-native-skia » base64.cpp
+› Compiling @shopify/react-native-skia Pods/react-native-skia » ViewScreenshotService.mm
+› Compiling @shopify/react-native-skia Pods/react-native-skia » SkottieUtils.cpp
+› Compiling @shopify/react-native-skia Pods/react-native-skia » SkiaUIView.mm
+› Compiling @shopify/react-native-skia Pods/react-native-skia » SkiaPictureViewManager.mm
+› Compiling @shopify/react-native-skia Pods/react-native-skia » SkiaPictureView.mm
+› Compiling @shopify/react-native-skia Pods/react-native-skia » SkiaManager.mm
+› Compiling @shopify/react-native-skia Pods/react-native-skia » SkiaCVPixelBufferUtils.mm
+› Compiling @shopify/react-native-skia Pods/react-native-skia » SkJSONReader.cpp
+› Compiling @shopify/react-native-skia Pods/react-native-skia » RuntimeLifecycleMonitor.cpp
+› Compiling @shopify/react-native-skia Pods/react-native-skia » RuntimeAwareCache.cpp
+› Compiling @shopify/react-native-skia Pods/react-native-skia » RNSkiaModule.mm
+› Compiling @shopify/react-native-skia Pods/react-native-skia » RNSkMetalCanvasProvider.mm
+› Compiling @shopify/react-native-skia Pods/react-native-skia » RNSkManager.cpp
+› Compiling @shopify/react-native-skia Pods/react-native-skia » RNSkAppleView.mm
+› Compiling @shopify/react-native-skia Pods/react-native-skia » RNSkAppleVideo.mm
+› Compiling @shopify/react-native-skia Pods/react-native-skia » RNSkApplePlatformContext.mm
+› Compiling @shopify/react-native-skia Pods/react-native-skia » Promise.cpp
+› Compiling @shopify/react-native-skia Pods/react-native-skia » MetalWindowContext.mm
+› Compiling @shopify/react-native-skia Pods/react-native-skia » MetalContext.mm
+› Compiling @shopify/react-native-skia Pods/react-native-skia » JsiSkDispatcher.cpp
+› Compiling @shopify/react-native-skia Pods/react-native-skia » JsiPromises.cpp
+› Compiling @shopify/react-native-skia Pods/react-native-skia » JsiHostObject.cpp
+› Compiling @shopify/react-native-skia Pods/react-native-skia » CSSColorParser.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » UIThreadDispatcher.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » ThreadUtils.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » ThreadPool.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » PropNameIDCache.cpp
+› Compiling @stripe/stripe-react-native Pods/Stripe » Stripe-dummy.m
+› Compiling react-native-nitro-modules Pods/NitroModules » Promise.cpp
+› Packaging @stripe/stripe-react-native Pods/Stripe » libStripe.a
+› Compiling react-native-nitro-modules Pods/NitroModules » NitroTypeInfo.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » NitroLogger.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » NativeNitroModules+OldArch.mm
+› Compiling react-native-nitro-modules Pods/NitroModules » NativeNitroModules+NewArch.mm
+› Compiling react-native-nitro-modules Pods/NitroModules » JSICache.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » InstallNitro.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » HybridObjectRegistry.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » HybridObjectPrototype.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » HybridObject.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » HybridNitroModulesProxy.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » Dispatcher.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » CommonGlobals.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » BoxedHybridObject.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » ArrayBuffer.cpp
+› Compiling react-native-nitro-modules Pods/NitroModules » AnyMap.cpp
+› Compiling expo Pods/ExpoModulesCore » WorkletRuntimeFactory.mm
+› Compiling expo Pods/ExpoModulesCore » WorkletJSCallInvoker.cpp
+› Compiling expo Pods/ExpoModulesCore » WorkletExecutor.mm
+› Compiling expo Pods/ExpoModulesCore » SwiftUIVirtualViewObjC.mm
+› Compiling expo Pods/ExpoModulesCore » SharedRef.cpp
+› Compiling expo Pods/ExpoModulesCore » SharedObject.cpp
+› Compiling expo Pods/ExpoModulesCore » SerializableExtractor.mm
+› Compiling expo Pods/ExpoModulesCore » NativeModule.cpp
+› Compiling expo Pods/ExpoModulesCore » LazyObject.cpp
+› Compiling expo Pods/ExpoModulesCore » ExpoViewShadowNode.cpp
+› Compiling expo Pods/ExpoModulesCore » ExpoViewProps.cpp
+› Compiling expo Pods/ExpoModulesCore » ExpoViewEventEmitter.cpp
+› Compiling expo Pods/ExpoModulesCore » ExpoViewComponentDescriptor.cpp
+› Compiling expo Pods/ExpoModulesCore » ExpoModulesHostObject.mm
+› Compiling expo Pods/ExpoModulesCore » ExpoFabricViewObjC.mm
+› Compiling expo Pods/ExpoModulesCore » ExpoBridgeModule.mm
+› Compiling expo Pods/ExpoModulesCore » EventEmitter.cpp
+› Compiling expo Pods/ExpoModulesCore » EXWorkletRuntime.mm
+› Compiling expo Pods/ExpoModulesCore » EXSharedObjectUtils.mm
+› Compiling expo Pods/ExpoModulesCore » EXRuntime.mm
+› Compiling expo Pods/ExpoModulesCore » EXReactNativeAdapter.mm
+› Compiling expo Pods/ExpoModulesCore » EXReactDelegateWrapper.mm
+› Compiling expo Pods/ExpoModulesCore » EXNativeModulesProxy.mm
+› Compiling expo Pods/ExpoModulesCore » EXJavaScriptSerializable.mm
+› Compiling expo Pods/ExpoModulesCore » EXJSUtils.mm
+› Compiling expo Pods/ExpoModulesCore » EXJSIInstaller.mm
+› Compiling expo Pods/ExpoModulesCore » EXHostWrapper.mm
+› Compiling react-native-nitro-modules Pods/NitroModules » NitroModules-dummy.m
+› Packaging react-native-nitro-modules Pods/NitroModules » libNitroModules.a
+› Executing @stripe/stripe-react-native Pods/Stripe » Copy generated compatibility header
+› Packaging react-native-reanimated Pods/RNReanimated » libRNReanimated.a
+› Executing react-native-nitro-modules Pods/NitroModules » Copy generated compatibility header
+› Compiling @shopify/react-native-skia Pods/react-native-skia » react-native-skia-dummy.m
+› Packaging @shopify/react-native-skia Pods/react-native-skia » libreact-native-skia.a
+› Compiling expo-modules-core Pods/ExpoModulesCore » ExpoModulesCore-dummy.m
+› Compiling expo Pods/ExpoModulesCore » EXReactNativeUserNotificationCenterProxy.m
+› Compiling expo Pods/ExpoModulesCore » EXSingletonModule.m
+› Compiling expo Pods/ExpoModulesCore » EXUtilities.m
+› Compiling expo Pods/ExpoModulesCore » EXPermissionsService.m
+› Compiling expo Pods/ExpoModulesCore » EXPermissionsMethodsDelegate.m
+› Compiling expo Pods/ExpoModulesCore » EXModuleRegistryProvider.m
+› Compiling expo Pods/ExpoModulesCore » EXModuleRegistryHolderReactModule.m
+› Compiling expo Pods/ExpoModulesCore » EXModuleRegistryAdapter.m
+› Compiling expo Pods/ExpoModulesCore » EXModuleRegistry.m
+› Compiling expo Pods/ExpoModulesCore » EXImageLoader.m
+› Compiling expo Pods/ExpoModulesCore » EXExportedModule.m
+› Compiling expo Pods/ExpoModulesCore » EXAppDefines.m
+› Compiling expo Pods/ExpoModulesCore » EXAppContextFactoryRegistry.m
+› Compiling expo Pods/ExpoModulesCore » CoreModuleHelper.m
+› Packaging expo-modules-core Pods/ExpoModulesCore » libExpoModulesCore.a
+› Executing expo-modules-core Pods/ExpoModulesCore » Copy generated compatibility header
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » StripeSdk.mm
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » StripeOnrampSdk.mm
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » StripeNewArchConversions.mm
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » StripeContainerComponentView.mm
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » NavigationBarComponentView.mm
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » GooglePayButtonComponentView.mm
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » EmbeddedPaymentElementViewComponentView.mm
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » CardFormComponentView.mm
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » CardFieldComponentView.mm
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » AuBECSDebitFormComponentView.mm
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » ApplePayButtonComponentView.mm
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » AddressSheetViewComponentView.mm
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » AddToWalletButtonComponentView.mm
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » stripe-react-native-dummy.m
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » StripeSdkEventEmitterCompat.m
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » StripeContainerManager.m
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » NavigationBarManager.m
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » PaymentMethodMessagingElementHandler.m
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » EmbeddedPaymentElementManager.m
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » ConnectAccountOnboardingViewManager.m
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » CardFormManager.m
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » ApplePayButtonManager.m
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » CardFieldManager.m
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » AuBECSDebitFormManager.m
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » AddressSheetViewManager.m
+› Compiling @stripe/stripe-react-native Pods/stripe-react-native » AddToWalletButtonManager.m
+› Compiling react-native-mmkv Pods/NitroMmkv » NitroMmkvAutolinking.mm
+› Compiling react-native-mmkv Pods/NitroMmkv » NitroMmkv-Swift-Cxx-Bridge.cpp
+› Compiling react-native-mmkv Pods/NitroMmkv » MMKVValueChangedListenerRegistry.cpp
+› Compiling react-native-mmkv Pods/NitroMmkv » HybridMMKVSpec.cpp
+› Compiling react-native-mmkv Pods/NitroMmkv » HybridMMKVPlatformContextSpecSwift.cpp
+› Compiling react-native-mmkv Pods/NitroMmkv » HybridMMKVPlatformContextSpec.cpp
+› Compiling react-native-mmkv Pods/NitroMmkv » HybridMMKVFactorySpec.cpp
+› Compiling react-native-mmkv Pods/NitroMmkv » HybridMMKVFactory.cpp
+› Compiling react-native-mmkv Pods/NitroMmkv » HybridMMKV.cpp
+› Packaging @stripe/stripe-react-native Pods/stripe-react-native » libstripe-react-native.a
+› Compiling netqwix-meeting-native Pods/NetQwixMeeting » NetQwixMeeting-dummy.m
+› Compiling expo-web-browser Pods/ExpoWebBrowser » ExpoWebBrowser-dummy.m
+› Compiling expo-video-thumbnails Pods/ExpoVideoThumbnails » ExpoVideoThumbnails-dummy.m
+› Compiling expo-video Pods/ExpoVideo » ExpoVideo-dummy.m
+› Compiling expo-splash-screen Pods/ExpoSplashScreen » ExpoSplashScreen-dummy.m
+› Executing @stripe/stripe-react-native Pods/stripe-react-native » Copy generated compatibility header
+› Compiling expo-secure-store Pods/ExpoSecureStore » ExpoSecureStore-dummy.m
+› Compiling expo-print Pods/ExpoPrint » ExpoPrint-dummy.m
+› Packaging netqwix-meeting-native Pods/NetQwixMeeting » libNetQwixMeeting.a
+› Packaging expo-web-browser Pods/ExpoWebBrowser » libExpoWebBrowser.a
+› Packaging expo-video-thumbnails Pods/ExpoVideoThumbnails » libExpoVideoThumbnails.a
+› Packaging expo-video Pods/ExpoVideo » libExpoVideo.a
+› Packaging expo-splash-screen Pods/ExpoSplashScreen » libExpoSplashScreen.a
+› Packaging expo-secure-store Pods/ExpoSecureStore » libExpoSecureStore.a
+› Packaging expo-print Pods/ExpoPrint » libExpoPrint.a
+› Executing netqwix-meeting-native Pods/NetQwixMeeting » Copy generated compatibility header
+› Executing expo-web-browser Pods/ExpoWebBrowser » Copy generated compatibility header
+› Executing expo-video-thumbnails Pods/ExpoVideoThumbnails » Copy generated compatibility header
+› Executing expo-video Pods/ExpoVideo » Copy generated compatibility header
+› Executing expo-splash-screen Pods/ExpoSplashScreen » Copy generated compatibility header
+› Executing expo-secure-store Pods/ExpoSecureStore » Copy generated compatibility header
+› Executing expo-print Pods/ExpoPrint » Copy generated compatibility header
+› Compiling expo-media-library Pods/ExpoMediaLibrary » ExpoMediaLibrary-dummy.m
+› Compiling expo-localization Pods/ExpoLocalization » ExpoLocalization-dummy.m
+› Packaging expo-localization Pods/ExpoLocalization » libExpoLocalization.a
+› Executing expo-localization Pods/ExpoLocalization » Copy generated compatibility header
+› Compiling expo-media-library Pods/ExpoMediaLibrary » MediaLibraryImageLoader.m
+› Packaging expo-media-library Pods/ExpoMediaLibrary » libExpoMediaLibrary.a
+› Compiling react-native-mmkv Pods/NitroMmkv » NitroMmkv-dummy.m
+› Packaging react-native-mmkv Pods/NitroMmkv » libNitroMmkv.a
+› Executing react-native-mmkv Pods/NitroMmkv » Copy generated compatibility header
+› Executing expo-media-library Pods/ExpoMediaLibrary » Copy generated compatibility header
+› Compiling expo-notifications Pods/ExpoNotifications » ExpoNotifications-dummy.m
+› Packaging expo-notifications Pods/ExpoNotifications » libExpoNotifications.a
+› Executing expo-notifications Pods/ExpoNotifications » Copy generated compatibility header
+› Compiling expo-local-authentication Pods/ExpoLocalAuthentication » ExpoLocalAuthentication-dummy.m
+› Packaging expo-local-authentication Pods/ExpoLocalAuthentication » libExpoLocalAuthentication.a
+› Executing expo-local-authentication Pods/ExpoLocalAuthentication » Copy generated compatibility header
+› Compiling expo-linking Pods/ExpoLinking » ExpoLinking-dummy.m
+› Packaging expo-linking Pods/ExpoLinking » libExpoLinking.a
+› Compiling expo-keep-awake Pods/ExpoKeepAwake » ExpoKeepAwake-dummy.m
+› Packaging expo-keep-awake Pods/ExpoKeepAwake » libExpoKeepAwake.a
+› Executing expo-linking Pods/ExpoLinking » Copy generated compatibility header
+› Executing expo-keep-awake Pods/ExpoKeepAwake » Copy generated compatibility header
+› Compiling expo-image-picker Pods/ExpoImagePicker » ExpoImagePicker-dummy.m
+› Compiling expo-image-manipulator Pods/ExpoImageManipulator » ExpoImageManipulator-dummy.m
+› Packaging expo-image-picker Pods/ExpoImagePicker » libExpoImagePicker.a
+› Packaging expo-image-manipulator Pods/ExpoImageManipulator » libExpoImageManipulator.a
+› Compiling expo-image Pods/ExpoImage » ExpoImage-dummy.m
+› Compiling expo-haptics Pods/ExpoHaptics » ExpoHaptics-dummy.m
+› Compiling expo-font Pods/ExpoFont » ExpoFont-dummy.m
+› Packaging expo-image Pods/ExpoImage » libExpoImage.a
+› Packaging expo-haptics Pods/ExpoHaptics » libExpoHaptics.a
+› Packaging expo-font Pods/ExpoFont » libExpoFont.a
+› Compiling expo-file-system Pods/ExpoFileSystem » EXTaskHandlersManager.m
+› Compiling expo-file-system Pods/ExpoFileSystem » EXSessionUploadTaskDelegate.m
+› Compiling expo-file-system Pods/ExpoFileSystem » EXSessionTaskDelegate.m
+› Compiling expo-file-system Pods/ExpoFileSystem » ExpoFileSystem-dummy.m
+› Compiling expo-file-system Pods/ExpoFileSystem » EXSessionTaskDispatcher.m
+› Compiling expo-file-system Pods/ExpoFileSystem » NSData+EXFileSystem.m
+› Compiling expo-file-system Pods/ExpoFileSystem » EXSessionResumableDownloadTaskDelegate.m
+› Compiling expo-file-system Pods/ExpoFileSystem » EXSessionHandler.m
+› Compiling expo-file-system Pods/ExpoFileSystem » EXSessionDownloadTaskDelegate.m
+› Compiling expo-file-system Pods/ExpoFileSystem » EXSessionCancelableUploadTaskDelegate.m
+› Executing expo-image-picker Pods/ExpoImagePicker » Copy generated compatibility header
+› Executing expo-image-manipulator Pods/ExpoImageManipulator » Copy generated compatibility header
+› Executing expo-image Pods/ExpoImage » Copy generated compatibility header
+› Executing expo-haptics Pods/ExpoHaptics » Copy generated compatibility header
+› Executing expo-font Pods/ExpoFont » Copy generated compatibility header
+› Compiling expo-file-system Pods/ExpoFileSystem » EXFileSystemLocalFileHandler.m
+› Compiling expo-file-system Pods/ExpoFileSystem » EXFileSystemAssetLibraryHandler.m
+› Compiling @expo/dom-webview Pods/ExpoDomWebView » ExpoDomWebView-dummy.m
+› Compiling expo-document-picker Pods/ExpoDocumentPicker » ExpoDocumentPicker-dummy.m
+› Packaging @expo/dom-webview Pods/ExpoDomWebView » libExpoDomWebView.a
+› Packaging expo-file-system Pods/ExpoFileSystem » libExpoFileSystem.a
+› Packaging expo-document-picker Pods/ExpoDocumentPicker » libExpoDocumentPicker.a
+› Executing @expo/dom-webview Pods/ExpoDomWebView » Copy generated compatibility header
+› Executing expo-file-system Pods/ExpoFileSystem » Copy generated compatibility header
+› Executing expo-document-picker Pods/ExpoDocumentPicker » Copy generated compatibility header
+› Compiling expo Pods/Expo » ExpoReactNativeFactory.mm
+› Compiling expo Pods/Expo » EXReactRootViewFactory.mm
+› Compiling expo-device Pods/ExpoDevice » ExpoDevice-dummy.m
+› Packaging expo-device Pods/ExpoDevice » libExpoDevice.a
+› Compiling expo-clipboard Pods/ExpoClipboard » ExpoClipboard-dummy.m
+› Compiling expo-apple-authentication Pods/ExpoAppleAuthentication » ExpoAppleAuthentication-dummy.m
+› Compiling expo-asset Pods/ExpoAsset » ExpoAsset-dummy.m
+› Packaging expo-clipboard Pods/ExpoClipboard » libExpoClipboard.a
+› Packaging expo-apple-authentication Pods/ExpoAppleAuthentication » libExpoAppleAuthentication.a
+› Packaging expo-asset Pods/ExpoAsset » libExpoAsset.a
+› Executing expo-device Pods/ExpoDevice » Copy generated compatibility header
+› Executing expo-clipboard Pods/ExpoClipboard » Copy generated compatibility header
+› Executing expo-asset Pods/ExpoAsset » Copy generated compatibility header
+› Executing expo-apple-authentication Pods/ExpoAppleAuthentication » Copy generated compatibility header
+› Compiling expo Pods/Expo » Expo-dummy.m
+› Executing expo-constants Pods/EXConstants » [CP-User] Generate app.config for prebuilt Constants.manifest
+› Compiling expo-crypto Pods/ExpoCrypto » ExpoCrypto-dummy.m
+› Packaging expo-crypto Pods/ExpoCrypto » libExpoCrypto.a
+› Executing expo-crypto Pods/ExpoCrypto » Copy generated compatibility header
+› Compiling expo-audio Pods/ExpoAudio » ExpoAudio-dummy.m
+› Compiling expo-audio Pods/ExpoAudio » AudioTapProcessor.m
+› Packaging expo-audio Pods/ExpoAudio » libExpoAudio.a
+› Executing expo-audio Pods/ExpoAudio » Copy generated compatibility header
+› Compiling expo-updates-interface Pods/EXUpdatesInterface » noop-file.m
+› Compiling expo-updates-interface Pods/EXUpdatesInterface » EXUpdatesInterface-dummy.m
+› Compiling expo-manifests Pods/EXManifests » EXManifests-dummy.m
+› Packaging expo-updates-interface Pods/EXUpdatesInterface » libEXUpdatesInterface.a
+› Packaging expo-manifests Pods/EXManifests » libEXManifests.a
+› Executing expo-updates-interface Pods/EXUpdatesInterface » Copy generated compatibility header
+› Executing expo-manifests Pods/EXManifests » Copy generated compatibility header
+› Compiling expo-application Pods/EXApplication » EXProvisioningProfile.m
+› Compiling expo-application Pods/EXApplication » EXApplication-dummy.m
+› Packaging expo-application Pods/EXApplication » libEXApplication.a
+› Executing expo-application Pods/EXApplication » Copy generated compatibility header
+› Compiling expo-eas-client Pods/EASClient » EASClient-dummy.m
+› Packaging expo-eas-client Pods/EASClient » libEASClient.a
+› Compiling expo Pods/Expo » EXLegacyAppDelegateWrapper.m
+› Compiling expo-constants Pods/EXConstants » EXConstantsService.m
+› Compiling expo-constants Pods/EXConstants » EXConstantsInstallationIdProvider.m
+› Compiling expo-constants Pods/EXConstants » EXConstants-dummy.m
+› Compiling expo Pods/Expo » EXAppDelegatesLoader.m
+› Compiling expo Pods/Expo » EXAppDefinesLoader.m
+› Packaging expo-constants Pods/EXConstants » libEXConstants.a
+› Packaging expo Pods/Expo » libExpo.a
+› Executing expo Pods/Expo » Copy generated compatibility header
+› Executing expo-eas-client Pods/EASClient » Copy generated compatibility header
+› Executing expo-constants Pods/EXConstants » Copy generated compatibility header
+› Executing expo-updates Pods/EXUpdates » [CP-User] Generate updates resources for expo-updates
+› Compiling expo-app-metrics Pods/ExpoAppMetrics » EXReactMarker.mm
+› Compiling expo-dev-menu Pods/expo-dev-menu » expo-dev-menu-dummy.m
+› Compiling expo-dev-menu Pods/expo-dev-menu » RCTKeyCommands.m
+› Compiling expo-dev-menu Pods/expo-dev-menu » EXDevMenuAppInfo.m
+› Packaging expo-dev-menu Pods/expo-dev-menu » libexpo-dev-menu.a
+› Executing expo-dev-menu Pods/expo-dev-menu » Copy generated compatibility header
+› Compiling expo-app-metrics Pods/ExpoAppMetrics » AppLoadTimeProvider.m
+› Compiling expo-app-metrics Pods/ExpoAppMetrics » AppMetricsVersions.m
+› Compiling expo-app-metrics Pods/ExpoAppMetrics » ExpoAppMetrics-dummy.m
+› Packaging expo-app-metrics Pods/ExpoAppMetrics » libExpoAppMetrics.a
+› Compiling expo-dev-launcher Pods/expo-dev-launcher » RCTPackagerConnection+EXDevLauncherPackagerConnectionInterceptor.m
+› Executing expo-app-metrics Pods/ExpoAppMetrics » Copy generated compatibility header
+› Compiling expo-updates Pods/EXUpdates » bspatch.c
+› Compiling expo-dev-launcher Pods/expo-dev-launcher » EXDevLauncherUpdatesHelper.m
+› Compiling expo-dev-launcher Pods/expo-dev-launcher » EXDevLauncherRCTDevSettings.m
+› Compiling expo-dev-launcher Pods/expo-dev-launcher » expo-dev-launcher-dummy.m
+› Compiling expo-dev-launcher Pods/expo-dev-launcher » EXDevLauncherEarlySetup.m
+› Compiling expo-dev-launcher Pods/expo-dev-launcher » EXDevLauncherRedBox.m
+› Compiling expo-dev-launcher Pods/expo-dev-launcher » EXDevLauncher.m
+› Compiling expo-dev-launcher Pods/expo-dev-launcher » EXDevLauncherManifestParser.m
+› Compiling expo-dev-launcher Pods/expo-dev-launcher » EXDevLauncherController.m
+› Compiling expo-updates Pods/EXUpdates » EXUpdatesBSPatch.m
+› Compiling expo-updates Pods/EXUpdates » EXUpdates-dummy.m
+› Compiling expo-updates Pods/EXUpdates » EXDeferredRCTRootView.m
+› Packaging expo-updates Pods/EXUpdates » libEXUpdates.a
+› Executing expo-updates Pods/EXUpdates » Copy generated compatibility header
+› Packaging expo-dev-launcher Pods/expo-dev-launcher » libexpo-dev-launcher.a
+› Executing expo-dev-launcher Pods/expo-dev-launcher » Copy generated compatibility header
+› Compiling expo-observe Pods/ExpoObserve » ExpoObserve-dummy.m
+› Compiling expo-observe Pods/ExpoObserve » ObserveVersions.m
+› Packaging expo-observe Pods/ExpoObserve » libExpoObserve.a
+› Executing expo-observe Pods/ExpoObserve » Copy generated compatibility header
+› Compiling Pods/Pods-NetQwix » Pods-NetQwix-dummy.m
+› Packaging Pods/Pods-NetQwix » libPods-NetQwix.a
+› Executing NetQwix » [CP] Check Pods Manifest.lock
+› Executing NetQwix » [Expo] Configure project
+› Copying   ./instant_lesson_ring.wav ➜ ios/NetQwix/instant_lesson_ring.wav
+› Copying   ./PrivacyInfo.xcprivacy ➜ ios/NetQwix/PrivacyInfo.xcprivacy
+› Copying   ios/NetQwix/Supporting/Expo.plist ➜ ./Expo.plist
+› Compiling NetQwix » SplashScreen.storyboard
+› Preparing NetQwix » Info.plist
+› Compiling NetQwix » NetQwix_vers.c
+› Linking   NetQwix » NetQwix
+
+⚠️  (ios/NetQwix.xcodeproj:)
+
+
+ignoring duplicate libraries: '-lc++'
+(warning truncated)
+› Generating debug NetQwix » NetQwix.app.dSYM
+› Executing NetQwix » [CP] Copy Pods Resources
+› Executing NetQwix » [Expo Dev Launcher] Strip Local Network Keys for Release
+› Executing NetQwix » [CP] Embed Pods Frameworks
+› Signing   NetQwix » NetQwix.app
+› Creating  NetQwix » NetQwix.app
+⚠️  Script has ambiguous dependencies causing it to run on every build.
+   To fix, go to: Xcode » NetQwix/NetQwix » Build Phases » '[Expo Dev Launcher] Strip Local Network Keys for Release'
+   Either: Uncheck "Based on dependency analysis", or select output files to trigger the script
+
+⚠️  Pods/SDWebImage-SDWebImage: iOS@9.0 deployment version mismatch, expected >= 2.0 <= 26.5.99
+› Build Succeeded
+
+› 0 error(s), and 3 warning(s)
+
+Waiting on http://localhost:8081
+› Installing /Users/kumarsatyam/Library/Developer/Xcode/DerivedData/NetQwix-ekwntruhmbhusvakptxczxhvvhuj/Build/Products/Debug-iphoneos/NetQwix.app
+- Connecting to: Satyam’s iphone

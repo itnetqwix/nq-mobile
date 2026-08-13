@@ -119,7 +119,20 @@ function schedulePresenceListSync(queryClient: QueryClient, force: boolean): voi
 export function invalidateSessions(queryClient: QueryClient): void {
   scheduleInvalidate(queryClient, queryKeys.sessions.upcoming);
   scheduleInvalidate(queryClient, queryKeys.sessions.list("confirmed"));
+  scheduleInvalidate(queryClient, queryKeys.sessions.list("cancelled"));
+  scheduleInvalidate(queryClient, queryKeys.sessions.list("booked"));
+  scheduleInvalidate(queryClient, queryKeys.sessions.completed);
   scheduleInvalidate(queryClient, queryKeys.scheduledMeetings);
+  scheduleInvalidate(queryClient, queryKeys.friends.all);
+}
+
+/**
+ * Confirm / decline / cancel must refresh lists immediately so trainer + trainee
+ * tabs (including Cancelled) don't sit on stale data for the 2s coalesce window.
+ */
+export function invalidateSessionsNow(queryClient: QueryClient): void {
+  invalidateSessions(queryClient);
+  flushScheduledInvalidationsForTests(queryClient);
 }
 
 /** Optimistically merge session fields into every cached session list (instant accept / confirm). */
@@ -147,6 +160,40 @@ export function patchSessionInQueryCaches(
       return changed ? next : old;
     }
   );
+}
+
+/**
+ * Drop a session from list caches (decline / cancel). Prefer this over a status
+ * patch so Upcoming cannot keep showing the row if a stale refetch races in.
+ */
+export function removeSessionFromQueryCaches(
+  queryClient: QueryClient,
+  lessonId: string
+): void {
+  if (!lessonId) return;
+  queryClient.setQueriesData(
+    {
+      predicate: (query) =>
+        query.queryKey[0] === queryKeys.sessions.all[0] ||
+        query.queryKey[0] === queryKeys.scheduledMeetings[0],
+    },
+    (old: unknown) => {
+      if (!Array.isArray(old)) return old;
+      const next = old.filter(
+        (row: Record<string, unknown>) =>
+          String(row._id ?? row.id ?? "") !== lessonId
+      );
+      return next.length === old.length ? old : next;
+    }
+  );
+}
+
+/** Cancel in-flight session list fetches so a stale response cannot undo an optimistic update. */
+export async function cancelSessionListQueries(
+  queryClient: QueryClient
+): Promise<void> {
+  await queryClient.cancelQueries({ queryKey: queryKeys.sessions.all });
+  await queryClient.cancelQueries({ queryKey: queryKeys.scheduledMeetings });
 }
 
 /** Insert or merge a session row so dashboards update before refetch (schedule book). */

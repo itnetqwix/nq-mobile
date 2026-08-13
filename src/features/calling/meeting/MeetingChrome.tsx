@@ -282,11 +282,10 @@ export function MeetingChrome(props: {
         />
       ) : null}
 
-      {/* Bottom chrome */}
+      {/* Bottom chrome — opacity on inner view so layout entering doesn't fight style.opacity */}
       <Animated.View
         entering={bottomEnter}
         pointerEvents={reconnectFailed ? "none" : "auto"}
-        style={{ opacity: reconnectFailed ? 0.35 : 1 }}
         onLayout={(e) => {
           const h = e.nativeEvent.layout.height;
           if (h > 0 && Math.abs(h - measuredActionBarHeight) > 2) {
@@ -294,6 +293,7 @@ export function MeetingChrome(props: {
           }
         }}
       >
+        <View style={{ opacity: reconnectFailed ? 0.35 : 1 }}>
         <ActionButtons
           isTrainer={isTrainer}
           bottomInset={chrome.bottomChrome}
@@ -318,6 +318,7 @@ export function MeetingChrome(props: {
               : undefined
           }
         />
+        </View>
       </Animated.View>
     </>
   );

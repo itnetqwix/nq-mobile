@@ -25,7 +25,9 @@ export type PipEdge = "left" | "right" | "top" | "bottom";
 export const PIP_WIDTH = 88;
 export const PIP_HEIGHT = 124;
 export const PIP_MIN_WIDTH = 72;
-export const PIP_MAX_WIDTH = 140;
+/** Allow dragging the frame larger into unused stage space. */
+export const PIP_MAX_WIDTH = 240;
+const PIP_ASPECT = PIP_HEIGHT / PIP_WIDTH;
 const DRAG_ACTIVATION_PX = 6;
 /** Hide when less than half the tile remains visible (pushed off-screen). */
 const HIDE_VISIBLE_RATIO = 0.5;
@@ -197,6 +199,10 @@ export function DraggableVideoPip({
   focusOnTap = false,
   onFocus,
   onExpand,
+  onSizeChange,
+  minWidth = PIP_MIN_WIDTH,
+  maxWidth = PIP_MAX_WIDTH,
+  resizable = false,
   rtcZOrder = 2,
 }: DraggableVideoPipProps) {
   const reservedBottom = pipReservedBottom ?? safeBottom + 80;
@@ -204,6 +210,7 @@ export function DraggableVideoPip({
   const dragStart = useRef({ x: position.x, y: position.y });
   const releasePos = useRef(position);
   const didDragRef = useRef(false);
+  const sizeStart = useRef({ w: width, h: height });
 
   React.useEffect(() => {
     pan.setValue({ x: position.x, y: position.y });
@@ -324,6 +331,49 @@ export function DraggableVideoPip({
     ]
   );
 
+  const resizeResponder = useMemo(() => {
+    if (!resizable || !onSizeChange || disabled) return null;
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        sizeStart.current = { w: width, h: height };
+      },
+      onPanResponderMove: (_, gesture) => {
+        if (!bounds) return;
+        const stageMaxW = Math.min(
+          maxWidth,
+          Math.max(minWidth, bounds.width - position.x - 8)
+        );
+        const stageMaxH = Math.max(
+          minWidth * PIP_ASPECT,
+          bounds.height - reservedBottom - position.y - 8
+        );
+        const nextW = Math.min(
+          stageMaxW,
+          Math.max(minWidth, sizeStart.current.w + gesture.dx)
+        );
+        const nextH = Math.min(
+          stageMaxH,
+          Math.max(minWidth * PIP_ASPECT, nextW * PIP_ASPECT)
+        );
+        onSizeChange(Math.round(nextW), Math.round(nextH));
+      },
+    });
+  }, [
+    bounds,
+    disabled,
+    height,
+    maxWidth,
+    minWidth,
+    onSizeChange,
+    position.x,
+    position.y,
+    reservedBottom,
+    resizable,
+    width,
+  ]);
+
   if (!bounds) return null;
 
   if (isHidden) {
@@ -387,6 +437,15 @@ export function DraggableVideoPip({
           <Ionicons name="expand-outline" size={16} color={meetingTheme.white} />
         </Pressable>
       ) : null}
+      {resizeResponder ? (
+        <View
+          style={styles.resizeHandle}
+          {...resizeResponder.panHandlers}
+          accessibilityLabel={`Resize ${tabLabel} video`}
+        >
+          <View style={styles.resizeGrip} />
+        </View>
+      ) : null}
     </Animated.View>
   );
 }
@@ -415,6 +474,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     zIndex: 4,
+  },
+  resizeHandle: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: 28,
+    height: 28,
+    zIndex: 5,
+    alignItems: "flex-end",
+    justifyContent: "flex-end",
+    padding: 4,
+  },
+  resizeGrip: {
+    width: 12,
+    height: 12,
+    borderRightWidth: 2,
+    borderBottomWidth: 2,
+    borderColor: meetingTheme.white,
+    opacity: 0.85,
   },
   edgeTabWrap: {
     position: "absolute",

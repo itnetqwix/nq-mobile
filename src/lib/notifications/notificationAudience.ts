@@ -17,6 +17,8 @@ export const NOTIFICATION_KIND_AUDIENCE: Record<string, NotificationAudience> = 
   verification_approved: "trainer",
   verification_rejected: "trainer",
   booking_created: "trainer",
+  booking_created_instant: "trainer",
+  booking_created_scheduled: "trainer",
 
   trainer_nudge: "trainee",
   instant_lesson_accepted: "trainee",
@@ -40,7 +42,7 @@ export const NOTIFICATION_KIND_AUDIENCE: Record<string, NotificationAudience> = 
   session_starting: "any",
   chat_message: "any",
   friend_clip_upload: "any",
-  session_content_grant: "any",
+  session_content_grant: "trainer",
   broadcast: "any",
   notification: "any",
   meeting: "any",
@@ -51,6 +53,54 @@ const CATEGORY_AUDIENCE: Record<string, NotificationAudience> = {
   trainer_availability: "trainer",
   game_plan: "trainee",
 };
+
+/** Legacy client/socket rows often omit `kind` — infer from title/body copy. */
+export function audienceFromNotificationCopy(
+  title?: string | null,
+  description?: string | null
+): NotificationAudience | null {
+  const t = String(title ?? "").trim().toLowerCase();
+  const d = String(description ?? "").trim().toLowerCase();
+  if (!t) return null;
+
+  if (
+    t.includes("new booking request") ||
+    t.includes("instant lesson request") ||
+    t === "unconfirmed session expired" ||
+    t === "pending session superseded"
+  ) {
+    return "trainer";
+  }
+
+  if (
+    t.includes("expert content unlocked") ||
+    t.includes("trainer content unlocked") ||
+    t === "enthusiast content unlocked"
+  ) {
+    // Legacy unlock rows were mis-sent to enthusiasts; treat as trainer-only.
+    return "trainer";
+  }
+
+  if (t === "session confirmation" || t.includes("session confirmed")) {
+    return "trainee";
+  }
+
+  if (t === "session cancelled" || t === "session cancellation") {
+    if (d.includes("no payout") || d.includes("enthusiast cancelled")) {
+      return "trainer";
+    }
+    if (
+      d.includes("declined by the coach") ||
+      d.includes("refund") ||
+      d.includes("your scheduled session") ||
+      d.includes("your session request")
+    ) {
+      return "trainee";
+    }
+  }
+
+  return null;
+}
 
 export function normalizeAccountRole(
   accountType: string | null | undefined
@@ -63,7 +113,9 @@ export function normalizeAccountRole(
 }
 
 export function resolveNotificationAudience(
-  data?: Record<string, unknown> | null
+  data?: Record<string, unknown> | null,
+  title?: string | null,
+  description?: string | null
 ): NotificationAudience {
   const explicit = String(data?.audience ?? "").toLowerCase();
   if (explicit === "trainer" || explicit === "trainee" || explicit === "any") {
@@ -79,6 +131,13 @@ export function resolveNotificationAudience(
   if (category && CATEGORY_AUDIENCE[category]) {
     return CATEGORY_AUDIENCE[category];
   }
+
+  const fromCopy = audienceFromNotificationCopy(
+    title ?? (typeof data?.title === "string" ? data.title : null),
+    description ??
+      (typeof data?.description === "string" ? data.description : null)
+  );
+  if (fromCopy) return fromCopy;
 
   return "any";
 }
@@ -97,8 +156,10 @@ export function audienceMatchesAccountType(
 /** True when this device user should see the notification. */
 export function shouldDeliverNotification(
   accountType: string | null | undefined,
-  data?: Record<string, unknown> | null
+  data?: Record<string, unknown> | null,
+  title?: string | null,
+  description?: string | null
 ): boolean {
-  const audience = resolveNotificationAudience(data);
+  const audience = resolveNotificationAudience(data, title, description);
   return audienceMatchesAccountType(audience, accountType);
 }

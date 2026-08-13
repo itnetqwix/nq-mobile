@@ -20,6 +20,7 @@ type SyncedPip = {
   hidden?: boolean;
   hiddenEdge?: PipEdge;
   onPositionChange?: (pos: { x: number; y: number }) => void;
+  onSizeChange?: (w: number, h: number) => void;
   onHide?: (edge: PipEdge, lastPosition: { x: number; y: number }) => void;
   onRestore?: () => void;
 };
@@ -108,6 +109,8 @@ export function DualVideoStrip({
         width={remoteW}
         height={remoteH}
         disabled={pipDragDisabled}
+        resizable={!pipDragDisabled}
+        onSizeChange={(w, h) => remotePip.onSizeChange?.(w, h)}
         focusOnTap={!!onTapRemote}
         onFocus={onTapRemote}
         onPositionChange={(pos) => remotePip.onPositionChange?.(pos)}
@@ -134,6 +137,8 @@ export function DualVideoStrip({
         width={localW}
         height={localH}
         disabled={pipDragDisabled}
+        resizable={!pipDragDisabled}
+        onSizeChange={(w, h) => localPip.onSizeChange?.(w, h)}
         focusOnTap={!!onTapLocal}
         onFocus={onTapLocal}
         onPositionChange={(pos) => localPip.onPositionChange?.(pos)}

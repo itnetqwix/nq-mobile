@@ -69,7 +69,9 @@ export function useMeetingChromeInsets(options?: {
     clipControlsBottom: bottomChrome + actionReserve + floatingClipReserve + 6,
     pipSafeBottom,
     cameraStripCollapsedBottom,
-    mainPaneTop: insets.top + TOP_CHROME_HEIGHT,
+    // Float top chrome over the stage — only pad the notch so the video/RTC
+    // frame can use the former dead band above the scroll content.
+    mainPaneTop: insets.top + 8,
     mainPaneBottom: inClipMode ? mainPaneBottomInClip : pipSafeBottom,
     /** Dock annotation toolbar directly above the measured action bar. */
     annotationToolbarBottom: bottomChrome + actionReserve + 4,

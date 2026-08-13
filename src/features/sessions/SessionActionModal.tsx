@@ -16,7 +16,13 @@ import { AccountType } from "../../constants/accountType";
 import { useAuth } from "../auth/context/AuthContext";
 import { fetchSessionDetail, updateBookedSessionStatus } from "../home/api/homeApi";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
-import { invalidateSessions, patchSessionInQueryCaches } from "../../lib/queryInvalidation";
+import {
+  cancelSessionListQueries,
+  invalidateSessionsNow,
+  patchSessionInQueryCaches,
+  removeSessionFromQueryCaches,
+  upsertSessionInQueryCaches,
+} from "../../lib/queryInvalidation";
 import {
   enqueueOfflineSessionStatusUpdate,
   isNetworkRequestError,
@@ -42,11 +48,6 @@ import {
 } from "../../lib/sessions/sessionUtils";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getRefundReasonI18nKey } from "../../lib/sessions/refundReasonLabels";
-import {
-  NOTIFICATION_TITLES,
-  NOTIFICATION_TYPES,
-  useNotifications,
-} from "../notifications/NotificationContext";
 import { navigationRef } from "../../navigation/navigationRef";
 import { useOverlaySheetStyles } from "../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
@@ -79,12 +80,13 @@ type Props = {
 };
 
 export function SessionActionModal({ visible, session, onClose, onSessionUpdated }: Props) {
+  // Confirm/decline notifications are owned by the backend booking emitters —
+  // this modal must not call useNotifications (kept as a hard non-dependency).
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const overlay = useOverlaySheetStyles();
   const styles = useStyles();
-  const { user, accountType } = useAuth();
-  const { emitNotification } = useNotifications();
+  const { accountType } = useAuth();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<"confirm" | "decline" | "cancel" | null>(null);
   const [localSession, setLocalSession] = useState<any | null>(null);
@@ -109,18 +111,31 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
     void fetchSessionDetail(sessionId)
       .then((data) => {
         if (cancelled || !data?.session) return;
-        setLocalSession((prev: any) => ({
-          ...(prev ?? session),
-          ...data.session,
-          trainer_info: data.trainer
-            ? { ...(prev ?? session)?.trainer_info, ...data.trainer }
-            : (prev ?? session)?.trainer_info,
-          trainee_info: data.trainee
-            ? { ...(prev ?? session)?.trainee_info, ...data.trainee }
-            : (prev ?? session)?.trainee_info,
-          _escrow: data.escrow,
-          _refund: data.refund,
-        }));
+        setLocalSession((prev: any) => {
+          const base = prev ?? session;
+          const merged = {
+            ...base,
+            ...data.session,
+            trainer_info: data.trainer
+              ? { ...base?.trainer_info, ...data.trainer }
+              : base?.trainer_info,
+            trainee_info: data.trainee
+              ? { ...base?.trainee_info, ...data.trainee }
+              : base?.trainee_info,
+            _escrow: data.escrow,
+            _refund: data.refund,
+          };
+          // Stale detail must not undo a local confirm/decline.
+          const prevStatus = normalizeSessionStatus(base?.status);
+          const nextStatus = normalizeSessionStatus(merged.status);
+          if (
+            (prevStatus === "confirmed" || prevStatus === "cancelled") &&
+            nextStatus === "booked"
+          ) {
+            merged.status = base.status;
+          }
+          return merged;
+        });
       })
       .catch(() => {});
     return () => {
@@ -314,7 +329,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   }, [viewSession]);
 
   const invalidateSessionsCache = useCallback(async () => {
-    invalidateSessions(queryClient);
+    invalidateSessionsNow(queryClient);
     await queryClient.invalidateQueries({ queryKey: queryKeys.presence.onlineUsers });
   }, [queryClient]);
 
@@ -359,26 +374,17 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
     const priorStatus = viewSession?.status;
     const optimistic = { ...viewSession, status: "confirmed" };
     setLocalSession(optimistic);
+    await cancelSessionListQueries(queryClient);
     patchSessionInQueryCaches(queryClient, sessionId, { status: "confirmed" });
     try {
       await updateBookedSessionStatus(sessionId, "confirmed");
       onSessionUpdated?.(optimistic);
-      const traineeId = String(viewSession?.trainee_info?._id ?? "");
-      if (traineeId) {
-        emitNotification({
-          title: NOTIFICATION_TITLES.sessionConfirmation,
-          description: "Your upcoming training session has been confirmed.",
-          senderId: String(user?._id ?? ""),
-          receiverId: traineeId,
-          type: NOTIFICATION_TYPES.TRANSCATIONAL,
-          bookingInfo: viewSession,
-        });
-      }
+      // Backend emitBookingStatusUpdated already notifies the trainee.
       await invalidateSessionsCache();
       Alert.alert(
         t("sessions.actionModal.sessionConfirmedTitle"),
         t("sessions.actionModal.sessionConfirmedBody"),
-        [{ text: t("common.ok") }]
+        [{ text: t("common.ok"), onPress: onClose }]
       );
     } catch (e: unknown) {
       if (priorStatus) {
@@ -401,10 +407,9 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   }, [
     sessionId,
     viewSession,
-    user,
-    emitNotification,
     invalidateSessionsCache,
     onSessionUpdated,
+    onClose,
     queryClient,
     t,
   ]);
@@ -422,25 +427,23 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
           onPress: async () => {
             setBusy("decline");
             const priorStatus = viewSession?.status;
-            patchSessionInQueryCaches(queryClient, sessionId, { status: "canceled" });
+            const optimistic = { ...viewSession, status: "canceled" };
+            setLocalSession(optimistic);
+            await cancelSessionListQueries(queryClient);
+            removeSessionFromQueryCaches(queryClient, sessionId);
             try {
               await updateBookedSessionStatus(sessionId, "canceled");
-              const traineeId = String(viewSession?.trainee_info?._id ?? "");
-              if (traineeId) {
-                emitNotification({
-                  title: NOTIFICATION_TITLES.sessionCancellation,
-                  description: "Your session request was declined by the coach.",
-                  senderId: String(user?._id ?? ""),
-                  receiverId: traineeId,
-                  type: NOTIFICATION_TYPES.TRANSCATIONAL,
-                  bookingInfo: viewSession,
-                });
-              }
+              // Backend emitBookingStatusUpdated notifies trainee + trainer with role kinds.
               await invalidateSessionsCache();
+              onSessionUpdated?.(optimistic);
               onClose();
             } catch (e: unknown) {
-              if (priorStatus) {
-                patchSessionInQueryCaches(queryClient, sessionId, { status: priorStatus });
+              if (priorStatus && viewSession) {
+                setLocalSession(viewSession);
+                upsertSessionInQueryCaches(queryClient, {
+                  ...viewSession,
+                  status: priorStatus,
+                });
               }
               if (isNetworkRequestError(e)) {
                 await enqueueOfflineSessionStatusUpdate(sessionId, "canceled");
@@ -459,7 +462,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
         },
       ]
     );
-  }, [sessionId, viewSession, user, emitNotification, invalidateSessionsCache, onClose]);
+  }, [sessionId, viewSession, invalidateSessionsCache, onClose, onSessionUpdated, queryClient, t]);
 
   const handleTraineeCancel = useCallback(() => {
     if (!sessionId) return;
@@ -477,20 +480,10 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
           onPress: async () => {
             setBusy("cancel");
             const priorStatus = viewSession?.status;
-            patchSessionInQueryCaches(queryClient, sessionId, { status: "canceled" });
+            await cancelSessionListQueries(queryClient);
+            removeSessionFromQueryCaches(queryClient, sessionId);
             try {
               await updateBookedSessionStatus(sessionId, "canceled");
-              const trainerId = String(viewSession?.trainer_info?._id ?? viewSession?.trainer_id ?? "");
-              if (trainerId) {
-                emitNotification({
-                  title: NOTIFICATION_TITLES.sessionCancellation,
-                  description: "An Enthusiast cancelled their pending session request.",
-                  senderId: String(user?._id ?? ""),
-                  receiverId: trainerId,
-                  type: NOTIFICATION_TYPES.TRANSCATIONAL,
-                  bookingInfo: viewSession,
-                });
-              }
               await invalidateSessionsCache();
               Alert.alert(
                 t("sessions.cancelBookingSuccessTitle", { defaultValue: "Booking cancelled" }),
@@ -500,8 +493,11 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                 [{ text: t("common.ok", { defaultValue: "OK" }), onPress: onClose }]
               );
             } catch (e: unknown) {
-              if (priorStatus) {
-                patchSessionInQueryCaches(queryClient, sessionId, { status: priorStatus });
+              if (priorStatus && viewSession) {
+                upsertSessionInQueryCaches(queryClient, {
+                  ...viewSession,
+                  status: priorStatus,
+                });
               }
               if (isNetworkRequestError(e)) {
                 await enqueueOfflineSessionStatusUpdate(sessionId, "canceled");
@@ -531,8 +527,6 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   }, [
     sessionId,
     viewSession,
-    user,
-    emitNotification,
     invalidateSessionsCache,
     onClose,
     queryClient,

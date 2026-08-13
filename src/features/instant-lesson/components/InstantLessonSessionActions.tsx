@@ -8,6 +8,7 @@ import { Button } from "../../../components/ui";
 import { space } from "../../../theme";
 import { isInstantLesson, isPendingBooking } from "../../../lib/sessions/sessionUtils";
 import { useInstantLesson } from "../InstantLessonContext";
+import { instantAcceptErrorMessage } from "../instantAcceptMessages";
 
 type Props = {
   session: Record<string, unknown>;
@@ -36,14 +37,7 @@ export function InstantLessonSessionActions({
       onActionComplete?.();
     } catch (e) {
       const msg = e instanceof Error ? e.message : "accept_failed";
-      if (msg === "accept_timeout") {
-        Alert.alert(
-          "Accept timed out",
-          "The server did not respond. Check your connection and try again."
-        );
-      } else if (msg !== "missing_session_ids" && msg !== "not_connected") {
-        Alert.alert("Accept failed", "Could not accept this lesson. Please try again.");
-      }
+      Alert.alert("Accept failed", instantAcceptErrorMessage(msg));
     } finally {
       setBusy(null);
     }

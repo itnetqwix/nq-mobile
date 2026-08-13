@@ -113,10 +113,7 @@ export function InstantLessonTraineeModal() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-      Alert.alert(
-        t("instantLesson.clipsAttachedTitle"),
-        t("instantLesson.clipsAttachedBody")
-      );
+      // Silent attach — no "videos linked" confirmation (web-only friction).
     },
     onError: (err: any) => {
       Alert.alert(

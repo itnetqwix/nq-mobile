@@ -127,17 +127,17 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
     | "enthusiast"
     | null
     | undefined;
+  const canViewClips = summaryQ.data?.access?.canViewClips === true;
   const isEnthusiastViewingExpert =
     accountType === AccountType.TRAINEE && friendAccountType === AccountType.TRAINER;
   const showUploadSection = !isEnthusiastViewingExpert;
+  // Enthusiast never unlocks Expert content — only show enthusiast-grant banner to experts.
   const sessionGrantBanner =
-    sessionGrantRole === "enthusiast"
-      ? t("friends.detail.sessionGrantBannerEnthusiast")
-      : sessionGrantRole === "expert"
-        ? t("friends.detail.sessionGrantBannerExpert")
-        : summaryQ.data?.access?.hasSessionGrant
-          ? t("friends.detail.sessionGrantBanner")
-          : null;
+    !canViewClips || isEnthusiastViewingExpert
+      ? null
+      : sessionGrantRole === "enthusiast"
+        ? t("friends.detail.sessionGrantBannerEnthusiast")
+        : null;
   const friendStorage = summaryQ.data?.storage ?? null;
   const friendStoragePct = friendStorage
     ? friendStorageUsagePercent(friendStorage)

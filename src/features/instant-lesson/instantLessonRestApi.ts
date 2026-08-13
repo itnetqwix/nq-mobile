@@ -1,3 +1,4 @@
+import type { AxiosResponse } from "axios";
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
 import { idempotencyHeaders, stableIdempotencyKey } from "../../lib/idempotency";
@@ -7,6 +8,36 @@ export type InstantLessonAcceptResult = {
   joinDeadlineAt: string;
   phase: string;
 };
+
+function parseAcceptPayload(raw: unknown): InstantLessonAcceptResult | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const nested = row.data ?? row.result;
+  const body =
+    row.acceptedAt && row.joinDeadlineAt
+      ? row
+      : nested && typeof nested === "object"
+        ? (nested as Record<string, unknown>)
+        : row;
+  const acceptedAt = String(body.acceptedAt ?? "");
+  const joinDeadlineAt = String(body.joinDeadlineAt ?? "");
+  if (!acceptedAt || !joinDeadlineAt) return null;
+  return {
+    acceptedAt,
+    joinDeadlineAt,
+    phase: String(body.phase ?? "pending_join"),
+  };
+}
+
+export function parseInstantAcceptHttpResponse(
+  res: AxiosResponse<unknown>
+): InstantLessonAcceptResult {
+  const parsed = parseAcceptPayload(res.data);
+  if (!parsed) {
+    throw new Error("invalid_accept_response");
+  }
+  return parsed;
+}
 
 export async function acceptInstantLessonRest(payload: {
   lessonId: string;
@@ -21,18 +52,7 @@ export async function acceptInstantLessonRest(payload: {
       ),
     }
   );
-  const raw = res.data as {
-    data?: InstantLessonAcceptResult & { ok?: boolean };
-  };
-  const body = raw?.data;
-  if (!body?.acceptedAt || !body?.joinDeadlineAt) {
-    throw new Error("Invalid accept response from server.");
-  }
-  return {
-    acceptedAt: body.acceptedAt,
-    joinDeadlineAt: body.joinDeadlineAt,
-    phase: body.phase ?? "pending_join",
-  };
+  return parseInstantAcceptHttpResponse(res);
 }
 
 export async function declineInstantLessonRest(payload: {

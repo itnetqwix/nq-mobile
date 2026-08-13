@@ -54,24 +54,44 @@ export function isPendingBooking(session: any): boolean {
   return normalizeSessionStatus(session?.status) === "booked";
 }
 
+/** Unwrap `$lookup` rows that may still be arrays after partial merges. */
+export function sessionPartyRecord(
+  info: unknown
+): Record<string, unknown> | undefined {
+  if (!info) return undefined;
+  if (Array.isArray(info)) {
+    const first = info[0];
+    return first && typeof first === "object"
+      ? (first as Record<string, unknown>)
+      : undefined;
+  }
+  if (typeof info === "object") return info as Record<string, unknown>;
+  return undefined;
+}
+
 /** Resolve socket/API ids for instant-lesson accept/decline. */
 export function resolveInstantLessonIds(
   session: Record<string, unknown> | null | undefined,
   fallbackCoachId?: string
 ) {
   const lessonId = String(session?._id ?? session?.id ?? "");
-  const trainerInfo = session?.trainer_info as Record<string, unknown> | undefined;
-  const traineeInfo = session?.trainee_info as Record<string, unknown> | undefined;
+  const trainerInfo = sessionPartyRecord(session?.trainer_info);
+  const traineeInfo = sessionPartyRecord(session?.trainee_info);
+  // Signed-in coach always wins — stale socket payloads must not block accept.
   const coachId = String(
-    session?.trainer_id ??
+    fallbackCoachId ??
+      session?.trainer_id ??
       session?.coach_id ??
       session?.coachId ??
       trainerInfo?._id ??
-      fallbackCoachId ??
       ""
   );
   const traineeId = String(
-    session?.trainee_id ?? session?.traineeId ?? traineeInfo?._id ?? ""
+    session?.trainee_id ??
+      session?.traineeId ??
+      traineeInfo?._id ??
+      traineeInfo?.id ??
+      ""
   );
   return { lessonId, coachId, traineeId };
 }
@@ -100,8 +120,12 @@ function parseYmdHm(
 }
 
 export function getSessionStart(session: any): Date | null {
-  if (session?.start_time) {
-    const d = new Date(session.start_time);
+  // Prefer absolute ISO timestamps — local YMD+HM rebuilds are timezone-skewed
+  // and can falsely mark a future booking as already started (blocks Confirm).
+  for (const key of ["start_time", "session_start_at", "booked_start_at"] as const) {
+    const raw = session?.[key];
+    if (!raw) continue;
+    const d = new Date(raw);
     if (Number.isFinite(d.getTime())) return d;
   }
   return (

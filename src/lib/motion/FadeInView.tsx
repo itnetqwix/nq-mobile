@@ -37,13 +37,13 @@ export function FadeInView({
   if (reduceMotion) {
     return <Animated.View style={style}>{children}</Animated.View>;
   }
-  // ponytail: `scale` used to ZoomIn.springify() and jiggled video/cards; fade is enough
+  // ponytail: `scale` used to ZoomIn.springify() and jiggled; no `.distance()` — not on this Reanimated build
   const entering =
     direction === "scale"
       ? FadeIn.duration(durations.fast).delay(delay)
       : direction === "down"
-        ? FadeInDown.duration(durations.fast).delay(delay).distance(6)
-        : FadeInUp.duration(durations.fast).delay(delay).distance(6);
+        ? FadeInDown.duration(durations.fast).delay(delay)
+        : FadeInUp.duration(durations.fast).delay(delay);
 
   return (
     <Animated.View entering={entering} style={style}>

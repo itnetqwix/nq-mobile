@@ -43,6 +43,7 @@
     "test:payment-flow:unit": "jest --testPathPattern=\"wizardPaymentLogic|pricingTypes|pricingQuoteHint|currency.test|stripeConnectLogic|trainerEarningsDisplayLogic|walletBalanceDisplayLogic\" --forceExit",
     "test:e2e:validate": "node scripts/validate-maestro-flows.mjs",
     "test:watch": "jest --watch",
+    "audit:crash-classes": "npx tsx scripts/audit-runtime-crash-classes.ts",
     "test:live-lesson-qa": "npx tsx scripts/run-live-lesson-qa-matrix.ts",
     "test:live-lesson": "jest --testPathPattern=\"liveLessonJourney\" --forceExit",
     "test:live-lesson:all": "jest --testPathPattern=\"liveLesson\" --forceExit",

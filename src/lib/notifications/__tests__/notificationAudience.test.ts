@@ -55,4 +55,39 @@ describe("notificationAudience", () => {
     expect(shouldDeliverNotification("Trainee", { kind: "instant_lesson_refund" })).toBe(true);
     expect(shouldDeliverNotification("Trainer", { kind: "instant_lesson_refund" })).toBe(false);
   });
+
+  it("infers audience from legacy title/body when kind is missing", () => {
+    expect(
+      shouldDeliverNotification(
+        "Trainee",
+        {},
+        "New Booking Request",
+        "Someone booked a session with you."
+      )
+    ).toBe(false);
+    expect(
+      shouldDeliverNotification(
+        "Trainer",
+        {},
+        "New Booking Request",
+        "Someone booked a session with you."
+      )
+    ).toBe(true);
+    expect(
+      shouldDeliverNotification(
+        "Trainee",
+        {},
+        "Session cancelled",
+        "A scheduled session was cancelled. No payout will be issued for this booking."
+      )
+    ).toBe(false);
+    expect(
+      shouldDeliverNotification(
+        "Trainee",
+        {},
+        "Session cancelled",
+        "Your scheduled session was cancelled. If you paid, a refund has been started."
+      )
+    ).toBe(true);
+  });
 });

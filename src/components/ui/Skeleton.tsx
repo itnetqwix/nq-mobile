@@ -1,7 +1,10 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, StyleSheet, View, type ViewStyle } from "react-native";
+import { Animated, Easing, StyleSheet, View, type ViewStyle } from "react-native";
 import { useReduceMotion } from "../../lib/a11y";
-import { durations, easings, radii, useThemedStyles } from "../../theme";
+import { durations, radii, useThemedStyles } from "../../theme";
+
+/** RN Animated needs a function easing; theme `easings` are Reanimated worklets. */
+const RN_STANDARD = Easing.bezier(0.4, 0, 0.2, 1);
 
 export type SkeletonProps = {
   width?: number | string;
@@ -43,13 +46,13 @@ export function Skeleton({ width = "100%", height = 16, radius = radii.sm, style
         Animated.timing(pulse, {
           toValue: 1,
           duration: durations.slow * 2,
-          easing: easings.standard,
+          easing: RN_STANDARD,
           useNativeDriver: true,
         }),
         Animated.timing(pulse, {
           toValue: 0,
           duration: durations.slow * 2,
-          easing: easings.standard,
+          easing: RN_STANDARD,
           useNativeDriver: true,
         }),
       ])

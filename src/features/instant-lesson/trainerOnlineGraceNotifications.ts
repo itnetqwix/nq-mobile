@@ -36,7 +36,7 @@ export async function scheduleTrainerOnlineGraceNotifications(): Promise<void> {
     identifier: GRACE_WARNING_ID,
     content: {
       title: "Still online?",
-      body: "Reopen NetQwix soon to stay available for instant lessons.",
+      body: "Reopen NetQwix within 5 minutes to stay available for instant lessons.",
       data: {
         kind: "trainer_online_grace_warning",
         category: "trainer_availability",

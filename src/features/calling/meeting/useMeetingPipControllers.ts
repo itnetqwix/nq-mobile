@@ -85,8 +85,8 @@ export function useMeetingPipControllers({
       };
     }
     return {
-      w: fp.w > 0 ? fp.w : 100,
-      h: fp.h > 0 ? fp.h : 140,
+      w: fp.w > 0 ? fp.w : 132,
+      h: fp.h > 0 ? fp.h : 176,
     };
   }, [meetingLayout.focusPip, meetingBounds]);
 
@@ -100,14 +100,14 @@ export function useMeetingPipControllers({
     }
     return {
       x: Math.max(0, pipBounds.width - focusPipSize.w - 12),
-      y: chrome.insets.top + 88,
+      y: chrome.topChrome + 8,
     };
   }, [
     meetingLayout.focusPip,
     meetingBounds,
     pipBounds.width,
     focusPipSize.w,
-    chrome.insets.top,
+    chrome.topChrome,
   ]);
 
   const inClipMode = hasClipStage;
@@ -128,7 +128,7 @@ export function useMeetingPipControllers({
     if (meetingLayout.focusPip.nx != null) return;
     const pos = {
       x: Math.max(0, meetingBounds.width - focusPipSize.w - 12),
-      y: chrome.insets.top + 88,
+      y: chrome.topChrome + 8,
     };
     meetingLayout.updateFocusPip(pipPositionPatch(pos, focusPipSize));
   }, [
@@ -139,7 +139,7 @@ export function useMeetingPipControllers({
     meetingLayout.updateFocusPip,
     pipPositionPatch,
     focusPipSize,
-    chrome.insets.top,
+    chrome.topChrome,
   ]);
 
   const defaultLiveLocalPipFallback = useMemo(() => {
@@ -240,19 +240,19 @@ export function useMeetingPipControllers({
     if (!meetingBounds) return { x: 0, y: 0 };
     return defaultClipModeLocalPipLayout(
       meetingBounds,
-      chrome.insets.top,
+      chrome.topChrome,
       chrome.pipSafeBottom
     ).position;
-  }, [meetingBounds, chrome.insets.top, chrome.pipSafeBottom]);
+  }, [meetingBounds, chrome.topChrome, chrome.pipSafeBottom]);
 
   const clipModeRemotePipFallback = useMemo(() => {
     if (!meetingBounds) return { x: 0, y: 0 };
     return defaultClipModeRemotePipLayout(
       meetingBounds,
-      chrome.insets.top,
+      chrome.topChrome,
       chrome.pipSafeBottom
     ).position;
-  }, [meetingBounds, chrome.insets.top, chrome.pipSafeBottom]);
+  }, [meetingBounds, chrome.topChrome, chrome.pipSafeBottom]);
 
   const clipModeLocalPipPosition = useMemo(
     () =>
@@ -293,7 +293,7 @@ export function useMeetingPipControllers({
     if (localTile.nx == null || localTile.ny == null) {
       const seeded = defaultClipModeLocalPipLayout(
         meetingBounds,
-        chrome.insets.top,
+        chrome.topChrome,
         chrome.pipSafeBottom
       );
       meetingLayout.updateTile("local", {
@@ -305,7 +305,7 @@ export function useMeetingPipControllers({
     if (remoteTile.nx == null || remoteTile.ny == null) {
       const seeded = defaultClipModeRemotePipLayout(
         meetingBounds,
-        chrome.insets.top,
+        chrome.topChrome,
         chrome.pipSafeBottom
       );
       meetingLayout.updateTile("remote", {
@@ -329,7 +329,7 @@ export function useMeetingPipControllers({
     meetingLayout.tiles.remote.hiddenEdge,
     meetingLayout.updateTile,
     pipPositionPatch,
-    chrome.insets.top,
+    chrome.topChrome,
     chrome.pipSafeBottom,
   ]);
 

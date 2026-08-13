@@ -1,18 +1,16 @@
 /**
  * Motion tokens
  * ─────────────────────────────────────────────────────────────────────────────
- * Durations + easings for `Animated` / `Reanimated`. Keep them small — the
- * point is consistency, not variety. Match Material/iOS conventions:
+ * Durations + easings for Reanimated `withTiming`. Import Easing from
+ * react-native-reanimated (worklets). RN `Animated.timing` must use
+ * `Easing` from `react-native` — Reanimated bezier is an object, not a fn.
  *
  *   • fast    (120ms) — micro-interactions (button press, ripple).
  *   • base    (200ms) — modals open/close, list reorder.
  *   • slow    (320ms) — full-screen transitions, hero animations.
- *
- * Easings (`Animated.Easing` constants live in the consumer because the
- * Animated API is React-only). We expose the names; callers map them.
  */
 
-import { Easing, EasingFunction } from "react-native";
+import { Easing } from "react-native-reanimated";
 
 export const durations = {
   fast: 120,
@@ -20,10 +18,7 @@ export const durations = {
   slow: 320,
 } as const;
 
-export const easings: Record<
-  "standard" | "decelerate" | "accelerate" | "sharp",
-  EasingFunction
-> = {
+export const easings = {
   /** "Material standard" — symmetrical, the safe default. */
   standard: Easing.bezier(0.4, 0, 0.2, 1),
   /** Element entering. */
@@ -32,7 +27,7 @@ export const easings: Record<
   accelerate: Easing.bezier(0.4, 0, 1, 1),
   /** Snappy responses. */
   sharp: Easing.bezier(0.4, 0, 0.6, 1),
-};
+} as const;
 
 export type DurationToken = keyof typeof durations;
 export type EasingToken = keyof typeof easings;

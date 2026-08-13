@@ -915,7 +915,7 @@ export async function setOnlineAvailability(showAsOnline: boolean): Promise<bool
 }
 
 /** Keep trainer visible for instant booking while the app is backgrounded (not force-killed). */
-export async function setOnlineBackgroundGrace(graceMinutes = 15): Promise<void> {
+export async function setOnlineBackgroundGrace(graceMinutes = 60): Promise<void> {
   await apiClient.put(
     API_ROUTES.user.onlineBackgroundGrace,
     { graceMinutes },

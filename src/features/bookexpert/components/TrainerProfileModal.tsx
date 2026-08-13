@@ -164,6 +164,27 @@ export function TrainerProfileModal({
   }, [visible, trainerId]);
 
   const data = (enriched ?? trainer) as Record<string, unknown> | null;
+  const todayDaySlots = todayAvailabilityQuery.data?.daySlots ?? [];
+  // Hooks must run before any early return (isSelf / missing data).
+  const todayPreviewChips = useMemo(() => {
+    if (!data) return [];
+    if (!todayDaySlots.length) return getTrainerNextSlots(data, 3);
+    const sorted = [...todayDaySlots]
+      .filter((s) => s.status !== "past")
+      .sort((a, b) => {
+        const am = parseSlotTimeOnDate(todayIso, a.start, traineeTimeZone)?.toMillis() ?? 0;
+        const bm = parseSlotTimeOnDate(todayIso, b.start, traineeTimeZone)?.toMillis() ?? 0;
+        return am - bm;
+      })
+      .slice(0, 3);
+    return sorted.map((s) => ({
+      label: "Today",
+      time: s.start,
+      status: s.status,
+      iso: parseSlotTimeOnDate(todayIso, s.start, traineeTimeZone)?.toISO() ?? undefined,
+    }));
+  }, [todayDaySlots, todayIso, traineeTimeZone, data]);
+
   if (!data || isSelf) return null;
 
   const name = getTrainerName(data);
@@ -189,28 +210,10 @@ export function TrainerProfileModal({
   const visibleReviews = showAllReviews ? reviews : reviews.slice(0, 5);
   const hiddenReviewCount = Math.max(0, reviews.length - 5);
 
-  const todayDaySlots = todayAvailabilityQuery.data?.daySlots ?? [];
   const todayOpenCount =
     todayDaySlots.length > 0
       ? countOpenDaySlots(todayDaySlots)
       : getTrainerTodaySlotsCount(data);
-  const todayPreviewChips = useMemo(() => {
-    if (!todayDaySlots.length) return getTrainerNextSlots(data, 3);
-    const sorted = [...todayDaySlots]
-      .filter((s) => s.status !== "past")
-      .sort((a, b) => {
-        const am = parseSlotTimeOnDate(todayIso, a.start, traineeTimeZone)?.toMillis() ?? 0;
-        const bm = parseSlotTimeOnDate(todayIso, b.start, traineeTimeZone)?.toMillis() ?? 0;
-        return am - bm;
-      })
-      .slice(0, 3);
-    return sorted.map((s) => ({
-      label: "Today",
-      time: s.start,
-      status: s.status,
-      iso: parseSlotTimeOnDate(todayIso, s.start, traineeTimeZone)?.toISO() ?? undefined,
-    }));
-  }, [todayDaySlots, todayIso, traineeTimeZone, data]);
 
   const openSchedule = () => {
     if (!canBook) {

@@ -74,6 +74,24 @@ export const NOTIFICATION_TITLES = {
   refundProcessed: "Refund processed",
 } as const;
 
+/** Map known client titles → kind so receivers can apply audience gates. */
+function inferEmitKind(title?: string | null): string | undefined {
+  const t = String(title ?? "").trim().toLowerCase();
+  if (!t) return undefined;
+  if (t.includes("new booking request") || t.includes("instant lesson request")) {
+    return "booking_created";
+  }
+  if (t === "session confirmation" || t.includes("session confirmed")) {
+    return "scheduled_confirmed";
+  }
+  if (t === "session cancellation" || t === "session cancelled") {
+    return "scheduled_cancelled";
+  }
+  if (t === "instant lesson accepted") return "instant_lesson_accepted";
+  if (t === "instant lesson declined") return "instant_lesson_declined";
+  return undefined;
+}
+
 export const NOTIFICATION_TYPES = {
   /** Keep these strings byte-identical to web `utils/constant.js` / backend `notification.enum`. */
   DEFAULT: "Default",
@@ -223,16 +241,27 @@ export function NotificationProvider({
     if (status !== "signedIn") return;
     try {
       const list = dedupeRowsById(await fetchNotifications(1, 50));
-      const localized = list.map((row) => localizeNotificationItem(row as Record<string, unknown>));
+      const localized = list
+        .map((row) => localizeNotificationItem(row as Record<string, unknown>))
+        .filter((row) =>
+          shouldDeliverNotification(
+            accountType,
+            (row as IncomingNotification).bookingInfo as
+              | Record<string, unknown>
+              | undefined,
+            (row as IncomingNotification).title,
+            (row as IncomingNotification).description
+          )
+        );
       queryClient.setQueryData(["notifications"], localized);
-      const unread = list.filter(
+      const unread = localized.filter(
         (n: any) => !(n?.isRead ?? n?.is_read ?? false)
       ).length;
       dispatch(setUnreadCount(unread));
     } catch {
       /** non-blocking */
     }
-  }, [queryClient, status, dispatch]);
+  }, [queryClient, status, dispatch, accountType]);
 
   const markFirstPageRead = useCallback(async () => {
     try {
@@ -269,8 +298,17 @@ export function NotificationProvider({
         kind: bookingInfo.kind,
         category: bookingInfo.category,
         audience: bookingInfo.audience,
+        title: payload.title,
+        description: payload.description,
       };
-      if (!shouldDeliverNotification(accountType, inboxData)) {
+      if (
+        !shouldDeliverNotification(
+          accountType,
+          inboxData,
+          payload.title,
+          payload.description
+        )
+      ) {
         if (__DEV__) {
           console.log(
             "[notifications] dropped socket receive — audience mismatch",
@@ -302,19 +340,26 @@ export function NotificationProvider({
 
       if (isNewInInbox) {
         dispatch(incrementUnreadCount());
-        pushToQueue(localized);
-        if (!localized._id) {
-          void presentInboxNotification(
-            localized.title,
-            localized.description,
-            {
-              ...bookingInfo,
-              kind: bookingInfo.kind ?? "inbox",
-              audience: inboxData.audience,
-              category: inboxData.category,
-              notificationId: localized._id,
-            }
-          );
+        const silent =
+          String(bookingInfo.silent ?? "") === "1" ||
+          String(bookingInfo.silent ?? "").toLowerCase() === "true" ||
+          String(bookingInfo.kind ?? "").toLowerCase() === "session_content_grant";
+        // Silent inbox rows (e.g. content unlock) skip toast + OS banner.
+        if (!silent) {
+          pushToQueue(localized);
+          if (!localized._id) {
+            void presentInboxNotification(
+              localized.title,
+              localized.description,
+              {
+                ...bookingInfo,
+                kind: bookingInfo.kind ?? "inbox",
+                audience: inboxData.audience,
+                category: inboxData.category,
+                notificationId: localized._id,
+              }
+            );
+          }
         }
       }
 
@@ -401,7 +446,16 @@ export function NotificationProvider({
         senderId,
         receiverId: payload.receiverId,
         type: payload.type ?? NOTIFICATION_TYPES.DEFAULT,
-        bookingInfo: payload.bookingInfo,
+        bookingInfo: {
+          ...(payload.bookingInfo ?? {}),
+          // Ensure receivers can gate by role when kind was omitted by callers.
+          kind:
+            (payload.bookingInfo as Record<string, unknown> | undefined)?.kind ??
+            inferEmitKind(payload.title),
+          audience:
+            (payload.bookingInfo as Record<string, unknown> | undefined)?.audience ??
+            undefined,
+        },
       });
       return true;
     },

@@ -1310,6 +1310,7 @@ export function MeetingSurface({
 
   const meetingStatusBanner = liveLessonUx.statusBanner;
   const timerStatusHint = liveLessonUx.timerHint;
+  // Trainee: skip web-style "clip loaded / syncing" confirmation copy — auto-ready still runs.
   const readinessBanner =
     !videoReadiness.clipsInteractive && bothUsersForTimer
       ? videoReadiness.sessionPhase === LESSON_SESSION_PHASE.COUNTDOWN &&
@@ -1317,9 +1318,10 @@ export function MeetingSurface({
         ? `Both ready — starting in ${videoReadiness.countdownSecondsLeft}s`
         : videoReadiness.sessionPhase === LESSON_SESSION_PHASE.BOTH_READY
           ? "Both ready — starting soon…"
-          : videoReadiness.sessionPhase ===
+          : isTrainer &&
+              (videoReadiness.sessionPhase ===
                 LESSON_SESSION_PHASE.BUFFERING_VIDEO ||
-              videoReadiness.localReady
+                videoReadiness.localReady)
             ? videoReadiness.localReady
               ? "Video Syncing..."
               : "Loading videos…"
@@ -1863,7 +1865,7 @@ export function MeetingSurface({
             fallbackLabel={focusedIsLocal ? peerDisplayName : "You"}
             tabLabel={focusedIsLocal ? peerDisplayName.split(" ")[0] || "Partner" : "You"}
             bounds={pipBounds}
-            safeTop={chrome.insets.top}
+            safeTop={chrome.topChrome}
             safeBottom={chrome.insets.bottom}
             pipReservedBottom={chrome.pipSafeBottom}
             position={focusPipPosition}
@@ -1882,6 +1884,7 @@ export function MeetingSurface({
                 ? () => meetingLayout.focusStream(focusedIsLocal ? peerId : myId)
                 : undefined
             }
+            resizable={isTrainer}
             onSizeChange={(w, h) => {
               if (isTrainer) {
                 meetingLayout.updateFocusPip(
@@ -1924,7 +1927,7 @@ export function MeetingSurface({
           remoteStreamOffHint={remoteStreamOffHint}
           peerDisplayName={peerDisplayName}
           bounds={meetingBounds}
-          safeTop={chrome.insets.top}
+          safeTop={chrome.topChrome}
           pipReservedBottom={chrome.pipSafeBottom}
           collapsedBottom={chrome.cameraStripCollapsedBottom}
           collapsed={meetingLayout.cameraStripCollapsed}
@@ -1938,6 +1941,13 @@ export function MeetingSurface({
               meetingLayout.tiles.local.hidden || isTileHidden("local"),
             hiddenEdge: meetingLayout.tiles.local.hiddenEdge ?? "right",
             onPositionChange: (pos) => handleClipModePipMove("local", pos),
+            onSizeChange: (w, h) => {
+              if (!isTrainer) return;
+              meetingLayout.updateTile(
+                "local",
+                pipPositionPatch(clipModeLocalPipPosition, { w, h })
+              );
+            },
             onHide: (edge, last) => handleClipModePipHide("local", edge, last),
             onRestore: () => handleClipModePipRestore("local"),
           }}
@@ -1948,6 +1958,13 @@ export function MeetingSurface({
               meetingLayout.tiles.remote.hidden || isTileHidden("remote"),
             hiddenEdge: meetingLayout.tiles.remote.hiddenEdge ?? "left",
             onPositionChange: (pos) => handleClipModePipMove("remote", pos),
+            onSizeChange: (w, h) => {
+              if (!isTrainer) return;
+              meetingLayout.updateTile(
+                "remote",
+                pipPositionPatch(clipModeRemotePipPosition, { w, h })
+              );
+            },
             onHide: (edge, last) => handleClipModePipHide("remote", edge, last),
             onRestore: () => handleClipModePipRestore("remote"),
           }}

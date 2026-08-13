@@ -22,7 +22,7 @@ export function ScreenEnterMotion({ children, style, offsetY = 10 }: Props) {
   }
   return (
     <Animated.View
-      entering={FadeInUp.duration(durations.base).distance(offsetY)}
+      entering={FadeInUp.duration(durations.base)}
       style={[{ flex: 1 }, style]}
     >
       {children}

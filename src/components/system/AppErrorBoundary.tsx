@@ -23,8 +23,17 @@ export class AppErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     if (__DEV__) {
+      const frame =
+        info.componentStack
+          ?.split("\n")
+          .map((s) => s.trim())
+          .find((s) => s.startsWith("at ") && !s.includes("react-native")) ?? "";
+      const where = frame.replace(/^at\s+/, "").split(" ")[0] ?? "unknown";
       // eslint-disable-next-line no-console
-      console.error("[AppErrorBoundary]", error, info.componentStack);
+      console.error(
+        `[AppErrorBoundary] ${error.name}: ${error.message} @ ${where}`,
+        info.componentStack
+      );
     }
   }
 

@@ -793,7 +793,12 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
         description: `${traineeName} requested a scheduled session with you.`,
         receiverId: tid,
         type: NOTIFICATION_TYPES.TRANSCATIONAL,
-        bookingInfo: bookingInfo ?? { trainer_id: tid },
+        bookingInfo: {
+          ...(typeof bookingInfo === "object" && bookingInfo ? bookingInfo : {}),
+          trainer_id: tid,
+          kind: "booking_created",
+          audience: "trainer",
+        },
       });
 
       return { bookingInfo, lessonId };

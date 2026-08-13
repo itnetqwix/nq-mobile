@@ -4,8 +4,9 @@
  */
 
 import { Ionicons } from "@expo/vector-icons";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Animated,
   Modal,
   Pressable,
@@ -38,9 +39,9 @@ export function InstantLessonIncomingCallOverlay() {
     declineRequest,
     minimizeTrainerIncoming,
   } = useInstantLesson();
+  const [accepting, setAccepting] = useState(false);
   const pulse = useRef(new Animated.Value(1)).current;
   const ring = useRef(new Animated.Value(0)).current;
-  const acceptScale = useRef(new Animated.Value(1)).current;
   const reduceMotion = useReduceMotion();
 
   const visible =
@@ -50,10 +51,13 @@ export function InstantLessonIncomingCallOverlay() {
     !trainerIncoming.minimized;
 
   useEffect(() => {
-    if (!visible || reduceMotion) {
+    if (!visible) setAccepting(false);
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible || reduceMotion || accepting) {
       pulse.setValue(1);
       ring.setValue(0);
-      acceptScale.setValue(1);
       return;
     }
     const avatarLoop = Animated.loop(
@@ -68,22 +72,13 @@ export function InstantLessonIncomingCallOverlay() {
         Animated.timing(ring, { toValue: 0, duration: 0, useNativeDriver: true }),
       ])
     );
-    const acceptLoop = Animated.loop(
-      Animated.sequence([
-        Animated.spring(acceptScale, { toValue: 1.08, friction: 4, tension: 120, useNativeDriver: true }),
-        Animated.spring(acceptScale, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }),
-        Animated.delay(400),
-      ])
-    );
     avatarLoop.start();
     ringLoop.start();
-    acceptLoop.start();
     return () => {
       avatarLoop.stop();
       ringLoop.stop();
-      acceptLoop.stop();
     };
-  }, [visible, pulse, ring, acceptScale, reduceMotion]);
+  }, [visible, pulse, ring, reduceMotion, accepting]);
 
   if (!visible || !trainerIncoming) return null;
 
@@ -92,7 +87,14 @@ export function InstantLessonIncomingCallOverlay() {
   const avatarUrl = getS3ImageUrl(trainee?.profile_picture);
 
   const promptDecline = () => {
+    if (accepting) return;
     confirmTrainerDecline(name, declineRequest);
+  };
+
+  const onConfirm = () => {
+    if (accepting) return;
+    setAccepting(true);
+    void acceptRequest().finally(() => setAccepting(false));
   };
 
   return (
@@ -162,28 +164,46 @@ export function InstantLessonIncomingCallOverlay() {
 
           <View style={styles.actions}>
             <Pressable
-              style={({ pressed }) => [styles.declineBtn, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.declineBtn,
+                (pressed || accepting) && styles.pressed,
+              ]}
               onPress={promptDecline}
+              disabled={accepting}
               accessibilityLabel={t("instantLesson.declineA11y")}
             >
               <Ionicons name="close" size={36} color={c.brandTextOn} />
               <Text style={styles.actionLabel}>{t("instantLesson.decline")}</Text>
             </Pressable>
-            <Animated.View style={{ transform: [{ scale: acceptScale }] }}>
-              <Pressable
-                style={({ pressed }) => [styles.acceptBtn, pressed && styles.pressed]}
-                onPress={acceptRequest}
-                accessibilityLabel={t("instantLesson.confirmA11y")}
-              >
+            {/* ponytail: no Animated.View scale around Confirm — Android drops Pressable hits under transform. */}
+            <Pressable
+              style={({ pressed }) => [
+                styles.acceptBtn,
+                (pressed || accepting) && styles.pressed,
+              ]}
+              onPress={onConfirm}
+              disabled={accepting}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={t("instantLesson.confirmA11y")}
+            >
+              {accepting ? (
+                <ActivityIndicator color={c.brandTextOn} />
+              ) : (
                 <Ionicons name="checkmark" size={40} color={c.brandTextOn} />
-                <Text style={styles.actionLabel}>{t("instantLesson.confirm")}</Text>
-              </Pressable>
-            </Animated.View>
+              )}
+              <Text style={styles.actionLabel}>
+                {accepting
+                  ? t("instantLesson.confirming", { defaultValue: "Confirming…" })
+                  : t("instantLesson.confirm")}
+              </Text>
+            </Pressable>
           </View>
 
           <Pressable
             style={({ pressed }) => [styles.notNowBtn, pressed && { opacity: 0.85 }]}
             onPress={minimizeTrainerIncoming}
+            disabled={accepting}
             accessibilityLabel={t("instantLesson.notNowA11y")}
           >
             <Text style={styles.notNowText}>{t("instantLesson.notNow")}</Text>

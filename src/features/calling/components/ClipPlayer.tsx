@@ -39,6 +39,11 @@ import {
 } from "../clipScrubThumbnailPump";
 import { ensureScrubClipCached } from "../clipScrubLocalCache";
 import { bumpScrubCounter, logScrub } from "../clipScrubDebug";
+import {
+  clipUriScheme,
+  isRemoteClipMediaUri,
+  normalizeClipMediaUri,
+} from "../clipPlayerUri";
 import { meetingTheme } from "../meetingTheme";
 import { ClipScrubSkiaOverlay } from "./ClipScrubSkiaOverlay";
 
@@ -54,7 +59,7 @@ export type ClipPlayerHandle = {
 export type ZoomPanEmitMode = false | "throttle" | "immediate";
 
 type Props = {
-  uri: string;
+  uri?: string | null;
   isPlaying: boolean;
   seekTargetMs?: number | null;
   /** Changes whenever a remote/local seek is requested — forces re-seek even at same ms. */
@@ -132,6 +137,7 @@ export function ClipPlayer({
   onAnnotationVideoRect,
   annotationOverlay,
 }: Props) {
+  const mediaUri = normalizeClipMediaUri(uri);
   const [initialLoading, setInitialLoading] = useState(true);
   const [playbackError, setPlaybackError] = useState(false);
   const [baseContainRect, setBaseContainRect] = useState<{
@@ -186,7 +192,7 @@ export function ClipPlayer({
   const enableScrubModeRef = useRef<(enabled: boolean) => void>(() => undefined);
   const applyPlayStateRef = useRef<(playing: boolean) => void>(() => undefined);
 
-  const player = useVideoPlayer(uri ? { uri } : null, (p) => {
+  const player = useVideoPlayer(mediaUri ? { uri: mediaUri } : null, (p) => {
     p.loop = false;
     p.muted = muted;
     p.timeUpdateEventInterval = CLIP_PLAYER_TIME_UPDATE_SEC;
@@ -281,7 +287,7 @@ export function ClipPlayer({
       clearTimeout(androidChaseTimerRef.current);
       androidChaseTimerRef.current = null;
     }
-  }, [uri, retryKey]);
+  }, [mediaUri, retryKey]);
 
   const applyPlayState = useCallback((playing: boolean) => {
     try {
@@ -471,7 +477,12 @@ export function ClipPlayer({
 
   // Filmstrip pump — URI strip → Skia decode; mid-scrub paints via SharedValue.
   useEffect(() => {
-    const fallback = createUriScrubThumbFallback(uri);
+    if (!mediaUri) {
+      scrubThumbPumpRef.current?.dispose();
+      scrubThumbPumpRef.current = null;
+      return;
+    }
+    const fallback = createUriScrubThumbFallback(mediaUri);
     const decodeGen = ++skiaDecodeGenRef.current;
     skiaByUriRef.current.clear();
     setSkiaStrip({ images: [], times: [] });
@@ -522,7 +533,7 @@ export function ClipPlayer({
       "thumb",
       "pump-init",
       {
-        uriScheme: uri.includes("://") ? uri.split("://")[0] : "none",
+        uriScheme: clipUriScheme(mediaUri),
         hasUriFallback: !!fallback,
         build: "scrub-v7",
         videoId: scrubVideoId,
@@ -532,7 +543,7 @@ export function ClipPlayer({
     const pump = createScrubThumbnailPump({
       player,
       fallbackFetch: fallback,
-      mediaUri: uri,
+      mediaUri,
       isActive: () => scrubbingRef.current,
       onThumb: () => {
         /* paint is Skia + SharedValue — no React expo-Image */
@@ -560,7 +571,7 @@ export function ClipPlayer({
       scrubActiveSV.value = 0;
       setScrubSkiaPaint(false);
     };
-  }, [player, scrubVideoId, uri]);
+  }, [player, scrubVideoId, mediaUri]);
 
   // Web portrait-calling parity: apply currentTime in the same tick as drag / socket.
   useEffect(() => {
@@ -640,8 +651,8 @@ export function ClipPlayer({
           /* ignore */
         }
         // Defer full-file scrub cache until the trainer actually scrubs.
-        if (/^https?:\/\//i.test(uri)) {
-          void ensureScrubClipCached(uri).then((local) => {
+        if (isRemoteClipMediaUri(mediaUri)) {
+          void ensureScrubClipCached(mediaUri).then((local) => {
             if (!local || scrubThumbPumpRef.current == null) return;
             logScrub("thumb", "local-cache-ready-kick", {}, { force: true });
             try {
@@ -664,7 +675,7 @@ export function ClipPlayer({
         applyPlayStateRef.current(pendingPlayRef.current);
       }
     });
-  }, [player, scrubAcceptLocked, scrubPaneIndex, scrubVideoId]);
+  }, [player, scrubAcceptLocked, scrubPaneIndex, scrubVideoId, mediaUri]);
 
   const flushPending = useCallback(() => {
     if (!loadedRef.current) return;
@@ -707,8 +718,8 @@ export function ClipPlayer({
     if (scrubbing) {
       applyPlayStateRef.current(false);
       // Full-file scrub cache — only when scrubbing starts (not on clip mount).
-      if (/^https?:\/\//i.test(uri)) {
-        void ensureScrubClipCached(uri).then((local) => {
+      if (isRemoteClipMediaUri(mediaUri)) {
+        void ensureScrubClipCached(mediaUri).then((local) => {
           if (!local || scrubThumbPumpRef.current == null) return;
           try {
             const d = Number(player.duration);
@@ -773,7 +784,7 @@ export function ClipPlayer({
   useEffect(() => {
     if (!loadedRef.current) return;
     flushPending();
-  }, [flushPending, uri]);
+  }, [flushPending, mediaUri]);
 
   useEffect(() => {
     return () => {
@@ -837,7 +848,7 @@ export function ClipPlayer({
       if (ticks >= 20) clearInterval(id);
     }, 250);
     return () => clearInterval(id);
-  }, [applyNaturalSize, playbackError, player, retryKey, uri]);
+  }, [applyNaturalSize, playbackError, player, retryKey, mediaUri]);
 
   const onProgressSecondsRef = useRef(onProgressSeconds);
   onProgressSecondsRef.current = onProgressSeconds;
@@ -995,6 +1006,17 @@ export function ClipPlayer({
     setRetryKey((k) => k + 1);
   }, []);
 
+  if (!mediaUri && !playbackError) {
+    return (
+      <View style={styles.wrap}>
+        <View style={styles.loadingOverlay} pointerEvents="none">
+          <ActivityIndicator size="small" color={meetingTheme.clipMuted} />
+          <Text style={styles.loadingText}>Loading video…</Text>
+        </View>
+      </View>
+    );
+  }
+
   if (playbackError) {
     return (
       <View style={styles.wrap}>
@@ -1033,7 +1055,7 @@ export function ClipPlayer({
               ]}
             >
               <VideoView
-                key={`${uri}-${retryKey}`}
+                key={`${mediaUri}-${retryKey}`}
                 player={player}
                 style={[
                   styles.player,

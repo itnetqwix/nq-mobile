@@ -5,7 +5,7 @@ const PIP_WIDTH = 88;
 const PIP_HEIGHT = 124;
 
 /** Roomier tiles during clip review (both cameras visible over the stage). */
-export const CLIP_MODE_PIP = { w: 108, h: 132 };
+export const CLIP_MODE_PIP = { w: 132, h: 176 };
 
 export function resolveTilePosition(
   tile: TileLayout,

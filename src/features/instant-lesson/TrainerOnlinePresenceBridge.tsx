@@ -1,8 +1,8 @@
 /**
  * Trainer online presence vs app lifecycle:
- * - Background (home button): server grace keeps trainer visible up to 15 minutes.
+ * - Background (home button): server grace keeps trainer visible up to 1 hour.
  * - Force-kill from app switcher: server auto-starts the same grace on socket drop.
- * - Reopen within 15 min: clears grace and restores live presence via socket.
+ * - Reopen within 1 hour: clears grace and restores live presence via socket.
  */
 
 import { useEffect, useRef } from "react";
@@ -88,7 +88,7 @@ export function TrainerOnlinePresenceBridge() {
     if (!wantsOnlineRef.current || graceSyncRef.current) return;
     graceSyncRef.current = true;
     try {
-      await setOnlineBackgroundGrace(15);
+      await setOnlineBackgroundGrace(60);
       await scheduleTrainerOnlineGraceNotifications();
       scheduleOfflineAfterGrace();
     } catch {
