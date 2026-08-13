@@ -28,7 +28,7 @@
     "submit:android": "eas submit --platform android --profile production --latest",
     "submit:play-internal": "eas submit --platform android --profile production --latest",
     "deploy:ios": "eas build --platform ios --profile production --auto-submit",
-    "deploy:testflight": "eas build --platform ios --profile testflight --auto-submit",
+    "deploy:testflight": "eas build --platform ios --profile testflight --auto-submit --auto-submit-with-profile=testflight",
     "deploy:android": "eas build --platform android --profile production --auto-submit",
     "deploy:play-internal": "eas build --platform android --profile production --auto-submit",
     "ota:testflight": "eas update --channel testflight --environment production",
