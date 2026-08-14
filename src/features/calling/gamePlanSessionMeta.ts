@@ -127,6 +127,24 @@ function resolveZones(meta: GamePlanSessionMetaInput): {
   };
 }
 
+export type GamePlanMasthead = {
+  student: string;
+  date: string;
+};
+
+/** Top-of-page identity: student, date. Topic is the plan title at the call site. */
+export function formatGamePlanMasthead(
+  meta: GamePlanSessionMetaInput
+): GamePlanMasthead {
+  const student = meta.traineeName?.trim() || "Enthusiast";
+  const start = toDate(meta.startTime);
+  const { expertTz, enthusiastTz } = resolveZones(meta);
+  const date = start
+    ? formatDate(start, enthusiastTz || expertTz)
+    : "";
+  return { student, date };
+}
+
 /** Cover: who / what — keep this short so the first page is not empty chrome. */
 export function formatGamePlanCoverRows(
   meta: GamePlanSessionMetaInput

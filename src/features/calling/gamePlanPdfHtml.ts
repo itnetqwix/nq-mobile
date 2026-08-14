@@ -1,6 +1,7 @@
 import type { ReportScreenshotItem } from "./reportDataUtils";
 import {
   formatGamePlanFooterRows,
+  formatGamePlanMasthead,
   type GamePlanSessionMetaInput,
 } from "./gamePlanSessionMeta";
 import { colorsLight } from "../../theme/colors";
@@ -140,15 +141,19 @@ function isStackedDualSrc(src: string | null): boolean {
     : false;
 }
 
+function paneTag(letter: string): string {
+  return `<span class="paneTag" aria-hidden="true">${letter}</span>`;
+}
+
 function frameImageBlockHtml(src: string | null, index: number): string {
   if (!src) return `<div class="framePlaceholder">Image unavailable</div>`;
   if (isStackedDualSrc(src)) {
-    return `<div class="frameDualPair" aria-label="Frame ${index + 1} dual clips">
-      <div class="frameDualPane frameDualPane--top"><img src="${src}" alt="" /></div>
-      <div class="frameDualPane frameDualPane--bot"><img src="${src}" alt="" /></div>
+    return `<div class="frameDualPair" aria-label="Figure ${index + 1} comparison">
+      <div class="frameDualPane frameDualPane--top">${paneTag("A")}<img src="${src}" alt="" /></div>
+      <div class="frameDualPane frameDualPane--bot">${paneTag("B")}<img src="${src}" alt="" /></div>
     </div>`;
   }
-  return `<img class="frameSideImg" src="${src}" alt="Frame ${index + 1}" />`;
+  return `<img class="frameSideImg" src="${src}" alt="Figure ${index + 1}" />`;
 }
 
 /**
@@ -174,6 +179,11 @@ export function buildGamePlanPdfHtml(
       : "Session game plan with annotated frames.");
   const frameCount = Math.max(imgDataUrls.length, items.length);
   const createdBy = meta?.trainerName?.trim() || "Expert";
+  const traineeName = meta?.traineeName?.trim() || "Enthusiast";
+  const masthead = formatGamePlanMasthead({
+    ...(meta ?? {}),
+    traineeName,
+  });
   const expertAbout = meta?.trainerAbout?.trim() ?? "";
   const expertSpecialty = meta?.trainerSpecialty?.trim() ?? "";
   const trainerPhoto = meta?.trainerImageDataUrl?.trim() || "";
@@ -225,18 +235,17 @@ export function buildGamePlanPdfHtml(
           const showTitle =
             customTitle &&
             customTitle.toLowerCase() !== `frame ${index + 1}`;
+          const caption = showTitle ? customTitle : `Figure ${index + 1}`;
           const frameDesc = item?.description?.trim() ?? "";
           const imageBlock = frameImageBlockHtml(src, index);
           return `
         <article class="frameRow${singleHero ? " frameRow--hero" : ""}">
           <div class="frameImgCol">${imageBlock}</div>
           <div class="frameTextCol">
-            <p class="frameRowEyebrow">Frame ${index + 1} of ${frameCount}</p>
-            ${
-              showTitle
-                ? `<h2 class="frameRowTitle">${esc(customTitle)}</h2>`
-                : ""
-            }
+            <p class="figCaption">
+              <span class="figBadge">${index + 1}</span>
+              <span class="figTitle">${esc(caption)}</span>
+            </p>
             ${
               frameDesc
                 ? `<p class="frameRowNotes">${esc(frameDesc)}</p>`
@@ -254,6 +263,7 @@ export function buildGamePlanPdfHtml(
           <div class="framePageHeaderText">
             <p class="framePageEyebrow">${esc(rangeLabel)}</p>
             <h2 class="framePageTitle">${singleHero ? "Session frame" : "Session frames"}</h2>
+            <p class="framePageMeta">${esc(masthead.student)}${masthead.date ? ` · ${esc(masthead.date)}` : ""} · ${esc(planTitle)}</p>
           </div>
           ${smallLogo}
         </header>
@@ -368,6 +378,31 @@ export function buildGamePlanPdfHtml(
         text-transform: uppercase;
         color: ${PDF.brand};
       }
+      .masthead {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 14px;
+        margin: 0 0 16px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid ${PDF.brand};
+      }
+      .mastLabel {
+        display: block;
+        font-size: 8px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: ${PDF.subtleText};
+        margin-bottom: 3px;
+      }
+      .mastValue {
+        display: block;
+        font-size: 14px;
+        font-weight: 800;
+        line-height: 1.25;
+        color: ${PDF.headingText};
+        word-break: break-word;
+      }
       .coverTitle {
         margin: 0 0 10px;
         font-size: 26px;
@@ -463,6 +498,12 @@ export function buildGamePlanPdfHtml(
         letter-spacing: -0.01em;
         color: ${PDF.headingText};
       }
+      .framePageMeta {
+        margin: 6px 0 0;
+        font-size: 11px;
+        font-weight: 600;
+        color: ${PDF.mutedText};
+      }
       .frameRows {
         flex: 1;
         display: flex;
@@ -519,6 +560,22 @@ export function buildGamePlanPdfHtml(
         border: 1.5px solid #000;
         box-sizing: border-box;
       }
+      .paneTag {
+        position: absolute;
+        top: 6px;
+        left: 6px;
+        z-index: 2;
+        width: 16px;
+        height: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: ${PDF.brand};
+        color: #fff;
+        font-size: 10px;
+        font-weight: 800;
+        line-height: 1;
+      }
       .frameDualPane img {
         position: absolute;
         left: 0;
@@ -569,6 +626,32 @@ export function buildGamePlanPdfHtml(
         letter-spacing: 0.1em;
         text-transform: uppercase;
         color: ${PDF.subtleText};
+      }
+      .figCaption {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 8px;
+      }
+      .figBadge {
+        flex: 0 0 18px;
+        width: 18px;
+        height: 18px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: ${PDF.brand};
+        color: #fff;
+        font-size: 11px;
+        font-weight: 800;
+        line-height: 1;
+      }
+      .figTitle {
+        font-size: 12px;
+        font-weight: 800;
+        line-height: 1.3;
+        color: ${PDF.headingText};
+        word-break: break-word;
       }
       .frameRowTitle {
         margin: 0 0 8px;
@@ -714,8 +797,11 @@ export function buildGamePlanPdfHtml(
       ${pageWatermark}
       <div class="coverMain">
         <div class="coverLogoWrap">${coverLogo}</div>
-        <p class="coverEyebrow">NetQwix Game Plan</p>
-        <h1 class="coverTitle">${esc(planTitle)}</h1>
+        <header class="masthead">
+          <div class="mastCell"><span class="mastLabel">Student</span><span class="mastValue">${esc(masthead.student)}</span></div>
+          <div class="mastCell"><span class="mastLabel">Date</span><span class="mastValue">${esc(masthead.date || "—")}</span></div>
+          <div class="mastCell"><span class="mastLabel">Topic</span><span class="mastValue">${esc(planTitle)}</span></div>
+        </header>
         <p class="coverPurpose">${esc(purpose)}</p>
         ${coverNotesHtml}
       </div>

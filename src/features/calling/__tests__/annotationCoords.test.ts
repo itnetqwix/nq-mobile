@@ -162,12 +162,14 @@ describe("buildGamePlanPdfHtml layout", () => {
         logoDataUrl: "data:image/png;base64,logo",
       }
     );
-    expect(html).toContain("NetQwix Game Plan");
     expect(html).toContain("coverLogo");
     expect(html).toContain("Forehand topspin");
+    expect(html).toContain("Student");
+    expect(html).toContain("Alex Trainee");
+    expect(html).toContain("Topic");
+    expect(html).toContain("figBadge");
     expect(html).toContain("Expert");
     expect(html).toContain("Coach Pat");
-    expect(html).not.toContain("Alex Trainee");
     expect(html).not.toContain('<span class="metaLabel">Expert</span>');
     expect(html).not.toContain('<span class="metaLabel">Enthusiast</span>');
     expect(html).not.toContain('<span class="metaLabel">Lesson</span>');
