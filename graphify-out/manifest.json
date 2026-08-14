@@ -190,8 +190,8 @@
     "semantic_hash": ""
   },
   "src/api/client.ts": {
-    "mtime": 1784039840.3723,
-    "ast_hash": "beb6b4b75993bc2ebc1fc9c1c49fec6b",
+    "mtime": 1786739348.6438005,
+    "ast_hash": "c044ff9460bb37662fe1be2075887146",
     "semantic_hash": ""
   },
   "src/api/expoFetchBodyBridge.check.ts": {
@@ -905,8 +905,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/screens/SignUpScreen.tsx": {
-    "mtime": 1786732787.9229703,
-    "ast_hash": "1196aea2ecf3c8b5440387e2a93e07c2",
+    "mtime": 1786739348.6439438,
+    "ast_hash": "7f679e41feef0e9935838b8b12613fcd",
     "semantic_hash": ""
   },
   "src/features/auth/screens/WakeUpScreen.tsx": {
@@ -4450,8 +4450,8 @@
     "semantic_hash": ""
   },
   "src/i18n/locales/en.json": {
-    "mtime": 1786730947.7280893,
-    "ast_hash": "6c482088e823eff166a151a27a90a356",
+    "mtime": 1786732901.6007888,
+    "ast_hash": "554544936d516daa59926c7fcf18a1df",
     "semantic_hash": ""
   },
   "src/i18n/locales/es.json": {
@@ -5810,8 +5810,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/__tests__/authFlows.logic.test.ts": {
-    "mtime": 1786558777.0510173,
-    "ast_hash": "2c9b7bf9ae855ac79cc4b32e3802af8b",
+    "mtime": 1786739348.6439397,
+    "ast_hash": "858f83f1d5a3953ce9af49c0a9298020",
     "semantic_hash": ""
   },
   "e2e/maestro/auth-magic-link.yaml": {

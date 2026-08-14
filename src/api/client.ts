@@ -98,7 +98,12 @@ apiClient.interceptors.request.use(async (config) => {
     delete config.headers.Authorization;
     delete config.headers["X-NQ-Session-Id"];
   }
-  Object.assign(config.headers, getClientSessionHeaders());
+  Object.assign(
+    config.headers,
+    getClientSessionHeaders({
+      rich: isAuthCredentialExchangePath(config.url),
+    })
+  );
 
   // Hermes/iOS: axios fetch adapter loses Request body; stash for expoFetchForAxios.
   if (useExpoNativeFetch && config.data != null) {

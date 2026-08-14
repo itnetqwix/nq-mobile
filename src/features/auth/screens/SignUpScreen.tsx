@@ -28,6 +28,7 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { postSignUp } from "../api/authApi";
+import { extractLoginTokens } from "../../../lib/http/parseLoginResponse";
 import { postAppleVerify, postGoogleVerify } from "../api/socialAuth";
 import { fetchSportCategories } from "../api/masterApi";
 import { SignupCategoryPicker } from "../components/SignupCategoryPicker";
@@ -259,12 +260,22 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   };
 
   const signInAfterSignup = async (payload: SignUpPayload, loginPassword: string) => {
-    await postSignUp(payload);
+    const data = await postSignUp(payload);
+    const tokens = extractLoginTokens(data);
+    if (tokens) {
+      await completeSessionFromTokens(tokens);
+      return;
+    }
     await signIn(payload.email.trim().toLowerCase(), loginPassword);
   };
 
   const signInAfterSsoSignup = async (payload: SignUpPayload) => {
-    await postSignUp(payload);
+    const data = await postSignUp(payload);
+    const tokens = extractLoginTokens(data);
+    if (tokens) {
+      await completeSessionFromTokens(tokens);
+      return;
+    }
     const emailNorm = payload.email.trim().toLowerCase();
     if (route.params?.googleIdToken) {
       const result = await postGoogleVerify({
