@@ -750,8 +750,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/api/socialAuth.ts": {
-    "mtime": 1786730843.1830072,
-    "ast_hash": "f041003fad03a0ab41850735c200934b",
+    "mtime": 1786732752.5571508,
+    "ast_hash": "774ca79db5839440eb76bc8541cfd661",
     "semantic_hash": ""
   },
   "src/features/auth/api/types.ts": {
@@ -765,8 +765,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/components/AppleSignInButton.tsx": {
-    "mtime": 1786730845.995367,
-    "ast_hash": "ff44c0387ca9c4da20da3f72a7d2a922",
+    "mtime": 1786732778.1806848,
+    "ast_hash": "0b6c3f0f7864becb0dc0b4cb58ca3de1",
     "semantic_hash": ""
   },
   "src/features/auth/components/AuthEscapeLink.tsx": {
@@ -785,8 +785,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/components/GoogleSignInButton.tsx": {
-    "mtime": 1786730849.755194,
-    "ast_hash": "bacff70b84498ec1c9f9ddb4756789e8",
+    "mtime": 1786732776.82436,
+    "ast_hash": "13b21c705f9c27a064296031aa37b588",
     "semantic_hash": ""
   },
   "src/features/auth/components/LegalTermsAcceptance.tsx": {
@@ -905,8 +905,8 @@
     "semantic_hash": ""
   },
   "src/features/auth/screens/SignUpScreen.tsx": {
-    "mtime": 1786730978.6772606,
-    "ast_hash": "fed66db3c92fc306f06704e94d6b8cc2",
+    "mtime": 1786732787.9229703,
+    "ast_hash": "1196aea2ecf3c8b5440387e2a93e07c2",
     "semantic_hash": ""
   },
   "src/features/auth/screens/WakeUpScreen.tsx": {
@@ -4765,8 +4765,8 @@
     "semantic_hash": ""
   },
   "src/lib/jwt/decodeJwtPayload.ts": {
-    "mtime": 1786730846.91158,
-    "ast_hash": "fcc951a274f68a7b8cd56c27d0838022",
+    "mtime": 1786732771.6778219,
+    "ast_hash": "af7b53ac26eaa782d1c82679ba590ca5",
     "semantic_hash": ""
   },
   "src/lib/keyboard/index.ts": {
@@ -5395,8 +5395,8 @@
     "semantic_hash": ""
   },
   "src/navigation/types.ts": {
-    "mtime": 1786730850.1240673,
-    "ast_hash": "17bb80acb08c6cb81ad767b80156a587",
+    "mtime": 1786732753.7652862,
+    "ast_hash": "c504df68936659ac50887aa74c7cf38e",
     "semantic_hash": ""
   },
   "src/navigation/useFloatingTabBarBottomInset.ts": {

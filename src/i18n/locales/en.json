@@ -161,6 +161,8 @@
     "verifyStepHint": "Verify your email and phone with the codes we send you.",
     "continueBrowsing": "Continue browsing",
     "emailVerifiedWith": "Email verified with {{provider}}",
+    "ssoPhotoHint": "Using your {{provider}} photo as your profile picture. You can change it later in Settings.",
+    "ssoNoPhotoHint": "Signed in with {{provider}}. Add a photo later in Settings.",
     "accountTypeLabel": "Account type",
     "trainee": "Enthusiast",
     "trainer": "Expert",

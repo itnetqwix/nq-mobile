@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import {
+  Avatar,
   Button,
   FormField,
   MonthYearDobField,
@@ -89,6 +90,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   const [step, setStep] = useState<SignUpStep>(isSsoSignup ? "accountType" : "accountType");
   const [fullname, setFullname] = useState(route.params?.prefillName ?? "");
   const [email, setEmail] = useState(route.params?.prefillEmail ?? "");
+  const ssoPicture = route.params?.prefillPicture ?? "";
   const [phoneCountry, setPhoneCountry] = useState<PhoneCountry>(DEFAULT_PHONE_COUNTRY);
   const [phoneNational, setPhoneNational] = useState("");
   const mobile = useMemo(
@@ -550,6 +552,24 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
 
         {step === "profile" ? (
           <Stack gap="md">
+            {isSsoSignup ? (
+              <View style={styles.ssoAvatarRow}>
+                <Avatar uri={ssoPicture || undefined} name={fullname || email} size="lg" />
+                <Text style={styles.ssoAvatarHint}>
+                  {ssoPicture
+                    ? t("auth.ssoPhotoHint", {
+                        defaultValue:
+                          "Using your {{provider}} photo as your profile picture. You can change it later in Settings.",
+                        provider: ssoLabel,
+                      })
+                    : t("auth.ssoNoPhotoHint", {
+                        defaultValue:
+                          "Signed in with {{provider}}. Add a photo later in Settings.",
+                        provider: ssoLabel,
+                      })}
+                </Text>
+              </View>
+            ) : null}
             <FormField
               label={t("auth.fullName")}
               value={fullname}
@@ -920,6 +940,18 @@ function useSignUpStyles() {
         marginBottom: space.sm,
       },
       ssoVerifiedText: { color: palette.success, fontWeight: "600", fontSize: 14 },
+      ssoAvatarRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        marginBottom: space.xs,
+      },
+      ssoAvatarHint: {
+        flex: 1,
+        fontSize: 13,
+        color: palette.textMuted,
+        lineHeight: 18,
+      },
     })
   );
 }

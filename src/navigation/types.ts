@@ -12,6 +12,7 @@ export type AuthStackParamList = {
     | ({
         prefillEmail?: string;
         prefillName?: string;
+        prefillPicture?: string;
         ssoProvider?: "google" | "apple";
         isGoogleRegister?: boolean;
         /** Present when completing Google signup — used to sign in after register. */

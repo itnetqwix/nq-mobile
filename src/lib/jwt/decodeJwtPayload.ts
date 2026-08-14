@@ -25,3 +25,8 @@ export function nameFromIdToken(idToken: string): string {
   const family = typeof payload.family_name === "string" ? payload.family_name : "";
   return [given, family].filter(Boolean).join(" ").trim();
 }
+
+export function pictureFromIdToken(idToken: string): string {
+  const payload = decodeJwtPayload(idToken);
+  return typeof payload.picture === "string" ? payload.picture.trim() : "";
+}

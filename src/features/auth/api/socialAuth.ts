@@ -20,6 +20,8 @@ export type SocialAuthResult =
       email: string;
       provider: "google" | "apple";
       sso_signup_token: string;
+      fullname?: string;
+      picture?: string;
     };
 
 function parseVerifyResponse(
@@ -48,6 +50,12 @@ function parseVerifyResponse(
             ? block.provider
             : provider,
         sso_signup_token: token,
+        ...(typeof block.fullname === "string" && block.fullname.trim()
+          ? { fullname: block.fullname.trim() }
+          : {}),
+        ...(typeof block.picture === "string" && block.picture.trim()
+          ? { picture: block.picture.trim() }
+          : {}),
       };
     }
   }
@@ -73,6 +81,7 @@ export async function postGoogleVerify(body: {
 export async function postAppleVerify(body: {
   email?: string;
   identity_token: string;
+  fullname?: string;
 }): Promise<SocialAuthResult> {
   const { data } = await apiClient.post(API_ROUTES.auth.verifyAppleLogin, body);
   const parsed = parseVerifyResponse(data, "apple");
