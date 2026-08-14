@@ -17,3 +17,11 @@ export function emailFromIdToken(idToken: string): string | null {
   const email = payload.email;
   return typeof email === "string" && email.includes("@") ? email.toLowerCase() : null;
 }
+
+export function nameFromIdToken(idToken: string): string {
+  const payload = decodeJwtPayload(idToken);
+  if (typeof payload.name === "string" && payload.name.trim()) return payload.name.trim();
+  const given = typeof payload.given_name === "string" ? payload.given_name : "";
+  const family = typeof payload.family_name === "string" ? payload.family_name : "";
+  return [given, family].filter(Boolean).join(" ").trim();
+}

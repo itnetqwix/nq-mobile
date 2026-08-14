@@ -45,7 +45,7 @@ function AppleSignInButtonInner({ navigation, onTokens, busy, setBusy }: Props) 
     setBusy(true);
     showLoader("Signing in with Apple…");
     try {
-      const { identityToken, email } = await signInWithAppleNative();
+      const { identityToken, email, fullname } = await signInWithAppleNative();
       const result = await postAppleVerify({
         identity_token: identityToken,
         email: email ?? undefined,
@@ -53,6 +53,7 @@ function AppleSignInButtonInner({ navigation, onTokens, busy, setBusy }: Props) 
       if (result.kind === "register_pending") {
         navigation.navigate("SignUp", {
           prefillEmail: result.email,
+          prefillName: fullname || undefined,
           ssoProvider: "apple",
           appleIdentityToken: identityToken,
           ssoSignupToken: result.sso_signup_token,

@@ -3,7 +3,7 @@ import React, { useEffect } from "react";
 import { Alert, Pressable, StyleSheet, Text } from "react-native";
 import { useLoader } from "../../../components/brand/LoaderProvider";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { emailFromIdToken } from "../../../lib/jwt/decodeJwtPayload";
+import { emailFromIdToken, nameFromIdToken } from "../../../lib/jwt/decodeJwtPayload";
 import { radii, space, typography, useThemeColors } from "../../../theme";
 import type { AuthScreenProps } from "../../../navigation/types";
 import { isGoogleConfiguredForPlatform, postGoogleVerify, useGoogleAuthRequest } from "../api/socialAuth";
@@ -104,6 +104,7 @@ function GoogleSignInButtonInner({
         if (result.kind === "register_pending") {
           navigation.navigate("SignUp", {
             prefillEmail: result.email,
+            prefillName: nameFromIdToken(idToken) || undefined,
             ssoProvider: "google",
             isGoogleRegister: true,
             googleIdToken: idToken,

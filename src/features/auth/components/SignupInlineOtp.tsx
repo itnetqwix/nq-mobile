@@ -164,29 +164,33 @@ export function SignupInlineOtp({
     }
   }, [canSendOtp, channel, destination, t]);
 
-  const verify = useCallback(async () => {
-    if (!destination || code.trim().length < 6) {
-      setError(t("auth.enterSixDigitCode"));
-      return;
-    }
-    setError(null);
-    setLoading(true);
-    try {
-      await verifySignupOtp(
-        channel,
-        {
-          email: channel === "email" ? destination : undefined,
-          mobile_no: channel === "sms" ? destination : undefined,
-        },
-        code.trim()
-      );
-      onVerified();
-    } catch (e) {
-      setError(getApiErrorMessage(e, t("auth.otpVerifyFailed")));
-    } finally {
-      setLoading(false);
-    }
-  }, [channel, code, destination, onVerified, t]);
+  const verify = useCallback(
+    async (rawCode = code) => {
+      const digits = rawCode.replace(/\D/g, "").slice(0, 6);
+      if (!destination || digits.length < 6) {
+        setError(t("auth.enterSixDigitCode"));
+        return;
+      }
+      setError(null);
+      setLoading(true);
+      try {
+        await verifySignupOtp(
+          channel,
+          {
+            email: channel === "email" ? destination : undefined,
+            mobile_no: channel === "sms" ? destination : undefined,
+          },
+          digits
+        );
+        onVerified();
+      } catch (e) {
+        setError(getApiErrorMessage(e, t("auth.otpVerifyFailed")));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [channel, code, destination, onVerified, t]
+  );
 
   if (verified) {
     return (
@@ -302,8 +306,13 @@ export function SignupInlineOtp({
             keyboardType="number-pad"
             maxLength={6}
             value={code}
-            onChangeText={(text) => setCode(text.replace(/\D/g, "").slice(0, 6))}
+            onChangeText={(text) => {
+              const next = text.replace(/\D/g, "").slice(0, 6);
+              setCode(next);
+              if (next.length === 6) void verify(next);
+            }}
             autoComplete={channel === "sms" ? "sms-otp" : "one-time-code"}
+            textContentType="oneTimeCode"
           />
           <View style={styles.btnRow}>
             <Button

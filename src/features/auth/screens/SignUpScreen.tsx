@@ -87,7 +87,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
         : t("auth.ssoGeneric");
 
   const [step, setStep] = useState<SignUpStep>(isSsoSignup ? "accountType" : "accountType");
-  const [fullname, setFullname] = useState("");
+  const [fullname, setFullname] = useState(route.params?.prefillName ?? "");
   const [email, setEmail] = useState(route.params?.prefillEmail ?? "");
   const [phoneCountry, setPhoneCountry] = useState<PhoneCountry>(DEFAULT_PHONE_COUNTRY);
   const [phoneNational, setPhoneNational] = useState("");
@@ -105,7 +105,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   const [category, setCategory] = useState<string | null>(null);
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [tcpa, setTcpa] = useState(false);
-  const [acceptedTermsAndPrivacy, setAcceptedTermsAndPrivacy] = useState(false);
+  const acceptedTermsAndPrivacy = true;
   const deepReferral = useReferralSignupParams();
   const referralCodeParam = (
     route.params?.referralCode ?? deepReferral.referralCode
@@ -174,7 +174,10 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       setEmail(route.params.prefillEmail);
       setEmailVerified(true);
     }
-  }, [route.params?.prefillEmail, isSsoSignup]);
+    if (route.params?.prefillName) {
+      setFullname((prev) => prev || route.params?.prefillName || "");
+    }
+  }, [route.params?.prefillEmail, route.params?.prefillName, isSsoSignup]);
 
   useEffect(() => {
     if (isSsoSignup) return;
@@ -328,8 +331,6 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
 
   const verifyError = (): string | null => {
     if (!isSsoSignup && !emailVerified) return t("auth.verifyEmailOtp");
-    // Phone SMS OTP not required once email (or SSO) is trusted.
-    if (!acceptedTermsAndPrivacy) return t("auth.legalTermsRequired");
     if (!tcpa) return t("auth.tcpaRequired");
     return null;
   };
@@ -344,7 +345,6 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     const err = signupPasswordError(password);
     if (err) return t("auth.passwordMustInclude", { detail: err.toLowerCase() });
     if (password !== confirmPassword) return t("auth.passwordsMismatch");
-    if (!acceptedTermsAndPrivacy) return t("auth.legalTermsRequired");
     if (!tcpa) return t("auth.tcpaRequired");
     return null;
   };
@@ -513,7 +513,12 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
                 }}
               />
             </View>
-            <Button label={t("auth.continue")} size="lg" onPress={onContinueFromAccountType} />
+            <Button
+              label={t("auth.continue")}
+              size="lg"
+              onPress={onContinueFromAccountType}
+              disabled={!accountType}
+            />
           </Stack>
         ) : null}
 
@@ -534,7 +539,12 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
                 loading={categoriesQuery.isLoading}
               />
             </ScrollView>
-            <Button label={t("auth.continue")} size="lg" onPress={onContinueFromCategory} />
+            <Button
+              label={t("auth.continue")}
+              size="lg"
+              onPress={onContinueFromCategory}
+              disabled={!category}
+            />
           </Stack>
         ) : null}
 
@@ -585,6 +595,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               label={t("auth.dateOfBirth", { defaultValue: "Date of birth" })}
               value={dateOfBirth}
               onChange={setDateOfBirth}
+              required
             />
             <Text style={styles.categoryHint}>
               {t("auth.agePolicyHint", {
@@ -592,7 +603,12 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
                 minAge: minAgeForAccountType(accountType),
               })}
             </Text>
-            <Button label={t("auth.continue")} size="lg" onPress={onContinueFromProfile} />
+            <Button
+              label={t("auth.continue")}
+              size="lg"
+              onPress={onContinueFromProfile}
+              disabled={Boolean(profileError())}
+            />
           </Stack>
         ) : null}
 
@@ -635,19 +651,21 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
             )}
             {/* T&C required on verify step for ALL signup paths */}
             <LegalTermsAcceptance
-              value={acceptedTermsAndPrivacy}
-              onValueChange={setAcceptedTermsAndPrivacy}
               onOpenLegal={(slug) => navigation.navigate("LegalDocument", { slug })}
             />
             <View style={styles.tcpaRow}>
               <Switch value={tcpa} onValueChange={setTcpa} />
-              <Text style={styles.tcpaText}>{t("auth.tcpaConsent")}</Text>
+              <Text style={styles.tcpaText}>
+                {t("auth.tcpaConsent")}
+                <Text style={{ color: c.danger }}> *</Text>
+              </Text>
             </View>
             <Button
               label={isSsoSignup ? t("auth.createAccount") : t("auth.continue")}
               size="lg"
               loading={submitting && isSsoSignup}
               onPress={onContinueFromVerify}
+              disabled={Boolean(verifyError())}
             />
           </Stack>
         ) : null}
@@ -686,20 +704,25 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               }
             />
             <LegalTermsAcceptance
-              value={acceptedTermsAndPrivacy}
-              onValueChange={setAcceptedTermsAndPrivacy}
               onOpenLegal={(slug) => navigation.navigate("LegalDocument", { slug })}
             />
             <View style={styles.tcpaRow}>
               <Switch value={tcpa} onValueChange={setTcpa} />
-              <Text style={styles.tcpaText}>{t("auth.tcpaConsent")}</Text>
+              <Text style={styles.tcpaText}>
+                {t("auth.tcpaConsent")}
+                <Text style={{ color: c.danger }}> *</Text>
+              </Text>
             </View>
             <Button
               label={t("auth.createAccount")}
               loading={submitting}
               onPress={onSubmit}
               size="lg"
-              disabled={!isSignupPasswordValid(password) || password !== confirmPassword}
+              disabled={
+                !isSignupPasswordValid(password) ||
+                password !== confirmPassword ||
+                !tcpa
+              }
             />
           </Stack>
         ) : null}

@@ -24,6 +24,7 @@ type Props = {
   value: string;
   onChange: (isoDay1: string) => void;
   label?: string;
+  required?: boolean;
   /** Prefill year when empty (signup). Pass "" in profile edit for Year placeholder. */
   defaultYear?: string;
 };
@@ -36,6 +37,7 @@ export function MonthYearDobField({
   value,
   onChange,
   label,
+  required,
   defaultYear = DEFAULT_SIGNUP_BIRTH_YEAR,
 }: Props) {
   const { t } = useAppTranslation();
@@ -83,6 +85,7 @@ export function MonthYearDobField({
     <View style={styles.wrap}>
       <Text style={[typography.labelMd, { color: c.textSecondary, marginBottom: space.xs }]}>
         {label ?? t("auth.dateOfBirth", { defaultValue: "Date of birth" })}
+        {required ? <Text style={{ color: c.danger }}> *</Text> : null}
       </Text>
       <View style={styles.row}>
         <Pressable

@@ -37,7 +37,10 @@ import { ReportImageCropModal } from "./ReportImageCropModal";
 import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
-import { keyboardAvoidingBehavior } from "../../../lib/keyboard";
+import {
+  computeScrollKeyboardPadding,
+  keyboardAvoidingBehavior,
+} from "../../../lib/keyboard";
 import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 
@@ -111,6 +114,9 @@ export function SessionScreenshotDetailsModal({
         height: 200,
         backgroundColor: palette.overlayVideo,
         borderRadius: radii.sm,
+      },
+      previewCompact: {
+        height: 72,
       },
       toolRow: {
         flexDirection: "row",
@@ -317,24 +323,22 @@ export function SessionScreenshotDetailsModal({
     }
   };
 
+  const scrollRef = React.useRef<ScrollView>(null);
+
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={keyboardAvoidingBehavior()}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 0}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <View
             style={[
               overlay.backdrop,
               {
-                justifyContent: "center",
+                justifyContent: keyboardOpen ? "flex-end" : "center",
                 padding: space.md,
-                paddingBottom:
-                  keyboardOpen && Platform.OS === "android"
-                    ? Math.max(space.md, keyboardHeight * 0.08)
-                    : space.md,
               },
             ]}
           >
@@ -343,18 +347,21 @@ export function SessionScreenshotDetailsModal({
             </Pressable>
 
             <ScrollView
+              ref={scrollRef}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
+              automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
               contentContainerStyle={[
                 styles.scrollContent,
+                keyboardOpen ? { justifyContent: "flex-end" } : null,
                 {
-                  paddingBottom:
-                    space.md +
-                    (keyboardOpen
-                      ? Platform.OS === "android"
-                        ? Math.min(keyboardHeight * 0.45, 280)
-                        : Math.min(keyboardHeight * 0.25, 140)
-                      : 0),
+                  paddingBottom: computeScrollKeyboardPadding({
+                    keyboardOpen,
+                    keyboardHeight,
+                    safeBottom: space.md,
+                    closedBottomPad: space.md,
+                    footerSlot: 72,
+                  }),
                 },
               ]}
             >
@@ -363,9 +370,10 @@ export function SessionScreenshotDetailsModal({
                   <>
                     <ScreenshotPdfPreview
                       uri={previewUri}
-                      style={styles.preview}
+                      style={[styles.preview, keyboardOpen && styles.previewCompact]}
                       resizeMode="contain"
                     />
+                    {!keyboardOpen ? (
                     <View style={styles.toolRow}>
                       <Pressable
                         style={styles.toolBtn}
@@ -376,6 +384,7 @@ export function SessionScreenshotDetailsModal({
                         <Text style={styles.toolBtnText}>{t("calling.screenshotDetails.crop")}</Text>
                       </Pressable>
                     </View>
+                    ) : null}
                   </>
                 ) : loading ? (
                   <ActivityIndicator size="large" color={c.brandNavy} />
@@ -391,6 +400,7 @@ export function SessionScreenshotDetailsModal({
                   placeholderTextColor={c.textMuted}
                   value={title}
                   onChangeText={setTitle}
+                  onFocus={() => scrollRef.current?.scrollToEnd({ animated: true })}
                 />
                 <TextInput
                   style={styles.input}
@@ -403,6 +413,7 @@ export function SessionScreenshotDetailsModal({
                   blurOnSubmit
                   returnKeyType="done"
                   onSubmitEditing={Keyboard.dismiss}
+                  onFocus={() => scrollRef.current?.scrollToEnd({ animated: true })}
                 />
 
                 {uploadPending && !imageKey ? (

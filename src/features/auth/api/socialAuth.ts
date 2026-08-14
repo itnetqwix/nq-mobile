@@ -94,6 +94,7 @@ export function useGoogleAuthRequest() {
 export async function signInWithAppleNative(): Promise<{
   identityToken: string;
   email: string | null;
+  fullname: string;
 }> {
   if (Platform.OS !== "ios") {
     throw new Error("Apple Sign In is only available on iOS.");
@@ -111,9 +112,14 @@ export async function signInWithAppleNative(): Promise<{
   if (!credential.identityToken) {
     throw new Error("Apple Sign In did not return an identity token.");
   }
+  const fullname = [credential.fullName?.givenName, credential.fullName?.familyName]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
   return {
     identityToken: credential.identityToken,
     email: credential.email,
+    fullname,
   };
 }
 
