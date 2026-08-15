@@ -7,7 +7,7 @@ export type RefundTransferLeg = {
   failure_reason?: string | null;
 };
 
-export type RefundTransfer = RefundTransferLeg & {
+export type RefundTransfer = Omit<RefundTransferLeg, "destination"> & {
   destination?: "wallet" | "card" | "bank" | "mixed";
   legs?: RefundTransferLeg[];
 };
@@ -45,7 +45,7 @@ export function formatRefundTransferLabel(transfer: RefundTransfer | null | unde
 
   const legs = Array.isArray(transfer.legs) ? transfer.legs.filter((l) => l?.destination) : [];
   if (transfer.destination === "mixed" || legs.length > 1) {
-    const parts = (legs.length > 0 ? legs : [transfer]).map(formatLeg).filter(Boolean);
+    const parts = (legs.length > 0 ? legs : [transfer as RefundTransferLeg]).map(formatLeg).filter(Boolean);
     return parts.length ? parts.join(" · ") : null;
   }
 
