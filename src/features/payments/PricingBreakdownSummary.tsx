@@ -19,6 +19,7 @@ type Props = {
   showSubtotalWhenNoFees?: boolean;
   /** Mixed pay: wallet portion of charge total. */
   walletPortionDollars?: number;
+  durationMinutes?: number;
 };
 
 export function PricingBreakdownSummary({
@@ -30,6 +31,7 @@ export function PricingBreakdownSummary({
   promoLabel,
   showSubtotalWhenNoFees = true,
   walletPortionDollars,
+  durationMinutes,
 }: Props) {
   const { t } = useAppTranslation();
   const styles = useStyles();
@@ -66,6 +68,12 @@ export function PricingBreakdownSummary({
 
   return (
     <View style={styles.box}>
+      {durationMinutes != null && durationMinutes > 0 ? (
+        <Line
+          label={t("pricing.breakdown.lessonDuration", { defaultValue: "Lesson" })}
+          value={`${durationMinutes} min`}
+        />
+      ) : null}
       {showSubtotalWhenNoFees || hasFees || hasPromo ? (
         <Line
           label={t("pricing.breakdown.sessionSubtotal")}

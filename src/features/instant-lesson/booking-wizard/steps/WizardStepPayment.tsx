@@ -577,6 +577,7 @@ export function WizardStepPayment({
           promoDiscount={promoDiscountAmount > 0 ? promoDiscountAmount : undefined}
           promoLabel={promoLabel}
           walletPortionDollars={canPayMixed ? mixedSplit.walletPortion : undefined}
+          durationMinutes={durationMinutes}
         />
       ) : null}
 
