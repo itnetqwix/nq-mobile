@@ -46,7 +46,7 @@ export function WizardStepClips({
     <View testID="wizard-step-clips" style={sharedStepStyles.card}>
       <Text style={sharedStepStyles.sectionTitle}>Videos (optional)</Text>
       <Text style={sharedStepStyles.muted}>
-        Pick up to {MAX_CLIPS} clips from your locker — like the web locker step before the coach is notified.
+        Pick up to {MAX_CLIPS} clips from your locker, including videos shared with you.
       </Text>
 
       {clipsQuery.isLoading ? (

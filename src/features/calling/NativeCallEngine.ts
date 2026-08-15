@@ -170,6 +170,7 @@ export class NativeCallEngine {
         this.attachSocketHandlers();
       }
       await this.acquireLocalStream(this.networkTier);
+      if (this.disposed) return;
       if (this.startWithCameraOff) {
         this.setCameraEnabled(false);
       }
@@ -287,7 +288,10 @@ export class NativeCallEngine {
     this.pc = null;
 
     try {
-      this.localStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
+      this.localStream?.getTracks().forEach((t: MediaStreamTrack) => {
+        (t as { onended?: null }).onended = null;
+        t.stop();
+      });
     } catch {
       /* noop */
     }
@@ -329,6 +333,10 @@ export class NativeCallEngine {
       audio: true,
       video: this.videoConstraintsForTier(tier),
     })) as unknown as MediaStream;
+    if (this.disposed) {
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
     this.localStream = stream;
     this.events.onLocalStream?.(stream);
     this.emitLessonAction("stream_local_ok", {

@@ -1,17 +1,25 @@
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
-import { postMyClipsNested } from "../clips/api/clipsApi";
+import { postMyClipsNested, postSharedClipsBySharer } from "../clips/api/clipsApi";
 import {
+  dedupeClipsById,
   flattenNestedClipsForPicker,
+  flattenSharedClipsForPicker,
   type PickerClipRow,
 } from "../../lib/lists/clipListUtils";
 
 export type ClipRow = PickerClipRow;
 
-/** POST `/common/get-clips` — same locker data as the Clips tab (nested taxonomy). */
+/** POST `/common/get-clips` + shared-in clips — locker a trainee can attach when booking. */
 export async function fetchMyClipsForBooking(): Promise<ClipRow[]> {
-  const nested = await postMyClipsNested();
-  return flattenNestedClipsForPicker(nested);
+  const [nested, shared] = await Promise.all([
+    postMyClipsNested(),
+    postSharedClipsBySharer().catch(() => []),
+  ]);
+  return dedupeClipsById([
+    ...flattenNestedClipsForPicker(nested),
+    ...flattenSharedClipsForPicker(shared),
+  ]);
 }
 
 /** @deprecated Use `fetchMyClipsForBooking` — kept for callers expecting grouped shape. */

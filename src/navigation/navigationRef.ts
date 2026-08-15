@@ -62,6 +62,22 @@ export function navigateToNotifications(): boolean {
   return true;
 }
 
+/** Locker → Videos (clips). */
+export function navigateToLockerClips(): boolean {
+  if (!navigationRef.isReady()) return false;
+  (navigationRef as any).navigate("Main", {
+    screen: "Tabs",
+    params: {
+      screen: "Home",
+      params: {
+        screen: "ShellSurface",
+        params: { surfaceId: "clips" as ShellSurfaceRouteId },
+      },
+    },
+  });
+  return true;
+}
+
 /** Locker → Game Plans (session PDFs and screenshot reports). */
 export function navigateToMyLocker(): boolean {
   if (!navigationRef.isReady()) return false;

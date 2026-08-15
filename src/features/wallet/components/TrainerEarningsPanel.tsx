@@ -8,11 +8,7 @@ import { useCurrencyFormatter } from "../../../lib/intl";
 import { fetchTrainerEarnings } from "../walletApi";
 import { TrainerWithdrawSection } from "./TrainerWithdrawSection";
 
-export function TrainerEarningsPanel({
-  onNavigateConnect,
-}: {
-  onNavigateConnect?: () => void;
-}) {
+export function TrainerEarningsPanel() {
   const { t  } = useAppTranslation();
   const styles = useThemedStyles((c) =>
     StyleSheet.create({
@@ -39,7 +35,7 @@ export function TrainerEarningsPanel({
   return (
     <View style={styles.card}>
       <Text style={styles.label}>
-        {t("wallet.withdraw.availableLabel", { defaultValue: "Available to withdraw" })}
+        {t("wallet.withdraw.availableLabel", { defaultValue: "Available balance" })}
       </Text>
       <Text style={styles.amount}>
         {fmt(earnings?.balances?.available ?? 0, { currency: earnings?.currency })}
@@ -53,7 +49,7 @@ export function TrainerEarningsPanel({
         {fmt(earnings?.balances?.pending_payout ?? 0, { currency: earnings?.currency })}
       </Text>
 
-      <TrainerWithdrawSection showPreference onNavigateConnect={onNavigateConnect} />
+      <TrainerWithdrawSection />
     </View>
   );
 }

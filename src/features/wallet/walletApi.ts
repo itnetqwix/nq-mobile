@@ -8,6 +8,8 @@ export type WalletBalance = {
   status: string;
   pinSet: boolean;
   payoutPreference?: string;
+  bankPayoutReady?: boolean;
+  withdrawEnabled?: boolean;
   balances: {
     available: number;
     available_minor: number;

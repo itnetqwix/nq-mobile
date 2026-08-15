@@ -15,7 +15,7 @@ import type { WalletStackParamList } from "../navigation/WalletNavigator";
 
 type Props = NativeStackScreenProps<WalletStackParamList, "TrainerEarnings">;
 
-export function TrainerEarningsScreen({ navigation }: Props) {
+export function TrainerEarningsScreen(_props: Props) {
   const { t  } = useAppTranslation();
   useShellHeaderTitle(t("wallet.earningsTrends", { defaultValue: "Earnings & trends" }));
   const styles = useStyles();
@@ -37,7 +37,7 @@ export function TrainerEarningsScreen({ navigation }: Props) {
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <View style={styles.card}>
         <Text style={styles.label}>
-          {t("wallet.withdraw.availableLabel", { defaultValue: "Available to withdraw" })}
+          {t("wallet.withdraw.availableLabel", { defaultValue: "Available balance" })}
         </Text>
         <Text style={styles.amount}>
           {fmt(earnings?.balances?.available ?? 0, { currency: earnings?.currency })}
@@ -54,10 +54,7 @@ export function TrainerEarningsScreen({ navigation }: Props) {
 
       <EarningsTrendsCard />
 
-      <TrainerWithdrawSection
-        showPreference
-        onNavigateConnect={() => navigation.navigate("StripeConnect")}
-      />
+      <TrainerWithdrawSection />
     </ScrollView>
   );
 }

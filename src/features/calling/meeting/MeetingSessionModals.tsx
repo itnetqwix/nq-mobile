@@ -4,7 +4,7 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 import { AccountType } from "../../../constants/accountType";
 import { durations } from "../../../theme/motion";
-import { navigateToBookTrainer, navigateToWalletTopUp } from "../../../navigation/navigationRef";
+import { navigateToBookTrainer, navigateToLockerClips, navigateToMyLocker, navigateToWalletTopUp } from "../../../navigation/navigationRef";
 import { reportOpsEvent } from "../../ops/opsEventsApi";
 import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
 import { clipIdOf } from "../clipSyncUtils";
@@ -474,6 +474,10 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
         onDone={() => {
           setHandoffOpen(false);
           onExit();
+          queueMicrotask(() => {
+            if (isTrainer) navigateToLockerClips();
+            else navigateToMyLocker();
+          });
         }}
       />
     </>

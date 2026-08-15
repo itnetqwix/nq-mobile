@@ -14,7 +14,6 @@ import { useWalletBalance } from "../hooks/useWalletBalance";
 import type { WalletStackParamList } from "../navigation/WalletNavigator";
 import { TrainerPaymentExplainer } from "./TrainerPaymentExplainer";
 import { TrainerEarningsPanel } from "./TrainerEarningsPanel";
-import { fetchStripeConnectStatus } from "../stripeConnectApi";
 
 type Props = {
   navigation: NativeStackNavigationProp<WalletStackParamList, "WalletHome">;
@@ -72,11 +71,6 @@ export function TrainerWalletHome({ navigation }: Props) {
     queryKey: queryKeys.points.balance,
     queryFn: fetchPointsBalance,
   });
-  const connectQuery = useQuery({
-    queryKey: queryKeys.wallet.stripeConnect,
-    queryFn: fetchStripeConnectStatus,
-    retry: 1,
-  });
   const styles = useThemedStyles((colors) =>
     StyleSheet.create({
       scroll: { padding: space.md },
@@ -87,18 +81,6 @@ export function TrainerWalletHome({ navigation }: Props) {
         marginTop: space.md,
         marginBottom: space.sm,
       },
-      connectBanner: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.sm,
-        padding: space.md,
-        marginBottom: space.sm,
-        backgroundColor: colors.warningSubtle,
-        borderRadius: radii.md,
-        borderWidth: 1,
-        borderColor: colors.warning,
-      },
-      connectBannerText: { ...typography.bodySm, color: colors.text, flex: 1 },
       menuSection: {
         backgroundColor: colors.surfaceElevated,
         borderRadius: radii.md,
@@ -110,8 +92,6 @@ export function TrainerWalletHome({ navigation }: Props) {
   );
   const { isRefetching, refetch } = useWalletBalance();
   const morph = useMorphRefreshBundle(refetch, isRefetching);
-  const showConnectBanner =
-    connectQuery.data?.complete === false || connectQuery.isError;
 
   return (
     <>
@@ -128,26 +108,10 @@ export function TrainerWalletHome({ navigation }: Props) {
           />
         }
       >
-        {showConnectBanner ? (
-          <Pressable
-            style={({ pressed }) => [styles.connectBanner, pressed && { opacity: 0.85 }]}
-            onPress={() => navigation.navigate("StripeConnect")}
-          >
-            <Ionicons name="alert-circle-outline" size={22} color={c.warning} />
-            <Text style={styles.connectBannerText}>
-              {t("wallet.stripeConnectIncomplete", {
-                defaultValue:
-                  "Connect your bank to withdraw wallet earnings. You can accept bookings without this.",
-              })}
-            </Text>
-            <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
-          </Pressable>
-        ) : null}
-
         <Text style={[styles.sectionTitle, { marginTop: 0 }]}>
           {t("wallet.earningsSection", { defaultValue: "Earnings" })}
         </Text>
-        <TrainerEarningsPanel onNavigateConnect={() => navigation.navigate("StripeConnect")} />
+        <TrainerEarningsPanel />
 
         <TrainerPaymentExplainer />
 
@@ -159,7 +123,7 @@ export function TrainerWalletHome({ navigation }: Props) {
             icon="trending-up-outline"
             label={t("wallet.earningsTrends", { defaultValue: "Earnings & trends" })}
             sub={t("wallet.earningsTrendsSub", {
-              defaultValue: "Withdraw, payout preference, and charts",
+              defaultValue: "Charts and available balance",
             })}
             onPress={() => navigation.navigate("TrainerEarnings")}
           />
@@ -188,14 +152,6 @@ export function TrainerWalletHome({ navigation }: Props) {
               dollars: pointsQuery.data?.walletCreditPerBlock ?? 5,
             })}
             onPress={() => navigation.navigate("PointsActivity")}
-          />
-          <MenuRow
-            icon="business-outline"
-            label={t("wallet.stripeConnectTitle", { defaultValue: "Payout setup" })}
-            sub={t("wallet.stripeConnectMenuSub", {
-              defaultValue: "Stripe Connect bank onboarding",
-            })}
-            onPress={() => navigation.navigate("StripeConnect")}
             isLast
           />
         </View>

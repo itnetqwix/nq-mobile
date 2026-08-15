@@ -173,6 +173,9 @@ describe("live lesson structural smoke", () => {
     expect(wrap).toContain("Continue");
     const handoff = read("components/SessionHandoffScreen.tsx");
     expect(handoff).toContain("ratingAlreadyDone");
+    const modals = read("meeting/MeetingSessionModals.tsx");
+    expect(modals).toContain("navigateToLockerClips");
+    expect(modals).toContain("navigateToMyLocker");
     const actions = read("components/ActionButtons.tsx");
     expect(actions).toContain("leaveLessonHangupLabel");
     const depart = read("components/SessionDepartureModal.tsx");

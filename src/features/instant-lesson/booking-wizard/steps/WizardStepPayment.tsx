@@ -127,6 +127,7 @@ export function WizardStepPayment({
     amount: number;
     skip: boolean;
     clientSecret?: string;
+    paymentIntentId?: string;
     quoteId?: string;
   } | null>(null);
   const [pricingQuote, setPricingQuote] = useState<PricingQuote | null>(null);
@@ -178,7 +179,12 @@ export function WizardStepPayment({
   const setupCardPayment = useCallback(
     async (
       amountDollars: number
-    ): Promise<{ clientSecret?: string; skip?: boolean; quoteId?: string } | null> => {
+    ): Promise<{
+      clientSecret?: string;
+      paymentIntentId?: string;
+      skip?: boolean;
+      quoteId?: string;
+    } | null> => {
       const gen = ++setupGenRef.current;
       const isStale = () => gen !== setupGenRef.current;
 
@@ -216,15 +222,7 @@ export function WizardStepPayment({
         if (isStale()) return null;
         setPricingQuote(quote);
 
-        // Snapshot mix at call time — don't re-bind setup to wallet flips.
-        const mix = resolveMixedPortions(
-          chargeTotalDollars(quote) ?? amountDollars,
-          wallet.available
-        );
-        const isMixedCardLeg = mix.canPayMixed && quote?.chargeTotalCents != null;
-        const chargePortionCents = isMixedCardLeg
-          ? Math.round(mix.cardPortion * 100)
-          : undefined;
+        const chargePortionCents = Math.round(amountDollars * 100);
 
         const res = await apiClient.post(API_ROUTES.transaction.createPaymentIntent, {
           amount: amountDollars,
@@ -235,7 +233,7 @@ export function WizardStepPayment({
           trainer_id: trainerId,
           quoteId: quote?.quoteId,
           billingAddress: { country: billing.country, state: billing.state },
-          ...(chargePortionCents != null ? { chargePortionCents } : {}),
+          chargePortionCents,
         });
         if (isStale()) return null;
         const parsed = parseCreatePaymentIntentResponse(res);
@@ -249,16 +247,13 @@ export function WizardStepPayment({
         if (!clientSecret) {
           throw new Error("Payment could not be started. Please try again.");
         }
-        const chargeTotal =
-          chargePortionCents != null
-            ? chargePortionCents / 100
-            : amountDollars === payableAmount && quote?.chargeTotalCents != null
-              ? quote.chargeTotalCents / 100
-              : amountDollars;
+        const paymentIntentId =
+          parsed.id || clientSecret.split("_secret_")[0] || undefined;
         setPriceInfo({
-          amount: chargeTotal,
+          amount: amountDollars,
           skip: false,
           clientSecret,
+          paymentIntentId,
           quoteId: quote?.quoteId,
         });
 
@@ -272,7 +267,7 @@ export function WizardStepPayment({
         }
         setPaymentReady(true);
         setSetupError(null);
-        return { clientSecret, quoteId: quote?.quoteId };
+        return { clientSecret, paymentIntentId, quoteId: quote?.quoteId };
       } catch (e: unknown) {
         if (isStale()) return null;
         const message = getApiErrorMessage(e, "Could not set up payment.");
@@ -301,7 +296,6 @@ export function WizardStepPayment({
       trainer,
       promoDiscountAmount,
       promoSponsorType,
-      wallet.available,
     ]
   );
 
@@ -458,7 +452,7 @@ export function WizardStepPayment({
         }
         return;
       }
-      const intentId = setup.clientSecret?.split("_secret_")[0] ?? null;
+      const intentId = setup.paymentIntentId ?? setup.clientSecret?.split("_secret_")[0] ?? null;
       await completePayment({
         paymentIntentId: intentId,
         chargingPrice: totalToCharge,
@@ -501,7 +495,8 @@ export function WizardStepPayment({
         }
         return;
       }
-      const intentId = priceInfo?.clientSecret?.split("_secret_")[0] ?? null;
+      const intentId =
+        priceInfo?.paymentIntentId ?? priceInfo?.clientSecret?.split("_secret_")[0] ?? null;
       await completePayment({
         paymentIntentId: intentId,
         chargingPrice: totalToCharge,
@@ -856,7 +851,7 @@ export function WizardStepPayment({
         </Pressable>
       )}
 
-      {!loading && !setupError && !isFree && priceInfo?.clientSecret && online ? (
+      {!loading && !setupError && !isFree && priceInfo?.clientSecret && online && !canPayMixed ? (
         <PlatformPayButtonRow
           clientSecret={priceInfo.clientSecret}
           amount={totalToCharge}
@@ -865,7 +860,7 @@ export function WizardStepPayment({
           onSuccess={async (intentId) => {
             if (!requireOnlineForMoney()) return;
             await completePayment({
-              paymentIntentId: intentId,
+              paymentIntentId: intentId || priceInfo?.paymentIntentId || null,
               chargingPrice: totalToCharge,
               paymentMethod: "card",
               quoteId: pricingQuote?.quoteId ?? priceInfo?.quoteId,

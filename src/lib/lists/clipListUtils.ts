@@ -79,3 +79,22 @@ export function flattenNestedClipsForPicker(groups: NestedCategoryGroupLike[]): 
   }
   return dedupeClipsById(out);
 }
+
+export function flattenSharedClipsForPicker(
+  groups: Array<{ clips?: Array<Record<string, unknown> & { _id?: unknown }> }>
+): PickerClipRow[] {
+  const nested: NestedCategoryGroupLike[] = [
+    {
+      categoryId: null,
+      categoryName: "Shared",
+      subcategories: [
+        {
+          subcategoryId: null,
+          subcategoryName: "Shared",
+          clips: (groups ?? []).flatMap((g) => g.clips ?? []),
+        },
+      ],
+    },
+  ];
+  return flattenNestedClipsForPicker(nested);
+}

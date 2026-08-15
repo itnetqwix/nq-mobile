@@ -29,10 +29,10 @@ export function TrainerPaymentExplainer() {
     },
     {
       icon: "cash-outline" as const,
-      title: t("wallet.trainerExplainer.payoutTitle", { defaultValue: "Getting paid out" }),
+      title: t("wallet.trainerExplainer.payoutTitle", { defaultValue: "Getting paid" }),
       text: t("wallet.trainerExplainer.payoutText", {
         defaultValue:
-          "Connect your bank via Stripe, choose fast wallet or standard bank payout, then withdraw from available earnings.",
+          "After the lesson and ratings (or the clearance window), earnings land in your available wallet balance. Bank payouts are not offered yet.",
       }),
     },
   ];
@@ -40,7 +40,7 @@ export function TrainerPaymentExplainer() {
   return (
     <View style={styles.wrap}>
       <Text style={styles.heading}>
-        {t("wallet.trainerExplainer.heading", { defaultValue: "Earnings & payouts" })}
+        {t("wallet.trainerExplainer.heading", { defaultValue: "Earnings" })}
       </Text>
       {items.map((item) => (
         <View key={item.title} style={styles.row}>

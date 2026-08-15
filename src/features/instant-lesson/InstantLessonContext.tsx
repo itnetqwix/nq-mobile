@@ -666,13 +666,15 @@ export function InstantLessonProvider({
     if (!traineeBooking) return;
     const lessonId = String(traineeBooking.lessonId);
     const pending = pendingInstantRequestRef.current;
-    if (pending && String((pending as any).lessonId) === lessonId) {
-      pendingInstantRequestRef.current = null;
-    }
     void (async () => {
       try {
         const { cancelInstantLesson } = await import("./cancelInstantLessonApi");
         const result = await cancelInstantLesson(lessonId);
+        if (pending && String((pending as any).lessonId) === lessonId) {
+          pendingInstantRequestRef.current = null;
+        }
+        clearExpiryTimer();
+        setTraineeBooking(null);
         invalidateSessionsNow(queryClient);
         void queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
         if (result.refund?.refunded) {
@@ -689,23 +691,14 @@ export function InstantLessonProvider({
           );
         }
       } catch {
-        if (socket) {
-          socket.emit(EVENTS.TRAINEE_CANCELLED, {
-            lessonId: traineeBooking.lessonId,
-            coachId: traineeBooking.coachId,
-            traineeId: traineeBooking.traineeId,
-          });
-        }
         Alert.alert(
-          "Lesson cancelled",
-          "Your request was cancelled. If you were charged, check Wallet → Activity for refund status.",
+          "Cancel failed",
+          "Could not cancel this request. Please try again or contact support.",
           [{ text: "OK" }]
         );
       }
     })();
-    clearExpiryTimer();
-    setTraineeBooking(null);
-  }, [traineeBooking, socket, clearExpiryTimer, queryClient]);
+  }, [traineeBooking, clearExpiryTimer, queryClient]);
 
   const clearTraineeBooking = useCallback(() => {
     setTraineeBooking(null);
