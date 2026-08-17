@@ -7,6 +7,7 @@ import {
   INSTANT_ACCEPT_WINDOW_MS,
   INSTANT_JOIN_AFTER_ACCEPT_MS,
   INSTANT_BUFFER_AFTER_SESSION_MS,
+  INSTANT_ALLOWED_DURATIONS,
 } from "../instantLessonConstants";
 import { NOTIFICATION_KIND_AUDIENCE } from "../../notifications/notificationAudience";
 import { REFUND_REASON_I18N_KEYS } from "../refundReasonLabels";
@@ -19,6 +20,7 @@ describe("crossClientContract", () => {
     expect(INSTANT_ACCEPT_WINDOW_MS).toBe(2 * 60 * 1000);
     expect(INSTANT_JOIN_AFTER_ACCEPT_MS).toBe(30 * 1000);
     expect(INSTANT_BUFFER_AFTER_SESSION_MS).toBe(15 * 60 * 1000);
+    expect([...INSTANT_ALLOWED_DURATIONS]).toEqual([15, 30, 45, 60, 90]);
   });
 
   it("keeps scheduled auto-cancel kinds + audiences", () => {

@@ -6,10 +6,12 @@ import {
 } from "../bookingWizardValidation";
 
 describe("bookingWizardValidation", () => {
-  it("allows only 15 and 30 minute instant lessons", () => {
+  it("allows 15–90 minute instant lessons", () => {
     expect(isInstantDurationAllowed(15)).toBe(true);
     expect(isInstantDurationAllowed(30)).toBe(true);
-    expect(isInstantDurationAllowed(60)).toBe(false);
+    expect(isInstantDurationAllowed(45)).toBe(true);
+    expect(isInstantDurationAllowed(90)).toBe(true);
+    expect(isInstantDurationAllowed(75)).toBe(false);
   });
 
   it("detects past scheduled slots", () => {

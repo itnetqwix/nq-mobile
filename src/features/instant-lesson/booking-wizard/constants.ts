@@ -1,10 +1,10 @@
 import type { WizardStep } from "./types";
+import { INSTANT_ALLOWED_DURATIONS } from "../../../lib/sessions/instantLessonConstants";
 
-/** Instant lessons: 15 and 30 minutes only. */
-export const INSTANT_LESSON_DURATIONS = [
-  { label: "15 Minutes", minutes: 15 },
-  { label: "30 Minutes", minutes: 30 },
-] as const;
+/** Instant lessons: same chips as scheduled (15–90). */
+export const INSTANT_LESSON_DURATIONS = INSTANT_ALLOWED_DURATIONS.map(
+  (minutes) => ({ label: `${minutes} min`, minutes })
+);
 
 export const MAX_CLIPS = 2;
 

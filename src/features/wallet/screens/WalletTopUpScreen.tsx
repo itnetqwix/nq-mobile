@@ -129,7 +129,7 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
     })
   );
 
-  const minDollars = (config?.minTopUpMinor ?? 500) / 100;
+  const minDollars = (config?.minTopUpMinor ?? 100) / 100;
   const maxDollars = (config?.maxTopUpMinor ?? 50000) / 100;
   const topUpEnabled = config?.enabled !== false;
 

@@ -2,7 +2,9 @@
  * Pure validation for booking wizards — matrix B2, B6, B7.
  */
 
-export const INSTANT_ALLOWED_MINUTES = [15, 30] as const;
+import { INSTANT_ALLOWED_DURATIONS } from "../sessions/instantLessonConstants";
+
+export const INSTANT_ALLOWED_MINUTES = INSTANT_ALLOWED_DURATIONS;
 
 export function isInstantDurationAllowed(minutes: number): boolean {
   return (INSTANT_ALLOWED_MINUTES as readonly number[]).includes(minutes);
