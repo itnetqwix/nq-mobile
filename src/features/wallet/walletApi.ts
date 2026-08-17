@@ -10,6 +10,7 @@ export type WalletBalance = {
   payoutPreference?: string;
   bankPayoutReady?: boolean;
   withdrawEnabled?: boolean;
+  selfWithdrawEnabled?: boolean;
   withdrawal?: {
     minMinor: number;
     maxMinor: number;
@@ -166,6 +167,31 @@ export async function verifyWalletPin(pin: string) {
   return ((res.data as { data?: { pinSessionToken?: string } })?.data ?? res.data) as {
     pinSessionToken?: string;
   };
+}
+
+export async function requestPinReset() {
+  const res = await apiClient.post(API_ROUTES.wallet.pinForgotRequest);
+  const body = res.data as { status?: string; error?: string; data?: { resetToken?: string } };
+  if (body?.status === "FAIL" || body?.error) {
+    throw new Error(body.error ?? "Could not start PIN reset.");
+  }
+  return unwrapData<{ resetToken?: string; expiresInMinutes?: number }>(res);
+}
+
+export async function confirmPinReset(newPin: string, resetToken: string) {
+  const normalized = String(newPin ?? "").trim();
+  if (!/^\d{6}$/.test(normalized)) {
+    throw new Error("PIN must be exactly 6 digits.");
+  }
+  const res = await apiClient.post(API_ROUTES.wallet.pinForgotConfirm, {
+    new_pin: normalized,
+    reset_token: resetToken,
+  });
+  const body = res.data as { status?: string; error?: string };
+  if (body?.status === "FAIL" || body?.error) {
+    throw new Error(body.error ?? "Could not reset wallet PIN.");
+  }
+  return res.data;
 }
 
 export async function updatePayoutPreference(preference: "wallet_fast" | "bank_standard") {

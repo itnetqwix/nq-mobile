@@ -20,3 +20,14 @@ export function validateBankWithdrawPrereq(stripeConnectComplete: boolean | unde
   }
   return null;
 }
+
+export type TrainerPayoutUi = "stay" | "connect" | "withdraw";
+
+export function resolveTrainerPayoutUi(flags: {
+  selfWithdrawEnabled?: boolean;
+  withdrawEnabled?: boolean;
+}): TrainerPayoutUi {
+  if (flags.withdrawEnabled) return "withdraw";
+  if (flags.selfWithdrawEnabled) return "connect";
+  return "stay";
+}

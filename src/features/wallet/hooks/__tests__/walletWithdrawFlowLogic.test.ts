@@ -1,6 +1,7 @@
 import {
   DEFAULT_WITHDRAW_STEP_UP_MINOR,
   parseWithdrawAmountDollars,
+  resolveTrainerPayoutUi,
   validateBankWithdrawPrereq,
   withdrawRequiresPin,
 } from "../walletWithdrawFlowLogic";
@@ -46,5 +47,24 @@ describe("walletWithdrawFlowLogic", () => {
 
   it("uses backend-aligned default step-up threshold", () => {
     expect(DEFAULT_WITHDRAW_STEP_UP_MINOR).toBe(10_000);
+  });
+
+  describe("resolveTrainerPayoutUi", () => {
+    it("stays in-wallet until the withdraw flag is on", () => {
+      expect(resolveTrainerPayoutUi({})).toBe("stay");
+      expect(resolveTrainerPayoutUi({ selfWithdrawEnabled: false })).toBe("stay");
+    });
+
+    it("asks for Connect when the flag is on but payouts are not ready", () => {
+      expect(
+        resolveTrainerPayoutUi({ selfWithdrawEnabled: true, withdrawEnabled: false })
+      ).toBe("connect");
+    });
+
+    it("shows withdraw when the flag and Connect payouts are both on", () => {
+      expect(
+        resolveTrainerPayoutUi({ selfWithdrawEnabled: true, withdrawEnabled: true })
+      ).toBe("withdraw");
+    });
   });
 });

@@ -18,9 +18,11 @@ export async function fetchStripeConnectStatus(): Promise<StripeConnectStatus> {
   return parseStripeConnectMessage(msg);
 }
 
-export async function createStripeConnectOnboardingUrl(stripeAccountId: string): Promise<string> {
+export async function createStripeConnectOnboardingUrl(
+  stripeAccountId?: string
+): Promise<string> {
   const res = await apiClient.put(API_ROUTES.user.stripeAccountVerification, {
-    stripe_account_id: stripeAccountId,
+    ...(stripeAccountId ? { stripe_account_id: stripeAccountId } : {}),
   });
   const envelope = unwrapApiData<{
     url?: string;

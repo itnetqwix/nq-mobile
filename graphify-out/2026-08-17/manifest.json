@@ -1695,8 +1695,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanPdfHtml.ts": {
-    "mtime": 1786710911.1040692,
-    "ast_hash": "cba2deaeebb703b01b6dfbac0b54949c",
+    "mtime": 1786967038.402829,
+    "ast_hash": "4edb13f20140f8abf948c4767e66a957",
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanPdfStrategy.ts": {
@@ -1705,8 +1705,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanSessionMeta.ts": {
-    "mtime": 1786710592.253102,
-    "ast_hash": "79c953a50d7e0fc58b8708f4fa7381cd",
+    "mtime": 1786967026.2363515,
+    "ast_hash": "28ee3a92aa7e2c85a24516f3925c83fc",
     "semantic_hash": ""
   },
   "src/features/calling/hooks/useAdaptiveLessonNetwork.ts": {
@@ -5977,6 +5977,11 @@
   "CLAUDE.md": {
     "mtime": 1786957139.976961,
     "ast_hash": "6294d8a824ae843534d36e1653d5c454",
+    "semantic_hash": ""
+  },
+  "src/features/calling/gamePlanSessionMeta.check.ts": {
+    "mtime": 1786967055.0670629,
+    "ast_hash": "7eea0c07cca84a00f19693b2abbda0ec",
     "semantic_hash": ""
   }
 }

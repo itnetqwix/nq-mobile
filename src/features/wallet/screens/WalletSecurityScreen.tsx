@@ -15,7 +15,7 @@ import {
 } from "../../../lib/security/biometricGate";
 import { checkDeviceIntegrity } from "../../../lib/security/deviceIntegrity";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { setWalletPin, verifyWalletPin } from "../walletApi";
+import { setWalletPin, verifyWalletPin, requestPinReset, confirmPinReset } from "../walletApi";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useWalletBalance } from "../hooks/useWalletBalance";
 import { PinPad } from "../security/PinPad";
@@ -81,6 +81,7 @@ export function WalletSecurityScreen() {
   const [bioAvailable, setBioAvailable] = useState(false);
   const [bioLabel, setBioLabel] = useState(() => t("wallet.biometricsDefault"));
   const [busy, setBusy] = useState(false);
+  const [resetToken, setResetToken] = useState<string | null>(null);
 
   const pinSet = balance?.pinSet === true;
   const balanceReady = !balanceLoading && balance != null;
@@ -128,9 +129,18 @@ export function WalletSecurityScreen() {
       }
       setBusy(true);
       try {
-        await setWalletPin(pin);
+        if (resetToken) {
+          await confirmPinReset(pin, resetToken);
+          setResetToken(null);
+          Alert.alert(
+            t("wallet.pinResetTitle", { defaultValue: "PIN reset" }),
+            t("wallet.pinResetSuccess", { defaultValue: "Your wallet PIN was reset." })
+          );
+        } else {
+          await setWalletPin(pin);
+          Alert.alert(t("wallet.pinSetAlertTitle"), t("wallet.pinSetSuccess"));
+        }
         await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
-        Alert.alert(t("wallet.pinSetAlertTitle"), t("wallet.pinSetSuccess"));
         setPin("");
         setConfirmPin("");
         setMode("verify");
@@ -142,6 +152,31 @@ export function WalletSecurityScreen() {
       } finally {
         setBusy(false);
       }
+    }
+  };
+
+  const handleForgot = async () => {
+    setBusy(true);
+    try {
+      const res = await requestPinReset();
+      if (!res.resetToken) {
+        throw new Error("PIN reset was not started. Try again.");
+      }
+      setResetToken(res.resetToken);
+      setMode("set");
+      setPin("");
+      setConfirmPin("");
+      Alert.alert(
+        t("wallet.forgotPinTitle", { defaultValue: "Forgot PIN" }),
+        t("wallet.forgotPinBody", { defaultValue: "Enter a new 6-digit PIN." })
+      );
+    } catch (e: unknown) {
+      Alert.alert(
+        t("wallet.errorTitle"),
+        getApiErrorMessage(e, t("wallet.forgotPinFailed", { defaultValue: "Could not start PIN reset." }))
+      );
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -198,7 +233,9 @@ export function WalletSecurityScreen() {
         <Text style={styles.sub}>
           {inPinCreation && pinSet
             ? t("wallet.changePinHint", {
-                defaultValue: "Choose a new 6-digit PIN, then confirm it.",
+                defaultValue: resetToken
+                  ? "Forgot PIN — choose a new 6-digit PIN, then confirm it."
+                  : "Choose a new 6-digit PIN, then confirm it.",
               })
             : pinSet
               ? t("wallet.pinProtectsBody", {
@@ -255,6 +292,7 @@ export function WalletSecurityScreen() {
               variant="secondary"
               onPress={() => {
                 setMode("verify");
+                setResetToken(null);
                 setPin("");
                 setConfirmPin("");
               }}
@@ -277,9 +315,17 @@ export function WalletSecurityScreen() {
             variant="secondary"
             onPress={() => {
               setMode("set");
+              setResetToken(null);
               setPin("");
               setConfirmPin("");
             }}
+            fullWidth
+          />
+          <Button
+            label={t("wallet.forgotPin", { defaultValue: "Forgot PIN?" })}
+            variant="secondary"
+            onPress={() => void handleForgot()}
+            disabled={busy}
             fullWidth
           />
         </>
