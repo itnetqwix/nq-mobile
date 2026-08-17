@@ -341,7 +341,7 @@ export function useSessionExtensionFlow({
       quoteId?: string;
       chargeTotalCents?: number;
       walletAmountDollars?: number;
-      billingAddress?: { country: string; state?: string };
+      billingAddress?: { country: string; state?: string; postal_code?: string; city?: string; line1?: string };
     }) => {
       const req = state.request;
       if (!req) return false;

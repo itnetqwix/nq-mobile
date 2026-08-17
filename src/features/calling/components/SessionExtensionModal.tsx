@@ -342,10 +342,7 @@ export function SessionExtensionModal({
         customer: userStripeId || undefined,
         quoteId: quote?.pricingQuote?.quoteId,
         chargeTotalCents: extensionChargeMinor,
-        billingAddress: {
-          country: billingAddress.country,
-          state: billingAddress.state,
-        },
+        billingAddress,
       });
       return;
     }
@@ -385,10 +382,7 @@ export function SessionExtensionModal({
         pinSessionToken: token,
         quoteId: quote?.pricingQuote?.quoteId,
         chargeTotalCents: extensionChargeMinor,
-        billingAddress: {
-          country: billingAddress.country,
-          state: billingAddress.state,
-        },
+        billingAddress,
       });
       return;
     }
@@ -398,10 +392,7 @@ export function SessionExtensionModal({
       customer: userStripeId || undefined,
       quoteId: quote?.pricingQuote?.quoteId,
       chargeTotalCents: extensionChargeMinor,
-      billingAddress: {
-        country: billingAddress.country,
-        state: billingAddress.state,
-      },
+      billingAddress,
     });
   }, [
     payAndConfirm,

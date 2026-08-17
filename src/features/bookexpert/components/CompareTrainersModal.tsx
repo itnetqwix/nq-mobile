@@ -172,7 +172,7 @@ function CompareColumn({
         label={t("bookExpert.compareRate")}
         value={
           row.hourly_rate != null
-            ? `$${row.hourly_rate.toFixed(0)}/hr`
+            ? `$${row.hourly_rate.toFixed(0)}/hr + fees`
             : t("bookExpert.compareNotListed")
         }
       />

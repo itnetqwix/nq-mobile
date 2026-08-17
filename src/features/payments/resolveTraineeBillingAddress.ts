@@ -1,9 +1,11 @@
-/** Web parity: `userInfo.country`, `state`, `zip_code` on payment / quote calls. */
+/** Profile fields for Stripe Tax — no invented US state. */
 
 export type TraineeBillingAddress = {
   country: string;
   state?: string;
-  postalCode?: string;
+  postal_code?: string;
+  city?: string;
+  line1?: string;
 };
 
 function pickString(...values: unknown[]): string {
@@ -23,17 +25,21 @@ export function resolveTraineeBillingAddress(
 
   const country = pickString(user?.country, extra?.country) || "US";
   const state = pickString(user?.state, extra?.state);
-  const postalCode = pickString(
+  const postal_code = pickString(
     user?.zip_code,
     user?.postal_code,
     user?.zipCode,
     extra?.zip_code,
     extra?.postal_code
   );
+  const city = pickString(user?.city, extra?.city);
+  const line1 = pickString(user?.address, user?.line1, extra?.address, extra?.line1);
 
   return {
     country: country.toUpperCase(),
-    state: state || undefined,
-    postalCode: postalCode || undefined,
+    ...(state ? { state } : {}),
+    ...(postal_code ? { postal_code } : {}),
+    ...(city ? { city } : {}),
+    ...(line1 ? { line1 } : {}),
   };
 }

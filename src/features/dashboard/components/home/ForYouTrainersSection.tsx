@@ -105,11 +105,11 @@ export function ForYouTrainersSection({
                   <Ionicons name="star" size={11} color={c.warning} />
                   <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
                   {rate != null ? (
-                    <Text style={styles.rateText}>· ${rate.toFixed(0)}/hr</Text>
+                    <Text style={styles.rateText}>· ${rate.toFixed(0)}/hr + fees</Text>
                   ) : null}
                 </View>
               ) : rate != null ? (
-                <Text style={styles.rateText}>${rate.toFixed(0)}/hr</Text>
+                <Text style={styles.rateText}>${rate.toFixed(0)}/hr + fees</Text>
               ) : null}
               {reason ? (
                 <View style={[styles.reasonChip, { borderColor: c.brandAccentBorder, backgroundColor: c.brandAccentSubtle }]}>

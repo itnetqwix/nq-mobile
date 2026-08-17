@@ -40,12 +40,10 @@ export async function fetchSessionPricingQuote({
     ? resolveTraineeBillingAddress(user)
     : {
         country: billingCountry ?? "US",
-        state: billingState,
+        ...(billingState ? { state: billingState } : {}),
       };
-  const country = billing.country;
-  const state = billing.state ?? (country === "US" ? "TX" : undefined);
   const res = await apiClient.post(API_ROUTES.payments.quote, {
-    region: country,
+    region: billing.country,
     productType,
     sessionSubtotalCents,
     trainerId,
@@ -53,7 +51,7 @@ export async function fetchSessionPricingQuote({
     promoDiscountCents,
     promoSponsorType,
     scheduledAt,
-    billingAddress: { country, state },
+    billingAddress: billing,
   });
   return unwrapApiData<PricingQuote>(res);
 }

@@ -1907,7 +1907,7 @@
     "liveNow": "Live now",
     "offline": "Offline",
     "reviews": "reviews",
-    "fromRate": "From ${{rate}}/hr",
+    "fromRate": "From ${{rate}}/hr + fees & taxes",
     "bookSession": "Book session",
     "resultsFor": "Experts matching “{{query}}”",
     "coachesIn": "{{category}} experts",

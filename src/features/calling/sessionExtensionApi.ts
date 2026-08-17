@@ -199,7 +199,7 @@ export async function createSessionExtensionPaymentIntent(payload: {
   customer?: string;
   couponCode?: string;
   quoteId?: string;
-  billingAddress?: { country: string; state?: string };
+  billingAddress?: { country: string; state?: string; postal_code?: string; city?: string; line1?: string };
   wallet_amount?: number;
 }): Promise<{
   skip?: boolean;

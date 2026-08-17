@@ -232,7 +232,7 @@ export function WizardStepPayment({
           _bookingType: resolvePaymentIntentBookingType(bookingType),
           trainer_id: trainerId,
           quoteId: quote?.quoteId,
-          billingAddress: { country: billing.country, state: billing.state },
+          billingAddress: billing,
           chargePortionCents,
         });
         if (isStale()) return null;
@@ -540,7 +540,7 @@ export function WizardStepPayment({
         <View style={styles.summaryLine}>
           <Text style={styles.summaryKey}>Hourly rate</Text>
           <Text style={styles.summaryValue}>
-            {hourlyRate > 0 ? `$${hourlyRate}/hr` : "Free"}
+            {hourlyRate > 0 ? `$${hourlyRate}/hr + fees & taxes` : "Free"}
           </Text>
         </View>
         {hasDiscount ? (
