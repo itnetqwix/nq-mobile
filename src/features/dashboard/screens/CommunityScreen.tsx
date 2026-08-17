@@ -49,6 +49,8 @@ import { useChatRoomChrome } from "../../chats/hooks/useChatRoomChrome";
 import { ChatRoomScreen } from "../../chats/screens/ChatRoomScreen";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import type { MenuStackParamList } from "../../../navigation/types";
+import { AccountType } from "../../../constants/accountType";
+import { TraineeProfileModal } from "../../students/components/TraineeProfileModal";
 
 type CommunityFilter = "all" | "trainers" | "trainees" | "online" | "friends";
 
@@ -119,6 +121,7 @@ function MemberCard({
   showOnline,
   onAction,
   onMessage,
+  onPressProfile,
   actionBusy,
   messageBusy,
 }: {
@@ -128,6 +131,7 @@ function MemberCard({
   showOnline: boolean;
   onAction: (userId: string, action: string) => void;
   onMessage: (userId: string, name: string, picture?: string) => void;
+  onPressProfile?: () => void;
   actionBusy: boolean;
   messageBusy: boolean;
 }) {
@@ -138,15 +142,33 @@ function MemberCard({
   const role = String(user?.account_type || user?.accountType || "");
   const userId = String(user?._id ?? "");
   const isTrainer = isCommunityTrainer(user);
+  const statusLabel =
+    status === "friends"
+      ? t("community.statusFriends", { defaultValue: "Friend" })
+      : status === "request_sent"
+        ? t("community.pending", { defaultValue: "Pending" })
+        : status === "request_received"
+          ? t("community.statusRequested", { defaultValue: "Requested" })
+          : null;
 
   return (
     <FadeInView index={index}>
       <View style={styles.card}>
-        <View style={styles.avatarWrap}>
+        <Pressable
+          onPress={onPressProfile}
+          disabled={!onPressProfile}
+          style={styles.avatarWrap}
+          accessibilityRole={onPressProfile ? "button" : undefined}
+        >
           <Avatar uri={user?.profile_picture} name={name} size={52} />
           {showOnline ? <View style={styles.onlineDot} /> : null}
-        </View>
-        <View style={styles.cardBody}>
+        </Pressable>
+        <Pressable
+          onPress={onPressProfile}
+          disabled={!onPressProfile}
+          style={styles.cardBody}
+          accessibilityRole={onPressProfile ? "button" : undefined}
+        >
           <Text style={styles.name} numberOfLines={1}>
             {name}
           </Text>
@@ -154,6 +176,13 @@ function MemberCard({
             <View style={[styles.rolePill, isTrainer ? styles.roleTrainer : styles.roleTrainee]}>
               <Text style={[styles.roleText, isTrainer ? styles.roleTrainerText : styles.roleTraineeText]}>
                 {isTrainer ? t("community.roleTrainer", { defaultValue: "Expert" }) : t("community.roleTrainee", { defaultValue: "Enthusiast" })}
+              </Text>
+            </View>
+          ) : null}
+          {statusLabel ? (
+            <View style={[styles.friendPill, status === "friends" ? styles.friendPillOn : styles.friendPillPending]}>
+              <Text style={[styles.friendPillText, status === "friends" ? styles.friendPillTextOn : styles.friendPillTextPending]}>
+                {statusLabel}
               </Text>
             </View>
           ) : null}
@@ -166,7 +195,7 @@ function MemberCard({
                 : t("community.memberActive", { defaultValue: "Active in app" })}
             </Text>
           ) : null}
-        </View>
+        </Pressable>
         <View style={styles.actions}>
           {status === "none" ? (
             <Pressable
@@ -238,7 +267,7 @@ export function CommunityScreen() {
   const gutter = useHorizontalGutter("md");
   const styles = useScreenStyles();
   const c = useThemeColors();
-  const { user } = useAuth();
+  const { user, accountType } = useAuth();
   const { emitNotification } = useNotifications();
   const queryClient = useQueryClient();
   const navigation = useNavigation<NativeStackNavigationProp<MenuStackParamList>>();
@@ -262,8 +291,10 @@ export function CommunityScreen() {
     conversationId: string;
     partner: { _id: string; fullname?: string; profile_picture?: string };
   } | null>(null);
+  const [profileTarget, setProfileTarget] = useState<any | null>(null);
   useChatRoomChrome(!!activeChat);
   const currentUserId = String((user as any)?._id ?? (user as any)?.id ?? "");
+  const isViewerTrainer = accountType === AccountType.TRAINER;
 
   const listPad = useMemo(
     () => ({
@@ -752,18 +783,27 @@ export function CommunityScreen() {
           <FlashList
             data={filteredMembers}
             keyExtractor={flatListKeyExtractor}
-            renderItem={({ item, index }) => (
+            renderItem={({ item, index }) => {
+              const memberId = String(item._id);
+              const memberIsTrainer = isCommunityTrainer(item);
+              const openProfile =
+                !memberIsTrainer
+                  ? () => setProfileTarget(item)
+                  : undefined;
+              return (
               <MemberCard
                 user={item}
                 index={index}
-                status={getStatus(String(item._id))}
+                status={getStatus(memberId)}
                 showOnline={isMemberLive(item)}
                 onAction={handleAction}
                 onMessage={handleMessage}
+                onPressProfile={openProfile}
                 actionBusy={actionBusy}
                 messageBusy={messageBusy}
               />
-            )}
+              );
+            }}
             contentContainerStyle={listPad}
             refreshControl={refreshControl}
             onScroll={onScroll}
@@ -789,6 +829,24 @@ export function CommunityScreen() {
           />
         )}
       </MorphRefreshScrollSurface>
+
+      {profileTarget ? (
+        <TraineeProfileModal
+          visible
+          trainee={profileTarget}
+          friendStatus={getStatus(String(profileTarget._id ?? ""))}
+          onDismiss={() => setProfileTarget(null)}
+          onMessage={
+            isViewerTrainer
+              ? undefined
+              : () => {
+                  const id = String(profileTarget._id ?? "");
+                  const name = String(profileTarget.fullname ?? profileTarget.fullName ?? "");
+                  void handleMessage(id, name, profileTarget.profile_picture);
+                }
+          }
+        />
+      ) : null}
     </View>
   );
 }
@@ -1064,6 +1122,17 @@ function useMemberStyles() {
         fontWeight: "600",
         fontSize: 11,
       },
+      friendPill: {
+        alignSelf: "flex-start",
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: radii.pill,
+      },
+      friendPillOn: { backgroundColor: palette.successSubtle },
+      friendPillPending: { backgroundColor: palette.warningSubtle ?? palette.surfaceMuted },
+      friendPillText: { ...typography.caption, fontWeight: "700", fontSize: 10 },
+      friendPillTextOn: { color: palette.success },
+      friendPillTextPending: { color: palette.warning },
       actions: { flexDirection: "row", alignItems: "center", gap: space.xs },
       connectBtn: {
         backgroundColor: palette.brandNavy,

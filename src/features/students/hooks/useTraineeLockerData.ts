@@ -5,9 +5,13 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { unwrapApiData } from "../../../lib/http/unwrapApiData";
 
 export type TraineeLockerAccess = {
+  isFriend?: boolean;
   canViewClips?: boolean;
   canViewGamePlans?: boolean;
+  canUpload?: boolean;
   clipsMessage?: string;
+  uploadMessage?: string;
+  gamePlansMessage?: string;
 };
 
 export function useTraineeLockerData(traineeId: string | null) {

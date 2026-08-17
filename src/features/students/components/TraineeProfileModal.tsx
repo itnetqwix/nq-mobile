@@ -20,6 +20,8 @@ import { useTraineeLockerData } from "../hooks/useTraineeLockerData";
 
 type TabId = "profile" | "videos" | "gamePlans";
 
+type FriendStatus = "none" | "friends" | "request_sent" | "request_received";
+
 type Props = {
   visible: boolean;
   trainee: Record<string, unknown> | null;
@@ -28,6 +30,7 @@ type Props = {
   onNudge?: () => void;
   messageBusy?: boolean;
   nudgeBusy?: boolean;
+  friendStatus?: FriendStatus;
 };
 
 export function TraineeProfileModal({
@@ -38,6 +41,7 @@ export function TraineeProfileModal({
   onNudge,
   messageBusy,
   nudgeBusy,
+  friendStatus,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -84,6 +88,27 @@ export function TraineeProfileModal({
     { id: "videos", label: t("trainees.tabVideos", { defaultValue: "Videos" }) },
     { id: "gamePlans", label: t("trainees.tabGamePlans", { defaultValue: "Game Plans" }) },
   ];
+
+  const resolvedFriendStatus: FriendStatus | undefined =
+    friendStatus ??
+    (access?.isFriend === true
+      ? "friends"
+      : access?.isFriend === false
+        ? "none"
+        : undefined);
+
+  const friendStatusLabel =
+    resolvedFriendStatus === "friends"
+      ? t("community.statusFriends", { defaultValue: "Friend" })
+      : resolvedFriendStatus === "request_sent"
+        ? t("community.pending", { defaultValue: "Request sent" })
+        : resolvedFriendStatus === "request_received"
+          ? t("community.statusRequested", { defaultValue: "Wants to connect" })
+          : resolvedFriendStatus === "none"
+            ? t("community.statusNotConnected", { defaultValue: "Not connected" })
+            : null;
+
+  const canUpload = access?.canUpload === true;
 
   return (
     <Modal
@@ -138,6 +163,13 @@ export function TraineeProfileModal({
                 <ProfileAvatar user={trainee} name={name} size={80} />
                 <View style={styles.heroBody}>
                   <Text style={[styles.name, { color: c.text }]}>{name}</Text>
+                  {friendStatusLabel ? (
+                    <View style={[styles.friendBadge, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
+                      <Text style={[styles.friendBadgeText, { color: c.textMuted }]}>
+                        {friendStatusLabel}
+                      </Text>
+                    </View>
+                  ) : null}
                   {!!email && (
                     <Text style={[styles.email, { color: c.textMuted }]} numberOfLines={1}>
                       {email}
@@ -189,6 +221,12 @@ export function TraineeProfileModal({
                   ) : null}
                 </View>
               )}
+
+              {!canUpload && access?.uploadMessage ? (
+                <View style={[styles.block, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
+                  <Text style={[styles.bodyText, { color: c.textSecondary }]}>{access.uploadMessage}</Text>
+                </View>
+              ) : null}
             </>
           ) : null}
 
@@ -251,6 +289,12 @@ export function TraineeProfileModal({
                   description={error}
                   actionLabel={t("common.tryAgain", { defaultValue: "Try again" })}
                   onAction={() => void refreshAll()}
+                />
+              ) : !access?.canViewGamePlans ? (
+                <EmptyState
+                  icon="lock-closed-outline"
+                  title={t("friends.detail.gamePlansLockedTitle", { defaultValue: "Game plans are private" })}
+                  description={access?.gamePlansMessage ?? access?.clipsMessage ?? t("friends.detail.gamePlansLockedBody")}
                 />
               ) : flatPlans.length === 0 ? (
                 <EmptyState
@@ -318,6 +362,15 @@ const styles = StyleSheet.create({
   },
   heroBody: { flex: 1, minWidth: 0 },
   name: { ...typography.titleSm, fontWeight: "800" },
+  friendBadge: {
+    alignSelf: "flex-start",
+    marginTop: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+  },
+  friendBadgeText: { ...typography.caption, fontWeight: "700", textTransform: "uppercase" },
   email: { ...typography.bodySm, marginTop: 2 },
   joinedRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
   joinedText: { ...typography.caption },
