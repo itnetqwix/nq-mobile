@@ -3,6 +3,7 @@ import {
   maxPanOffset,
   panFromNormalized,
   panToNormalized,
+  zoomedSourceRect,
 } from "../clipZoomPanUtils";
 
 describe("clipZoomPanUtils", () => {
@@ -26,5 +27,13 @@ describe("clipZoomPanUtils", () => {
       x: 100,
       y: 0,
     });
+  });
+
+  it("crops the visible zoomed window (center and max pan)", () => {
+    const mid = zoomedSourceRect(200, 100, 2);
+    expect(mid.sx).toBeCloseTo(50);
+    expect(mid.sw).toBeCloseTo(100);
+    const left = zoomedSourceRect(200, 100, 2, 1, 0);
+    expect(left.sx).toBeCloseTo(0);
   });
 });

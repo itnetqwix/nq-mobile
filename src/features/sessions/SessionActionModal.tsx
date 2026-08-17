@@ -922,6 +922,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                   onActionComplete={async () => {
                     await invalidateSessionsCache();
                     onSessionUpdated?.(viewSession);
+                    onClose();
                   }}
                 />
               ) : null}

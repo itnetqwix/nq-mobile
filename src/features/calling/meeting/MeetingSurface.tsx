@@ -749,6 +749,13 @@ export function MeetingSurface({
     clipPaneUris: clipPaneUris.filter((u): u is string => !!u),
     clipProgresses,
     clipFocusIndex,
+    clipZoomByPane: ([0, 1] as const).map((pane) => {
+      const clip = clipSync.selectedClips[pane];
+      const id = clip ? clipIdOf(clip) : null;
+      const zp = id ? clipSync.zoomPanByVideoId[String(id)] : undefined;
+      if (!zp || !(zp.zoom > 1.001)) return undefined;
+      return { zoom: zp.zoom, panNx: zp.panNx ?? 0, panNy: zp.panNy ?? 0 };
+    }),
     pushLocalToast,
   });
 

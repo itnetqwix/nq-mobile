@@ -11,6 +11,7 @@ import {
 import {
   captureClipFrameUri,
   captureClipFrames,
+  cropFrameToZoomPan,
 } from "./captureClipScreenshot";
 import { acceptNonBlankCapture } from "./captureQuality";
 import { composeSideBySideFrames } from "./composeSideBySideFrames";
@@ -22,6 +23,9 @@ export type ScreenshotCaptureSource = {
   progressSeconds: number;
   /** Dual-clip pane this frame belongs to (for per-pane annotation burn-in). */
   paneIndex?: 0 | 1;
+  zoom?: number;
+  panNx?: number;
+  panNy?: number;
 };
 
 export type ScreenshotCapturedPayload = {
@@ -256,21 +260,34 @@ export function useMeetingScreenshot({
         }
       };
 
+      const applyZoom = async (uri: string, index: number) => {
+        const src = valid[index];
+        const zoom = src?.zoom ?? 1;
+        if (!(zoom > 1.001)) return uri;
+        const cropped = await cropFrameToZoomPan(
+          uri,
+          zoom,
+          src?.panNx ?? 0,
+          src?.panNy ?? 0
+        );
+        return cropped ?? uri;
+      };
+
       if (acceptedFrames.length >= 2) {
-        const burned0 = await burnPane(acceptedFrames[0]!, 0);
-        const burned1 = await burnPane(acceptedFrames[1]!, 1);
+        const burned0 = await applyZoom(await burnPane(acceptedFrames[0]!, 0), 0);
+        const burned1 = await applyZoom(await burnPane(acceptedFrames[1]!, 1), 1);
         const composite = await captureCompositeFromFrames([burned0, burned1]);
         return acceptNonBlankCapture(composite);
       }
       if (acceptedFrames.length === 1) {
-        return burnPane(acceptedFrames[0]!, 0);
+        return applyZoom(await burnPane(acceptedFrames[0]!, 0), 0);
       }
 
       for (let i = 0; i < valid.length; i++) {
         const src = valid[i]!;
         const frame = await captureClipFrameUri(src.uri, src.progressSeconds);
         const ok = await acceptNonBlankCapture(frame);
-        if (ok) return burnPane(ok, i);
+        if (ok) return applyZoom(await burnPane(ok, i), i);
       }
       return null;
     },

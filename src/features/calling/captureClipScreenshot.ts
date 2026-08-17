@@ -1,4 +1,7 @@
 import * as VideoThumbnails from "expo-video-thumbnails";
+import { ImageFormat, Skia } from "@shopify/react-native-skia";
+import * as FileSystem from "expo-file-system/legacy";
+import { zoomedSourceRect } from "./clipZoomPanUtils";
 
 /** Per-clip frame grab; parallel for dual-clip. Slower CDN needs more time on cellular. */
 const THUMBNAIL_TIMEOUT_MS = 4_500;
@@ -36,6 +39,65 @@ export async function captureClipFrameUri(
   const first = await attempt(THUMBNAIL_TIMEOUT_MS);
   if (first) return first;
   return attempt(THUMBNAIL_RETRY_TIMEOUT_MS);
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  if (typeof globalThis.btoa === "function") {
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return globalThis.btoa(binary);
+  }
+  const Buf = (
+    globalThis as {
+      Buffer?: { from: (b: Uint8Array) => { toString: (e: string) => string } };
+    }
+  ).Buffer;
+  if (Buf) return Buf.from(bytes).toString("base64");
+  throw new Error("No base64 encoder available");
+}
+
+/** Crop a full-frame thumbnail to the on-screen zoom/pan window. */
+export async function cropFrameToZoomPan(
+  uri: string,
+  zoom: number,
+  panNx = 0,
+  panNy = 0
+): Promise<string | null> {
+  if (!uri || !(zoom > 1.001)) return uri;
+  try {
+    const data = await Skia.Data.fromURI(uri);
+    const img = Skia.Image.MakeImageFromEncoded(data);
+    if (!img) return uri;
+    const fw = img.width();
+    const fh = img.height();
+    const crop = zoomedSourceRect(fw, fh, zoom, panNx, panNy);
+    if (crop.sw >= fw - 1 && crop.sh >= fh - 1) return uri;
+
+    const outW = Math.max(1, Math.round(crop.sw));
+    const outH = Math.max(1, Math.round(crop.sh));
+    const surface =
+      Skia.Surface.MakeOffscreen(outW, outH) ?? Skia.Surface.Make(outW, outH);
+    if (!surface) return uri;
+    surface.getCanvas().drawImageRect(
+      img,
+      { x: crop.sx, y: crop.sy, width: crop.sw, height: crop.sh },
+      { x: 0, y: 0, width: outW, height: outH },
+      Skia.Paint()
+    );
+    const encoded = surface.makeImageSnapshot().encodeToBytes(ImageFormat.JPEG, 96);
+    if (!encoded?.length) return uri;
+    const outUri = `${FileSystem.cacheDirectory}nq-zoom-${Date.now()}.jpg`;
+    await FileSystem.writeAsStringAsync(outUri, uint8ToBase64(encoded), {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+    return outUri;
+  } catch (e) {
+    if (__DEV__) console.warn("[screenshot] zoom crop failed", e);
+    return uri;
+  }
 }
 
 export async function captureClipFrames(

@@ -35,6 +35,7 @@ export function SessionEarlyEndActions({
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [reasonOpen, setReasonOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
 
   const sessionId = String(session?._id ?? session?.id ?? "");
   const show = canPromptEarlySessionEnd(session, isTrainer);
@@ -50,11 +51,14 @@ export function SessionEarlyEndActions({
           ...(res?.session ?? {}),
           status: res?.session?.status ?? "completed",
         };
-        patchSessionInQueryCaches(queryClient, sessionId, patch);
-        invalidateSessions(queryClient);
         setLastInterruptedSession(null);
         setReasonOpen(false);
-        onActionComplete?.();
+        setTimeout(() => {
+          patchSessionInQueryCaches(queryClient, sessionId, patch);
+          invalidateSessions(queryClient);
+          setDismissed(true);
+          onActionComplete?.();
+        }, 80);
         Alert.alert(
           t("sessions.earlyEndSuccessTitle", { defaultValue: "Session ended" }),
           t(
@@ -91,7 +95,8 @@ export function SessionEarlyEndActions({
     }
   }, [sessionId, canRejoin]);
 
-  if (!show) return null;
+  if (!sessionId) return null;
+  if (!reasonOpen && (dismissed || !show)) return null;
 
   const isRow = layout === "row";
 

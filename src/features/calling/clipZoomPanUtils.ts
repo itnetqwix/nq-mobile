@@ -57,3 +57,28 @@ export function clampPanForFrame(
     y: Math.max(-maxY, Math.min(maxY, pan.y)),
   };
 }
+
+/** Native-frame crop that matches CSS translate+scale(center) on the pane. */
+export function zoomedSourceRect(
+  frameW: number,
+  frameH: number,
+  zoom: number,
+  panNx = 0,
+  panNy = 0
+): { sx: number; sy: number; sw: number; sh: number } {
+  const z = Number.isFinite(zoom) ? zoom : 1;
+  if (!(frameW > 0) || !(frameH > 0) || z <= 1.001) {
+    return { sx: 0, sy: 0, sw: frameW, sh: frameH };
+  }
+  const sw = frameW / z;
+  const sh = frameH / z;
+  const { maxX, maxY } = maxPanOffset(frameW, frameH, z);
+  const sx = (frameW - sw) / 2 - (panNx * maxX) / z;
+  const sy = (frameH - sh) / 2 - (panNy * maxY) / z;
+  return {
+    sx: Math.max(0, Math.min(Math.max(0, frameW - sw), sx)),
+    sy: Math.max(0, Math.min(Math.max(0, frameH - sh), sy)),
+    sw,
+    sh,
+  };
+}
