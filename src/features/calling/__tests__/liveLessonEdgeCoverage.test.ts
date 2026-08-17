@@ -19,9 +19,11 @@ function meetingBundle(): string {
   return [
     read("screens/NativeMeetingScreen.tsx"),
     read("meeting/MeetingSurface.tsx"),
+    read("meeting/MeetingEndOverlays.tsx"),
     read("meeting/MeetingSessionModals.tsx"),
     read("meeting/MeetingInlineBanners.tsx"),
     read("meeting/MeetingClipAnnotationStage.tsx"),
+    read("meeting/useMeetingAnnotationController.ts"),
     read("meeting/useMeetingPostCallFlow.ts"),
     read("meeting/useMeetingClipStage.tsx"),
     read("meeting/useMeetingTimeWarnings.ts"),

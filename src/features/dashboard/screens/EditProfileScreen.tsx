@@ -38,6 +38,7 @@ import {
   toMonthYearValue,
   validateSignupDateOfBirth,
 } from "../../auth/lib/agePolicy";
+import { FeaturedMediaSection } from "../components/trainer/FeaturedMediaSection";
 
 const HOURLY_RATE_MIN = 10;
 const HOURLY_RATE_MAX = 999;
@@ -332,17 +333,23 @@ export function EditProfileScreen() {
       facebook: links.fb ?? "",
       instagram: links.instagram ?? "",
       website: links.slack ?? "",
+      twitter: links.twitter ?? "",
+      linkedin: links.google ?? "",
     };
   }, [user]);
 
   const [facebook, setFacebook] = useState(initialSocial.facebook);
   const [instagram, setInstagram] = useState(initialSocial.instagram);
   const [website, setWebsite] = useState(initialSocial.website);
+  const [twitter, setTwitter] = useState(initialSocial.twitter);
+  const [linkedin, setLinkedin] = useState(initialSocial.linkedin);
 
   useEffect(() => {
     setFacebook(initialSocial.facebook);
     setInstagram(initialSocial.instagram);
     setWebsite(initialSocial.website);
+    setTwitter(initialSocial.twitter);
+    setLinkedin(initialSocial.linkedin);
   }, [initialSocial]);
 
   const dirty =
@@ -355,7 +362,9 @@ export function EditProfileScreen() {
     hourlyRate !== initial.hourly_rate ||
     facebook !== initialSocial.facebook ||
     instagram !== initialSocial.instagram ||
-    website !== initialSocial.website;
+    website !== initialSocial.website ||
+    twitter !== initialSocial.twitter ||
+    linkedin !== initialSocial.linkedin;
 
   const save = async () => {
     if (!fullname.trim()) {
@@ -370,11 +379,19 @@ export function EditProfileScreen() {
     }
     setBusy(true);
     try {
-      const socialPayload = buildSocialLinksPayload({ facebook, instagram, website });
+      const socialPayload = buildSocialLinksPayload({
+        facebook,
+        instagram,
+        website,
+        twitter,
+        linkedin,
+      });
       for (const [label, url] of [
         ["Facebook", socialPayload.fb],
         ["Instagram", socialPayload.instagram],
         ["Website", socialPayload.slack],
+        ["X / Twitter", socialPayload.twitter],
+        ["LinkedIn", socialPayload.google],
       ] as const) {
         if (url && !isValidSocialUrl(url)) {
           Alert.alert(
@@ -407,6 +424,8 @@ export function EditProfileScreen() {
             fb: socialPayload.fb ?? "",
             instagram: socialPayload.instagram ?? "",
             slack: socialPayload.slack ?? "",
+            twitter: socialPayload.twitter ?? "",
+            google: socialPayload.google ?? "",
           },
         },
       };
@@ -634,7 +653,7 @@ export function EditProfileScreen() {
         <Text style={[styles.publicLinksHint, { color: c.textMuted }]}>
           {t("profile.publicLinksHint", {
             defaultValue:
-              "Instagram, Facebook, and your website appear on your profile. Anyone viewing you can tap to open them.",
+              "Instagram, Facebook, X, LinkedIn, and your website appear on your profile. Anyone viewing you can tap to open them.",
           })}
         </Text>
         <View style={styles.fieldStack}>
@@ -671,8 +690,42 @@ export function EditProfileScreen() {
             autoCorrect={false}
             keyboardType="url"
           />
+          <ZomatoFormField
+            label={t("profile.twitterLabel", { defaultValue: "X / Twitter" })}
+            value={twitter}
+            onChangeText={setTwitter}
+            placeholder={t("profile.twitterPlaceholder", {
+              defaultValue: "x.com/you or @handle",
+            })}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+          />
+          <ZomatoFormField
+            label={t("profile.linkedinLabel", { defaultValue: "LinkedIn" })}
+            value={linkedin}
+            onChangeText={setLinkedin}
+            placeholder={t("profile.linkedinPlaceholder", {
+              defaultValue: "linkedin.com/in/you",
+            })}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+          />
         </View>
       </Card>
+
+      {isTrainer ? (
+        <>
+          <SectionHeader
+            label={t("profile.featuredMediaSection", { defaultValue: "Featured media" })}
+          />
+          <FeaturedMediaSection
+            user={user as Record<string, unknown> | null}
+            onUpdated={refreshUser}
+          />
+        </>
+      ) : null}
 
       {!isTrainer && (
         <>

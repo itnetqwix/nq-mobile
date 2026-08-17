@@ -7,9 +7,9 @@
 
 ## 1. Project Overview
 
-**Type:** React Native (Expo SDK 54) + TypeScript app for iOS & Android. Companion to the NetQwix web app (`nq-frontend-main`) and admin (`nq-admin-frontend`). Same backend (`nq-backend-main`).
+**Type:** React Native (Expo SDK 55) + TypeScript app for iOS & Android. Companion to the NetQwix web app (`nq-frontend-main`) and admin (`nq-admin-frontend`). Same backend (`nq-backend-main`).
 
-**Runtime:** React `19.1.0`, React Native `0.81.5`, Expo `~54.0.33`, TypeScript `~5.9.2`. Requires a **dev client** (custom Expo build) for native video — Expo Go cannot host WebRTC + CallKeep.
+**Runtime:** React `19.2.0`, React Native `0.83.6`, Expo `^55`, TypeScript `~5.9.2`. Requires a **dev client** (custom Expo build) for native video — Expo Go cannot host WebRTC + CallKeep.
 
 **State / data:**
 - **Redux Toolkit** (`@reduxjs/toolkit`) — auth, socket, ui, system, sessionBooking, notifications, instantLesson slices.
@@ -86,6 +86,7 @@ RootNavigator (Native Stack)
     │            │     ├── NotificationPreferences / BlockedUsers
     │            │     └── DataExport / TwoFactor
     │            ├── Schedule → ScheduleScreen (guest gate shown for guests)
+    │            ├── Capture  → CaptureNavigator (tab-only; not in dashboardRoutes)
     │            └── Chats    → ChatsScreen
     ├── Meeting → MeetingRouter (fullScreenModal, gestureDisabled)
     ├── Auth   → AuthNavigator (Login/SignUp/ForgotPassword/MagicLinkRequest/MagicLinkVerify)
@@ -105,7 +106,9 @@ Overlays (mounted alongside the stack when signed in):
 
 **Dashboard surfaces** (declarative metadata, see §5.1):
 - Feature surfaces in `src/features/dashboard/config/dashboardRoutes.ts` — `instant-booking`, `schedule`, `book-lesson`, `chats`, `upcoming-sessions`, `my-community`, `contact-us`, `about-us`, `faq`, `friends`, `students`, `meeting-room`, `practice-session`.
-- Shell surfaces in `src/features/dashboard/config/shellSurfaces.ts` — `clips`, `gamePlans`, `savedLessons`, `invite`, `notifications`, `settings`, `wallet`, `transactions`, `trainerSchedule`, `editProfile`, `professionalProfile`, `reportIssue`, `supportChat`, `meeting`, `messenger`.
+- Shell surfaces in `src/features/dashboard/config/shellSurfaces.ts` — `clips`, `gamePlans`, `savedLessons`, `invite`, `notifications`, `settings`, `wallet`, `transactions`, `trainerSchedule`, `editProfile`, `professionalProfile`, `reportIssue`, `supportChat`, etc.
+- Tab-only surfaces in `dashboardRoutes.ts` → `MOBILE_TAB_ONLY_SURFACES` — `capture` (bottom tab, no web drawer route).
+- Live meeting → `Meeting` root-stack modal; web messenger → Chats tab (not shell registry entries).
 
 Each surface lists the **allowed roles** (Trainer / Trainee) and the web equivalent for parity.
 

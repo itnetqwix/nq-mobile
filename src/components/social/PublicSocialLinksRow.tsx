@@ -18,7 +18,7 @@ type Props = {
 };
 
 type LinkItem = {
-  id: "facebook" | "instagram" | "website";
+  id: "facebook" | "instagram" | "website" | "twitter" | "linkedin";
   url: string;
   icon: keyof typeof Ionicons.glyphMap;
   color: string;
@@ -66,6 +66,26 @@ export function PublicSocialLinksRow({
         color: c.brandNavy,
         bg: c.brandSubtle,
         label: "Website",
+      });
+    }
+    if (links.twitter?.trim()) {
+      out.push({
+        id: "twitter",
+        url: links.twitter.trim(),
+        icon: "logo-twitter",
+        color: "#1DA1F2",
+        bg: "#E8F5FD",
+        label: "X / Twitter",
+      });
+    }
+    if (links.google?.trim()) {
+      out.push({
+        id: "linkedin",
+        url: links.google.trim(),
+        icon: "logo-linkedin",
+        color: "#0A66C2",
+        bg: "#E8F1FA",
+        label: "LinkedIn",
       });
     }
     return out;

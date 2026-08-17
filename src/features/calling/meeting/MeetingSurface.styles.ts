@@ -1,0 +1,28 @@
+import { StyleSheet } from "react-native";
+
+import { meetingTheme } from "../meetingTheme";
+
+export const meetingSurfaceStyles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: meetingTheme.background,
+  },
+  peerScreenshotChip: {
+    position: "absolute",
+    left: 12,
+    maxWidth: "52%",
+    zIndex: 14,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: "rgba(0,0,0,0.72)",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255,255,255,0.14)",
+  },
+  peerScreenshotChipText: {
+    color: "rgba(255,255,255,0.92)",
+    fontSize: 11,
+    fontWeight: "600",
+    lineHeight: 14,
+  },
+});

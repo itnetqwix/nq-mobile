@@ -40,6 +40,10 @@ describe("live lesson structural smoke", () => {
       read("meeting/MeetingSurface.tsx"),
       read("meeting/MeetingClipAnnotationStage.tsx"),
       read("meeting/useMeetingClipStage.tsx"),
+      read("meeting/useMeetingAnnotationController.ts"),
+      read("meeting/useMeetingClipSelection.ts"),
+      read("meeting/useMeetingMediaReplay.ts"),
+      read("meeting/MeetingEndOverlays.tsx"),
       read("meeting/MeetingSessionModals.tsx"),
       read("meeting/useMeetingPostCallFlow.ts"),
       read("meeting/MeetingChrome.tsx"),
@@ -116,7 +120,7 @@ describe("live lesson structural smoke", () => {
 
   it("screenshot capture hides drawing overlay and prefers clip frames", () => {
     const meeting = meetingSurface();
-    expect(meeting).toContain("annotationArmed && !screenshot.capturing");
+    expect(meeting).toMatch(/annotationArmed && ![\s\S]{0,40}screenshot\.capturing|screenshotCapturing/);
     expect(meeting).toContain("screenshot.takeScreenshot(sources)");
     expect(meeting).toContain("captureLiveFrameForScreenshot");
     expect(meeting).toContain("LiveVideoCaptureHost");
@@ -149,7 +153,7 @@ describe("live lesson structural smoke", () => {
   it("locked dual-clip scrub is enabled for trainer with seekLocked sync", () => {
     const meeting = meetingSurface();
     expect(meeting).toContain("handleLockedClipSeek");
-    expect(meeting).toContain("onLockedSeek={handleLockedClipSeek}");
+    expect(meeting).toMatch(/onLockedSeek[={:\s]+handleLockedClipSeek/);
     expect(meeting).toMatch(/seekEnabled=\{(?:isTrainer|p\.isTrainer)\}/);
     expect(meeting).not.toContain("seekEnabled={false}");
     const sync = read("useClipSync.ts");

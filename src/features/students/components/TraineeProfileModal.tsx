@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import React, { useMemo, useState } from "react";
 import {
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -9,11 +10,15 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button } from "../../../components/ui";
+import { Button, ClipRowSkeleton, EmptyState, SkeletonGroup } from "../../../components/ui";
 import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
 import { PublicSocialLinksRow } from "../../../components/social/PublicSocialLinksRow";
+import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors } from "../../../theme";
+import { useTraineeLockerData } from "../hooks/useTraineeLockerData";
+
+type TabId = "profile" | "videos" | "gamePlans";
 
 type Props = {
   visible: boolean;
@@ -37,6 +42,33 @@ export function TraineeProfileModal({
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
+  const [activeTab, setActiveTab] = useState<TabId>("profile");
+
+  const traineeId = trainee ? String(trainee._id ?? "") : "";
+  const { clips, gamePlans, access, isLoading, error, refreshAll } =
+    useTraineeLockerData(visible ? traineeId : null);
+
+  const flatClips = useMemo(
+    () =>
+      clips.flatMap((category: any) =>
+        (category.subcategories ?? []).flatMap((sub: any) =>
+          (sub.clips ?? []).map((clip: any) => ({
+            ...clip,
+            categoryName: category.categoryName,
+            subcategoryName: sub.subcategoryName,
+          }))
+        )
+      ),
+    [clips]
+  );
+
+  const flatPlans = useMemo(
+    () =>
+      gamePlans.flatMap((group: any) =>
+        (group.report ?? []).map((item: any) => ({ ...item, groupDate: group._id }))
+      ),
+    [gamePlans]
+  );
 
   if (!trainee) return null;
 
@@ -46,6 +78,12 @@ export function TraineeProfileModal({
   const joined = trainee.createdAt
     ? new Date(String(trainee.createdAt)).toLocaleDateString()
     : "";
+
+  const tabs: { id: TabId; label: string }[] = [
+    { id: "profile", label: t("trainees.tabProfile", { defaultValue: "Profile" }) },
+    { id: "videos", label: t("trainees.tabVideos", { defaultValue: "Videos" }) },
+    { id: "gamePlans", label: t("trainees.tabGamePlans", { defaultValue: "Game Plans" }) },
+  ];
 
   return (
     <Modal
@@ -65,65 +103,183 @@ export function TraineeProfileModal({
           <View style={{ width: 44 }} />
         </View>
 
+        <View style={[styles.tabRow, { borderBottomColor: c.border }]}>
+          {tabs.map((tab) => {
+            const selected = activeTab === tab.id;
+            return (
+              <Pressable
+                key={tab.id}
+                onPress={() => setActiveTab(tab.id)}
+                style={[
+                  styles.tab,
+                  selected && { borderBottomColor: c.brandNavy },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.tabLabel,
+                    { color: selected ? c.brandNavy : c.textMuted },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.hero}>
-            <ProfileAvatar user={trainee} name={name} size={80} />
-            <View style={styles.heroBody}>
-              <Text style={[styles.name, { color: c.text }]}>{name}</Text>
-              {!!email && (
-                <Text style={[styles.email, { color: c.textMuted }]} numberOfLines={1}>
-                  {email}
-                </Text>
-              )}
-              {!!joined && (
-                <View style={styles.joinedRow}>
-                  <Ionicons name="calendar-outline" size={13} color={c.textMuted} />
-                  <Text style={[styles.joinedText, { color: c.textMuted }]}>
-                    {t("trainees.joined", { date: joined })}
+          {activeTab === "profile" ? (
+            <>
+              <View style={styles.hero}>
+                <ProfileAvatar user={trainee} name={name} size={80} />
+                <View style={styles.heroBody}>
+                  <Text style={[styles.name, { color: c.text }]}>{name}</Text>
+                  {!!email && (
+                    <Text style={[styles.email, { color: c.textMuted }]} numberOfLines={1}>
+                      {email}
+                    </Text>
+                  )}
+                  {!!joined && (
+                    <View style={styles.joinedRow}>
+                      <Ionicons name="calendar-outline" size={13} color={c.textMuted} />
+                      <Text style={[styles.joinedText, { color: c.textMuted }]}>
+                        {t("trainees.joined", { date: joined })}
+                      </Text>
+                    </View>
+                  )}
+                  <PublicSocialLinksRow user={trainee} size="md" />
+                </View>
+              </View>
+
+              {!!bio && (
+                <View style={[styles.block, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
+                  <Text style={[styles.blockTitle, { color: c.text }]}>
+                    {t("profile.bioLabel", { defaultValue: "Bio" })}
                   </Text>
+                  <Text style={[styles.bodyText, { color: c.textSecondary }]}>{bio}</Text>
                 </View>
               )}
-              <PublicSocialLinksRow user={trainee} size="md" />
-            </View>
-          </View>
 
-          {!!bio && (
-            <View style={[styles.block, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
-              <Text style={[styles.blockTitle, { color: c.text }]}>
-                {t("profile.bioLabel", { defaultValue: "Bio" })}
-              </Text>
-              <Text style={[styles.bodyText, { color: c.textSecondary }]}>{bio}</Text>
-            </View>
-          )}
+              {(onMessage || onNudge) && (
+                <View style={styles.actions}>
+                  {onMessage ? (
+                    <View style={{ flex: 1 }}>
+                      <Button
+                        label={t("trainees.message", { defaultValue: "Message" })}
+                        variant="secondary"
+                        leftIcon="chatbubble-outline"
+                        loading={messageBusy}
+                        onPress={onMessage}
+                      />
+                    </View>
+                  ) : null}
+                  {onNudge ? (
+                    <View style={{ flex: 1 }}>
+                      <Button
+                        label={t("trainees.nudgeBook", { defaultValue: "Nudge" })}
+                        leftIcon="paper-plane-outline"
+                        loading={nudgeBusy}
+                        onPress={onNudge}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              )}
+            </>
+          ) : null}
 
-          {(onMessage || onNudge) && (
-            <View style={styles.actions}>
-              {onMessage ? (
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label={t("trainees.message", { defaultValue: "Message" })}
-                    variant="secondary"
-                    leftIcon="chatbubble-outline"
-                    loading={messageBusy}
-                    onPress={onMessage}
-                  />
-                </View>
-              ) : null}
-              {onNudge ? (
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label={t("trainees.nudgeBook", { defaultValue: "Nudge" })}
-                    leftIcon="paper-plane-outline"
-                    loading={nudgeBusy}
-                    onPress={onNudge}
-                  />
-                </View>
-              ) : null}
-            </View>
-          )}
+          {activeTab === "videos" ? (
+            <>
+              {isLoading ? (
+                <SkeletonGroup count={3} renderRow={() => <ClipRowSkeleton />} />
+              ) : error ? (
+                <EmptyState
+                  icon="alert-circle-outline"
+                  title={t("common.error")}
+                  description={error}
+                  actionLabel={t("common.tryAgain", { defaultValue: "Try again" })}
+                  onAction={() => void refreshAll()}
+                />
+              ) : !access?.canViewClips ? (
+                <EmptyState
+                  icon="lock-closed-outline"
+                  title={t("friends.detail.clipsLockedTitle")}
+                  description={access?.clipsMessage ?? t("friends.detail.clipsLockedBody")}
+                />
+              ) : flatClips.length === 0 ? (
+                <EmptyState
+                  icon="videocam-outline"
+                  title={t("friends.detail.noClips")}
+                  description={t("friends.detail.noClipsBody")}
+                />
+              ) : (
+                flatClips.map((clip) => (
+                  <View
+                    key={String(clip._id)}
+                    style={[styles.mediaRow, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}
+                  >
+                    <Image
+                      source={{ uri: getS3ImageUrl(clip.thumbnail) }}
+                      style={styles.thumb}
+                    />
+                    <View style={styles.mediaText}>
+                      <Text style={[styles.mediaTitle, { color: c.text }]} numberOfLines={1}>
+                        {clip.title}
+                      </Text>
+                      <Text style={[styles.muted, { color: c.textMuted }]} numberOfLines={1}>
+                        {clip.categoryName} • {clip.subcategoryName}
+                      </Text>
+                    </View>
+                  </View>
+                ))
+              )}
+            </>
+          ) : null}
+
+          {activeTab === "gamePlans" ? (
+            <>
+              {isLoading ? (
+                <SkeletonGroup count={3} renderRow={() => <ClipRowSkeleton />} />
+              ) : error ? (
+                <EmptyState
+                  icon="alert-circle-outline"
+                  title={t("common.error")}
+                  description={error}
+                  actionLabel={t("common.tryAgain", { defaultValue: "Try again" })}
+                  onAction={() => void refreshAll()}
+                />
+              ) : flatPlans.length === 0 ? (
+                <EmptyState
+                  icon="document-text-outline"
+                  title={t("friends.detail.noGamePlans")}
+                  description={t("friends.detail.noGamePlansBody")}
+                />
+              ) : (
+                flatPlans.map((plan) => (
+                  <View
+                    key={String(plan._id)}
+                    style={[styles.mediaRow, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}
+                  >
+                    <View style={[styles.planIcon, { backgroundColor: c.brandSubtle }]}>
+                      <Ionicons name="document-text-outline" size={22} color={c.brandNavy} />
+                    </View>
+                    <View style={styles.mediaText}>
+                      <Text style={[styles.mediaTitle, { color: c.text }]} numberOfLines={1}>
+                        {plan.title || t("gamePlans.planDefault")}
+                      </Text>
+                      <Text style={[styles.muted, { color: c.textMuted }]} numberOfLines={1}>
+                        {plan.description || t("friends.detail.publishedPlan")}
+                      </Text>
+                    </View>
+                  </View>
+                ))
+              )}
+            </>
+          ) : null}
         </ScrollView>
       </View>
     </Modal>
@@ -141,6 +297,18 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerTitle: { ...typography.titleSm },
+  tabRow: {
+    flexDirection: "row",
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  tab: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 10,
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
+  },
+  tabLabel: { ...typography.label, fontWeight: "600" },
   content: { paddingHorizontal: space.md, paddingTop: space.md },
   hero: {
     flexDirection: "row",
@@ -162,4 +330,24 @@ const styles = StyleSheet.create({
   blockTitle: { ...typography.bodyMd, fontWeight: "700", marginBottom: 6 },
   bodyText: { ...typography.bodyMd, lineHeight: 22 },
   actions: { flexDirection: "row", gap: space.sm, marginTop: space.xs },
+  mediaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    padding: space.sm,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    marginBottom: space.sm,
+  },
+  thumb: { width: 56, height: 56, borderRadius: radii.sm, backgroundColor: "#ddd" },
+  planIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: radii.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mediaText: { flex: 1, minWidth: 0 },
+  mediaTitle: { ...typography.bodyMd, fontWeight: "600" },
+  muted: { ...typography.caption, marginTop: 2 },
 });

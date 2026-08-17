@@ -19,7 +19,6 @@ import {
 } from "../useMeetingChromeInsets";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { AccountType } from "../../../constants/accountType";
 import { useAuth } from "../../auth/context/AuthContext";
 import { useSocket } from "../../socket/SocketContext";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -67,7 +66,6 @@ import {
   shouldDebounceTraineeSeek,
   TRAINEE_SEEK_DEBOUNCE_MS,
 } from "../clipSeekSync";
-import type { CallParticipant, SessionRole } from "../types";
 import {
   NOTIFICATION_TITLES,
   NOTIFICATION_TYPES,
@@ -101,7 +99,6 @@ import { setLastInterruptedSession } from "../callRejoinStore";
 import { MeetingPaymentSummaryChip } from "../components/MeetingPaymentSummaryChip";
 import { ClipMiniPip } from "../components/ClipMiniPip";
 import { MeetingPeerJoinedToast } from "../components/MeetingPeerJoinedToast";
-import { MeetingCoachChip } from "../components/MeetingCoachChip";
 import { NetworkLessonBanner } from "../components/NetworkLessonBanner";
 import { SessionEndedNoticeSheet } from "../components/SessionEndedNoticeSheet";
 import type { ContentRect } from "../annotationCoords";
@@ -111,13 +108,9 @@ import { persistTraineeClipsOnBooking } from "../traineeMidLessonClips";
 import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
 import { useSessionPresence } from "../useSessionPresence";
 import { useLiveLessonUxState } from "../useLiveLessonUxState";
-import { reportOpsEvent } from "../../ops/opsEventsApi";
 import { meetingTheme } from "../meetingTheme";
 import { useSessionExtensionFlow } from "../useSessionExtensionFlow";
 import { shouldDeferPostCallOnLessonEnd } from "../liveLessonPostCallLogic";
-import {
-  type EscrowMilestone,
-} from "../escrowMilestone";
 import {
   MeetingErrorBanner,
   MeetingInitiatorWaitingOverlay,
@@ -129,6 +122,14 @@ import { useMeetingScreenshotGlue } from "./useMeetingScreenshotGlue";
 import { useMeetingScreenshotPresence } from "../hooks/useMeetingScreenshotPresence";
 import type { TrainerOverflowAction } from "../components/MeetingTrainerOverflowMenu";
 import { MeetingSessionModals } from "./MeetingSessionModals";
+import { useMeetingMediaReplay } from "./useMeetingMediaReplay";
+import { useMeetingClipSelection } from "./useMeetingClipSelection";
+import { useMeetingAnnotationController } from "./useMeetingAnnotationController";
+import { MeetingStatusOverlays } from "./MeetingStatusOverlays";
+import { MeetingVideoOverlays } from "./MeetingVideoOverlays";
+import { MeetingEndOverlays } from "./MeetingEndOverlays";
+import { meetingSurfaceStyles } from "./MeetingSurface.styles";
+import { buildMeetingClipAnnotationStageProps } from "./meetingClipAnnotationStageProps";
 import { MeetingClipAnnotationStage } from "./MeetingClipAnnotationStage";
 import { useMeetingClipStage } from "./useMeetingClipStage";
 import { useMeetingPipControllers } from "./useMeetingPipControllers";
@@ -180,7 +181,6 @@ export function MeetingSurface({
     () => playableBookingClips(session, joinReadiness?.clips),
     [session, joinReadiness?.clips]
   );
-  const [activeClipUri, setActiveClipUri] = useState<string | null>(null);
   const { width: winW, height: winH } = useWindowDimensions();
   const {
     localStream,
@@ -433,8 +433,6 @@ export function MeetingSurface({
     useState(ACTION_BAR_HEIGHT);
   const [measuredAnnotationToolbarHeight, setMeasuredAnnotationToolbarHeight] =
     useState(ANNOTATION_TOOLBAR_HEIGHT);
-  const [lockedAnnotPane, setLockedAnnotPane] = useState<0 | 1 | null>(null);
-  const [unlockedAnnotPane, setUnlockedAnnotPane] = useState<0 | 1 | null>(null);
 
   const hasClipStage =
     clipPaneUrisEarly.length > 0 &&
@@ -599,59 +597,20 @@ export function MeetingSurface({
   const annotationTargetUserIdRef = useRef<string | null>(null);
   const annotationSourcePaneRef = useRef<0 | 1>(0);
 
-  // Track latest camera state in a ref so the socket-replay closure stays current.
-  const cameraEnabledRef = useRef(cameraEnabled);
-  useEffect(() => { cameraEnabledRef.current = cameraEnabled; }, [cameraEnabled]);
   const replayRecordingRef = useRef<() => void>(() => {});
 
-  useEffect(() => {
-    if (!socket) return;
-
-    const replayTrainerState = () => {
-      if (!isTrainer) return;
-      clipSync.replayClipSocketState();
-      meetingLayout.replayLayoutState();
-      drawingSync.replaySocketState();
-      replayRecordingRef.current();
-      // Re-broadcast camera state so the trainee doesn't see a stale
-      // "camera on" tile after WebRTC ICE reconnect.
-      socket.emit(CALL_EVENTS.STOP_FEED, {
-        feedStatus: cameraEnabledRef.current,
-        userInfo: { from_user: myId, to_user: peerId, sessionId: lessonId },
-      });
-    };
-
-    const requestMediaReplay = () => {
-      if (isTrainer) return;
-      socket.emit("LESSON_MEDIA_REPLAY_REQUEST", { sessionId: lessonId });
-    };
-
-    const handleMediaReplayRequest = (payload: { sessionId?: string }) => {
-      if (!isTrainer) return;
-      if (String(payload?.sessionId) !== String(lessonId)) return;
-      replayTrainerState();
-    };
-
-    socket.on("connect", replayTrainerState);
-    socket.on("reconnect", replayTrainerState);
-    socket.on("connect", requestMediaReplay);
-    socket.on("reconnect", requestMediaReplay);
-    socket.on("LESSON_MEDIA_REPLAY_REQUEST", handleMediaReplayRequest);
-    return () => {
-      socket.off("connect", replayTrainerState);
-      socket.off("reconnect", replayTrainerState);
-      socket.off("connect", requestMediaReplay);
-      socket.off("reconnect", requestMediaReplay);
-      socket.off("LESSON_MEDIA_REPLAY_REQUEST", handleMediaReplayRequest);
-    };
-  }, [
+  useMeetingMediaReplay({
     socket,
     isTrainer,
     lessonId,
-    clipSync.replayClipSocketState,
-    meetingLayout.replayLayoutState,
-    drawingSync.replaySocketState,
-  ]);
+    myId,
+    peerId,
+    cameraEnabled,
+    replayClipSocketState: clipSync.replayClipSocketState,
+    replayLayoutState: meetingLayout.replayLayoutState,
+    replayDrawingSocketState: drawingSync.replaySocketState,
+    replayRecordingRef,
+  });
 
   const peerUser = session
     ? isTrainer
@@ -662,24 +621,15 @@ export function MeetingSurface({
   const isInstant = !!session?.is_instant;
 
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [traineeDroveClips, setTraineeDroveClips] = useState(false);
   const [gamePlanOpen, setGamePlanOpen] = useState(false);
   const [gamePlanBanner, setGamePlanBanner] = useState<{
     title: string;
     subtitle: string;
   } | null>(null);
-  const [clipDurations, setClipDurations] = useState<[number, number]>([0, 0]);
-  const [clipProgresses, setClipProgresses] = useState<[number, number]>([0, 0]);
-  const [clipBufferedEnds, setClipBufferedEnds] = useState<[number, number]>([
-    0, 0,
-  ]);
-  const clipBufferedEndsRef = useRef<[number, number]>([0, 0]);
-  clipBufferedEndsRef.current = clipBufferedEnds;
   const paneReadyRef = useRef<[boolean, boolean]>([false, false]);
   const paneBufferedAheadRef = useRef<[number, number]>([0, 0]);
   const reportPaneStates = videoReadiness.reportPaneStates;
-  const [annotationLayerKey, setAnnotationLayerKey] = useState(0);
-  const [clipNaturalSize, setClipNaturalSize] = useState<{
+  const [, setClipNaturalSize] = useState<{
     width: number;
     height: number;
   } | null>(null);
@@ -687,31 +637,63 @@ export function MeetingSurface({
   const paneOffsetRef = useRef<Partial<Record<0 | 1, { x: number; y: number }>>>({});
   const paneLayoutReadyRef = useRef<Partial<Record<0 | 1, boolean>>>({});
   const clipLocalRectRef = useRef<Partial<Record<0 | 1, ContentRect>>>({});
-  const [clipPaneVideoRects, setClipPaneVideoRects] = useState<
+  const [, setClipPaneVideoRects] = useState<
     Partial<Record<0 | 1, ContentRect>>
   >({});
   const clipNaturalSizeByPaneRef = useRef<
     Partial<Record<0 | 1, { width: number; height: number }>>
   >({});
-  const [measuredAnnotationRect, setMeasuredAnnotationRect] = useState<ContentRect | null>(
-    null
-  );
-  const [localVideoAspect, setLocalVideoAspect] = useState<{
-    width: number;
-    height: number;
-  } | null>(null);
-  const [remoteVideoAspect, setRemoteVideoAspect] = useState<{
-    width: number;
-    height: number;
-  } | null>(null);
+  const [, setMeasuredAnnotationRect] = useState<ContentRect | null>(null);
   useEffect(() => () => resetMeetingAnnotation(), [resetMeetingAnnotation]);
 
   const [networkBannerDismissed, setNetworkBannerDismissed] = useState(false);
   const [statusBannerDismissed, setStatusBannerDismissed] = useState(false);
   const [errorBannerDismissed, setErrorBannerDismissed] = useState(false);
-  const clipProgressRefs = useRef<[number, number]>([0, 0]);
   const clipEndedRef = useRef<[boolean, boolean]>([false, false]);
   const lessonStartedNotifiedRef = useRef(false);
+
+  const {
+    activeClipUri,
+    setActiveClipUri,
+    clipDurations,
+    setClipDurations,
+    clipProgresses,
+    setClipProgresses,
+    clipBufferedEnds,
+    setClipBufferedEnds,
+    clipProgressRefs,
+    clipBufferedEndsRef,
+    debouncedSeekHint,
+    dualClip,
+    clipScreenshotLabels,
+    lockedDualClip,
+    clipFocusIndex,
+    lockedProgress,
+    lockedDuration,
+    activePaneIndex,
+    handleClipsPicked,
+    handleTraineeClipsPicked,
+    clipPaneUris,
+    exitClipMode,
+  } = useMeetingClipSelection({
+    lessonId,
+    session,
+    joinReadinessClips: joinReadiness?.clips,
+    isTrainer,
+    clipSync,
+    meetingLayout,
+    queryClient,
+    pushLocalToast,
+    hasClipStage,
+    clipPaneUrisEarly,
+    paneReadyRef,
+    paneBufferedAheadRef,
+    setClipPaneVideoRects,
+    setMeasuredAnnotationRect,
+    paneLayoutReadyRef,
+    clipLocalRectRef,
+    paneOffsetRef,
+  });
 
   useEffect(() => {
     setNetworkBannerDismissed(false);
@@ -720,15 +702,6 @@ export function MeetingSurface({
   useEffect(() => {
     setErrorBannerDismissed(false);
   }, [lastError]);
-
-  const preloadBookingClips = clipSync.preloadBookingClips;
-  useEffect(() => {
-    if (!session) return;
-    const bookingClips = playableBookingClips(session, joinReadiness?.clips);
-    if (bookingClips.length > 0) {
-      preloadBookingClips(bookingClips, { emitSocket: isTrainer });
-    }
-  }, [session, session?.trainee_clips, joinReadiness?.clips, preloadBookingClips, isTrainer]);
 
   useEffect(() => {
     if (!bothUsersForTimer) {
@@ -744,180 +717,6 @@ export function MeetingSurface({
       type: NOTIFICATION_TYPES.TRANSCATIONAL,
     });
   }, [bothUsersForTimer, peerJoined, pushLocalToast]);
-
-  /** When the trainer selects a clip we receive the clip metadata so we can
-   *  compute the playback URL locally. The trainee receives only the id via
-   *  socket and looks up the clip object through the same `getClipPlaybackUrl`
-   *  helper used elsewhere. */
-  const handleClipsPicked = useCallback(
-    (clips: any[]) => {
-      if (clips.length === 0) {
-        setActiveClipUri(null);
-        clipSync.emitSelectClips([]);
-        meetingLayout.clearFocus();
-        return;
-      }
-      const playable = clips.filter((c) => getClipPlaybackUrl(c));
-      if (playable.length === 0) {
-        Alert.alert("Video unavailable", "Could not resolve playback URLs for the selected videos.");
-        return;
-      }
-      const primary = playable[0];
-      const uri = getClipPlaybackUrl(primary);
-      if (uri) setActiveClipUri(uri);
-      setTraineeDroveClips(false);
-      clipSync.emitSelectClips(playable);
-    },
-    [clipSync, meetingLayout]
-  );
-
-  const handleTraineeClipsPicked = useCallback(
-    async (clips: ClipRow[]) => {
-      if (isTrainer) return;
-      if (clips.length === 0) {
-        handleClipsPicked([]);
-        return;
-      }
-      const playable = clips.filter((c) => getClipPlaybackUrl(c));
-      if (playable.length === 0) {
-        Alert.alert(
-          "Video unavailable",
-          "Could not resolve playback URLs for the selected videos."
-        );
-        return;
-      }
-      try {
-        await persistTraineeClipsOnBooking(lessonId, session, clips);
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.sessions.lookup(lessonId),
-        });
-        const primary = playable[0];
-        const uri = getClipPlaybackUrl(primary);
-        if (uri) setActiveClipUri(uri);
-        setTraineeDroveClips(true);
-        clipSync.broadcastClipsMidLesson(playable);
-        pushLocalToast({
-          title: "Videos shared",
-          description: "Your Expert can now review these videos in the lesson.",
-          type: NOTIFICATION_TYPES.TRANSCATIONAL,
-        });
-      } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : "Could not share videos.";
-        Alert.alert("Share videos", msg);
-      }
-    },
-    [
-      clipSync,
-      handleClipsPicked,
-      isTrainer,
-      lessonId,
-      pushLocalToast,
-      queryClient,
-      session,
-    ]
-  );
-
-  useEffect(() => {
-    if (clipSync.activeClipUrl) {
-      setActiveClipUri(clipSync.activeClipUrl);
-    } else if (!clipSync.activeClipId) {
-      setActiveClipUri(null);
-      setClipDurations([0, 0]);
-      setClipProgresses([0, 0]);
-    }
-  }, [clipSync.activeClipId, clipSync.activeClipUrl]);
-
-  const clipPaneUris = clipPaneUrisEarly;
-
-  useEffect(() => {
-    if (!clipSync.lockMode || clipSync.selectedClips.length < 2) return;
-    const [p0, p1] = clipSync.lockProgresses;
-    clipProgressRefs.current = [p0, p1];
-    setClipProgresses((prev) => {
-      if (Math.abs(prev[0] - p0) < 0.05 && Math.abs(prev[1] - p1) < 0.05) return prev;
-      return [p0, p1];
-    });
-  }, [clipSync.lockMode, clipSync.lockProgresses, clipSync.selectedClips.length]);
-
-  useEffect(() => {
-    if (!clipSync.seekHint || isTrainer) return;
-    const { progress, videoId, lockProgresses } = clipSync.seekHint;
-    if (!Number.isFinite(progress)) return;
-    const clampPane = (pane: 0 | 1, raw: number) =>
-      clampSeekToBufferedEnd(
-        raw,
-        clipBufferedEndsRef.current[pane],
-        clipDurations[pane] || Infinity,
-        REMOTE_SEEK_BUFFER_HEADROOM_SECONDS
-      );
-    if (clipSync.lockMode && clipSync.selectedClips.length >= 2) {
-      if (lockProgresses) {
-        const next: [number, number] = [
-          clampPane(0, lockProgresses[0]),
-          clampPane(1, lockProgresses[1]),
-        ];
-        clipProgressRefs.current = next;
-        setClipProgresses(next);
-        return;
-      }
-      if (!videoId) return;
-    }
-    if (!videoId) return;
-    const paneIndex = clipSync.selectedClips.findIndex(
-      (c) => clipIdOf(c) === String(videoId)
-    );
-    if (paneIndex !== 0 && paneIndex !== 1) return;
-    const clamped = clampPane(paneIndex, progress);
-    clipProgressRefs.current[paneIndex] = clamped;
-    setClipProgresses((prev) => {
-      const next: [number, number] = [...prev];
-      next[paneIndex] = clamped;
-      if (Math.abs(prev[paneIndex] - clamped) < 0.05) return prev;
-      return next;
-    });
-  }, [
-    clipSync.seekHint,
-    clipSync.lockMode,
-    clipSync.selectedClips,
-    isTrainer,
-    clipDurations,
-  ]);
-
-  const [debouncedSeekHint, setDebouncedSeekHint] = useState(clipSync.seekHint);
-
-  useEffect(() => {
-    const hint = clipSync.seekHint;
-    if (!hint || isTrainer) {
-      setDebouncedSeekHint(hint);
-      return;
-    }
-    if (!shouldDebounceTraineeSeek(hint)) {
-      setDebouncedSeekHint(hint);
-      return;
-    }
-    const id = setTimeout(() => {
-      setDebouncedSeekHint(clipSync.seekHint);
-    }, TRAINEE_SEEK_DEBOUNCE_MS);
-    return () => clearTimeout(id);
-  }, [clipSync.seekHint, isTrainer]);
-
-  const dualClip = clipPaneUris.length >= 2;
-
-  const clipScreenshotLabels = useMemo((): [string, string] => {
-    const labels = clipSync.selectedClips.slice(0, 2).map((c, i) => {
-      const t = String(c?.title ?? c?.name ?? "").trim();
-      return t || `Clip ${i + 1}`;
-    });
-    return [labels[0] ?? "Video 1", labels[1] ?? "Video 2"];
-  }, [clipSync.selectedClips]);
-
-  const lockedDualClip = dualClip && clipSync.lockMode;
-  const clipFocusIndex = lockedDualClip ? null : clipSync.clipFocusIndex;
-
-  const lockedProgress = useMemo(() => {
-    return resolveLockedTimelineProgress(clipProgresses, clipDurations);
-  }, [clipProgresses, clipDurations]);
-  const lockedDuration = Math.max(clipDurations[0], clipDurations[1]);
 
   const inLiveFocusForCapture = meetingLayout.focusedStreamId != null;
 
@@ -947,7 +746,7 @@ export function MeetingSurface({
     focusedStreamId: meetingLayout.focusedStreamId,
     hasClipStage,
     inLiveFocus: inLiveFocusForCapture,
-    clipPaneUris,
+    clipPaneUris: clipPaneUris.filter((u): u is string => !!u),
     clipProgresses,
     clipFocusIndex,
     pushLocalToast,
@@ -980,143 +779,55 @@ export function MeetingSurface({
     };
   }, [instantRecording.replayRecordingSocketState]);
 
-  const activePaneIndex = useMemo((): 0 | 1 => {
-    const idx = clipSync.selectedClips.findIndex(
-      (c) => clipIdOf(c) === clipSync.activeClipId
-    );
-    return idx === 1 ? 1 : 0;
-  }, [clipSync.activeClipId, clipSync.selectedClips]);
-
-  /** Pane whose intrinsic size drives annotation UV mapping (focused or active clip). */
-  const annotationSourcePane = useMemo((): 0 | 1 => {
-    if (lockedDualClip && lockedAnnotPane != null) return lockedAnnotPane;
-    if (
-      dualClip &&
-      !lockedDualClip &&
-      annotationToolbarOpen &&
-      unlockedAnnotPane != null
-    ) {
-      return unlockedAnnotPane;
-    }
-    if (clipFocusIndex === 0 || clipFocusIndex === 1) return clipFocusIndex;
-    return activePaneIndex;
-  }, [
-    activePaneIndex,
-    annotationToolbarOpen,
-    clipFocusIndex,
-    dualClip,
+  const {
+    annotationLayerKey,
+    setAnnotationLayerKey,
     lockedAnnotPane,
-    lockedDualClip,
-    unlockedAnnotPane,
-  ]);
-
-  const syncMeasuredAnnotationRect = useCallback((pane: 0 | 1) => {
-    if (!paneLayoutReadyRef.current[pane]) return;
-    const local = clipLocalRectRef.current[pane];
-    if (!local || local.width <= 0 || local.height <= 0) return;
-    const paneOff = paneOffsetRef.current[pane];
-    const baseX = clipFrameOffsetRef.current.x + (paneOff?.x ?? 0);
-    const baseY = clipFrameOffsetRef.current.y + (paneOff?.y ?? 0);
-    const next = {
-      x: baseX + local.x,
-      y: baseY + local.y,
-      width: local.width,
-      height: local.height,
-    };
-    setMeasuredAnnotationRect((prev) => {
-      if (
-        prev &&
-        Math.abs(prev.x - next.x) < 0.5 &&
-        Math.abs(prev.y - next.y) < 0.5 &&
-        Math.abs(prev.width - next.width) < 0.5 &&
-        Math.abs(prev.height - next.height) < 0.5
-      ) {
-        return prev;
-      }
-      return next;
-    });
-  }, []);
-
-  const handleAnnotationPaneLayout = useCallback(
-    (paneIndex: 0 | 1, layout: { x: number; y: number; width: number; height: number }) => {
-      paneOffsetRef.current[paneIndex] = { x: layout.x, y: layout.y };
-      paneLayoutReadyRef.current[paneIndex] = true;
-      if (paneIndex === annotationSourcePane) {
-        syncMeasuredAnnotationRect(paneIndex);
-      }
-    },
-    [annotationSourcePane, syncMeasuredAnnotationRect]
-  );
-
-  const clipSelectionKey = useMemo(
-    () => clipSync.selectedClips.map((c) => clipIdOf(c)).join("|"),
-    [clipSync.selectedClips]
-  );
-
-  useEffect(() => {
-    paneLayoutReadyRef.current = {};
-    clipLocalRectRef.current = {};
-    paneOffsetRef.current = {};
-    setClipPaneVideoRects({});
-    setMeasuredAnnotationRect(null);
-    paneReadyRef.current = [false, false];
-    paneBufferedAheadRef.current = [0, 0];
-    setClipBufferedEnds([0, 0]);
-  }, [clipSelectionKey]);
-
-  /** Single shared clip fills the stage (trainer pick or trainee share). */
-  useEffect(() => {
-    if (!hasClipStage || clipPaneUris.length !== 1) return;
-    if (!clipSync.clipFullscreen && clipSync.clipFocusIndex == null) {
-      clipSync.toggleClipFullscreen();
-    }
-  }, [clipSelectionKey, clipPaneUris.length, hasClipStage, clipSync]);
-
-  /** Dual clips use split view — exit full-stage clip mode. */
-  useEffect(() => {
-    if (!hasClipStage || clipPaneUris.length < 2) return;
-    if (clipSync.clipFocusIndex != null) return;
-    if (clipSync.clipFullscreen) {
-      clipSync.toggleClipFullscreen();
-    }
-  }, [clipPaneUris.length, hasClipStage, clipSync]);
-
-  useEffect(() => {
-    if (!isTrainer || !dualClip) {
-      setLockedAnnotPane(null);
-      setUnlockedAnnotPane(null);
-      return;
-    }
-    if (annotationToolbarOpen) {
-      if (lockedDualClip) {
-        setLockedAnnotPane((prev) => prev ?? activePaneIndex);
-      } else {
-        setUnlockedAnnotPane((prev) => prev ?? activePaneIndex);
-      }
-      return;
-    }
-    setLockedAnnotPane(null);
-    setUnlockedAnnotPane(null);
-  }, [
-    activePaneIndex,
-    annotationToolbarOpen,
-    dualClip,
+    annotationSourcePane,
+    syncMeasuredAnnotationRect,
+    handleAnnotationPaneLayout,
+    lockedAnnotating,
+    handleAnnotationToggle,
+    handleAnnotationToolbarDrawingToggle,
+    canDraw,
+    emitAnnotationStroke,
+    annotationStrokes,
+    annotationTargetUserId,
+    liveContentAspect,
+  } = useMeetingAnnotationController({
     isTrainer,
+    hasClipStage,
+    inLiveFocus: inLiveFocusForCapture,
+    dualClip,
     lockedDualClip,
-  ]);
-
-  const lockedAnnotating =
-    isTrainer && lockedDualClip && annotationToolbarOpen && lockedAnnotPane != null;
-
-  useEffect(() => {
-    if (lockedAnnotPane == null) return;
-    syncMeasuredAnnotationRect(lockedAnnotPane);
-  }, [lockedAnnotPane, syncMeasuredAnnotationRect]);
-
-  useEffect(() => {
-    if (unlockedAnnotPane == null) return;
-    syncMeasuredAnnotationRect(unlockedAnnotPane);
-  }, [unlockedAnnotPane, syncMeasuredAnnotationRect]);
+    activePaneIndex,
+    clipFocusIndex,
+    clipSyncSelectedClips: clipSync.selectedClips,
+    drawingSync,
+    annotationTool,
+    annotationColor,
+    annotationArmed,
+    annotationToolbarOpen,
+    setAnnotationArmed,
+    setAnnotationToolbarOpen,
+    drawUnlocked,
+    screenshotCapturing: screenshot.capturing,
+    myId,
+    peerId,
+    focusedIsLocal:
+      inLiveFocusForCapture && String(meetingLayout.focusedStreamId) === String(myId),
+    localStream,
+    remoteStream,
+    clipFrameOffsetRef,
+    paneOffsetRef,
+    paneLayoutReadyRef,
+    clipLocalRectRef,
+    setMeasuredAnnotationRect,
+    canDrawRef,
+    annotationTargetUserIdRef,
+    emitAnnotationStrokeRef,
+    annotationSourcePaneRef,
+  });
 
   const unlockedTimelineProgress = clipProgresses[activePaneIndex];
   const unlockedTimelineDuration = clipDurations[activePaneIndex];
@@ -1364,172 +1075,8 @@ export function MeetingSurface({
     restoreTile,
   });
 
-  const handleAnnotationToggle = useCallback(() => {
-    if (annotationToolbarOpen) {
-      setAnnotationToolbarOpen(false);
-      return;
-    }
-    if (annotationArmed) {
-      setAnnotationArmed(false);
-      setAnnotationToolbarOpen(false);
-      drawingSync.clearCanvas();
-      setAnnotationLayerKey((k) => k + 1);
-      drawingSync.setTrainerDrawingEnabled(false);
-      return;
-    }
-    if (!drawUnlocked) return;
-    setAnnotationArmed(true);
-    setAnnotationToolbarOpen(true);
-    drawingSync.setTrainerDrawingEnabled(true);
-  }, [annotationArmed, annotationToolbarOpen, drawingSync, drawUnlocked]);
-
-  const handleAnnotationToolbarDrawingToggle = useCallback(() => {
-    if (annotationArmed) {
-      setAnnotationArmed(false);
-      setAnnotationToolbarOpen(false);
-      drawingSync.setTrainerDrawingEnabled(false);
-      setAnnotationLayerKey((k) => k + 1);
-      return;
-    }
-    if (!drawUnlocked) return;
-    setAnnotationArmed(true);
-    drawingSync.setTrainerDrawingEnabled(true);
-  }, [annotationArmed, drawingSync, drawUnlocked]);
-
-  const canDraw =
-    isTrainer && annotationArmed && !screenshot.capturing && drawUnlocked;
-  canDrawRef.current = canDraw;
   const focusedIsLocal = inLiveFocus && String(meetingLayout.focusedStreamId) === String(myId);
-
-  const emitAnnotationStroke = useCallback(
-    (stroke: AnnotationStroke, size: { width: number; height: number }) => {
-      const strokePane =
-        stroke.paneIndex === 0 || stroke.paneIndex === 1 ? stroke.paneIndex : null;
-      if (!inLiveFocus && hasClipStage && strokePane != null) {
-        if (lockedDualClip) setLockedAnnotPane(strokePane);
-        else setUnlockedAnnotPane(strokePane);
-      }
-      drawingSync.emitStroke(
-        {
-          ...stroke,
-          color: stroke.color ?? annotationColor,
-          width: stroke.width ?? 4,
-          paneIndex: inLiveFocus
-            ? undefined
-            : strokePane ?? annotationSourcePane,
-          stage: inLiveFocus ? "live" : hasClipStage ? "clip" : "live",
-        },
-        size
-      );
-    },
-    [
-      annotationColor,
-      annotationSourcePane,
-      drawingSync,
-      hasClipStage,
-      inLiveFocus,
-      lockedDualClip,
-    ]
-  );
-  emitAnnotationStrokeRef.current = emitAnnotationStroke;
-  annotationSourcePaneRef.current = annotationSourcePane;
   const focusedIsRemote = inLiveFocus && String(meetingLayout.focusedStreamId) === String(peerId);
-
-  const annotationStrokes = isTrainer
-    ? drawingSync.trainerBufferStrokes
-    : drawingSync.remoteStrokes;
-
-  const annotationStage =
-    inLiveFocus || !hasClipStage ? ("live" as const) : ("clip" as const);
-
-  const annotationModeRef = useRef<string | null>(null);
-  useEffect(() => {
-    const mode = inLiveFocus ? "live" : hasClipStage ? "clip" : "default";
-    const prev = annotationModeRef.current;
-    if (
-      prev != null &&
-      prev !== mode &&
-      (prev === "live" || prev === "clip") &&
-      (mode === "live" || mode === "clip")
-    ) {
-      drawingSync.clearCanvas();
-      setAnnotationLayerKey((k) => k + 1);
-    }
-    annotationModeRef.current = mode;
-  }, [drawingSync, hasClipStage, inLiveFocus]);
-
-  // Clear drawings when the selected clip set changes mid-lesson.
-  const selectedClipSig = useMemo(
-    () =>
-      clipSync.selectedClips
-        .map((c) => clipIdOf(c) ?? "")
-        .filter(Boolean)
-        .join("|"),
-    [clipSync.selectedClips]
-  );
-  const prevSelectedClipSigRef = useRef<string | null>(null);
-  useEffect(() => {
-    const prev = prevSelectedClipSigRef.current;
-    prevSelectedClipSigRef.current = selectedClipSig;
-    if (prev == null || prev === selectedClipSig) return;
-    drawingSync.clearCanvas();
-    setAnnotationLayerKey((k) => k + 1);
-  }, [drawingSync, selectedClipSig]);
-
-  useEffect(() => {
-    syncMeasuredAnnotationRect(annotationSourcePane);
-  }, [annotationSourcePane, annotationToolbarOpen, syncMeasuredAnnotationRect]);
-
-
-  useEffect(() => {
-    const track = localStream?.getVideoTracks?.()?.[0];
-    if (!track) {
-      setLocalVideoAspect(null);
-      return;
-    }
-    const settings = track.getSettings?.() as { width?: number; height?: number } | undefined;
-    if (settings?.width && settings?.height) {
-      setLocalVideoAspect({ width: settings.width, height: settings.height });
-    }
-  }, [localStream]);
-
-  useEffect(() => {
-    const track = remoteStream?.getVideoTracks?.()?.[0];
-    if (!track) {
-      setRemoteVideoAspect(null);
-      return;
-    }
-    const settings = track.getSettings?.() as { width?: number; height?: number } | undefined;
-    if (settings?.width && settings?.height) {
-      setRemoteVideoAspect({ width: settings.width, height: settings.height });
-    }
-  }, [remoteStream]);
-
-  const annotationTargetUserId = useMemo(() => {
-    if (inLiveFocus) {
-      return focusedIsLocal ? myId : peerId;
-    }
-    return peerId;
-  }, [focusedIsLocal, inLiveFocus, myId, peerId]);
-  annotationTargetUserIdRef.current = annotationTargetUserId;
-
-  // Live strokes normalize against the source frame of the video being drawn on,
-  // so a phone and a desktop land on the same pixel regardless of tile shape.
-  const liveContentAspect = useMemo(
-    () =>
-      (annotationTargetUserId === myId ? localVideoAspect : remoteVideoAspect) ??
-      undefined,
-    [annotationTargetUserId, localVideoAspect, myId, remoteVideoAspect]
-  );
-
-  const exitClipMode = useCallback(() => {
-    setActiveClipUri(null);
-    clipSync.selectClip(null);
-    setClipDurations([0, 0]);
-    setClipProgresses([0, 0]);
-    meetingLayout.clearFocus();
-    clipSync.setClipFocus(null);
-  }, [clipSync, meetingLayout]);
 
   useEffect(() => {
     if (isTrainer) return;
@@ -1682,7 +1229,7 @@ export function MeetingSurface({
 
   return (
     <View
-      style={styles.root}
+      style={meetingSurfaceStyles.root}
       pointerEvents="box-none"
       onLayout={(e) => {
         const { width, height } = e.nativeEvent.layout;
@@ -1696,283 +1243,154 @@ export function MeetingSurface({
         enabled={partnerInSession && !!remoteStream}
       />
 
-      {gamePlanBanner && !isTrainer ? (
-        <GamePlanStatusPill
-          title={gamePlanBanner.title}
-          subtitle={gamePlanBanner.subtitle}
-          onPress={() => {
-            setGamePlanBanner(null);
-            navigateToMyLocker();
-          }}
-          onDismiss={() => setGamePlanBanner(null)}
-        />
-      ) : null}
-
-      {!isTrainer && peerCapturing ? (
-        <View
-          pointerEvents="none"
-          style={[
-            styles.peerScreenshotChip,
-            { top: chrome.insets.top + 8 },
-          ]}
-          accessibilityRole="text"
-          accessibilityLiveRegion="polite"
-        >
-          <Text style={styles.peerScreenshotChipText} numberOfLines={2}>
-            Expert is updating your game plan
-          </Text>
-        </View>
-      ) : null}
+      <MeetingStatusOverlays
+        isTrainer={isTrainer}
+        gamePlanBanner={gamePlanBanner}
+        setGamePlanBanner={setGamePlanBanner}
+        peerCapturing={peerCapturing}
+        chromeTop={chrome.insets.top}
+        meetingStatusBanner={meetingStatusBanner}
+        statusBannerDismissed={statusBannerDismissed}
+        setStatusBannerDismissed={setStatusBannerDismissed}
+        partnerInSession={partnerInSession}
+        bothJoined={bothJoined}
+        networkBannerDismissed={networkBannerDismissed}
+        networkAdaptive={networkAdaptive}
+        partnerQualityLabel={partnerQualityLabel ?? undefined}
+        networkBannerTop={networkBannerTop}
+        setNetworkBannerDismissed={setNetworkBannerDismissed}
+        cameraEnabled={cameraEnabled}
+        toggleCamera={toggleCamera}
+        lessonId={lessonId}
+        escrowMilestone={escrowMilestone}
+        meetingStatusBannerVisible={!!meetingStatusBanner}
+        stackedBannerExtra={stackedBannerExtra}
+      />
 
       <MeetingClipAnnotationStage
-        isTrainer={isTrainer}
-        hasClipStage={hasClipStage}
+        {...buildMeetingClipAnnotationStageProps(
+          { isTrainer, myId, peerId, authUser, meetingBounds, safeTop: chrome.insets.top, pipReservedBottom: chrome.pipSafeBottom },
+          { chromeMainPaneTop: chrome.mainPaneTop, chromeMainPaneBottom: chrome.mainPaneBottom },
+          {
+            hasClipStage,
+            inLiveFocus,
+            clipFullscreen: clipSync.clipFullscreen,
+            lockedDualClip,
+            lockedDuration,
+            lockedProgress,
+            clipDurations,
+            clipProgresses,
+            clipsInteractive: videoReadiness.clipsInteractive,
+            clipBufferedFractions,
+            activePaneIndex,
+            dualClip,
+            clipPaneUris,
+            activeClipUri,
+            clipScreenshotLabels,
+            selectedClips: clipSync.selectedClips,
+            clipFocusIndex,
+            setClipFocus: clipSync.setClipFocus,
+            makeClipPlayerProps,
+            isPlaying: clipSync.isPlaying,
+            onLockedTogglePlay: handleLockedClipTogglePlay,
+            onLockedSeek: handleLockedClipSeek,
+            onClipTogglePlay: handleClipTogglePlay,
+            onClipSeek: handleClipSeek,
+            onSingleTogglePlay: handleSingleClipTogglePlay,
+            isClipPlaying: clipSync.isClipPlaying,
+            lockedAnnotating,
+            lockedAnnotPane,
+          },
+          {
+            annotationArmed,
+            annotationToolbarOpen,
+            annotationTool,
+            annotationColor,
+            annotationLayerKey,
+            annotationStrokes,
+            annotationTargetUserId,
+            canDraw,
+            emitAnnotationStroke,
+            handleAnnotationPaneLayout,
+            syncMeasuredAnnotationRect,
+            annotationSourcePane,
+            clipFrameOffsetRef,
+            paneOffsetRef,
+            paneLayoutReadyRef,
+            liveContentAspect,
+          },
+          {
+            localStream,
+            remoteStream,
+            cameraEnabled,
+            remoteCameraOff,
+            focusedIsLocal,
+            focusedIsRemote,
+            peerUser,
+            peerDisplayName,
+            clearFocus: () => meetingLayout.clearFocus(),
+            focusStream: meetingLayout.focusStream,
+            localStreamOffHint,
+            defaultLiveLocalPipPosition,
+            defaultLiveLocalPipSize,
+            localPipHidden: meetingLayout.tiles.local.hidden || isTileHidden("local"),
+            localPipHiddenEdge: meetingLayout.tiles.local.hiddenEdge ?? "right",
+            onLocalPipPositionChange: handleDefaultLivePipMove,
+            onLocalPipHide: handleDefaultLivePipHide,
+            onLocalPipRestore: handleDefaultLivePipRestore,
+          },
+          {
+            capturing: screenshot.capturing,
+            compositeFrameUris: screenshot.compositeFrameUris,
+            compositeHostRef: screenshot.compositeHostRef,
+            onCompositeFramesReady: screenshot.onCompositeFramesReady,
+            burnInHostRef,
+            screenshotLiveStream,
+            liveCaptureRef,
+            captureTargetRef: screenshot.captureTargetRef,
+          }
+        )}
+      />
+
+      <MeetingVideoOverlays
         inLiveFocus={inLiveFocus}
-        capturing={screenshot.capturing}
-        compositeFrameUris={screenshot.compositeFrameUris}
-        compositeHostRef={screenshot.compositeHostRef}
-        onCompositeFramesReady={screenshot.onCompositeFramesReady}
-        burnInHostRef={burnInHostRef}
-        screenshotLiveStream={screenshotLiveStream}
-        liveCaptureRef={liveCaptureRef}
-        chromeMainPaneTop={chrome.mainPaneTop}
-        chromeMainPaneBottom={chrome.mainPaneBottom}
-        clipFullscreen={clipSync.clipFullscreen}
-        lockedDualClip={lockedDualClip}
-        lockedDuration={lockedDuration}
-        lockedProgress={lockedProgress}
-        clipDurations={clipDurations}
-        clipProgresses={clipProgresses}
-        clipsInteractive={videoReadiness.clipsInteractive}
-        clipBufferedFractions={clipBufferedFractions}
-        activePaneIndex={activePaneIndex}
-        annotationArmed={annotationArmed}
+        inClipMode={inClipMode}
         annotationToolbarOpen={annotationToolbarOpen}
-        captureTargetRef={screenshot.captureTargetRef}
-        focusedIsRemote={focusedIsRemote}
         focusedIsLocal={focusedIsLocal}
         peerUser={peerUser}
         localStream={localStream}
         remoteStream={remoteStream}
         cameraEnabled={cameraEnabled}
         remoteCameraOff={remoteCameraOff}
+        localStreamOffHint={localStreamOffHint}
+        remoteStreamOffHint={remoteStreamOffHint}
         peerDisplayName={peerDisplayName}
-        clearFocus={() => meetingLayout.clearFocus()}
-        dualClip={dualClip}
-        clipFrameOffsetRef={clipFrameOffsetRef}
-        syncMeasuredAnnotationRect={syncMeasuredAnnotationRect}
-        annotationSourcePane={annotationSourcePane}
-        clipPaneUris={clipPaneUris}
-        makeClipPlayerProps={makeClipPlayerProps}
-        isPlaying={clipSync.isPlaying}
-        onLockedTogglePlay={handleLockedClipTogglePlay}
-        onLockedSeek={handleLockedClipSeek}
-        handleAnnotationPaneLayout={handleAnnotationPaneLayout}
-        lockedAnnotating={lockedAnnotating}
-        lockedAnnotPane={lockedAnnotPane}
-        clipScreenshotLabels={clipScreenshotLabels}
-        selectedClips={clipSync.selectedClips}
-        isClipPlaying={clipSync.isClipPlaying}
-        onClipTogglePlay={handleClipTogglePlay}
-        onClipSeek={handleClipSeek}
-        clipFocusIndex={clipFocusIndex}
-        setClipFocus={clipSync.setClipFocus}
-        paneOffsetRef={paneOffsetRef}
-        paneLayoutReadyRef={paneLayoutReadyRef}
-        activeClipUri={activeClipUri}
-        onSingleTogglePlay={handleSingleClipTogglePlay}
-        authUser={authUser}
+        isTrainer={isTrainer}
         myId={myId}
         peerId={peerId}
-        meetingBounds={meetingBounds}
-        safeTop={chrome.insets.top}
+        pipBounds={pipBounds}
+        chromeTop={chrome.topChrome}
+        chromeBottom={chrome.insets.bottom}
         pipReservedBottom={chrome.pipSafeBottom}
-        defaultLiveLocalPipPosition={defaultLiveLocalPipPosition}
-        defaultLiveLocalPipSize={defaultLiveLocalPipSize}
-        localPipHidden={
-          meetingLayout.tiles.local.hidden || isTileHidden("local")
-        }
-        localPipHiddenEdge={meetingLayout.tiles.local.hiddenEdge ?? "right"}
-        onLocalPipPositionChange={handleDefaultLivePipMove}
-        onLocalPipHide={handleDefaultLivePipHide}
-        onLocalPipRestore={handleDefaultLivePipRestore}
-        focusStream={meetingLayout.focusStream}
-        localStreamOffHint={localStreamOffHint}
-        canDraw={canDraw}
-        annotationLayerKey={annotationLayerKey}
-        annotationTool={annotationTool}
-        annotationColor={annotationColor}
-        annotationStrokes={annotationStrokes}
-        annotationTargetUserId={annotationTargetUserId}
-        liveContentAspect={liveContentAspect}
-        emitAnnotationStroke={emitAnnotationStroke}
-        styles={styles}
+        cameraStripCollapsedBottom={chrome.cameraStripCollapsedBottom}
+        focusPipPosition={focusPipPosition}
+        focusPipSize={focusPipSize}
+        meetingLayout={meetingLayout as any}
+        isTileHidden={isTileHidden as (id: string) => boolean}
+        pipPositionPatch={pipPositionPatch}
+        activeClipUri={activeClipUri}
+        clipSyncIsPlaying={clipSync.isPlaying}
+        clipModeLocalPipPosition={clipModeLocalPipPosition}
+        clipModeRemotePipPosition={clipModeRemotePipPosition}
+        clipModeLocalPipSize={clipModeLocalPipSize}
+        clipModeRemotePipSize={clipModeRemotePipSize}
+        handleClipModePipMove={handleClipModePipMove}
+        handleClipModePipHide={handleClipModePipHide}
+        handleClipModePipRestore={handleClipModePipRestore}
+        meetingBounds={meetingBounds}
+        authUser={authUser}
+        networkHideLocalPip={networkHideLocalPip}
       />
-
-      {meetingStatusBanner && !statusBannerDismissed ? (
-        <MeetingJoinBanner
-          message={meetingStatusBanner.message}
-          variant={meetingStatusBanner.variant}
-          topOffset={chrome.insets.top + 48}
-          onDismiss={() => setStatusBannerDismissed(true)}
-        />
-      ) : null}
-
-      {partnerInSession && bothJoined && !networkBannerDismissed ? (
-        <NetworkLessonBanner
-          mode={networkAdaptive.mode}
-          videoPausedForNetwork={networkAdaptive.videoPausedForNetwork}
-          partnerQualityLabel={partnerQualityLabel}
-          usingRelay={networkAdaptive.usingRelay}
-          topOffset={networkBannerTop}
-          onDismiss={() => setNetworkBannerDismissed(true)}
-          onTurnVideoBackOn={() => {
-            networkAdaptive.markManualVideoRestore();
-            if (!cameraEnabled) toggleCamera();
-          }}
-        />
-      ) : null}
-
-      {!isTrainer && partnerInSession ? (
-        <MeetingPaymentSummaryChip
-          sessionId={lessonId}
-          enabled={partnerInSession}
-          escrowMilestone={escrowMilestone}
-          topOffset={
-            chrome.insets.top +
-            (meetingStatusBanner ? 108 : 56) +
-            stackedBannerExtra +
-            (!isTrainer ? 44 : 0)
-          }
-        />
-      ) : null}
-
-      <MeetingPeerJoinedToast topOffset={chrome.insets.top + (meetingStatusBanner ? 108 : 48)} />
-
-      {inLiveFocus ? (
-        <>
-          <DraggableVideoPip
-            tileId={focusedIsLocal ? "remote" : "local"}
-            user={focusedIsLocal ? peerUser : null}
-            stream={focusedIsLocal ? remoteStream : localStream}
-            isStreamOff={
-              focusedIsLocal
-                ? !remoteStream || remoteCameraOff
-                : !cameraEnabled || !localStream
-            }
-            streamOffHint={focusedIsLocal ? remoteStreamOffHint : localStreamOffHint}
-            muted={!focusedIsLocal}
-            fallbackLabel={focusedIsLocal ? peerDisplayName : "You"}
-            tabLabel={focusedIsLocal ? peerDisplayName.split(" ")[0] || "Partner" : "You"}
-            bounds={pipBounds}
-            safeTop={chrome.topChrome}
-            safeBottom={chrome.insets.bottom}
-            pipReservedBottom={chrome.pipSafeBottom}
-            position={focusPipPosition}
-            isHidden={false}
-            hiddenEdge={meetingLayout.focusPip.hiddenEdge ?? "right"}
-            width={focusPipSize.w}
-            height={focusPipSize.h}
-            disabled={!isTrainer}
-            onPositionChange={(pos) => {
-              meetingLayout.updateFocusPip(pipPositionPatch(pos, focusPipSize));
-            }}
-            onHide={(_edge, _last) => {}}
-            onRestore={() => {}}
-            onExpand={
-              isTrainer
-                ? () => meetingLayout.focusStream(focusedIsLocal ? peerId : myId)
-                : undefined
-            }
-            resizable={isTrainer}
-            onSizeChange={(w, h) => {
-              if (isTrainer) {
-                meetingLayout.updateFocusPip(
-                  pipPositionPatch(focusPipPosition, { w, h })
-                );
-              }
-            }}
-            zIndex={46}
-          />
-          {inClipMode && activeClipUri ? (
-            <ClipMiniPip
-              uri={activeClipUri}
-              label="Videos"
-              isPlaying={clipSync.isPlaying}
-              bottomOffset={chrome.pipSafeBottom}
-              onPress={() => {
-                if (isTrainer) meetingLayout.clearFocus();
-              }}
-            />
-          ) : null}
-        </>
-      ) : inClipMode && !annotationToolbarOpen ? (
-        /* Bottom-docked video strip — both participants always visible above the action bar */
-        <DualVideoStrip
-          localUser={
-            authUser
-              ? {
-                  _id: String((authUser as any)._id ?? myId),
-                  fullname: (authUser as any).fullname ?? (authUser as any).fullName,
-                  profile_picture: (authUser as any).profile_picture,
-                }
-              : null
-          }
-          remoteUser={peerUser}
-          localStream={localStream}
-          remoteStream={remoteStream}
-          localStreamOff={!cameraEnabled || !localStream || networkHideLocalPip}
-          remoteStreamOff={!remoteStream || remoteCameraOff}
-          localStreamOffHint={localStreamOffHint}
-          remoteStreamOffHint={remoteStreamOffHint}
-          peerDisplayName={peerDisplayName}
-          bounds={meetingBounds}
-          safeTop={chrome.topChrome}
-          pipReservedBottom={chrome.pipSafeBottom}
-          collapsedBottom={chrome.cameraStripCollapsedBottom}
-          collapsed={meetingLayout.cameraStripCollapsed}
-          onCollapsedChange={meetingLayout.setCameraStripCollapsed}
-          showCollapseControl={isTrainer}
-          pipDragDisabled={!isTrainer}
-          localPip={{
-            position: clipModeLocalPipPosition,
-            size: clipModeLocalPipSize,
-            hidden:
-              meetingLayout.tiles.local.hidden || isTileHidden("local"),
-            hiddenEdge: meetingLayout.tiles.local.hiddenEdge ?? "right",
-            onPositionChange: (pos) => handleClipModePipMove("local", pos),
-            onSizeChange: (w, h) => {
-              if (!isTrainer) return;
-              meetingLayout.updateTile(
-                "local",
-                pipPositionPatch(clipModeLocalPipPosition, { w, h })
-              );
-            },
-            onHide: (edge, last) => handleClipModePipHide("local", edge, last),
-            onRestore: () => handleClipModePipRestore("local"),
-          }}
-          remotePip={{
-            position: clipModeRemotePipPosition,
-            size: clipModeRemotePipSize,
-            hidden:
-              meetingLayout.tiles.remote.hidden || isTileHidden("remote"),
-            hiddenEdge: meetingLayout.tiles.remote.hiddenEdge ?? "left",
-            onPositionChange: (pos) => handleClipModePipMove("remote", pos),
-            onSizeChange: (w, h) => {
-              if (!isTrainer) return;
-              meetingLayout.updateTile(
-                "remote",
-                pipPositionPatch(clipModeRemotePipPosition, { w, h })
-              );
-            },
-            onHide: (edge, last) => handleClipModePipHide("remote", edge, last),
-            onRestore: () => handleClipModePipRestore("remote"),
-          }}
-          onTapLocal={isTrainer ? () => meetingLayout.focusStream(myId) : undefined}
-          onTapRemote={isTrainer ? () => meetingLayout.focusStream(peerId) : undefined}
-          pipZIndex={46}
-        />
-      ) : null}
 
       <MeetingChrome
         isTrainer={isTrainer}
@@ -2017,43 +1435,36 @@ export function MeetingSurface({
         setCameraStripCollapsed={meetingLayout.setCameraStripCollapsed}
       />
 
-      {reconnectFailed ? (
-        <ReconnectFailedOverlay
-          onRejoin={handleReconnectFailedRejoin}
-          onLeave={handleReconnectFailedLeave}
-        />
-      ) : null}
-
-      {lastError && !errorBannerDismissed ? (
-        <MeetingErrorBanner
-          top={chrome.insets.top + (reconnectFailed ? 56 : 8)}
-          lastError={lastError}
-          joinDeniedCanTakeOver={!!joinDeniedCanTakeOver}
-          onTakeOver={requestCallTakeover}
-          onDismiss={() => {
-            setErrorBannerDismissed(true);
-            clearLastError();
-          }}
-        />
-      ) : null}
-
-
-      <SessionEndedNoticeSheet
-        visible={!!endedNotice}
-        lessonId={lessonId}
-        role={isTrainer ? "trainer" : "trainee"}
-        peerName={peerDisplayName}
-        reason={endedNotice?.reason ?? null}
-        onContinue={dismissEndedNotice}
-      />
-
-      <MeetingSessionModals
+      <MeetingEndOverlays
+        reconnectFailed={reconnectFailed}
+        handleReconnectFailedRejoin={handleReconnectFailedRejoin}
+        handleReconnectFailedLeave={handleReconnectFailedLeave}
+        lastError={lastError}
+        errorBannerDismissed={errorBannerDismissed}
+        chromeTop={chrome.insets.top}
+        joinDeniedCanTakeOver={!!joinDeniedCanTakeOver}
+        requestCallTakeover={requestCallTakeover}
+        setErrorBannerDismissed={setErrorBannerDismissed}
+        clearLastError={clearLastError}
+        endedNotice={endedNotice as { reason?: string | null } | null}
         lessonId={lessonId}
         isTrainer={isTrainer}
-        accountType={accountType}
-        myId={myId}
-        peerId={peerId}
         peerDisplayName={peerDisplayName}
+        dismissEndedNotice={dismissEndedNotice}
+        partnerStayedAfterDeparture={partnerStayedAfterDeparture}
+        departure={departure as any}
+        awaitingPartnerEnd={awaitingPartnerEnd}
+        postCallFlowStarted={postCallFlowStarted}
+        onPartnerStayedLeave={() => {
+          void stashPendingSessionRating(lessonId);
+          void stashDepartedStaySession(lessonId);
+          setLastInterruptedSession(null);
+          onExit();
+        }}
+        initiatorCanSkipWaiting={initiatorCanSkipWaiting}
+        skipWaitingAndEnd={skipWaitingAndEnd}
+        onExit={onExit}
+        accountType={accountType}
         authUser={authUser}
         session={session}
         pickerOpen={pickerOpen}
@@ -2082,7 +1493,6 @@ export function MeetingSurface({
         lessonTimerRemainingSeconds={lessonTimer.remainingSeconds}
         lessonTimerStatus={lessonTimer.status}
         extensionFlow={extensionFlow}
-        departure={departure}
         setPartnerStayedAfterDeparture={setPartnerStayedAfterDeparture}
         leaveReasonOpen={leaveReasonOpen}
         setLeaveReasonOpen={setLeaveReasonOpen}
@@ -2090,7 +1500,6 @@ export function MeetingSurface({
         setEndPartnerReasonOpen={setEndPartnerReasonOpen}
         leaveBusy={leaveBusy}
         submitLeaveReason={submitLeaveReason}
-        awaitingPartnerEnd={awaitingPartnerEnd}
         liveLessonUx={liveLessonUx}
         rejoinBlockedDismissed={rejoinBlockedDismissed}
         setRejoinBlockedDismissed={setRejoinBlockedDismissed}
@@ -2109,335 +1518,7 @@ export function MeetingSurface({
         handoffLoading={handoffLoading}
         handoffSummary={handoffSummary}
         ratingDoneThisSession={ratingDoneThisSession}
-        onExit={onExit}
       />
-
-      {partnerStayedAfterDeparture && !departure.prompt && !awaitingPartnerEnd ? (
-        <MeetingPartnerStayedBanner
-          isTrainer={isTrainer}
-          onLeave={() => {
-            void stashPendingSessionRating(lessonId);
-            void stashDepartedStaySession(lessonId);
-            setLastInterruptedSession(null);
-            onExit();
-          }}
-        />
-      ) : null}
-
-      {awaitingPartnerEnd && !departure.prompt && !postCallFlowStarted ? (
-        <MeetingInitiatorWaitingOverlay
-          isTrainer={isTrainer}
-          canSkipWaiting={initiatorCanSkipWaiting}
-          onContinue={() => {
-            skipWaitingAndEnd();
-          }}
-        />
-      ) : null}
-
-      {departure.waitingAfterDecline ? (
-        <MeetingWaitingAfterDeclineBanner
-          isTrainer={isTrainer}
-          rejoinSecondsLeft={departure.rejoinSecondsLeft}
-          showConcernButton={!!departure.showConcernButton}
-          raisingConcern={!!departure.raisingConcern}
-          concernRaisedAt={departure.status?.concernRaisedAt}
-          onRaiseConcern={() => void departure.raiseConcern()}
-        />
-      ) : null}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: meetingTheme.background,
-  },
-  mainPane: {
-    flex: 1,
-    paddingHorizontal: 12,
-  },
-  mainPaneFullscreen: {
-    paddingHorizontal: 0,
-  },
-  clipFrame: {
-    flex: 1,
-    overflow: "hidden",
-    borderRadius: 16,
-    backgroundColor: meetingTheme.surface,
-    borderWidth: 1,
-    borderColor: meetingTheme.border,
-  },
-  captureSurface: {
-    flex: 1,
-    position: "relative",
-    overflow: "hidden",
-  },
-  liveStage: {
-    flex: 1,
-  },
-  livePlaceholder: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-    backgroundColor: meetingTheme.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: meetingTheme.border,
-  },
-  livePlaceholderTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: meetingTheme.text,
-    textAlign: "center",
-  },
-  livePlaceholderSub: {
-    marginTop: 8,
-    fontSize: 14,
-    color: meetingTheme.textMuted,
-    textAlign: "center",
-    lineHeight: 20,
-  },
-  clipFrameDual: {
-    borderRadius: 12,
-  },
-  singleClip: {
-    flex: 1,
-    overflow: "hidden",
-    flexDirection: "column",
-  },
-  singleClipPlayer: {
-    flex: 1,
-    position: "relative",
-    minHeight: 200,
-  },
-  singleClipControlsDock: {
-    flexShrink: 0,
-    paddingHorizontal: 4,
-    paddingTop: 4,
-    paddingBottom: 4,
-    backgroundColor: meetingTheme.clipStage,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: meetingTheme.clipStageBorder,
-  },
-  dualColumn: {
-    flex: 1,
-    flexDirection: "column",
-    gap: 6,
-  },
-  dualPane: {
-    flex: 1,
-    overflow: "hidden",
-    borderRadius: 12,
-    backgroundColor: meetingTheme.surface,
-    minHeight: 120,
-  },
-  dualPaneFocused: {
-    flex: 1,
-  },
-  center: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: meetingTheme.background,
-    padding: 24,
-    gap: 12,
-  },
-  centerText: { color: meetingTheme.textMuted, textAlign: "center", fontSize: 14 },
-  centerTitle: {
-    color: meetingTheme.text,
-    fontSize: 18,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  permBtn: {
-    marginTop: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 10,
-    backgroundColor: meetingTheme.navy,
-  },
-  permBtnSecondary: {
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: meetingTheme.controlBorderStrong,
-  },
-  permBtnText: { color: meetingTheme.text, fontWeight: "600", fontSize: 15 },
-  permBtnTextSecondary: { color: meetingTheme.textMuted },
-  errorBanner: {
-    position: "absolute",
-    left: 16,
-    right: 16,
-    backgroundColor: meetingTheme.errorBannerBg,
-    borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    gap: 8,
-    zIndex: 30,
-    flexDirection: "row",
-    alignItems: "flex-start",
-  },
-  errorText: { color: meetingTheme.text, fontSize: 13 },
-  errorBannerBody: { flex: 1, gap: 8 },
-  errorDismissBtn: {
-    padding: 2,
-    marginLeft: 4,
-  },
-  takeoverBtn: {
-    alignSelf: "flex-start",
-    backgroundColor: meetingTheme.controlBgActive,
-    borderRadius: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-  },
-  takeoverBtnText: { color: meetingTheme.text, fontSize: 13, fontWeight: "700" },
-  coachChipRow: {
-    position: "absolute",
-    top: 8,
-    alignSelf: "center",
-    zIndex: 12,
-  },
-  peerScreenshotChip: {
-    position: "absolute",
-    left: 12,
-    maxWidth: "52%",
-    zIndex: 14,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    backgroundColor: "rgba(0,0,0,0.72)",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(255,255,255,0.14)",
-  },
-  peerScreenshotChipText: {
-    color: "rgba(255,255,255,0.92)",
-    fontSize: 11,
-    fontWeight: "600",
-    lineHeight: 14,
-  },
-  coachChipRowDraw: {
-    top: 40,
-  },
-  traineeClipSyncRow: {
-    position: "absolute",
-    top: 8,
-    left: 16,
-    right: 16,
-    zIndex: 12,
-  },
-  traineeClipSyncTrack: {
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: meetingTheme.syncTrackBg,
-    overflow: "hidden",
-  },
-  traineeClipSyncFill: {
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: meetingTheme.syncTrackFill,
-  },
-  departureWaitOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 80,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: meetingTheme.pipShadow,
-    padding: 24,
-  },
-  departureWaitCard: {
-    backgroundColor: meetingTheme.modalSurface,
-    borderRadius: 16,
-    padding: 20,
-    gap: 8,
-    maxWidth: 320,
-  },
-  departureWaitTitle: {
-    color: meetingTheme.text,
-    fontSize: 18,
-    fontWeight: "700",
-  },
-  departureWaitBody: {
-    color: meetingTheme.textTertiary,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  captureOverlay: {
-    position: "absolute",
-    top: 12,
-    right: 12,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: meetingTheme.scrim,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 20,
-  },
-  recordNotice: {
-    position: "absolute",
-    left: 16,
-    right: 16,
-    zIndex: 26,
-    alignItems: "center",
-  },
-  recordNoticeCard: {
-    maxWidth: 340,
-    width: "100%",
-    backgroundColor: meetingTheme.recordNoticeBg,
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: meetingTheme.recordNoticeBorder,
-  },
-  recordNoticeTitle: {
-    color: meetingTheme.text,
-    fontSize: 15,
-    fontWeight: "700",
-    marginBottom: 6,
-  },
-  recordNoticeBody: {
-    color: meetingTheme.bannerBody,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  recordNoticeBtn: {
-    marginTop: 12,
-    alignSelf: "flex-end",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: meetingTheme.accent,
-  },
-  recordNoticeBtnText: {
-    color: meetingTheme.onPrimary,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  departureWaitBanner: {
-    position: "absolute",
-    left: 16,
-    right: 16,
-    bottom: 120,
-    backgroundColor: meetingTheme.departureBannerBg,
-    borderRadius: 12,
-    padding: 14,
-    zIndex: 40,
-  },
-  departureConcernBtn: {
-    marginTop: 10,
-    alignSelf: "flex-start",
-    backgroundColor: meetingTheme.danger,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  departureConcernBtnMuted: {
-    backgroundColor: meetingTheme.dangerMuted,
-  },
-  departureConcernBtnText: {
-    color: meetingTheme.text,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-});

@@ -5,7 +5,18 @@ import { AccountType, type AccountTypeValue } from "../../../constants/accountTy
  * (`pages/dashboard/*.jsx` + `routingPaths.dashboard*` in `app/common/constants.js`).
  * Shell-only flows (clips, game plans, saved lessons, notifications, settings, …) live in `shellSurfaces.ts`.
  * Mobile maps each entry to `MenuNavigator` → `DashboardFeatureScreen`.
+ *
+ * **Tab-only (not listed here):** `Capture` bottom tab (`MainTabs` → `CaptureNavigator`) —
+ * native clip capture/library; no web drawer route equivalent.
  */
+export const MOBILE_TAB_ONLY_SURFACES = [
+  {
+    id: "capture",
+    title: "Capture",
+    subtitle: "Record and manage clips from the device camera roll.",
+    webContext: "Mobile-only bottom tab — no web dashboard route.",
+  },
+] as const;
 export const DASHBOARD_ROUTE_IDS = [
   "instant-booking",
   "schedule",

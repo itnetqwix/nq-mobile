@@ -62,7 +62,9 @@ describe("signup age policy", () => {
     const tooYoungExpert = "2015-01-01";
     const okExpert = "2005-01";
 
-    expect(validateSignupDateOfBirth("", AccountType.TRAINEE)).toMatch(/required/i);
+    expect(validateSignupDateOfBirth("", AccountType.TRAINEE)).toMatch(
+      /select birth month and year/i
+    );
     expect(validateSignupDateOfBirth(tooYoungEnthusiast, AccountType.TRAINEE)).toMatch(
       /at least/
     );

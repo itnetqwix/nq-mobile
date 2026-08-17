@@ -1,10 +1,11 @@
 import { AccountType, type AccountTypeValue } from "../../../constants/accountType";
-import { WebRoutes } from "../../../constants/webRoutes";
 
 /**
  * Surfaces driven from the web **left sidebar** plus locker sub-areas:
- * clips, game plans, saved lessons, invite friends, notifications, settings, transactions —
- * plus `/meeting` and `/messenger`.
+ * clips, game plans, saved lessons, invite friends, notifications, settings, transactions.
+ *
+ * Live meeting and messenger are **not** shell routes on mobile — they map to
+ * `Meeting` stack modal and the Chats tab respectively (see `PROJECT_DOCUMENTATION.md` §4).
  */
 export const UTILITY_SURFACE_IDS = [
   "clips",
@@ -29,7 +30,7 @@ export const UTILITY_SURFACE_IDS = [
 export type UtilitySurfaceId = (typeof UTILITY_SURFACE_IDS)[number];
 
 export type ShellSurfaceMeta = {
-  id: UtilitySurfaceId | "meeting" | "messenger";
+  id: UtilitySurfaceId;
   title: string;
   subtitle: string;
   webContext: string;
@@ -168,20 +169,6 @@ export const SHELL_SURFACES: readonly ShellSurfaceMeta[] = [
     subtitle: "Ratings and written feedback from trainees after sessions.",
     webContext: "Mobile-only — GET /trainer/my-stats reviews list.",
     allowedRoles: [AccountType.TRAINER],
-  },
-  {
-    id: "meeting",
-    title: "Live meeting",
-    subtitle: "Join the in-call experience (Agora / web `MeetingPage`).",
-    webContext: `Full-screen route: ${WebRoutes.meeting}`,
-    allowedRoles: [AccountType.TRAINER, AccountType.TRAINEE],
-  },
-  {
-    id: "messenger",
-    title: "Messenger",
-    subtitle: "Dedicated messenger shell on the web; mobile maps to Chats + this entry.",
-    webContext: WebRoutes.messenger,
-    allowedRoles: [AccountType.TRAINER, AccountType.TRAINEE],
   },
 ] as const;
 

@@ -23,6 +23,7 @@ import { LiveVideoCaptureHost } from "../components/LiveVideoCaptureHost";
 import { ScreenshotCompositeHost } from "../components/ScreenshotCompositeHost";
 import { clipIdOf } from "../clipSyncUtils";
 import { meetingTheme } from "../meetingTheme";
+import { meetingClipAnnotationStageStyles as styles } from "./MeetingClipAnnotationStage.styles";
 import type { MediaStream } from "react-native-webrtc";
 
 export type MeetingClipAnnotationStageProps = {
@@ -105,11 +106,9 @@ export type MeetingClipAnnotationStageProps = {
   annotationTargetUserId: string | undefined;
   liveContentAspect?: { width: number; height: number };
   emitAnnotationStroke: (stroke: any, size: any) => void;
-  styles: Record<string, any>;
 };
 
 export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
-  const styles = p.styles;
   return (
     <>
       {p.capturing ? (

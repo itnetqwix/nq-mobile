@@ -1,4 +1,5 @@
 import {
+  CLIP_MODE_PIP,
   defaultClipModeLocalPipLayout,
   defaultClipModeRemotePipLayout,
   resolveTilePosition,
@@ -63,7 +64,8 @@ describe("meetingTileUtils", () => {
     const local = defaultClipModeLocalPipLayout(bounds, 44, 120);
     const remote = defaultClipModeRemotePipLayout(bounds, 44, 120);
     expect(local.position.x).toBeGreaterThan(remote.position.x);
-    expect(local.size.w).toBe(108);
+    expect(local.size.w).toBe(CLIP_MODE_PIP.w);
+    expect(local.size.h).toBe(CLIP_MODE_PIP.h);
     expect(remote.hiddenEdge).toBe("left");
   });
 });

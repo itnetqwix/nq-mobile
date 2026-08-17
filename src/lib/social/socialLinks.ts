@@ -1,6 +1,6 @@
 import { Alert, Linking } from "react-native";
 
-/** Matches web `extraInfo.social_media_links` (`slack` = personal website). */
+/** Matches web `extraInfo.social_media_links` (`slack` = personal website, `google` = LinkedIn). */
 export type SocialMediaLinks = {
   fb?: string;
   instagram?: string;
@@ -10,7 +10,12 @@ export type SocialMediaLinks = {
   profile_image_url?: string;
 };
 
-export type PublicSocialKind = "facebook" | "instagram" | "website";
+export type PublicSocialKind =
+  | "facebook"
+  | "instagram"
+  | "website"
+  | "twitter"
+  | "linkedin";
 
 const URL_REGEX = /^https?:\/\/.+/i;
 
@@ -27,7 +32,11 @@ export function getSocialLinksFromUser(
 
 export function hasPublicSocialLinks(links: SocialMediaLinks): boolean {
   return Boolean(
-    links.fb?.trim() || links.instagram?.trim() || links.slack?.trim()
+    links.fb?.trim() ||
+      links.instagram?.trim() ||
+      links.slack?.trim() ||
+      links.twitter?.trim() ||
+      links.google?.trim()
   );
 }
 
@@ -56,6 +65,20 @@ export function normalizeSocialUrl(raw: string, kind: PublicSocialKind): string 
     return `https://facebook.com/${handle}`;
   }
 
+  if (kind === "twitter") {
+    if (trimmed.includes("twitter.com") || trimmed.includes("x.com")) {
+      return `https://${trimmed.replace(/^https?:\/\//i, "")}`;
+    }
+    return `https://x.com/${handle}`;
+  }
+
+  if (kind === "linkedin") {
+    if (trimmed.includes("linkedin.com")) {
+      return `https://${trimmed.replace(/^https?:\/\//i, "")}`;
+    }
+    return `https://linkedin.com/in/${handle}`;
+  }
+
   if (!trimmed.includes("://")) {
     return `https://${trimmed}`;
   }
@@ -77,11 +100,15 @@ export function buildSocialLinksPayload(input: {
   facebook: string;
   instagram: string;
   website: string;
+  twitter?: string;
+  linkedin?: string;
 }): SocialMediaLinks {
   return {
     fb: normalizeSocialUrl(input.facebook, "facebook"),
     instagram: normalizeSocialUrl(input.instagram, "instagram"),
     slack: normalizeSocialUrl(input.website, "website"),
+    twitter: normalizeSocialUrl(input.twitter ?? "", "twitter"),
+    google: normalizeSocialUrl(input.linkedin ?? "", "linkedin"),
   };
 }
 
