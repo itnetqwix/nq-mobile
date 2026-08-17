@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import {
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -10,10 +9,9 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, ClipRowSkeleton, EmptyState, SkeletonGroup } from "../../../components/ui";
+import { Button, ClipRowSkeleton, ClipThumbnailImage, EmptyState, SkeletonGroup } from "../../../components/ui";
 import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
 import { PublicSocialLinksRow } from "../../../components/social/PublicSocialLinksRow";
-import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors } from "../../../theme";
 import { useTraineeLockerData } from "../hooks/useTraineeLockerData";
@@ -260,9 +258,12 @@ export function TraineeProfileModal({
                     key={String(clip._id)}
                     style={[styles.mediaRow, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}
                   >
-                    <Image
-                      source={{ uri: getS3ImageUrl(clip.thumbnail) }}
-                      style={styles.thumb}
+                    <ClipThumbnailImage
+                      clip={clip}
+                      width={56}
+                      height={56}
+                      borderRadius={radii.sm}
+                      accessibilityLabel={String(clip.title ?? "")}
                     />
                     <View style={styles.mediaText}>
                       <Text style={[styles.mediaTitle, { color: c.text }]} numberOfLines={1}>
@@ -392,7 +393,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: space.sm,
   },
-  thumb: { width: 56, height: 56, borderRadius: radii.sm, backgroundColor: "#ddd" },
   planIcon: {
     width: 56,
     height: 56,

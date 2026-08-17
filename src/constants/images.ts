@@ -19,4 +19,6 @@ export const brandImages = {
   netqwixFullLogo: require("../../assets/netqwix_logo-fulll.png"),
   /** Slim wordmark for game-plan PDF HTML (keeps expo-print from corrupting output). */
   netqwixPdfLogo: require("../../assets/netqwix_logo_pdf.png"),
+  /** Poster when a clip has no uploaded thumbnail, or the remote image fails. */
+  defaultVideoThumb: require("../../assets/default-video-thumbnail.jpg"),
 } as const;

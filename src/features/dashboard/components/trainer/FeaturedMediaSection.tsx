@@ -16,6 +16,7 @@ import { Button, Card, FormField } from "../../../components/ui";
 import { API_ROUTES } from "../../../config/apiRoutes";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
+import { brandImages } from "@/constants/images";
 import { putFileToPresignedUrl } from "../../../lib/presignedPut";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -215,10 +216,13 @@ export function FeaturedMediaSection({ user, onUpdated }: Props) {
               const thumbUri = getS3ImageUrl(
                 item.type === "video" ? item.thumbnail : item.url
               );
+              const isVideo = item.type === "video";
               return (
                 <View key={`${item.url}-${idx}`} style={[styles.tile, { borderColor: c.border }]}>
                   {thumbUri ? (
                     <Image source={{ uri: thumbUri }} style={styles.tileImage} />
+                  ) : isVideo ? (
+                    <Image source={brandImages.defaultVideoThumb} style={styles.tileImage} />
                   ) : (
                     <View style={[styles.tileImage, styles.tilePlaceholder, { backgroundColor: c.surfaceMuted }]}>
                       <Ionicons name="image-outline" size={28} color={c.textMuted} />

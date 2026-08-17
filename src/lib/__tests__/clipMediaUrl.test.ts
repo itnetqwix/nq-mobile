@@ -37,6 +37,11 @@ describe("clipMediaUrl", () => {
     );
   });
 
+  it("returns empty when no thumbnail key exists (UI supplies branded default)", () => {
+    expect(getClipThumbnailUrl({})).toBe("");
+    expect(getClipThumbnailUrl({ thumbnail: "  " })).toBe("");
+  });
+
   it("offers S3 as alternate when primary is CDN", () => {
     const uri = "https://data.netqwix.com/clips/u/v.mp4";
     expect(getAlternatePlaybackUrl(uri)).toBe(

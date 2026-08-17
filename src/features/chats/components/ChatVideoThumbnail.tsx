@@ -10,7 +10,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { MediaLoadingOverlay } from "../../../components/media/MediaLoadingOverlay";
-import { useThemeColors } from "../../../theme";
+import { brandImages } from "../../../constants/images";
 
 type Props = {
   uri: string;
@@ -19,8 +19,7 @@ type Props = {
   isMine?: boolean;
 };
 
-export function ChatVideoThumbnail({ uri, style, onPress, isMine }: Props) {
-  const c = useThemeColors();
+export function ChatVideoThumbnail({ uri, style, onPress }: Props) {
   const [thumbUri, setThumbUri] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -55,11 +54,7 @@ export function ChatVideoThumbnail({ uri, style, onPress, isMine }: Props) {
           {loading ? (
             <MediaLoadingOverlay message="" size="compact" style={styles.thumbLoader} />
           ) : (
-            <Ionicons
-              name="videocam"
-              size={28}
-              color={isMine ? c.chatBubbleOutgoingText : c.primary}
-            />
+            <Image source={brandImages.defaultVideoThumb} style={styles.thumb} contentFit="cover" />
           )}
         </View>
       )}

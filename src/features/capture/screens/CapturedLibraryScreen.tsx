@@ -37,6 +37,7 @@ import { promptImportCapturedVideos } from "../pickCapturedVideo";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import { floatingTabBarBottomInset } from "../../../navigation/FloatingTabBar";
 import type { CaptureStackParamList } from "../../../navigation/CaptureNavigator";
+import { brandImages } from "../../../constants/images";
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { haptics } from "../../../lib/haptics";
@@ -565,7 +566,9 @@ export function CapturedLibraryScreen() {
           <View style={styles.thumb}>
             {item.thumbUri ? (
               <Image source={{ uri: item.thumbUri }} style={styles.thumbImage} resizeMode="cover" />
-            ) : null}
+            ) : (
+              <Image source={brandImages.defaultVideoThumb} style={styles.thumbImage} resizeMode="cover" />
+            )}
             <View style={styles.thumbPlay}>
               <Ionicons name="play" size={16} color={c.brandTextOn} />
             </View>

@@ -1,8 +1,7 @@
 import React, { useMemo } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { ClipTileSkeleton } from "../../../../components/ui";
-import { getS3ImageUrl } from "../../../../lib/imageUtils";
+import { ClipThumbnailImage, ClipTileSkeleton } from "../../../../components/ui";
 import { postTraineeClipsGrouped } from "../../../home/api/homeApi";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { DashboardSection } from "../shared/DashboardSection";
@@ -106,20 +105,19 @@ export function RecentTraineeClipsSection({ onOpenClips }: Props) {
         contentContainerStyle={{ gap: space.sm }}
       >
         {tiles.map((item, index) => {
-          const uri = getS3ImageUrl(item.thumb);
           return (
             <Pressable
               key={`${item.id}-${index}`}
               style={({ pressed }) => [styles.tile, pressed && { opacity: 0.9 }]}
               onPress={onOpenClips}
             >
-              {uri ? (
-                <Image source={{ uri }} style={styles.thumb} />
-              ) : (
-                <View style={[styles.thumb, styles.thumbFallback]}>
-                  <Text style={styles.thumbLetter}>{item.label[0] ?? "?"}</Text>
-                </View>
-              )}
+              <ClipThumbnailImage
+                clip={{ thumbnail: item.thumb }}
+                width={112}
+                height={72}
+                borderRadius={radii.md}
+                accessibilityLabel={item.label}
+              />
               <Text style={styles.caption} numberOfLines={1}>
                 {item.label}
               </Text>
@@ -136,9 +134,6 @@ function useStyles() {
     StyleSheet.create({
       link: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" },
       tile: { width: 112 },
-      thumb: { width: 112, height: 72, borderRadius: radii.md, backgroundColor: palette.border },
-      thumbFallback: { alignItems: "center", justifyContent: "center" },
-      thumbLetter: { fontSize: 24, fontWeight: "700", color: palette.textMuted },
       caption: { ...typography.caption, color: palette.text, marginTop: 4 },
     })
   );

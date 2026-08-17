@@ -17,6 +17,7 @@ import { apiClient } from "../../../api/client";
 import {
   Button,
   ClipRowSkeleton,
+  ClipThumbnailImage,
   EmptyState,
   Skeleton,
   SkeletonGroup,
@@ -305,7 +306,13 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
         ) : (
           clips.slice(0, 12).map((clip) => (
             <View key={String(clip._id)} style={styles.mediaRow}>
-              <Image source={{ uri: getS3ImageUrl(clip.thumbnail) }} style={styles.thumb} />
+              <ClipThumbnailImage
+                clip={clip}
+                width={72}
+                height={52}
+                borderRadius={radii.sm}
+                accessibilityLabel={clip.title}
+              />
               <View style={styles.mediaText}>
                 <Text style={styles.mediaTitle} numberOfLines={1}>{clip.title}</Text>
                 <Text style={styles.muted} numberOfLines={1}>
@@ -425,7 +432,6 @@ function useFriendDetailStyles() {
         borderColor: palette.border,
         padding: space.sm,
       },
-      thumb: { width: 72, height: 52, borderRadius: radii.sm, backgroundColor: palette.border },
       planIcon: {
         width: 72,
         height: 52,

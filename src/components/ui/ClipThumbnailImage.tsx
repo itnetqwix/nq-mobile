@@ -1,32 +1,26 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { brandImages } from "../../constants/images";
 import {
   getClipThumbnailUrl,
   getClipThumbnailUrlFallback,
 } from "../../lib/clipMediaUrl";
-import { useThemeColors } from "../../theme";
 import { ImageWithSkeleton, type ImageWithSkeletonProps } from "./ImageWithSkeleton";
 
-export type ClipThumbnailImageProps = Omit<ImageWithSkeletonProps, "uri" | "onLoadError"> & {
+export type ClipThumbnailImageProps = Omit<ImageWithSkeletonProps, "uri" | "source" | "onLoadError"> & {
   clip: unknown;
-  /** Shown when no thumbnail key exists or both hosts fail. */
-  placeholderIcon?: keyof typeof Ionicons.glyphMap;
 };
 
 /**
- * Locker / clip list thumbnail with S3-primary URL and CDN fallback on load error.
+ * Locker / clip list thumbnail with S3-primary URL, CDN fallback, then branded default.
  */
 export function ClipThumbnailImage({
   clip,
   width,
   height,
   borderRadius = 0,
-  placeholderIcon = "film-outline",
   accessibilityLabel,
   ...rest
 }: ClipThumbnailImageProps) {
-  const c = useThemeColors();
   const primaryUrl = useMemo(() => getClipThumbnailUrl(clip), [clip]);
   const fallbackUrl = useMemo(() => getClipThumbnailUrlFallback(clip), [clip]);
 
@@ -47,23 +41,15 @@ export function ClipThumbnailImage({
   };
 
   if (!activeUrl || imageFailed) {
-    const iconSize = Math.round(Math.min(width, height) * 0.38);
     return (
-      <View
-        style={[
-          styles.placeholder,
-          { width, height, borderRadius, backgroundColor: c.surfaceMuted },
-          rest.style,
-        ]}
+      <ImageWithSkeleton
+        source={brandImages.defaultVideoThumb}
+        width={width}
+        height={height}
+        borderRadius={borderRadius}
         accessibilityLabel={accessibilityLabel}
-        accessibilityRole="image"
-      >
-        <Ionicons
-          name={placeholderIcon}
-          size={Math.max(14, iconSize)}
-          color={c.textMuted}
-        />
-      </View>
+        {...rest}
+      />
     );
   }
 
@@ -79,10 +65,3 @@ export function ClipThumbnailImage({
     />
   );
 }
-
-const styles = StyleSheet.create({
-  placeholder: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
