@@ -24,6 +24,10 @@ export type GamePlanSessionMetaInput = {
   publishStatus?: "draft" | "published" | null;
   updatedAt?: Date | string | null;
   frameCount?: number;
+  /** Instant the PDF was generated — footer "Created" stamp. */
+  generatedAt?: Date | string | null;
+  /** IANA zone used for the Created stamp. Falls back to trainer/session/local. */
+  generatedTimeZone?: string | null;
 };
 
 export type GamePlanMetaRow = { label: string; value: string };
@@ -32,6 +36,59 @@ function toDate(value: Date | string | null | undefined): Date | null {
   if (!value) return null;
   const d = value instanceof Date ? value : new Date(value);
   return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function detectLocalTimeZone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}
+
+function ordinalDay(n: number): string {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return `${n}th`;
+  switch (n % 10) {
+    case 1:
+      return `${n}st`;
+    case 2:
+      return `${n}nd`;
+    case 3:
+      return `${n}rd`;
+    default:
+      return `${n}th`;
+  }
+}
+
+function dateParts(d: Date, timeZone?: string | null): Intl.DateTimeFormatPart[] {
+  const opts: Intl.DateTimeFormatOptions = {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: timeZone || undefined,
+  };
+  try {
+    return new Intl.DateTimeFormat("en-US", opts).formatToParts(d);
+  } catch {
+    return new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    }).formatToParts(d);
+  }
+}
+
+/** Same print date as the PDF filename: "August 14th, 2026". */
+export function formatGamePlanOrdinalDate(
+  d: Date,
+  timeZone?: string | null
+): string {
+  const parts = dateParts(d, timeZone);
+  const month = parts.find((p) => p.type === "month")?.value ?? "January";
+  const day = Number(parts.find((p) => p.type === "day")?.value ?? "1");
+  const year = parts.find((p) => p.type === "year")?.value ?? "";
+  return `${month} ${ordinalDay(day)}, ${year}`;
 }
 
 function formatClock(d: Date, timeZone?: string | null): string {
@@ -47,43 +104,11 @@ function formatClock(d: Date, timeZone?: string | null): string {
 }
 
 function formatDate(d: Date, timeZone?: string | null): string {
-  try {
-    return d.toLocaleDateString("en-US", {
-      weekday: "short",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      timeZone: timeZone || undefined,
-    });
-  } catch {
-    return d.toLocaleDateString("en-US", {
-      weekday: "short",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  }
+  return formatGamePlanOrdinalDate(d, timeZone);
 }
 
 function formatStamp(d: Date, timeZone?: string | null): string {
-  try {
-    return d.toLocaleString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: timeZone || undefined,
-    });
-  } catch {
-    return d.toLocaleString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  }
+  return `${formatGamePlanOrdinalDate(d, timeZone)}, ${formatClock(d, timeZone)}`;
 }
 
 /** Short TZ label, e.g. "America/New_York (EDT)". */
@@ -125,6 +150,15 @@ function resolveZones(meta: GamePlanSessionMetaInput): {
     expertTz: meta.trainerTimeZone?.trim() || bookingTz,
     enthusiastTz: meta.traineeTimeZone?.trim() || bookingTz,
   };
+}
+
+function resolveCreatedZone(meta: GamePlanSessionMetaInput): string | null {
+  return (
+    meta.generatedTimeZone?.trim() ||
+    meta.trainerTimeZone?.trim() ||
+    meta.timeZone?.trim() ||
+    detectLocalTimeZone()
+  );
 }
 
 export type GamePlanMasthead = {
@@ -178,6 +212,15 @@ export function formatGamePlanFooterRows(
   const end = toDate(meta.endTime);
   const { expertTz, enthusiastTz } = resolveZones(meta);
   const primaryTz = enthusiastTz || expertTz || null;
+  const createdAt = toDate(meta.generatedAt) ?? new Date();
+  const createdTz = resolveCreatedZone(meta);
+  const createdTzLabel = formatTimeZoneLabel(createdTz, createdAt);
+  rows.push({
+    label: "Created",
+    value: createdTzLabel
+      ? `${formatStamp(createdAt, createdTz)} · ${createdTzLabel}`
+      : formatStamp(createdAt, createdTz),
+  });
 
   const sid = meta.sessionId ? String(meta.sessionId).trim() : "";
   if (sid) {

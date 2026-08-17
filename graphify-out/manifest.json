@@ -1695,8 +1695,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanPdfHtml.ts": {
-    "mtime": 1786710911.1040692,
-    "ast_hash": "cba2deaeebb703b01b6dfbac0b54949c",
+    "mtime": 1786967038.402829,
+    "ast_hash": "4edb13f20140f8abf948c4767e66a957",
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanPdfStrategy.ts": {
@@ -1705,8 +1705,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/gamePlanSessionMeta.ts": {
-    "mtime": 1786710592.253102,
-    "ast_hash": "79c953a50d7e0fc58b8708f4fa7381cd",
+    "mtime": 1786967026.2363515,
+    "ast_hash": "28ee3a92aa7e2c85a24516f3925c83fc",
     "semantic_hash": ""
   },
   "src/features/calling/hooks/useAdaptiveLessonNetwork.ts": {
@@ -1820,7 +1820,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/liveLessonQaMatrix.ts": {
-    "mtime": 1786697326.893392,
+    "mtime": 1786956991.7639525,
     "ast_hash": "329e30f5b0d073365842fb36b056a91b",
     "semantic_hash": ""
   },
@@ -2100,7 +2100,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/useSessionPresence.ts": {
-    "mtime": 1786697326.9007895,
+    "mtime": 1786956991.7639337,
     "ast_hash": "5340886afd623f275c443d3a3cfdffdb",
     "semantic_hash": ""
   },
@@ -3150,8 +3150,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/TransactionDetailScreen.tsx": {
-    "mtime": 1784194785.780366,
-    "ast_hash": "b2c0676f8b703f64bf6bb723e692766b",
+    "mtime": 1786965929.4756994,
+    "ast_hash": "1847a523d484387ff5c36efe70bf336f",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/TransactionsScreen.tsx": {
@@ -3625,8 +3625,8 @@
     "semantic_hash": ""
   },
   "src/features/payments/TrainerEarningsBreakdown.tsx": {
-    "mtime": 1784194785.229927,
-    "ast_hash": "84df3bf04ceea609af45acbe8b673ed6",
+    "mtime": 1786965773.2218406,
+    "ast_hash": "3c8c995460b6caef4c1e4556f28fd978",
     "semantic_hash": ""
   },
   "src/features/payments/__tests__/pricingTypes.test.ts": {
@@ -4285,13 +4285,13 @@
     "semantic_hash": ""
   },
   "src/features/wallet/lib/__tests__/buildPaymentReceiptText.test.ts": {
-    "mtime": 1783660693.499469,
-    "ast_hash": "c3463075b932f18b31dd853da1dc31ca",
+    "mtime": 1786965929.912718,
+    "ast_hash": "3da5604ae1659133c19873c9baa3a06e",
     "semantic_hash": ""
   },
   "src/features/wallet/lib/buildPaymentReceiptText.ts": {
-    "mtime": 1783660287.643098,
-    "ast_hash": "770f471a2fc66c95450f67653fbf177c",
+    "mtime": 1786965773.5142038,
+    "ast_hash": "9212ab99c97afdb5cf8391c0fb9f0402",
     "semantic_hash": ""
   },
   "src/features/wallet/lib/ledgerLabels.ts": {
@@ -4380,8 +4380,8 @@
     "semantic_hash": ""
   },
   "src/features/wallet/walletApi.ts": {
-    "mtime": 1786791900.5234416,
-    "ast_hash": "9cd6f3ed2abe1fbc89d44f390f6ba6ba",
+    "mtime": 1786965814.79707,
+    "ast_hash": "81715cb0267f8d1dcee30bd216f12be3",
     "semantic_hash": ""
   },
   "src/features/wallet/walletBalanceDisplayLogic.ts": {
@@ -5972,6 +5972,16 @@
   "src/features/students/hooks/useTraineeLockerData.ts": {
     "mtime": 1786953986.3726387,
     "ast_hash": "cf2ca56dc7a972cfaace733e0520eb41",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1786957139.976961,
+    "ast_hash": "6294d8a824ae843534d36e1653d5c454",
+    "semantic_hash": ""
+  },
+  "src/features/calling/gamePlanSessionMeta.check.ts": {
+    "mtime": 1786967055.0670629,
+    "ast_hash": "7eea0c07cca84a00f19693b2abbda0ec",
     "semantic_hash": ""
   }
 }

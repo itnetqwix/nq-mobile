@@ -190,8 +190,14 @@ export function buildGamePlanPdfHtml(
   const coverLogo = logoImg(meta, "coverLogo");
   const smallLogo = logoImg(meta, "pageLogo");
 
-  const footerRows = formatGamePlanFooterRows(meta ?? {}).filter((r) =>
-    /^(Session ID|Date|Time|Duration|Enthusiast time|Expert time)$/i.test(
+  const footerRows = formatGamePlanFooterRows({
+    ...(meta ?? {}),
+    generatedAt: meta?.generatedAt ?? new Date(),
+    generatedTimeZone:
+      meta?.generatedTimeZone ||
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+  }).filter((r) =>
+    /^(Created|Session ID|Date|Time|Duration|Enthusiast time|Expert time|Published|Updated|Status)$/i.test(
       r.label
     )
   );

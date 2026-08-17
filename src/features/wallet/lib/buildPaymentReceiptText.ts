@@ -110,9 +110,6 @@ export function buildPaymentReceiptText(
     if (Number(tb?.commissionCents) > 0) {
       lines.push(`  Commission: -${centsToStr(tb.commissionCents, currency, fmt)}`);
     }
-    if (Number(tb?.trainerPlatformFeeCents) > 0) {
-      lines.push(`  Platform fee: -${centsToStr(tb.trainerPlatformFeeCents, currency, fmt)}`);
-    }
     const netMinor =
       tb?.trainerNetCents ??
       (input.trainerNetMinor != null ? input.trainerNetMinor : null);

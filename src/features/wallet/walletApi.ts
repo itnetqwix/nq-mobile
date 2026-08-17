@@ -10,6 +10,16 @@ export type WalletBalance = {
   payoutPreference?: string;
   bankPayoutReady?: boolean;
   withdrawEnabled?: boolean;
+  withdrawal?: {
+    minMinor: number;
+    maxMinor: number;
+    feeMinor: number;
+    feeBps: number;
+    taxMinor: number;
+    availableGrossMinor: number;
+    availableFeeMinor: number;
+    availableNetMinor: number;
+  };
   balances: {
     available: number;
     available_minor: number;

@@ -51,6 +51,7 @@ describe("buildPaymentReceiptText", () => {
     expect(text).toContain("Session gross:");
     expect(text).toContain("Commission:");
     expect(text).toContain("You earn:");
+    expect(text).not.toContain("Platform fee:");
   });
 
   it("lists multiple payment legs when holds are present", () => {

@@ -47,7 +47,6 @@ export function TrainerEarningsBreakdown({ data, holds, currency = "USD", compac
   const session = centsToDollars(data.sessionSubtotalCents);
   const surge = centsToDollars(data.surgeCents);
   const commission = centsToDollars(data.commissionCents);
-  const platformFee = centsToDollars(data.trainerPlatformFeeCents);
   const net = centsToDollars(data.trainerNetCents);
   const ratePct =
     data.commissionRate != null && Number.isFinite(Number(data.commissionRate))
@@ -88,12 +87,6 @@ export function TrainerEarningsBreakdown({ data, holds, currency = "USD", compac
               : t("payment.breakdown.commission", { defaultValue: "Commission" })
           }
           value={`-${fmt(commission, { currency: activeCurrency })}`}
-        />
-      ) : null}
-      {platformFee != null && platformFee > 0 ? (
-        <Line
-          label={t("payment.breakdown.platformFee", { defaultValue: "Platform fee" })}
-          value={`-${fmt(platformFee, { currency: activeCurrency })}`}
         />
       ) : null}
       {net != null ? (

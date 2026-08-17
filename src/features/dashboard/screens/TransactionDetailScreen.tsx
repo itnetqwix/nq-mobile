@@ -327,6 +327,36 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
         />
       ) : null}
 
+      {data.payout_settlement ? (
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>{t("transactionDetail.withdrawal", { defaultValue: "Withdrawal" })}</Text>
+          <DetailRow
+            label={t("transactionDetail.gross", { defaultValue: "Gross" })}
+            value={fmt(data.payout_settlement.grossMinor / 100, {
+              currency: data?.amounts?.currency ?? data?.payment_summary?.currency ?? "USD",
+            })}
+          />
+          <DetailRow
+            label={t("transactionDetail.withdrawalFee", { defaultValue: "Withdrawal fee" })}
+            value={fmt(data.payout_settlement.feeMinor / 100, {
+              currency: data?.amounts?.currency ?? data?.payment_summary?.currency ?? "USD",
+            })}
+          />
+          <DetailRow
+            label={t("transactionDetail.tax", { defaultValue: "Tax" })}
+            value={fmt((data.payout_settlement.taxMinor || 0) / 100, {
+              currency: data?.amounts?.currency ?? data?.payment_summary?.currency ?? "USD",
+            })}
+          />
+          <DetailRow
+            label={t("transactionDetail.youReceive", { defaultValue: "You receive" })}
+            value={fmt(data.payout_settlement.netMinor / 100, {
+              currency: data?.amounts?.currency ?? data?.payment_summary?.currency ?? "USD",
+            })}
+          />
+        </View>
+      ) : null}
+
       {!isTrainer && data.payment_summary ? (
         <TraineeChargeBreakdown
           data={{
