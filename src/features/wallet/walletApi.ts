@@ -13,8 +13,6 @@ export type WalletBalance = {
   withdrawal?: {
     minMinor: number;
     maxMinor: number;
-    feeMinor: number;
-    feeBps: number;
     taxMinor: number;
     availableGrossMinor: number;
     availableFeeMinor: number;
