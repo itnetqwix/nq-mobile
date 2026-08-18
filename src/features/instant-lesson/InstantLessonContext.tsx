@@ -158,6 +158,10 @@ export function InstantLessonProvider({
   const pendingInstantRequestRef = useRef<Record<string, unknown> | null>(null);
   const traineeAutoMeetingLessonRef = useRef<string | null>(null);
   const trainerAutoMeetingLessonRef = useRef<string | null>(null);
+  const traineeNavSuppressLessonRef = useRef<string | null>(null);
+  const trainerNavSuppressLessonRef = useRef<string | null>(null);
+  const traineeNavSuppressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const trainerNavSuppressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const acceptInFlightRef = useRef(false);
   const { startRinging, stopRinging } = useInstantLessonRingtone();
 
@@ -169,6 +173,26 @@ export function InstantLessonProvider({
       expiryTimerRef.current = null;
     }
   }, []);
+
+  const suppressRestoreWhileNavigating = useCallback(
+    (audience: "trainer" | "trainee", lessonId: string) => {
+      const ref =
+        audience === "trainer"
+          ? trainerNavSuppressLessonRef
+          : traineeNavSuppressLessonRef;
+      const timerRef =
+        audience === "trainer"
+          ? trainerNavSuppressTimerRef
+          : traineeNavSuppressTimerRef;
+      ref.current = lessonId;
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        if (ref.current === lessonId) ref.current = null;
+        timerRef.current = null;
+      }, 8_000);
+    },
+    []
+  );
 
   const invalidateSessionLists = useCallback(() => {
     invalidateSessionsNow(queryClient);
@@ -559,6 +583,7 @@ export function InstantLessonProvider({
     const lid = String(trainerIncoming.lessonId);
     if (trainerAutoMeetingLessonRef.current === lid) return;
     trainerAutoMeetingLessonRef.current = lid;
+    suppressRestoreWhileNavigating("trainer", lid);
     clearExpiryTimer();
     void stopRinging();
     markLessonDismissed(lid);
@@ -570,6 +595,7 @@ export function InstantLessonProvider({
     clearExpiryTimer,
     stopRinging,
     markLessonDismissed,
+    suppressRestoreWhileNavigating,
   ]);
 
   const minimizeTrainerAccepted = useCallback(() => {
@@ -717,16 +743,18 @@ export function InstantLessonProvider({
     const lid = String(traineeBooking.lessonId);
     if (traineeAutoMeetingLessonRef.current === lid) return;
     traineeAutoMeetingLessonRef.current = lid;
+    suppressRestoreWhileNavigating("trainee", lid);
     clearExpiryTimer();
     onNavigateToMeeting(lid, { skipLobby: true });
     setTraineeBooking(null);
-  }, [traineeBooking, onNavigateToMeeting, clearExpiryTimer]);
+  }, [traineeBooking, onNavigateToMeeting, clearExpiryTimer, suppressRestoreWhileNavigating]);
 
   const focusTrainerRequestFromSession = useCallback(
     (session: Record<string, unknown>) => {
       if (accountType !== AccountType.TRAINER) return;
       const lessonId = String(session._id ?? session.id ?? "");
       if (!lessonId || dismissedLessonIds.includes(lessonId)) return;
+      if (trainerNavSuppressLessonRef.current === lessonId) return;
 
       const traineeInfo = sessionPartyRecord(session.trainee_info) as TrainerIncoming["traineeInfo"];
       const traineeId = String(
@@ -790,6 +818,7 @@ export function InstantLessonProvider({
     (session: Record<string, unknown>, step: "waiting" | "accepted") => {
       const lessonId = String(session._id ?? session.id ?? "");
       if (!lessonId) return;
+      if (traineeNavSuppressLessonRef.current === lessonId) return;
 
       const coachId = String(session.trainer_id ?? "");
       const traineeId = String(session.trainee_id ?? userId);
@@ -1171,6 +1200,13 @@ export function InstantLessonProvider({
     });
     return () => registerInstantLessonActionHandlers({});
   }, [acceptIncomingPayload, declineIncomingPayload, buildIncomingFromSession]);
+
+  useEffect(() => {
+    return () => {
+      if (traineeNavSuppressTimerRef.current) clearTimeout(traineeNavSuppressTimerRef.current);
+      if (trainerNavSuppressTimerRef.current) clearTimeout(trainerNavSuppressTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     void (async () => {

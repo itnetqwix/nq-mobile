@@ -1,9 +1,11 @@
+import { Ionicons } from "@expo/vector-icons";
 import * as AppleAuthentication from "expo-apple-authentication";
 import React, { useEffect, useState } from "react";
-import { Alert, Platform, StyleSheet, View } from "react-native";
+import { Alert, Platform, Pressable, StyleSheet, Text } from "react-native";
 import { useLoader } from "../../../components/brand/LoaderProvider";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { space } from "../../../theme";
+import { radii, space, ssoBrandColors, typography, useTheme } from "../../../theme";
 import type { AuthScreenProps } from "../../../navigation/types";
 import { postAppleVerify, signInWithAppleNative } from "../api/socialAuth";
 import { setLastAuthMethod } from "../lib/lastAuthMethod";
@@ -16,7 +18,7 @@ type Props = {
 };
 
 /**
- * Apple Sign In — iOS only, uses the native Apple button when available.
+ * Apple Sign In — iOS only. Custom box uses Apple's black/white logo treatment.
  */
 export function AppleSignInButton({ navigation, onTokens, busy, setBusy }: Props) {
   const [available, setAvailable] = useState(false);
@@ -39,7 +41,12 @@ export function AppleSignInButton({ navigation, onTokens, busy, setBusy }: Props
 }
 
 function AppleSignInButtonInner({ navigation, onTokens, busy, setBusy }: Props) {
+  const { t } = useAppTranslation();
+  const { scheme } = useTheme();
   const { showLoader, hideLoader } = useLoader();
+  const onDark = scheme === "dark";
+  const fg = onDark ? ssoBrandColors.appleBlack : ssoBrandColors.appleWhite;
+  const bg = onDark ? ssoBrandColors.appleWhite : ssoBrandColors.appleBlack;
 
   const handleApple = async () => {
     setBusy(true);
@@ -72,20 +79,40 @@ function AppleSignInButtonInner({ navigation, onTokens, busy, setBusy }: Props) 
   };
 
   return (
-    <View style={[styles.wrap, busy && styles.disabled]} pointerEvents={busy ? "none" : "auto"}>
-      <AppleAuthentication.AppleAuthenticationButton
-        buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-        buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-        cornerRadius={12}
-        style={styles.nativeBtn}
-        onPress={handleApple}
-      />
-    </View>
+    <Pressable
+      style={({ pressed }) => [
+        styles.socialBtn,
+        { backgroundColor: bg, borderColor: bg },
+        busy && styles.disabled,
+        pressed && !busy && styles.pressed,
+      ]}
+      onPress={handleApple}
+      disabled={busy}
+      accessibilityRole="button"
+      accessibilityLabel={t("auth.continueWithApple")}
+    >
+      <Ionicons name="logo-apple" size={22} color={fg} />
+      <Text style={[styles.socialLabel, { color: fg }]}>
+        {t("auth.continueWithApple")}
+      </Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, minHeight: 52, justifyContent: "center" },
+  socialBtn: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.sm,
+    paddingVertical: space.md,
+    paddingHorizontal: space.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    minHeight: 52,
+  },
+  socialLabel: { ...typography.label, fontWeight: "700" },
   disabled: { opacity: 0.5 },
-  nativeBtn: { width: "100%", height: 52 },
+  pressed: { opacity: 0.88 },
 });

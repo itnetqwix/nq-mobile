@@ -63,6 +63,12 @@ describe("sessionUtils", () => {
     expect(canJoinSession(instantPendingJoin, now)).toBe(true);
   });
 
+  it("does not mark a first-time instant join as rejoin", () => {
+    const now = new Date("2026-06-15T12:02:00.000Z");
+    expect(canJoinSession(instantPendingJoin, now)).toBe(true);
+    expect(canRejoinLesson(instantPendingJoin, now)).toBe(false);
+  });
+
   it("pending instant awaits accept", () => {
     const pending = {
       is_instant: true,

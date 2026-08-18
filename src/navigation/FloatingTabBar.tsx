@@ -5,21 +5,19 @@ import { Platform, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeColors } from "../theme";
-import { useTabBarAnimatedOffset } from "./TabBarScrollContext";
+import { useTabBarAnimatedOffset, useTabBarOverlayInsetSetter } from "./TabBarScrollContext";
+import {
+  FLOATING_TAB_BAR_HEIGHT,
+  tabBarOverlayInset,
+} from "./tabBarInsets";
 
-/** Height of the tab bar content row (excluding safe area). */
-export const FLOATING_TAB_BAR_HEIGHT = 56;
-/** Legacy constant — fixed bar sits flush on the bottom edge. */
-export const FLOATING_TAB_BAR_BOTTOM_GAP = 0;
-/** Legacy constant — fixed bar spans full width. */
-export const FLOATING_TAB_BAR_HORIZONTAL_INSET = 0;
-
-const SCROLL_CLEARANCE_BELOW_BAR = 8;
-
-/** Scroll padding so list content clears the fixed tab bar. */
-export function floatingTabBarBottomInset(safeBottom: number): number {
-  return safeBottom + FLOATING_TAB_BAR_HEIGHT + SCROLL_CLEARANCE_BELOW_BAR;
-}
+export {
+  FLOATING_TAB_BAR_HEIGHT,
+  FLOATING_TAB_BAR_BOTTOM_GAP,
+  FLOATING_TAB_BAR_HORIZONTAL_INSET,
+  floatingTabBarBottomInset,
+  tabBarOverlayInset,
+} from "./tabBarInsets";
 
 type Props = BottomTabBarProps;
 
@@ -30,10 +28,17 @@ export function FloatingTabBar(props: Props) {
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
   const animatedHost = useTabBarAnimatedOffset();
+  const setOverlayInset = useTabBarOverlayInsetSetter();
   const focusedRouteKey = props.state.routes[props.state.index]?.key;
   const focusedOptions = focusedRouteKey ? props.descriptors[focusedRouteKey]?.options : undefined;
   const tabBarStyle = focusedOptions?.tabBarStyle;
   const hidden = StyleSheet.flatten(tabBarStyle as any)?.display === "none";
+  const overlayInset = tabBarOverlayInset(hidden, insets.bottom);
+
+  React.useLayoutEffect(() => {
+    setOverlayInset?.(overlayInset);
+  }, [overlayInset, setOverlayInset]);
+
   if (hidden) return null;
 
   return (

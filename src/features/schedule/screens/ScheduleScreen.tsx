@@ -24,8 +24,7 @@ import { queryKeys } from "../../../lib/queryKeys";
 import { fetchTrainerSlots } from "../../home/api/homeApi";
 import { UpcomingSessionsScreen } from "../../sessions/screens/UpcomingSessionsScreen";
 import type { MainTabScreenProps } from "../../../navigation/types";
-import { floatingTabBarBottomInset } from "../../../navigation/FloatingTabBar";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTabBarBottomInset";
 import { CoachMark } from "../../onboarding";
 import { useHomeScrollHandler } from "../../home/hooks/useHomeScrollHandler";
 import { TrainerAvailabilityCalendarPreview } from "../../dashboard/components/trainer/TrainerAvailabilityCalendarPreview";
@@ -66,15 +65,11 @@ function TrainerSchedule() {
   const { user } = useAuth();
   const homeScroll = useHomeScrollHandler();
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
-  const insets = useSafeAreaInsets();
   const trainerTz =
     typeof user?.time_zone === "string" && user.time_zone.trim()
       ? user.time_zone.trim()
       : "America/New_York";
-  const listPadBottom = useMemo(
-    () => floatingTabBarBottomInset(insets.bottom) + space.md,
-    [insets.bottom]
-  );
+  const listPadBottom = useFloatingTabBarBottomInset(space.md);
   const { data: inventory = [], isLoading, isRefetching, refetch } = useQuery({
     queryKey: queryKeys.trainer.slots,
     queryFn: fetchTrainerSlots,

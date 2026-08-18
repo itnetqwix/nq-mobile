@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
 import type { MainTabParamList } from "./types";
+import { useTabBarOverlayInset } from "./TabBarScrollContext";
 
 const TAB_ORDER: (keyof MainTabParamList)[] = ["Home", "Schedule", "Chats"];
 const SWIPE_THRESHOLD = 56;
@@ -27,6 +28,7 @@ function useHomeStackAtRoot(): boolean {
 export function TabSwipeShell({ tabIndex, children }: Props) {
   const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
   const homeAtRoot = useHomeStackAtRoot();
+  const overlayInset = useTabBarOverlayInset() ?? 0;
 
   const swipeEnabled = tabIndex !== 0 || homeAtRoot;
 
@@ -70,7 +72,12 @@ export function TabSwipeShell({ tabIndex, children }: Props) {
 
   return (
     <GestureDetector gesture={gesture}>
-      <View style={styles.fill}>{children}</View>
+      <View
+        collapsable={false}
+        style={[styles.fill, { paddingBottom: overlayInset }]}
+      >
+        {children}
+      </View>
     </GestureDetector>
   );
 }

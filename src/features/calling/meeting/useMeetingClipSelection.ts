@@ -9,7 +9,13 @@ import {
   NOTIFICATION_TITLES,
   NOTIFICATION_TYPES,
 } from "../../notifications/NotificationContext";
-import { clipIdOf, playableBookingClips } from "../clipSyncUtils";
+import type { LocalToastPayload } from "../../notifications/NotificationContext";
+import {
+  clipIdOf,
+  clipPlaybackIssueText,
+  isPlayableVideoClip,
+  playableBookingClips,
+} from "../clipSyncUtils";
 import {
   clampSeekToBufferedEnd,
   REMOTE_SEEK_BUFFER_HEADROOM_SECONDS,
@@ -51,12 +57,7 @@ type UseMeetingClipSelectionArgs = {
   clipSync: ClipSyncApi;
   meetingLayout: MeetingLayoutApi;
   queryClient: QueryClient;
-  pushLocalToast: (toast: {
-    title: string;
-    description: string;
-    type: string;
-    [key: string]: unknown;
-  }) => void;
+  pushLocalToast: (toast: LocalToastPayload) => void;
   hasClipStage: boolean;
   clipPaneUrisEarly: (string | null | undefined)[];
   paneReadyRef: React.MutableRefObject<[boolean, boolean]>;
@@ -121,9 +122,10 @@ export function useMeetingClipSelection({
         meetingLayout.clearFocus();
         return;
       }
-      const playable = clips.filter((c) => getClipPlaybackUrl(c));
+      const playable = clips.filter((c) => isPlayableVideoClip(c) && getClipPlaybackUrl(c));
       if (playable.length === 0) {
-        Alert.alert("Video unavailable", "Could not resolve playback URLs for the selected videos.");
+        const issue = clipPlaybackIssueText(clips[0]);
+        Alert.alert(issue.title, issue.message);
         return;
       }
       const primary = playable[0];
@@ -141,12 +143,10 @@ export function useMeetingClipSelection({
         handleClipsPicked([]);
         return;
       }
-      const playable = clips.filter((c) => getClipPlaybackUrl(c));
+      const playable = clips.filter((c) => isPlayableVideoClip(c) && getClipPlaybackUrl(c));
       if (playable.length === 0) {
-        Alert.alert(
-          "Video unavailable",
-          "Could not resolve playback URLs for the selected videos."
-        );
+        const issue = clipPlaybackIssueText(clips[0]);
+        Alert.alert(issue.title, issue.message);
         return;
       }
       try {

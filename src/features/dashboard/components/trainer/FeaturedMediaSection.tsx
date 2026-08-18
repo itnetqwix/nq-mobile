@@ -11,16 +11,16 @@ import {
   Text,
   View,
 } from "react-native";
-import { apiClient } from "../../../api/client";
-import { Button, Card, FormField } from "../../../components/ui";
-import { API_ROUTES } from "../../../config/apiRoutes";
-import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { getS3ImageUrl } from "../../../lib/imageUtils";
+import { apiClient } from "../../../../api/client";
+import { Button, Card, FormField } from "../../../../components/ui";
+import { API_ROUTES } from "../../../../config/apiRoutes";
+import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
+import { getS3ImageUrl } from "../../../../lib/imageUtils";
 import { brandImages } from "@/constants/images";
-import { putFileToPresignedUrl } from "../../../lib/presignedPut";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { putFileToPresignedUrl } from "../../../../lib/presignedPut";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { putProfile } from "../../home/api/homeApi";
+import { putProfile } from "../../../home/api/homeApi";
 
 export type FeaturedMediaItem = {
   title: string;

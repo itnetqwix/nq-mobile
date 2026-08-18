@@ -358,11 +358,6 @@ export function useMeetingPostCallFlow({
             clearTrainerIncoming();
             endCall();
             void openPostCallFlow();
-            pushLocalToast({
-              title: "Session ended",
-              description: msg,
-              type: NOTIFICATION_TYPES.TRANSCATIONAL,
-            });
             return;
           }
           // Fallback: asymmetric departure if hard-end is rejected mid-lesson.

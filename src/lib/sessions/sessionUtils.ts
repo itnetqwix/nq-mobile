@@ -564,13 +564,6 @@ export function canRejoinLesson(session: any, now = new Date()): boolean {
     const endedMs = new Date(session.actual_end_at).getTime();
     if (Number.isFinite(endedMs) && now.getTime() >= endedMs) return false;
   }
-  // Still inside the normal join window → treat as join, not rejoin.
-  if (canJoinSession(session, now)) return true;
-
-  // Booked window ended → no rejoin (matches backend validateDepartedPartyRejoin).
-  const bookedEnd = getSessionEnd(session);
-  if (bookedEnd && now.getTime() > bookedEnd.getTime()) return false;
-
   const joined =
     !!session?.both_joined_at ||
     !!session?.first_joined_at ||
@@ -579,6 +572,10 @@ export function canRejoinLesson(session: any, now = new Date()): boolean {
 
   // Rejoin only after someone actually entered the lesson.
   if (!joined) return false;
+
+  // Booked window ended → no rejoin (matches backend validateDepartedPartyRejoin).
+  const bookedEnd = getSessionEnd(session);
+  if (bookedEnd && now.getTime() > bookedEnd.getTime()) return false;
 
   return status === "confirmed" || status === "upcoming";
 }

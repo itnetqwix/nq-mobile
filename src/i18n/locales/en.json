@@ -138,6 +138,8 @@
     "termsConditions": "Terms & conditions",
     "privacyPolicy": "Privacy policy",
     "orContinueWith": "or continue with",
+    "continueWithGoogle": "Continue with Google",
+    "continueWithApple": "Continue with Apple",
     "tcpaRequired": "Please accept SMS/email notifications to continue.",
     "passwordMustInclude": "Password must include: {{detail}}.",
     "passwordsMismatch": "Passwords do not match.",
@@ -191,13 +193,13 @@
     "signOutAllDone": "Signed out from all devices.",
     "continueAsGuest": "Continue as guest",
     "continueAsGuestPrefix": "Just browsing?",
-    "lastUsed": "Last used",
-    "lastUsedHint": {
-      "google": "You signed in with Google last time. Use the Google button below.",
-      "apple": "You signed in with Apple last time. Use the Apple button below.",
-      "password": "You signed in with email last time. Enter your password to continue.",
-      "magic-link": "Last time you used a magic link. Tap below to send one again."
-    },
+    // "lastUsed": "Last used",
+    // "lastUsedHint": {
+    //   "google": "You signed in with Google last time. Use the Google button below.",
+    //   "apple": "You signed in with Apple last time. Use the Apple button below.",
+    //   "password": "You signed in with email last time. Enter your password to continue.",
+    //   "magic-link": "Last time you used a magic link. Tap below to send one again."
+    // },
     "magicLink": {
       "entryCta": "Email me a sign-in link",
       "title": "Sign in with email",
@@ -999,17 +1001,27 @@
   },
   "pricing": {
     "breakdown": {
-      "sessionSubtotal": "Session subtotal",
+      "lessonDuration": "Lesson",
+      "lessonDurationValue": "{{minutes}} min · {{hourly}}/hr",
+      "hourlyRate": "Hourly rate",
+      "hourlyRateValue": "{{rate}}/hr",
+      "session": "Session",
+      "sessionSubtotal": "Session",
       "discount": "Discount",
+      "platformFee": "Platform fee",
+      "platformFeeFree": "Free",
+      "calculating": "Calculating…",
+      "calculatingFees": "Updating fees…",
       "walletPortion": "Wallet portion",
       "cardPortion": "Card portion",
-      "totalCharged": "Total charged",
+      "totalAmount": "Total amount",
+      "totalCharged": "Total amount",
       "free": "Free",
       "feesHint": "Tap the info icon next to any line to see what it covers."
     },
     "chargeInfo": {
       "sessionSubtotal": {
-        "title": "Session subtotal",
+        "title": "Session",
         "body": "The expert's rate for the time you booked, before promos, platform fees, processing, or taxes."
       },
       "promoDiscount": {
@@ -1019,6 +1031,10 @@
       "platformFee": {
         "title": "Platform fee",
         "body": "Helps run NetQwix — scheduling, secure video, support, and keeping experts and enthusiasts connected."
+      },
+      "serviceFee": {
+        "title": "Service fee",
+        "body": "Covers expert-side platform services such as payouts, session tools, and account support."
       },
       "processingFee": {
         "title": "Processing fee",
@@ -1041,7 +1057,7 @@
         "body": "The remaining amount charged to your card when you split payment with your wallet."
       },
       "totalCharged": {
-        "title": "Total charged",
+        "title": "Total amount",
         "body": "The full amount you authorize at checkout, including session price, fees, taxes, and any promo savings."
       }
     }

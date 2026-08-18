@@ -49,6 +49,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { HomeStackParamList } from "../../../navigation/types";
 import { openShellSurface } from "../../../navigation/openShellSurface";
+import { clipPlaybackIssueText, clipPlaybackStatusOf } from "../../calling/clipSyncUtils";
 
 type ClipTab = "mine" | "library";
 
@@ -68,6 +69,7 @@ function clipToPlaylistItem(
   clip: Record<string, unknown>,
   t: (key: string, opts?: Record<string, unknown>) => string
 ): LockerViewerPlaylistItem | null {
+  if (clipPlaybackStatusOf(clip) !== "ready") return null;
   const uri = getClipPlaybackUrl(clip);
   if (!uri) return null;
   const sharer = clip.sharer as Record<string, unknown> | undefined;
@@ -361,6 +363,19 @@ export function ClipsScreen() {
         justifyContent: "center",
         backgroundColor: palette.mediaScrimLight,
       },
+      processingOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        alignItems: "center",
+        justifyContent: "flex-end",
+        padding: 6,
+        backgroundColor: "rgba(0,0,0,0.36)",
+      },
+      processingOverlayText: {
+        color: palette.brandTextOn,
+        fontSize: 10,
+        fontWeight: "700",
+        textAlign: "center",
+      },
       sharedBadge: {
         position: "absolute",
         top: 4,
@@ -390,6 +405,15 @@ export function ClipsScreen() {
         backgroundColor: palette.brandSubtle,
       },
       libChipText: { fontSize: 10, fontWeight: "700", color: palette.brandNavy },
+      statusChip: {
+        alignSelf: "flex-start",
+        marginTop: 4,
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: radii.pill,
+        backgroundColor: palette.surfaceMuted,
+      },
+      statusChipText: { fontSize: 10, fontWeight: "700", color: palette.text },
       libAction: { padding: 4 },
       selectMark: {
         width: 22,
@@ -554,14 +578,16 @@ export function ClipsScreen() {
   );
 
   const openClip = (clip: Record<string, unknown>) => {
+    const playbackStatus = clipPlaybackStatusOf(clip);
+    if (playbackStatus !== "ready") {
+      const issue = clipPlaybackIssueText(clip);
+      Alert.alert(issue.title, issue.message);
+      return;
+    }
     const uri = getClipPlaybackUrl(clip);
     if (!uri) {
-      Alert.alert(
-        t("locker.clipUnavailableTitle", { defaultValue: "Video unavailable" }),
-        t("locker.clipUnavailableBody", {
-          defaultValue: "This clip is still processing or the file is missing. Pull to refresh and try again.",
-        })
-      );
+      const issue = clipPlaybackIssueText(clip);
+      Alert.alert(issue.title, issue.message);
       return;
     }
     const sharer = clip.sharer as Record<string, unknown> | undefined;
@@ -703,6 +729,13 @@ export function ClipsScreen() {
     const canSelectInShareMode = shareMode && tab === "mine" && !!clipId && !isSharedCopy;
     const isSelected = canSelectInShareMode && !!selectedClipIds[clipId];
     const clipTitle = String(clip.title ?? clip.file_name ?? t("locker.clipDefault"));
+    const playbackStatus = clipPlaybackStatusOf(clip);
+    const playbackChipText =
+      playbackStatus === "processing"
+        ? t("locker.clipPlaybackProcessing", { defaultValue: "Converting" })
+        : playbackStatus === "failed"
+          ? t("locker.clipPlaybackFailed", { defaultValue: "Conversion failed" })
+          : null;
 
     const thumbBlock = (
       <View style={styles.thumbWrap}>
@@ -719,9 +752,14 @@ export function ClipsScreen() {
             <Ionicons name="people" size={10} color={c.brandTextOn} />
           </View>
         ) : null}
-        {!canSelectInShareMode ? (
+        {!canSelectInShareMode && playbackStatus === "ready" ? (
           <View style={styles.playOverlay} pointerEvents="none">
             <Ionicons name="play-circle" size={34} color={c.brandTextOn} />
+          </View>
+        ) : null}
+        {playbackChipText ? (
+          <View style={styles.processingOverlay} pointerEvents="none">
+            <Text style={styles.processingOverlayText}>{playbackChipText}</Text>
           </View>
         ) : null}
       </View>
@@ -744,6 +782,11 @@ export function ClipsScreen() {
           {statusText ? (
             <View style={styles.libChip}>
               <Text style={styles.libChipText}>{statusText}</Text>
+            </View>
+          ) : null}
+          {playbackChipText ? (
+            <View style={styles.statusChip}>
+              <Text style={styles.statusChipText}>{playbackChipText}</Text>
             </View>
           ) : null}
           {!isSharedCopy && clip.createdAt ? (

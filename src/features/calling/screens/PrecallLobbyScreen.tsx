@@ -135,9 +135,12 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
           audio: true,
           video: {
             facingMode: "user",
-            width: { ideal: 720 },
-            height: { ideal: 1280 },
-            frameRate: { ideal: 24, max: 30 },
+            // Keep the lobby preview intentionally lighter than the real lesson.
+            // We tear this stream down before the meeting engine reacquires media,
+            // so a smaller preview reduces the "camera starting" delay on join.
+            width: { ideal: 480 },
+            height: { ideal: 854 },
+            frameRate: { ideal: 15, max: 24 },
           },
         })) as unknown as MediaStream;
         if (cancelled) {

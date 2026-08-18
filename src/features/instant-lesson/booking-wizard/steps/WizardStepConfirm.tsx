@@ -29,6 +29,9 @@ type Props = {
   promoLabel?: string;
   chargingPrice: number;
   pricingQuote?: PricingQuote | null;
+  confirmQuoteLoading?: boolean;
+  hourlyRate?: number;
+  payableAmount?: number;
   paymentMethod?: "wallet" | "card" | "mixed";
   walletAmount?: number;
   isSubmitting: boolean;
@@ -46,6 +49,9 @@ export function WizardStepConfirm({
   promoLabel,
   chargingPrice,
   pricingQuote,
+  confirmQuoteLoading = false,
+  hourlyRate = 0,
+  payableAmount,
   paymentMethod,
   walletAmount,
   isSubmitting,
@@ -81,20 +87,6 @@ export function WizardStepConfirm({
             {selectedClipIds.length === 0 ? "None" : `${selectedClipIds.length} selected`}
           </Text>
         </View>
-        {promoResult?.valid && (promoResult.discount_amount ?? 0) > 0 ? (
-          <>
-            <View style={styles.summaryLine}>
-              <Text style={styles.summaryKey}>Subtotal</Text>
-              <Text style={styles.summaryValue}>${expectedPrice.toFixed(2)}</Text>
-            </View>
-            <View style={styles.summaryLine}>
-              <Text style={styles.summaryKey}>Discount</Text>
-              <Text style={[styles.summaryValue, { color: c.success }]}>
-                -${(promoResult.discount_amount ?? 0).toFixed(2)}
-              </Text>
-            </View>
-          </>
-        ) : null}
         {couponCode.trim() ? (
           <View style={styles.summaryLine}>
             <Text style={styles.summaryKey}>Promo</Text>
@@ -106,6 +98,7 @@ export function WizardStepConfirm({
         sessionSubtotal={expectedPrice}
         pricingQuote={pricingQuote}
         chargeTotal={chargeTotal}
+        payableAmount={payableAmount}
         promoDiscount={
           promoDiscountAmount > 0
             ? promoDiscountAmount
@@ -115,6 +108,9 @@ export function WizardStepConfirm({
         }
         promoLabel={promoLabel ?? promoResult?.display_label}
         walletPortionDollars={mixedSplit?.canPayMixed ? mixedSplit.walletPortion : undefined}
+        durationMinutes={durationMinutes}
+        hourlyRate={hourlyRate}
+        quoteLoading={confirmQuoteLoading}
       />
       {mixedSplit?.canPayMixed ? (
         <Text style={sharedStepStyles.muted}>

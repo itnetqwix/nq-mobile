@@ -22,9 +22,35 @@ export function chargeTotalDollars(quote: PricingQuote | null | undefined): numb
   return quote.chargeTotalCents / 100;
 }
 
+/** Total shown in checkout breakdown — quote charge wins over pre-fee promo/session estimates. */
+export function resolveBreakdownTotal(args: {
+  pricingQuote?: PricingQuote | null;
+  chargeTotal?: number;
+  payableAmount?: number;
+  sessionSubtotal: number;
+}): number {
+  const fromQuote = chargeTotalDollars(args.pricingQuote);
+  if (fromQuote != null) return fromQuote;
+  // payableAmount (post-promo) takes precedence over chargeTotal (pre-promo).
+  if (args.payableAmount != null) return args.payableAmount;
+  if (args.chargeTotal != null) return args.chargeTotal;
+  return args.sessionSubtotal;
+}
+
 export function feeRowsFromQuote(quote: PricingQuote | null | undefined): PricingBreakdownRow[] {
   if (!quote?.breakdown?.length) return [];
   return quote.breakdown.filter(
-    (row) => row.key !== "session_subtotal" && row.key !== "total"
+    (row) =>
+      row.key !== "session_subtotal" &&
+      row.key !== "total" &&
+      row.key !== "promo_discount"
   );
+}
+
+export function promoDiscountFromQuote(
+  quote: PricingQuote | null | undefined
+): number | undefined {
+  const row = quote?.breakdown?.find((r) => r.key === "promo_discount");
+  if (!row?.amountMinor) return undefined;
+  return Math.abs(row.amountMinor) / 100;
 }

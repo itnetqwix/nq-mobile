@@ -83,7 +83,6 @@ describe("auth screen flows (structural)", () => {
     expect(login).toContain('navigate("MagicLinkRequest"');
     expect(login).toContain("signIn(");
     expect(login).toContain("SocialAuthButtons");
-    expect(login).toContain("rememberMe");
     expect(login).toContain("wakeUpRequired");
     expect(login).toContain('navigate("WakeUp"');
   });

@@ -12,3 +12,12 @@ export const socialBrandColors = {
   facebook: { color: "#1877F2", bg: "#E8F1FE" },
   instagram: { color: "#E4405F", bg: "#FDE8EF" },
 } as const;
+
+/** Official Google / Apple sign-in button chrome (fixed brand hues). */
+export const ssoBrandColors = {
+  googleBg: "#FFFFFF",
+  googleBorder: "#747775",
+  googleText: "#1F1F1F",
+  appleBlack: "#000000",
+  appleWhite: "#FFFFFF",
+} as const;

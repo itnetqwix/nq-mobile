@@ -1,10 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect } from "react";
-import { Alert, Pressable, StyleSheet, Text } from "react-native";
+import { Alert, Image, Pressable, StyleSheet, Text } from "react-native";
 import { useLoader } from "../../../components/brand/LoaderProvider";
+import { brandImages } from "../../../constants/images";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { emailFromIdToken, nameFromIdToken, pictureFromIdToken } from "../../../lib/jwt/decodeJwtPayload";
-import { radii, space, typography, useThemeColors } from "../../../theme";
+import { radii, space, ssoBrandColors, typography } from "../../../theme";
 import type { AuthScreenProps } from "../../../navigation/types";
 import { isGoogleConfiguredForPlatform, postGoogleVerify, useGoogleAuthRequest } from "../api/socialAuth";
 import { setLastAuthMethod } from "../lib/lastAuthMethod";
@@ -21,7 +22,6 @@ type Props = {
  * Google slot in the social row. Hook only runs when platform has a client ID.
  */
 export function GoogleSignInButton({ navigation, onTokens, busy, setBusy, mode = "login" }: Props) {
-  const c = useThemeColors();
   const { showLoader, hideLoader } = useLoader();
 
   if (!isGoogleConfiguredForPlatform()) {
@@ -35,7 +35,6 @@ export function GoogleSignInButton({ navigation, onTokens, busy, setBusy, mode =
       busy={busy}
       setBusy={setBusy}
       mode={mode}
-      c={c}
       showLoader={showLoader}
       hideLoader={hideLoader}
     />
@@ -43,13 +42,13 @@ export function GoogleSignInButton({ navigation, onTokens, busy, setBusy, mode =
 }
 
 function GooglePlaceholder({ busy }: { busy: boolean }) {
-  const c = useThemeColors();
+  const { t } = useAppTranslation();
   return (
     <Pressable
       style={({ pressed }) => [
         styles.socialBtn,
-        { borderColor: c.border, backgroundColor: c.surface, opacity: busy ? 0.5 : 1 },
-        pressed && !busy && { opacity: 0.88 },
+        busy && styles.disabled,
+        pressed && !busy && styles.pressed,
       ]}
       disabled={busy}
       onPress={() =>
@@ -58,9 +57,11 @@ function GooglePlaceholder({ busy }: { busy: boolean }) {
           "Add EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID (or use your web client ID in .env) and restart the app."
         )
       }
+      accessibilityRole="button"
+      accessibilityLabel={t("auth.continueWithGoogle")}
     >
-      <Ionicons name="logo-google" size={22} color={c.text} />
-      <Text style={[styles.socialLabel, { color: c.text }]}>Google</Text>
+      <Image source={brandImages.googleG} style={styles.googleMark} resizeMode="contain" />
+      <Text style={styles.socialLabel}>{t("auth.continueWithGoogle")}</Text>
     </Pressable>
   );
 }
@@ -71,14 +72,13 @@ function GoogleSignInButtonInner({
   busy,
   setBusy,
   mode: _mode,
-  c,
   showLoader,
   hideLoader,
 }: Props & {
-  c: ReturnType<typeof useThemeColors>;
   showLoader: (msg: string) => void;
   hideLoader: () => void;
 }) {
+  const { t } = useAppTranslation();
   const [request, response, promptGoogle] = useGoogleAuthRequest();
 
   useEffect(() => {
@@ -136,29 +136,41 @@ function GoogleSignInButtonInner({
     <Pressable
       style={({ pressed }) => [
         styles.socialBtn,
-        { borderColor: c.border, backgroundColor: c.surface, opacity: busy ? 0.5 : 1 },
-        pressed && !busy && { opacity: 0.88 },
+        (busy || !request) && styles.disabled,
+        pressed && !busy && styles.pressed,
       ]}
       onPress={handleGoogle}
       disabled={busy || !request}
+      accessibilityRole="button"
+      accessibilityLabel={t("auth.continueWithGoogle")}
     >
-      <Ionicons name="logo-google" size={22} color={c.text} />
-      <Text style={[styles.socialLabel, { color: c.text }]}>Google</Text>
+      <Image source={brandImages.googleG} style={styles.googleMark} resizeMode="contain" />
+      <Text style={styles.socialLabel}>{t("auth.continueWithGoogle")}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   socialBtn: {
-    flex: 1,
+    width: "100%",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: space.sm,
     paddingVertical: space.md,
+    paddingHorizontal: space.md,
     borderRadius: radii.md,
     borderWidth: 1,
+    borderColor: ssoBrandColors.googleBorder,
+    backgroundColor: ssoBrandColors.googleBg,
     minHeight: 52,
   },
-  socialLabel: { ...typography.label, fontWeight: "700" },
+  googleMark: { width: 22, height: 22 },
+  socialLabel: {
+    ...typography.label,
+    fontWeight: "700",
+    color: ssoBrandColors.googleText,
+  },
+  disabled: { opacity: 0.5 },
+  pressed: { opacity: 0.88 },
 });

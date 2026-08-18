@@ -54,6 +54,9 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
               visiblePromos={w.visiblePromos}
               expectedPrice={w.expectedPrice}
               durationPreviewQuote={w.durationPreviewQuote}
+              durationQuoteLoading={w.durationQuoteLoading}
+              hourlyRate={w.hourlyRate}
+              payableAmount={w.payableAmount}
               eligibility={w.eligibility}
               eligibilityLoading={w.eligibilityLoading}
             />
@@ -102,6 +105,9 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
               promoLabel={w.promoLabel}
               chargingPrice={w.chargingPrice}
               pricingQuote={w.pricingQuote}
+              confirmQuoteLoading={w.confirmQuoteLoading}
+              hourlyRate={w.hourlyRate}
+              payableAmount={w.payableAmount}
               paymentMethod={w.paymentMethod}
               walletAmount={w.walletAmount}
               isSubmitting={w.submitIsPending}

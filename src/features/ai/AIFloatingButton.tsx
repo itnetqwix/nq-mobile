@@ -1,9 +1,7 @@
 import React, { useRef } from "react";
 import { Animated, Pressable, StyleSheet, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReduceMotion } from "../../lib/a11y";
-import { floatingTabBarBottomInset } from "../../navigation/FloatingTabBar";
 import { typography, useThemeColors, useThemedStyles } from "../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 
@@ -19,8 +17,7 @@ export default function AIFloatingButton({ onPress, label }: Props) {
   const { t } = useAppTranslation();
   const colors = useThemeColors();
   const styles = useFabStyles();
-  const insets = useSafeAreaInsets();
-  const bottom = floatingTabBarBottomInset(insets.bottom) + FAB_CLEARANCE_ABOVE_TAB;
+  const bottom = FAB_CLEARANCE_ABOVE_TAB;
 
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const pulseAnim = useRef(new Animated.Value(0.4)).current;

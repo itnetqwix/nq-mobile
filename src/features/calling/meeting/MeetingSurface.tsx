@@ -369,6 +369,15 @@ export function MeetingSurface({
     });
   }, [queryClient, lessonId]);
 
+  const handlePeerClipsShared = useCallback(() => {
+    pushLocalToast({
+      title: "Enthusiast shared videos",
+      description: "Review the videos your Enthusiast sent during the lesson.",
+      type: NOTIFICATION_TYPES.TRANSCATIONAL,
+      bookingInfo: { kind: "trainee_shared_clips" },
+    });
+  }, [pushLocalToast]);
+
   const clipSync = useClipSync({
     socket,
     fromUserId: myId,
@@ -376,16 +385,7 @@ export function MeetingSurface({
     sessionId: lessonId,
     isTrainer,
     networkTier: networkAdaptive.mode,
-    onPeerClipsShared: isTrainer
-      ? () => {
-          pushLocalToast({
-            title: "Enthusiast shared videos",
-            description: "Review the videos your Enthusiast sent during the lesson.",
-            type: NOTIFICATION_TYPES.TRANSCATIONAL,
-            bookingInfo: { kind: "trainee_shared_clips" },
-          });
-        }
-      : undefined,
+    onPeerClipsShared: isTrainer ? handlePeerClipsShared : undefined,
   });
 
   const videoReadiness = useLessonVideoReadiness({
@@ -1463,6 +1463,8 @@ export function MeetingSurface({
         endedNotice={endedNotice as { reason?: string | null } | null}
         lessonId={lessonId}
         isTrainer={isTrainer}
+        myId={myId}
+        peerId={peerId}
         peerDisplayName={peerDisplayName}
         dismissEndedNotice={dismissEndedNotice}
         partnerStayedAfterDeparture={partnerStayedAfterDeparture}

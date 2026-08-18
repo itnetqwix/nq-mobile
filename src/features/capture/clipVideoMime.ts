@@ -19,6 +19,16 @@ const CLIP_VIDEO_ALIASES: Record<string, string> = {
   "video/3gp": "video/3gpp",
   "video/x-ms-wmv": "video/x-ms-wmv",
   "video/wmv": "video/x-ms-wmv",
+  "video/x-flv": "video/x-flv",
+  "video/flv": "video/x-flv",
+  "video/ogg": "video/ogg",
+  "video/mp2t": "video/mp2t",
+  "video/vnd.dlna.mpeg-tts": "video/mp2t",
+  "application/mp2t": "video/mp2t",
+  "application/mxf": "application/mxf",
+  "video/mxf": "application/mxf",
+  "video/dv": "video/dv",
+  "video/x-dv": "video/dv",
 };
 
 const CLIP_VIDEO_EXT: Record<string, string> = {
@@ -32,10 +42,23 @@ const CLIP_VIDEO_EXT: Record<string, string> = {
   avi: "video/x-msvideo",
   mkv: "video/x-matroska",
   "3gp": "video/3gpp",
+  "3gpp": "video/3gpp",
   wmv: "video/x-ms-wmv",
+  flv: "video/x-flv",
+  ogv: "video/ogg",
+  ogm: "video/ogg",
+  ts: "video/mp2t",
+  mts: "video/mp2t",
+  m2ts: "video/mp2t",
+  mxf: "application/mxf",
+  dv: "video/dv",
+  mod: "video/mp2t",
+  tod: "video/mp2t",
+  vob: "video/mpeg",
 };
 
-export const CLIP_VIDEO_FORMAT_HINT = "MP4, MOV, WebM, MPEG, AVI, or MKV";
+export const CLIP_VIDEO_FORMAT_HINT =
+  "MP4, MOV, WebM, MPEG, AVI, MKV, WMV, 3GP, FLV, OGV, TS, MTS, M2TS, MXF, DV, MOD, TOD, or VOB";
 export const CLIP_VIDEO_FORMAT_MESSAGE = `Unsupported video format. Use ${CLIP_VIDEO_FORMAT_HINT}.`;
 
 function fileExt(name?: string | null): string {
@@ -63,7 +86,9 @@ export function resolveCaptureVideoMime(
     type === "application/x-mpegurl" ||
     type === "video" ||
     type === "video/*";
-  if (mimeUnhelpful && fromExt) return fromExt;
+  if ((mimeUnhelpful || type.startsWith("video/") || type.startsWith("application/")) && fromExt) {
+    return fromExt;
+  }
   return null;
 }
 

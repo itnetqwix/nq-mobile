@@ -101,6 +101,7 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
               hourlyRate={w.hourlyRate}
               expectedPrice={w.expectedPrice}
               durationPreviewQuote={w.durationPreviewQuote}
+              durationQuoteLoading={w.durationQuoteLoading}
               sessionTimeSummary={w.sessionTimeSummary}
               trainerTimeLabel={w.trainerTimeLabel}
               onPickAnotherTime={w.returnToDateTime}
@@ -132,6 +133,13 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
               onRemovePromo={w.handleRemovePromo}
               visiblePromos={w.visiblePromos}
               expectedPrice={w.expectedPrice}
+              payableAmount={w.payableAmount}
+              durationMinutes={w.durationMinutes}
+              hourlyRate={w.hourlyRate}
+              pricingQuote={w.durationPreviewQuote}
+              quoteLoading={w.durationQuoteLoading}
+              promoDiscountAmount={w.promoDiscountAmount}
+              promoLabel={w.promoLabel}
               sessionTimeSummary={w.sessionTimeSummary}
               onNext={w.goNext}
               onSkip={w.goNext}
@@ -178,6 +186,9 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
               promoLabel={w.promoLabel}
               chargingPrice={w.chargingPrice}
               pricingQuote={w.pricingQuote}
+              confirmQuoteLoading={w.confirmQuoteLoading}
+              hourlyRate={w.hourlyRate}
+              payableAmount={w.payableAmount}
               paymentMethod={w.paymentMethod}
               walletAmount={w.walletAmount}
               couponCode={w.couponCode}

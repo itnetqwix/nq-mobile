@@ -510,10 +510,11 @@ export function WizardStepPayment({
   }, [priceInfo, presentPaymentSheet, completePayment, totalToCharge, pricingQuote, payableAmount]);
 
   const isFree = payableAmount <= 0 || priceInfo?.skip === true;
-  const hasDiscount =
-    promoResult?.valid &&
-    promoResult.discount_amount != null &&
-    promoResult.discount_amount > 0;
+  const activePricingQuote = wallet.canPayWithWallet
+    ? walletPricingQuote ?? pricingQuote
+    : pricingQuote;
+  const quoteLoading =
+    payableAmount > 0 && !isFree && !activePricingQuote && (loading || !pricingQuote);
 
   return (
     <View testID="wizard-step-payment" style={sharedStepStyles.card}>
@@ -537,29 +538,6 @@ export function WizardStepPayment({
           <Text style={styles.summaryKey}>Duration</Text>
           <Text style={styles.summaryValue}>{lengthLabel}</Text>
         </View>
-        <View style={styles.summaryLine}>
-          <Text style={styles.summaryKey}>Hourly rate</Text>
-          <Text style={styles.summaryValue}>
-            {hourlyRate > 0 ? `$${hourlyRate}/hr + fees & taxes` : "Free"}
-          </Text>
-        </View>
-        {hasDiscount ? (
-          <>
-            <View style={styles.summaryLine}>
-              <Text style={styles.summaryKey}>Subtotal</Text>
-              <Text style={styles.summaryValue}>
-                {fmt(expectedPrice, { currency: activeCurrency })}
-              </Text>
-            </View>
-            <View style={styles.summaryLine}>
-              <Text style={styles.summaryKey}>Discount</Text>
-              <Text style={[styles.summaryValue, styles.promoApplied]}>
-                -{fmt(promoResult!.discount_amount!, { currency: activeCurrency })}
-                {promoResult?.display_label ? ` (${promoResult.display_label})` : ""}
-              </Text>
-            </View>
-          </>
-        ) : null}
         {couponCode.trim() ? (
           <View style={styles.summaryLine}>
             <Text style={styles.summaryKey}>Promo</Text>
@@ -568,16 +546,19 @@ export function WizardStepPayment({
         ) : null}
       </View>
 
-      {!isFree && payableAmount > 0 ? (
+      {expectedPrice > 0 || payableAmount > 0 ? (
         <PricingBreakdownSummary
           sessionSubtotal={expectedPrice}
-          pricingQuote={wallet.canPayWithWallet ? walletPricingQuote ?? pricingQuote : pricingQuote}
+          pricingQuote={activePricingQuote}
           chargeTotal={totalToCharge}
+          payableAmount={payableAmount}
           currency={activeCurrency}
           promoDiscount={promoDiscountAmount > 0 ? promoDiscountAmount : undefined}
           promoLabel={promoLabel}
           walletPortionDollars={canPayMixed ? mixedSplit.walletPortion : undefined}
           durationMinutes={durationMinutes}
+          hourlyRate={hourlyRate}
+          quoteLoading={quoteLoading}
         />
       ) : null}
 

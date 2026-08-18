@@ -9,6 +9,7 @@ import {
   resolveLockedTimelineProgress,
   SCRUB_SEEK_TOLERANCE_SEC,
   shouldApplyScrubSeekSec,
+  shouldApplyTraineeRemoteSeek,
   shouldApplyTraineeSeekOnTimeEvent,
   shouldDebounceTraineeSeek,
   shouldEmitTrainerScrub,
@@ -183,5 +184,35 @@ describe("clipSeekSync", () => {
     expect(shouldResyncClipOnDrift(10, 7, 2)).toBe(true);
     expect(shouldResyncClipOnDrift(10, 9, 2)).toBe(false);
     expect(shouldResyncClipOnDrift(10, undefined, 2)).toBe(false);
+  });
+
+  it("ignores trainee heartbeats unless drift exceeds threshold", () => {
+    expect(
+      shouldApplyTraineeRemoteSeek({
+        isScrubbing: false,
+        playingHeartbeat: true,
+        remoteProgress: 10,
+        localProgress: 9.4,
+        driftResyncSec: 2,
+      })
+    ).toBe(false);
+    expect(
+      shouldApplyTraineeRemoteSeek({
+        isScrubbing: false,
+        playingHeartbeat: true,
+        remoteProgress: 10,
+        localProgress: 7,
+        driftResyncSec: 2,
+      })
+    ).toBe(true);
+    expect(
+      shouldApplyTraineeRemoteSeek({
+        isScrubbing: true,
+        playingHeartbeat: true,
+        remoteProgress: 10,
+        localProgress: 9.4,
+        driftResyncSec: 2,
+      })
+    ).toBe(true);
   });
 });

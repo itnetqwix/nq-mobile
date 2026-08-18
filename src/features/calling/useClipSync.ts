@@ -27,7 +27,9 @@ import {
   normalizeClipsFromSocket,
   isPlayableVideoClip,
   primaryClipFromList,
+  reconcileIncomingPeerClips,
   resolveClipPlayback,
+  sameClipSelectionIds,
   type ClipRecord,
 } from "./clipSyncUtils";
 import { getClipPlaybackUrl } from "../../lib/clipMediaUrl";
@@ -39,8 +41,8 @@ import {
 } from "./clipZoomPanUtils";
 import {
   buildLockedSeekSocketPayload,
+  shouldApplyTraineeRemoteSeek,
   shouldEmitTrainerScrub,
-  shouldApplyTraineeSeekOnTimeEvent,
   shouldResyncClipOnDrift,
 } from "./clipSeekSync";
 import { publishClipScrub } from "./clipScrubBus";
@@ -177,7 +179,9 @@ export function useClipSync({
   >({});
   const bookingPreloadedRef = useRef(false);
   const lockModeRef = useRef(false);
+  const activeClipIdRef = useRef<string | null>(null);
   const selectedClipsRef = useRef<ClipRecord[]>([]);
+  const onPeerClipsSharedRef = useRef<Args["onPeerClipsShared"]>(onPeerClipsShared);
   const pendingPlayAfterLockRef = useRef<boolean | null>(null);
   /** Play event arrived before clip list was ready (trainee load race). */
   const pendingRemotePlayRef = useRef<{
@@ -262,10 +266,15 @@ export function useClipSync({
 
   useEffect(() => {
     selectedClipsRef.current = selectedClips;
+    activeClipIdRef.current = activeClipId;
     if (selectedClips.length > 0) {
       flushPendingRemotePlay();
     }
-  }, [selectedClips, flushPendingRemotePlay]);
+  }, [activeClipId, selectedClips, flushPendingRemotePlay]);
+
+  useEffect(() => {
+    onPeerClipsSharedRef.current = onPeerClipsShared;
+  }, [onPeerClipsShared]);
 
   const matchesSession = useCallback(
     (payload: { sessionId?: string }) => {
@@ -312,15 +321,39 @@ export function useClipSync({
       const type = payload?.type;
 
       if (type === "clips") {
-        const clips = normalizeClipsFromSocket(clipsFromSelectPayload(payload)).slice(0, 2);
+        const incomingClips = normalizeClipsFromSocket(clipsFromSelectPayload(payload)).slice(0, 2);
         const fromPeer = String(payload?.userInfo?.from_user ?? "");
-        if (
+        const isPeerShare =
           isTrainer &&
           fromPeer &&
           fromPeer !== String(fromUserId) &&
+          incomingClips.length > 0;
+        const clips = isPeerShare
+          ? reconcileIncomingPeerClips(
+              selectedClipsRef.current,
+              incomingClips,
+              activeClipIdRef.current
+            )
+          : incomingClips;
+        if (
+          isPeerShare &&
           clips.length > 0
         ) {
-          onPeerClipsShared?.();
+          onPeerClipsSharedRef.current?.();
+        }
+        if (sameClipSelectionIds(selectedClipsRef.current, clips)) {
+          setSelectedClips(clips);
+          if (activeClipIdRef.current) {
+            const activeClip = clips.find(
+              (clip) => clipIdOf(clip) === String(activeClipIdRef.current)
+            );
+            const activeUrl = activeClip ? resolveClipPlayback(activeClip).url : null;
+            if (activeUrl) {
+              setActiveClipUrl(activeUrl);
+            }
+          }
+          flushPendingRemotePlay();
+          return;
         }
         applyClipsToState(
           clips,
@@ -499,42 +532,19 @@ export function useClipSync({
           ? isScrubbing
           : !isTrainer && !playingHeartbeat;
       const both = payload?.both === true || !!lockFromPayload;
-      if (
-        !isTrainer &&
-        shouldApplyTraineeSeekOnTimeEvent({ isScrubbing: scrubLikeWeb, playingHeartbeat })
-      ) {
-        publishClipScrub({
-          videoId: vid,
-          progressSec: progressRaw,
-          scrubbing: scrubLikeWeb,
-          lockProgresses: lockFromPayload,
-          both,
-        });
-        setSeekHint({
-          videoId: vid,
-          progress: progressRaw,
-          receivedAt: Date.now(),
-          lockProgresses: lockFromPayload,
-          scrubbing: scrubLikeWeb,
-        });
-        return;
-      }
-      if (!isTrainer && playingHeartbeat) {
+      if (!isTrainer) {
         const localProgress = lastLocalProgressRef.current[vid];
         const driftSec =
           LESSON_NETWORK_TIER_CONFIG[networkTierRef.current].clipDriftResyncSec;
-        if (shouldResyncClipOnDrift(progressRaw, localProgress, driftSec)) {
-          publishClipScrub({
-            videoId: vid,
-            progressSec: progressRaw,
-            scrubbing: false,
-          });
-          setSeekHint({
-            videoId: vid,
-            progress: progressRaw,
-            receivedAt: Date.now(),
-            scrubbing: false,
-          });
+        if (
+          !shouldApplyTraineeRemoteSeek({
+            isScrubbing: scrubLikeWeb,
+            playingHeartbeat,
+            remoteProgress: progressRaw,
+            localProgress,
+            driftResyncSec: driftSec,
+          })
+        ) {
           return;
         }
       }
@@ -730,7 +740,6 @@ export function useClipSync({
     fromUserId,
     isTrainer,
     matchesSession,
-    onPeerClipsShared,
     flushPendingRemotePlay,
     applyPlayingMapForAllClips,
   ]);

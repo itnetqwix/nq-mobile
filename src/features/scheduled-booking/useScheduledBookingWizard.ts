@@ -26,7 +26,6 @@ import {
   assertOnlineForMoney,
   requireOnlineForMoney,
 } from "../../lib/network/requireOnlineForMoney";
-import { resolvePaymentMethodHint } from "../../lib/payments/pricingQuoteHint";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import { chargeTotalDollars } from "../payments/pricingTypes";
 import { navigateToWalletTopUp } from "../../navigation/navigationRef";
@@ -52,7 +51,7 @@ import {
   trainerIdOf,
   trainerNameOf,
 } from "./trainerUtils";
-import { fetchSessionPricingQuote } from "../payments/fetchSessionPricingQuote";
+import { useSessionPricingQuote } from "../payments/useSessionPricingQuote";
 import type { PricingQuote } from "../payments/pricingTypes";
 import { fetchSmartSchedule, type SmartScheduleSuggestion } from "../ai/smartScheduleApi";
 import { pickAvailableDurations, isSlotConflictMessage } from "./scheduledBookingFlow";
@@ -110,7 +109,6 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
   const [quoteId, setQuoteId] = useState<string | undefined>();
   const [chargingPrice, setChargingPrice] = useState(0);
   const [pricingQuote, setPricingQuote] = useState<PricingQuote | null>(null);
-  const [durationPreviewQuote, setDurationPreviewQuote] = useState<PricingQuote | null>(null);
   const [trainerTimezone, setTrainerTimezone] = useState<string | null>(null);
   const [stepTransitioning, setStepTransitioning] = useState(false);
 
@@ -439,24 +437,49 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     return expectedPrice;
   }, [checkoutPreviewQuery.data, promoResult, expectedPrice]);
 
+  const preQuoteAmount = payableAmount;
+
   const { data: walletBalance } = useWalletBalance(visible);
   const walletAvailable = walletBalance?.balances?.available ?? 0;
-  const durationQuotePaymentHint = useMemo(
-    () =>
-      resolvePaymentMethodHint(
-        walletAvailable,
-        chargeTotalDollars(durationPreviewQuote) ?? payableAmount
-      ),
-    [walletAvailable, durationPreviewQuote, payableAmount]
-  );
-  const confirmQuotePaymentHint = useMemo(
-    () =>
-      resolvePaymentMethodHint(
-        walletAvailable,
-        chargeTotalDollars(pricingQuote) ?? payableAmount
-      ),
-    [walletAvailable, pricingQuote, payableAmount]
-  );
+
+  const { quote: durationPreviewQuote, quoteLoading: durationQuoteLoading } =
+    useSessionPricingQuote({
+      enabled: visible && (step === "duration" || step === "promo") && !!tid,
+      productType: "session_booking",
+      trainerId: tid,
+      expectedPrice,
+      preQuoteAmount,
+      promoDiscountAmount,
+      promoSponsorType,
+      walletAvailable,
+      user: user as Record<string, unknown>,
+    });
+
+  const { quote: confirmFetchedQuote, quoteLoading: confirmQuoteLoading } =
+    useSessionPricingQuote({
+      enabled: visible && step === "confirm" && !!tid && !pricingQuote,
+      productType: "session_booking",
+      trainerId: tid,
+      expectedPrice,
+      preQuoteAmount,
+      promoDiscountAmount,
+      promoSponsorType,
+      walletAvailable,
+      user: user as Record<string, unknown>,
+    });
+
+  useEffect(() => {
+    if (!confirmFetchedQuote || pricingQuote) return;
+    setPricingQuote(confirmFetchedQuote);
+    if (chargingPrice <= 0 || chargingPrice === payableAmount) {
+      setChargingPrice(confirmFetchedQuote.chargeTotalCents / 100);
+    }
+  }, [confirmFetchedQuote, pricingQuote, chargingPrice, payableAmount]);
+
+  useEffect(() => {
+    setPricingQuote(null);
+    setQuoteId(undefined);
+  }, [promoDiscountAmount, promoSponsorType]);
 
 
   const validateCoupon = useCallback(() => {
@@ -482,7 +505,6 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
       setCouponCode(codeOverride);
     }
     setPromoValidating(true);
-    setPromoResult(null);
     try {
       const res = await apiClient.post(API_ROUTES.promo.validate, {
         code,
@@ -536,73 +558,6 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     },
     []
   );
-
-  useEffect(() => {
-    if (!visible || step !== "duration" || !tid || payableAmount <= 0) {
-      setDurationPreviewQuote(null);
-      return;
-    }
-    let cancelled = false;
-    void fetchSessionPricingQuote({
-      productType: "session_booking",
-      sessionSubtotalCents: Math.round(expectedPrice * 100),
-      trainerId: tid,
-      promoDiscountCents: Math.round(promoDiscountAmount * 100),
-      promoSponsorType,
-      user: user as Record<string, unknown>,
-      paymentMethodHint: durationQuotePaymentHint,
-    })
-      .then((q) => {
-        if (!cancelled) setDurationPreviewQuote(q);
-      })
-      .catch(() => {
-        if (!cancelled) setDurationPreviewQuote(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [visible, step, tid, payableAmount, expectedPrice, durationMinutes, promoDiscountAmount, promoSponsorType, durationQuotePaymentHint, user]);
-
-  useEffect(() => {
-    if (!visible || step !== "confirm" || !tid || payableAmount <= 0 || pricingQuote) {
-      return;
-    }
-    let cancelled = false;
-    void fetchSessionPricingQuote({
-      productType: "session_booking",
-      sessionSubtotalCents: Math.round(expectedPrice * 100),
-      trainerId: tid,
-      promoDiscountCents: Math.round(promoDiscountAmount * 100),
-      promoSponsorType,
-      user: user as Record<string, unknown>,
-      paymentMethodHint: confirmQuotePaymentHint,
-    })
-      .then((q) => {
-        if (!cancelled) {
-          setPricingQuote(q);
-          if (chargingPrice <= 0 || chargingPrice === payableAmount) {
-            setChargingPrice(q.chargeTotalCents / 100);
-          }
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    visible,
-    step,
-    tid,
-    payableAmount,
-    expectedPrice,
-    pricingQuote,
-    chargingPrice,
-    durationMinutes,
-    promoDiscountAmount,
-    promoSponsorType,
-    confirmQuotePaymentHint,
-    user,
-  ]);
 
   const goNext = useCallback(() => {
     const i = scheduledStepIndex(step);
@@ -1046,6 +1001,8 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     chargingPrice,
     pricingQuote,
     durationPreviewQuote,
+    durationQuoteLoading,
+    confirmQuoteLoading,
     smartScheduleSuggestions: smartScheduleQuery.data?.suggestions ?? [],
     smartScheduleLoading: smartScheduleQuery.isLoading,
     availableDurations,

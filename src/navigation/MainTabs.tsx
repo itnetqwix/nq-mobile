@@ -18,6 +18,7 @@ import { TabBarScrollProvider } from "./TabBarScrollContext";
 import { HomeNavigator } from "./HomeNavigator";
 import { CaptureNavigator } from "./CaptureNavigator";
 import { TabSwipeShell } from "./TabSwipeShell";
+import { TabBarSceneInset } from "./TabBarSceneInset";
 import i18n from "../i18n";
 import type { MainTabParamList } from "./types";
 
@@ -163,13 +164,15 @@ export function MainTabs() {
           tabBarLabel: tabLabel(i18n.t("tabs.capture", { defaultValue: "Capture" })),
         }}
       >
-        {() =>
-          softGate ? (
-            <SoftGateLockedScreen title="Capture" subtitle="Unlocks when your profile is confirmed." />
-          ) : (
-            <CaptureNavigator />
-          )
-        }
+        {() => (
+          <TabBarSceneInset>
+            {softGate ? (
+              <SoftGateLockedScreen title="Capture" subtitle="Unlocks when your profile is confirmed." />
+            ) : (
+              <CaptureNavigator />
+            )}
+          </TabBarSceneInset>
+        )}
       </Tab.Screen>
     </Tab.Navigator>
     </TabBarScrollProvider>

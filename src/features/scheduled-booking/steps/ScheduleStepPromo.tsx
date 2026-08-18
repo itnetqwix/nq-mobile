@@ -12,6 +12,9 @@ import {
 import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useActiveCurrency, useCurrencyFormatter } from "../../../lib/intl";
+import { PricingBreakdownSummary } from "../../payments/PricingBreakdownSummary";
+import type { PricingQuote } from "../../payments/pricingTypes";
+import { chargeTotalDollars } from "../../payments/pricingTypes";
 import {
   ScheduleActionFooter,
   ScheduleSection,
@@ -44,6 +47,13 @@ type Props = {
   onRemovePromo: () => void;
   visiblePromos: VisiblePromo[];
   expectedPrice: number;
+  payableAmount?: number;
+  durationMinutes?: number;
+  hourlyRate?: number;
+  pricingQuote?: PricingQuote | null;
+  quoteLoading?: boolean;
+  promoDiscountAmount?: number;
+  promoLabel?: string;
   sessionTimeSummary?: string;
   onNext: () => void;
   onSkip: () => void;
@@ -61,6 +71,13 @@ export function ScheduleStepPromo({
   onRemovePromo,
   visiblePromos,
   expectedPrice,
+  payableAmount,
+  durationMinutes,
+  hourlyRate = 0,
+  pricingQuote,
+  quoteLoading = false,
+  promoDiscountAmount = 0,
+  promoLabel,
   sessionTimeSummary,
   onNext,
   onSkip,
@@ -183,6 +200,26 @@ export function ScheduleStepPromo({
             })}
           </ScrollView>
         </ScheduleSection>
+      ) : null}
+
+      {expectedPrice > 0 ? (
+        <PricingBreakdownSummary
+          sessionSubtotal={expectedPrice}
+          pricingQuote={pricingQuote}
+          chargeTotal={chargeTotalDollars(pricingQuote) ?? expectedPrice}
+          payableAmount={payableAmount}
+          promoDiscount={
+            promoDiscountAmount > 0
+              ? promoDiscountAmount
+              : promoResult?.valid && (promoResult.discount_amount ?? 0) > 0
+                ? promoResult.discount_amount
+                : undefined
+          }
+          promoLabel={promoLabel ?? promoResult?.display_label}
+          durationMinutes={durationMinutes}
+          hourlyRate={hourlyRate}
+          quoteLoading={quoteLoading || promoValidating}
+        />
       ) : null}
 
       <ScheduleActionFooter

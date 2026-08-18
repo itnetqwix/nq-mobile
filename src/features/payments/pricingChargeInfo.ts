@@ -6,6 +6,7 @@ export const PRICING_CHARGE_INFO_KEYS: Record<string, string> = {
   discount: "promoDiscount",
   surge_fee: "surgeFee",
   trainee_platform_fee: "platformFee",
+  trainer_platform_fee: "serviceFee",
   processing_fee: "processingFee",
   tax: "tax",
   wallet_portion: "walletPortion",

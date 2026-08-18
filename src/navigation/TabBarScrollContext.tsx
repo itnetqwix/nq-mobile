@@ -1,10 +1,12 @@
-import React, { createContext, useCallback, useContext, useMemo } from "react";
+import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 import {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { floatingTabBarBottomInset } from "./tabBarInsets";
 
 const HIDE_OFFSET = 120;
 const SCROLL_DELTA_THRESHOLD = 8;
@@ -14,13 +16,19 @@ type TabBarScrollContextValue = {
   translateY: SharedValue<number>;
   reportScroll: (y: number) => void;
   setVisible: (visible: boolean) => void;
+  overlayInset: number;
+  setOverlayInset: (inset: number) => void;
 };
 
 const TabBarScrollContext = createContext<TabBarScrollContextValue | null>(null);
 
 export function TabBarScrollProvider({ children }: { children: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
   const translateY = useSharedValue(0);
   const lastY = useSharedValue(0);
+  const [overlayInset, setOverlayInset] = useState(() =>
+    floatingTabBarBottomInset(insets.bottom)
+  );
 
   const setVisible = useCallback(
     (visible: boolean) => {
@@ -56,8 +64,8 @@ export function TabBarScrollProvider({ children }: { children: React.ReactNode }
   );
 
   const value = useMemo(
-    () => ({ translateY, reportScroll, setVisible }),
-    [translateY, reportScroll, setVisible]
+    () => ({ translateY, reportScroll, setVisible, overlayInset, setOverlayInset }),
+    [translateY, reportScroll, setVisible, overlayInset]
   );
 
   return (
@@ -85,4 +93,13 @@ export function useTabBarAnimatedOffset() {
   return useAnimatedStyle(() => ({
     transform: [{ translateY: translateY ? translateY.value : 0 }],
   }));
+}
+
+/** Overlay height reserved under tab scenes (0 when the bar is hidden). */
+export function useTabBarOverlayInset(): number | null {
+  return useTabBarScrollContextOptional()?.overlayInset ?? null;
+}
+
+export function useTabBarOverlayInsetSetter(): ((inset: number) => void) | undefined {
+  return useTabBarScrollContextOptional()?.setOverlayInset;
 }

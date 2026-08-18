@@ -42,7 +42,7 @@ export function useMeetingChromeInsets(options?: {
   const annotationReserve =
     annotationToolbarOpen
       ? annotationToolbarHeight +
-        8 +
+        4 +
         (dualInlineClipControls ? CLIP_TIMELINE_HEIGHT + 6 : 0)
       : 0;
   const bottomStackReserve = annotationReserve;

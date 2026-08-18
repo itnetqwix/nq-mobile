@@ -1,17 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useTheme, themedShadow, useThemeColors, useThemedStyles } from "../../../theme";
 import { type HomeBanner } from "../../content/api/contentApi";
 import { useCmsHomeSticky } from "../../content/hooks/useCmsHome";
 import { dismissedBanners } from "../../content/dismissedBanners";
 import { isReactNavigationDeepLink } from "../../content/lib/deepLinks";
-import {
-  FLOATING_TAB_BAR_HEIGHT,
-  floatingTabBarBottomInset,
-} from "../../../navigation/FloatingTabBar";
 import { useMarketplaceStickyHostInsets } from "../layout/marketplaceLayout";
 
 const STICKY_DISMISS_PREFIX = "sticky:";
@@ -29,7 +24,6 @@ export function StickyBottomPromoBar({ guest, onDeepLink }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
-  const insets = useSafeAreaInsets();
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [page, setPage] = useState(0);
 
@@ -79,7 +73,6 @@ export function StickyBottomPromoBar({ guest, onDeepLink }: Props) {
   // Hooks must run unconditionally — early return used to call this after
   // `return null` and crash with "Rendered more hooks than during the previous render".
   const stickyInsets = useMarketplaceStickyHostInsets();
-  const bottom = floatingTabBarBottomInset(insets.bottom) - FLOATING_TAB_BAR_HEIGHT;
 
   if (isLoading || !banner) return null;
 
@@ -88,7 +81,7 @@ export function StickyBottomPromoBar({ guest, onDeepLink }: Props) {
       style={[
         styles.host,
         {
-          bottom: Math.max(bottom, insets.bottom + 8),
+          bottom: space.sm,
           left: stickyInsets.left,
           right: stickyInsets.right,
         },

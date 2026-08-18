@@ -20,7 +20,8 @@ import {
 } from "../../lib/keyboard";
 import { useMorphRefreshBundle } from "../../lib/refresh/useMorphRefreshBundle";
 import { space, useThemeColors } from "../../theme";
-import { floatingTabBarBottomInset } from "../../navigation/FloatingTabBar";
+import { useFloatingTabBarBottomInset } from "../../navigation/useFloatingTabBarBottomInset";
+import { useTabBarOverlayInset } from "../../navigation/TabBarScrollContext";
 import { MorphRefreshHeader } from "./MorphRefreshHeader";
 
 /** True when a parent navigator is a bottom tab (floating pill is visible). */
@@ -89,10 +90,12 @@ export function ScreenContainer({
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const insideTabs = useInsideTabNavigator();
-  const clearTabBar = clearFloatingTabBar ?? insideTabs;
+  const sceneClearsTabBar = useTabBarOverlayInset() != null;
+  const clearTabBar = (clearFloatingTabBar ?? insideTabs) && !sceneClearsTabBar;
   const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
   const padValue = padding === 0 ? 0 : space[padding];
-  const tabBarPad = clearTabBar ? floatingTabBarBottomInset(insets.bottom) : 0;
+  const tabPad = useFloatingTabBarBottomInset();
+  const tabBarPad = clearTabBar ? tabPad : 0;
 
   const morphOnRefresh = useCallback(async () => {
     onRefresh?.();
@@ -100,7 +103,8 @@ export function ScreenContainer({
   const morph = useMorphRefreshBundle(morphOnRefresh, !!(refreshing && onRefresh));
 
   const scrollBottomPad = useMemo(() => {
-    const closedBottom = padValue + tabBarPad + (applyBottomInset ? insets.bottom : 0);
+    const closedBottom =
+      padValue + tabBarPad + (applyBottomInset && !sceneClearsTabBar ? insets.bottom : 0);
     return (
       computeScrollKeyboardPadding({
         keyboardOpen,
@@ -118,6 +122,7 @@ export function ScreenContainer({
     keyboardHeight,
     keyboardOpen,
     padValue,
+    sceneClearsTabBar,
     tabBarPad,
   ]);
 
@@ -126,7 +131,9 @@ export function ScreenContainer({
     backgroundColor: background ?? c.surface,
     paddingTop: applyTopInset ? insets.top : 0,
     paddingBottom:
-      applyBottomInset && !clearTabBar && !footer && !keyboardOpen ? insets.bottom : 0,
+      applyBottomInset && !clearTabBar && !sceneClearsTabBar && !footer && !keyboardOpen
+        ? insets.bottom
+        : 0,
   };
 
   const innerPadding: ViewStyle = {
@@ -178,10 +185,9 @@ export function ScreenContainer({
           style={[
             styles.footer,
             {
-              paddingBottom: Math.max(
-                insets.bottom,
-                space.sm
-              ) + (clearTabBar ? floatingTabBarBottomInset(0) : 0),
+              paddingBottom: sceneClearsTabBar
+                ? space.sm
+                : Math.max(insets.bottom, space.sm) + (clearTabBar ? tabPad : 0),
             },
           ]}
         >

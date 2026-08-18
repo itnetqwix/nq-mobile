@@ -45,6 +45,13 @@ describe("live lesson architecture", () => {
     expect(src).toContain("SessionRejoinBlockedModal");
   });
 
+  it("instant join navigation suppresses banner rehydrate during handoff", () => {
+    const src = read("../instant-lesson/InstantLessonContext.tsx");
+    expect(src).toContain("suppressRestoreWhileNavigating");
+    expect(src).toContain("trainerNavSuppressLessonRef");
+    expect(src).toContain("traineeNavSuppressLessonRef");
+  });
+
   it("NativeMeetingScreen composes timer, extension, departure, and UX state", () => {
     const src = meetingBundle();
     expect(src).toContain("useLessonTimer");

@@ -172,6 +172,29 @@ export function shouldResyncClipOnDrift(
   return Math.abs(remoteProgress - localProgress) > driftResyncSec;
 }
 
+export function shouldApplyTraineeRemoteSeek(args: {
+  isScrubbing: boolean;
+  playingHeartbeat: boolean;
+  remoteProgress: number;
+  localProgress: number | undefined;
+  driftResyncSec: number;
+}): boolean {
+  if (
+    shouldApplyTraineeSeekOnTimeEvent({
+      isScrubbing: args.isScrubbing,
+      playingHeartbeat: args.playingHeartbeat,
+    })
+  ) {
+    return true;
+  }
+  if (!args.playingHeartbeat) return true;
+  return shouldResyncClipOnDrift(
+    args.remoteProgress,
+    args.localProgress,
+    args.driftResyncSec
+  );
+}
+
 export function buildLockedSeekSocketPayload(args: {
   videoId?: string;
   progress: number;

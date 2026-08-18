@@ -98,8 +98,8 @@ function useSocialAuthStyles() {
       },
       line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: palette.border },
       or: { ...typography.caption, fontWeight: "600", color: palette.textMuted },
-      providerRow: { flexDirection: "row", gap: space.sm },
-      providerSlot: { flex: 1, gap: 6, alignItems: "stretch" },
+      providerRow: { flexDirection: "column", gap: space.sm },
+      providerSlot: { width: "100%", gap: 6 },
       lastUsedPill: {
         alignSelf: "center",
         paddingHorizontal: 10,

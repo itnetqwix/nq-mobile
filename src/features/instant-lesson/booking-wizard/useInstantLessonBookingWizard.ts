@@ -17,7 +17,7 @@ import { queryKeys } from "../../../lib/queryKeys";
 import { navigateToWalletTopUp } from "../../../navigation/navigationRef";
 import { fetchWalletBalance } from "../../wallet/walletApi";
 import { fetchInstantLessonEligibility } from "../../home/api/homeApi";
-import { fetchSessionPricingQuote } from "../../payments/fetchSessionPricingQuote";
+import { useSessionPricingQuote } from "../../payments/useSessionPricingQuote";
 import type { PricingQuote } from "../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../payments/pricingTypes";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
@@ -26,7 +26,6 @@ import {
   requireOnlineForMoney,
 } from "../../../lib/network/requireOnlineForMoney";
 import { confirmProceedToPaymentIfWalletShort } from "../../../lib/booking/bookingWalletGuard";
-import { resolvePaymentMethodHint } from "../../../lib/payments/pricingQuoteHint";
 import { postReferralPreviewCheckout } from "../../referral/api/referralApi";
 import {
   promoDisplayLabel,
@@ -79,7 +78,6 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
   const [quoteId, setQuoteId] = useState<string | undefined>();
   const [chargingPrice, setChargingPrice] = useState(0);
   const [pricingQuote, setPricingQuote] = useState<PricingQuote | null>(null);
-  const [durationPreviewQuote, setDurationPreviewQuote] = useState<PricingQuote | null>(null);
   const [promoValidating, setPromoValidating] = useState(false);
   const [promoResult, setPromoResult] = useState<{
     valid: boolean;
@@ -205,7 +203,6 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     }
     if (!validateCoupon()) return;
     setPromoValidating(true);
-    setPromoResult(null);
     try {
       const res = await apiClient.post(API_ROUTES.promo.validate, {
         code: couponCode.trim(),
@@ -292,91 +289,49 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     return expectedPrice;
   }, [checkoutPreviewQuery.data, promoResult, expectedPrice]);
 
+  const preQuoteAmount = payableAmount;
+
   const { data: walletBalance } = useWalletBalance(visible);
   const walletAvailable = walletBalance?.balances?.available ?? 0;
-  const durationQuotePaymentHint = useMemo(
-    () =>
-      resolvePaymentMethodHint(
-        walletAvailable,
-        chargeTotalDollars(durationPreviewQuote) ?? payableAmount
-      ),
-    [walletAvailable, durationPreviewQuote, payableAmount]
-  );
-  const confirmQuotePaymentHint = useMemo(
-    () =>
-      resolvePaymentMethodHint(
-        walletAvailable,
-        chargeTotalDollars(pricingQuote) ?? payableAmount
-      ),
-    [walletAvailable, pricingQuote, payableAmount]
-  );
+
+  const { quote: durationPreviewQuote, quoteLoading: durationQuoteLoading } =
+    useSessionPricingQuote({
+      enabled: visible && step === "duration" && !!tid,
+      productType: "instant_lesson",
+      trainerId: tid,
+      expectedPrice,
+      preQuoteAmount,
+      promoDiscountAmount,
+      promoSponsorType,
+      walletAvailable,
+      user: user as Record<string, unknown>,
+    });
+
+  const { quote: confirmFetchedQuote, quoteLoading: confirmQuoteLoading } =
+    useSessionPricingQuote({
+      enabled: visible && step === "confirm" && !!tid && !pricingQuote,
+      productType: "instant_lesson",
+      trainerId: tid,
+      expectedPrice,
+      preQuoteAmount,
+      promoDiscountAmount,
+      promoSponsorType,
+      walletAvailable,
+      user: user as Record<string, unknown>,
+    });
 
   useEffect(() => {
-    if (!visible || step !== "duration" || !tid || payableAmount <= 0) {
-      setDurationPreviewQuote(null);
-      return;
+    if (!confirmFetchedQuote || pricingQuote) return;
+    setPricingQuote(confirmFetchedQuote);
+    if (chargingPrice <= 0 || chargingPrice === payableAmount) {
+      setChargingPrice(confirmFetchedQuote.chargeTotalCents / 100);
     }
-    let cancelled = false;
-    void fetchSessionPricingQuote({
-      productType: "instant_lesson",
-      sessionSubtotalCents: Math.round(expectedPrice * 100),
-      trainerId: tid,
-      promoDiscountCents: Math.round(promoDiscountAmount * 100),
-      promoSponsorType,
-      user: user as Record<string, unknown>,
-      paymentMethodHint: durationQuotePaymentHint,
-    })
-      .then((q) => {
-        if (!cancelled) setDurationPreviewQuote(q);
-      })
-      .catch(() => {
-        if (!cancelled) setDurationPreviewQuote(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [visible, step, tid, payableAmount, expectedPrice, durationMinutes, promoDiscountAmount, promoSponsorType, durationQuotePaymentHint, user]);
+  }, [confirmFetchedQuote, pricingQuote, chargingPrice, payableAmount]);
 
   useEffect(() => {
-    if (!visible || step !== "confirm" || !tid || payableAmount <= 0 || pricingQuote) {
-      return;
-    }
-    let cancelled = false;
-    void fetchSessionPricingQuote({
-      productType: "instant_lesson",
-      sessionSubtotalCents: Math.round(expectedPrice * 100),
-      trainerId: tid,
-      promoDiscountCents: Math.round(promoDiscountAmount * 100),
-      promoSponsorType,
-      user: user as Record<string, unknown>,
-      paymentMethodHint: confirmQuotePaymentHint,
-    })
-      .then((q) => {
-        if (!cancelled) {
-          setPricingQuote(q);
-          if (chargingPrice <= 0 || chargingPrice === payableAmount) {
-            setChargingPrice(q.chargeTotalCents / 100);
-          }
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    visible,
-    step,
-    tid,
-    payableAmount,
-    expectedPrice,
-    pricingQuote,
-    chargingPrice,
-    durationMinutes,
-    promoDiscountAmount,
-    promoSponsorType,
-    confirmQuotePaymentHint,
-    user,
-  ]);
+    setPricingQuote(null);
+    setQuoteId(undefined);
+  }, [promoDiscountAmount, promoSponsorType]);
 
   const goNext = useCallback(() => {
     const i = wizardStepIndex(step);
@@ -551,6 +506,9 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     chargingPrice,
     pricingQuote,
     durationPreviewQuote,
+    durationQuoteLoading,
+    confirmQuoteLoading,
+    hourlyRate: trainerHourlyRate,
     payableAmount,
     promoValidating,
     promoResult,

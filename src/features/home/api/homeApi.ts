@@ -777,6 +777,7 @@ export async function uploadLockerClip(params: {
   onThumbProgress?: (percent: number) => void;
 }): Promise<{ clipId: string | null }> {
   const { putFileToPresignedUrl } = await import("../../../lib/presignedPut");
+  const videoFilename = String(params.videoUri.split("/").pop() || "").trim() || undefined;
 
   const presignMeta = {
     targetUserId: params.targetUserId,
@@ -785,6 +786,7 @@ export async function uploadLockerClip(params: {
 
   const videoPresign = await postClipPresignUpload({
     contentType: params.videoMime,
+    filename: videoFilename,
     sizeBytes: params.videoSizeBytes,
     purpose: "clip",
     ...presignMeta,

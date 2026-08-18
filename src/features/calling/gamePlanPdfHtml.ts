@@ -39,12 +39,6 @@ function chunkFrames<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-/** First page = 1 frame; later pages = 2 each (matches backend stitch). */
-function chunkGamePlanFramePages<T>(items: T[]): T[][] {
-  if (items.length === 0) return [];
-  return [[items[0]], ...chunkFrames(items.slice(1), FRAMES_PER_PAGE)];
-}
-
 export type GamePlanPdfMeta = GamePlanSessionMetaInput & {
   trainerName?: string;
   trainerAbout?: string;
@@ -156,10 +150,57 @@ function frameImageBlockHtml(src: string | null, index: number): string {
   return `<img class="frameSideImg" src="${src}" alt="Figure ${index + 1}" />`;
 }
 
+function frameRowHtml(args: {
+  index: number;
+  src: string | null;
+  title: string;
+  description: string;
+}): string {
+  const customTitle = args.title.trim();
+  const showTitle =
+    customTitle && customTitle.toLowerCase() !== `frame ${args.index + 1}`;
+  const caption = showTitle ? customTitle : `Figure ${args.index + 1}`;
+  const imageBlock = frameImageBlockHtml(args.src, args.index);
+  return `
+        <article class="frameRow">
+          <div class="frameImgCol">${imageBlock}</div>
+          <div class="frameTextCol">
+            <p class="figCaption">
+              <span class="figBadge">${args.index + 1}</span>
+              <span class="figTitle">${esc(caption)}</span>
+            </p>
+            ${
+              args.description
+                ? `<p class="frameRowNotes">${esc(args.description)}</p>`
+                : `<p class="frameRowNotesMuted">No description for this frame.</p>`
+            }
+          </div>
+        </article>`;
+}
+
+function frameRowsHtml(
+  pair: Array<{
+    index: number;
+    src: string | null;
+    item: ReportScreenshotItem | undefined;
+  }>
+): string {
+  return pair
+    .map(({ index, src, item }) =>
+      frameRowHtml({
+        index,
+        src,
+        title: item?.title?.trim() ?? "",
+        description: item?.description?.trim() ?? "",
+      })
+    )
+    .join("\n");
+}
+
 /**
  * GAME PLAN PDF skeleton (live + practice):
- * 1) Cover — logo + title + people/purpose up top; date/duration/session ID in footer
- * 2) Screenshots — page 1 = single large frame; later pages = 2 stacked frames
+ * 1) Page one — logo + masthead + two screenshots (image left, notes right)
+ * 2) Later pages — two more screenshots in the same row layout
  * 3) Expert page — trainer photo + name + bio
  * Matches backend stitch in gamePlanPdfStitchService.
  */
@@ -221,60 +262,37 @@ export function buildGamePlanPdfHtml(
     item: items[i],
   }));
 
+  const pages = chunkFrames(frameEntries, FRAMES_PER_PAGE);
+  const coverPair = pages[0] ?? [];
+  const laterPages = pages.slice(1);
+
   const pageWatermark = meta?.logoDataUrl
     ? `<img class="pageWatermark" src="${meta.logoDataUrl}" alt="" aria-hidden="true" />`
     : `<span class="pageWatermarkText" aria-hidden="true">NETQWIX</span>`;
 
-  const framePages = chunkGamePlanFramePages(frameEntries)
-    .map((pair, pageIndex) => {
-      const singleHero = pageIndex === 0;
+  const coverFrames =
+    coverPair.length > 0
+      ? `<div class="frameRows">${frameRowsHtml(coverPair)}</div>`
+      : `<p class="emptyFrames">No screenshots were attached to this plan.</p>`;
+
+  const framePages = laterPages
+    .map((pair) => {
       const first = pair[0]?.index ?? 0;
       const last = pair[pair.length - 1]?.index ?? first;
-      const rangeLabel =
-        first === last
-          ? `Frame ${first + 1} of ${frameCount}`
-          : `Frames ${first + 1}–${last + 1} of ${frameCount}`;
-
-      const rows = pair
-        .map(({ index, src, item }) => {
-          const customTitle = item?.title?.trim() ?? "";
-          const showTitle =
-            customTitle &&
-            customTitle.toLowerCase() !== `frame ${index + 1}`;
-          const caption = showTitle ? customTitle : `Figure ${index + 1}`;
-          const frameDesc = item?.description?.trim() ?? "";
-          const imageBlock = frameImageBlockHtml(src, index);
-          return `
-        <article class="frameRow${singleHero ? " frameRow--hero" : ""}">
-          <div class="frameImgCol">${imageBlock}</div>
-          <div class="frameTextCol">
-            <p class="figCaption">
-              <span class="figBadge">${index + 1}</span>
-              <span class="figTitle">${esc(caption)}</span>
-            </p>
-            ${
-              frameDesc
-                ? `<p class="frameRowNotes">${esc(frameDesc)}</p>`
-                : `<p class="frameRowNotesMuted">No description for this frame.</p>`
-            }
-          </div>
-        </article>`;
-        })
-        .join("\n");
-
+      const rangeLabel = `Frames ${first + 1}–${last + 1} of ${frameCount}`;
       return `
-      <section class="framesPage${pageIndex === 0 ? " framesPageFirst" : ""}${singleHero ? " framesPage--hero" : ""}">
+      <section class="framesPage">
         ${pageWatermark}
         <header class="framePageHeader">
           <div class="framePageHeaderText">
             <p class="framePageEyebrow">${esc(rangeLabel)}</p>
-            <h2 class="framePageTitle">${singleHero ? "Session frame" : "Session frames"}</h2>
+            <h2 class="framePageTitle">Session frames</h2>
             <p class="framePageMeta">${esc(masthead.student)}${masthead.date ? ` · ${esc(masthead.date)}` : ""} · ${esc(planTitle)}</p>
           </div>
           ${smallLogo}
         </header>
         <div class="frameRows">
-          ${rows}
+          ${frameRowsHtml(pair)}
         </div>
       </section>`;
     })
@@ -340,6 +358,7 @@ export function buildGamePlanPdfHtml(
         z-index: 0;
       }
       .coverMain,
+      .cover .frameRows,
       .framePageHeader,
       .frameRows,
       .expertCard {
@@ -348,6 +367,11 @@ export function buildGamePlanPdfHtml(
       }
       .coverMain {
         flex: 0 1 auto;
+      }
+      .cover .frameRows {
+        flex: 1;
+        min-height: 0;
+        margin-top: 12px;
       }
       .coverLogoWrap {
         display: flex;
@@ -470,12 +494,6 @@ export function buildGamePlanPdfHtml(
         position: relative;
         overflow: hidden;
       }
-      .framesPageFirst {
-        page-break-before: auto;
-      }
-      .cover + .framesPageFirst {
-        page-break-before: auto;
-      }
       .framePageHeader {
         display: flex;
         justify-content: space-between;
@@ -521,7 +539,7 @@ export function buildGamePlanPdfHtml(
         display: flex;
         flex-direction: row;
         align-items: stretch;
-        gap: 10px;
+        gap: 12px;
         flex: 1;
         min-height: 0;
         padding: 8px;
@@ -530,24 +548,16 @@ export function buildGamePlanPdfHtml(
         background: transparent;
         page-break-inside: avoid;
       }
-      .frameRow--hero {
-        flex: 1 1 auto;
-        min-height: 70vh;
-      }
       .frameImgCol {
-        flex: 0 0 86%;
-        max-width: 86%;
-        width: 86%;
+        flex: 1;
+        min-width: 0;
         display: flex;
         align-items: center;
         justify-content: flex-start;
         background: #000;
         border-radius: 0;
         overflow: hidden;
-        min-height: 240px;
-      }
-      .framesPage--hero .frameImgCol {
-        min-height: 56vh;
+        min-height: 140px;
       }
       .frameDualPair {
         display: flex;
@@ -595,14 +605,11 @@ export function buildGamePlanPdfHtml(
       }
       .frameSideImg {
         width: 100%;
-        max-height: 62vh;
+        max-height: 32vh;
         object-fit: contain;
         background: #000;
         border: 1.5px solid #000;
         box-sizing: border-box;
-      }
-      .framesPage--hero .frameSideImg {
-        max-height: 72vh;
       }
       .framePlaceholder {
         width: 100%;
@@ -617,8 +624,9 @@ export function buildGamePlanPdfHtml(
         padding: 16px;
       }
       .frameTextCol {
-        flex: 1;
-        min-width: 0;
+        flex: 0 0 168px;
+        width: 168px;
+        min-width: 160px;
         display: flex;
         flex-direction: column;
         justify-content: flex-start;
@@ -640,20 +648,20 @@ export function buildGamePlanPdfHtml(
         margin: 0 0 8px;
       }
       .figBadge {
-        flex: 0 0 18px;
-        width: 18px;
-        height: 18px;
+        flex: 0 0 20px;
+        width: 20px;
+        height: 20px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         background: ${PDF.brand};
         color: #fff;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 800;
         line-height: 1;
       }
       .figTitle {
-        font-size: 12px;
+        font-size: 14px;
         font-weight: 800;
         line-height: 1.3;
         color: ${PDF.headingText};
@@ -670,7 +678,7 @@ export function buildGamePlanPdfHtml(
       }
       .frameRowNotes {
         margin: 0;
-        font-size: 10px;
+        font-size: 12px;
         line-height: 1.45;
         color: ${PDF.bodyText};
         white-space: pre-wrap;
@@ -680,7 +688,7 @@ export function buildGamePlanPdfHtml(
       }
       .frameRowNotesMuted {
         margin: 0;
-        font-size: 10px;
+        font-size: 12px;
         line-height: 1.45;
         color: ${PDF.subtleText};
         font-style: italic;
@@ -811,11 +819,9 @@ export function buildGamePlanPdfHtml(
         <p class="coverPurpose">${esc(purpose)}</p>
         ${coverNotesHtml}
       </div>
+      ${coverFrames}
     </section>
-    ${
-      framePages ||
-      `<p class="emptyFrames">No screenshots were attached to this plan.</p>`
-    }
+    ${framePages}
     ${
       createdBy || expertAbout || trainerPhoto || footerRows.length > 0
         ? `

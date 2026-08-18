@@ -1,7 +1,5 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { floatingTabBarBottomInset } from "../../../../navigation/FloatingTabBar";
 import { radii, space, useTheme, themedShadow, useThemeColors, useThemedStyles } from "../../../../theme";
 import { TrainerRecentTraineesSection } from "./TrainerRecentTraineesSection";
 
@@ -14,18 +12,15 @@ type Props = {
  * Pinned horizontal strip above the bottom tab bar on trainer home.
  */
 export function TrainerRecentEnthusiastsStickyBar({ trainees, onSelectTrainee }: Props) {
-  const insets = useSafeAreaInsets();
   const c = useThemeColors();
   const styles = useStyles();
 
   if (!trainees.length) return null;
 
-  const bottom = floatingTabBarBottomInset(insets.bottom) - space.xs;
-
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.host, { bottom }]}
+      style={[styles.host, { bottom: space.sm }]}
     >
       <View
         style={[

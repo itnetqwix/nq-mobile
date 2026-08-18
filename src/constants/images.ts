@@ -21,4 +21,6 @@ export const brandImages = {
   netqwixPdfLogo: require("../../assets/netqwix_logo_pdf.png"),
   /** Poster when a clip has no uploaded thumbnail, or the remote image fails. */
   defaultVideoThumb: require("../../assets/default-video-thumbnail.jpg"),
+  /** Official Google G for SSO buttons. */
+  googleG: require("../../assets/auth/google-g.png"),
 } as const;

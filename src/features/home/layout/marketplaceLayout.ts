@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useContentWidth, useHorizontalGutter } from "../../../lib/layout";
-import { floatingTabBarBottomInset } from "../../../navigation/FloatingTabBar";
 import { space } from "../../../theme";
 
 type SpaceKey = keyof typeof space;
@@ -35,14 +34,12 @@ export function useMarketplaceScrollPadding(opts?: {
   stickyPromo?: boolean;
   extra?: number;
 }) {
-  const insets = useSafeAreaInsets();
   const stickyPromo = opts?.stickyPromo !== false;
   const extra = opts?.extra ?? 0;
   return useMemo(() => {
-    const base = floatingTabBarBottomInset(insets.bottom) + space.xl;
     const sticky = stickyPromo ? MARKETPLACE_STICKY_PROMO_SCROLL_EXTRA : 0;
-    return base + sticky + extra;
-  }, [insets.bottom, stickyPromo, extra]);
+    return space.xl + sticky + extra;
+  }, [stickyPromo, extra]);
 }
 
 /** Absolute positioning insets for StickyBottomPromoBar. */

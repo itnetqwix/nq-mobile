@@ -35,7 +35,6 @@ import {
 import type * as ImagePicker from "expo-image-picker";
 import { promptImportCapturedVideos } from "../pickCapturedVideo";
 import * as VideoThumbnails from "expo-video-thumbnails";
-import { floatingTabBarBottomInset } from "../../../navigation/FloatingTabBar";
 import type { CaptureStackParamList } from "../../../navigation/CaptureNavigator";
 import { brandImages } from "../../../constants/images";
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
@@ -278,7 +277,7 @@ export function CapturedLibraryScreen() {
   );
 
   const canGoBack = navigation.canGoBack();
-  const fabBottom = floatingTabBarBottomInset(insets.bottom) + 8;
+  const fabBottom = 8;
 
   const onInlineCaptured = useCallback(
     (capture: { asset: ImagePicker.ImagePickerAsset; thumbUri: string | null }) => {

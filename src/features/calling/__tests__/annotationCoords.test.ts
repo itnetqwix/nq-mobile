@@ -161,15 +161,20 @@ describe("annotationCoords", () => {
 });
 
 describe("buildGamePlanPdfHtml layout", () => {
-  it("renders cover + hero-then-paired frames GAME PLAN skeleton with expert card", async () => {
+  it("renders cover with two screenshots then paired frames and expert card", async () => {
     const { buildGamePlanPdfHtml } = await import("../gamePlanPdfHtml");
     const html = buildGamePlanPdfHtml(
-      ["data:image/jpeg;base64,abc", "data:image/jpeg;base64,def"],
+      [
+        "data:image/jpeg;base64,abc",
+        "data:image/jpeg;base64,def",
+        "data:image/jpeg;base64,ghi",
+      ],
       "Forehand topspin",
       "Session focus notes",
       [
         { imageUrl: "k1", title: "Contact", description: "Contact point" },
         { imageUrl: "k2", title: "Follow through", description: "Finish high" },
+        { imageUrl: "k3", title: "Finish", description: "Hold the line" },
       ],
       {
         traineeName: "Alex Trainee",
@@ -195,16 +200,16 @@ describe("buildGamePlanPdfHtml layout", () => {
     expect(html).not.toContain('<span class="metaLabel">Frames</span>');
     expect(html).not.toContain("Clips reviewed");
     expect(html).toContain("framesPage");
-    expect(html).toContain("framesPage--hero");
-    expect(html).toContain("frameRow--hero");
-    expect(html).toContain("Session frame");
-    expect(html).toContain("pageWatermark");
     expect(html).toContain("frameRow");
     expect(html).toContain("frameImgCol");
     expect(html).toContain("frameTextCol");
+    expect(html).not.toContain("framesPage--hero");
+    expect(html).not.toContain("frameRow--hero");
+    expect(html).toContain("Session frames");
     expect(html).toContain("pageLogo");
     expect(html).toContain("Contact point");
     expect(html).toContain("Finish high");
+    expect(html).toContain("Hold the line");
     expect(html).toContain("expertCard");
     expect(html).toContain("expertPhotoImg");
     expect(html).toContain("USPTA certified");

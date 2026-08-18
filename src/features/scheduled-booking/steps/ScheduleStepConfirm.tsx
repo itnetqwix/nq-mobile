@@ -32,6 +32,9 @@ type Props = {
   promoLabel?: string;
   chargingPrice: number;
   pricingQuote?: PricingQuote | null;
+  confirmQuoteLoading?: boolean;
+  hourlyRate?: number;
+  payableAmount?: number;
   paymentMethod?: "wallet" | "card" | "mixed";
   walletAmount?: number;
   couponCode: string;
@@ -51,6 +54,9 @@ export function ScheduleStepConfirm({
   promoLabel,
   chargingPrice,
   pricingQuote,
+  confirmQuoteLoading = false,
+  hourlyRate = 0,
+  payableAmount,
   paymentMethod,
   walletAmount,
   couponCode,
@@ -104,22 +110,6 @@ export function ScheduleStepConfirm({
         />
         <View style={styles.divider} />
         <SummaryRow icon="videocam-outline" label={t("scheduledBooking.confirm.clips")} value={clipsLabel} />
-        {promoResult?.valid && (promoResult.discount_amount ?? 0) > 0 ? (
-          <>
-            <View style={styles.divider} />
-            <SummaryRow
-              icon="pricetag-outline"
-              label={t("scheduledBooking.confirm.subtotal")}
-              value={fmt(expectedPrice, { currency })}
-            />
-            <SummaryRow
-              icon="gift-outline"
-              label={t("scheduledBooking.confirm.discount")}
-              value={`-${fmt(promoResult.discount_amount ?? 0, { currency })}`}
-              valueColor={c.success}
-            />
-          </>
-        ) : null}
         {couponCode.trim() ? (
           <>
             <View style={styles.divider} />
@@ -136,6 +126,7 @@ export function ScheduleStepConfirm({
         sessionSubtotal={expectedPrice}
         pricingQuote={pricingQuote}
         chargeTotal={chargeTotal}
+        payableAmount={payableAmount}
         promoDiscount={
           promoDiscountAmount > 0
             ? promoDiscountAmount
@@ -145,6 +136,9 @@ export function ScheduleStepConfirm({
         }
         promoLabel={promoLabel ?? promoResult?.display_label}
         walletPortionDollars={mixedSplit?.canPayMixed ? mixedSplit.walletPortion : undefined}
+        durationMinutes={durationMinutes}
+        hourlyRate={hourlyRate}
+        quoteLoading={confirmQuoteLoading}
       />
       {mixedSplit?.canPayMixed ? (
         <Text style={styles.mixedPayNote}>

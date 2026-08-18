@@ -2,6 +2,8 @@ import { getClipPlaybackUrl, isLikelyPdf } from "../../lib/clipMediaUrl";
 
 export type ClipRecord = Record<string, any>;
 
+export type ClipPlaybackStatus = "ready" | "processing" | "failed";
+
 export function clipIdOf(clip: ClipRecord | null | undefined): string | null {
   const id = clip?._id ?? clip?.id;
   if (id == null || id === "") return null;
@@ -76,7 +78,7 @@ export function mergeSessionClips(
 }
 
 export function hasPlayableClipUrl(clip: ClipRecord): boolean {
-  return Boolean(resolveClipPlayback(clip).url || getClipPlaybackUrl(clip));
+  return clipPlaybackStatusOf(clip) === "ready" && Boolean(resolveClipPlayback(clip).url || getClipPlaybackUrl(clip));
 }
 
 export function playableBookingClips(
@@ -108,10 +110,44 @@ export function sessionNeedsClipHydration(session: Record<string, any> | null | 
 }
 
 export function isPlayableVideoClip(clip: ClipRecord): boolean {
+  if (clipPlaybackStatusOf(clip) !== "ready") return false;
   const url = getClipPlaybackUrl(clip);
   if (!url) return false;
   const name = clip.file_name ?? clip.filename ?? clip.name ?? url;
   return !isLikelyPdf(String(name));
+}
+
+export function clipPlaybackStatusOf(clip: ClipRecord | null | undefined): ClipPlaybackStatus {
+  const raw = String(clip?.playback_status ?? clip?.playbackStatus ?? "").trim().toLowerCase();
+  if (raw === "processing" || raw === "failed") return raw;
+  return "ready";
+}
+
+export function clipPlaybackIssueText(clip: ClipRecord | null | undefined): {
+  title: string;
+  message: string;
+} {
+  const status = clipPlaybackStatusOf(clip);
+  if (status === "processing") {
+    return {
+      title: "Video still converting",
+      message:
+        "This clip is still being converted to a lesson-safe format. Pull to refresh and try again in a moment.",
+    };
+  }
+  if (status === "failed") {
+    const err = String(clip?.playback_error ?? clip?.playbackError ?? "").trim();
+    return {
+      title: "Video conversion failed",
+      message:
+        err ||
+        "This clip could not be converted for playback. Re-upload it as MP4 or MOV, or export it again from the original camera file.",
+    };
+  }
+  return {
+    title: "Video unavailable",
+    message: "This clip is still processing or the file is missing. Pull to refresh and try again.",
+  };
 }
 
 export function firstPlayableClip(clips: ClipRecord[]): ClipRecord | null {
@@ -148,6 +184,48 @@ export function clipsFromSelectPayload(payload: any): ClipRecord[] {
   const videos = payload?.videos;
   if (Array.isArray(videos)) return videos.filter(Boolean);
   return [];
+}
+
+export function sameClipSelectionIds(current: ClipRecord[], next: ClipRecord[]): boolean {
+  if (current.length !== next.length) return false;
+  for (let i = 0; i < current.length; i += 1) {
+    if (clipIdOf(current[i]) !== clipIdOf(next[i])) return false;
+  }
+  return true;
+}
+
+export function reconcileIncomingPeerClips(
+  current: ClipRecord[],
+  incoming: ClipRecord[],
+  activeClipId?: string | null
+): ClipRecord[] {
+  if (incoming.length === 0) return [];
+  if (current.length === 0) return incoming.slice(0, 2);
+  if (sameClipSelectionIds(current, incoming)) return incoming.slice(0, 2);
+
+  const byId = new Map<string, ClipRecord>();
+  const ordered: ClipRecord[] = [];
+  const pushUnique = (clip: ClipRecord | null | undefined) => {
+    const id = clipIdOf(clip);
+    if (!id || byId.has(id)) return;
+    byId.set(id, clip!);
+    ordered.push(clip!);
+  };
+
+  const activeCurrent =
+    activeClipId != null
+      ? current.find((clip) => clipIdOf(clip) === String(activeClipId)) ?? null
+      : null;
+  const activeIncoming =
+    activeClipId != null
+      ? incoming.find((clip) => clipIdOf(clip) === String(activeClipId)) ?? null
+      : null;
+
+  pushUnique(activeIncoming ?? activeCurrent);
+  incoming.forEach(pushUnique);
+  current.forEach(pushUnique);
+
+  return ordered.slice(0, 2);
 }
 
 export function primaryClipFromList(clips: ClipRecord[]): ClipRecord | null {

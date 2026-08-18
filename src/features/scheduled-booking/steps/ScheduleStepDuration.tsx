@@ -23,6 +23,7 @@ type Props = {
   hourlyRate: number;
   expectedPrice: number;
   durationPreviewQuote?: PricingQuote | null;
+  durationQuoteLoading?: boolean;
   sessionTimeSummary: string;
   trainerTimeLabel: string | null;
   onNext: () => void;
@@ -37,6 +38,7 @@ export function ScheduleStepDuration({
   hourlyRate,
   expectedPrice,
   durationPreviewQuote,
+  durationQuoteLoading = false,
   sessionTimeSummary,
   trainerTimeLabel,
   onNext,
@@ -130,6 +132,9 @@ export function ScheduleStepDuration({
               sessionSubtotal={expectedPrice}
               pricingQuote={durationPreviewQuote}
               chargeTotal={chargeTotalDollars(durationPreviewQuote) ?? expectedPrice}
+              durationMinutes={durationMinutes}
+              hourlyRate={hourlyRate}
+              quoteLoading={durationQuoteLoading}
               showSubtotalWhenNoFees
             />
           ) : (

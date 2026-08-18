@@ -48,6 +48,9 @@ type Props = {
   visiblePromos?: VisiblePromo[];
   expectedPrice?: number;
   durationPreviewQuote?: PricingQuote | null;
+  durationQuoteLoading?: boolean;
+  hourlyRate?: number;
+  payableAmount?: number;
   eligibility?: { eligible: boolean; reasons: string[]; totalWindowMinutes?: number } | null;
   eligibilityLoading?: boolean;
 };
@@ -67,6 +70,9 @@ export function WizardStepDuration({
   visiblePromos = [],
   expectedPrice = 0,
   durationPreviewQuote,
+  durationQuoteLoading = false,
+  hourlyRate = 0,
+  payableAmount,
   eligibility,
   eligibilityLoading,
 }: Props) {
@@ -203,20 +209,21 @@ export function WizardStepDuration({
         </View>
       )}
 
-      {expectedPrice > 0 || (promoResult?.valid && promoResult.final_amount != null) ? (
+      {expectedPrice > 0 ? (
         <PricingBreakdownSummary
           sessionSubtotal={expectedPrice}
           pricingQuote={durationPreviewQuote}
-          chargeTotal={
-            promoResult?.valid && Number(promoResult.final_amount) <= 0
-              ? 0
-              : chargeTotalDollars(durationPreviewQuote) ?? expectedPrice
-          }
+          chargeTotal={chargeTotalDollars(durationPreviewQuote) ?? expectedPrice}
+          payableAmount={payableAmount}
           promoDiscount={
             promoResult?.valid && Number(promoResult.discount_amount) > 0
               ? Number(promoResult.discount_amount)
               : undefined
           }
+          promoLabel={promoResult?.display_label}
+          durationMinutes={durationMinutes}
+          hourlyRate={hourlyRate}
+          quoteLoading={durationQuoteLoading || !!promoValidating}
         />
       ) : null}
 

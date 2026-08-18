@@ -17,7 +17,7 @@ export { buildNavigationTheme } from "./navigationTheme";
 export { immersiveMediaColors } from "./immersiveMediaColors";
 export { meetingColors } from "./meetingColors";
 export { splashColors } from "./splashColors";
-export { paymentBrandColors, socialBrandColors } from "./brandColors";
+export { paymentBrandColors, socialBrandColors, ssoBrandColors } from "./brandColors";
 export { colorsDark, colorsLight, type AppColors } from "./colors";
 export {
   introSlideAccents,

@@ -13,7 +13,6 @@ import {
 } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { EmptyState, ImageWithSkeleton, MorphRefreshScrollSurface, Skeleton } from "../../../components/ui";
@@ -263,7 +262,6 @@ function MemberCard({
 
 export function CommunityScreen() {
   const { t } = useAppTranslation();
-  const insets = useSafeAreaInsets();
   const gutter = useHorizontalGutter("md");
   const styles = useScreenStyles();
   const c = useThemeColors();
@@ -300,10 +298,10 @@ export function CommunityScreen() {
     () => ({
       ...gutter,
       paddingTop: space.sm,
-      paddingBottom: space.xl + insets.bottom,
+      paddingBottom: space.xl,
       gap: space.sm,
     }),
-    [gutter, insets.bottom]
+    [gutter]
   );
 
   const { data: members = [], isLoading, isRefetching, refetch } = useQuery({
