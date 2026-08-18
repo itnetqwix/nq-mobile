@@ -55,7 +55,14 @@ export function useMeetingScreenshotGlue(args: {
   clipProgresses: [number, number];
   clipFocusIndex: 0 | 1 | null;
   clipZoomByPane?: Array<
-    { zoom: number; panNx?: number; panNy?: number } | undefined
+    | {
+        zoom: number;
+        panNx?: number;
+        panNy?: number;
+        boxW?: number;
+        boxH?: number;
+      }
+    | undefined
   >;
   pushLocalToast: (payload: LocalToastPayload) => void;
 }) {
@@ -242,9 +249,11 @@ export function useMeetingScreenshotGlue(args: {
             zoom: clipZoomByPane?.[paneIndex]?.zoom,
             panNx: clipZoomByPane?.[paneIndex]?.panNx,
             panNy: clipZoomByPane?.[paneIndex]?.panNy,
+            boxW: clipZoomByPane?.[paneIndex]?.boxW,
+            boxH: clipZoomByPane?.[paneIndex]?.boxH,
           };
         })
-        .filter((s): s is { uri: string; progressSeconds: number; paneIndex: 0 | 1 } => !!s);
+        .filter((s): s is NonNullable<typeof s> => !!s);
       if (sources.length > 0) {
         void screenshot.takeScreenshot(sources);
         return;

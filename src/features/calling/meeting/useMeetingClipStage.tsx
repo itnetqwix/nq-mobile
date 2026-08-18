@@ -131,9 +131,7 @@ export function useMeetingClipStage(args: {
       onNaturalSize: (w: number, h: number) => {
         if (w > 0 && h > 0) {
           clipNaturalSizeByPaneRef.current[paneIndex] = { width: w, height: h };
-          if (paneIndex === annotationSourcePane) {
-            setClipNaturalSize({ width: w, height: h });
-          }
+          setClipNaturalSize({ width: w, height: h });
         }
       },
       onAnnotationVideoRect: (rect: ContentRect) => {
@@ -230,6 +228,8 @@ export function useMeetingClipStage(args: {
             stage="clip"
             filterPaneIndex={paneIndex}
             targetUserId={annotationTargetUserIdRef.current}
+            contentAspect={clipNaturalSizeByPaneRef.current[paneIndex] ?? null}
+            contentFit="contain"
             onStrokeComplete={(stroke, size) => emitAnnotationStrokeRef.current(stroke, size)}
           />
         ) : undefined,

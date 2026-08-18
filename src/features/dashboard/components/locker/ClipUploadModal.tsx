@@ -62,6 +62,8 @@ import {
   parseShareEmails,
   normalizeCaptureVideoMime,
   resolveVideoSizeBytes,
+  describeRejectedCaptureVideo,
+  summarizeClipIssues,
   type BatchUploadProgress,
 } from "../../../capture/uploadCapturedClipsBatch";
 import { deleteCapturedClip } from "../../../capture/capturedClipsStorage";
@@ -102,6 +104,23 @@ async function ensureThumbForAsset(
 ): Promise<string | null> {
   if (existing) return existing;
   return generateVideoThumbUri(asset.uri, asset.duration ?? undefined);
+}
+
+function partitionPickerAssets(assets: ImagePicker.ImagePickerAsset[]) {
+  const accepted: ImagePicker.ImagePickerAsset[] = [];
+  const issues: Array<{ name: string; message: string }> = [];
+  for (const asset of assets) {
+    const name = asset.fileName || asset.uri.split("/").pop() || "Video";
+    const reason = describeRejectedCaptureVideo({
+      mimeType: asset.mimeType,
+      fileName: asset.fileName ?? name,
+      fileSizeBytes: asset.fileSize,
+      maxBytes: MAX_CLIP_FILE_BYTES,
+    });
+    if (reason) issues.push({ name, message: reason });
+    else accepted.push(asset);
+  }
+  return { accepted, issues };
 }
 
 type ShareTarget = ClipShareTargetWire;
@@ -484,12 +503,17 @@ export function ClipUploadModal({
       quality: 1,
     });
     if (result.canceled || !result.assets?.length) return;
-    const next: ClipUploadInitialVideo[] = result.assets.map((asset) => ({
+    const { accepted, issues } = partitionPickerAssets(result.assets);
+    if (issues.length) {
+      Alert.alert(t("locker.uploadFailedTitle"), summarizeClipIssues(issues));
+    }
+    if (!accepted.length) return;
+    const next: ClipUploadInitialVideo[] = accepted.map((asset) => ({
       uri: asset.uri,
       durationSecs: asset.duration ?? undefined,
       fileName: asset.fileName ?? undefined,
       fileSizeBytes: asset.fileSize ?? undefined,
-      mimeType: asset.mimeType ?? undefined,
+      mimeType: normalizeCaptureVideoMime(asset.mimeType, asset.fileName),
     }));
     setWorkingVideos(next);
     setBatchTitles({});
@@ -1160,7 +1184,7 @@ export function ClipUploadModal({
             <View style={styles.batchList}>
               {batchVideos.map((v, idx) => {
                 const thumb = batchThumbs[v.uri] ?? v.thumbUri ?? null;
-                const mime = normalizeCaptureVideoMime(v.mimeType);
+                const mime = normalizeCaptureVideoMime(v.mimeType, v.fileName);
                 return (
                   <View key={v.uri} style={styles.batchCard}>
                     <View style={styles.previewRow}>
@@ -1595,7 +1619,12 @@ export function ClipUploadModal({
             quality: 1,
           });
           if (result.canceled || !result.assets?.[0]) return;
-          const asset = result.assets[0];
+          const { accepted, issues } = partitionPickerAssets(result.assets);
+          if (issues.length) {
+            Alert.alert(t("locker.uploadFailedTitle"), summarizeClipIssues(issues));
+          }
+          if (!accepted[0]) return;
+          const asset = accepted[0];
           setVideoAsset(asset);
           setThumbUri(null);
           setThumbBusy(true);

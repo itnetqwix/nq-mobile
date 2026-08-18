@@ -744,6 +744,11 @@ export function useClipSync({
     [isPlaying, lockMode, playingByClipId, selectedClips.length]
   );
 
+  const clipFrameSizeOf = useCallback((videoId: string | null | undefined) => {
+    if (!videoId) return undefined;
+    return clipFrameSizesRef.current[String(videoId)];
+  }, []);
+
   const registerClipFrameSize = useCallback((videoId: string, w: number, h: number) => {
     if (!videoId || w <= 0 || h <= 0) return;
     const id = String(videoId);
@@ -1531,6 +1536,7 @@ export function useClipSync({
     isClipPlaying,
     zoomPanByVideoId,
     registerClipFrameSize,
+    clipFrameSizeOf,
     flushZoomPanEmit,
     bumpZoom,
     setZoomPan,

@@ -20,6 +20,7 @@ import { useThemedStyles } from "../../../theme";
 import {
   canvasPointToContentUV,
   contentUVToCanvasPoint,
+  isOverlayPointInContent,
   type AnnotationFitMode,
   type ContentAspect,
 } from "../annotationCoords";
@@ -338,6 +339,23 @@ export function AnnotationCanvas({
   const onPanStart = useCallback(
     (x: number, y: number) => {
       const t = toolRef.current;
+      const size = canvasSizeRef.current;
+      const aspect = contentAspectRef.current;
+      if (
+        aspect &&
+        aspect.width > 0 &&
+        aspect.height > 0 &&
+        !isOverlayPointInContent(
+          x,
+          y,
+          size.width,
+          size.height,
+          aspect,
+          contentFitRef.current
+        )
+      ) {
+        return;
+      }
       if (t === "text") {
         openTextModal(x, y);
         return;

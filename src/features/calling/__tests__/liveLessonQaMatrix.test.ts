@@ -178,8 +178,8 @@ describe("live lesson structural smoke", () => {
     const handoff = read("components/SessionHandoffScreen.tsx");
     expect(handoff).toContain("ratingAlreadyDone");
     const modals = read("meeting/MeetingSessionModals.tsx");
-    expect(modals).toContain("navigateToLockerClips");
     expect(modals).toContain("navigateToMyLocker");
+    expect(modals).not.toContain("navigateToLockerClips");
     const actions = read("components/ActionButtons.tsx");
     expect(actions).toContain("leaveLessonHangupLabel");
     const depart = read("components/SessionDepartureModal.tsx");
@@ -200,5 +200,8 @@ describe("live lesson structural smoke", () => {
     const clip = read("components/ClipPlayer.tsx");
     expect(clip).toContain("annotationOverlay");
     expect(clip).toContain("baseContainRect");
+    expect(clip).toContain("StyleSheet.absoluteFillObject");
+    const stage = read("meeting/useMeetingClipStage.tsx");
+    expect(stage).toContain("contentFit=\"contain\"");
   });
 });

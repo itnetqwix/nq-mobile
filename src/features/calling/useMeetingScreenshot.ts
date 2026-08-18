@@ -26,6 +26,9 @@ export type ScreenshotCaptureSource = {
   zoom?: number;
   panNx?: number;
   panNy?: number;
+  /** Player box CSS/layout px — letterboxed zoom crop needs this, not native aspect. */
+  boxW?: number;
+  boxH?: number;
 };
 
 export type ScreenshotCapturedPayload = {
@@ -268,7 +271,9 @@ export function useMeetingScreenshot({
           uri,
           zoom,
           src?.panNx ?? 0,
-          src?.panNy ?? 0
+          src?.panNy ?? 0,
+          src?.boxW,
+          src?.boxH
         );
         return cropped ?? uri;
       };

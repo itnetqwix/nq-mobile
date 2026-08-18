@@ -4,6 +4,7 @@ import {
   getObjectFitContainRect,
   getObjectFitCoverRect,
   insetsFromMeasuredRect,
+  isOverlayPointInContent,
   overlayPointToLocalVideoPoint,
   localVideoPointToOverlayPoint,
   resolveAnnotationMappingFrame,
@@ -26,6 +27,24 @@ function roundTripContain(
 }
 
 describe("annotationCoords", () => {
+  it("rejects letterbox and accepts the contain picture", () => {
+    const rect = getObjectFitContainRect(400, 800, 16, 9);
+    expect(rect).not.toBeNull();
+    expect(
+      isOverlayPointInContent(2, 2, 400, 800, ASPECT_16_9, "contain")
+    ).toBe(false);
+    expect(
+      isOverlayPointInContent(
+        rect!.x + rect!.width / 2,
+        rect!.y + rect!.height / 2,
+        400,
+        800,
+        ASPECT_16_9,
+        "contain"
+      )
+    ).toBe(true);
+  });
+
   it("round-trips overlay points through contain UV", () => {
     const rect = getObjectFitContainRect(400, 800, 16, 9);
     expect(rect).not.toBeNull();

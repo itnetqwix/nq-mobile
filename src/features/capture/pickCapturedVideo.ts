@@ -1,6 +1,11 @@
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { Alert, Platform } from "react-native";
+import { MAX_CLIP_FILE_BYTES } from "../../lib/storageLimits";
+import {
+  describeRejectedCaptureVideo,
+  summarizeClipIssues,
+} from "./clipVideoMime";
 
 export type PickedCaptureVideo = ImagePicker.ImagePickerAsset;
 
@@ -14,7 +19,7 @@ function asPickerAsset(asset: {
 }): PickedCaptureVideo {
   return {
     uri: asset.uri,
-    mimeType: asset.mimeType ?? "video/mp4",
+    mimeType: asset.mimeType ?? undefined,
     fileName: asset.name ?? undefined,
     fileSize: asset.size ?? undefined,
   } as PickedCaptureVideo;
@@ -42,7 +47,27 @@ export async function pickVideosFromPhotoLibrary(
   });
 
   if (result.canceled || !result.assets?.length) return [];
-  return result.assets.slice(0, MAX_IMPORT_VIDEOS);
+  return keepAllowedVideos(result.assets.slice(0, MAX_IMPORT_VIDEOS));
+}
+
+function keepAllowedVideos(assets: PickedCaptureVideo[]): PickedCaptureVideo[] {
+  const accepted: PickedCaptureVideo[] = [];
+  const issues: Array<{ name: string; message: string }> = [];
+  for (const asset of assets) {
+    const name = asset.fileName || "Video";
+    const reason = describeRejectedCaptureVideo({
+      mimeType: asset.mimeType,
+      fileName: asset.fileName,
+      fileSizeBytes: asset.fileSize,
+      maxBytes: MAX_CLIP_FILE_BYTES,
+    });
+    if (reason) issues.push({ name, message: reason });
+    else accepted.push(asset);
+  }
+  if (issues.length) {
+    Alert.alert("Some videos cannot be used", summarizeClipIssues(issues));
+  }
+  return accepted;
 }
 
 /** @deprecated Prefer pickVideosFromPhotoLibrary — kept for one-shot callers. */
@@ -62,7 +87,9 @@ export async function pickVideosFromFiles(
   });
 
   if (result.canceled || !result.assets?.length) return [];
-  return result.assets.slice(0, MAX_IMPORT_VIDEOS).map(asPickerAsset);
+  return keepAllowedVideos(
+    result.assets.slice(0, MAX_IMPORT_VIDEOS).map(asPickerAsset)
+  );
 }
 
 /** @deprecated Prefer pickVideosFromFiles. */

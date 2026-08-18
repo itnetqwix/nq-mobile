@@ -1,7 +1,7 @@
 import * as VideoThumbnails from "expo-video-thumbnails";
 import { ImageFormat, Skia } from "@shopify/react-native-skia";
 import * as FileSystem from "expo-file-system/legacy";
-import { zoomedSourceRect } from "./clipZoomPanUtils";
+import { visibleContainZoomCrop } from "./clipZoomPanUtils";
 
 /** Per-clip frame grab; parallel for dual-clip. Slower CDN needs more time on cellular. */
 const THUMBNAIL_TIMEOUT_MS = 4_500;
@@ -64,7 +64,9 @@ export async function cropFrameToZoomPan(
   uri: string,
   zoom: number,
   panNx = 0,
-  panNy = 0
+  panNy = 0,
+  boxW?: number,
+  boxH?: number
 ): Promise<string | null> {
   if (!uri || !(zoom > 1.001)) return uri;
   try {
@@ -73,7 +75,15 @@ export async function cropFrameToZoomPan(
     if (!img) return uri;
     const fw = img.width();
     const fh = img.height();
-    const crop = zoomedSourceRect(fw, fh, zoom, panNx, panNy);
+    const crop = visibleContainZoomCrop({
+      videoW: fw,
+      videoH: fh,
+      boxW: boxW && boxW > 0 ? boxW : fw,
+      boxH: boxH && boxH > 0 ? boxH : fh,
+      zoom,
+      panNx,
+      panNy,
+    });
     if (crop.sw >= fw - 1 && crop.sh >= fh - 1) return uri;
 
     const outW = Math.max(1, Math.round(crop.sw));

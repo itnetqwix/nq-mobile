@@ -3,6 +3,7 @@ import {
   maxPanOffset,
   panFromNormalized,
   panToNormalized,
+  visibleContainZoomCrop,
   zoomedSourceRect,
 } from "../clipZoomPanUtils";
 
@@ -35,5 +36,18 @@ describe("clipZoomPanUtils", () => {
     expect(mid.sw).toBeCloseTo(100);
     const left = zoomedSourceRect(200, 100, 2, 1, 0);
     expect(left.sx).toBeCloseTo(0);
+  });
+
+  it("letterboxed player keeps full video height at zoom 2", () => {
+    const crop = visibleContainZoomCrop({
+      videoW: 200,
+      videoH: 100,
+      boxW: 200,
+      boxH: 200,
+      zoom: 2,
+    });
+    expect(crop.sy).toBeCloseTo(0);
+    expect(crop.sh).toBeCloseTo(100);
+    expect(crop.sw).toBeCloseTo(100);
   });
 });

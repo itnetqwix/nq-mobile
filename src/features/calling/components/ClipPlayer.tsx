@@ -96,11 +96,12 @@ type Props = {
   onFrameLayout?: (width: number, height: number) => void;
   /** Intrinsic video dimensions (for annotation UV mapping). */
   onNaturalSize?: (width: number, height: number) => void;
-  /** Visible contain-rect inside this player frame (unzoomed — annotation layer mounts here). */
+  /** Visible contain-rect inside this player frame (unzoomed). */
   onAnnotationVideoRect?: (rect: { x: number; y: number; width: number; height: number }) => void;
   /**
-   * Media-anchored annotation UI, rendered inside the zoom/pan transform at the
-   * unzoomed contain rect so strokes stay locked to the video (no double zoom).
+   * Annotation UI fills the player frame inside the zoom/pan transform so
+   * zoomed video that overflows the letterbox is still drawable. Strokes use
+   * contain UV (no double zoom).
    */
   annotationOverlay?: React.ReactNode;
 };
@@ -224,9 +225,8 @@ export function ClipPlayer({
     }
     const base = getObjectFitContainRect(w, h, resolved.width, resolved.height);
     if (!base) return;
-    // Always report / mount on the unzoomed contain box — zoom is the parent transform.
-    setBaseContainRect(base);
     onAnnotationVideoRect?.(base);
+    setBaseContainRect(base);
   }, [onAnnotationVideoRect, onNaturalSize]);
 
   const applyNaturalSize = useCallback(
@@ -1073,18 +1073,11 @@ export function ClipPlayer({
               />
               {annotationOverlay ? (
                 <View
-                  style={
-                    baseContainRect && baseContainRect.width > 0
-                      ? {
-                          position: "absolute",
-                          left: baseContainRect.x,
-                          top: baseContainRect.y,
-                          width: baseContainRect.width,
-                          height: baseContainRect.height,
-                          zIndex: 4,
-                        }
-                      : { display: "none" }
-                  }
+                  style={[
+                    StyleSheet.absoluteFillObject,
+                    { zIndex: 4 },
+                    !baseContainRect ? { display: "none" } : null,
+                  ]}
                   pointerEvents="box-none"
                   collapsable={false}
                 >

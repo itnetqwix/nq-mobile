@@ -92,6 +92,25 @@ export function getContentRect(
     : getObjectFitContainRect(frameW, frameH, aspect.width, aspect.height);
 }
 
+/** True when overlay-local px sits on the object-fit picture (not letterbox). */
+export function isOverlayPointInContent(
+  x: number,
+  y: number,
+  frameW: number,
+  frameH: number,
+  aspect: ContentAspect,
+  fit: AnnotationFitMode
+): boolean {
+  const rect = getContentRect(frameW, frameH, aspect, fit);
+  if (!rect || rect.width <= 0 || rect.height <= 0) return false;
+  return (
+    x >= rect.x &&
+    x <= rect.x + rect.width &&
+    y >= rect.y &&
+    y <= rect.y + rect.height
+  );
+}
+
 /** Overlay-local pixel → normalized UV in visible content [0,1]². */
 export function canvasPointToContentUV(
   x: number,

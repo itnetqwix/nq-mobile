@@ -4,8 +4,17 @@ import { uploadLockerClip } from "../home/api/homeApi";
 import type { CapturedClip } from "./capturedClipsStorage";
 import { deleteCapturedClip } from "./capturedClipsStorage";
 import { parseShareEmails } from "./clipUploadRouting";
+import { normalizeCaptureVideoMime } from "./clipVideoMime";
 
 export { parseShareEmails };
+export {
+  CLIP_VIDEO_FORMAT_HINT,
+  CLIP_VIDEO_FORMAT_MESSAGE,
+  describeRejectedCaptureVideo,
+  normalizeCaptureVideoMime,
+  resolveCaptureVideoMime,
+  summarizeClipIssues,
+} from "./clipVideoMime";
 
 export async function resolveVideoSizeBytes(uri: string, known?: number): Promise<number> {
   if (known != null && known > 0) return known;
@@ -18,14 +27,6 @@ export async function resolveVideoSizeBytes(uri: string, known?: number): Promis
     /* ignore */
   }
   return 0;
-}
-
-/** Normalize iOS/Android capture MIME for `/storage/clips/presign`. */
-export function normalizeCaptureVideoMime(mime?: string | null): string {
-  const raw = String(mime ?? "").trim().toLowerCase();
-  if (raw === "video/quicktime" || raw === "video/mov") return "video/quicktime";
-  if (raw.startsWith("video/")) return raw;
-  return "video/mp4";
 }
 
 export type BatchClipItem = {
@@ -68,7 +69,10 @@ export async function uploadCapturedClipsBatch(params: {
 
     const { clipId } = await uploadLockerClip({
       videoUri: item.videoUri,
-      videoMime: normalizeCaptureVideoMime(params.videoMime ?? item.clip.mimeType),
+      videoMime: normalizeCaptureVideoMime(
+        item.clip.mimeType || params.videoMime,
+        item.clip.uri
+      ),
       videoSizeBytes: fileBytes,
       thumbUri: item.thumbUri,
       title: item.title.trim(),
