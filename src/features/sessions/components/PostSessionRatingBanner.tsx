@@ -87,20 +87,39 @@ export function PostSessionRatingBanner({
   if (hidden || !sessionId) return null;
   if (!eligible && !forcedFromDepartedStay) return null;
 
-  const name = otherPartyName?.trim() || t("postSessionRating.coachFallback", { defaultValue: "your Expert" });
+  const name =
+    otherPartyName?.trim() ||
+    (isTrainer
+      ? t("postSessionRating.enthusiastFallback", { defaultValue: "your Enthusiast" })
+      : t("postSessionRating.coachFallback", { defaultValue: "your Expert" }));
+  const when = String(
+    session.booked_date ?? session.session_date ?? session.start_time ?? ""
+  );
+  const whenLabel = when
+    ? new Date(when).toLocaleString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "";
 
   return (
     <>
       <View style={styles.banner}>
-        <Ionicons name="star-outline" size={22} color={c.brandNavy} />
+        <Ionicons name="star" size={22} color={c.brandNavy} />
         <View style={styles.textCol}>
           <Text style={styles.title}>
-            {t("postSessionRating.title", { defaultValue: "Rate your lesson" })}
+            {t("postSessionRating.title", { defaultValue: "Rate this session" })}
           </Text>
           <Text style={styles.sub}>
-            {t("postSessionRating.body", {
+            {t("postSessionRating.bodyWithWhen", {
               name,
-              defaultValue: "How was your session with {{name}}? It only takes a moment.",
+              when: whenLabel,
+              defaultValue: whenLabel
+                ? "Session with {{name}} · {{when}}"
+                : "How was your session with {{name}}?",
             })}
           </Text>
         </View>
@@ -130,6 +149,8 @@ export function PostSessionRatingBanner({
         onClose={() => setModalOpen(false)}
         onSkip={handleDismiss}
         onSubmitted={handleRated}
+        peerName={name}
+        sessionWhen={whenLabel}
       />
     </>
   );

@@ -1375,8 +1375,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPickerModal.tsx": {
-    "mtime": 1787127284.5612423,
-    "ast_hash": "5388e3ea7e593d55f264602810818f85",
+    "mtime": 1787156035.4550016,
+    "ast_hash": "01ac5abeff0b95ad1efd106a67f4f824",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlaybackControls.tsx": {
@@ -1405,8 +1405,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/DepartedSessionDashboardBanners.tsx": {
-    "mtime": 1783612042.0486274,
-    "ast_hash": "9f90caf31ef1a8a4cf2d1963f1b19a0c",
+    "mtime": 1787156113.1378334,
+    "ast_hash": "d462e630974869eb825e2725baa48357",
     "semantic_hash": ""
   },
   "src/features/calling/components/DraggableVideoPip.tsx": {
@@ -1545,8 +1545,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/RatingsModal.tsx": {
-    "mtime": 1785084698.0751843,
-    "ast_hash": "a84050427df18e4e96b7ac83231b694e",
+    "mtime": 1787156130.7968285,
+    "ast_hash": "9b5f7e26c09226ff9268e9c3270b6bc5",
     "semantic_hash": ""
   },
   "src/features/calling/components/ReconnectFailedOverlay.tsx": {
@@ -2850,8 +2850,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerDashboardHub.tsx": {
-    "mtime": 1784803843.8621137,
-    "ast_hash": "1197f867651290fee98b59b3ff7f65c8",
+    "mtime": 1787156204.353467,
+    "ast_hash": "f16e9c389eebc33a3b16959d1fccd0ee",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerEarningsSnapshot.tsx": {
@@ -3065,8 +3065,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/DashboardHomeScreen.tsx": {
-    "mtime": 1784805433.0148382,
-    "ast_hash": "bd034441281e47815aab514996b19880",
+    "mtime": 1787156087.0014753,
+    "ast_hash": "7abaccc9ccb885be52655d3ae3b29223",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/EditProfileScreen.tsx": {
@@ -3880,8 +3880,8 @@
     "semantic_hash": ""
   },
   "src/features/sessions/components/PostSessionRatingBanner.tsx": {
-    "mtime": 1784194785.594967,
-    "ast_hash": "330b6d197404b30519f95e93640b61bf",
+    "mtime": 1787156123.785772,
+    "ast_hash": "c91ef685ea10b1ad3c5a348e91361516",
     "semantic_hash": ""
   },
   "src/features/sessions/components/SessionBillSummary.tsx": {
@@ -4450,8 +4450,8 @@
     "semantic_hash": ""
   },
   "src/i18n/locales/en.json": {
-    "mtime": 1787127223.433008,
-    "ast_hash": "eaeffac6c7711e57c8ef3354c877f658",
+    "mtime": 1787156031.9531841,
+    "ast_hash": "7099ed2cb073a42d8068c3f6af43518a",
     "semantic_hash": ""
   },
   "src/i18n/locales/es.json": {

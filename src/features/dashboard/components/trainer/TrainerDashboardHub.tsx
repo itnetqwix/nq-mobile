@@ -18,7 +18,6 @@ import { ReferFriendsBanner } from "../shared/ReferFriendsBanner";
 import { createTrainerDashboardStyles } from "./trainerDashboardTheme";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { ProfileCompletionPill } from "@/features/onboarding";
 import { TrainerReviewHubCard } from "../../../verification/softGate/TrainerReviewHubCard";
 import { useTrainerSoftGate } from "../../../verification/softGate/TrainerSoftGateContext";
 import { Ionicons } from "@expo/vector-icons";
@@ -149,10 +148,6 @@ function SoftGateLockerBody({
       </View>
 
       <TrainerReviewHubCard />
-
-      <ProfileCompletionPill />
-
-      {!marketplaceHeader ? null : null}
 
       <View
         style={{
@@ -302,10 +297,6 @@ function TrainerDashboardHubInner({
       <PendingRequestsBanner count={pendingSessions.length} onPress={onOpenSessions} />
 
       <TrainerReviewHubCard />
-
-      <View style={{ marginBottom: 4 }}>
-        <ProfileCompletionPill />
-      </View>
 
       <TrainerLockerSection accountType={accountType} onOpenFeature={onOpenFeature} onOpenSurface={onOpenSurface} />
 

@@ -46,6 +46,8 @@ type Props = {
   onSubmitted?: () => void;
   /** Skip / not now — caller may stash a dashboard reminder. */
   onSkip?: () => void;
+  peerName?: string;
+  sessionWhen?: string;
 };
 
 export function RatingsModal({
@@ -56,6 +58,8 @@ export function RatingsModal({
   isFromCall = true,
   onSubmitted,
   onSkip,
+  peerName,
+  sessionWhen,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -266,12 +270,22 @@ export function RatingsModal({
                 {!submitted ? (
                   <>
                     <Text style={styles.title}>
-                      {t("postSessionRating.modalTitle", { defaultValue: "How was your session?" })}
+                      {t("postSessionRating.modalTitle", { defaultValue: "Rate this session" })}
                     </Text>
                     <Text style={styles.subtitle}>
-                      {t("postSessionRating.modalSub", {
-                        defaultValue: "Your feedback helps us improve every lesson.",
-                      })}
+                      {[
+                        peerName
+                          ? t("postSessionRating.modalSubNamed", {
+                              name: peerName,
+                              defaultValue: "How was this session with {{name}}?",
+                            })
+                          : t("postSessionRating.modalSub", {
+                              defaultValue: "Your feedback helps us improve every lesson.",
+                            }),
+                        sessionWhen,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </Text>
 
                     <StarsRow
@@ -297,32 +311,19 @@ export function RatingsModal({
                       />
                     )}
 
-                    {!isTrainer && (
-                      <>
-                        {!isFromCall ? (
-                          <TextInput
-                            placeholder={t("postSessionRating.titlePlaceholder")}
-                            placeholderTextColor={c.textMuted}
-                            value={title}
-                            onChangeText={setTitle}
-                            style={styles.input}
-                          />
-                        ) : null}
-                        <TextInput
-                          placeholder={
-                            isFromCall
-                              ? t("postSessionRating.remarksPlaceholderCall")
-                              : t("postSessionRating.remarksPlaceholder")
-                          }
-                          placeholderTextColor={c.textMuted}
-                          value={remarks}
-                          onChangeText={setRemarks}
-                          style={[styles.input, styles.textarea]}
-                          multiline
-                          numberOfLines={isFromCall ? 3 : 4}
-                        />
-                      </>
-                    )}
+                    <TextInput
+                      placeholder={
+                        isFromCall
+                          ? t("postSessionRating.remarksPlaceholderCall")
+                          : t("postSessionRating.remarksPlaceholder")
+                      }
+                      placeholderTextColor={c.textMuted}
+                      value={remarks}
+                      onChangeText={setRemarks}
+                      style={[styles.input, styles.textarea]}
+                      multiline
+                      numberOfLines={isFromCall ? 3 : 4}
+                    />
 
                     <View style={styles.row}>
                       {!mandatorySubmit ? (

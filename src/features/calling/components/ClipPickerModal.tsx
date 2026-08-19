@@ -361,7 +361,7 @@ export function ClipPickerModal({
                   <Text
                     style={[overlay.tabLabel, activeTab === "session" && overlay.tabLabelActive]}
                   >
-                    {t("calling.clipPicker.sessionTab", { count: tabCounts.session })}
+                    {t("calling.clipPicker.sessionTab")}
                   </Text>
                 </Pressable>
               ) : null}
@@ -370,7 +370,7 @@ export function ClipPickerModal({
                 onPress={() => setActiveTab("locker")}
               >
                 <Text style={[overlay.tabLabel, activeTab === "locker" && overlay.tabLabelActive]}>
-                  {t("locker.myClips")} ({tabCounts.locker})
+                  {t("locker.myClips")}
                 </Text>
               </Pressable>
               {!isTraineeAudience && tabCounts.trainee > 0 ? (
@@ -381,7 +381,7 @@ export function ClipPickerModal({
                   <Text
                     style={[overlay.tabLabel, activeTab === "trainee" && overlay.tabLabelActive]}
                   >
-                    {t("locker.traineeClipsTab", { defaultValue: "Enthusiast" })} ({tabCounts.trainee})
+                    {t("locker.traineeClipsTab", { defaultValue: "Enthusiast" })}
                   </Text>
                 </Pressable>
               ) : null}
@@ -393,7 +393,7 @@ export function ClipPickerModal({
                   <Text
                     style={[overlay.tabLabel, activeTab === "shared" && overlay.tabLabelActive]}
                   >
-                    {t("locker.sharedClips")} ({tabCounts.shared})
+                    {t("locker.sharedClips")}
                   </Text>
                 </Pressable>
               ) : null}
@@ -405,7 +405,7 @@ export function ClipPickerModal({
                   <Text
                     style={[overlay.tabLabel, activeTab === "library" && overlay.tabLabelActive]}
                   >
-                    {t("locker.netqwixLibrary")} ({tabCounts.library})
+                    {t("locker.netqwixLibrary")}
                   </Text>
                 </Pressable>
               ) : null}

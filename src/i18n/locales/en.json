@@ -500,7 +500,7 @@
       "loadFailed": "Failed to load videos",
       "emptyAll": "No videos available yet.",
       "emptyTab": "No videos in this tab yet.",
-      "sessionTab": "Session ({{count}})",
+      "sessionTab": "Session",
       "untitled": "Untitled video",
       "pdfWarning": "PDF — open after lesson",
       "cannotPlay": "Cannot play in call",

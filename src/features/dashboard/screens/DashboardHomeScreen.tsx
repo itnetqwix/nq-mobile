@@ -74,11 +74,9 @@ import {
   getOtherParty,
   isSessionInProgress,
   isWithinBookedLessonWindow,
-  normalizeSessionStatus,
   shouldShowInDashboardPending,
   shouldShowInDashboardUpcoming,
 } from "../../../lib/sessions/sessionUtils";
-import { PostLessonConcernBanner } from "../../sessions/components/PostLessonConcernBanner";
 import { ProfilePhotoRequiredBanner } from "../components/shared/ProfilePhotoRequiredBanner";
 import { ReferFriendsBanner } from "../components/shared/ReferFriendsBanner";
 import { LiveLessonDashboardBanners } from "../../calling/components/LiveLessonDashboardBanners";
@@ -467,22 +465,6 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
     staleTime: 120_000,
   });
 
-  const recentCompletedForConcern = useMemo(() => {
-    const completed = completedSessions.filter(
-      (s: any) => normalizeSessionStatus(s?.status) === "completed"
-    );
-    if (!completed.length) return null;
-    const sorted = [...completed].sort((a, b) => {
-      const ta = new Date(a.updatedAt || a.end_time || a.booked_date).getTime();
-      const tb = new Date(b.updatedAt || b.end_time || b.booked_date).getTime();
-      return tb - ta;
-    });
-    const latest = sorted[0];
-    const endedAt = new Date(latest.updatedAt || latest.end_time || latest.booked_date).getTime();
-    if (Date.now() - endedAt > 7 * 24 * 60 * 60 * 1000) return null;
-    return latest;
-  }, [completedSessions]);
-
   const { data: friendRequests = [], isLoading: loadingFriends } = useQuery({
     queryKey: queryKeys.friends.requests,
     queryFn: fetchFriendRequests,
@@ -792,16 +774,6 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
                     ))
                   )}
                 </HomeSection>
-              ) : null}
-
-              {recentCompletedForConcern ? (
-                <PostLessonConcernBanner
-                  sessionId={String(recentCompletedForConcern._id ?? recentCompletedForConcern.id)}
-                  otherPartyName={
-                    getOtherParty(recentCompletedForConcern, isTrainer)?.fullname ||
-                    getOtherParty(recentCompletedForConcern, isTrainer)?.fullName
-                  }
-                />
               ) : null}
 
               {!isTrainer && pendingSessions.length > 0 ? (

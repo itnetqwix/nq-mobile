@@ -129,7 +129,7 @@ export function DepartedSessionDashboardBanners({
     return [...ids];
   }, [inProgressActive, departedStaySessionId]);
 
-  const ratingSession = useMemo(() => {
+  const ratingSessions = useMemo(() => {
     const merged = [...completedSessions, ...inProgressActive];
     const byId = new Map<string, Record<string, unknown>>();
     for (const s of merged) {
@@ -137,21 +137,29 @@ export function DepartedSessionDashboardBanners({
       if (id) byId.set(id, s);
     }
 
+    const out: Record<string, unknown>[] = [];
+    const push = (s: Record<string, unknown> | null | undefined) => {
+      if (!s) return;
+      const id = String(s._id ?? s.id ?? "");
+      if (!id || out.some((x) => String(x._id ?? x.id) === id)) return;
+      out.push(s);
+    };
+
     if (pendingRatingId && byId.has(pendingRatingId)) {
-      return byId.get(pendingRatingId) ?? null;
+      push(byId.get(pendingRatingId));
     }
 
     for (const s of merged) {
       if (shouldOfferSessionRating(s, isTrainer, { activeSessions: inProgressActive })) {
-        return s;
+        push(s);
       }
     }
 
     for (const id of bookedEndSessionIds) {
-      if (byId.has(id)) return byId.get(id) ?? null;
+      push(byId.get(id));
     }
 
-    return null;
+    return out;
   }, [
     bookedEndSessionIds,
     completedSessions,
@@ -159,10 +167,6 @@ export function DepartedSessionDashboardBanners({
     isTrainer,
     pendingRatingId,
   ]);
-
-  const ratingParty = ratingSession
-    ? getOtherParty(ratingSession, isTrainer)
-    : null;
 
   return (
     <>
@@ -180,15 +184,20 @@ export function DepartedSessionDashboardBanners({
           />
         );
       })}
-      {ratingSession ? (
-        <PostSessionRatingBanner
-          session={ratingSession}
-          accountType={accountType}
-          otherPartyName={ratingParty?.fullname || ratingParty?.fullName}
-          activeSessions={inProgressActive}
-          pendingStashSessionId={pendingRatingId}
-        />
-      ) : null}
+      {ratingSessions.map((ratingSession) => {
+        const ratingParty = getOtherParty(ratingSession, isTrainer)
+        const sid = String(ratingSession._id ?? ratingSession.id ?? "")
+        return (
+          <PostSessionRatingBanner
+            key={`rate-${sid}`}
+            session={ratingSession}
+            accountType={accountType}
+            otherPartyName={ratingParty?.fullname || ratingParty?.fullName}
+            activeSessions={inProgressActive}
+            pendingStashSessionId={pendingRatingId}
+          />
+        )
+      })}
     </>
   );
 }
