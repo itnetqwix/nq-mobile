@@ -288,6 +288,7 @@ export const API_ROUTES = {
     clipsPresign: "/storage/clips/presign",
     clipsConfirm: "/storage/clips/confirm",
     clipsUploadForFriend: "/storage/clips/upload-for-friend",
+    clipsTranscodeEnqueue: "/storage/clips/transcode-enqueue",
     emailSharePreview: "/storage/clips/email-share-preview",
   },
   common: {

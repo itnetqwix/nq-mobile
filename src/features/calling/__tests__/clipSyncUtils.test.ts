@@ -1,6 +1,8 @@
 import {
+  clipListHasProcessing,
   clipPlaybackIssueText,
   isPlayableVideoClip,
+  nestedClipGroupsHaveProcessing,
   reconcileIncomingPeerClips,
   sameClipSelectionIds,
 } from "../clipSyncUtils";
@@ -86,5 +88,18 @@ describe("clipSyncUtils", () => {
         playback_error: "Old camera container not supported by ffmpeg build.",
       }).message
     ).toContain("Old camera container");
+  });
+
+  it("detects converting clips in locker groups", () => {
+    expect(
+      nestedClipGroupsHaveProcessing([
+        {
+          subcategories: [
+            { clips: [{ playback_status: "ready" }, { playback_status: "processing" }] },
+          ],
+        },
+      ])
+    ).toBe(true);
+    expect(clipListHasProcessing([{ playback_status: "ready" }])).toBe(false);
   });
 });

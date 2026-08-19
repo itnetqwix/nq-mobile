@@ -15,16 +15,18 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ClipThumbnailImage } from "../../../components/ui";
-import {
-  getClipPlaybackUrl,
-  isLikelyPdf,
-} from "../../../lib/clipMediaUrl";
+import { isLikelyPdf } from "../../../lib/clipMediaUrl";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import {
   flattenGroupedClips,
   fetchMyClipsGrouped,
   type ClipRow,
 } from "../../instant-lesson/instantLessonClipsApi";
+import {
+  clipListHasProcessing,
+  clipPlaybackStatusOf,
+  isPlayableVideoClip,
+} from "../clipSyncUtils";
 import {
   postLibraryClipsNested,
   postSessionTraineeClipsNested,
@@ -140,17 +142,13 @@ export function ClipPickerModal({
     [dedupeClips]
   );
 
-  useEffect(() => {
-    if (!visible) return;
-    setPicked(new Set(selectedClipIds.map(String)));
-    setActiveTab(sessionClips.length > 0 ? "session" : "locker");
-    let active = true;
-    setLoading(true);
-    setError(null);
-
-    const canLoadTrainee = !isTraineeAudience && (!!sessionId || !!traineeId);
-
-    (async () => {
+  const loadLists = useCallback(
+    async (opts?: { showSpinner?: boolean }) => {
+      const canLoadTrainee = !isTraineeAudience && (!!sessionId || !!traineeId);
+      if (opts?.showSpinner) {
+        setLoading(true);
+        setError(null);
+      }
       const [mineResult, sharedResult, libraryResult, traineeResult] =
         await Promise.allSettled([
           fetchMyClipsGrouped(),
@@ -167,7 +165,6 @@ export function ClipPickerModal({
               })
             : Promise.resolve([] as NestedCategoryGroup[]),
         ]);
-      if (!active) return;
 
       if (mineResult.status === "fulfilled") {
         setLockerClips(dedupeClips(flattenGroupedClips(mineResult.value)));
@@ -197,23 +194,40 @@ export function ClipPickerModal({
       ) {
         setError(t("calling.clipPicker.loadFailed"));
       }
-      if (active) setLoading(false);
-    })();
+      if (opts?.showSpinner) setLoading(false);
+    },
+    [
+      dedupeClips,
+      flattenNestedGroups,
+      flattenSharedGroups,
+      isTraineeAudience,
+      sessionId,
+      traineeId,
+      t,
+    ]
+  );
 
-    return () => {
-      active = false;
-    };
-  }, [
-    visible,
-    dedupeClips,
-    flattenNestedGroups,
-    flattenSharedGroups,
-    sessionClips.length,
-    isTraineeAudience,
-    sessionId,
-    traineeId,
-    t,
-  ]);
+  useEffect(() => {
+    if (!visible) return;
+    setPicked(new Set(selectedClipIds.map(String)));
+    setActiveTab(sessionClips.length > 0 ? "session" : "locker");
+    void loadLists({ showSpinner: true });
+    // Snapshot the current broadcast selection only when the sheet opens.
+  }, [visible, loadLists]);
+
+  const convertingOpen =
+    clipListHasProcessing(lockerClips) ||
+    clipListHasProcessing(sharedClips) ||
+    clipListHasProcessing(traineeClips) ||
+    clipListHasProcessing(sessionClips);
+
+  useEffect(() => {
+    if (!visible || !convertingOpen) return;
+    const timer = setInterval(() => {
+      void loadLists();
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [visible, convertingOpen, loadLists]);
 
   const allClips = useMemo(
     () =>
@@ -228,6 +242,7 @@ export function ClipPickerModal({
   );
 
   const toggleClip = useCallback((clip: ClipRow) => {
+    if (clipPlaybackStatusOf(clip) !== "ready" || !isPlayableVideoClip(clip)) return;
     const id = String(clip._id);
     setPicked((prev) => {
       const next = new Set(prev);
@@ -249,10 +264,7 @@ export function ClipPickerModal({
   const confirm = useCallback(() => {
     const selected = allClips.filter((c) => picked.has(String(c._id))).slice(0, MAX_CLIPS);
     if (selected.length === 0) return;
-    const playable = selected.filter((c) => {
-      const name = String(c.title ?? c.name ?? (c as { file_name?: string }).file_name ?? "");
-      return getClipPlaybackUrl(c) && !isLikelyPdf(name);
-    });
+    const playable = selected.filter((c) => isPlayableVideoClip(c));
     if (playable.length === 0) {
       setError(t("calling.clipPicker.playbackError"));
       return;
@@ -413,21 +425,23 @@ export function ClipPickerModal({
                   const id = String(clip._id);
                   const selected = picked.has(id);
                   const atMax = picked.size >= MAX_CLIPS && !selected;
+                  const playbackStatus = clipPlaybackStatusOf(clip);
+                  const converting = playbackStatus !== "ready";
                   const clipName = String(
                     clip.title ?? clip.name ?? (clip as { file_name?: string }).file_name ?? ""
                   );
                   const isPdf = isLikelyPdf(clipName);
-                  const canPlay = !isPdf && !!getClipPlaybackUrl(clip);
+                  const canPlay = !converting && !isPdf && isPlayableVideoClip(clip);
                   return (
                     <Pressable
                       style={[
                         overlay.card,
                         local.clipCard,
                         selected && overlay.cardActive,
-                        (atMax || isPdf) && overlay.cardDisabled,
+                        (atMax || isPdf || converting) && overlay.cardDisabled,
                       ]}
                       onPress={() => toggleClip(clip)}
-                      disabled={atMax || isPdf}
+                      disabled={atMax || isPdf || converting}
                     >
                       <View style={local.thumbWrap}>
                         <ClipThumbnailImage
@@ -451,6 +465,12 @@ export function ClipPickerModal({
                       {clip.category ? <Text style={overlay.meta}>{clip.category}</Text> : null}
                       {isPdf ? (
                         <Text style={overlay.warning}>{t("calling.clipPicker.pdfWarning")}</Text>
+                      ) : converting ? (
+                        <Text style={overlay.warning}>
+                          {playbackStatus === "failed"
+                            ? t("locker.clipPlaybackFailed")
+                            : t("locker.clipPlaybackProcessing")}
+                        </Text>
                       ) : !canPlay ? (
                         <Text style={overlay.warning}>{t("calling.clipPicker.cannotPlay")}</Text>
                       ) : null}

@@ -9,6 +9,7 @@ import { flattenNestedClipsForPicker } from "../../../../lib/lists/clipListUtils
 import { queryKeys } from "../../../../lib/queryKeys";
 import { postMyClipsGrouped } from "../../../home/api/homeApi";
 import type { NestedCategoryGroup } from "../../../clips/api/clipsApi";
+import { clipPlaybackStatusOf, nestedClipGroupsHaveProcessing } from "../../../calling/clipSyncUtils";
 import { radii, space, typography, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { DashboardSection } from "./DashboardSection";
@@ -37,7 +38,9 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.locker.myClips,
     queryFn: () => postMyClipsGrouped(),
-    staleTime: 120_000,
+    staleTime: 30_000,
+    refetchInterval: (query) =>
+      nestedClipGroupsHaveProcessing(query.state.data ?? []) ? 8000 : false,
   });
 
   const allClips = useMemo(() => {
@@ -53,6 +56,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
     () =>
       allClips
         .map((clip) => {
+          if (clipPlaybackStatusOf(clip) !== "ready") return null;
           const uri = getClipPlaybackUrl(clip);
           if (!uri) return null;
           return {
@@ -67,8 +71,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
   );
 
   const openClip = (clip: Record<string, unknown>, title: string) => {
-    const uri = getClipPlaybackUrl(clip);
-    if (!uri) {
+    if (clipPlaybackStatusOf(clip) !== "ready") {
       onViewMore();
       return;
     }
@@ -141,6 +144,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
       <View style={styles.grid}>
         {clips.map((clip, index) => {
           const title = String(clip.title ?? clip.name ?? clip.file_name ?? t("locker.clipDefault"));
+          const playbackStatus = clipPlaybackStatusOf(clip);
           return (
             <FadeInView key={`${clip._id}-${index}`} index={index} direction="scale">
               <Pressable
@@ -149,13 +153,24 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={title}
               >
-                <ClipThumbnailImage
-                  clip={clip}
-                  width={cellWidth}
-                  height={thumbHeight}
-                  borderRadius={radii.md}
-                  resizeMode="cover"
-                />
+                <View>
+                  <ClipThumbnailImage
+                    clip={clip}
+                    width={cellWidth}
+                    height={thumbHeight}
+                    borderRadius={radii.md}
+                    resizeMode="cover"
+                  />
+                  {playbackStatus === "processing" || playbackStatus === "failed" ? (
+                    <View style={styles.statusOverlay} pointerEvents="none">
+                      <Text style={styles.statusOverlayText}>
+                        {playbackStatus === "processing"
+                          ? t("locker.clipPlaybackProcessing")
+                          : t("locker.clipPlaybackFailed")}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
                 <Text style={styles.caption} numberOfLines={2}>
                   {title}
                 </Text>
@@ -208,6 +223,21 @@ function useStyles() {
         gap: space.sm,
       },
       cell: {},
+      statusOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: "rgba(0,0,0,0.45)",
+        borderRadius: radii.md,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: 4,
+      },
+      statusOverlayText: {
+        ...typography.caption,
+        color: "#fff",
+        fontWeight: "700",
+        textAlign: "center",
+        fontSize: 10,
+      },
       thumbFallback: {
         borderRadius: radii.md,
         backgroundColor: palette.surfaceMuted,

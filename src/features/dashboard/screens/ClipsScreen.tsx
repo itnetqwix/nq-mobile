@@ -49,7 +49,12 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { HomeStackParamList } from "../../../navigation/types";
 import { openShellSurface } from "../../../navigation/openShellSurface";
-import { clipPlaybackIssueText, clipPlaybackStatusOf } from "../../calling/clipSyncUtils";
+import {
+  clipPlaybackIssueText,
+  clipPlaybackStatusOf,
+  nestedClipGroupsHaveProcessing,
+  sharedClipGroupsHaveProcessing,
+} from "../../calling/clipSyncUtils";
 
 type ClipTab = "mine" | "library";
 
@@ -505,6 +510,8 @@ export function ClipsScreen() {
     queryFn: () => postMyClipsGrouped({}),
     enabled: tab === "mine",
     staleTime: 30_000,
+    refetchInterval: (query) =>
+      nestedClipGroupsHaveProcessing(query.state.data ?? []) ? 8000 : false,
   });
 
   const sharedQ = useQuery({
@@ -512,6 +519,8 @@ export function ClipsScreen() {
     queryFn: () => postSharedClipsGrouped(),
     enabled: tab === "mine",
     staleTime: 30_000,
+    refetchInterval: (query) =>
+      sharedClipGroupsHaveProcessing(query.state.data ?? []) ? 8000 : false,
   });
 
   const libraryQ = useQuery({

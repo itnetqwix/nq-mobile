@@ -754,6 +754,13 @@ export async function postClipConfirm(
   return { clipId: body.clipId ?? null };
 }
 
+/** After S3 PUT — queue server H.264 conversion (HEVC / MKV / AVI). Confirm also queues this. */
+export async function enqueueClipTranscode(clipIds: string[]): Promise<void> {
+  const ids = [...new Set(clipIds.map((id) => String(id || "").trim()).filter(Boolean))];
+  if (!ids.length) return;
+  await apiClient.post(API_ROUTES.storage.clipsTranscodeEnqueue, { clipIds: ids });
+}
+
 /** After multi-clip upload for friends / email — one email with all titles. */
 export async function notifyClipShareEmails(clipIds: string[]): Promise<void> {
   const ids = [...new Set(clipIds.map((id) => String(id || "").trim()).filter(Boolean))];
@@ -826,6 +833,11 @@ export async function uploadLockerClip(params: {
     fileSizeBytes: params.videoSizeBytes,
     target_user_id: params.targetUserId,
     shareOptions: params.shareOptions,
+  }).then(async (saved) => {
+    if (saved.clipId) {
+      await enqueueClipTranscode([saved.clipId]).catch(() => {});
+    }
+    return saved;
   });
 }
 

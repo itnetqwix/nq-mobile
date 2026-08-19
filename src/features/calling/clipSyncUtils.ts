@@ -123,6 +123,26 @@ export function clipPlaybackStatusOf(clip: ClipRecord | null | undefined): ClipP
   return "ready";
 }
 
+export function clipListHasProcessing(
+  clips: Array<ClipRecord | null | undefined> | null | undefined
+): boolean {
+  return (clips ?? []).some((c) => clipPlaybackStatusOf(c) === "processing");
+}
+
+export function nestedClipGroupsHaveProcessing(
+  groups: Array<{ subcategories?: Array<{ clips?: ClipRecord[] }> }> | null | undefined
+): boolean {
+  return (groups ?? []).some((g) =>
+    (g.subcategories ?? []).some((s) => clipListHasProcessing(s.clips))
+  );
+}
+
+export function sharedClipGroupsHaveProcessing(
+  groups: Array<{ clips?: ClipRecord[] }> | null | undefined
+): boolean {
+  return (groups ?? []).some((g) => clipListHasProcessing(g.clips));
+}
+
 export function clipPlaybackIssueText(clip: ClipRecord | null | undefined): {
   title: string;
   message: string;
@@ -132,7 +152,7 @@ export function clipPlaybackIssueText(clip: ClipRecord | null | undefined): {
     return {
       title: "Video still converting",
       message:
-        "This clip is still being converted to a lesson-safe format. Pull to refresh and try again in a moment.",
+        "This clip is still being converted for playback. It will play here as soon as conversion finishes.",
     };
   }
   if (status === "failed") {
