@@ -129,6 +129,19 @@ export function clipListHasProcessing(
   return (clips ?? []).some((c) => clipPlaybackStatusOf(c) === "processing");
 }
 
+export function clipConvertPercent(clip: ClipRecord | null | undefined): number | null {
+  const n = Number(clip?.playback_progress ?? clip?.playbackProgress);
+  if (!Number.isFinite(n)) return null;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+export function clipConvertLabel(clip: ClipRecord | null | undefined): string {
+  const pct = clipConvertPercent(clip);
+  if (pct == null || pct <= 0) return "Waiting to convert…";
+  if (pct >= 100) return "Ready";
+  return `Converting ${pct}%`;
+}
+
 export function nestedClipGroupsHaveProcessing(
   groups: Array<{ subcategories?: Array<{ clips?: ClipRecord[] }> }> | null | undefined
 ): boolean {

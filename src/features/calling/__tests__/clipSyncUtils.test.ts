@@ -1,4 +1,5 @@
 import {
+  clipConvertLabel,
   clipListHasProcessing,
   clipPlaybackIssueText,
   isPlayableVideoClip,
@@ -101,5 +102,12 @@ describe("clipSyncUtils", () => {
       ])
     ).toBe(true);
     expect(clipListHasProcessing([{ playback_status: "ready" }])).toBe(false);
+  });
+
+  it("formats convert progress for the locker", () => {
+    expect(clipConvertLabel({ playback_status: "processing" })).toMatch(/waiting/i);
+    expect(clipConvertLabel({ playback_status: "processing", playback_progress: 42 })).toBe(
+      "Converting 42%"
+    );
   });
 });

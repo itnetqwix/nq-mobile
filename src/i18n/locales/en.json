@@ -613,6 +613,8 @@
     "uncategorized": "Uncategorized",
     "clipDefault": "Video",
     "clipPlaybackProcessing": "Converting",
+    "clipPlaybackProcessingPct": "Converting {{percent}}%",
+    "clipPlaybackWaiting": "Waiting to convert…",
     "clipPlaybackFailed": "Conversion failed",
     "friendDefault": "Friend",
     "uploadTitle": "Upload video",

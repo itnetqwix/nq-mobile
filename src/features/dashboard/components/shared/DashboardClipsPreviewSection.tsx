@@ -9,7 +9,7 @@ import { flattenNestedClipsForPicker } from "../../../../lib/lists/clipListUtils
 import { queryKeys } from "../../../../lib/queryKeys";
 import { postMyClipsGrouped } from "../../../home/api/homeApi";
 import type { NestedCategoryGroup } from "../../../clips/api/clipsApi";
-import { clipPlaybackStatusOf, nestedClipGroupsHaveProcessing } from "../../../calling/clipSyncUtils";
+import { clipConvertLabel, clipPlaybackStatusOf, nestedClipGroupsHaveProcessing } from "../../../calling/clipSyncUtils";
 import { radii, space, typography, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { DashboardSection } from "./DashboardSection";
@@ -40,7 +40,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
     queryFn: () => postMyClipsGrouped(),
     staleTime: 30_000,
     refetchInterval: (query) =>
-      nestedClipGroupsHaveProcessing(query.state.data ?? []) ? 8000 : false,
+      nestedClipGroupsHaveProcessing(query.state.data ?? []) ? 4000 : false,
   });
 
   const allClips = useMemo(() => {
@@ -165,7 +165,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
                     <View style={styles.statusOverlay} pointerEvents="none">
                       <Text style={styles.statusOverlayText}>
                         {playbackStatus === "processing"
-                          ? t("locker.clipPlaybackProcessing")
+                          ? clipConvertLabel(clip)
                           : t("locker.clipPlaybackFailed")}
                       </Text>
                     </View>

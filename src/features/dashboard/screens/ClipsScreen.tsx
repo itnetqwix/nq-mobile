@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -15,6 +15,7 @@ import { FadeInView } from "../../../lib/motion/FadeInView";
 import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
 import { getClipPlaybackUrl } from "../../../lib/clipMediaUrl";
 import {
+  enqueueClipTranscode,
   postLibraryClipsGrouped,
   postMyClipsGrouped,
   postSharedClipsGrouped,
@@ -50,6 +51,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { HomeStackParamList } from "../../../navigation/types";
 import { openShellSurface } from "../../../navigation/openShellSurface";
 import {
+  clipConvertLabel,
   clipPlaybackIssueText,
   clipPlaybackStatusOf,
   nestedClipGroupsHaveProcessing,
@@ -279,6 +281,7 @@ export function ClipsScreen() {
   const [removingClipId, setRemovingClipId] = useState<string | null>(null);
   const [tab, setTab] = useState<ClipTab>("mine");
   const [uploadVisible, setUploadVisible] = useState(false);
+  const kickedTranscode = useRef(new Set<string>());
 
   useEffect(() => {
     if (route.params?.triggerUpload) {
@@ -511,7 +514,7 @@ export function ClipsScreen() {
     enabled: tab === "mine",
     staleTime: 30_000,
     refetchInterval: (query) =>
-      nestedClipGroupsHaveProcessing(query.state.data ?? []) ? 8000 : false,
+      nestedClipGroupsHaveProcessing(query.state.data ?? []) ? 4000 : false,
   });
 
   const sharedQ = useQuery({
@@ -520,7 +523,7 @@ export function ClipsScreen() {
     enabled: tab === "mine",
     staleTime: 30_000,
     refetchInterval: (query) =>
-      sharedClipGroupsHaveProcessing(query.state.data ?? []) ? 8000 : false,
+      sharedClipGroupsHaveProcessing(query.state.data ?? []) ? 4000 : false,
   });
 
   const libraryQ = useQuery({
@@ -629,6 +632,17 @@ export function ClipsScreen() {
     () => sharedClipsFlat.length + flattenNestedGroups(myGroups).length,
     [sharedClipsFlat, myGroups]
   );
+
+  useEffect(() => {
+    if (tab !== "mine") return;
+    const ids = [...flattenNestedGroups(myGroups), ...sharedClipsFlat]
+      .filter((c) => clipPlaybackStatusOf(c) === "processing")
+      .map((c) => String(c._id ?? ""))
+      .filter((id) => id && !kickedTranscode.current.has(id));
+    if (!ids.length) return;
+    ids.forEach((id) => kickedTranscode.current.add(id));
+    void enqueueClipTranscode(ids).catch(() => {});
+  }, [tab, myGroups, sharedClipsFlat]);
 
   const libraryClipCount = useMemo(
     () => flattenNestedGroups(libraryGroups).length,
@@ -741,7 +755,7 @@ export function ClipsScreen() {
     const playbackStatus = clipPlaybackStatusOf(clip);
     const playbackChipText =
       playbackStatus === "processing"
-        ? t("locker.clipPlaybackProcessing", { defaultValue: "Converting" })
+        ? clipConvertLabel(clip)
         : playbackStatus === "failed"
           ? t("locker.clipPlaybackFailed", { defaultValue: "Conversion failed" })
           : null;

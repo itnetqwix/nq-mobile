@@ -1335,8 +1335,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/clipSyncUtils.ts": {
-    "mtime": 1787125259.321927,
-    "ast_hash": "5cdd0669f50236fa9642a52982feb198",
+    "mtime": 1787127222.507381,
+    "ast_hash": "d451c6d712f83c6e13491e344cc12409",
     "semantic_hash": ""
   },
   "src/features/calling/clipZoomPanUtils.ts": {
@@ -1375,8 +1375,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPickerModal.tsx": {
-    "mtime": 1787125467.314151,
-    "ast_hash": "33b2a60a140a7838f07a7f1b99ac3a18",
+    "mtime": 1787127284.5612423,
+    "ast_hash": "5388e3ea7e593d55f264602810818f85",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlaybackControls.tsx": {
@@ -2740,8 +2740,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/shared/DashboardClipsPreviewSection.tsx": {
-    "mtime": 1787125381.9700615,
-    "ast_hash": "b1d00da262b956842dfaa633606a92cf",
+    "mtime": 1787127271.0095797,
+    "ast_hash": "9a5751bf5525ce6d0d668c631b3af7c5",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/shared/DashboardPersonTile.tsx": {
@@ -3045,8 +3045,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/ClipsScreen.tsx": {
-    "mtime": 1787125341.9488318,
-    "ast_hash": "7611fa1eaf8cf2bda7d7d0bd82589290",
+    "mtime": 1787127260.7495966,
+    "ast_hash": "9312a0745d0e9e058e7c770c69e870b3",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/CommunityScreen.tsx": {
@@ -4450,8 +4450,8 @@
     "semantic_hash": ""
   },
   "src/i18n/locales/en.json": {
-    "mtime": 1787125298.890521,
-    "ast_hash": "e87041df2865c7fcf4edc683fb25e9ef",
+    "mtime": 1787127223.433008,
+    "ast_hash": "eaeffac6c7711e57c8ef3354c877f658",
     "semantic_hash": ""
   },
   "src/i18n/locales/es.json": {
@@ -6025,8 +6025,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/clipSyncUtils.test.ts": {
-    "mtime": 1787125288.2593935,
-    "ast_hash": "2bc30726067d8f3695adc56fa3fb3ac2",
+    "mtime": 1787127273.433365,
+    "ast_hash": "e8b4aee75ff25f6f3e766f995bf09d6d",
     "semantic_hash": ""
   }
 }

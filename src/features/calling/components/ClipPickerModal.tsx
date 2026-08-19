@@ -23,6 +23,7 @@ import {
   type ClipRow,
 } from "../../instant-lesson/instantLessonClipsApi";
 import {
+  clipConvertLabel,
   clipListHasProcessing,
   clipPlaybackStatusOf,
   isPlayableVideoClip,
@@ -469,7 +470,7 @@ export function ClipPickerModal({
                         <Text style={overlay.warning}>
                           {playbackStatus === "failed"
                             ? t("locker.clipPlaybackFailed")
-                            : t("locker.clipPlaybackProcessing")}
+                            : clipConvertLabel(clip)}
                         </Text>
                       ) : !canPlay ? (
                         <Text style={overlay.warning}>{t("calling.clipPicker.cannotPlay")}</Text>
