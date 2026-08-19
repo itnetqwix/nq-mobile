@@ -394,6 +394,7 @@ export function MeetingSurface({
     selectedClips: clipSync.selectedClips,
     bothInLesson: bothUsersForTimer,
     timerStatus: lessonTimer.status,
+    expectSharedClips: sessionBookingClips.length > 0,
   });
 
   useEffect(() => {
@@ -1036,6 +1037,8 @@ export function MeetingSurface({
   const meetingStatusBanner = liveLessonUx.statusBanner;
   const timerStatusHint = liveLessonUx.timerHint;
   // Trainee: skip web-style "clip loaded / syncing" confirmation copy — auto-ready still runs.
+  const hasSharedClips =
+    clipSync.selectedClips.length > 0 || sessionBookingClips.length > 0;
   const readinessBanner =
     !videoReadiness.clipsInteractive && bothUsersForTimer
       ? videoReadiness.sessionPhase === LESSON_SESSION_PHASE.COUNTDOWN &&
@@ -1043,7 +1046,8 @@ export function MeetingSurface({
         ? `Both ready — starting in ${videoReadiness.countdownSecondsLeft}s`
         : videoReadiness.sessionPhase === LESSON_SESSION_PHASE.BOTH_READY
           ? "Both ready — starting soon…"
-          : isTrainer &&
+          : hasSharedClips &&
+              isTrainer &&
               (videoReadiness.sessionPhase ===
                 LESSON_SESSION_PHASE.BUFFERING_VIDEO ||
                 videoReadiness.localReady)

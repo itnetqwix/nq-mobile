@@ -114,6 +114,9 @@ export function DualLiveStage({
           onPositionChange={(pos) => onLocalPipPositionChange?.(pos)}
           onHide={(edge, last) => onLocalPipHide?.(edge, last)}
           onRestore={() => onLocalPipRestore?.()}
+          onToggleHidden={() =>
+            onLocalPipHide?.(localPipHiddenEdge, localPipPosition)
+          }
           zIndex={52}
         />
       ) : null}

@@ -626,6 +626,9 @@ export function canEnterLesson(session: any, now = new Date()): boolean {
 export function getJoinDisabledReason(session: any, now = new Date()): string {
   const status = normalizeSessionStatus(session?.status);
   if (isPendingBooking(session)) {
+    if (isInstantLesson(session)) {
+      return "Join opens after your Expert accepts.";
+    }
     return "Confirm this session first. Join is available after confirmation.";
   }
   if (status === "cancelled") return "This session was cancelled.";

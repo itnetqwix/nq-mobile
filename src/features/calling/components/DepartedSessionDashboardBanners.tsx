@@ -184,7 +184,7 @@ export function DepartedSessionDashboardBanners({
           />
         );
       })}
-      {ratingSessions.map((ratingSession) => {
+      {ratingSessions.map((ratingSession, index) => {
         const ratingParty = getOtherParty(ratingSession, isTrainer)
         const sid = String(ratingSession._id ?? ratingSession.id ?? "")
         return (
@@ -195,6 +195,8 @@ export function DepartedSessionDashboardBanners({
             otherPartyName={ratingParty?.fullname || ratingParty?.fullName}
             activeSessions={inProgressActive}
             pendingStashSessionId={pendingRatingId}
+            autoOpen={index === 0}
+            lockUntilRated
           />
         )
       })}

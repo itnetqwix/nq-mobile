@@ -29,8 +29,8 @@ export const PIP_MIN_WIDTH = 72;
 export const PIP_MAX_WIDTH = 240;
 const PIP_ASPECT = PIP_HEIGHT / PIP_WIDTH;
 const DRAG_ACTIVATION_PX = 6;
-/** Hide when less than half the tile remains visible (pushed off-screen). */
-const HIDE_VISIBLE_RATIO = 0.5;
+/** Drag past ~35% off-screen → hide into wall (web pipLayout parity). */
+const HIDE_VISIBLE_RATIO = 0.35;
 
 export type DraggableVideoPipProps = {
   tileId: "local" | "remote";
@@ -51,6 +51,8 @@ export type DraggableVideoPipProps = {
   onPositionChange: (pos: { x: number; y: number }) => void;
   onHide: (edge: PipEdge, lastPosition: { x: number; y: number }) => void;
   onRestore: () => void;
+  /** Eye-off tuck (web hide-into-wall). */
+  onToggleHidden?: () => void;
   disabled?: boolean;
   width?: number;
   height?: number;
@@ -192,6 +194,7 @@ export function DraggableVideoPip({
   onPositionChange,
   onHide,
   onRestore,
+  onToggleHidden,
   disabled,
   width = PIP_WIDTH,
   height = PIP_HEIGHT,
@@ -221,12 +224,11 @@ export function DraggableVideoPip({
   const responder = useMemo(
     () =>
       PanResponder.create({
-        onStartShouldSetPanResponder: () => !disabled && !isHidden,
+        onStartShouldSetPanResponder: () => false,
         onMoveShouldSetPanResponder: (_, gesture) =>
           !disabled &&
           !isHidden &&
-          (didDragRef.current ||
-            Math.abs(gesture.dx) > DRAG_ACTIVATION_PX ||
+          (Math.abs(gesture.dx) > DRAG_ACTIVATION_PX ||
             Math.abs(gesture.dy) > DRAG_ACTIVATION_PX),
         onPanResponderGrant: () => {
           didDragRef.current = false;
@@ -377,26 +379,29 @@ export function DraggableVideoPip({
   if (!bounds) return null;
 
   if (isHidden) {
+    const sideEdge = hiddenEdge === "left" || hiddenEdge === "right";
+    const firstName = tabLabel.trim().split(/\s+/)[0] ?? tabLabel;
     const tabPosStyle =
       hiddenEdge === "left"
         ? { left: 4, top: bounds.height * 0.38 }
         : hiddenEdge === "right"
           ? { right: 4, top: bounds.height * 0.38 }
           : hiddenEdge === "top"
-            ? { top: safeTop + 6, left: (bounds.width - 96) / 2 }
-            : { bottom: reservedBottom + 8, left: (bounds.width - 96) / 2 };
+            ? { top: safeTop + 6, left: (bounds.width - 72) / 2 }
+            : { bottom: reservedBottom + 8, left: (bounds.width - 72) / 2 };
 
     return (
       <Pressable
         style={[styles.edgeTabWrap, tabPosStyle]}
         onPress={onRestore}
+        hitSlop={10}
         accessibilityRole="button"
         accessibilityLabel={`Show ${tabLabel} camera`}
       >
-        <View style={styles.edgeTab}>
-          <Ionicons name="chevron-back" size={16} color={meetingTheme.white} />
+        <View style={[styles.edgeTab, sideEdge && styles.edgeTabSide]}>
+          <Ionicons name="eye-outline" size={14} color={meetingTheme.white} />
           <Text style={styles.edgeTabText} numberOfLines={1}>
-            {tabLabel}
+            {firstName}
           </Text>
         </View>
       </Pressable>
@@ -427,6 +432,16 @@ export function DraggableVideoPip({
         style={styles.tileInner}
         zOrder={rtcZOrder}
       />
+      {onToggleHidden ? (
+        <Pressable
+          style={styles.hideBtn}
+          onPress={onToggleHidden}
+          hitSlop={8}
+          accessibilityLabel={`Hide ${tabLabel} camera`}
+        >
+          <Ionicons name="eye-off-outline" size={16} color={meetingTheme.white} />
+        </Pressable>
+      ) : null}
       {onExpand ? (
         <Pressable
           style={styles.expandBtn}
@@ -475,6 +490,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     zIndex: 4,
   },
+  hideBtn: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: meetingTheme.scrim,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 4,
+  },
   resizeHandle: {
     position: "absolute",
     right: 0,
@@ -506,7 +533,14 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 8,
-    maxWidth: 120,
+    maxWidth: 96,
+  },
+  edgeTabSide: {
+    maxWidth: 52,
+    flexDirection: "column",
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    gap: 2,
   },
   edgeTabText: {
     color: meetingTheme.white,

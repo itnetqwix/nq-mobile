@@ -239,6 +239,16 @@ export function InstantLessonTraineeModal() {
                 }
                 label={t("instantLesson.coachHas")}
               />
+              <Pressable
+                style={[styles.joinNowBtn, styles.joinNowBtnDisabled]}
+                disabled
+                accessibilityRole="button"
+                accessibilityState={{ disabled: true }}
+                accessibilityLabel={t("instantLesson.joinNowA11y")}
+              >
+                <Ionicons name="videocam" size={18} color={c.brandTextOn} />
+                <Text style={styles.joinNowBtnText}>{t("instantLesson.joinNow")}</Text>
+              </Pressable>
               <Text style={styles.hint}>{t("instantLesson.minimizeHint")}</Text>
               {clipPicker}
               <View style={styles.waitingActions}>
@@ -410,6 +420,7 @@ function useStyles() {
         justifyContent: "center",
         gap: 8,
       },
+      joinNowBtnDisabled: { opacity: 0.45 },
       joinNowBtnText: { ...typography.button, color: c.brandTextOn, fontSize: 16 },
       minimizeBtn: {
         flexDirection: "row",

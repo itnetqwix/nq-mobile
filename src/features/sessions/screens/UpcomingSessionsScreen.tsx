@@ -213,9 +213,11 @@ function SessionCard({
         ? "instantActions"
         : isTrainer && pending && !instant
           ? "review"
-          : !pending
+          : instant && pending && !isTrainer
             ? "join"
-            : "details";
+            : !pending
+              ? "join"
+              : "details";
 
   return (
     <FadeInView index={index}>

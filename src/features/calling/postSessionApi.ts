@@ -20,9 +20,20 @@ export type RatingPayload = {
 };
 
 /** Web: `addRating()` — PUT /user/rating. */
+const ratingInFlight = new Map<string, Promise<unknown>>();
+
 export async function postRating(payload: RatingPayload) {
-  const res = await apiClient.put(API_ROUTES.user.rating, payload);
-  return res.data;
+  const id = String(payload.booking_id ?? "");
+  const existing = ratingInFlight.get(id);
+  if (existing) return existing;
+  const req = apiClient
+    .put(API_ROUTES.user.rating, payload)
+    .then((res) => res.data)
+    .finally(() => {
+      if (id) ratingInFlight.delete(id);
+    });
+  if (id) ratingInFlight.set(id, req);
+  return req;
 }
 
 export type ExtendSessionPayload = {

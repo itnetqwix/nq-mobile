@@ -349,7 +349,7 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
               onLocalPipPositionChange={p.onLocalPipPositionChange}
               onLocalPipHide={p.onLocalPipHide}
               onLocalPipRestore={p.onLocalPipRestore}
-              pipDragDisabled={!p.isTrainer}
+              pipDragDisabled={false}
               onSelectLocal={
                 p.isTrainer ? () => p.focusStream(p.myId) : undefined
               }

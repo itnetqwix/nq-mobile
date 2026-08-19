@@ -154,8 +154,8 @@ export function RatingsModal({
   const { submitting, guard: guardSubmit } = useSubmitGuard();
 
   const isTrainer = accountType === AccountType.TRAINER;
-  /** Trainee must submit after an in-call lesson before leaving (home banner allows skip). */
-  const mandatorySubmit = isFromCall && !isTrainer;
+  /** Trainee and trainer both submit after an in-call lesson before leaving. */
+  const mandatorySubmit = isFromCall;
 
   const reset = () => {
     setSession(0);

@@ -431,11 +431,8 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
         visible={ratingsOpen}
         onClose={() => {
           setRatingsOpen(false);
-          void openHandoff();
         }}
         onSkip={() => {
-          void markSessionRatingShown(lessonId);
-          setRatingDoneThisSession(true);
           if (!isTrainer && (endedNotifiedRef.current || lessonTimerStatus === "ended")) {
             void stashPendingSessionRating(lessonId);
           }

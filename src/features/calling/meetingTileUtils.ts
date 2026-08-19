@@ -4,8 +4,8 @@ import type { TileLayout } from "./useMeetingLayout";
 const PIP_WIDTH = 88;
 const PIP_HEIGHT = 124;
 
-/** Roomier tiles during clip review (both cameras visible over the stage). */
-export const CLIP_MODE_PIP = { w: 132, h: 176 };
+/** Same footprint as live PIP / web strip (88×124). */
+export const CLIP_MODE_PIP = { w: PIP_WIDTH, h: PIP_HEIGHT };
 
 export function resolveTilePosition(
   tile: TileLayout,

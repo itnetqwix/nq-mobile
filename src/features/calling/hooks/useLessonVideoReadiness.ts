@@ -47,6 +47,8 @@ type Args = {
   selectedClips: ClipRecord[];
   bothInLesson: boolean;
   timerStatus?: string | null;
+  /** Booking/request already attached clips. Empty request → skip video wait. */
+  expectSharedClips?: boolean;
 };
 
 export function useLessonVideoReadiness({
@@ -55,6 +57,7 @@ export function useLessonVideoReadiness({
   selectedClips,
   bothInLesson,
   timerStatus,
+  expectSharedClips = false,
 }: Args): LessonVideoReadiness {
   const [sessionPhase, setSessionPhase] = useState<LessonSessionPhase>(
     LESSON_SESSION_PHASE.WAITING_FOR_USERS
@@ -198,7 +201,7 @@ export function useLessonVideoReadiness({
     setLocalReady(false);
     if (!bothInLesson) return;
     if (!selectedClips.length) {
-      const id = setTimeout(() => {
+      const emitEmptyReady = () => {
         if (!socket?.connected || !sessionId) return;
         lastEmitRef.current = { key: "", ready: true };
         socket.emit(LESSON_SOCKET_EVENTS.VIDEO_READY, {
@@ -207,7 +210,12 @@ export function useLessonVideoReadiness({
           bufferedSeconds: 0,
         });
         setLocalReady(true);
-      }, 12_000);
+      };
+      if (!expectSharedClips) {
+        emitEmptyReady();
+        return;
+      }
+      const id = setTimeout(emitEmptyReady, 12_000);
       return () => clearTimeout(id);
     }
     emitLoading();
@@ -218,6 +226,7 @@ export function useLessonVideoReadiness({
     emitLoading,
     socket,
     sessionId,
+    expectSharedClips,
   ]);
 
   useEffect(() => {

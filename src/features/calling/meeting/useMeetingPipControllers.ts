@@ -85,8 +85,8 @@ export function useMeetingPipControllers({
       };
     }
     return {
-      w: fp.w > 0 ? fp.w : 132,
-      h: fp.h > 0 ? fp.h : 176,
+      w: fp.w > 0 ? fp.w : PIP_WIDTH,
+      h: fp.h > 0 ? fp.h : PIP_HEIGHT,
     };
   }, [meetingLayout.focusPip, meetingBounds]);
 
@@ -201,12 +201,12 @@ export function useMeetingPipControllers({
 
   const handleDefaultLivePipMove = useCallback(
     (pos: { x: number; y: number }) => {
+      updatePosition("local", pos);
       if (!isTrainer) return;
       meetingLayout.updateTile(
         "local",
         pipPositionPatch(pos, defaultLiveLocalPipSize)
       );
-      updatePosition("local", pos);
     },
     [
       defaultLiveLocalPipSize,
@@ -219,21 +219,21 @@ export function useMeetingPipControllers({
 
   const handleDefaultLivePipHide = useCallback(
     (edge: PipEdge, lastPos: { x: number; y: number }) => {
+      hideTile("local", edge, lastPos);
       if (!isTrainer) return;
       meetingLayout.updateTile("local", {
         ...pipPositionPatch(lastPos, defaultLiveLocalPipSize),
         hidden: true,
         hiddenEdge: edge,
       });
-      hideTile("local", edge, lastPos);
     },
     [defaultLiveLocalPipSize, hideTile, isTrainer, meetingLayout, pipPositionPatch]
   );
 
   const handleDefaultLivePipRestore = useCallback(() => {
+    restoreTile("local");
     if (!isTrainer) return;
     meetingLayout.updateTile("local", { hidden: false });
-    restoreTile("local");
   }, [isTrainer, meetingLayout, restoreTile]);
 
   const clipModeLocalPipFallback = useMemo(() => {
@@ -335,10 +335,10 @@ export function useMeetingPipControllers({
 
   const handleClipModePipMove = useCallback(
     (tile: "local" | "remote", pos: { x: number; y: number }) => {
+      updatePosition(tile, pos);
       if (!isTrainer) return;
       const size = tile === "local" ? clipModeLocalPipSize : clipModeRemotePipSize;
       meetingLayout.updateTile(tile, pipPositionPatch(pos, size));
-      updatePosition(tile, pos);
     },
     [
       clipModeLocalPipSize,
@@ -352,6 +352,7 @@ export function useMeetingPipControllers({
 
   const handleClipModePipHide = useCallback(
     (tile: "local" | "remote", edge: PipEdge, lastPos: { x: number; y: number }) => {
+      hideTile(tile, edge, lastPos);
       if (!isTrainer) return;
       const size = tile === "local" ? clipModeLocalPipSize : clipModeRemotePipSize;
       meetingLayout.updateTile(tile, {
@@ -359,7 +360,6 @@ export function useMeetingPipControllers({
         hidden: true,
         hiddenEdge: edge,
       });
-      hideTile(tile, edge, lastPos);
     },
     [
       clipModeLocalPipSize,
@@ -373,9 +373,9 @@ export function useMeetingPipControllers({
 
   const handleClipModePipRestore = useCallback(
     (tile: "local" | "remote") => {
+      restoreTile(tile);
       if (!isTrainer) return;
       meetingLayout.updateTile(tile, { hidden: false });
-      restoreTile(tile);
     },
     [isTrainer, meetingLayout, restoreTile]
   );

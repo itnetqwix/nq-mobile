@@ -69,7 +69,7 @@ export function DualVideoStrip({
   pipReservedBottom,
   collapsedBottom: _collapsedBottom,
   collapsed,
-  onCollapsedChange: _onCollapsedChange,
+  onCollapsedChange,
   showCollapseControl: _showCollapseControl = false,
   localPip,
   remotePip,
@@ -84,11 +84,16 @@ export function DualVideoStrip({
   const remoteW = remotePip.size?.w ?? CLIP_MODE_PIP.w;
   const remoteH = remotePip.size?.h ?? CLIP_MODE_PIP.h;
 
-  if (collapsed) {
-    return null;
-  }
-
   if (!bounds) return null;
+
+  const restoreRemote = () => {
+    if (collapsed) onCollapsedChange(false);
+    remotePip.onRestore?.();
+  };
+  const restoreLocal = () => {
+    if (collapsed) onCollapsedChange(false);
+    localPip.onRestore?.();
+  };
 
   return (
     <View style={styles.overlay} pointerEvents="box-none">
@@ -103,19 +108,22 @@ export function DualVideoStrip({
         safeTop={safeTop}
         pipReservedBottom={pipReservedBottom}
         position={remotePip.position}
-        isHidden={!!remotePip.hidden}
+        isHidden={collapsed || !!remotePip.hidden}
         hiddenEdge={remotePip.hiddenEdge ?? "left"}
         tabLabel={remoteLabel}
         width={remoteW}
         height={remoteH}
-        disabled={pipDragDisabled}
+        disabled={false}
         resizable={!pipDragDisabled}
         onSizeChange={(w, h) => remotePip.onSizeChange?.(w, h)}
         focusOnTap={!!onTapRemote}
         onFocus={onTapRemote}
         onPositionChange={(pos) => remotePip.onPositionChange?.(pos)}
         onHide={(edge, last) => remotePip.onHide?.(edge, last)}
-        onRestore={() => remotePip.onRestore?.()}
+        onRestore={restoreRemote}
+        onToggleHidden={() =>
+          remotePip.onHide?.(remotePip.hiddenEdge ?? "left", remotePip.position)
+        }
         zIndex={pipZIndex}
       />
 
@@ -131,19 +139,22 @@ export function DualVideoStrip({
         safeTop={safeTop}
         pipReservedBottom={pipReservedBottom}
         position={localPip.position}
-        isHidden={!!localPip.hidden}
+        isHidden={collapsed || !!localPip.hidden}
         hiddenEdge={localPip.hiddenEdge ?? "right"}
         tabLabel="You"
         width={localW}
         height={localH}
-        disabled={pipDragDisabled}
+        disabled={false}
         resizable={!pipDragDisabled}
         onSizeChange={(w, h) => localPip.onSizeChange?.(w, h)}
         focusOnTap={!!onTapLocal}
         onFocus={onTapLocal}
         onPositionChange={(pos) => localPip.onPositionChange?.(pos)}
         onHide={(edge, last) => localPip.onHide?.(edge, last)}
-        onRestore={() => localPip.onRestore?.()}
+        onRestore={restoreLocal}
+        onToggleHidden={() =>
+          localPip.onHide?.(localPip.hiddenEdge ?? "right", localPip.position)
+        }
         zIndex={pipZIndex + 1}
       />
 

@@ -204,4 +204,17 @@ describe("live lesson structural smoke", () => {
     const stage = read("meeting/useMeetingClipStage.tsx");
     expect(stage).toContain("contentFit=\"contain\"");
   });
+
+  it("clip-mode camera tiles match live PIP size and restore from edge name tabs", () => {
+    const tiles = read("meetingTileUtils.ts");
+    expect(tiles).toContain("CLIP_MODE_PIP = { w: PIP_WIDTH, h: PIP_HEIGHT }");
+    const strip = read("components/DualVideoStrip.tsx");
+    expect(strip).not.toMatch(/if \(collapsed\) \{\s*return null/);
+    expect(strip).toContain("onCollapsedChange(false)");
+    expect(strip).toContain("onToggleHidden");
+    const pip = read("components/DraggableVideoPip.tsx");
+    expect(pip).toContain("HIDE_VISIBLE_RATIO = 0.35");
+    expect(pip).toContain("eye-off-outline");
+    expect(pip).toContain("Show ${tabLabel} camera");
+  });
 });

@@ -7,7 +7,6 @@ import { RatingsModal } from "../../calling/components/RatingsModal";
 import {
   consumePendingSessionRating,
   dismissRatingBanner,
-  hasShownSessionRating,
   isRatingBannerDismissed,
   markSessionRatingShown,
 } from "../../calling/postSessionRatingStore";
@@ -25,6 +24,10 @@ type Props = {
   activeSessions?: Array<Record<string, unknown>>;
   /** When set, show even if the session row is not yet marked completed (departed-stay flow). */
   pendingStashSessionId?: string | null;
+  /** Open the rating sheet immediately (locker queue / first pending banner). */
+  autoOpen?: boolean;
+  /** Hide skip/dismiss until this session is rated. */
+  lockUntilRated?: boolean;
 };
 
 /**
@@ -37,6 +40,8 @@ export function PostSessionRatingBanner({
   otherPartyName,
   activeSessions,
   pendingStashSessionId,
+  autoOpen = false,
+  lockUntilRated = false,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -50,10 +55,12 @@ export function PostSessionRatingBanner({
     !!pendingStashSessionId && pendingStashSessionId === sessionId;
 
   const [hidden, setHidden] = useState(alreadyRated);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(autoOpen && !alreadyRated);
 
   useEffect(() => {
     if (!sessionId || alreadyRated) return;
+    if (autoOpen) setModalOpen(true);
+    if (lockUntilRated) return;
     let cancelled = false;
     void (async () => {
       const dismissed = await isRatingBannerDismissed(sessionId);
@@ -69,12 +76,13 @@ export function PostSessionRatingBanner({
     return () => {
       cancelled = true;
     };
-  }, [sessionId, alreadyRated]);
+  }, [sessionId, alreadyRated, autoOpen, lockUntilRated]);
 
   const handleDismiss = useCallback(() => {
+    if (lockUntilRated) return;
     void dismissRatingBanner(sessionId);
     setHidden(true);
-  }, [sessionId]);
+  }, [lockUntilRated, sessionId]);
 
   const handleRated = useCallback(() => {
     void markSessionRatingShown(sessionId);
@@ -133,21 +141,23 @@ export function PostSessionRatingBanner({
             {t("postSessionRating.rate", { defaultValue: "Rate" })}
           </Text>
         </Pressable>
-        <Pressable
-          onPress={handleDismiss}
-          hitSlop={8}
-          accessibilityLabel={t("postSessionRating.dismissA11y", { defaultValue: "Dismiss" })}
-        >
-          <Ionicons name="close" size={20} color={c.textMuted} />
-        </Pressable>
+        {lockUntilRated ? null : (
+          <Pressable
+            onPress={handleDismiss}
+            hitSlop={8}
+            accessibilityLabel={t("postSessionRating.dismissA11y", { defaultValue: "Dismiss" })}
+          >
+            <Ionicons name="close" size={20} color={c.textMuted} />
+          </Pressable>
+        )}
       </View>
       <RatingsModal
         visible={modalOpen}
         bookingId={sessionId}
         accountType={accountType}
-        isFromCall
+        isFromCall={lockUntilRated}
         onClose={() => setModalOpen(false)}
-        onSkip={handleDismiss}
+        onSkip={lockUntilRated ? undefined : handleDismiss}
         onSubmitted={handleRated}
         peerName={name}
         sessionWhen={whenLabel}

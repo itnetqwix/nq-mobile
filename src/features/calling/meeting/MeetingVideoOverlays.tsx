@@ -89,7 +89,7 @@ export function MeetingVideoOverlays(p: MeetingVideoOverlaysProps) {
           hiddenEdge={(p.meetingLayout.focusPip.hiddenEdge ?? "right") as PipEdge}
           width={p.focusPipSize.w}
           height={p.focusPipSize.h}
-          disabled={!p.isTrainer}
+          disabled={false}
           onPositionChange={(pos) => {
             p.meetingLayout.updateFocusPip(p.pipPositionPatch(pos, p.focusPipSize));
           }}
