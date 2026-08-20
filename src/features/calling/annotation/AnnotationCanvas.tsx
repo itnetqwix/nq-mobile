@@ -21,6 +21,8 @@ import {
   canvasPointToContentUV,
   contentUVToCanvasPoint,
   isOverlayPointInContent,
+  overlayPointToLocalVideoPoint,
+  localVideoPointToOverlayPoint,
   type AnnotationFitMode,
   type ContentAspect,
 } from "../annotationCoords";
@@ -34,6 +36,7 @@ import type {
   CanvasSize,
   LayerPoint,
 } from "./types";
+import type { PanPoint } from "../clipZoomPanUtils";
 
 type LocalStroke = { path: SkPath; color: string; width: number };
 
@@ -63,6 +66,7 @@ type Props = {
    */
   contentAspect?: ContentAspect | null;
   contentFit?: AnnotationFitMode;
+  zoomPan?: { zoom: number; pan: PanPoint } | null;
   onStrokeComplete?: (stroke: AnnotationStroke, canvasSize: CanvasSize) => void;
 };
 
@@ -80,6 +84,7 @@ export function AnnotationCanvas({
   filterPaneIndex = null,
   contentAspect = null,
   contentFit = "cover",
+  zoomPan = null,
   onStrokeComplete,
 }: Props) {
   const [strokes, setStrokes] = useState<LocalStroke[]>([]);
@@ -163,8 +168,17 @@ export function AnnotationCanvas({
 
   const contentAspectRef = useRef(contentAspect);
   const contentFitRef = useRef(contentFit);
+  const zoomPanRef = useRef(zoomPan);
   contentAspectRef.current = contentAspect;
   contentFitRef.current = contentFit;
+  zoomPanRef.current = zoomPan;
+
+  const overlayFrame = (size: CanvasSize) => ({
+    width: size.width,
+    height: size.height,
+    offsetX: 0,
+    offsetY: 0,
+  });
 
   const emitStroke = useCallback(
     (stroke: AnnotationStroke) => {
@@ -189,10 +203,22 @@ export function AnnotationCanvas({
   /** Layer px → the UV space this layer syncs in (source-media when aspect known). */
   const pointToSyncUV = useCallback((x: number, y: number, size: CanvasSize) => {
     const aspect = contentAspectRef.current;
+    const zp = zoomPanRef.current;
+    const local =
+      aspect && aspect.width > 0 && aspect.height > 0
+        ? overlayPointToLocalVideoPoint(
+            x,
+            y,
+            overlayFrame(size),
+            aspect,
+            contentFitRef.current,
+            zp
+          )
+        : { x, y };
     if (aspect && aspect.width > 0 && aspect.height > 0) {
       const uv = canvasPointToContentUV(
-        x,
-        y,
+        local.x,
+        local.y,
         size.width,
         size.height,
         aspect,
@@ -200,23 +226,20 @@ export function AnnotationCanvas({
       );
       if (uv) return uv;
     }
-    return layerPointToUV(x, y, size);
+    return layerPointToUV(local.x, local.y, size);
   }, []);
 
   /** Inverse of {@link pointToSyncUV} — used to paint incoming strokes. */
   const syncUVToPoint = useCallback(
     (u: number, v: number, size: CanvasSize, aspect?: ContentAspect | null, fit?: AnnotationFitMode) => {
       const a = aspect ?? contentAspectRef.current;
+      const zp = zoomPanRef.current;
+      const f = fit ?? contentFitRef.current;
       if (a && a.width > 0 && a.height > 0) {
-        const p = contentUVToCanvasPoint(
-          u,
-          v,
-          size.width,
-          size.height,
-          a,
-          fit ?? contentFitRef.current
-        );
-        if (p) return p;
+        const p = contentUVToCanvasPoint(u, v, size.width, size.height, a, f);
+        if (p) {
+          return localVideoPointToOverlayPoint(p.x, p.y, overlayFrame(size), a, f, zp);
+        }
       }
       return uvToLayerPoint(u, v, size);
     },

@@ -1175,13 +1175,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/annotation/AnnotationCanvas.tsx": {
-    "mtime": 1786994641.1817753,
-    "ast_hash": "a35605ef348c87f1a755130b2c544a5b",
+    "mtime": 1787203023.4097047,
+    "ast_hash": "9edf739d9eb5d4c3f97ebe19499c647f",
     "semantic_hash": ""
   },
   "src/features/calling/annotation/AnnotationLayer.tsx": {
-    "mtime": 1785567801.2376018,
-    "ast_hash": "5dbe4c763d9d3489c431dafa9b4d1674",
+    "mtime": 1787203027.2316916,
+    "ast_hash": "f84977fe7ac382d864d7fa488595a98e",
     "semantic_hash": ""
   },
   "src/features/calling/annotation/AnnotationToolbar.tsx": {
@@ -1300,8 +1300,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/clipEvents.ts": {
-    "mtime": 1785840524.712624,
-    "ast_hash": "21c2428ec8b964bde6cbc1897bbaf7c4",
+    "mtime": 1787204341.6210258,
+    "ast_hash": "98819bde22de264e579cc321e74ec146",
     "semantic_hash": ""
   },
   "src/features/calling/clipScrubBus.ts": {
@@ -1385,8 +1385,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1786994750.7669423,
-    "ast_hash": "0482b7925188ed21c8cb91f54ad242b2",
+    "mtime": 1787204453.458098,
+    "ast_hash": "f17e92e6978037d463afe8dc6964904e",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipScrubSkiaOverlay.tsx": {
@@ -1865,8 +1865,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingClipStage.tsx": {
-    "mtime": 1786994751.3449755,
-    "ast_hash": "f7ae8b1cbe8ea2eed1675de415293db4",
+    "mtime": 1787204455.0830193,
+    "ast_hash": "59b9aa4e266b4298d73ba9cb20bc82dd",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingPipControllers.ts": {
@@ -2040,8 +2040,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useClipSync.ts": {
-    "mtime": 1787043716.5045195,
-    "ast_hash": "1d1a918c474377ee8e17f685c5fcf9d2",
+    "mtime": 1787204481.9963586,
+    "ast_hash": "86d83404698b139ac3f713432099f0d3",
     "semantic_hash": ""
   },
   "src/features/calling/useDrawingSync.ts": {
@@ -6027,6 +6027,16 @@
   "src/features/calling/__tests__/clipSyncUtils.test.ts": {
     "mtime": 1787127273.433365,
     "ast_hash": "e8b4aee75ff25f6f3e766f995bf09d6d",
+    "semantic_hash": ""
+  },
+  "src/features/calling/clipPlaybackRate.ts": {
+    "mtime": 1787204340.2648187,
+    "ast_hash": "c4c23e9bc9757980bab2860ae814254f",
+    "semantic_hash": ""
+  },
+  "src/features/calling/components/ClipSpeedBadge.tsx": {
+    "mtime": 1787204449.727349,
+    "ast_hash": "203b810bc3317c17aea464eea4639cfb",
     "semantic_hash": ""
   }
 }

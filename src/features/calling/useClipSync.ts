@@ -50,6 +50,10 @@ import {
   LESSON_NETWORK_TIER_CONFIG,
   type LessonNetworkTier,
 } from "./lessonNetworkTier";
+import {
+  normalizeClipPlaybackRate,
+  nextClipPlaybackRate,
+} from "./clipPlaybackRate";
 
 type SeekHint = {
   videoId: string;
@@ -114,9 +118,11 @@ function applyClipsToState(
   setActiveClipId: (id: string | null) => void,
   setActiveClipUrl: (url: string | null) => void,
   setIsPlaying: (v: boolean) => void,
-  setPlayingByClipId: (v: Record<string, boolean>) => void
+  setPlayingByClipId: (v: Record<string, boolean>) => void,
+  setPlaybackRateByVideoId: (v: Record<string, number>) => void
 ) {
   setSelectedClips(clips);
+  setPlaybackRateByVideoId({});
   if (clips.length === 0) {
     setActiveClipId(null);
     setActiveClipUrl(null);
@@ -165,6 +171,9 @@ export function useClipSync({
   /** Which dual-clip pane is expanded (0 | 1), or null for split view. */
   const [clipFocusIndex, setClipFocusIndex] = useState<0 | 1 | null>(null);
   const [zoomPanByVideoId, setZoomPanByVideoId] = useState<Record<string, ZoomPan>>({});
+  const [playbackRateByVideoId, setPlaybackRateByVideoId] = useState<
+    Record<string, number>
+  >({});
   const lastSeekEmit = useRef(0);
   const lastScrubSeekEmit = useRef(0);
   const lastPeriodicProgressEmit = useRef(0);
@@ -307,6 +316,7 @@ export function useClipSync({
     setClipFullscreen(false);
     setClipFocusIndex(null);
     setZoomPanByVideoId({});
+    setPlaybackRateByVideoId({});
     clipFrameSizesRef.current = {};
     pendingZoomPanEmitRef.current = {};
     Object.values(zoomPanEmitTimerRef.current).forEach(clearTimeout);
@@ -361,7 +371,8 @@ export function useClipSync({
           setActiveClipId,
           setActiveClipUrl,
           setIsPlaying,
-          setPlayingByClipId
+          setPlayingByClipId,
+          setPlaybackRateByVideoId
         );
         if (clips.length < 2) {
           setLockMode(false);
@@ -715,6 +726,22 @@ export function useClipSync({
       });
     };
 
+    const onPlaybackRate = (payload: any) => {
+      if (
+        !shouldApplyRemoteSocketEvent(payload, {
+          sessionId,
+          myUserId: fromUserId,
+          isTrainer,
+        })
+      ) {
+        return;
+      }
+      const videoId = String(payload?.videoId ?? "");
+      if (!videoId) return;
+      const rate = normalizeClipPlaybackRate(payload?.playbackRate);
+      setPlaybackRateByVideoId((prev) => ({ ...prev, [videoId]: rate }));
+    };
+
     socket.on(CLIP_EVENTS.ON_VIDEO_SELECT, onSelect);
     socket.on(CLIP_EVENTS.ON_VIDEO_PLAY_PAUSE, onPlayPause);
     socket.on(CLIP_EVENTS.ON_VIDEO_TIME, onTime);
@@ -723,6 +750,7 @@ export function useClipSync({
     socket.on(CLIP_EVENTS.TOGGLE_LOCK_MODE, onLockMode);
     socket.on(CLIP_EVENTS.TOGGLE_FULL_SCREEN, onFullscreen);
     socket.on(CLIP_EVENTS.ON_VIDEO_ZOOM_PAN, onZoomPan);
+    socket.on(CLIP_EVENTS.ON_VIDEO_PLAYBACK_RATE, onPlaybackRate);
 
     return () => {
       socket.off(CLIP_EVENTS.ON_VIDEO_SELECT, onSelect);
@@ -733,6 +761,7 @@ export function useClipSync({
       socket.off(CLIP_EVENTS.TOGGLE_LOCK_MODE, onLockMode);
       socket.off(CLIP_EVENTS.TOGGLE_FULL_SCREEN, onFullscreen);
       socket.off(CLIP_EVENTS.ON_VIDEO_ZOOM_PAN, onZoomPan);
+      socket.off(CLIP_EVENTS.ON_VIDEO_PLAYBACK_RATE, onPlaybackRate);
     };
   }, [
     socket,
@@ -859,6 +888,44 @@ export function useClipSync({
     []
   );
 
+  const emitPlaybackRate = useCallback(
+    (videoId: string, rate: number) => {
+      if (!socket || !sessionId || !videoId) return;
+      const playbackRate = normalizeClipPlaybackRate(rate);
+      socket.emit(CLIP_EVENTS.ON_VIDEO_PLAYBACK_RATE, {
+        videoId,
+        playbackRate,
+        userInfo,
+        sessionId,
+      });
+    },
+    [socket, sessionId, userInfo]
+  );
+
+  const setPlaybackRate = useCallback(
+    (videoId: string, rate: number) => {
+      if (!isTrainer || !videoId) return;
+      const id = String(videoId);
+      const playbackRate = normalizeClipPlaybackRate(rate);
+      setPlaybackRateByVideoId((prev) => ({ ...prev, [id]: playbackRate }));
+      emitPlaybackRate(id, playbackRate);
+    },
+    [emitPlaybackRate, isTrainer]
+  );
+
+  const cyclePlaybackRate = useCallback(
+    (videoId: string) => {
+      if (!isTrainer || !videoId) return;
+      const id = String(videoId);
+      setPlaybackRateByVideoId((prev) => {
+        const next = nextClipPlaybackRate(prev[id] ?? 1);
+        emitPlaybackRate(id, next);
+        return { ...prev, [id]: next };
+      });
+    },
+    [emitPlaybackRate, isTrainer]
+  );
+
   const bumpZoom = useCallback(
     (videoId: string, delta: number) => {
       if (!videoId) return;
@@ -955,7 +1022,8 @@ export function useClipSync({
         setActiveClipId,
         setActiveClipUrl,
         setIsPlaying,
-        setPlayingByClipId
+        setPlayingByClipId,
+        setPlaybackRateByVideoId
       );
       if (normalized.length < 2) {
         clearLockMode(shouldEmit);
@@ -1356,6 +1424,9 @@ export function useClipSync({
     Object.entries(zoomPanByVideoId).forEach(([videoId, zp]) => {
       emitZoomPan(videoId, zp.zoom, zp.pan);
     });
+    Object.entries(playbackRateByVideoId).forEach(([videoId, rate]) => {
+      emitPlaybackRate(videoId, rate);
+    });
     if (lockMode) {
       socket.emit(CLIP_EVENTS.TOGGLE_LOCK_MODE, {
         ...buildLockModeFields(true),
@@ -1434,12 +1505,14 @@ export function useClipSync({
     }
   }, [
     clipFocusIndex,
+    emitPlaybackRate,
     emitZoomPan,
     isPlaying,
     isTrainer,
     lockMode,
     lockPoint,
     lockProgresses,
+    playbackRateByVideoId,
     playingByClipId,
     selectedClips,
     sessionId,
@@ -1544,11 +1617,14 @@ export function useClipSync({
     playingByClipId,
     isClipPlaying,
     zoomPanByVideoId,
+    playbackRateByVideoId,
     registerClipFrameSize,
     clipFrameSizeOf,
     flushZoomPanEmit,
     bumpZoom,
     setZoomPan,
+    setPlaybackRate,
+    cyclePlaybackRate,
     hiddenVideos,
     hideLocalCamera,
     seekHint,

@@ -15,6 +15,8 @@ export const CLIP_EVENTS = {
   TOGGLE_LOCK_MODE: "TOGGLE_LOCK_MODE",
   ON_CLEAR_CANVAS: "ON_CLEAR_CANVAS",
   ON_VIDEO_ZOOM_PAN: "ON_VIDEO_ZOOM_PAN",
+  /** Per-clip playback speed (trainer → trainee). */
+  ON_VIDEO_PLAYBACK_RATE: "ON_VIDEO_PLAYBACK_RATE",
   /** Trainer-driven PIP positions/sizes (mobile ↔ web). */
   MEETING_TILE_LAYOUT: "MEETING_TILE_LAYOUT",
   /** Peer status while trainer captures / titles a game-plan shot. */

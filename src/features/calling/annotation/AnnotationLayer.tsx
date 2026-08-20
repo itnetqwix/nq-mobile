@@ -26,6 +26,7 @@ type Props = {
   /** Intrinsic media size — switches sync to source-media UV (cross-device live). */
   contentAspect?: { width: number; height: number } | null;
   contentFit?: "contain" | "cover";
+  zoomPan?: { zoom: number; pan: { x: number; y: number } } | null;
   onStrokeComplete?: (stroke: AnnotationStroke, canvasSize: CanvasSize) => void;
   style?: ViewStyle;
 };
@@ -45,6 +46,7 @@ export function AnnotationLayer({
   filterPaneIndex,
   contentAspect,
   contentFit,
+  zoomPan,
   onStrokeComplete,
   style,
 }: Props) {
@@ -82,6 +84,7 @@ export function AnnotationLayer({
         filterPaneIndex={filterPaneIndex}
         contentAspect={contentAspect}
         contentFit={contentFit}
+        zoomPan={zoomPan}
         onStrokeComplete={onStrokeComplete}
       />
     </View>

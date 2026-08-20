@@ -46,6 +46,7 @@ import {
 } from "../clipPlayerUri";
 import { meetingTheme } from "../meetingTheme";
 import { ClipScrubSkiaOverlay } from "./ClipScrubSkiaOverlay";
+import { ClipSpeedBadge } from "./ClipSpeedBadge";
 
 /** Filmstrip owns paint once enough ~10fps cells exist; else Exo chase. */
 const STILL_ONLY_MIN_STRIP = 4;
@@ -98,6 +99,10 @@ type Props = {
   onNaturalSize?: (width: number, height: number) => void;
   /** Visible contain-rect inside this player frame (unzoomed). */
   onAnnotationVideoRect?: (rect: { x: number; y: number; width: number; height: number }) => void;
+  /** Trainer-controlled playback speed (synced per clip). */
+  playbackRate?: number;
+  showSpeedBadge?: boolean;
+  onCyclePlaybackRate?: () => void;
   /**
    * Annotation UI fills the player frame inside the zoom/pan transform so
    * zoomed video that overflows the letterbox is still drawable. Strokes use
@@ -137,6 +142,9 @@ export function ClipPlayer({
   onNaturalSize,
   onAnnotationVideoRect,
   annotationOverlay,
+  playbackRate = 1,
+  showSpeedBadge = false,
+  onCyclePlaybackRate,
 }: Props) {
   const mediaUri = normalizeClipMediaUri(uri);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -205,6 +213,13 @@ export function ClipPlayer({
   useEffect(() => {
     player.muted = muted;
   }, [player, muted]);
+
+  useEffect(() => {
+    const rate = Number.isFinite(playbackRate) ? playbackRate : 1;
+    if (Math.abs(player.playbackRate - rate) > 0.001) {
+      player.playbackRate = rate;
+    }
+  }, [player, playbackRate]);
 
   const reportAnnotationRect = useCallback(() => {
     const { w, h } = frameSize.current;
@@ -1071,21 +1086,22 @@ export function ClipPlayer({
                 surfaceType={Platform.OS === "android" ? "textureView" : undefined}
                 useExoShutter={false}
               />
-              {annotationOverlay ? (
-                <View
-                  style={[
-                    StyleSheet.absoluteFillObject,
-                    { zIndex: 4 },
-                    !baseContainRect ? { display: "none" } : null,
-                  ]}
-                  pointerEvents="box-none"
-                  collapsable={false}
-                >
-                  {annotationOverlay}
-                </View>
-              ) : null}
             </View>
           </View>
+          {/* Outside scale: zoomed overlay hit-tests leak onto the other dual-clip pane. */}
+          {annotationOverlay ? (
+            <View
+              style={[
+                StyleSheet.absoluteFillObject,
+                { zIndex: 4 },
+                !baseContainRect ? { display: "none" } : null,
+              ]}
+              pointerEvents="box-none"
+              collapsable={false}
+            >
+              {annotationOverlay}
+            </View>
+          ) : null}
           <ClipScrubSkiaOverlay
             images={skiaStrip.images}
             times={skiaStrip.times}
@@ -1098,6 +1114,13 @@ export function ClipPlayer({
             <ActivityIndicator size="small" color={meetingTheme.clipMuted} />
             <Text style={styles.loadingText}>Loading video…</Text>
           </View>
+        ) : null}
+        {showSpeedBadge ? (
+          <ClipSpeedBadge
+            rate={playbackRate}
+            interactive={!!onCyclePlaybackRate}
+            onCycle={onCyclePlaybackRate}
+          />
         ) : null}
       </View>
     </GestureDetector>

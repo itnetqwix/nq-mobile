@@ -160,6 +160,12 @@ export function useMeetingClipStage(args: {
       onZoomOut: clipId
         ? () => clipSync.bumpZoom(String(clipId), -0.25)
         : undefined,
+      playbackRate: clipId ? (clipSync.playbackRateByVideoId?.[String(clipId)] ?? 1) : 1,
+      showSpeedBadge: !!clipId,
+      onCyclePlaybackRate:
+        isTrainer && clipId
+          ? () => clipSync.cyclePlaybackRate(String(clipId))
+          : undefined,
       onProgressSeconds: (seconds: number) => {
         clipEndedRef.current[paneIndex] = false;
         clipProgressRefs.current[paneIndex] = seconds;
@@ -230,6 +236,7 @@ export function useMeetingClipStage(args: {
             targetUserId={annotationTargetUserIdRef.current}
             contentAspect={clipNaturalSizeByPaneRef.current[paneIndex] ?? null}
             contentFit="contain"
+            zoomPan={zoomPan ?? null}
             onStrokeComplete={(stroke, size) => emitAnnotationStrokeRef.current(stroke, size)}
           />
         ) : undefined,
