@@ -8,6 +8,7 @@ import { TrainerOnlineToggle } from "../TrainerOnlineToggle";
 import { HomeUserAvatar } from "../home/HomeUserAvatar";
 import { useDashboardSessions } from "../../hooks/useDashboardSessions";
 import { PendingRequestsBanner } from "./PendingRequestsBanner";
+import { TrainerPayoutSetupBanner } from "./TrainerPayoutSetupBanner";
 import { TrainerGreetingRating } from "./TrainerGreetingRating";
 import { TrainerRecentTraineesSection } from "./TrainerRecentTraineesSection";
 import { FriendRequestTilesSkeleton } from "../../../../components/ui";
@@ -293,6 +294,11 @@ function TrainerDashboardHubInner({
           ) : null}
         </View>
       ) : null}
+
+      <TrainerPayoutSetupBanner
+        onSetup={() => onOpenSurface("wallet")}
+        onOpenWallet={() => onOpenSurface("wallet")}
+      />
 
       <PendingRequestsBanner count={pendingSessions.length} onPress={onOpenSessions} />
 

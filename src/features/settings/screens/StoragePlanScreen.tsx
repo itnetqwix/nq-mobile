@@ -39,7 +39,7 @@ export function StoragePlanScreen() {
   const c = useThemeColors();
   const navigation = useNavigation();
   const queryClient = useQueryClient();
-  const { busy, subscribe } = useStorageCheckoutFlow();
+  const { busy, busyPlanId, subscribe } = useStorageCheckoutFlow();
   const [interval, setInterval] = useState<StorageCheckoutInterval>("monthly");
   const [pendingPlanId, setPendingPlanId] = useState<string | null>(null);
 
@@ -200,20 +200,20 @@ export function StoragePlanScreen() {
                 <View style={styles.actions}>
                   <Button
                     label={
-                      busy && pendingPlanId === plan.id
+                      busyPlanId === plan.id
                         ? t("common.loading")
                         : t("storage.subscribe")
                     }
                     onPress={() => void onSelectPlan(plan.id, "card")}
-                    disabled={busy}
+                    disabled={busyPlanId === plan.id}
                     size="sm"
                     style={{ flex: 1 }}
                   />
                   {walletEnabled ? (
                     <Button
-                      label={busy && pendingPlanId === plan.id ? t("common.loading") : "Wallet"}
+                      label={busyPlanId === plan.id ? t("common.loading") : "Wallet"}
                       onPress={() => void onSelectPlan(plan.id, "wallet")}
-                      disabled={busy}
+                      disabled={busyPlanId === plan.id}
                       size="sm"
                       variant="secondary"
                       style={{ flex: 1 }}

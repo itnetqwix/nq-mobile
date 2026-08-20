@@ -8,6 +8,7 @@ export type NotificationAudience = "trainer" | "trainee" | "any";
 export const NOTIFICATION_KIND_AUDIENCE: Record<string, NotificationAudience> = {
   trainer_online_grace_warning: "trainer",
   trainer_online_grace_expired: "trainer",
+  trainer_payout_setup_reminder: "trainer",
   instant_lesson_request: "trainer",
   instant_lesson_accept_expired_trainer: "trainer",
   instant_lesson_join_expired_trainer: "trainer",

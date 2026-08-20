@@ -1,7 +1,10 @@
 import { useStripe } from "@stripe/stripe-react-native";
 import { useCallback, useState } from "react";
 import { Platform } from "react-native";
-import { createStorageCheckout } from "../../home/api/homeApi";
+import {
+  confirmStorageCheckout,
+  createStorageCheckout,
+} from "../../home/api/homeApi";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../../config/env";
 import { getPinSessionToken } from "../../wallet/security/pinSessionStore";
@@ -11,6 +14,7 @@ export type StorageCheckoutInterval = "monthly" | "yearly";
 export function useStorageCheckoutFlow() {
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
   const [busy, setBusy] = useState(false);
+  const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
 
   const subscribe = useCallback(
     async (
@@ -19,6 +23,7 @@ export function useStorageCheckoutFlow() {
       paymentMethod: "card" | "wallet" = "card"
     ) => {
       setBusy(true);
+      setBusyPlanId(planId);
       try {
         if (paymentMethod === "wallet") {
           const pinSessionToken = (await getPinSessionToken()) ?? undefined;
@@ -62,7 +67,19 @@ export function useStorageCheckoutFlow() {
           if (payErr.code === "Canceled") return { ok: false as const, canceled: true };
           throw new Error(payErr.message);
         }
-        return { ok: true as const, paymentMethod: "card" as const };
+
+        const confirmed = await confirmStorageCheckout({
+          paymentIntentId: intent.paymentIntentId,
+          subscriptionId: intent.subscriptionId,
+        });
+        return {
+          ok: true as const,
+          paymentMethod: "card" as const,
+          periodEnd: confirmed?.periodEnd
+            ? String(confirmed.periodEnd)
+            : undefined,
+          planId: confirmed?.planId,
+        };
       } catch (e) {
         return {
           ok: false as const,
@@ -70,10 +87,11 @@ export function useStorageCheckoutFlow() {
         };
       } finally {
         setBusy(false);
+        setBusyPlanId(null);
       }
     },
     [initPaymentSheet, presentPaymentSheet]
   );
 
-  return { busy, subscribe };
+  return { busy, busyPlanId, subscribe };
 }

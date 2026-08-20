@@ -137,6 +137,7 @@ export const API_ROUTES = {
     approveExpert: (id: string) => `/user/approve-expert/${id}` as const,
     storage: "/user/storage",
     storageCheckout: "/user/storage/checkout",
+    storageConfirm: "/user/storage/confirm",
     /** Phase 2 — current lifecycle state (deleted / hibernated / pending). */
     lifecycle: "/user/me/lifecycle",
     /** Phase 2 — OTP-gated deletion (step 1: password + reason → OTP sent). */
@@ -272,6 +273,7 @@ export const API_ROUTES = {
     pinForgotRequest: "/wallet/pin/forgot/request",
     pinForgotConfirm: "/wallet/pin/forgot/confirm",
     payoutPreference: "/wallet/payout-preference",
+    payoutSetupDismissBanner: "/wallet/payout-setup/dismiss-banner",
     withdraw: "/wallet/withdraw",
     config: "/wallet/config",
     transactionDetail: (id: string) => `/wallet/transactions/${id}` as const,

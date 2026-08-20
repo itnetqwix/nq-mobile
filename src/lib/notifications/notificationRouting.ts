@@ -20,13 +20,13 @@ export function buildNotificationRoute(item: {
   data?: Record<string, unknown>;
 }): NotificationRoute | null {
   const data = item.data ?? {};
-  const kind = String(data.kind ?? "").toLowerCase();
-  const category = String(data.category ?? "").toLowerCase();
-  const title = String(item.title ?? "").toLowerCase();
   const booking = (item.bookingInfo ?? item.booking_info ?? null) as Record<
     string,
     unknown
   > | null;
+  const kind = String(data.kind ?? booking?.kind ?? "").toLowerCase();
+  const category = String(data.category ?? booking?.category ?? "").toLowerCase();
+  const title = String(item.title ?? "").toLowerCase();
   const lessonId = String(
     data.lessonId ??
       data.bookingId ??
@@ -35,6 +35,15 @@ export function buildNotificationRoute(item: {
       booking?.sessionId ??
       ""
   );
+
+  if (
+    kind === "trainer_payout_setup_reminder" ||
+    kind === "wallet_payout_setup" ||
+    title.includes("settlement account") ||
+    (title.includes("settlement") && title.includes("account"))
+  ) {
+    return { kind: "shell", surfaceId: "wallet" };
+  }
 
   if (kind === "trainer_online_grace_expired" || kind === "trainer_online_grace_warning") {
     return { kind: "tab", tab: "Home" };

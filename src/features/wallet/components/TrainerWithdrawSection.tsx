@@ -214,7 +214,7 @@ export function TrainerWithdrawSection({
       <Text style={styles.body}>
         {t("wallet.pref.body", {
           defaultValue:
-            "After escrow clears, keep earnings in your wallet or send them to your bank. Withdrawals from wallet to bank include a processing fee.",
+            "After escrow clears, choose wallet (fast) or bank/debit via Stripe. Switching does not move money already in your wallet.",
         })}
       </Text>
       <View style={styles.prefRow}>
@@ -228,7 +228,8 @@ export function TrainerWithdrawSection({
           </Text>
           <Text style={styles.prefHint}>
             {t("wallet.pref.walletHint", {
-              defaultValue: "Keep in-app. No bank fee until you withdraw.",
+              defaultValue:
+                "Lands after escrow release — typically same day funds clear. No bank fee until you withdraw.",
             })}
           </Text>
         </Pressable>
@@ -238,19 +239,29 @@ export function TrainerWithdrawSection({
           style={[styles.prefBtn, preference === "bank_standard" && styles.prefBtnActive]}
         >
           <Text style={styles.prefTitle}>
-            {t("wallet.pref.bank", { defaultValue: "Bank account" })}
+            {t("wallet.pref.bank", {
+              defaultValue: "Bank or debit card (via Stripe)",
+            })}
           </Text>
           <Text style={styles.prefHint}>
             {bankReady
               ? t("wallet.pref.bankHintReady", {
-                  defaultValue: "Send cleared earnings to your connected bank.",
+                  defaultValue:
+                    "Cleared earnings transfer on release. Stripe usually pays out in 1–3 business days.",
                 })
               : t("wallet.pref.bankHintConnect", {
-                  defaultValue: "Connect Stripe first, then choose bank.",
+                  defaultValue:
+                    "Connect Stripe once, then choose this path. Payouts usually arrive in 1–3 business days.",
                 })}
           </Text>
         </Pressable>
       </View>
+      <Text style={styles.prefHint}>
+        {t("wallet.pref.switchBack", {
+          defaultValue:
+            "Switch back to wallet anytime. Teaching works without Connect. Apple Pay / PayPal / Amazon Pay are pay-in only — settlement is wallet or bank/debit via Stripe.",
+        })}
+      </Text>
     </View>
   ) : null;
 
@@ -265,11 +276,13 @@ export function TrainerWithdrawSection({
           <Text style={styles.body}>
             {t("wallet.connectBankBody", {
               defaultValue:
-                "Lesson and extension earnings settle to your wallet until you connect a bank. Connect Stripe to receive payouts in your bank account.",
+                "Connect a bank or debit card via Stripe to receive cleared earnings there. Stripe payouts usually arrive in 1–3 business days after transfer. You can keep using your NetQwix wallet anytime.",
             })}
           </Text>
           <Button
-            label={t("wallet.connectBankCta", { defaultValue: "Connect bank account" })}
+            label={t("wallet.connectBankCta", {
+              defaultValue: "Connect bank or debit card",
+            })}
             onPress={goConnect}
           />
         </View>

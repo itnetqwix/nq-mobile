@@ -693,6 +693,20 @@ export async function createStorageCheckout(
   };
 }
 
+export async function confirmStorageCheckout(opts?: {
+  paymentIntentId?: string | null;
+  subscriptionId?: string | null;
+}): Promise<StoragePlanInfo & { ok?: boolean; status?: string }> {
+  const res = await apiClient.post(API_ROUTES.user.storageConfirm, {
+    payment_intent_id: opts?.paymentIntentId || undefined,
+    subscription_id: opts?.subscriptionId || undefined,
+  });
+  return (res.data?.data ?? res.data?.result ?? res.data) as StoragePlanInfo & {
+    ok?: boolean;
+    status?: string;
+  };
+}
+
 /** POST `/common/trainee-clips` — trainer: clips attached to bookings, grouped by trainee user. */
 export async function postTraineeClipsGrouped(): Promise<{ _id: any; clips: any[] }[]> {
   const res = await apiClient.post(API_ROUTES.common.traineeClips, {});

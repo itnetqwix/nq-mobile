@@ -11,6 +11,7 @@ export type WalletBalance = {
   bankPayoutReady?: boolean;
   withdrawEnabled?: boolean;
   selfWithdrawEnabled?: boolean;
+  payoutSetupBannerVisible?: boolean;
   withdrawal?: {
     minMinor: number;
     maxMinor: number;
@@ -196,6 +197,11 @@ export async function confirmPinReset(newPin: string, resetToken: string) {
 
 export async function updatePayoutPreference(preference: "wallet_fast" | "bank_standard") {
   const res = await apiClient.put(API_ROUTES.wallet.payoutPreference, { preference });
+  return res.data;
+}
+
+export async function dismissPayoutSetupBanner() {
+  const res = await apiClient.post(API_ROUTES.wallet.payoutSetupDismissBanner, {});
   return res.data;
 }
 
