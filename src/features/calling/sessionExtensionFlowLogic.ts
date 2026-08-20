@@ -50,7 +50,7 @@ export function phaseFromExtensionStatus(
 }
 
 export function stripeCancelExtensionMessage(): string {
-  return "Payment cancelled. The lesson timer stays paused until you pay or cancel the extension request.";
+  return "Payment cancelled. Session stays paused until you pay or cancel the extension request.";
 }
 
 export function extensionDismissPrompt(phase: ExtensionPhase): {
@@ -60,13 +60,13 @@ export function extensionDismissPrompt(phase: ExtensionPhase): {
   if (phase === "awaiting_payment" || phase === "paying") {
     return {
       title: "Cancel extension?",
-      body: "The lesson timer is paused while you complete payment. Cancel to resume the timer, or pay to add more time.",
+      body: "The lesson timer is paused for 30 seconds while you pay. Cancel to resume the timer, or pay to add more time.",
     };
   }
   if (phase === "awaiting_trainer") {
     return {
       title: "Cancel extension?",
-      body: "Closing now will cancel your request and resume the timer.",
+      body: "Closing now will cancel your request. Lesson time keeps running until your Expert accepts.",
     };
   }
   return null;

@@ -15,6 +15,7 @@ import { Button, ImageWithSkeleton, Pill } from "../../components/ui";
 import { AccountType } from "../../constants/accountType";
 import { useAuth } from "../auth/context/AuthContext";
 import { fetchSessionDetail, updateBookedSessionStatus } from "../home/api/homeApi";
+import { formatExtensionBreakdownLine } from "../payments/extensionHistory";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import {
   cancelSessionListQueries,
@@ -124,6 +125,8 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
               : base?.trainee_info,
             _escrow: data.escrow,
             _refund: data.refund,
+            _extension_breakdown: data.extension_breakdown,
+            payment_summary: data.payment_summary,
           };
           // Stale detail must not undo a local confirm/decline.
           const prevStatus = normalizeSessionStatus(base?.status);
@@ -829,7 +832,22 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                       );
                     })
                   : null}
-                {Array.isArray(viewSession?.extensions) && viewSession.extensions.length > 0 ? (
+                {Array.isArray(viewSession?._extension_breakdown) &&
+                viewSession._extension_breakdown.length > 0
+                  ? viewSession._extension_breakdown.map((row: any, idx: number) => (
+                      <DetailRow
+                        key={`ext-${row.extension_index ?? idx}`}
+                        icon="add-circle-outline"
+                        label={t("sessions.actionModal.extensionN", {
+                          defaultValue: "Extension {{n}}",
+                          n: (row.extension_index ?? idx) + 1,
+                        })}
+                        value={formatExtensionBreakdownLine(row, isTrainer)}
+                        styles={styles}
+                        c={c}
+                      />
+                    ))
+                  : Array.isArray(viewSession?.extensions) && viewSession.extensions.length > 0 ? (
                   <DetailRow
                     icon="add-circle-outline"
                     label={t("sessions.actionModal.extensions")}

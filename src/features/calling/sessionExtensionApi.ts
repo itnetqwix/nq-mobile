@@ -38,6 +38,9 @@ export type ExtensionOptions = {
   maxMinutes: number;
   slotEndsAt?: string | null;
   minutesUntilSlotEnd?: number | null;
+  promptSeconds?: number;
+  paymentWindowSeconds?: number;
+  trainerRespondSeconds?: number;
 };
 
 /** Snapshot of the in-flight extension request shared between trainer and trainee. */
@@ -118,9 +121,8 @@ export async function fetchSessionExtensionOptions(
 }
 
 /**
- * Trainee asks the trainer to extend. Server pauses the lesson timer and
- * broadcasts `SESSION_EXTENSION_REQUESTED` so the trainer's modal can open.
- * Returns `{ request, ...optionally a `liveRequest` reuse payload }`.
+ * Trainee asks the trainer to extend. Lesson timer keeps running until the
+ * trainer accepts. Broadcasts `SESSION_EXTENSION_REQUESTED`.
  */
 export async function requestSessionExtension(payload: {
   sessionId: string;
@@ -147,8 +149,8 @@ export async function requestSessionExtension(payload: {
 
 /**
  * Trainer accepts or rejects the trainee's pending request. On reject the
- * server resumes the timer; on accept it stays paused and the trainee gets
- * the green light to pay.
+ * timer was never paused (pending phase). On accept the server pauses for
+ * the 30s payment window.
  */
 export async function respondToExtensionRequest(payload: {
   sessionId: string;
@@ -195,7 +197,7 @@ export async function cancelExtensionRequest(payload: {
 export async function createSessionExtensionPaymentIntent(payload: {
   sessionId: string;
   minutes: number;
-  requestId?: string;
+  requestId: string;
   customer?: string;
   couponCode?: string;
   quoteId?: string;
@@ -220,7 +222,7 @@ export async function createSessionExtensionPaymentIntent(payload: {
 export async function confirmSessionExtension(payload: {
   sessionId: string;
   minutes: number;
-  requestId?: string;
+  requestId: string;
   payment_intent_id?: string | null;
   payment_method?: "wallet" | "card" | "mixed";
   wallet_amount?: number;

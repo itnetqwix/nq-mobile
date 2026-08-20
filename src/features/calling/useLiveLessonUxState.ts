@@ -76,9 +76,8 @@ export function useLiveLessonUxState(input: Args): LiveLessonUxState {
 
   const extensionPausedHint =
     lessonTimer.status === "paused" &&
-    (lessonTimer.pauseReason === "extension_pending" ||
-      lessonTimer.pauseReason === "extension_accepted")
-      ? "Paused — extension in progress"
+    lessonTimer.pauseReason === "extension_accepted"
+      ? "Paused — Enthusiast is paying to extend"
       : null;
 
   const departurePresenceHint =
@@ -111,10 +110,9 @@ export function useLiveLessonUxState(input: Args): LiveLessonUxState {
   const timerHint = (() => {
     if (
       lessonTimer.status === "paused" &&
-      (lessonTimer.pauseReason === "extension_pending" ||
-        lessonTimer.pauseReason === "extension_accepted")
+      lessonTimer.pauseReason === "extension_accepted"
     ) {
-      return "Paused — extension in progress";
+      return "Paused — Enthusiast is paying to extend";
     }
     if (lessonTimer.pauseReason === "trainer_left" || presence.partnerLeftKind === "trainer") {
       if (lessonTimer.status === "paused") {

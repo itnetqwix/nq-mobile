@@ -93,6 +93,7 @@ export type SessionHandoffSummary = {
   status: string;
   duration_minutes: number | null;
   total_extended_minutes: number;
+  extension_count?: number;
   clips_reviewed_count: number;
   live_notes_count: number;
   shared_notes: Array<{ text: string; elapsed_seconds: number }>;

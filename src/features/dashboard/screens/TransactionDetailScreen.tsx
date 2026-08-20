@@ -25,6 +25,7 @@ import { queryKeys } from "../../../lib/queryKeys";
 import { SessionTimelineCard } from "../../support/SessionTimelineCard";
 import { TraineeChargeBreakdown } from "../../payments/TraineeChargeBreakdown";
 import { TrainerEarningsBreakdown } from "../../payments/TrainerEarningsBreakdown";
+import { formatExtensionBreakdownLine, holdLegsWithMinutes } from "../../payments/extensionHistory";
 import { buildPaymentReceiptText } from "../../wallet/lib/buildPaymentReceiptText";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
@@ -289,6 +290,14 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
         <DetailRow label={t("transactionDetail.trainer")} value={parties?.trainer_name} />
         <DetailRow label={t("transactionDetail.trainee")} value={parties?.trainee_name} />
         <DetailRow label={t("transactionDetail.status")} value={session?.status ? String(session.status) : undefined} />
+        <DetailRow
+          label={t("transactionDetail.extended", { defaultValue: "Extended" })}
+          value={
+            session?.total_extended_minutes
+              ? `+${session.total_extended_minutes} min`
+              : undefined
+          }
+        />
       </View>
 
       {supportBookingId ? (
@@ -297,13 +306,140 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
 
       <Text style={styles.sectionTitle}>{t("transactionDetail.paymentSection")}</Text>
       <View style={styles.card}>
-        <DetailRow label={t("transactionDetail.method")} value={paymentMethod ? String(paymentMethod) : undefined} />
-        <DetailRow label={t("transactionDetail.paymentIntent")} value={data.payment?.payment_intent_id} />
+        <DetailRow
+          label={t("transactionDetail.method")}
+          value={
+            data.payment?.card_label
+              ? String(data.payment.card_label)
+              : paymentMethod
+                ? String(paymentMethod)
+                : undefined
+          }
+        />
+        <DetailRow
+          label={t("transactionDetail.cardNetwork", { defaultValue: "Card network" })}
+          value={
+            data.payment?.card_brand
+              ? String(data.payment.card_brand).toUpperCase()
+              : undefined
+          }
+        />
+        <DetailRow
+          label={t("transactionDetail.last4", { defaultValue: "Last 4" })}
+          value={
+            data.payment?.card_last4
+              ? `•••• ${data.payment.card_last4}`
+              : undefined
+          }
+        />
+        <DetailRow
+          label={t("transactionDetail.cardholder", { defaultValue: "Cardholder" })}
+          value={data.payment?.cardholder_name || undefined}
+        />
+        <DetailRow
+          label={t("transactionDetail.fees", { defaultValue: "Fees" })}
+          value={
+            typeof data.amounts?.fees === "number" && data.amounts.fees > 0
+              ? fmt(data.amounts.fees, {
+                  currency:
+                    data?.currency ??
+                    data?.amounts?.currency ??
+                    data?.payment_summary?.currency,
+                })
+              : undefined
+          }
+        />
+        <DetailRow
+          label={t("transactionDetail.tax", { defaultValue: "Tax" })}
+          value={
+            typeof data.amounts?.tax === "number" && data.amounts.tax > 0
+              ? fmt(data.amounts.tax, {
+                  currency:
+                    data?.currency ??
+                    data?.amounts?.currency ??
+                    data?.payment_summary?.currency,
+                })
+              : undefined
+          }
+        />
+        <DetailRow
+          label={t("transactionDetail.currency", { defaultValue: "Currency" })}
+          value={data.amounts?.currency || data.currency || undefined}
+        />
+        <DetailRow
+          label={t("transactionDetail.paymentIntent")}
+          value={data.payment?.payment_intent_id}
+        />
+        <DetailRow
+          label={t("transactionDetail.chargeId", { defaultValue: "Charge ID" })}
+          value={data.payment?.charge_id || undefined}
+        />
         <Pressable onPress={copyId} style={styles.copyRow}>
-          <DetailRow label={t("transactionDetail.transactionId")} value={data.payment?.transaction_id ?? supportBookingId} />
+          <DetailRow
+            label={t("transactionDetail.transactionId")}
+            value={data.payment?.transaction_id ?? supportBookingId}
+          />
           <Ionicons name="copy-outline" size={18} color={c.iconPrimary} />
         </Pressable>
       </View>
+
+      {Array.isArray(data.extension_breakdown) && data.extension_breakdown.length > 0 ? (
+        <>
+          <Text style={styles.sectionTitle}>
+            {t("transactionDetail.extensionsSection", { defaultValue: "Extensions" })}
+          </Text>
+          <View style={styles.card}>
+            {data.extension_breakdown.map((row: any, idx: number) => (
+              <DetailRow
+                key={`${row.extension_index ?? idx}-${row.request_id ?? ""}`}
+                label={t("transactionDetail.extensionN", {
+                  defaultValue: "Extension {{n}}",
+                  n: (row.extension_index ?? idx) + 1,
+                })}
+                value={formatExtensionBreakdownLine(row, isTrainer)}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {data.escrow ? (
+        <>
+          <Text style={styles.sectionTitle}>
+            {t("transactionDetail.escrowSection", { defaultValue: "Escrow" })}
+          </Text>
+          <View style={styles.card}>
+            <DetailRow
+              label={t("transactionDetail.escrowStatus", { defaultValue: "Status" })}
+              value={String(data.escrow.status).toUpperCase()}
+            />
+            <DetailRow
+              label={t("transactionDetail.releaseEligible", {
+                defaultValue: "Release eligible",
+              })}
+              value={
+                data.escrow.release_eligible_at
+                  ? new Date(data.escrow.release_eligible_at).toLocaleString()
+                  : undefined
+              }
+            />
+            <DetailRow
+              label={t("transactionDetail.releasedAt", { defaultValue: "Released at" })}
+              value={
+                data.escrow.released_at
+                  ? new Date(data.escrow.released_at).toLocaleString()
+                  : undefined
+              }
+            />
+            <DetailRow
+              label={t("transactionDetail.releaseReason", {
+                defaultValue: "Release reason",
+              })}
+              value={data.escrow.release_reason || undefined}
+            />
+          </View>
+        </>
+      ) : null}
 
       {isTrainer && (data.trainer_earnings_breakdown || data.escrow) ? (
         <TrainerEarningsBreakdown
@@ -322,7 +458,7 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
                 }
               : null)
           }
-          holds={data.escrow_holds}
+          holds={holdLegsWithMinutes(data.escrow_holds, data.extension_breakdown)}
           currency={data?.amounts?.currency ?? data?.payment_summary?.currency}
         />
       ) : null}
@@ -335,6 +471,10 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
             value={fmt(data.payout_settlement.grossMinor / 100, {
               currency: data?.amounts?.currency ?? data?.payment_summary?.currency ?? "USD",
             })}
+          />
+          <DetailRow
+            label={t("transactionDetail.status", { defaultValue: "Status" })}
+            value={data.payout_settlement.status || undefined}
           />
           <DetailRow
             label={t("transactionDetail.withdrawalFee", { defaultValue: "Withdrawal fee" })}
@@ -354,6 +494,14 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
               currency: data?.amounts?.currency ?? data?.payment_summary?.currency ?? "USD",
             })}
           />
+          <DetailRow
+            label={t("transactionDetail.transferId", { defaultValue: "Transfer ID" })}
+            value={data.payout_settlement.stripe_transfer_id || undefined}
+          />
+          <DetailRow
+            label={t("transactionDetail.failure", { defaultValue: "Failure" })}
+            value={data.payout_settlement.failure_reason || undefined}
+          />
         </View>
       ) : null}
 
@@ -367,7 +515,7 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
             taxMinor: data.payment_summary.taxMinor,
             chargeTotalMinor: data.payment_summary.chargeTotalMinor,
           }}
-          holds={data.escrow_holds}
+          holds={holdLegsWithMinutes(data.escrow_holds, data.extension_breakdown)}
           currency={data?.amounts?.currency ?? data?.payment_summary?.currency}
         />
       ) : null}

@@ -57,7 +57,7 @@ const COPY: Record<
 const TRAINER_COPY: Partial<typeof COPY> = {
   two: {
     title: "2 minutes left",
-    body: "Your Enthusiast may request an extension. The timer will pause while payment is processed.",
+    body: "Your Enthusiast may request an extension. Lesson time keeps running until you accept; then it pauses for 30 seconds while they pay.",
     icon: "alarm-outline",
     color: meetingTheme.warning,
   },

@@ -78,7 +78,7 @@ export const LIVE_LESSON_QA_STATUS: QaMatrixStatusRow[] = [
     id: 11,
     coverage: "code",
     mobile: "ExtensionWaitingForCoachModal when trainer offline",
-    backend: "extension pending while trainer disconnected (timer paused)",
+    backend: "extension pending while trainer disconnected (timer still running)",
   },
   {
     id: 12,

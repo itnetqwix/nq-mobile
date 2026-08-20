@@ -60,6 +60,7 @@ describe("live lesson architecture", () => {
     expect(src).toContain("useLiveLessonUxState");
     expect(src).toContain("shouldDeferPostCallOnLessonEnd");
     expect(src).toContain("openPostCallFlow");
+    expect(src).toContain("EXTEND_PROMPT_SECONDS");
   });
 
   it("lesson clips play muted so their audio cannot echo into the live mic", () => {

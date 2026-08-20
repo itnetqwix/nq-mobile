@@ -1300,8 +1300,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/clipEvents.ts": {
-    "mtime": 1785840524.712624,
-    "ast_hash": "21c2428ec8b964bde6cbc1897bbaf7c4",
+    "mtime": 1787204341.6210258,
+    "ast_hash": "98819bde22de264e579cc321e74ec146",
     "semantic_hash": ""
   },
   "src/features/calling/clipScrubBus.ts": {
@@ -1385,8 +1385,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1787202987.6042323,
-    "ast_hash": "5572e9985948a24e2bf4dedd88e1f5f5",
+    "mtime": 1787204453.458098,
+    "ast_hash": "f17e92e6978037d463afe8dc6964904e",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipScrubSkiaOverlay.tsx": {
@@ -1865,8 +1865,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingClipStage.tsx": {
-    "mtime": 1787203028.0847373,
-    "ast_hash": "9173ff3297f8b9892eb4588bab38f376",
+    "mtime": 1787204455.0830193,
+    "ast_hash": "59b9aa4e266b4298d73ba9cb20bc82dd",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingPipControllers.ts": {
@@ -2040,8 +2040,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useClipSync.ts": {
-    "mtime": 1787043716.5045195,
-    "ast_hash": "1d1a918c474377ee8e17f685c5fcf9d2",
+    "mtime": 1787204481.9963586,
+    "ast_hash": "86d83404698b139ac3f713432099f0d3",
     "semantic_hash": ""
   },
   "src/features/calling/useDrawingSync.ts": {
@@ -3150,8 +3150,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/TransactionDetailScreen.tsx": {
-    "mtime": 1786965929.4756994,
-    "ast_hash": "1847a523d484387ff5c36efe70bf336f",
+    "mtime": 1787217673.5486066,
+    "ast_hash": "fba229d8086c8ca2b1e37d493236d0a5",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/TransactionsScreen.tsx": {
@@ -4220,8 +4220,8 @@
     "semantic_hash": ""
   },
   "src/features/wallet/components/TrainerWithdrawSection.tsx": {
-    "mtime": 1786987488.8177648,
-    "ast_hash": "5dbd04e5d9000d2c28ab58a505b55662",
+    "mtime": 1787217618.584175,
+    "ast_hash": "932e7089631077530609df66b0dbabfc",
     "semantic_hash": ""
   },
   "src/features/wallet/components/WalletPaymentExplainer.tsx": {
@@ -6027,6 +6027,21 @@
   "src/features/calling/__tests__/clipSyncUtils.test.ts": {
     "mtime": 1787127273.433365,
     "ast_hash": "e8b4aee75ff25f6f3e766f995bf09d6d",
+    "semantic_hash": ""
+  },
+  "src/features/calling/clipPlaybackRate.ts": {
+    "mtime": 1787204340.2648187,
+    "ast_hash": "c4c23e9bc9757980bab2860ae814254f",
+    "semantic_hash": ""
+  },
+  "src/features/calling/components/ClipSpeedBadge.tsx": {
+    "mtime": 1787204449.727349,
+    "ast_hash": "203b810bc3317c17aea464eea4639cfb",
+    "semantic_hash": ""
+  },
+  "src/features/wallet/lib/estimateBankWithdrawFee.ts": {
+    "mtime": 1787217491.9337223,
+    "ast_hash": "752079179a282329d73e359c5754dfb6",
     "semantic_hash": ""
   }
 }

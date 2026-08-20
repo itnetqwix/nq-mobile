@@ -88,7 +88,11 @@ export function SessionHandoffScreen({
               <StatCard
                 icon="add-circle-outline"
                 label="Extended"
-                value={`+${summary.total_extended_minutes} min`}
+                value={
+                  summary.extension_count && summary.extension_count > 1
+                    ? `+${summary.total_extended_minutes} min · ${summary.extension_count} extensions`
+                    : `+${summary.total_extended_minutes} min`
+                }
               />
             ) : null}
             {summary?.clips_reviewed_count ? (

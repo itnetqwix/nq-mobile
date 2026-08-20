@@ -21,6 +21,7 @@ export type TrainerEarningsHoldLeg = {
   trainerNetMinor?: number;
   status?: string;
   funding_source?: string;
+  minutes?: number;
 };
 
 type Props = {
@@ -117,8 +118,11 @@ export function TrainerEarningsBreakdown({ data, holds, currency = "USD", compac
             const legLabel =
               leg.kind === "extension"
                 ? t("payment.breakdown.extensionLeg", {
-                    defaultValue: "Extension {{n}}",
+                    defaultValue: leg.minutes
+                      ? "Extension {{n}} · +{{minutes}} min"
+                      : "Extension {{n}}",
                     n: idx + 1,
+                    minutes: leg.minutes,
                   })
                 : leg.funding_source === "wallet"
                   ? t("payment.breakdown.walletLeg", { defaultValue: "Wallet leg" })

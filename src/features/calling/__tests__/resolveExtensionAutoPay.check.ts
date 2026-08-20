@@ -6,6 +6,18 @@ import { resolveExtensionAutoPay } from "../resolveExtensionAutoPay";
 
 assert.deepEqual(
   resolveExtensionAutoPay({
+    chargeTotal: 8,
+    walletPayEnabled: true,
+    canPayWithWallet: true,
+    canPayMixed: true,
+    needsPinUnlock: false,
+    needsPinSetup: false,
+  }),
+  { action: "pay", method: "wallet" }
+);
+
+assert.deepEqual(
+  resolveExtensionAutoPay({
     chargeTotal: 5,
     walletPayEnabled: true,
     canPayWithWallet: false,

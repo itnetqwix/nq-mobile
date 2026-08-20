@@ -26,12 +26,12 @@ describe("sessionExtensionFlowLogic", () => {
   it("surfaces dismiss prompts for payment and trainer-wait phases", () => {
     expect(extensionDismissPrompt("awaiting_payment")?.title).toBe("Cancel extension?");
     expect(extensionDismissPrompt("paying")?.body).toMatch(/timer is paused/i);
-    expect(extensionDismissPrompt("awaiting_trainer")?.body).toMatch(/resume the timer/);
+    expect(extensionDismissPrompt("awaiting_trainer")?.body).toMatch(/keeps running/);
     expect(extensionDismissPrompt("idle")).toBeNull();
   });
 
   it("describes stripe cancel impact on paused timer", () => {
-    expect(stripeCancelExtensionMessage()).toMatch(/timer stays paused/i);
+    expect(stripeCancelExtensionMessage()).toMatch(/stays paused/i);
   });
 
   it("rehydrates from sync when idle or mid-flow", () => {

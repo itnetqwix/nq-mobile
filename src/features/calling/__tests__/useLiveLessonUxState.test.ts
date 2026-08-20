@@ -108,4 +108,32 @@ describe("useLiveLessonUxState", () => {
     });
     expect(state.timerHint?.toLowerCase()).toContain("expert");
   });
+
+  it("does not claim pause while extension is waiting on trainer", () => {
+    const state = useLiveLessonUxState({
+      ...baseArgs,
+      isTrainer: true,
+      lessonTimer: {
+        status: "running",
+        pauseReason: null,
+        remainingSeconds: 300,
+      },
+      extensionPhase: "awaiting_trainer",
+    });
+    expect(state.timerHint).toBeNull();
+  });
+
+  it("maps extension_accepted pause to paying hint", () => {
+    const state = useLiveLessonUxState({
+      ...baseArgs,
+      isTrainer: true,
+      lessonTimer: {
+        status: "paused",
+        pauseReason: "extension_accepted",
+        remainingSeconds: 300,
+      },
+      extensionPhase: "awaiting_payment",
+    });
+    expect(state.timerHint?.toLowerCase()).toContain("paying to extend");
+  });
 });

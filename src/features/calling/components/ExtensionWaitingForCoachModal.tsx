@@ -20,8 +20,8 @@ export function ExtensionWaitingForCoachModal({
         <View style={styles.card}>
           <Text style={styles.title}>Waiting for coach</Text>
           <Text style={styles.body}>
-            Your extension request is on hold until your Expert reconnects. The timer stays paused
-            while you wait.
+            Your extension request is waiting until your Expert reconnects. Lesson
+            time keeps running until they accept.
           </Text>
           <View style={styles.actions}>
             {onCancelRequest ? (

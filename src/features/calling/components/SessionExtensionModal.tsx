@@ -45,6 +45,7 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { resolveMixedPortions } from "../../payments/wizardPaymentLogic";
 import { extensionDismissPrompt } from "../sessionExtensionFlowLogic";
 import { resolveExtensionAutoPay } from "../resolveExtensionAutoPay";
+import { EXTEND_PROMPT_SECONDS } from "../sessionExtensionWindows";
 
 const FALLBACK_EXTENSION_DURATIONS = [5, 10, 15, 30] as const;
 
@@ -514,7 +515,7 @@ export function SessionExtensionModal({
 
   const inExtendWindow = useMemo(() => {
     if (remainingSeconds == null) return true;
-    return remainingSeconds <= 120 || remainingSeconds <= 0;
+    return remainingSeconds <= EXTEND_PROMPT_SECONDS || remainingSeconds <= 0;
   }, [remainingSeconds]);
 
   const renderHeader = (label: string) => (
@@ -535,7 +536,7 @@ export function SessionExtensionModal({
         {renderHeader("Waiting for coach")}
         <Text style={styles.sub}>
           We sent your request to extend by {request?.minutes ?? minutes} minutes.
-          We'll resume the timer if your Expert doesn't answer in time.
+          Lesson time keeps running until your Expert accepts.
         </Text>
         <View style={styles.awaitBlock}>
           <ActivityIndicator color={meetingTheme.primary} size="large" />
@@ -557,13 +558,14 @@ export function SessionExtensionModal({
       <>
         {renderHeader("Pay to extend")}
         <Text style={styles.sub}>
-          Coach approved. Payment starts automatically (wallet if available, otherwise
-          card). Timer stays paused until payment finishes or you cancel.
+          Coach approved. Session is paused — finish payment in{" "}
+          {formatCountdown(expiryCountdown)}. Wallet is recommended when it covers
+          the full amount; otherwise use a saved or new card.
         </Text>
         <View style={styles.timerPausedBanner}>
           <Ionicons name="pause-circle-outline" size={18} color={meetingTheme.primary} />
           <Text style={styles.timerPausedText}>
-            Timer paused — pay to extend, or tap Cancel to resume without extra time.
+            Timer paused — you have {formatCountdown(expiryCountdown)} to pay.
           </Text>
         </View>
         <PricingBreakdownSummary
@@ -578,13 +580,17 @@ export function SessionExtensionModal({
               style={[styles.payChip, paymentMethod === "wallet" && styles.payChipActive]}
               onPress={() => setPaymentMethod("wallet")}
             >
-              <Text style={styles.payChipText}>Wallet</Text>
+              <Text style={styles.payChipText}>
+                Wallet{wallet.canPayWithWallet ? " · Recommended" : ""}
+              </Text>
             </Pressable>
             <Pressable
               style={[styles.payChip, paymentMethod === "card" && styles.payChipActive]}
               onPress={() => setPaymentMethod("card")}
             >
-              <Text style={styles.payChipText}>Card</Text>
+              <Text style={styles.payChipText}>
+                Card{!wallet.canPayWithWallet ? " · Recommended" : ""}
+              </Text>
             </Pressable>
           </View>
         ) : null}
@@ -686,8 +692,8 @@ export function SessionExtensionModal({
         {renderHeader("Extend this lesson")}
         <Text style={styles.sub}>
           {inExtendWindow
-            ? "Pick how much extra time you need. Your Expert has to approve, then you can pay."
-            : "You can extend when 2 minutes or less remain on the lesson."}
+            ? "Extension time is added to this session. Lesson time keeps running until your Expert accepts. After they accept you have 30 seconds to pay."
+            : "You can extend when 10 minutes or less remain on the lesson."}
         </Text>
 
         {terminalMessage ? (

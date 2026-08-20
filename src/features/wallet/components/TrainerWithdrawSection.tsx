@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQueryClient } from "@tanstack/react-query";
@@ -17,15 +17,26 @@ import {
 import type { WalletStackParamList } from "../navigation/WalletNavigator";
 import { PinVerifyModal } from "../security/PinVerifyModal";
 import { getPinSessionToken } from "../security/pinSessionStore";
-import { requestWithdraw } from "../walletApi";
+import { requestWithdraw, updatePayoutPreference } from "../walletApi";
+import {
+  estimateBankWithdrawFeeMinor,
+  resolveWithdrawFeeRegion,
+} from "../lib/estimateBankWithdrawFee";
+import { useCurrencyFormatter } from "../../../lib/intl";
 
 type Props = {
   showPreference?: boolean;
   onNavigateConnect?: () => void;
 };
 
-export function TrainerWithdrawSection({ onNavigateConnect }: Props) {
+type Pref = "wallet_fast" | "bank_standard";
+
+export function TrainerWithdrawSection({
+  showPreference = true,
+  onNavigateConnect,
+}: Props) {
   const { t } = useAppTranslation();
+  const fmt = useCurrencyFormatter();
   const navigation = useNavigation<NativeStackNavigationProp<WalletStackParamList>>();
   const queryClient = useQueryClient();
   const { data: balance } = useWalletBalance();
@@ -33,8 +44,18 @@ export function TrainerWithdrawSection({ onNavigateConnect }: Props) {
     selfWithdrawEnabled: balance?.selfWithdrawEnabled,
     withdrawEnabled: balance?.withdrawEnabled,
   });
+  const preference: Pref =
+    balance?.payoutPreference === "bank_standard" ? "bank_standard" : "wallet_fast";
+  const bankReady = Boolean(balance?.bankPayoutReady || balance?.withdrawEnabled);
+  const currency = balance?.currency || "USD";
+  const region = resolveWithdrawFeeRegion(currency);
+  const availableMinor =
+    balance?.balances?.available_minor ??
+    Math.round((balance?.balances?.available ?? 0) * 100);
+
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
+  const [prefBusy, setPrefBusy] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
   const styles = useThemedStyles((c) =>
     StyleSheet.create({
@@ -48,12 +69,92 @@ export function TrainerWithdrawSection({ onNavigateConnect }: Props) {
       },
       title: { ...typography.bodyMd, fontWeight: "700", color: c.text },
       body: { ...typography.bodySm, color: c.textSecondary, lineHeight: 20 },
+      prefRow: { flexDirection: "row", gap: space.sm },
+      prefBtn: {
+        flex: 1,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: c.border,
+        padding: space.sm,
+        gap: 4,
+      },
+      prefBtnActive: {
+        borderColor: c.brand,
+        backgroundColor: c.surface,
+      },
+      prefTitle: { ...typography.bodySm, fontWeight: "700", color: c.text },
+      prefHint: { ...typography.caption, color: c.textSecondary },
+      feeRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        gap: space.sm,
+      },
+      feeLabel: { ...typography.caption, color: c.textSecondary },
+      feeValue: { ...typography.caption, fontWeight: "700", color: c.text },
+      feeNet: { ...typography.bodySm, fontWeight: "700", color: c.brand },
     })
+  );
+
+  const withdrawQuote = useMemo(() => {
+    const amountMinor = parseWithdrawAmountDollars(amount);
+    if (amountMinor == null) return null;
+    return estimateBankWithdrawFeeMinor(amountMinor, region);
+  }, [amount, region]);
+
+  const fullQuote = useMemo(
+    () => estimateBankWithdrawFeeMinor(availableMinor, region),
+    [availableMinor, region]
   );
 
   const goConnect = () => {
     if (onNavigateConnect) onNavigateConnect();
     else navigation.navigate("StripeConnect");
+  };
+
+  const setPreference = async (next: Pref) => {
+    if (next === preference) return;
+    if (next === "bank_standard" && !bankReady) {
+      Alert.alert(
+        t("wallet.pref.connectFirstTitle", { defaultValue: "Connect bank" }),
+        t("wallet.pref.connectFirstBody", {
+          defaultValue: "Connect your Stripe payout account before choosing bank transfers.",
+        }),
+        [
+          { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
+          {
+            text: t("wallet.connectBankCta", { defaultValue: "Connect bank account" }),
+            onPress: goConnect,
+          },
+        ]
+      );
+      return;
+    }
+    setPrefBusy(true);
+    try {
+      await updatePayoutPreference(next);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
+      Alert.alert(
+        t("wallet.pref.savedTitle", { defaultValue: "Preference saved" }),
+        next === "bank_standard"
+          ? t("wallet.pref.bankBody", {
+              defaultValue:
+                "New lesson earnings will go to your bank after clearance.",
+            })
+          : t("wallet.pref.walletBody", {
+              defaultValue: "New lesson earnings will stay in your NetQwix wallet.",
+            })
+      );
+    } catch (e: unknown) {
+      Alert.alert(
+        t("wallet.errorTitle"),
+        getApiErrorMessage(
+          e,
+          t("wallet.pref.failed", { defaultValue: "Could not update preference." })
+        )
+      );
+    } finally {
+      setPrefBusy(false);
+    }
   };
 
   const submit = async (pinSessionToken?: string) => {
@@ -105,72 +206,157 @@ export function TrainerWithdrawSection({ onNavigateConnect }: Props) {
     await submit();
   };
 
+  const preferenceCard = showPreference ? (
+    <View style={styles.card}>
+      <Text style={styles.title}>
+        {t("wallet.pref.title", { defaultValue: "Where new earnings go" })}
+      </Text>
+      <Text style={styles.body}>
+        {t("wallet.pref.body", {
+          defaultValue:
+            "After escrow clears, keep earnings in your wallet or send them to your bank. Withdrawals from wallet to bank include a processing fee.",
+        })}
+      </Text>
+      <View style={styles.prefRow}>
+        <Pressable
+          disabled={prefBusy}
+          onPress={() => void setPreference("wallet_fast")}
+          style={[styles.prefBtn, preference === "wallet_fast" && styles.prefBtnActive]}
+        >
+          <Text style={styles.prefTitle}>
+            {t("wallet.pref.wallet", { defaultValue: "NetQwix wallet" })}
+          </Text>
+          <Text style={styles.prefHint}>
+            {t("wallet.pref.walletHint", {
+              defaultValue: "Keep in-app. No bank fee until you withdraw.",
+            })}
+          </Text>
+        </Pressable>
+        <Pressable
+          disabled={prefBusy}
+          onPress={() => void setPreference("bank_standard")}
+          style={[styles.prefBtn, preference === "bank_standard" && styles.prefBtnActive]}
+        >
+          <Text style={styles.prefTitle}>
+            {t("wallet.pref.bank", { defaultValue: "Bank account" })}
+          </Text>
+          <Text style={styles.prefHint}>
+            {bankReady
+              ? t("wallet.pref.bankHintReady", {
+                  defaultValue: "Send cleared earnings to your connected bank.",
+                })
+              : t("wallet.pref.bankHintConnect", {
+                  defaultValue: "Connect Stripe first, then choose bank.",
+                })}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  ) : null;
+
   if (ui === "connect") {
     return (
-      <View style={styles.card}>
-        <Text style={styles.title}>
-          {t("wallet.connectBankTitle", { defaultValue: "Send to bank" })}
-        </Text>
-        <Text style={styles.body}>
-          {t("wallet.connectBankBody", {
-            defaultValue:
-              "Connect Stripe to receive earnings in your bank account.",
-          })}
-        </Text>
-        <Button
-          label={t("wallet.connectBankCta", { defaultValue: "Connect bank account" })}
-          onPress={goConnect}
-        />
+      <View style={{ gap: space.md }}>
+        {preferenceCard}
+        <View style={styles.card}>
+          <Text style={styles.title}>
+            {t("wallet.connectBankTitle", { defaultValue: "Send to bank" })}
+          </Text>
+          <Text style={styles.body}>
+            {t("wallet.connectBankBody", {
+              defaultValue:
+                "Lesson and extension earnings settle to your wallet until you connect a bank. Connect Stripe to receive payouts in your bank account.",
+            })}
+          </Text>
+          <Button
+            label={t("wallet.connectBankCta", { defaultValue: "Connect bank account" })}
+            onPress={goConnect}
+          />
+        </View>
       </View>
     );
   }
 
   if (ui === "withdraw") {
     return (
-      <View style={styles.card}>
-        <Text style={styles.title}>
-          {t("wallet.withdraw.title", { defaultValue: "Withdraw" })}
-        </Text>
-        <Text style={styles.body}>
-          {t("wallet.withdraw.bankHint", {
-            defaultValue: "Bank payouts usually arrive in 1–3 business days.",
-          })}
-        </Text>
-        <TextField
-          label={t("wallet.withdraw.amount", { defaultValue: "Amount" })}
-          keyboardType="decimal-pad"
-          value={amount}
-          onChangeText={setAmount}
-          placeholder="0.00"
-        />
-        <Button
-          label={t("wallet.withdraw.toBank", { defaultValue: "Withdraw to bank" })}
-          onPress={() => void onWithdraw()}
-          loading={busy}
-        />
-        <PinVerifyModal
-          visible={pinOpen}
-          onClose={() => setPinOpen(false)}
-          onVerified={(token) => {
-            setPinOpen(false);
-            void submit(token);
-          }}
-        />
+      <View style={{ gap: space.md }}>
+        {preferenceCard}
+        <View style={styles.card}>
+          <Text style={styles.title}>
+            {t("wallet.withdraw.title", { defaultValue: "Withdraw from wallet" })}
+          </Text>
+          <Text style={styles.body}>
+            {t("wallet.withdraw.bankHint", {
+              defaultValue:
+                "Bank payouts usually arrive in 1–3 business days. A processing fee is deducted (about 0.25% + $0.25 in the US).",
+            })}
+          </Text>
+          {availableMinor > 0 ? (
+            <Text style={styles.prefHint}>
+              {t("wallet.withdraw.fullExample", {
+                defaultValue: `Full balance: fee ${fmt(fullQuote.feeMinor / 100, { currency })} → you receive ${fmt(fullQuote.netMinor / 100, { currency })}`,
+              })}
+            </Text>
+          ) : null}
+          <TextField
+            label={t("wallet.withdraw.amount", { defaultValue: "Amount" })}
+            keyboardType="decimal-pad"
+            value={amount}
+            onChangeText={setAmount}
+            placeholder="0.00"
+          />
+          {withdrawQuote ? (
+            <View style={{ gap: 4 }}>
+              <View style={styles.feeRow}>
+                <Text style={styles.feeLabel}>
+                  {t("wallet.withdraw.fee", { defaultValue: "Processing fee" })}
+                </Text>
+                <Text style={styles.feeValue}>
+                  {fmt(withdrawQuote.feeMinor / 100, { currency })}
+                </Text>
+              </View>
+              <View style={styles.feeRow}>
+                <Text style={styles.feeLabel}>
+                  {t("wallet.withdraw.youReceive", { defaultValue: "You receive" })}
+                </Text>
+                <Text style={styles.feeNet}>
+                  {fmt(withdrawQuote.netMinor / 100, { currency })}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+          <Button
+            label={t("wallet.withdraw.toBank", { defaultValue: "Withdraw to bank" })}
+            onPress={() => void onWithdraw()}
+            loading={busy}
+          />
+          <PinVerifyModal
+            visible={pinOpen}
+            onClose={() => setPinOpen(false)}
+            onVerified={(token) => {
+              setPinOpen(false);
+              void submit(token);
+            }}
+          />
+        </View>
       </View>
     );
   }
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>
-        {t("wallet.earningsStayTitle", { defaultValue: "Your earnings" })}
-      </Text>
-      <Text style={styles.body}>
-        {t("wallet.earningsStayBody", {
-          defaultValue:
-            "Lesson earnings stay in your NetQwix wallet after clearance. Bank payouts are not offered yet — there is nothing to withdraw.",
-        })}
-      </Text>
+    <View style={{ gap: space.md }}>
+      {preferenceCard}
+      <View style={styles.card}>
+        <Text style={styles.title}>
+          {t("wallet.earningsStayTitle", { defaultValue: "Your earnings" })}
+        </Text>
+        <Text style={styles.body}>
+          {t("wallet.earningsStayBody", {
+            defaultValue:
+              "Lesson earnings clear into your chosen destination. Manual bank withdrawals from wallet are not offered in this environment yet.",
+          })}
+        </Text>
+      </View>
     </View>
   );
 }

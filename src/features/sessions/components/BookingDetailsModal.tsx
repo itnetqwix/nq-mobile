@@ -35,6 +35,12 @@ import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { SessionBillSummary } from "./SessionBillSummary";
 import { TrainerEarningsBreakdown } from "../../payments/TrainerEarningsBreakdown";
+import {
+  billExtensionsFromDetail,
+  formatExtensionBreakdownLine,
+  holdLegsWithMinutes,
+  sessionBillChargeTotal,
+} from "../../payments/extensionHistory";
 
 type Props = {
   visible: boolean;
@@ -112,6 +118,9 @@ export function BookingDetailsModal({
         : session?.trainee_info,
       _escrow: detail?.escrow ?? session?._escrow,
       _refund: detail?.refund ?? session?._refund,
+      payment_summary: detail?.payment_summary ?? session?.payment_summary,
+      extension_breakdown: detail?.extension_breakdown ?? session?.extension_breakdown,
+      escrow_holds: detail?.escrow_holds ?? session?.escrow_holds,
     };
   }, [session, detail]);
 
@@ -144,7 +153,19 @@ export function BookingDetailsModal({
   const viewerRated = hasViewerRated(merged, isTrainer);
   const ratingSummary = getViewerRatingSummary(merged, isTrainer);
   const refundTransferLabel = formatRefundTransferLabel(merged._refund?.transfer);
-  const extensions = Array.isArray(merged.extensions) ? merged.extensions : [];
+  const extensions = billExtensionsFromDetail(
+    merged.extension_breakdown,
+    Array.isArray(merged.extensions) ? merged.extensions : [],
+    isTrainer
+  );
+  const traineeChargeTotal = sessionBillChargeTotal({
+    displayAmountTrainee: merged.payment_summary?.displayAmountTrainee,
+    primaryEscrowChargeDollars:
+      merged._escrow?.charge_total_minor != null
+        ? merged._escrow.charge_total_minor / 100
+        : null,
+    extensionCount: extensions.length,
+  });
 
   const ratings = merged.ratings;
   const trainerRating =
@@ -280,17 +301,28 @@ export function BookingDetailsModal({
 
             {extensions.length > 0 ? (
               <Section title={t("sessions.bookingDetails.extensions")} styles={styles}>
-                {extensions.map((ext: any, idx: number) => (
-                  <View key={`ext-${idx}`} style={styles.extensionRow}>
-                    <Text style={styles.extensionTitle}>
-                      {t("sessions.bookingDetails.extensionMinutes", { minutes: ext.minutes })}
-                    </Text>
-                    <Text style={styles.extensionMeta}>
-                      {fmtMoney(ext.amount, emDash)} · {String(ext.status ?? emDash)} ·{" "}
-                      {fmtDate(ext.applied_at || ext.requested_at, emDash)}
-                    </Text>
-                  </View>
-                ))}
+                {Array.isArray(merged.extension_breakdown) &&
+                merged.extension_breakdown.length > 0
+                  ? merged.extension_breakdown.map((row: any, idx: number) => (
+                      <View key={`ext-${row.extension_index ?? idx}`} style={styles.extensionRow}>
+                        <Text style={styles.extensionTitle}>
+                          {t("sessions.bookingDetails.extensionMinutes", { minutes: row.minutes })}
+                        </Text>
+                        <Text style={styles.extensionMeta}>
+                          {formatExtensionBreakdownLine(row, isTrainer)}
+                        </Text>
+                      </View>
+                    ))
+                  : extensions.map((ext, idx) => (
+                      <View key={`ext-${idx}`} style={styles.extensionRow}>
+                        <Text style={styles.extensionTitle}>
+                          {t("sessions.bookingDetails.extensionMinutes", { minutes: ext.minutes })}
+                        </Text>
+                        <Text style={styles.extensionMeta}>
+                          {fmtMoney(ext.amount, emDash)} · {String(ext.status ?? emDash)}
+                        </Text>
+                      </View>
+                    ))}
                 {merged.total_extended_minutes ? (
                   <Text style={styles.extensionTotal}>
                     {t("sessions.bookingDetails.totalExtended", {
@@ -335,12 +367,8 @@ export function BookingDetailsModal({
                       ? Number(merged.referral_discount_applied)
                       : null
                   }
-                  extensions={extensions as any}
-                  chargeTotal={
-                    escrow?.charge_total_minor != null
-                      ? escrow.charge_total_minor / 100
-                      : null
-                  }
+                  extensions={extensions}
+                  chargeTotal={traineeChargeTotal}
                 />
                 {/* Refund / escrow status for trainee when relevant */}
                 {(merged._refund?.status || merged.refund_status || refundReasonLabel || refundTransferLabel) ? (
@@ -390,10 +418,11 @@ export function BookingDetailsModal({
                           trainerPlatformFeeCents: escrow.trainer_platform_fee_minor,
                           trainerNetCents: escrow.trainer_net_minor,
                           escrowStatus: escrow.status,
+                          holdCount: escrow.hold_count,
                         }
                       : null)
                   }
-                />
+                  holds={holdLegsWithMinutes(merged.escrow_holds, merged.extension_breakdown)}
                 {merged.coupon_code ? (
                   <Row
                     label={t("sessions.bookingDetails.coupon")}

@@ -1,19 +1,15 @@
 /**
  * TrainerExtensionRequestModal
  * ─────────────────────────────────────────────────────────────────────────────
- * Shown on the trainer side whenever the trainee asks to extend the lesson.
- * Mounts once and self-shows when `flow.state.phase === "awaiting_trainer"`
- * (i.e. the server has pushed a pending request snapshot).
+ * Shown on the trainer side for a pending request and again after accept
+ * while the trainee pays (30s paused window).
  *
  * UX
- *   - Top: trainee name + requested minutes + total amount.
- *   - Middle: countdown to auto-decline so the trainer feels the urgency.
- *   - Bottom: Accept / Reject buttons; tapping Accept passes control to the
- *     trainee's payment modal (the lesson timer stays paused on the server).
+ *   - Pending: trainee name + minutes + Accept / Reject. Lesson time still runs.
+ *   - Paying: session paused, countdown, no Accept/Reject.
  *
- * Tapping outside / hardware back is treated as "ignore" — the request stays
- * pending so the trainer can come back to it; the auto-reject timer will
- * eventually resume the lesson timer if they never decide.
+ * Tapping outside / hardware back is treated as "ignore" while pending —
+ * auto-reject closes the request if they never decide (timer was never paused).
  */
 
 import { Ionicons } from "@expo/vector-icons";
@@ -66,7 +62,10 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
   const { state, acceptRequest, rejectRequest } = flow;
   const { phase, request } = state;
 
-  const isVisible = phase === "awaiting_trainer" && !!request;
+  const isPending = phase === "awaiting_trainer" && !!request;
+  const isPaying =
+    (phase === "awaiting_payment" || phase === "paying") && !!request;
+  const isVisible = isPending || isPaying;
   const expiryCountdown = useCountdownToIso(request?.expiresAt ?? null);
   const [busy, setBusy] = useState<"accept" | "reject" | null>(null);
 
@@ -78,7 +77,6 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
     if (!request) return;
     setBusy("accept");
     await acceptRequest(request.requestId);
-    // Hook flips to "awaiting_payment" via socket; modal hides on next render.
   };
 
   const handleReject = async () => {
@@ -96,7 +94,9 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
             <Text style={styles.title}>Extension request</Text>
           </View>
           <Text style={styles.sub}>
-            {traineeName
+            {isPaying
+              ? `You accepted. Session is paused while they pay for +${request?.minutes ?? 0} min. Time left: ${formatCountdown(expiryCountdown)}.`
+              : traineeName
               ? t("meeting.departure.extensionWants", {
                   name: traineeName,
                   minutes: request?.minutes ?? 0,
@@ -108,6 +108,12 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
                   defaultValue: `${enthusiast} wants ${request?.minutes ?? 0} more minutes on this lesson.`,
                 })}
           </Text>
+          {!isPaying ? (
+            <Text style={styles.sub}>
+              Lesson time is still running. Accept to pause for 30 seconds while they
+              pay. Earnings settle to your wallet until you connect a bank account.
+            </Text>
+          ) : null}
 
           <View style={styles.summaryRow}>
             <View style={styles.summaryCell}>
@@ -130,10 +136,14 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
           <View style={styles.countdownBlock}>
             <ActivityIndicator color={meetingTheme.primary} />
             <Text style={styles.countdownText}>
-              Auto-decline in {formatCountdown(expiryCountdown)}
+              {isPaying
+                ? `Payment window ${formatCountdown(expiryCountdown)}`
+                : `Auto-decline in ${formatCountdown(expiryCountdown)}`}
             </Text>
           </View>
 
+          {isPaying ? null : (
+            <>
           <Button
             label={busy === "accept" ? "Approving…" : "Accept"}
             onPress={handleAccept}
@@ -147,6 +157,8 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
             variant="ghost"
             fullWidth
           />
+            </>
+          )}
         </View>
       </View>
     </Modal>

@@ -59,6 +59,9 @@ export function SessionBillSummary({
   const appliedExtensions = extensions.filter(
     (e) => e.status === "applied" && e.amount > 0
   );
+  const listedExtensions = extensions.filter(
+    (e) => e.minutes > 0 || e.amount > 0
+  );
 
   const grandTotal =
     sessionAmount +
@@ -78,10 +81,14 @@ export function SessionBillSummary({
 
       <BillRow label={sessionLabel} value={fmt(sessionAmount, currency)} styles={styles} />
 
-      {appliedExtensions.map((ext, i) => (
+      {listedExtensions.map((ext, i) => (
         <BillRow
           key={`ext-${i}`}
-          label={t("sessions.bill.extension", { minutes: ext.minutes })}
+          label={
+            ext.status && ext.status !== "applied"
+              ? `${t("sessions.bill.extension", { minutes: ext.minutes })} · ${ext.status}`
+              : t("sessions.bill.extension", { minutes: ext.minutes })
+          }
           value={fmt(ext.amount, currency)}
           muted
           styles={styles}

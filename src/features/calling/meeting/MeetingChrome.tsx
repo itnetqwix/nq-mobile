@@ -15,6 +15,7 @@ import {
   type TrainerOverflowAction,
 } from "../components/MeetingTrainerOverflowMenu";
 import { meetingTheme } from "../meetingTheme";
+import { EXTEND_PROMPT_SECONDS } from "../sessionExtensionWindows";
 import type { LessonTimerStatus } from "../useLessonTimer";
 import {
   MeetingRecordingTraineeNotice,
@@ -250,7 +251,11 @@ export function MeetingChrome(props: {
                 },
               ]}
             />
-          ) : !isTrainer && joinReadinessExtensionAllowed ? (
+          ) : !isTrainer &&
+            lessonTimer.status !== "ended" &&
+            (lessonTimer.remainingSeconds == null
+              ? joinReadinessExtensionAllowed
+              : lessonTimer.remainingSeconds <= EXTEND_PROMPT_SECONDS) ? (
             <MeetingTopToolButton
               onPress={() => setTraineeExtendOpen(true)}
               label="Extend session"
