@@ -755,7 +755,11 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
               (Array.isArray(viewSession?.early_end_reasons) &&
                 viewSession.early_end_reasons.length > 0) ||
               (Array.isArray(viewSession?.extensions) && viewSession.extensions.length > 0) ||
-              refundTransferLabel) ? (
+              refundTransferLabel ||
+              typeof viewSession?._refund?.amount === "number" ||
+              viewSession?._refund?.expected_by ||
+              viewSession?._refund?.failure_reason ||
+              viewSession?._refund?.transfer?.failure_reason) ? (
               <View style={styles.detailCard}>
                 {refundStatusLabel ? (
                   <DetailRow
@@ -784,11 +788,50 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                     c={c}
                   />
                 ) : null}
+                {typeof viewSession?._refund?.amount === "number" ? (
+                  <DetailRow
+                    icon="cash-outline"
+                    label={t("sessions.actionModal.refundAmount", {
+                      defaultValue: "Refund amount",
+                    })}
+                    value={`$${Number(viewSession._refund.amount).toFixed(2)}`}
+                    styles={styles}
+                    c={c}
+                  />
+                ) : null}
                 {refundTransferLabel && !refundStatusLabel?.includes(refundTransferLabel) ? (
                   <DetailRow
                     icon="cash-outline"
                     label={t("sessions.actionModal.refund")}
                     value={refundTransferLabel}
+                    styles={styles}
+                    c={c}
+                  />
+                ) : null}
+                {viewSession?._refund?.expected_by ? (
+                  <DetailRow
+                    icon="time-outline"
+                    label={t("sessions.actionModal.refundExpected", {
+                      defaultValue: "Expected by",
+                    })}
+                    value={new Date(
+                      String(viewSession._refund.expected_by)
+                    ).toLocaleString()}
+                    styles={styles}
+                    c={c}
+                  />
+                ) : null}
+                {viewSession?._refund?.failure_reason ||
+                viewSession?._refund?.transfer?.failure_reason ? (
+                  <DetailRow
+                    icon="alert-circle-outline"
+                    label={t("sessions.actionModal.refundFailure", {
+                      defaultValue: "Refund issue",
+                    })}
+                    value={String(
+                      viewSession._refund?.failure_reason ||
+                        viewSession._refund?.transfer?.failure_reason
+                    )}
                     styles={styles}
                     c={c}
                   />

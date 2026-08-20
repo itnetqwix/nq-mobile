@@ -26,6 +26,8 @@ import { SessionTimelineCard } from "../../support/SessionTimelineCard";
 import { TraineeChargeBreakdown } from "../../payments/TraineeChargeBreakdown";
 import { TrainerEarningsBreakdown } from "../../payments/TrainerEarningsBreakdown";
 import { formatExtensionBreakdownLine, holdLegsWithMinutes } from "../../payments/extensionHistory";
+import { formatRefundTransferLabel } from "../../../lib/sessions/refundTransferLabel";
+import { formatRefundStatusLabel } from "../../../lib/payments/paymentStatusLabels";
 import { buildPaymentReceiptText } from "../../wallet/lib/buildPaymentReceiptText";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
@@ -382,6 +384,73 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
           <Ionicons name="copy-outline" size={18} color={c.iconPrimary} />
         </Pressable>
       </View>
+
+      {data.refund?.status || data.timeline?.refund_status ? (
+        <>
+          <Text style={styles.sectionTitle}>
+            {t("transactionDetail.refundSection", { defaultValue: "Refund" })}
+          </Text>
+          <View style={styles.card}>
+            <DetailRow
+              label={t("transactionDetail.refundStatus", { defaultValue: "Status" })}
+              value={
+                formatRefundStatusLabel(
+                  String(data.refund?.status ?? data.timeline?.refund_status),
+                  formatRefundTransferLabel(data.refund?.transfer)
+                ) ??
+                String(data.refund?.status ?? data.timeline?.refund_status)
+              }
+            />
+            <DetailRow
+              label={t("transactionDetail.refundReason", { defaultValue: "Reason" })}
+              value={data.refund?.reason_label || data.refund?.reason || undefined}
+            />
+            <DetailRow
+              label={t("transactionDetail.refundAmount", { defaultValue: "Amount" })}
+              value={
+                typeof data.refund?.amount === "number"
+                  ? fmt(data.refund.amount, {
+                      currency:
+                        data?.currency ??
+                        data?.amounts?.currency ??
+                        data?.payment_summary?.currency,
+                    })
+                  : undefined
+              }
+            />
+            <DetailRow
+              label={t("transactionDetail.refundDestination", {
+                defaultValue: "Destination",
+              })}
+              value={
+                formatRefundTransferLabel(data.refund?.transfer) ||
+                data.refund?.destination ||
+                undefined
+              }
+            />
+            <DetailRow
+              label={t("transactionDetail.refundExpected", {
+                defaultValue: "Expected by",
+              })}
+              value={
+                data.refund?.expected_by
+                  ? new Date(String(data.refund.expected_by)).toLocaleString()
+                  : undefined
+              }
+            />
+            <DetailRow
+              label={t("transactionDetail.refundFailure", {
+                defaultValue: "Failure",
+              })}
+              value={
+                data.refund?.failure_reason ||
+                data.refund?.transfer?.failure_reason ||
+                undefined
+              }
+            />
+          </View>
+        </>
+      ) : null}
 
       {Array.isArray(data.extension_breakdown) && data.extension_breakdown.length > 0 ? (
         <>

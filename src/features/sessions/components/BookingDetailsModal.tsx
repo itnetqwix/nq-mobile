@@ -393,10 +393,43 @@ export function BookingDetailsModal({
                           styles={styles}
                         />
                       ) : null}
+                      {typeof merged._refund?.amount === "number" ? (
+                        <Row
+                          label={t("sessions.bookingDetails.refundAmount", {
+                            defaultValue: "Amount",
+                          })}
+                          value={`$${Number(merged._refund.amount).toFixed(2)}`}
+                          styles={styles}
+                        />
+                      ) : null}
                       {refundTransferLabel ? (
                         <Row
                           label={t("sessions.bookingDetails.transfer")}
                           value={refundTransferLabel}
+                          styles={styles}
+                        />
+                      ) : null}
+                      {merged._refund?.expected_by ? (
+                        <Row
+                          label={t("sessions.bookingDetails.refundExpected", {
+                            defaultValue: "Expected by",
+                          })}
+                          value={new Date(
+                            String(merged._refund.expected_by)
+                          ).toLocaleString()}
+                          styles={styles}
+                        />
+                      ) : null}
+                      {merged._refund?.failure_reason ||
+                      merged._refund?.transfer?.failure_reason ? (
+                        <Row
+                          label={t("sessions.bookingDetails.refundFailure", {
+                            defaultValue: "Issue",
+                          })}
+                          value={String(
+                            merged._refund?.failure_reason ||
+                              merged._refund?.transfer?.failure_reason
+                          )}
                           styles={styles}
                         />
                       ) : null}

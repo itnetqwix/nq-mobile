@@ -23,8 +23,19 @@ function formatGb(bytes: number): string {
   return gb >= 10 ? `${Math.round(gb)} GB` : `${gb.toFixed(1)} GB`;
 }
 
+function formatPeriod(value?: string | null): string | null {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 export function StoragePlanScreen() {
-  const { t  } = useAppTranslation();
+  const { t } = useAppTranslation();
   const c = useThemeColors();
   const navigation = useNavigation();
   const queryClient = useQueryClient();
@@ -41,6 +52,15 @@ export function StoragePlanScreen() {
   const used = info?.usedBytes ?? 0;
   const quota = info?.quotaBytes ?? 2 * 1024 * 1024 * 1024;
   const pct = quota > 0 ? Math.min(100, Math.round((used / quota) * 100)) : 0;
+  const walletEnabled = (info?.paymentMethods ?? ["card"]).includes("wallet");
+  const periodLabel = formatPeriod(info?.periodEnd);
+  const periodCopy = periodLabel
+    ? info?.renews
+      ? `Renews on ${periodLabel}`
+      : info?.willRevertToFree
+        ? `Expires on ${periodLabel} — reverts to Free`
+        : `Current period ends ${periodLabel}`
+    : null;
 
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
@@ -71,6 +91,7 @@ export function StoragePlanScreen() {
       },
       planCardCurrent: { borderColor: palette.brandNavy, backgroundColor: palette.brandSubtle },
       planRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+      actions: { flexDirection: "row", gap: space.sm, marginTop: space.sm },
     })
   );
 
@@ -79,15 +100,24 @@ export function StoragePlanScreen() {
     [info?.plans]
   );
 
-  const onSelectPlan = async (planId: string) => {
+  const onSelectPlan = async (planId: string, paymentMethod: "card" | "wallet") => {
     if (planId === "free" || planId === info?.planId) return;
     setPendingPlanId(planId);
-    const result = await subscribe(planId, interval).finally(() => {
+    const result = await subscribe(planId, interval, paymentMethod).finally(() => {
       setPendingPlanId(null);
     });
     if (result.ok) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.storage.all });
-      Alert.alert(t("storage.upgradedTitle"), t("storage.upgradedBody"));
+      const end =
+        "periodEnd" in result && result.periodEnd
+          ? formatPeriod(result.periodEnd)
+          : periodLabel;
+      Alert.alert(
+        t("storage.upgradedTitle"),
+        end
+          ? `${t("storage.upgradedBody")} Through ${end}.`
+          : t("storage.upgradedBody")
+      );
       return;
     }
     if ("canceled" in result && result.canceled) return;
@@ -111,7 +141,13 @@ export function StoragePlanScreen() {
             </View>
             <Text style={[typography.caption, { color: c.textMuted, marginTop: 6 }]}>
               {t("storage.currentPlan", { plan: info?.planLabel ?? "Free" })}
+              {info?.billingInterval ? ` · ${info.billingInterval}` : ""}
             </Text>
+            {periodCopy ? (
+              <Text style={[typography.caption, { color: c.text, marginTop: 4, fontWeight: "600" }]}>
+                {periodCopy}
+              </Text>
+            ) : null}
           </Card>
         )}
 
@@ -161,13 +197,29 @@ export function StoragePlanScreen() {
                 </Text>
               </View>
               {!isCurrent && plan.id !== "free" ? (
-                <Button
-                  label={busy && pendingPlanId === plan.id ? t("common.loading") : t("storage.subscribe")}
-                  onPress={() => void onSelectPlan(plan.id)}
-                  disabled={busy}
-                  size="sm"
-                  style={{ marginTop: space.sm }}
-                />
+                <View style={styles.actions}>
+                  <Button
+                    label={
+                      busy && pendingPlanId === plan.id
+                        ? t("common.loading")
+                        : t("storage.subscribe")
+                    }
+                    onPress={() => void onSelectPlan(plan.id, "card")}
+                    disabled={busy}
+                    size="sm"
+                    style={{ flex: 1 }}
+                  />
+                  {walletEnabled ? (
+                    <Button
+                      label={busy && pendingPlanId === plan.id ? t("common.loading") : "Wallet"}
+                      onPress={() => void onSelectPlan(plan.id, "wallet")}
+                      disabled={busy}
+                      size="sm"
+                      variant="secondary"
+                      style={{ flex: 1 }}
+                    />
+                  ) : null}
+                </View>
               ) : isCurrent ? (
                 <Text style={[typography.caption, { color: c.textMuted, marginTop: 4 }]}>
                   {t("storage.currentBadge")}

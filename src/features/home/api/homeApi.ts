@@ -644,6 +644,12 @@ export type StoragePlanInfo = {
   usedBytes: number;
   maxClipFileBytes?: number;
   billingInterval: string | null;
+  periodStart?: string | null;
+  periodEnd?: string | null;
+  cancelAtPeriodEnd?: boolean;
+  renews?: boolean;
+  willRevertToFree?: boolean;
+  paymentMethods?: Array<"card" | "wallet">;
   plans: {
     id: string;
     label: string;
@@ -661,13 +667,29 @@ export async function fetchStorageInfo(): Promise<StoragePlanInfo> {
 
 export async function createStorageCheckout(
   planId: string,
-  interval: "monthly" | "yearly" | "one_time"
-): Promise<{ client_secret: string; paymentIntentId?: string; subscriptionId?: string }> {
-  const res = await apiClient.post(API_ROUTES.user.storageCheckout, { planId, interval });
+  interval: "monthly" | "yearly" | "one_time",
+  opts?: { paymentMethod?: "card" | "wallet"; pinSessionToken?: string }
+): Promise<{
+  client_secret?: string;
+  paymentIntentId?: string;
+  subscriptionId?: string;
+  ok?: boolean;
+  periodEnd?: string;
+  paymentMethod?: string;
+}> {
+  const res = await apiClient.post(API_ROUTES.user.storageCheckout, {
+    planId,
+    interval,
+    payment_method: opts?.paymentMethod ?? "card",
+    ...(opts?.pinSessionToken ? { pin_session_token: opts.pinSessionToken } : {}),
+  });
   return (res.data?.data ?? res.data?.result ?? res.data) as {
-    client_secret: string;
+    client_secret?: string;
     paymentIntentId?: string;
     subscriptionId?: string;
+    ok?: boolean;
+    periodEnd?: string;
+    paymentMethod?: string;
   };
 }
 

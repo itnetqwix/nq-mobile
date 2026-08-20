@@ -4,6 +4,7 @@ import { Platform } from "react-native";
 import { createStorageCheckout } from "../../home/api/homeApi";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../../config/env";
+import { getPinSessionToken } from "../../wallet/security/pinSessionStore";
 
 export type StorageCheckoutInterval = "monthly" | "yearly";
 
@@ -12,10 +13,32 @@ export function useStorageCheckoutFlow() {
   const [busy, setBusy] = useState(false);
 
   const subscribe = useCallback(
-    async (planId: string, interval: StorageCheckoutInterval) => {
+    async (
+      planId: string,
+      interval: StorageCheckoutInterval,
+      paymentMethod: "card" | "wallet" = "card"
+    ) => {
       setBusy(true);
       try {
-        const intent = await createStorageCheckout(planId, interval);
+        if (paymentMethod === "wallet") {
+          const pinSessionToken = (await getPinSessionToken()) ?? undefined;
+          const result = await createStorageCheckout(planId, interval, {
+            paymentMethod: "wallet",
+            pinSessionToken,
+          });
+          if (!result?.ok && !result?.periodEnd) {
+            throw new Error("Wallet payment could not be completed.");
+          }
+          return {
+            ok: true as const,
+            periodEnd: result.periodEnd ? String(result.periodEnd) : undefined,
+            paymentMethod: "wallet" as const,
+          };
+        }
+
+        const intent = await createStorageCheckout(planId, interval, {
+          paymentMethod: "card",
+        });
         if (!intent?.client_secret) {
           throw new Error("Payment could not be started.");
         }
@@ -29,7 +52,9 @@ export function useStorageCheckoutFlow() {
               ? { merchantCountryCode: "US" }
               : undefined,
           googlePay:
-            Platform.OS === "android" ? { merchantCountryCode: "US", testEnv: __DEV__ } : undefined,
+            Platform.OS === "android"
+              ? { merchantCountryCode: "US", testEnv: __DEV__ }
+              : undefined,
         });
         if (initErr) throw new Error(initErr.message);
         const { error: payErr } = await presentPaymentSheet();
@@ -37,7 +62,7 @@ export function useStorageCheckoutFlow() {
           if (payErr.code === "Canceled") return { ok: false as const, canceled: true };
           throw new Error(payErr.message);
         }
-        return { ok: true as const };
+        return { ok: true as const, paymentMethod: "card" as const };
       } catch (e) {
         return {
           ok: false as const,
