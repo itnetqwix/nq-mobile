@@ -23,8 +23,8 @@ export function computeWalletPaymentOption({
   const pinBasis = Math.max(0, Number(pinCheckDollars ?? price) || 0);
   const requiresPinStepUp =
     pinBasis > 0 && stepUpThresholdMinor / 100 <= pinBasis;
-  const needsPinSetup = requiresPinStepUp && !pinSet;
-  const needsPin = requiresPinStepUp && Boolean(pinSet);
+  const needsPinSetup = !pinSet && pinBasis > 0;
+  const needsPin = pinSet && requiresPinStepUp;
 
   return {
     available,

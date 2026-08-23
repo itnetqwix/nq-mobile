@@ -22,6 +22,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { TrainerReviewHubCard } from "../../../verification/softGate/TrainerReviewHubCard";
 import { useTrainerSoftGate } from "../../../verification/softGate/TrainerSoftGateContext";
 import { Ionicons } from "@expo/vector-icons";
+import { useWalletBalance } from "../hooks/useWalletBalance";
 import {
   getTrainerBookability,
   trainerGoOnlineChecklist,
@@ -197,9 +198,13 @@ function TrainerDashboardHubInner({
   const c = useThemeColors();
   const { softGate } = useTrainerSoftGate();
   const { pendingSessions } = useDashboardSessions(accountType);
+  const { data: walletBalance } = useWalletBalance(true);
   const goOnlineReady = React.useMemo(
-    () => getTrainerBookability(user ?? null),
-    [user]
+    () =>
+      getTrainerBookability(user ?? null, {
+        walletPinSet: walletBalance?.pinSet === true,
+      }),
+    [user, walletBalance?.pinSet]
   );
   const goOnlineItems = trainerGoOnlineChecklist(goOnlineReady);
   const canGoOnline = goOnlineReady.ok;

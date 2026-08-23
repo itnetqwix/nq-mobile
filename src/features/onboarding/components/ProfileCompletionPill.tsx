@@ -21,8 +21,11 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
+import { AccountType } from "../../../constants/accountType";
 import type { HomeStackParamList } from "../../../navigation/types";
+import { navigateToWalletSecurity } from "../../../navigation/navigationRef";
 import { openShellSurface } from "../../../navigation/openShellSurface";
+import { useWalletBalance } from "../../wallet/hooks/useWalletBalance";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { Sheet } from "../../../components/ui";
 import {
@@ -51,6 +54,8 @@ export function ProfileCompletionPill({
   const { t  } = useAppTranslation();
   const c = useThemeColors();
   const { user, accountType } = useAuth();
+  const isTrainer = accountType === AccountType.TRAINER;
+  const { data: walletBalance } = useWalletBalance(isTrainer);
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const [open, setOpen] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -82,9 +87,10 @@ export function ProfileCompletionPill({
     () =>
       computeProfileCompletion(
         (user as Record<string, unknown> | null) ?? null,
-        accountType
+        accountType,
+        { walletPinSet: walletBalance?.pinSet === true }
       ),
-    [user, accountType]
+    [user, accountType, walletBalance?.pinSet]
   );
 
   const styles = useThemedStyles((p) =>
@@ -330,6 +336,9 @@ function runAction(
       return;
     case "settings-section":
       openShellSurface(navigation, { surfaceId: "settings" });
+      return;
+    case "wallet-security":
+      navigateToWalletSecurity();
       return;
   }
 }

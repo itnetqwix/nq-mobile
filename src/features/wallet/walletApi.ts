@@ -146,12 +146,18 @@ export async function waitForTopUpSettled(
   return "timeout";
 }
 
-export async function setWalletPin(pin: string) {
+export async function setWalletPin(
+  pin: string,
+  opts?: { currentPin?: string; pinSessionToken?: string }
+) {
   const normalized = String(pin ?? "").trim();
   if (!/^\d{6}$/.test(normalized)) {
     throw new Error("PIN must be exactly 6 digits.");
   }
-  const res = await apiClient.post(API_ROUTES.wallet.pinSet, { pin: normalized });
+  const payload: Record<string, string> = { pin: normalized };
+  if (opts?.currentPin) payload.current_pin = opts.currentPin;
+  if (opts?.pinSessionToken) payload.pin_session_token = opts.pinSessionToken;
+  const res = await apiClient.post(API_ROUTES.wallet.pinSet, payload);
   const body = res.data as { status?: string; error?: string; data?: unknown };
   if (body?.status === "FAIL" || body?.error) {
     throw new Error(body.error ?? "Could not set wallet PIN.");

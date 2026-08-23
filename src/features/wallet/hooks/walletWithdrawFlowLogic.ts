@@ -3,9 +3,16 @@ export const DEFAULT_WITHDRAW_STEP_UP_MINOR = 10_000;
 
 export function withdrawRequiresPin(
   amountMinor: number,
-  stepUpThresholdMinor = DEFAULT_WITHDRAW_STEP_UP_MINOR
+  opts?: {
+    stepUpThresholdMinor?: number;
+    method?: "wallet_internal" | "bank";
+    pinSet?: boolean;
+  }
 ): boolean {
-  return amountMinor >= stepUpThresholdMinor;
+  if (opts?.pinSet === false) return true;
+  if (opts?.method === "bank") return true;
+  const threshold = opts?.stepUpThresholdMinor ?? DEFAULT_WITHDRAW_STEP_UP_MINOR;
+  return amountMinor >= threshold;
 }
 
 export function parseWithdrawAmountDollars(raw: string): number | null {

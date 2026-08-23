@@ -194,7 +194,28 @@ export function TrainerWithdrawSection({
       );
       return;
     }
-    if (withdrawRequiresPin(amountMinor)) {
+    if (
+      withdrawRequiresPin(amountMinor, {
+        method: "bank",
+        pinSet: balance?.pinSet,
+      })
+    ) {
+      if (balance?.pinSet === false) {
+        Alert.alert(
+          t("wallet.pinAlertTitle"),
+          t("wallet.withdrawPinSetupBody", {
+            defaultValue: "Set your wallet PIN in Wallet security before withdrawing.",
+          }),
+          [
+            { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
+            {
+              text: t("wallet.security", { defaultValue: "Wallet security" }),
+              onPress: () => navigation.navigate("WalletSecurity"),
+            },
+          ]
+        );
+        return;
+      }
       const existing = await getPinSessionToken();
       if (existing) {
         await submit(existing);

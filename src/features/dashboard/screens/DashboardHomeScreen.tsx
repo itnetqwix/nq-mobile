@@ -34,6 +34,7 @@ import {
   getTrainerBookability,
   trainerGoOnlineChecklist,
 } from "../../../lib/trainer/bookability";
+import { useWalletBalance } from "../../wallet/hooks/useWalletBalance";
 import { TabScreenShell, useHorizontalGutter } from "../../../lib/layout";
 import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTabBarBottomInset";
 import { useCmsHome } from "../../content/hooks/useCmsHome";
@@ -378,10 +379,15 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
   const { unreadCount } = useNotifications();
   const { openSession } = useSessionBooking();
   const queryClient = useQueryClient();
+  const isTrainer = accountType === AccountType.TRAINER;
   const showAsOnline = resolveShowAsOnline(user);
+  const { data: walletBalance } = useWalletBalance(isTrainer);
   const goOnlineReady = useMemo(
-    () => getTrainerBookability(user as Record<string, unknown> | null),
-    [user]
+    () =>
+      getTrainerBookability(user as Record<string, unknown> | null, {
+        walletPinSet: walletBalance?.pinSet === true,
+      }),
+    [user, walletBalance?.pinSet]
   );
   const goOnlineItems = trainerGoOnlineChecklist(goOnlineReady);
   const canGoOnline = goOnlineReady.ok;
@@ -392,7 +398,6 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
   });
   const marketplaceContentWidth = useMarketplaceContentWidth();
   const homeScroll = useHomeScrollHandler();
-  const isTrainer = accountType === AccountType.TRAINER;
   const { softGate: trainerSoftGate } = useTrainerSoftGate();
   const hasProfilePhoto = !!((user as any)?.profile_picture);
   const openEditProfile = () =>
@@ -419,7 +424,9 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
         return;
       }
       if (next) {
-        const ready = getTrainerBookability(user as Record<string, unknown> | null);
+        const ready = getTrainerBookability(user as Record<string, unknown> | null, {
+          walletPinSet: walletBalance?.pinSet === true,
+        });
         if (!ready.ok) {
           Alert.alert(
             "Finish setup to go online",
@@ -444,7 +451,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
         throw e;
       }
     },
-    [patchUser, queryClient, user, isTrainer, trainerSoftGate]
+    [patchUser, queryClient, user, isTrainer, trainerSoftGate, walletBalance?.pinSet]
   );
 
   const { data: sessions = [], isLoading: loadingSessions } = useQuery({

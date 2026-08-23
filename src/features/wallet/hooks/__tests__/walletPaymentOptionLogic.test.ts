@@ -34,6 +34,17 @@ describe("computeWalletPaymentOption", () => {
     expect(r.needsPin).toBe(false);
   });
 
+  it("requires PIN setup for any wallet pay when no PIN exists", () => {
+    const r = computeWalletPaymentOption({
+      priceDollars: 25,
+      availableDollars: 50,
+      walletPayEnabled: true,
+      pinSet: false,
+    });
+    expect(r.needsPinSetup).toBe(true);
+    expect(r.needsPin).toBe(false);
+  });
+
   it("requires PIN for payments at or above step-up threshold", () => {
     const r = computeWalletPaymentOption({
       priceDollars: 100,

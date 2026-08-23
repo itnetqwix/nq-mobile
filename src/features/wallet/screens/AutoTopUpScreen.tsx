@@ -44,6 +44,7 @@ import {
 } from "../walletApi";
 import type { WalletStackParamList } from "../navigation/WalletNavigator";
 import { pickDefaultPaymentMethod } from "../hooks/useDefaultSavedCard";
+import { WalletPinSetupBanner } from "../components/WalletPinSetupBanner";
 
 const PRESET_THRESHOLDS = [5, 10, 20, 50];
 const PRESET_RELOADS = [25, 50, 100, 200];
@@ -74,6 +75,7 @@ export function AutoTopUpScreen() {
   });
 
   const defaultMethod = useMemo(() => pickDefaultPaymentMethod(methods), [methods]);
+  const pinSet = balance?.pinSet === true;
   const ruleLinkedMethod = useMemo(() => {
     if (!rule?.paymentMethodId) return defaultMethod;
     return methods.find((m) => m.id === rule.paymentMethodId) ?? defaultMethod;
@@ -133,6 +135,22 @@ export function AutoTopUpScreen() {
   });
 
   const handleSave = () => {
+    if (enabled && !pinSet) {
+      Alert.alert(
+        t("wallet.pinAlertTitle"),
+        t("wallet.autoTopUpPinSetupBody", {
+          defaultValue: "Set your wallet PIN in Wallet security before enabling auto top-up.",
+        }),
+        [
+          { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
+          {
+            text: t("wallet.security", { defaultValue: "Wallet security" }),
+            onPress: () => navigation.navigate("WalletSecurity"),
+          },
+        ]
+      );
+      return;
+    }
     const thresholdNumber = parseFloat(threshold);
     const reloadNumber = parseFloat(reload);
     if (!Number.isFinite(thresholdNumber) || thresholdNumber <= 0) {
@@ -190,7 +208,7 @@ export function AutoTopUpScreen() {
                   : t("wallet.autoTopUp.addCardCta", { defaultValue: "Add a card to continue" })
             }
             onPress={defaultMethod ? handleSave : () => navigation.navigate("WalletTopUp")}
-            disabled={saveMut.isPending}
+            disabled={saveMut.isPending || (enabled && !pinSet)}
             loading={saveMut.isPending}
             fullWidth
             size="lg"
@@ -214,6 +232,12 @@ export function AutoTopUpScreen() {
               "Avoid running out mid-lesson. We'll top up your wallet automatically when it dips below your threshold.",
           })}
         </Text>
+
+        {!pinSet ? (
+          <WalletPinSetupBanner
+            onSetupPin={() => navigation.navigate("WalletSecurity")}
+          />
+        ) : null}
 
         <Card variant="outlined" padding="md" style={styles.card}>
           <View style={styles.switchRow}>

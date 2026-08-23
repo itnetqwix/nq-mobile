@@ -21,6 +21,7 @@ import { AccountType } from "../../../constants/accountType";
 import { useAuth } from "../../auth/context/AuthContext";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useWalletTopUpFlow } from "../hooks/useWalletTopUpFlow";
+import { WalletPinSetupBanner } from "../components/WalletPinSetupBanner";
 import { useWalletBalance } from "../hooks/useWalletBalance";
 import type { WalletStackParamList } from "../navigation/WalletNavigator";
 import { useShellHeaderTitle } from "../../../navigation/useShellHeaderTitle";
@@ -132,6 +133,7 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
   const minDollars = (config?.minTopUpMinor ?? 100) / 100;
   const maxDollars = (config?.maxTopUpMinor ?? 50000) / 100;
   const topUpEnabled = config?.enabled !== false;
+  const pinSet = balance?.pinSet === true;
 
   const validateAmount = useCallback(
     (dollars: number): string | undefined => {
@@ -148,6 +150,15 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
   );
 
   const handleNativePay = async () => {
+    if (!pinSet) {
+      Alert.alert(
+        t("wallet.pinAlertTitle"),
+        t("wallet.topUpPinSetupBody", {
+          defaultValue: "Set your wallet PIN in Wallet security before adding funds.",
+        })
+      );
+      return;
+    }
     if (!requireOnlineForMoney({
       title: t("errors.moneyOfflineTitle"),
       body: t("errors.moneyOfflineBody"),
@@ -188,6 +199,15 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
   };
 
   const handleSubmit = async () => {
+    if (!pinSet) {
+      Alert.alert(
+        t("wallet.pinAlertTitle"),
+        t("wallet.topUpPinSetupBody", {
+          defaultValue: "Set your wallet PIN in Wallet security before adding funds.",
+        })
+      );
+      return;
+    }
     if (
       !requireOnlineForMoney({
         title: t("errors.moneyOfflineTitle"),
@@ -284,13 +304,13 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
               }
               onPress={handleSubmit}
               fullWidth
-              disabled={busy || paySuccess}
+              disabled={busy || paySuccess || !pinSet}
               loading={busy && !paySuccess}
               success={paySuccess}
               size="lg"
               testID="wallet-topup-submit"
             />
-            {nativePaySupported && !busy ? (
+            {nativePaySupported && !busy && pinSet ? (
               <PlatformPayButton
                 type={PlatformPay.ButtonType.TopUp}
                 onPress={handleNativePay}
@@ -316,6 +336,12 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
           </View>
         </View>
 
+        {!pinSet ? (
+          <WalletPinSetupBanner
+            onSetupPin={() => navigation.navigate("WalletSecurity")}
+          />
+        ) : (
+          <>
         {!!shortfallHint && (
           <Card variant="outlined" padding="md" style={{ marginBottom: space.md }}>
             <Text style={{ ...typography.bodySm, color: c.brandNavy, fontWeight: "600" }}>
@@ -382,6 +408,8 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
             })}
           </Text>
         </View>
+          </>
+        )}
       </KeyboardAwareScrollScreen>
 
       {busy && (

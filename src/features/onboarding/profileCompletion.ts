@@ -32,6 +32,7 @@ export type ProfileCompletionStepId =
   | "teaching_style"
   | "curriculum"
   | "availability"
+  | "wallet_pin"
   | "favorite_sport"
   | "interests";
 
@@ -49,7 +50,8 @@ export type ProfileCompletionStep = {
 export type ProfileCompletionAction =
   | { kind: "shell"; surfaceId: "editProfile" | "professionalProfile" | "trainerSchedule" | "settings" }
   | { kind: "feature"; featureId: "book-lesson" }
-  | { kind: "settings-section"; section: "regional" };
+  | { kind: "settings-section"; section: "regional" }
+  | { kind: "wallet-security" };
 
 export type ProfileCompletion = {
   score: number;
@@ -175,7 +177,8 @@ export function computeProfileCompletion(
    * directly without re-narrowing. Comparisons below tolerate any string
    * value and just fall through if neither role matches.
    */
-  accountType: AccountTypeValue | string | null | undefined
+  accountType: AccountTypeValue | string | null | undefined,
+  options?: { walletPinSet?: boolean }
 ): ProfileCompletion {
   const u = (user ?? {}) as Record<string, unknown>;
   const isTrainer = accountType === AccountType.TRAINER;
@@ -287,6 +290,18 @@ export function computeProfileCompletion(
       weight: 14,
       done: hasMeaningfulRate(u),
       cta: { kind: "shell", surfaceId: "editProfile" },
+    },
+    {
+      id: "wallet_pin",
+      label: "Set your wallet PIN",
+      hint: "Required before going live and withdrawing earnings.",
+      icon: "lock-closed-outline",
+      weight: 12,
+      done:
+        options?.walletPinSet === true ||
+        u.wallet_pin_set === true ||
+        u.walletPinSet === true,
+      cta: { kind: "wallet-security" },
     },
     {
       id: "certificates",

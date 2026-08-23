@@ -5,7 +5,8 @@ export type TrainerBookabilityReason =
   | "not_confirmed"
   | "missing_about"
   | "missing_hourly_rate"
-  | "missing_availability";
+  | "missing_availability"
+  | "missing_wallet_pin";
 
 export type TrainerBookabilityResult = {
   ok: boolean;
@@ -19,6 +20,7 @@ const REASON_LABELS: Record<TrainerBookabilityReason, string> = {
   missing_about: "About / bio not set",
   missing_hourly_rate: "Hourly rate not set",
   missing_availability: "Availability not set",
+  missing_wallet_pin: "Wallet PIN not set",
 };
 
 const GO_ONLINE_LABELS: Record<TrainerBookabilityReason, string> = {
@@ -26,6 +28,7 @@ const GO_ONLINE_LABELS: Record<TrainerBookabilityReason, string> = {
   missing_about: "Add your About / bio in Settings",
   missing_hourly_rate: "Set your hourly rate",
   missing_availability: "Publish weekly availability in Schedule",
+  missing_wallet_pin: "Set your wallet PIN in Wallet → Security",
 };
 
 function isConfirmedTrainer(user: Record<string, unknown> | null | undefined): boolean {
@@ -45,7 +48,8 @@ function isConfirmedTrainer(user: Record<string, unknown> | null | undefined): b
  * Advisory only — server still enforces.
  */
 export function getTrainerBookability(
-  user: Record<string, unknown> | null | undefined
+  user: Record<string, unknown> | null | undefined,
+  options?: { walletPinSet?: boolean }
 ): TrainerBookabilityResult {
   const reasons: TrainerBookabilityReason[] = [];
   if (!user) {
@@ -59,11 +63,14 @@ export function getTrainerBookability(
 
   if (!isConfirmedTrainer(user)) reasons.push("not_confirmed");
 
-  const completion = computeProfileCompletion(user, AccountType.TRAINER);
+  const completion = computeProfileCompletion(user, AccountType.TRAINER, {
+    walletPinSet: options?.walletPinSet,
+  });
   const byId = Object.fromEntries(completion.steps.map((s) => [s.id, s.done]));
   if (!byId.bio) reasons.push("missing_about");
   if (!byId.hourly_rate) reasons.push("missing_hourly_rate");
   if (!byId.availability) reasons.push("missing_availability");
+  if (!byId.wallet_pin) reasons.push("missing_wallet_pin");
 
   return {
     ok: reasons.length === 0,
