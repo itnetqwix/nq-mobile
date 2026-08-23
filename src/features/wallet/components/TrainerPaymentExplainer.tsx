@@ -32,7 +32,7 @@ export function TrainerPaymentExplainer() {
       title: t("wallet.trainerExplainer.payoutTitle", { defaultValue: "Getting paid" }),
       text: t("wallet.trainerExplainer.payoutText", {
         defaultValue:
-          "After the lesson and ratings (or the clearance window), earnings land in your available wallet balance. Bank payouts are not offered yet.",
+          "After the lesson and ratings (or the clearance window), earnings land in your wallet or transfer to your connected bank/debit via Stripe — based on your payout preference in Wallet.",
       }),
     },
   ];

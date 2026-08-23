@@ -42,6 +42,7 @@ import {
   makePaymentMethodDefault,
   type SavedPaymentMethod,
 } from "../walletApi";
+import { useSaveCardFlow } from "../hooks/useSaveCardFlow";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { WalletStackParamList } from "../navigation/WalletNavigator";
 
@@ -211,6 +212,7 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
   const c = useThemeColors();
   const { t  } = useAppTranslation();
   const queryClient = useQueryClient();
+  const { busy: saveCardBusy, runSaveCard } = useSaveCardFlow();
 
   const { data, isLoading, refetch, isRefetching } = useQuery({
     queryKey: queryKeys.wallet.paymentMethods,
@@ -233,6 +235,23 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.wallet.autoTopUp });
     },
   });
+
+  const handleAddCard = useCallback(async () => {
+    const result = await runSaveCard();
+    if (result.ok) {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.paymentMethods });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.autoTopUp });
+      Alert.alert(
+        t("wallet.cards.savedTitle", { defaultValue: "Card saved" }),
+        t("wallet.cards.savedBody", {
+          defaultValue: "Your payment method is ready for top-ups and checkout.",
+        })
+      );
+      return;
+    }
+    if (result.code === "canceled") return;
+    Alert.alert(t("wallet.errorTitle"), result.message);
+  }, [queryClient, runSaveCard, t]);
 
   const handleMakeDefault = useCallback(
     (id: string) => {
@@ -331,12 +350,19 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
         ListHeaderComponent={
           <Pressable
             style={({ pressed }) => [styles.addCardRow, pressed && { opacity: 0.9 }]}
-            onPress={() => navigation.navigate("WalletTopUp")}
+            onPress={() => void handleAddCard()}
+            disabled={saveCardBusy}
           >
             <Ionicons name="add-circle-outline" size={22} color={c.brandNavy} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.addCardTitle}>{t("wallet.cards.addViaTopUp")}</Text>
-              <Text style={styles.addCardSub}>{t("wallet.cards.addViaTopUpSub")}</Text>
+              <Text style={styles.addCardTitle}>
+                {t("wallet.cards.addCard", { defaultValue: "Add a card" })}
+              </Text>
+              <Text style={styles.addCardSub}>
+                {t("wallet.cards.addCardSub", {
+                  defaultValue: "Save a card for top-ups and checkout — no charge.",
+                })}
+              </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
           </Pressable>

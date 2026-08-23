@@ -22,6 +22,7 @@ export function StripeConnectOnboardingScreen({ navigation }: Props) {
   const ui = resolveTrainerPayoutUi({
     selfWithdrawEnabled: balance?.selfWithdrawEnabled,
     withdrawEnabled: balance?.withdrawEnabled,
+    bankPayoutReady: balance?.bankPayoutReady,
   });
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -60,49 +61,35 @@ export function StripeConnectOnboardingScreen({ navigation }: Props) {
     }
   };
 
-  if (ui === "stay") {
-    return (
-      <ScreenContainer scroll contentStyle={styles.scroll} background={c.background}>
-        <FadeInView index={0}>
-          <Card variant="outlined" padding="lg">
-            <Text style={styles.title}>
-              {t("wallet.earningsStayTitle", { defaultValue: "Earnings stay in your wallet" })}
-            </Text>
-            <Text style={styles.body}>
-              {t("wallet.earningsStayBody", {
-                defaultValue:
-                  "Lesson earnings stay in your NetQwix wallet after clearance. Bank payouts are not offered yet.",
-              })}
-            </Text>
-            <View style={{ marginTop: space.lg }}>
-              <Button
-                label={t("common.done", { defaultValue: "Done" })}
-                onPress={() => navigation.goBack()}
-              />
-            </View>
-          </Card>
-        </FadeInView>
-      </ScreenContainer>
-    );
-  }
+  const title =
+    ui === "stay"
+      ? t("wallet.connectBankReadyTitle", { defaultValue: "Payout account" })
+      : t("wallet.connectBankTitle", { defaultValue: "Connect your bank" });
+  const body =
+    ui === "stay"
+      ? t("wallet.connectBankReadyBody", {
+          defaultValue:
+            "Your Stripe payout account is connected. You can update bank or debit details anytime. New earnings follow your Wallet preference (wallet or bank).",
+        })
+      : t("wallet.connectBankScreenBody", {
+          defaultValue:
+            "Stripe collects your payout details (bank or debit card). Come back here after you finish and refresh status.",
+        });
 
   return (
     <ScreenContainer scroll contentStyle={styles.scroll} background={c.background}>
       <FadeInView index={0}>
         <Card variant="outlined" padding="lg">
-          <Text style={styles.title}>
-            {t("wallet.connectBankTitle", { defaultValue: "Connect your bank" })}
-          </Text>
-          <Text style={styles.body}>
-            {t("wallet.connectBankScreenBody", {
-              defaultValue:
-                "Stripe collects your payout details. Come back here after you finish and refresh status.",
-            })}
-          </Text>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.body}>{body}</Text>
           {status ? <Text style={[styles.body, { marginTop: space.md }]}>{status}</Text> : null}
           <View style={{ marginTop: space.lg, gap: space.sm }}>
             <Button
-              label={t("wallet.connectBankCta", { defaultValue: "Connect bank account" })}
+              label={
+                ui === "stay"
+                  ? t("wallet.connectBankUpdateCta", { defaultValue: "Update bank details" })
+                  : t("wallet.connectBankCta", { defaultValue: "Connect bank account" })
+              }
               onPress={() => void startOnboarding()}
               loading={busy}
             />

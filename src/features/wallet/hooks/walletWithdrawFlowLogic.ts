@@ -30,11 +30,18 @@ export function validateBankWithdrawPrereq(stripeConnectComplete: boolean | unde
 
 export type TrainerPayoutUi = "stay" | "connect" | "withdraw";
 
+/**
+ * Trainer payout destination UI:
+ * - connect: Stripe bank/debit not ready yet — always allow onboarding
+ * - withdraw: Connect ready + self-withdraw enabled — show cash-out form
+ * - stay: Connect ready but manual withdraw off — preference only
+ */
 export function resolveTrainerPayoutUi(flags: {
   selfWithdrawEnabled?: boolean;
   withdrawEnabled?: boolean;
+  bankPayoutReady?: boolean;
 }): TrainerPayoutUi {
   if (flags.withdrawEnabled) return "withdraw";
-  if (flags.selfWithdrawEnabled) return "connect";
-  return "stay";
+  if (flags.bankPayoutReady) return "stay";
+  return "connect";
 }

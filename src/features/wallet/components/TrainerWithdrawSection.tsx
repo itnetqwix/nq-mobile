@@ -43,6 +43,7 @@ export function TrainerWithdrawSection({
   const ui = resolveTrainerPayoutUi({
     selfWithdrawEnabled: balance?.selfWithdrawEnabled,
     withdrawEnabled: balance?.withdrawEnabled,
+    bankPayoutReady: balance?.bankPayoutReady,
   });
   const preference: Pref =
     balance?.payoutPreference === "bank_standard" ? "bank_standard" : "wallet_fast";
@@ -382,14 +383,23 @@ export function TrainerWithdrawSection({
       {preferenceCard}
       <View style={styles.card}>
         <Text style={styles.title}>
-          {t("wallet.earningsStayTitle", { defaultValue: "Your earnings" })}
-        </Text>
-        <Text style={styles.body}>
-          {t("wallet.earningsStayBody", {
-            defaultValue:
-              "Lesson earnings clear into your chosen destination. Manual bank withdrawals from wallet are not offered in this environment yet.",
+          {t("wallet.payoutConnectedTitle", {
+            defaultValue: "Payout account connected",
           })}
         </Text>
+        <Text style={styles.body}>
+          {t("wallet.payoutConnectedBody", {
+            defaultValue:
+              "New lesson earnings follow your preference above. Manual withdraw from wallet may be limited in this environment — bank-preference earnings still settle via Stripe on release.",
+          })}
+        </Text>
+        <Button
+          label={t("wallet.connectBankUpdateCta", {
+            defaultValue: "Update bank details",
+          })}
+          variant="secondary"
+          onPress={goConnect}
+        />
       </View>
     </View>
   );

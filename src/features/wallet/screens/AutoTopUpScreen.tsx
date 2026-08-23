@@ -207,7 +207,7 @@ export function AutoTopUpScreen() {
                   ? t("wallet.autoTopUp.save", { defaultValue: "Save changes" })
                   : t("wallet.autoTopUp.addCardCta", { defaultValue: "Add a card to continue" })
             }
-            onPress={defaultMethod ? handleSave : () => navigation.navigate("WalletTopUp")}
+            onPress={defaultMethod ? handleSave : () => navigation.navigate("WalletPaymentMethods")}
             disabled={saveMut.isPending || (enabled && !pinSet)}
             loading={saveMut.isPending}
             fullWidth

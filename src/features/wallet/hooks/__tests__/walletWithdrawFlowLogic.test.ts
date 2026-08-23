@@ -15,8 +15,8 @@ describe("walletWithdrawFlowLogic", () => {
     });
 
     it("respects custom step-up threshold from wallet config", () => {
-      expect(withdrawRequiresPin(4_999, 5_000)).toBe(false);
-      expect(withdrawRequiresPin(5_000, 5_000)).toBe(true);
+      expect(withdrawRequiresPin(4_999, { stepUpThresholdMinor: 5_000 })).toBe(false);
+      expect(withdrawRequiresPin(5_000, { stepUpThresholdMinor: 5_000 })).toBe(true);
     });
   });
 
@@ -50,20 +50,18 @@ describe("walletWithdrawFlowLogic", () => {
   });
 
   describe("resolveTrainerPayoutUi", () => {
-    it("stays in-wallet until the withdraw flag is on", () => {
-      expect(resolveTrainerPayoutUi({})).toBe("stay");
-      expect(resolveTrainerPayoutUi({ selfWithdrawEnabled: false })).toBe("stay");
+    it("asks for Connect when bank is not ready", () => {
+      expect(resolveTrainerPayoutUi({})).toBe("connect");
+      expect(resolveTrainerPayoutUi({ bankPayoutReady: false })).toBe("connect");
     });
 
-    it("asks for Connect when the flag is on but payouts are not ready", () => {
-      expect(
-        resolveTrainerPayoutUi({ selfWithdrawEnabled: true, withdrawEnabled: false })
-      ).toBe("connect");
+    it("stays on preference-only when bank is ready but manual withdraw is off", () => {
+      expect(resolveTrainerPayoutUi({ bankPayoutReady: true })).toBe("stay");
     });
 
-    it("shows withdraw when the flag and Connect payouts are both on", () => {
+    it("shows withdraw when Connect payouts and self-withdraw are both on", () => {
       expect(
-        resolveTrainerPayoutUi({ selfWithdrawEnabled: true, withdrawEnabled: true })
+        resolveTrainerPayoutUi({ bankPayoutReady: true, withdrawEnabled: true })
       ).toBe("withdraw");
     });
   });

@@ -128,6 +128,14 @@ export function TrainerWalletHome({ navigation }: Props) {
             onPress={() => navigation.navigate("TrainerEarnings")}
           />
           <MenuRow
+            icon="card-outline"
+            label={t("wallet.payoutDestination", { defaultValue: "Payout destination" })}
+            sub={t("wallet.payoutDestinationSub", {
+              defaultValue: "Connect bank or debit card for where earnings go",
+            })}
+            onPress={() => navigation.navigate("StripeConnect")}
+          />
+          <MenuRow
             icon="receipt-outline"
             label={t("nav.transactions", { defaultValue: "Transactions" })}
             sub={t("transactions.pageSub", {

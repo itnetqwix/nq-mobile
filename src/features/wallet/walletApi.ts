@@ -338,6 +338,41 @@ export async function fetchSavedPaymentMethods(): Promise<SavedPaymentMethod[]> 
   }
 }
 
+export async function createCardSetupIntent(): Promise<{
+  clientSecret: string;
+  setupIntentId: string;
+}> {
+  const res = await apiClient.post(API_ROUTES.wallet.paymentMethodsSetupIntent);
+  const body = res.data as {
+    status?: string;
+    error?: string;
+    data?: { clientSecret?: string; setupIntentId?: string };
+  };
+  if (body?.status === "FAIL" || body?.error) {
+    throw new Error(body.error ?? "Could not start card setup.");
+  }
+  const data = body?.data ?? (res.data as { clientSecret?: string; setupIntentId?: string });
+  if (!data?.clientSecret || !data?.setupIntentId) {
+    throw new Error("Could not start card setup.");
+  }
+  return { clientSecret: data.clientSecret, setupIntentId: data.setupIntentId };
+}
+
+export async function completeCardSetup(setupIntentId: string): Promise<SavedPaymentMethod> {
+  const res = await apiClient.post(API_ROUTES.wallet.paymentMethodsCompleteSetup, {
+    setupIntentId,
+  });
+  const body = res.data as {
+    status?: string;
+    error?: string;
+    data?: SavedPaymentMethod;
+  };
+  if (body?.status === "FAIL" || body?.error) {
+    throw new Error(body.error ?? "Could not save card.");
+  }
+  return (body?.data ?? res.data) as SavedPaymentMethod;
+}
+
 export async function deleteSavedPaymentMethod(id: string): Promise<void> {
   await apiClient.delete(API_ROUTES.wallet.paymentMethod(id));
 }

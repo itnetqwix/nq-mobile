@@ -280,6 +280,8 @@ export const API_ROUTES = {
     transactionDetail: (id: string) => `/wallet/transactions/${id}` as const,
     /** Saved Stripe payment methods (last-4, brand, expiry). */
     paymentMethods: "/wallet/payment-methods",
+    paymentMethodsSetupIntent: "/wallet/payment-methods/setup-intent",
+    paymentMethodsCompleteSetup: "/wallet/payment-methods/complete-setup",
     paymentMethod: (id: string) => `/wallet/payment-methods/${id}` as const,
     paymentMethodDefault: (id: string) => `/wallet/payment-methods/${id}/default` as const,
     /** Auto top-up rule (server-stored: threshold + reload amount + source). */
