@@ -24,11 +24,13 @@ export async function createStripeConnectOnboardingUrl(
   const res = await apiClient.put(API_ROUTES.user.stripeAccountVerification, {
     ...(stripeAccountId ? { stripe_account_id: stripeAccountId } : {}),
   });
-  const envelope = unwrapApiData<{
-    url?: string;
-    result?: { url?: string };
-  }>(res);
-  return String(envelope?.result?.url ?? envelope?.url ?? "");
+  const root = res.data as Record<string, unknown>;
+  const layer = (root?.data ?? root) as Record<string, unknown>;
+  const result = (layer?.result ?? layer) as Record<string, unknown>;
+  const url = String(result?.url ?? "");
+  if (url) return url;
+  const err = String(layer?.error ?? layer?.message ?? "");
+  throw new Error(err || "Stripe verification link was not returned.");
 }
 
 export async function registerStripeAccount(stripeAccountId: string): Promise<void> {
