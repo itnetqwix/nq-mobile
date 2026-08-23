@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Card } from "../../../components/ui";
@@ -15,7 +15,7 @@ import {
 } from "../../../lib/security/biometricGate";
 import { checkDeviceIntegrity } from "../../../lib/security/deviceIntegrity";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { setWalletPin, verifyWalletPin, requestPinReset, confirmPinReset } from "../walletApi";
+import { setWalletPin, verifyWalletPin, requestPinReset, verifyPinResetOtp, confirmPinReset } from "../walletApi";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useWalletBalance } from "../hooks/useWalletBalance";
 import { PinPad } from "../security/PinPad";
@@ -76,16 +76,19 @@ export function WalletSecurityScreen() {
     useWalletBalance();
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
-  const [mode, setMode] = useState<"set" | "confirm" | "verify">("set");
+  const [mode, setMode] = useState<"set" | "confirm" | "verify" | "otp">("set");
   const [biometricOn, setBiometricOn] = useState(false);
   const [bioAvailable, setBioAvailable] = useState(false);
   const [bioLabel, setBioLabel] = useState(() => t("wallet.biometricsDefault"));
   const [busy, setBusy] = useState(false);
   const [resetToken, setResetToken] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpTarget, setOtpTarget] = useState<string | null>(null);
 
   const pinSet = balance?.pinSet === true;
   const balanceReady = !balanceLoading && balance != null;
   const inPinCreation = !pinSet || mode === "set" || mode === "confirm";
+  const inOtpStep = mode === "otp";
 
   useEffect(() => {
     void isBiometricWalletEnabled().then(setBiometricOn);
@@ -159,8 +162,43 @@ export function WalletSecurityScreen() {
     setBusy(true);
     try {
       const res = await requestPinReset();
+      setOtpTarget(res.target ?? t("wallet.registeredEmail", { defaultValue: "your registered email" }));
+      setOtpCode("");
+      setMode("otp");
+      Alert.alert(
+        t("wallet.forgotPinTitle", { defaultValue: "Forgot PIN" }),
+        res.target
+          ? t("wallet.forgotPinOtpSent", {
+              defaultValue: "We sent a verification code to {{target}}.",
+              target: res.target,
+            })
+          : t("wallet.forgotPinOtpSentGeneric", {
+              defaultValue: "We sent a verification code to your registered email.",
+            })
+      );
+    } catch (e: unknown) {
+      Alert.alert(
+        t("wallet.errorTitle"),
+        getApiErrorMessage(e, t("wallet.forgotPinFailed", { defaultValue: "Could not start PIN reset." }))
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (otpCode.trim().length !== 6) {
+      Alert.alert(
+        t("wallet.pinAlertTitle"),
+        t("wallet.forgotPinEnterOtp", { defaultValue: "Enter the 6-digit code from your email." })
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await verifyPinResetOtp(otpCode);
       if (!res.resetToken) {
-        throw new Error("PIN reset was not started. Try again.");
+        throw new Error("Verification did not complete. Try again.");
       }
       setResetToken(res.resetToken);
       setMode("set");
@@ -168,12 +206,12 @@ export function WalletSecurityScreen() {
       setConfirmPin("");
       Alert.alert(
         t("wallet.forgotPinTitle", { defaultValue: "Forgot PIN" }),
-        t("wallet.forgotPinBody", { defaultValue: "Enter a new 6-digit PIN." })
+        t("wallet.forgotPinVerified", { defaultValue: "Verified. Choose a new 6-digit PIN." })
       );
     } catch (e: unknown) {
       Alert.alert(
         t("wallet.errorTitle"),
-        getApiErrorMessage(e, t("wallet.forgotPinFailed", { defaultValue: "Could not start PIN reset." }))
+        getApiErrorMessage(e, t("wallet.forgotPinOtpInvalid", { defaultValue: "Invalid verification code." }))
       );
     } finally {
       setBusy(false);
@@ -231,21 +269,26 @@ export function WalletSecurityScreen() {
             : t("wallet.createPin", { defaultValue: "Create your wallet PIN" })}
         </Text>
         <Text style={styles.sub}>
-          {inPinCreation && pinSet
-            ? t("wallet.changePinHint", {
-                defaultValue: resetToken
-                  ? "Forgot PIN — choose a new 6-digit PIN, then confirm it."
-                  : "Choose a new 6-digit PIN, then confirm it.",
+          {inOtpStep
+            ? t("wallet.forgotPinOtpHint", {
+                defaultValue: "Enter the 6-digit code we sent to {{target}}.",
+                target: otpTarget ?? t("wallet.registeredEmail", { defaultValue: "your registered email" }),
               })
-            : pinSet
-              ? t("wallet.pinProtectsBody", {
-                  defaultValue:
-                    "Use this PIN for larger wallet payments, top-ups, and card checkouts.",
+            : inPinCreation && pinSet
+              ? t("wallet.changePinHint", {
+                  defaultValue: resetToken
+                    ? "Forgot PIN — choose a new 6-digit PIN, then confirm it."
+                    : "Choose a new 6-digit PIN, then confirm it.",
                 })
-              : t("wallet.createPinBody", {
-                  defaultValue:
-                    "A 6-digit PIN protects NetQwix Wallet payments. You'll be asked before booking or paying with wallet balance.",
-                })}
+              : pinSet
+                ? t("wallet.pinProtectsBody", {
+                    defaultValue:
+                      "Use this PIN for larger wallet payments, top-ups, and card checkouts.",
+                  })
+                : t("wallet.createPinBody", {
+                    defaultValue:
+                      "A 6-digit PIN protects NetQwix Wallet payments. You'll be asked before booking or paying with wallet balance.",
+                  })}
         </Text>
       </View>
 
@@ -277,7 +320,57 @@ export function WalletSecurityScreen() {
       ) : null}
 
       <Card variant="outlined" padding="md" style={styles.card}>
-      {inPinCreation ? (
+      {inOtpStep ? (
+        <>
+          <TextInput
+            value={otpCode}
+            onChangeText={(value) => setOtpCode(value.replace(/\D/g, "").slice(0, 6))}
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            autoComplete="one-time-code"
+            maxLength={6}
+            placeholder="000000"
+            editable={!busy && !balanceFetching}
+            style={{
+              borderWidth: 1,
+              borderColor: c.border,
+              borderRadius: radii.md,
+              backgroundColor: c.surfaceMuted,
+              paddingVertical: 12,
+              textAlign: "center",
+              fontSize: 20,
+              fontWeight: "700",
+              letterSpacing: 6,
+              color: c.text,
+            }}
+          />
+          <Button
+            label={t("wallet.verifyCode", { defaultValue: "Verify code" })}
+            onPress={() => void handleVerifyOtp()}
+            loading={busy}
+            fullWidth
+          />
+          <Button
+            label={t("wallet.resendCode", { defaultValue: "Resend code" })}
+            variant="secondary"
+            onPress={() => void handleForgot()}
+            disabled={busy}
+            fullWidth
+          />
+          <Button
+            label={t("wallet.cancel", { defaultValue: "Cancel" })}
+            variant="secondary"
+            onPress={() => {
+              setMode("verify");
+              setResetToken(null);
+              setOtpCode("");
+              setOtpTarget(null);
+            }}
+            disabled={busy}
+            fullWidth
+          />
+        </>
+      ) : inPinCreation ? (
         <>
           <PinPad value={activePin} onChange={onPinChange} disabled={busy || balanceFetching} />
           <Button

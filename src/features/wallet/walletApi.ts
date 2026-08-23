@@ -172,9 +172,26 @@ export async function verifyWalletPin(pin: string) {
 
 export async function requestPinReset() {
   const res = await apiClient.post(API_ROUTES.wallet.pinForgotRequest);
-  const body = res.data as { status?: string; error?: string; data?: { resetToken?: string } };
+  const body = res.data as {
+    status?: string;
+    error?: string;
+    data?: { target?: string; expiresInSeconds?: number };
+  };
   if (body?.status === "FAIL" || body?.error) {
     throw new Error(body.error ?? "Could not start PIN reset.");
+  }
+  return unwrapData<{ target?: string; expiresInSeconds?: number; channel?: string }>(res);
+}
+
+export async function verifyPinResetOtp(otp: string) {
+  const normalized = String(otp ?? "").trim();
+  if (!/^\d{6}$/.test(normalized)) {
+    throw new Error("Enter the 6-digit code from your email.");
+  }
+  const res = await apiClient.post(API_ROUTES.wallet.pinForgotVerify, { otp: normalized });
+  const body = res.data as { status?: string; error?: string };
+  if (body?.status === "FAIL" || body?.error) {
+    throw new Error(body.error ?? "Invalid verification code.");
   }
   return unwrapData<{ resetToken?: string; expiresInMinutes?: number }>(res);
 }

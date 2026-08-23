@@ -271,6 +271,7 @@ export const API_ROUTES = {
     pinSet: "/wallet/pin/set",
     pinVerify: "/wallet/pin/verify",
     pinForgotRequest: "/wallet/pin/forgot/request",
+    pinForgotVerify: "/wallet/pin/forgot/verify",
     pinForgotConfirm: "/wallet/pin/forgot/confirm",
     payoutPreference: "/wallet/payout-preference",
     payoutSetupDismissBanner: "/wallet/payout-setup/dismiss-banner",
