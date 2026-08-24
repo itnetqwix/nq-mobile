@@ -2,7 +2,7 @@
  * TrainerExtensionRequestModal
  * ─────────────────────────────────────────────────────────────────────────────
  * Shown on the trainer side for a pending request and again after accept
- * while the trainee pays (30s paused window).
+ * while the trainee pays (60s paused window).
  *
  * UX
  *   - Pending: trainee name + minutes + Accept / Reject. Lesson time still runs.
@@ -110,7 +110,7 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
           </Text>
           {!isPaying ? (
             <Text style={styles.sub}>
-              Lesson time is still running. Accept to pause for 30 seconds while they
+              Lesson time is still running. Accept to pause for 60 seconds while they
               pay. Earnings settle to your wallet until you connect a bank account.
             </Text>
           ) : null}
@@ -123,12 +123,9 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
             <View style={styles.summaryCell}>
               <Text style={styles.summaryLabel}>You earn</Text>
               <Text style={styles.summaryValue}>
-                $
-                {(
-                  (request?.trainerNetCents != null
-                    ? request.trainerNetCents / 100
-                    : Number(request?.amount ?? 0)) as number
-                ).toFixed(2)}
+                {request?.trainerNetCents != null
+                  ? `$${(request.trainerNetCents / 100).toFixed(2)}`
+                  : "—"}
               </Text>
             </View>
           </View>

@@ -25,7 +25,7 @@ describe("sessionExtensionFlowLogic", () => {
 
   it("surfaces dismiss prompts for payment and trainer-wait phases", () => {
     expect(extensionDismissPrompt("awaiting_payment")?.title).toBe("Cancel extension?");
-    expect(extensionDismissPrompt("paying")?.body).toMatch(/timer is paused/i);
+    expect(extensionDismissPrompt("paying")?.body).toMatch(/paused for 60 seconds/i);
     expect(extensionDismissPrompt("awaiting_trainer")?.body).toMatch(/keeps running/);
     expect(extensionDismissPrompt("idle")).toBeNull();
   });

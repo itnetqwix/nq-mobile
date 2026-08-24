@@ -123,6 +123,15 @@ describe("live lesson architecture", () => {
     expect(phaseFromExtensionStatus("rejected")).toBe("rejected");
   });
 
+  it("trainer modal shows trainer net only; trainee charge uses locked cents", () => {
+    const trainer = read("components/TrainerExtensionRequestModal.tsx");
+    expect(trainer).toContain("You earn");
+    expect(trainer).toContain("request?.trainerNetCents != null");
+    expect(trainer).not.toContain("Number(request?.amount ?? 0)");
+    const trainee = read("components/SessionExtensionModal.tsx");
+    expect(trainee).toContain("request?.chargeTotalCents");
+  });
+
   it("SessionExtensionModal confirms dismiss during paying phase", () => {
     const src = read("components/SessionExtensionModal.tsx");
     expect(src).toContain("extensionDismissPrompt");

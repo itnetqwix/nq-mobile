@@ -358,7 +358,9 @@ export function useSessionExtensionFlow({
       try {
         const chargeMinor =
           options.chargeTotalCents ??
+          req.chargeTotalCents ??
           (req.amount > 0 ? Math.round(req.amount * 100) : 0);
+        const quoteId = options.quoteId ?? req.quoteId ?? undefined;
 
         if (options.method === "wallet") {
           if (chargeMinor > 0) {
@@ -380,7 +382,7 @@ export function useSessionExtensionFlow({
             requestId: req.requestId,
             payment_method: "wallet",
             pin_session_token: options.pinSessionToken ?? null,
-            quoteId: options.quoteId,
+            quoteId: quoteId,
           });
           return true;
         }
@@ -396,7 +398,7 @@ export function useSessionExtensionFlow({
           minutes: req.minutes,
           requestId: req.requestId,
           customer: options.customer,
-          quoteId: options.quoteId,
+          quoteId: quoteId,
           billingAddress: options.billingAddress,
           wallet_amount: walletPartDollars > 0 ? walletPartDollars : undefined,
         });
@@ -445,7 +447,7 @@ export function useSessionExtensionFlow({
           wallet_amount: options.method === "mixed" ? walletPartDollars : undefined,
           pin_session_token:
             options.method === "mixed" ? options.pinSessionToken ?? null : undefined,
-          quoteId: options.quoteId,
+          quoteId: quoteId,
         });
         return true;
       } catch (e: any) {

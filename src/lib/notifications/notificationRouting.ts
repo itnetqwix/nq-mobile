@@ -73,6 +73,7 @@ export function buildNotificationRoute(item: {
   }
 
   if (
+    kind === "session_extension_request" ||
     kind === "meeting" ||
     kind === "instant_lesson_accept" ||
     kind === "instant_lesson_accepted" ||

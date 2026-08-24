@@ -4,6 +4,15 @@ import {
 } from "../notificationAudience";
 
 describe("notificationAudience", () => {
+  it("routes extension request to trainers only", () => {
+    expect(shouldDeliverNotification("Trainer", { kind: "session_extension_request" })).toBe(
+      true
+    );
+    expect(shouldDeliverNotification("Trainee", { kind: "session_extension_request" })).toBe(
+      false
+    );
+  });
+
   it("routes trainer online grace to trainers only", () => {
     expect(
       resolveNotificationAudience({

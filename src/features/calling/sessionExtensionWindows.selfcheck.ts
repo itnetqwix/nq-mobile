@@ -11,7 +11,7 @@ import {
 } from "./sessionExtensionWindows";
 
 assert.equal(EXTEND_PROMPT_SECONDS, 600);
-assert.equal(PAYMENT_WINDOW_SECONDS, 30);
+assert.equal(PAYMENT_WINDOW_SECONDS, 60);
 assert.equal(secondsUntil(new Date(Date.now() + 5000).toISOString(), Date.now()), 5);
 assert.equal(secondsUntil(new Date(Date.now() - 1000).toISOString(), Date.now()), 0);
 

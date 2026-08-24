@@ -60,7 +60,7 @@ export function extensionDismissPrompt(phase: ExtensionPhase): {
   if (phase === "awaiting_payment" || phase === "paying") {
     return {
       title: "Cancel extension?",
-      body: "The lesson timer is paused for 30 seconds while you pay. Cancel to resume the timer, or pay to add more time.",
+      body: "The lesson timer is paused for 60 seconds while you pay. Cancel to resume the timer, or pay to add more time.",
     };
   }
   if (phase === "awaiting_trainer") {

@@ -1,6 +1,6 @@
 /** Client defaults matching nq-backend-main/src/config/sessionExtension.ts */
 export const EXTEND_PROMPT_SECONDS = 600;
-export const PAYMENT_WINDOW_SECONDS = 30;
+export const PAYMENT_WINDOW_SECONDS = 60;
 export const TRAINER_RESPOND_SECONDS = 45;
 
 export function secondsUntil(iso: string | null | undefined, now = Date.now()): number {

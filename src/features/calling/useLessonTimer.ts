@@ -65,6 +65,9 @@ export type PendingExtensionRequestSnapshot = {
   minutes: number;
   amount: number;
   trainerNetCents?: number;
+  chargeTotalCents?: number;
+  sessionSubtotalCents?: number;
+  quoteId?: string | null;
   requestedAt: string;
   expiresAt: string | null;
   requestedBy: string;

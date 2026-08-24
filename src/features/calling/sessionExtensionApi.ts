@@ -28,6 +28,10 @@ export type ExtensionQuote = {
   slotEndsAt?: string | null;
   minutesUntilSlotEnd?: number | null;
   pricingQuote?: PricingQuote | null;
+  trainerNetCents?: number;
+  chargeTotalCents?: number;
+  sessionSubtotalCents?: number;
+  quoteId?: string | null;
 };
 
 export type ExtensionOptions = {
@@ -50,6 +54,9 @@ export type ExtensionRequestSnapshot = {
   minutes: number;
   amount: number;
   trainerNetCents?: number;
+  chargeTotalCents?: number;
+  sessionSubtotalCents?: number;
+  quoteId?: string | null;
   requestedAt: string;
   expiresAt: string | null;
   requestedBy: string;
@@ -150,7 +157,7 @@ export async function requestSessionExtension(payload: {
 /**
  * Trainer accepts or rejects the trainee's pending request. On reject the
  * timer was never paused (pending phase). On accept the server pauses for
- * the 30s payment window.
+ * the 60s payment window.
  */
 export async function respondToExtensionRequest(payload: {
   sessionId: string;

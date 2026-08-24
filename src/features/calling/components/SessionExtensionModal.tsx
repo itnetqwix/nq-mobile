@@ -121,16 +121,22 @@ export function SessionExtensionModal({
   const { phase, request, message } = state;
 
   const extensionChargeTotal = useMemo(() => {
+    if (request?.chargeTotalCents != null) return request.chargeTotalCents / 100;
     const fromQuote = chargeTotalDollars(quote?.pricingQuote ?? null);
     if (fromQuote != null) return fromQuote;
     return Number(request?.amount ?? quote?.amount ?? 0);
-  }, [quote, request?.amount]);
+  }, [quote, request?.amount, request?.chargeTotalCents]);
 
   const extensionChargeMinor = useMemo(
     () =>
+      request?.chargeTotalCents ??
       quote?.pricingQuote?.chargeTotalCents ??
       Math.round(extensionChargeTotal * 100),
-    [quote?.pricingQuote?.chargeTotalCents, extensionChargeTotal]
+    [
+      request?.chargeTotalCents,
+      quote?.pricingQuote?.chargeTotalCents,
+      extensionChargeTotal,
+    ]
   );
 
   const wallet = useWalletPaymentOption(extensionChargeTotal, paymentMethod === "wallet", billingAddress.country);
@@ -341,7 +347,7 @@ export function SessionExtensionModal({
         walletAmountDollars: mixedSplit.walletPortion,
         pinSessionToken: token,
         customer: userStripeId || undefined,
-        quoteId: quote?.pricingQuote?.quoteId,
+        quoteId: request?.quoteId ?? quote?.pricingQuote?.quoteId,
         chargeTotalCents: extensionChargeMinor,
         billingAddress,
       });
@@ -381,7 +387,7 @@ export function SessionExtensionModal({
       await payAndConfirm({
         method: "wallet",
         pinSessionToken: token,
-        quoteId: quote?.pricingQuote?.quoteId,
+        quoteId: request?.quoteId ?? quote?.pricingQuote?.quoteId,
         chargeTotalCents: extensionChargeMinor,
         billingAddress,
       });
@@ -391,7 +397,7 @@ export function SessionExtensionModal({
     await payAndConfirm({
       method: "card",
       customer: userStripeId || undefined,
-      quoteId: quote?.pricingQuote?.quoteId,
+      quoteId: request?.quoteId ?? quote?.pricingQuote?.quoteId,
       chargeTotalCents: extensionChargeMinor,
       billingAddress,
     });
@@ -692,7 +698,7 @@ export function SessionExtensionModal({
         {renderHeader("Extend this lesson")}
         <Text style={styles.sub}>
           {inExtendWindow
-            ? "Extension time is added to this session. Lesson time keeps running until your Expert accepts. After they accept you have 30 seconds to pay."
+            ? "Extension time is added to this session. Lesson time keeps running until your Expert accepts. After they accept you have 60 seconds to pay."
             : "You can extend when 10 minutes or less remain on the lesson."}
         </Text>
 

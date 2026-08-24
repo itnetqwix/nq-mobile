@@ -17,6 +17,7 @@ export const NOTIFICATION_KIND_AUDIENCE: Record<string, NotificationAudience> = 
   scheduled_overlap_superseded_trainer: "trainer",
   verification_approved: "trainer",
   verification_rejected: "trainer",
+  session_extension_request: "trainer",
   booking_created: "trainer",
   booking_created_instant: "trainer",
   booking_created_scheduled: "trainer",
