@@ -364,6 +364,8 @@ export function InstantLessonProvider({
       const phaseLower = String(phase ?? "").toLowerCase();
 
       if (phaseLower === "cancelled") {
+        invalidateSessionLists();
+        if (lessonId) void endInstantLessonCall(String(lessonId));
         setTraineeBooking((prev) => {
           if (!prev || String(prev.lessonId) !== String(lessonId)) return prev;
           return {
@@ -412,8 +414,7 @@ export function InstantLessonProvider({
             setTrainerIncoming(null);
             setTraineeBooking((prev) => {
               if (!prev || String(prev.lessonId) !== String(lessonId)) return prev;
-              if (prev.step === "accepted") return null;
-              return { ...prev, step: "expired" as const };
+              return { ...prev, step: "expired" as const, minimized: false };
             });
           });
         }
@@ -472,8 +473,7 @@ export function InstantLessonProvider({
       });
       setTraineeBooking((prev) => {
         if (!prev || String(prev.lessonId) !== String(lessonId)) return prev;
-        if (prev.step === "accepted") return null;
-        return { ...prev, step: "expired" as const };
+        return { ...prev, step: "expired" as const, minimized: false };
       });
       invalidateSessionLists();
     };
@@ -868,8 +868,7 @@ export function InstantLessonProvider({
       scheduleExpiry(joinMs, () => {
         setTraineeBooking((prev) => {
           if (!prev || String(prev.lessonId) !== lessonId) return prev;
-          if (prev.step === "accepted") return null;
-          return { ...prev, step: "expired" as const };
+          return { ...prev, step: "expired" as const, minimized: false };
         });
       });
     },

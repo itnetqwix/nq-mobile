@@ -31,6 +31,8 @@ import { GamePlanStatusPill } from "../components/GamePlanStatusPill";
 import { useLessonLiveState } from "../hooks/useLessonLiveState";
 import { useLessonVideoReadiness } from "../hooks/useLessonVideoReadiness";
 import {
+  BOOKING_SOCKET_EVENTS,
+  INSTANT_LESSON_SOCKET_EVENTS,
   LESSON_SESSION_PHASE,
 } from "../../../lib/sessions/sessionContract";
 import {
@@ -1198,6 +1200,80 @@ export function MeetingSurface({
       socket.off("GAME_PLAN_SHARED", onGamePlanShared);
     };
   }, [socket, lessonId, isTrainer]);
+
+  useEffect(() => {
+    if (!socket || !lessonId) return;
+    let handled = false;
+    const matches = (payload: Record<string, unknown> | undefined) => {
+      const id = String(payload?.lessonId ?? payload?.bookingId ?? "");
+      return !id || id === String(lessonId);
+    };
+    const cancelled = (payload: Record<string, unknown> | undefined) => {
+      const phase = String(payload?.phase ?? "").toLowerCase();
+      const status = String(payload?.status ?? "").toLowerCase();
+      return (
+        phase === "cancelled" ||
+        status === "canceled" ||
+        status === "cancelled" ||
+        status === "cancel"
+      );
+    };
+    const leaveUnstarted = (payload?: Record<string, unknown>) => {
+      if (handled) return;
+      if (!matches(payload)) return;
+      if (bothJoined || partnerInSession) return;
+      handled = true;
+      const refund = String(
+        payload?.refundReason ?? payload?.refund_reason ?? ""
+      );
+      const trainerMissed =
+        !isTrainer &&
+        (/join_expired|no_show|scheduled_trainer_no_show/i.test(refund) ||
+          !refund);
+      Alert.alert(
+        "Session did not start",
+        isTrainer
+          ? "This session was cancelled because it never started."
+          : trainerMissed
+            ? "Your Expert didn't join in time. Your payment will be returned to your wallet."
+            : "This session was cancelled. Your payment will be returned to your wallet.",
+        [
+          {
+            text: "OK",
+            onPress: () => {
+              void endCall();
+              onExit();
+            },
+          },
+        ]
+      );
+    };
+    const onPhase = (p: Record<string, unknown>) => {
+      if (!cancelled(p)) return;
+      leaveUnstarted(p);
+    };
+    const onExpire = (p: Record<string, unknown>) => leaveUnstarted(p);
+    const onStatus = (p: Record<string, unknown>) => {
+      if (!cancelled(p)) return;
+      leaveUnstarted(p);
+    };
+    socket.on(INSTANT_LESSON_SOCKET_EVENTS.PHASE, onPhase);
+    socket.on(INSTANT_LESSON_SOCKET_EVENTS.EXPIRE, onExpire);
+    socket.on(BOOKING_SOCKET_EVENTS.STATUS_UPDATED, onStatus);
+    return () => {
+      socket.off(INSTANT_LESSON_SOCKET_EVENTS.PHASE, onPhase);
+      socket.off(INSTANT_LESSON_SOCKET_EVENTS.EXPIRE, onExpire);
+      socket.off(BOOKING_SOCKET_EVENTS.STATUS_UPDATED, onStatus);
+    };
+  }, [
+    socket,
+    lessonId,
+    bothJoined,
+    partnerInSession,
+    isTrainer,
+    endCall,
+    onExit,
+  ]);
 
   const handleReconnectFailedRejoin = useCallback(() => {
     void endCall();

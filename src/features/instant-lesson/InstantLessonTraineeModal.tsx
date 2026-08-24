@@ -311,12 +311,16 @@ export function InstantLessonTraineeModal() {
               <Text style={styles.title}>
                 {step === "declined"
                   ? t("instantLesson.requestDeclined")
-                  : t("instantLesson.requestExpired")}
+                  : traineeBooking.joinDeadlineAt
+                    ? t("instantLesson.expertDidNotJoin")
+                    : t("instantLesson.requestExpired")}
               </Text>
               <Text style={styles.sub}>
                 {step === "declined"
                   ? t("instantLesson.declinedBody")
-                  : t("instantLesson.expiredBody")}
+                  : traineeBooking.joinDeadlineAt
+                    ? t("instantLesson.joinExpiredBody")
+                    : t("instantLesson.expiredBody")}
               </Text>
               <Pressable style={styles.secondaryBtn} onPress={clearTraineeBooking}>
                 <Text style={styles.secondaryBtnText}>{t("common.ok")}</Text>
