@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
@@ -24,7 +24,6 @@ import {
   type SessionWarningKind,
 } from "../components/SessionTimeWarningModal";
 import { TrainerExtensionRequestModal } from "../components/TrainerExtensionRequestModal";
-import { TrainerLessonWrapUpSheet } from "../components/TrainerLessonWrapUpSheet";
 import type { SessionHandoffSummary } from "../sessionLiveApi";
 import type { UseSessionExtensionFlow } from "../useSessionExtensionFlow";
 import { markSessionRatingShown, stashPendingSessionRating } from "../postSessionRatingStore";
@@ -189,9 +188,35 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
     onExit,
   } = props;
 
+  const [postCallGamePlan, setPostCallGamePlan] = useState(false);
+
+  // Trainer post-call: skip wrap-up sheet → open PDF game plan immediately.
+  useEffect(() => {
+    if (!wrapUpOpen || !isTrainer) return;
+    gamePlanOpenedFromWrapUpRef.current = true;
+    setPostCallGamePlan(true);
+    setWrapUpOpen(false);
+    setGamePlanOpen(true);
+  }, [
+    wrapUpOpen,
+    isTrainer,
+    gamePlanOpenedFromWrapUpRef,
+    setWrapUpOpen,
+    setGamePlanOpen,
+  ]);
+
+  const finishPostCallGamePlan = () => {
+    setGamePlanOpen(false);
+    setPostCallGamePlan(false);
+    if (gamePlanOpenedFromWrapUpRef.current) {
+      gamePlanOpenedFromWrapUpRef.current = false;
+      void continueAfterWrapUp();
+    }
+  };
+
   return (
     <>
-      {wrapUpOpen || ratingsOpen ? (
+      {postCallGamePlan || ratingsOpen ? (
         <Animated.View
           pointerEvents="none"
           entering={FadeIn.duration(durations.base)}
@@ -263,13 +288,10 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
               (authUser as { fullname?: string })?.fullname ??
               (authUser as { fullName?: string })?.fullName
             }
-            onClose={() => {
-              setGamePlanOpen(false);
-              if (gamePlanOpenedFromWrapUpRef.current) {
-                gamePlanOpenedFromWrapUpRef.current = false;
-                setWrapUpOpen(true);
-              }
-            }}
+            postCallFlow={postCallGamePlan}
+            onDiscard={finishPostCallGamePlan}
+            onSaved={finishPostCallGamePlan}
+            onClose={finishPostCallGamePlan}
           />
         </>
       ) : null}
@@ -411,20 +433,6 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
         quickExtendCurrency="$"
         onDismiss={() => setActiveWarning(null)}
         autoDismissMs={5000}
-      />
-
-      <TrainerLessonWrapUpSheet
-        visible={wrapUpOpen}
-        onContinue={() => void continueAfterWrapUp()}
-        sessionId={lessonId}
-        traineeId={peerId}
-        traineeName={peerDisplayName}
-        screenshotCount={screenshot.screenshotKeys.length}
-        onOpenGamePlan={() => {
-          gamePlanOpenedFromWrapUpRef.current = true;
-          setWrapUpOpen(false);
-          setGamePlanOpen(true);
-        }}
       />
 
       <RatingsModal

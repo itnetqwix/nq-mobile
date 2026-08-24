@@ -880,7 +880,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L67",
       "id": "docs_openapi_mobile_paths_admin_clip_play_url_id",
-      "community": 100,
+      "community": 413,
       "norm_label": "/admin/clip-play-url/{id}"
     },
     {
@@ -889,7 +889,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L68",
       "id": "docs_openapi_mobile_admin_clip_play_url_id_post",
-      "community": 100,
+      "community": 413,
       "norm_label": "post"
     },
     {
@@ -1114,7 +1114,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L186",
       "id": "docs_openapi_mobile_paths_admin_user_assets_id",
-      "community": 564,
+      "community": 413,
       "norm_label": "/admin/user-assets/{id}"
     },
     {
@@ -1123,7 +1123,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L187",
       "id": "docs_openapi_mobile_admin_user_assets_id_post",
-      "community": 564,
+      "community": 413,
       "norm_label": "post"
     },
     {
@@ -1186,7 +1186,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L254",
       "id": "docs_openapi_mobile_paths_ai_apply_enhanced_profile",
-      "community": 413,
+      "community": 100,
       "norm_label": "/ai/apply-enhanced-profile"
     },
     {
@@ -1195,7 +1195,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L255",
       "id": "docs_openapi_mobile_ai_apply_enhanced_profile_post",
-      "community": 413,
+      "community": 100,
       "norm_label": "post"
     },
     {
@@ -1258,7 +1258,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L322",
       "id": "docs_openapi_mobile_paths_ai_recommend_trainers",
-      "community": 413,
+      "community": 516,
       "norm_label": "/ai/recommend-trainers"
     },
     {
@@ -1267,7 +1267,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L323",
       "id": "docs_openapi_mobile_ai_recommend_trainers_post",
-      "community": 413,
+      "community": 516,
       "norm_label": "post"
     },
     {
@@ -1492,7 +1492,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L543",
       "id": "docs_openapi_mobile_paths_auth_sessions",
-      "community": 100,
+      "community": 413,
       "norm_label": "/auth/sessions"
     },
     {
@@ -1501,7 +1501,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L544",
       "id": "docs_openapi_mobile_auth_sessions_post",
-      "community": 100,
+      "community": 413,
       "norm_label": "post"
     },
     {
@@ -1744,7 +1744,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L781",
       "id": "docs_openapi_mobile_paths_clips_account_reapply",
-      "community": 413,
+      "community": 100,
       "norm_label": "/clips/account/reapply"
     },
     {
@@ -1753,7 +1753,7 @@
       "source_file": "docs/openapi.mobile.json",
       "source_location": "L782",
       "id": "docs_openapi_mobile_clips_account_reapply_post",
-      "community": 413,
+      "community": 100,
       "norm_label": "post"
     },
     {
@@ -9244,7 +9244,7 @@
       "source_file": "src/features/ai/AIAssistantScreen.tsx",
       "source_location": "L86",
       "id": "ai_aiassistantscreen_useaiassistantstyles",
-      "community": 61,
+      "community": 66,
       "norm_label": "useaiassistantstyles()"
     },
     {
@@ -9253,7 +9253,7 @@
       "source_file": "src/features/ai/AIAssistantScreen.tsx",
       "source_location": "L237",
       "id": "ai_aiassistantscreen_aiassistantscreen",
-      "community": 61,
+      "community": 66,
       "norm_label": "aiassistantscreen()"
     },
     {
@@ -9262,7 +9262,7 @@
       "source_file": "src/features/ai/AIFloatingButton.tsx",
       "source_location": "L1",
       "id": "ai_aifloatingbutton",
-      "community": 19,
+      "community": 10,
       "norm_label": "aifloatingbutton.tsx"
     },
     {
@@ -9271,7 +9271,7 @@
       "source_file": "src/features/ai/AIFloatingButton.tsx",
       "source_location": "L11",
       "id": "ai_aifloatingbutton_props",
-      "community": 19,
+      "community": 10,
       "norm_label": "props"
     },
     {
@@ -9280,7 +9280,7 @@
       "source_file": "src/features/ai/AIFloatingButton.tsx",
       "source_location": "L16",
       "id": "ai_aifloatingbutton_aifloatingbutton",
-      "community": 19,
+      "community": 10,
       "norm_label": "aifloatingbutton()"
     },
     {
@@ -9289,7 +9289,7 @@
       "source_file": "src/features/ai/AIFloatingButton.tsx",
       "source_location": "L90",
       "id": "ai_aifloatingbutton_usefabstyles",
-      "community": 19,
+      "community": 10,
       "norm_label": "usefabstyles()"
     },
     {
@@ -9739,7 +9739,7 @@
       "source_file": "src/features/ai/useVoiceInput.ts",
       "source_location": "L37",
       "id": "ai_usevoiceinput_usevoiceinput",
-      "community": 61,
+      "community": 66,
       "norm_label": "usevoiceinput()"
     },
     {
@@ -12799,7 +12799,7 @@
       "source_file": "src/features/bookexpert/lib/trainerBrowseConstants.ts",
       "source_location": "L57",
       "id": "lib_trainerbrowseconstants_filterstoapiparams",
-      "community": 61,
+      "community": 66,
       "norm_label": "filterstoapiparams()"
     },
     {
@@ -12898,7 +12898,7 @@
       "source_file": "src/features/bookexpert/lib/trainerUtils.ts",
       "source_location": "L87",
       "id": "lib_trainerutils_pickmostlikedtrainerids",
-      "community": 61,
+      "community": 66,
       "norm_label": "pickmostlikedtrainerids()"
     },
     {
@@ -13222,7 +13222,7 @@
       "source_file": "src/features/calling/CallContext.tsx",
       "source_location": "L1",
       "id": "calling_callcontext",
-      "community": 107,
+      "community": 61,
       "norm_label": "callcontext.tsx"
     },
     {
@@ -13231,7 +13231,7 @@
       "source_file": "src/features/calling/CallContext.tsx",
       "source_location": "L38",
       "id": "calling_callcontext_cameraoffreason",
-      "community": 107,
+      "community": 61,
       "norm_label": "cameraoffreason"
     },
     {
@@ -13240,7 +13240,7 @@
       "source_file": "src/features/calling/CallContext.tsx",
       "source_location": "L40",
       "id": "calling_callcontext_startargs",
-      "community": 107,
+      "community": 61,
       "norm_label": "startargs"
     },
     {
@@ -13249,7 +13249,7 @@
       "source_file": "src/features/calling/CallContext.tsx",
       "source_location": "L50",
       "id": "calling_callcontext_peerjoinedevent",
-      "community": 107,
+      "community": 61,
       "norm_label": "peerjoinedevent"
     },
     {
@@ -13258,7 +13258,7 @@
       "source_file": "src/features/calling/CallContext.tsx",
       "source_location": "L58",
       "id": "calling_callcontext_callcontextvalue",
-      "community": 107,
+      "community": 61,
       "norm_label": "callcontextvalue"
     },
     {
@@ -13267,7 +13267,7 @@
       "source_file": "src/features/calling/CallContext.tsx",
       "source_location": "L111",
       "id": "calling_callcontext_noop",
-      "community": 107,
+      "community": 61,
       "norm_label": "noop()"
     },
     {
@@ -13276,7 +13276,7 @@
       "source_file": "src/features/calling/CallContext.tsx",
       "source_location": "L113",
       "id": "calling_callcontext_callcontext",
-      "community": 107,
+      "community": 61,
       "norm_label": "callcontext"
     },
     {
@@ -13294,7 +13294,7 @@
       "source_file": "src/features/calling/CallContext.tsx",
       "source_location": "L154",
       "id": "calling_callcontext_providerprops",
-      "community": 107,
+      "community": 61,
       "norm_label": "providerprops"
     },
     {
@@ -13303,7 +13303,7 @@
       "source_file": "src/features/calling/CallContext.tsx",
       "source_location": "L168",
       "id": "calling_callcontext_callprovider",
-      "community": 107,
+      "community": 61,
       "norm_label": "callprovider()"
     },
     {
@@ -13312,7 +13312,7 @@
       "source_file": "src/features/calling/NativeCallEngine.ts",
       "source_location": "L1",
       "id": "calling_nativecallengine",
-      "community": 107,
+      "community": 61,
       "norm_label": "nativecallengine.ts"
     },
     {
@@ -13321,7 +13321,7 @@
       "source_file": "src/features/calling/NativeCallEngine.ts",
       "source_location": "L45",
       "id": "calling_nativecallengine_nativecallengineconfig",
-      "community": 107,
+      "community": 61,
       "norm_label": "nativecallengineconfig"
     },
     {
@@ -13330,7 +13330,7 @@
       "source_file": "src/features/calling/NativeCallEngine.ts",
       "source_location": "L59",
       "id": "calling_nativecallengine_nativecallengineevents",
-      "community": 107,
+      "community": 61,
       "norm_label": "nativecallengineevents"
     },
     {
@@ -14005,7 +14005,7 @@
       "source_file": "src/features/calling/__tests__/liveLessonPostCallLogic.test.ts",
       "source_location": "L1",
       "id": "tests_livelessonpostcalllogic_test",
-      "community": 79,
+      "community": 107,
       "norm_label": "livelessonpostcalllogic.test.ts"
     },
     {
@@ -14248,7 +14248,7 @@
       "source_file": "src/features/calling/annotation/AnnotationToolbar.tsx",
       "source_location": "L1",
       "id": "annotation_annotationtoolbar",
-      "community": 516,
+      "community": 186,
       "norm_label": "annotationtoolbar.tsx"
     },
     {
@@ -15499,7 +15499,7 @@
       "source_file": "src/features/calling/clipEvents.ts",
       "source_location": "L1",
       "id": "calling_clipevents",
-      "community": 62,
+      "community": 450,
       "norm_label": "clipevents.ts"
     },
     {
@@ -15508,7 +15508,7 @@
       "source_file": "src/features/calling/clipEvents.ts",
       "source_location": "L6",
       "id": "calling_clipevents_clip_events",
-      "community": 62,
+      "community": 450,
       "norm_label": "clip_events"
     },
     {
@@ -15517,7 +15517,7 @@
       "source_file": "src/features/calling/clipEvents.ts",
       "source_location": "L26",
       "id": "calling_clipevents_clipuserinfo",
-      "community": 62,
+      "community": 450,
       "norm_label": "clipuserinfo"
     },
     {
@@ -15526,7 +15526,7 @@
       "source_file": "src/features/calling/clipEvents.ts",
       "source_location": "L32",
       "id": "calling_clipevents_readlockmode",
-      "community": 62,
+      "community": 450,
       "norm_label": "readlockmode()"
     },
     {
@@ -15535,7 +15535,7 @@
       "source_file": "src/features/calling/clipEvents.ts",
       "source_location": "L44",
       "id": "calling_clipevents_buildlockmodefields",
-      "community": 62,
+      "community": 450,
       "norm_label": "buildlockmodefields()"
     },
     {
@@ -15544,7 +15544,7 @@
       "source_file": "src/features/calling/clipEvents.ts",
       "source_location": "L54",
       "id": "calling_clipevents_buildfullscreenpayload",
-      "community": 62,
+      "community": 450,
       "norm_label": "buildfullscreenpayload()"
     },
     {
@@ -15553,7 +15553,7 @@
       "source_file": "src/features/calling/clipEvents.ts",
       "source_location": "L73",
       "id": "calling_clipevents_shouldapplyremotesocketevent",
-      "community": 62,
+      "community": 450,
       "norm_label": "shouldapplyremotesocketevent()"
     },
     {
@@ -15562,7 +15562,7 @@
       "source_file": "src/features/calling/clipEvents.ts",
       "source_location": "L91",
       "id": "calling_clipevents_clipselectpayload",
-      "community": 62,
+      "community": 450,
       "norm_label": "clipselectpayload"
     },
     {
@@ -15571,7 +15571,7 @@
       "source_file": "src/features/calling/clipEvents.ts",
       "source_location": "L98",
       "id": "calling_clipevents_clipplaypausepayload",
-      "community": 62,
+      "community": 450,
       "norm_label": "clipplaypausepayload"
     },
     {
@@ -15580,7 +15580,7 @@
       "source_file": "src/features/calling/clipEvents.ts",
       "source_location": "L106",
       "id": "calling_clipevents_clipseekpayload",
-      "community": 62,
+      "community": 450,
       "norm_label": "clipseekpayload"
     },
     {
@@ -16633,7 +16633,7 @@
       "source_file": "src/features/calling/components/ActionButtons.tsx",
       "source_location": "L1",
       "id": "components_actionbuttons",
-      "community": 107,
+      "community": 186,
       "norm_label": "actionbuttons.tsx"
     },
     {
@@ -16642,7 +16642,7 @@
       "source_file": "src/features/calling/components/ActionButtons.tsx",
       "source_location": "L16",
       "id": "components_actionbuttons_actionbuttonsmediaoverride",
-      "community": 107,
+      "community": 186,
       "norm_label": "actionbuttonsmediaoverride"
     },
     {
@@ -16651,7 +16651,7 @@
       "source_file": "src/features/calling/components/ActionButtons.tsx",
       "source_location": "L24",
       "id": "components_actionbuttons_props",
-      "community": 107,
+      "community": 186,
       "norm_label": "props"
     },
     {
@@ -16669,7 +16669,7 @@
       "source_file": "src/features/calling/components/ActionButtons.tsx",
       "source_location": "L237",
       "id": "components_actionbuttons_roundbutton",
-      "community": 107,
+      "community": 186,
       "norm_label": "roundbutton()"
     },
     {
@@ -16678,7 +16678,7 @@
       "source_file": "src/features/calling/components/ActionButtons.tsx",
       "source_location": "L283",
       "id": "components_actionbuttons_styles",
-      "community": 107,
+      "community": 186,
       "norm_label": "styles"
     },
     {
@@ -16741,7 +16741,7 @@
       "source_file": "src/features/calling/components/BackgroundBlurBadge.tsx",
       "source_location": "L1",
       "id": "components_backgroundblurbadge",
-      "community": 186,
+      "community": 61,
       "norm_label": "backgroundblurbadge.tsx"
     },
     {
@@ -16750,7 +16750,7 @@
       "source_file": "src/features/calling/components/BackgroundBlurBadge.tsx",
       "source_location": "L20",
       "id": "components_backgroundblurbadge_props",
-      "community": 186,
+      "community": 61,
       "norm_label": "props"
     },
     {
@@ -16759,7 +16759,7 @@
       "source_file": "src/features/calling/components/BackgroundBlurBadge.tsx",
       "source_location": "L27",
       "id": "components_backgroundblurbadge_backgroundblurbadge",
-      "community": 186,
+      "community": 61,
       "norm_label": "backgroundblurbadge()"
     },
     {
@@ -16768,7 +16768,7 @@
       "source_file": "src/features/calling/components/BackgroundBlurBadge.tsx",
       "source_location": "L51",
       "id": "components_backgroundblurbadge_positionstyles",
-      "community": 186,
+      "community": 61,
       "norm_label": "positionstyles"
     },
     {
@@ -16777,7 +16777,7 @@
       "source_file": "src/features/calling/components/BackgroundBlurBadge.tsx",
       "source_location": "L58",
       "id": "components_backgroundblurbadge_styles",
-      "community": 186,
+      "community": 61,
       "norm_label": "styles"
     },
     {
@@ -17398,7 +17398,7 @@
       "source_file": "src/features/calling/components/DualLiveStage.tsx",
       "source_location": "L1",
       "id": "components_duallivestage",
-      "community": 186,
+      "community": 61,
       "norm_label": "duallivestage.tsx"
     },
     {
@@ -17407,7 +17407,7 @@
       "source_file": "src/features/calling/components/DualLiveStage.tsx",
       "source_location": "L21",
       "id": "components_duallivestage_props",
-      "community": 186,
+      "community": 61,
       "norm_label": "props"
     },
     {
@@ -17416,7 +17416,7 @@
       "source_file": "src/features/calling/components/DualLiveStage.tsx",
       "source_location": "L47",
       "id": "components_duallivestage_duallivestage",
-      "community": 186,
+      "community": 61,
       "norm_label": "duallivestage()"
     },
     {
@@ -17425,7 +17425,7 @@
       "source_file": "src/features/calling/components/DualLiveStage.tsx",
       "source_location": "L132",
       "id": "components_duallivestage_styles",
-      "community": 186,
+      "community": 61,
       "norm_label": "styles"
     },
     {
@@ -17731,7 +17731,7 @@
       "source_file": "src/features/calling/components/MeetingAnnotationToolbar.tsx",
       "source_location": "L1",
       "id": "components_meetingannotationtoolbar",
-      "community": 516,
+      "community": 186,
       "norm_label": "meetingannotationtoolbar.tsx"
     },
     {
@@ -17740,7 +17740,7 @@
       "source_file": "src/features/calling/components/MeetingAnnotationToolbar.tsx",
       "source_location": "L19",
       "id": "components_meetingannotationtoolbar_annotationtool",
-      "community": 516,
+      "community": 186,
       "norm_label": "annotationtool"
     },
     {
@@ -17749,7 +17749,7 @@
       "source_file": "src/features/calling/components/MeetingAnnotationToolbar.tsx",
       "source_location": "L27",
       "id": "components_meetingannotationtoolbar_stroke_colors",
-      "community": 516,
+      "community": 186,
       "norm_label": "stroke_colors"
     },
     {
@@ -17758,7 +17758,7 @@
       "source_file": "src/features/calling/components/MeetingAnnotationToolbar.tsx",
       "source_location": "L29",
       "id": "components_meetingannotationtoolbar_props",
-      "community": 516,
+      "community": 186,
       "norm_label": "props"
     },
     {
@@ -17767,7 +17767,7 @@
       "source_file": "src/features/calling/components/MeetingAnnotationToolbar.tsx",
       "source_location": "L49",
       "id": "components_meetingannotationtoolbar_tools",
-      "community": 516,
+      "community": 186,
       "norm_label": "tools"
     },
     {
@@ -17776,7 +17776,7 @@
       "source_file": "src/features/calling/components/MeetingAnnotationToolbar.tsx",
       "source_location": "L62",
       "id": "components_meetingannotationtoolbar_meetingannotationtoolbar",
-      "community": 516,
+      "community": 186,
       "norm_label": "meetingannotationtoolbar()"
     },
     {
@@ -17785,7 +17785,7 @@
       "source_file": "src/features/calling/components/MeetingAnnotationToolbar.tsx",
       "source_location": "L202",
       "id": "components_meetingannotationtoolbar_styles",
-      "community": 516,
+      "community": 186,
       "norm_label": "styles"
     },
     {
@@ -17947,7 +17947,7 @@
       "source_file": "src/features/calling/components/MeetingLiveNotesPanel.tsx",
       "source_location": "L1",
       "id": "components_meetinglivenotespanel",
-      "community": 150,
+      "community": 186,
       "norm_label": "meetinglivenotespanel.tsx"
     },
     {
@@ -17956,7 +17956,7 @@
       "source_file": "src/features/calling/components/MeetingLiveNotesPanel.tsx",
       "source_location": "L14",
       "id": "components_meetinglivenotespanel_props",
-      "community": 150,
+      "community": 186,
       "norm_label": "props"
     },
     {
@@ -17965,7 +17965,7 @@
       "source_file": "src/features/calling/components/MeetingLiveNotesPanel.tsx",
       "source_location": "L21",
       "id": "components_meetinglivenotespanel_formatelapsed",
-      "community": 150,
+      "community": 186,
       "norm_label": "formatelapsed()"
     },
     {
@@ -17974,7 +17974,7 @@
       "source_file": "src/features/calling/components/MeetingLiveNotesPanel.tsx",
       "source_location": "L28",
       "id": "components_meetinglivenotespanel_meetinglivenotespanel",
-      "community": 150,
+      "community": 186,
       "norm_label": "meetinglivenotespanel()"
     },
     {
@@ -17983,7 +17983,7 @@
       "source_file": "src/features/calling/components/MeetingLiveNotesPanel.tsx",
       "source_location": "L101",
       "id": "components_meetinglivenotespanel_styles",
-      "community": 150,
+      "community": 186,
       "norm_label": "styles"
     },
     {
@@ -17992,7 +17992,7 @@
       "source_file": "src/features/calling/components/MeetingLiveStage.tsx",
       "source_location": "L1",
       "id": "components_meetinglivestage",
-      "community": 186,
+      "community": 61,
       "norm_label": "meetinglivestage.tsx"
     },
     {
@@ -18001,7 +18001,7 @@
       "source_file": "src/features/calling/components/MeetingLiveStage.tsx",
       "source_location": "L13",
       "id": "components_meetinglivestage_props",
-      "community": 186,
+      "community": 61,
       "norm_label": "props"
     },
     {
@@ -18010,7 +18010,7 @@
       "source_file": "src/features/calling/components/MeetingLiveStage.tsx",
       "source_location": "L23",
       "id": "components_meetinglivestage_meetinglivestage",
-      "community": 186,
+      "community": 61,
       "norm_label": "meetinglivestage()"
     },
     {
@@ -18019,7 +18019,7 @@
       "source_file": "src/features/calling/components/MeetingLiveStage.tsx",
       "source_location": "L53",
       "id": "components_meetinglivestage_styles",
-      "community": 186,
+      "community": 61,
       "norm_label": "styles"
     },
     {
@@ -18028,7 +18028,7 @@
       "source_file": "src/features/calling/components/MeetingMiniPip.tsx",
       "source_location": "L1",
       "id": "components_meetingminipip",
-      "community": 186,
+      "community": 61,
       "norm_label": "meetingminipip.tsx"
     },
     {
@@ -18037,7 +18037,7 @@
       "source_file": "src/features/calling/components/MeetingMiniPip.tsx",
       "source_location": "L15",
       "id": "components_meetingminipip_props",
-      "community": 186,
+      "community": 61,
       "norm_label": "props"
     },
     {
@@ -18055,7 +18055,7 @@
       "source_file": "src/features/calling/components/MeetingMiniPip.tsx",
       "source_location": "L65",
       "id": "components_meetingminipip_styles",
-      "community": 186,
+      "community": 61,
       "norm_label": "styles"
     },
     {
@@ -18145,7 +18145,7 @@
       "source_file": "src/features/calling/components/MeetingTraineeNotesPanel.tsx",
       "source_location": "L1",
       "id": "components_meetingtraineenotespanel",
-      "community": 150,
+      "community": 186,
       "norm_label": "meetingtraineenotespanel.tsx"
     },
     {
@@ -18154,7 +18154,7 @@
       "source_file": "src/features/calling/components/MeetingTraineeNotesPanel.tsx",
       "source_location": "L7",
       "id": "components_meetingtraineenotespanel_props",
-      "community": 150,
+      "community": 186,
       "norm_label": "props"
     },
     {
@@ -18163,7 +18163,7 @@
       "source_file": "src/features/calling/components/MeetingTraineeNotesPanel.tsx",
       "source_location": "L13",
       "id": "components_meetingtraineenotespanel_meetingtraineenotespanel",
-      "community": 150,
+      "community": 186,
       "norm_label": "meetingtraineenotespanel()"
     },
     {
@@ -18172,7 +18172,7 @@
       "source_file": "src/features/calling/components/MeetingTraineeNotesPanel.tsx",
       "source_location": "L45",
       "id": "components_meetingtraineenotespanel_styles",
-      "community": 150,
+      "community": 186,
       "norm_label": "styles"
     },
     {
@@ -18181,7 +18181,7 @@
       "source_file": "src/features/calling/components/MeetingTrainerOverflowMenu.tsx",
       "source_location": "L1",
       "id": "components_meetingtraineroverflowmenu",
-      "community": 107,
+      "community": 186,
       "norm_label": "meetingtraineroverflowmenu.tsx"
     },
     {
@@ -18190,7 +18190,7 @@
       "source_file": "src/features/calling/components/MeetingTrainerOverflowMenu.tsx",
       "source_location": "L6",
       "id": "components_meetingtraineroverflowmenu_traineroverflowaction",
-      "community": 107,
+      "community": 186,
       "norm_label": "traineroverflowaction"
     },
     {
@@ -18199,7 +18199,7 @@
       "source_file": "src/features/calling/components/MeetingTrainerOverflowMenu.tsx",
       "source_location": "L8",
       "id": "components_meetingtraineroverflowmenu_menuitem",
-      "community": 107,
+      "community": 186,
       "norm_label": "menuitem"
     },
     {
@@ -18208,7 +18208,7 @@
       "source_file": "src/features/calling/components/MeetingTrainerOverflowMenu.tsx",
       "source_location": "L16",
       "id": "components_meetingtraineroverflowmenu_props",
-      "community": 107,
+      "community": 186,
       "norm_label": "props"
     },
     {
@@ -18217,7 +18217,7 @@
       "source_file": "src/features/calling/components/MeetingTrainerOverflowMenu.tsx",
       "source_location": "L23",
       "id": "components_meetingtraineroverflowmenu_meetingtraineroverflowmenu",
-      "community": 107,
+      "community": 186,
       "norm_label": "meetingtraineroverflowmenu()"
     },
     {
@@ -18226,7 +18226,7 @@
       "source_file": "src/features/calling/components/MeetingTrainerOverflowMenu.tsx",
       "source_location": "L74",
       "id": "components_meetingtraineroverflowmenu_styles",
-      "community": 107,
+      "community": 186,
       "norm_label": "styles"
     },
     {
@@ -18325,7 +18325,7 @@
       "source_file": "src/features/calling/components/PortraitCallChrome.tsx",
       "source_location": "L1",
       "id": "components_portraitcallchrome",
-      "community": 186,
+      "community": 61,
       "norm_label": "portraitcallchrome.tsx"
     },
     {
@@ -18334,7 +18334,7 @@
       "source_file": "src/features/calling/components/PortraitCallChrome.tsx",
       "source_location": "L27",
       "id": "components_portraitcallchrome_props",
-      "community": 186,
+      "community": 61,
       "norm_label": "props"
     },
     {
@@ -18343,7 +18343,7 @@
       "source_file": "src/features/calling/components/PortraitCallChrome.tsx",
       "source_location": "L43",
       "id": "components_portraitcallchrome_portraitcallchrome",
-      "community": 186,
+      "community": 61,
       "norm_label": "portraitcallchrome()"
     },
     {
@@ -18352,7 +18352,7 @@
       "source_file": "src/features/calling/components/PortraitCallChrome.tsx",
       "source_location": "L147",
       "id": "components_portraitcallchrome_circlebtn",
-      "community": 186,
+      "community": 61,
       "norm_label": "circlebtn()"
     },
     {
@@ -18361,7 +18361,7 @@
       "source_file": "src/features/calling/components/PortraitCallChrome.tsx",
       "source_location": "L179",
       "id": "components_portraitcallchrome_styles",
-      "community": 186,
+      "community": 61,
       "norm_label": "styles"
     },
     {
@@ -18370,7 +18370,7 @@
       "source_file": "src/features/calling/components/PortraitCallOverlay.tsx",
       "source_location": "L1",
       "id": "components_portraitcalloverlay",
-      "community": 186,
+      "community": 150,
       "norm_label": "portraitcalloverlay.tsx"
     },
     {
@@ -18379,7 +18379,7 @@
       "source_file": "src/features/calling/components/PortraitCallOverlay.tsx",
       "source_location": "L21",
       "id": "components_portraitcalloverlay_props",
-      "community": 186,
+      "community": 150,
       "norm_label": "props"
     },
     {
@@ -18388,7 +18388,7 @@
       "source_file": "src/features/calling/components/PortraitCallOverlay.tsx",
       "source_location": "L36",
       "id": "components_portraitcalloverlay_portraitcalloverlay",
-      "community": 186,
+      "community": 150,
       "norm_label": "portraitcalloverlay()"
     },
     {
@@ -18397,7 +18397,7 @@
       "source_file": "src/features/calling/components/PortraitCallOverlay.tsx",
       "source_location": "L126",
       "id": "components_portraitcalloverlay_styles",
-      "community": 186,
+      "community": 150,
       "norm_label": "styles"
     },
     {
@@ -18442,7 +18442,7 @@
       "source_file": "src/features/calling/components/ReconnectFailedOverlay.tsx",
       "source_location": "L1",
       "id": "components_reconnectfailedoverlay",
-      "community": 79,
+      "community": 186,
       "norm_label": "reconnectfailedoverlay.tsx"
     },
     {
@@ -18451,7 +18451,7 @@
       "source_file": "src/features/calling/components/ReconnectFailedOverlay.tsx",
       "source_location": "L5",
       "id": "components_reconnectfailedoverlay_props",
-      "community": 79,
+      "community": 186,
       "norm_label": "props"
     },
     {
@@ -18460,7 +18460,7 @@
       "source_file": "src/features/calling/components/ReconnectFailedOverlay.tsx",
       "source_location": "L14",
       "id": "components_reconnectfailedoverlay_reconnectfailedoverlay",
-      "community": 79,
+      "community": 186,
       "norm_label": "reconnectfailedoverlay()"
     },
     {
@@ -18469,7 +18469,7 @@
       "source_file": "src/features/calling/components/ReconnectFailedOverlay.tsx",
       "source_location": "L35",
       "id": "components_reconnectfailedoverlay_styles",
-      "community": 79,
+      "community": 186,
       "norm_label": "styles"
     },
     {
@@ -18478,7 +18478,7 @@
       "source_file": "src/features/calling/components/RecordingBar.tsx",
       "source_location": "L1",
       "id": "components_recordingbar",
-      "community": 107,
+      "community": 186,
       "norm_label": "recordingbar.tsx"
     },
     {
@@ -18487,7 +18487,7 @@
       "source_file": "src/features/calling/components/RecordingBar.tsx",
       "source_location": "L10",
       "id": "components_recordingbar_props",
-      "community": 107,
+      "community": 186,
       "norm_label": "props"
     },
     {
@@ -18496,7 +18496,7 @@
       "source_file": "src/features/calling/components/RecordingBar.tsx",
       "source_location": "L16",
       "id": "components_recordingbar_recordingbar",
-      "community": 107,
+      "community": 186,
       "norm_label": "recordingbar()"
     },
     {
@@ -18505,7 +18505,7 @@
       "source_file": "src/features/calling/components/RecordingBar.tsx",
       "source_location": "L93",
       "id": "components_recordingbar_styles",
-      "community": 107,
+      "community": 186,
       "norm_label": "styles"
     },
     {
@@ -18791,7 +18791,7 @@
       "label": "SessionGamePlanModal()",
       "file_type": "code",
       "source_file": "src/features/calling/components/SessionGamePlanModal.tsx",
-      "source_location": "L83",
+      "source_location": "L89",
       "id": "components_sessiongameplanmodal_sessiongameplanmodal",
       "community": 104,
       "norm_label": "sessiongameplanmodal()"
@@ -19315,7 +19315,7 @@
       "source_file": "src/features/calling/components/UserBox.tsx",
       "source_location": "L1",
       "id": "components_userbox",
-      "community": 186,
+      "community": 61,
       "norm_label": "userbox.tsx"
     },
     {
@@ -19324,7 +19324,7 @@
       "source_file": "src/features/calling/components/UserBox.tsx",
       "source_location": "L33",
       "id": "components_userbox_resolveavataruri",
-      "community": 186,
+      "community": 61,
       "norm_label": "resolveavataruri()"
     },
     {
@@ -19333,7 +19333,7 @@
       "source_file": "src/features/calling/components/UserBox.tsx",
       "source_location": "L40",
       "id": "components_userbox_userboxprops",
-      "community": 186,
+      "community": 61,
       "norm_label": "userboxprops"
     },
     {
@@ -19342,7 +19342,7 @@
       "source_file": "src/features/calling/components/UserBox.tsx",
       "source_location": "L63",
       "id": "components_userbox_userbox",
-      "community": 186,
+      "community": 61,
       "norm_label": "userbox()"
     },
     {
@@ -19351,7 +19351,7 @@
       "source_file": "src/features/calling/components/UserBox.tsx",
       "source_location": "L133",
       "id": "components_userbox_userboxminiprops",
-      "community": 186,
+      "community": 61,
       "norm_label": "userboxminiprops"
     },
     {
@@ -19360,7 +19360,7 @@
       "source_file": "src/features/calling/components/UserBox.tsx",
       "source_location": "L143",
       "id": "components_userbox_userboxmini",
-      "community": 186,
+      "community": 61,
       "norm_label": "userboxmini()"
     },
     {
@@ -19369,7 +19369,7 @@
       "source_file": "src/features/calling/components/UserBox.tsx",
       "source_location": "L184",
       "id": "components_userbox_styles",
-      "community": 186,
+      "community": 61,
       "norm_label": "styles"
     },
     {
@@ -19405,7 +19405,7 @@
       "source_file": "src/features/calling/crossPlatformParity.check.ts",
       "source_location": "L1",
       "id": "calling_crossplatformparity_check",
-      "community": 62,
+      "community": 450,
       "norm_label": "crossplatformparity.check.ts"
     },
     {
@@ -19414,7 +19414,7 @@
       "source_file": "src/features/calling/crossPlatformParity.check.ts",
       "source_location": "L11",
       "id": "calling_crossplatformparity_check_assert",
-      "community": 62,
+      "community": 450,
       "norm_label": "assert()"
     },
     {
@@ -19423,7 +19423,7 @@
       "source_file": "src/features/calling/crossPlatformParity.check.ts",
       "source_location": "L17",
       "id": "calling_crossplatformparity_check_fields",
-      "community": 62,
+      "community": 450,
       "norm_label": "fields"
     },
     {
@@ -19432,7 +19432,7 @@
       "source_file": "src/features/calling/crossPlatformParity.check.ts",
       "source_location": "L20",
       "id": "calling_crossplatformparity_check_stroke",
-      "community": 62,
+      "community": 450,
       "norm_label": "stroke"
     },
     {
@@ -19441,7 +19441,7 @@
       "source_file": "src/features/calling/crossPlatformParity.check.ts",
       "source_location": "L28",
       "id": "calling_crossplatformparity_check_parsed",
-      "community": 62,
+      "community": 450,
       "norm_label": "parsed"
     },
     {
@@ -19450,7 +19450,7 @@
       "source_file": "src/features/calling/crossPlatformParity.check.ts",
       "source_location": "L31",
       "id": "calling_crossplatformparity_check_weblegacy",
-      "community": 62,
+      "community": 450,
       "norm_label": "weblegacy"
     },
     {
@@ -19459,7 +19459,7 @@
       "source_file": "src/features/calling/crossPlatformParity.check.ts",
       "source_location": "L39",
       "id": "calling_crossplatformparity_check_fromweb",
-      "community": 62,
+      "community": 450,
       "norm_label": "fromweb"
     },
     {
@@ -20260,7 +20260,7 @@
       "source_file": "src/features/calling/hooks/useLessonLiveState.ts",
       "source_location": "L5",
       "id": "hooks_uselessonlivestate_livenote",
-      "community": 150,
+      "community": 186,
       "norm_label": "livenote"
     },
     {
@@ -20386,7 +20386,7 @@
       "source_file": "src/features/calling/hooks/useMeetingScreenshotPresence.ts",
       "source_location": "L1",
       "id": "hooks_usemeetingscreenshotpresence",
-      "community": 62,
+      "community": 450,
       "norm_label": "usemeetingscreenshotpresence.ts"
     },
     {
@@ -20395,7 +20395,7 @@
       "source_file": "src/features/calling/hooks/useMeetingScreenshotPresence.ts",
       "source_location": "L9",
       "id": "hooks_usemeetingscreenshotpresence_args",
-      "community": 62,
+      "community": 450,
       "norm_label": "args"
     },
     {
@@ -20404,7 +20404,7 @@
       "source_file": "src/features/calling/hooks/useMeetingScreenshotPresence.ts",
       "source_location": "L18",
       "id": "hooks_usemeetingscreenshotpresence_usemeetingscreenshotpresence",
-      "community": 62,
+      "community": 450,
       "norm_label": "usemeetingscreenshotpresence()"
     },
     {
@@ -20440,7 +20440,7 @@
       "source_file": "src/features/calling/iceServers.ts",
       "source_location": "L1",
       "id": "calling_iceservers",
-      "community": 107,
+      "community": 61,
       "norm_label": "iceservers.ts"
     },
     {
@@ -20449,7 +20449,7 @@
       "source_file": "src/features/calling/iceServers.ts",
       "source_location": "L9",
       "id": "calling_iceservers_default_ice_servers",
-      "community": 107,
+      "community": 61,
       "norm_label": "default_ice_servers"
     },
     {
@@ -20458,7 +20458,7 @@
       "source_file": "src/features/calling/iceServers.ts",
       "source_location": "L20",
       "id": "calling_iceservers_sanitizeiceservers",
-      "community": 107,
+      "community": 61,
       "norm_label": "sanitizeiceservers()"
     },
     {
@@ -20467,7 +20467,7 @@
       "source_file": "src/features/calling/iceServers.ts",
       "source_location": "L59",
       "id": "calling_iceservers_buildiceconfig",
-      "community": 107,
+      "community": 61,
       "norm_label": "buildiceconfig()"
     },
     {
@@ -21007,7 +21007,7 @@
       "source_file": "src/features/calling/liveLessonPostCallLogic.ts",
       "source_location": "L1",
       "id": "calling_livelessonpostcalllogic",
-      "community": 79,
+      "community": 107,
       "norm_label": "livelessonpostcalllogic.ts"
     },
     {
@@ -21016,7 +21016,7 @@
       "source_file": "src/features/calling/liveLessonPostCallLogic.ts",
       "source_location": "L3",
       "id": "calling_livelessonpostcalllogic_shoulddeferpostcallonlessonend",
-      "community": 79,
+      "community": 107,
       "norm_label": "shoulddeferpostcallonlessonend()"
     },
     {
@@ -21025,7 +21025,7 @@
       "source_file": "src/features/calling/liveLessonPostCallLogic.ts",
       "source_location": "L17",
       "id": "calling_livelessonpostcalllogic_caninitiatorskipwaiting",
-      "community": 79,
+      "community": 107,
       "norm_label": "caninitiatorskipwaiting()"
     },
     {
@@ -21034,7 +21034,7 @@
       "source_file": "src/features/calling/liveLessonPostCallLogic.ts",
       "source_location": "L25",
       "id": "calling_livelessonpostcalllogic_shouldconfirmextensiondismiss",
-      "community": 79,
+      "community": 107,
       "norm_label": "shouldconfirmextensiondismiss()"
     },
     {
@@ -21115,7 +21115,7 @@
       "source_file": "src/features/calling/meeting/MeetingChrome.tsx",
       "source_location": "L1",
       "id": "meeting_meetingchrome",
-      "community": 107,
+      "community": 186,
       "norm_label": "meetingchrome.tsx"
     },
     {
@@ -21124,7 +21124,7 @@
       "source_file": "src/features/calling/meeting/MeetingChrome.tsx",
       "source_location": "L28",
       "id": "meeting_meetingchrome_chromeinsets",
-      "community": 107,
+      "community": 186,
       "norm_label": "chromeinsets"
     },
     {
@@ -21133,7 +21133,7 @@
       "source_file": "src/features/calling/meeting/MeetingChrome.tsx",
       "source_location": "L33",
       "id": "meeting_meetingchrome_instantrecordingchrome",
-      "community": 107,
+      "community": 186,
       "norm_label": "instantrecordingchrome"
     },
     {
@@ -21142,7 +21142,7 @@
       "source_file": "src/features/calling/meeting/MeetingChrome.tsx",
       "source_location": "L44",
       "id": "meeting_meetingchrome_lessontimerchrome",
-      "community": 107,
+      "community": 186,
       "norm_label": "lessontimerchrome"
     },
     {
@@ -21151,7 +21151,7 @@
       "source_file": "src/features/calling/meeting/MeetingChrome.tsx",
       "source_location": "L53",
       "id": "meeting_meetingchrome_drawingsyncchrome",
-      "community": 107,
+      "community": 186,
       "norm_label": "drawingsyncchrome"
     },
     {
@@ -21160,7 +21160,7 @@
       "source_file": "src/features/calling/meeting/MeetingChrome.tsx",
       "source_location": "L60",
       "id": "meeting_meetingchrome_meetingchrome",
-      "community": 107,
+      "community": 186,
       "norm_label": "meetingchrome()"
     },
     {
@@ -21250,7 +21250,7 @@
       "source_file": "src/features/calling/meeting/MeetingInlineBanners.tsx",
       "source_location": "L22",
       "id": "meeting_meetinginlinebanners_meetingrecordingtraineenotice",
-      "community": 107,
+      "community": 186,
       "norm_label": "meetingrecordingtraineenotice()"
     },
     {
@@ -21259,7 +21259,7 @@
       "source_file": "src/features/calling/meeting/MeetingInlineBanners.tsx",
       "source_location": "L44",
       "id": "meeting_meetinginlinebanners_meetingrecordinguploadnotice",
-      "community": 107,
+      "community": 186,
       "norm_label": "meetingrecordinguploadnotice()"
     },
     {
@@ -21365,7 +21365,7 @@
       "label": "DepartureApi",
       "file_type": "code",
       "source_file": "src/features/calling/meeting/MeetingSessionModals.tsx",
-      "source_location": "L33",
+      "source_location": "L32",
       "id": "meeting_meetingsessionmodals_departureapi",
       "community": 43,
       "norm_label": "departureapi"
@@ -21374,7 +21374,7 @@
       "label": "ScreenshotApi",
       "file_type": "code",
       "source_file": "src/features/calling/meeting/MeetingSessionModals.tsx",
-      "source_location": "L42",
+      "source_location": "L41",
       "id": "meeting_meetingsessionmodals_screenshotapi",
       "community": 43,
       "norm_label": "screenshotapi"
@@ -21383,7 +21383,7 @@
       "label": "LiveLessonUxApi",
       "file_type": "code",
       "source_file": "src/features/calling/meeting/MeetingSessionModals.tsx",
-      "source_location": "L49",
+      "source_location": "L48",
       "id": "meeting_meetingsessionmodals_livelessonuxapi",
       "community": 43,
       "norm_label": "livelessonuxapi"
@@ -21392,7 +21392,7 @@
       "label": "ExtensionPreview",
       "file_type": "code",
       "source_file": "src/features/calling/meeting/MeetingSessionModals.tsx",
-      "source_location": "L55",
+      "source_location": "L54",
       "id": "meeting_meetingsessionmodals_extensionpreview",
       "community": 43,
       "norm_label": "extensionpreview"
@@ -21401,7 +21401,7 @@
       "label": "MeetingSessionModalsProps",
       "file_type": "code",
       "source_file": "src/features/calling/meeting/MeetingSessionModals.tsx",
-      "source_location": "L60",
+      "source_location": "L59",
       "id": "meeting_meetingsessionmodals_meetingsessionmodalsprops",
       "community": 43,
       "norm_label": "meetingsessionmodalsprops"
@@ -21410,7 +21410,7 @@
       "label": "MeetingSessionModals()",
       "file_type": "code",
       "source_file": "src/features/calling/meeting/MeetingSessionModals.tsx",
-      "source_location": "L126",
+      "source_location": "L125",
       "id": "meeting_meetingsessionmodals_meetingsessionmodals",
       "community": 79,
       "norm_label": "meetingsessionmodals()"
@@ -21419,7 +21419,7 @@
       "label": "styles",
       "file_type": "code",
       "source_file": "src/features/calling/meeting/MeetingSessionModals.tsx",
-      "source_location": "L483",
+      "source_location": "L491",
       "id": "meeting_meetingsessionmodals_styles",
       "community": 43,
       "norm_label": "styles"
@@ -21502,7 +21502,7 @@
       "source_file": "src/features/calling/meeting/MeetingTopToolButton.tsx",
       "source_location": "L6",
       "id": "meeting_meetingtoptoolbutton_meetingtoptoolbutton",
-      "community": 107,
+      "community": 186,
       "norm_label": "meetingtoptoolbutton()"
     },
     {
@@ -21790,7 +21790,7 @@
       "source_file": "src/features/calling/meeting/useMeetingPostCallFlow.ts",
       "source_location": "L34",
       "id": "meeting_usemeetingpostcallflow_usemeetingpostcallflow",
-      "community": 79,
+      "community": 107,
       "norm_label": "usemeetingpostcallflow()"
     },
     {
@@ -21898,7 +21898,7 @@
       "source_file": "src/features/calling/meetingIceServers.ts",
       "source_location": "L1",
       "id": "calling_meetingiceservers",
-      "community": 107,
+      "community": 61,
       "norm_label": "meetingiceservers.ts"
     },
     {
@@ -21907,7 +21907,7 @@
       "source_file": "src/features/calling/meetingIceServers.ts",
       "source_location": "L4",
       "id": "calling_meetingiceservers_parseiceserversfromsession",
-      "community": 107,
+      "community": 61,
       "norm_label": "parseiceserversfromsession()"
     },
     {
@@ -22006,7 +22006,7 @@
       "source_file": "src/features/calling/meetingStreamLabels.ts",
       "source_location": "L1",
       "id": "calling_meetingstreamlabels",
-      "community": 107,
+      "community": 61,
       "norm_label": "meetingstreamlabels.ts"
     },
     {
@@ -22015,7 +22015,7 @@
       "source_file": "src/features/calling/meetingStreamLabels.ts",
       "source_location": "L4",
       "id": "calling_meetingstreamlabels_streamoffhintfortile",
-      "community": 107,
+      "community": 61,
       "norm_label": "streamoffhintfortile()"
     },
     {
@@ -23320,7 +23320,7 @@
       "source_file": "src/features/calling/types.ts",
       "source_location": "L1",
       "id": "calling_types",
-      "community": 186,
+      "community": 61,
       "norm_label": "types.ts"
     },
     {
@@ -23329,7 +23329,7 @@
       "source_file": "src/features/calling/types.ts",
       "source_location": "L12",
       "id": "calling_types_sessionrole",
-      "community": 107,
+      "community": 61,
       "norm_label": "sessionrole"
     },
     {
@@ -23338,7 +23338,7 @@
       "source_file": "src/features/calling/types.ts",
       "source_location": "L14",
       "id": "calling_types_callparticipant",
-      "community": 186,
+      "community": 61,
       "norm_label": "callparticipant"
     },
     {
@@ -23347,7 +23347,7 @@
       "source_file": "src/features/calling/types.ts",
       "source_location": "L21",
       "id": "calling_types_iceserver",
-      "community": 107,
+      "community": 61,
       "norm_label": "iceserver"
     },
     {
@@ -23356,7 +23356,7 @@
       "source_file": "src/features/calling/types.ts",
       "source_location": "L23",
       "id": "calling_types_callsessioninfo",
-      "community": 186,
+      "community": 61,
       "norm_label": "callsessioninfo"
     },
     {
@@ -23374,7 +23374,7 @@
       "source_file": "src/features/calling/types.ts",
       "source_location": "L46",
       "id": "calling_types_callenginestate",
-      "community": 186,
+      "community": 61,
       "norm_label": "callenginestate"
     },
     {
@@ -24148,7 +24148,7 @@
       "source_file": "src/features/calling/useSessionDeparture.ts",
       "source_location": "L36",
       "id": "calling_usesessiondeparture_usesessiondeparture",
-      "community": 79,
+      "community": 107,
       "norm_label": "usesessiondeparture()"
     },
     {
@@ -24364,7 +24364,7 @@
       "source_file": "src/features/calling/webrtcSignalingErrors.ts",
       "source_location": "L1",
       "id": "calling_webrtcsignalingerrors",
-      "community": 107,
+      "community": 61,
       "norm_label": "webrtcsignalingerrors.ts"
     },
     {
@@ -24373,7 +24373,7 @@
       "source_file": "src/features/calling/webrtcSignalingErrors.ts",
       "source_location": "L2",
       "id": "calling_webrtcsignalingerrors_isbenignwebrtcsignalingerror",
-      "community": 107,
+      "community": 61,
       "norm_label": "isbenignwebrtcsignalingerror()"
     },
     {
@@ -26308,7 +26308,7 @@
       "source_file": "src/features/chats/hooks/useChatRoomChrome.ts",
       "source_location": "L1",
       "id": "hooks_usechatroomchrome",
-      "community": 61,
+      "community": 66,
       "norm_label": "usechatroomchrome.ts"
     },
     {
@@ -26317,7 +26317,7 @@
       "source_file": "src/features/chats/hooks/useChatRoomChrome.ts",
       "source_location": "L24",
       "id": "hooks_usechatroomchrome_usechatroomchrome",
-      "community": 61,
+      "community": 66,
       "norm_label": "usechatroomchrome()"
     },
     {
@@ -27352,7 +27352,7 @@
       "source_file": "src/features/chats/screens/ArchivedChatsScreen.tsx",
       "source_location": "L1",
       "id": "screens_archivedchatsscreen",
-      "community": 61,
+      "community": 66,
       "norm_label": "archivedchatsscreen.tsx"
     },
     {
@@ -27361,7 +27361,7 @@
       "source_file": "src/features/chats/screens/ArchivedChatsScreen.tsx",
       "source_location": "L34",
       "id": "screens_archivedchatsscreen_partnerfromconversation",
-      "community": 61,
+      "community": 66,
       "norm_label": "partnerfromconversation()"
     },
     {
@@ -27370,7 +27370,7 @@
       "source_file": "src/features/chats/screens/ArchivedChatsScreen.tsx",
       "source_location": "L39",
       "id": "screens_archivedchatsscreen_archivedchatsscreen",
-      "community": 61,
+      "community": 66,
       "norm_label": "archivedchatsscreen()"
     },
     {
@@ -29413,7 +29413,7 @@
       "source_file": "src/features/dashboard/components/home/ForYouTrainersSection.tsx",
       "source_location": "L1",
       "id": "home_foryoutrainerssection",
-      "community": 61,
+      "community": 19,
       "norm_label": "foryoutrainerssection.tsx"
     },
     {
@@ -29422,7 +29422,7 @@
       "source_file": "src/features/dashboard/components/home/ForYouTrainersSection.tsx",
       "source_location": "L25",
       "id": "home_foryoutrainerssection_props",
-      "community": 61,
+      "community": 19,
       "norm_label": "props"
     },
     {
@@ -29431,7 +29431,7 @@
       "source_file": "src/features/dashboard/components/home/ForYouTrainersSection.tsx",
       "source_location": "L31",
       "id": "home_foryoutrainerssection_foryoutrainerssection",
-      "community": 61,
+      "community": 19,
       "norm_label": "foryoutrainerssection()"
     },
     {
@@ -29440,7 +29440,7 @@
       "source_file": "src/features/dashboard/components/home/ForYouTrainersSection.tsx",
       "source_location": "L128",
       "id": "home_foryoutrainerssection_reasonicon",
-      "community": 61,
+      "community": 19,
       "norm_label": "reasonicon()"
     },
     {
@@ -29449,7 +29449,7 @@
       "source_file": "src/features/dashboard/components/home/ForYouTrainersSection.tsx",
       "source_location": "L140",
       "id": "home_foryoutrainerssection_formatreason",
-      "community": 61,
+      "community": 19,
       "norm_label": "formatreason()"
     },
     {
@@ -29458,7 +29458,7 @@
       "source_file": "src/features/dashboard/components/home/ForYouTrainersSection.tsx",
       "source_location": "L160",
       "id": "home_foryoutrainerssection_usestyles",
-      "community": 61,
+      "community": 19,
       "norm_label": "usestyles()"
     },
     {
@@ -29467,7 +29467,7 @@
       "source_file": "src/features/dashboard/components/home/GuestSeededCoachesSection.tsx",
       "source_location": "L1",
       "id": "home_guestseededcoachessection",
-      "community": 61,
+      "community": 66,
       "norm_label": "guestseededcoachessection.tsx"
     },
     {
@@ -29476,7 +29476,7 @@
       "source_file": "src/features/dashboard/components/home/GuestSeededCoachesSection.tsx",
       "source_location": "L18",
       "id": "home_guestseededcoachessection_props",
-      "community": 61,
+      "community": 66,
       "norm_label": "props"
     },
     {
@@ -29485,7 +29485,7 @@
       "source_file": "src/features/dashboard/components/home/GuestSeededCoachesSection.tsx",
       "source_location": "L27",
       "id": "home_guestseededcoachessection_guestseededcoachessection",
-      "community": 61,
+      "community": 66,
       "norm_label": "guestseededcoachessection()"
     },
     {
@@ -29494,7 +29494,7 @@
       "source_file": "src/features/dashboard/components/home/GuestSeededCoachesSection.tsx",
       "source_location": "L100",
       "id": "home_guestseededcoachessection_usestyles",
-      "community": 61,
+      "community": 66,
       "norm_label": "usestyles()"
     },
     {
@@ -29665,7 +29665,7 @@
       "source_file": "src/features/dashboard/components/home/PastBookedTrainersSection.tsx",
       "source_location": "L1",
       "id": "home_pastbookedtrainerssection",
-      "community": 61,
+      "community": 66,
       "norm_label": "pastbookedtrainerssection.tsx"
     },
     {
@@ -29674,7 +29674,7 @@
       "source_file": "src/features/dashboard/components/home/PastBookedTrainersSection.tsx",
       "source_location": "L17",
       "id": "home_pastbookedtrainerssection_props",
-      "community": 61,
+      "community": 66,
       "norm_label": "props"
     },
     {
@@ -29683,7 +29683,7 @@
       "source_file": "src/features/dashboard/components/home/PastBookedTrainersSection.tsx",
       "source_location": "L21",
       "id": "home_pastbookedtrainerssection_pastbookedtrainerssection",
-      "community": 61,
+      "community": 66,
       "norm_label": "pastbookedtrainerssection()"
     },
     {
@@ -29692,7 +29692,7 @@
       "source_file": "src/features/dashboard/components/home/PastBookedTrainersSection.tsx",
       "source_location": "L79",
       "id": "home_pastbookedtrainerssection_usestyles",
-      "community": 61,
+      "community": 66,
       "norm_label": "usestyles()"
     },
     {
@@ -29701,7 +29701,7 @@
       "source_file": "src/features/dashboard/components/home/RecentExpertsSection.tsx",
       "source_location": "L1",
       "id": "home_recentexpertssection",
-      "community": 61,
+      "community": 66,
       "norm_label": "recentexpertssection.tsx"
     },
     {
@@ -29710,7 +29710,7 @@
       "source_file": "src/features/dashboard/components/home/RecentExpertsSection.tsx",
       "source_location": "L18",
       "id": "home_recentexpertssection_expertrow",
-      "community": 61,
+      "community": 66,
       "norm_label": "expertrow"
     },
     {
@@ -29719,7 +29719,7 @@
       "source_file": "src/features/dashboard/components/home/RecentExpertsSection.tsx",
       "source_location": "L26",
       "id": "home_recentexpertssection_props",
-      "community": 61,
+      "community": 66,
       "norm_label": "props"
     },
     {
@@ -29737,7 +29737,7 @@
       "source_file": "src/features/dashboard/components/home/RecentExpertsSection.tsx",
       "source_location": "L64",
       "id": "home_recentexpertssection_recentexpertssection",
-      "community": 61,
+      "community": 66,
       "norm_label": "recentexpertssection()"
     },
     {
@@ -29746,7 +29746,7 @@
       "source_file": "src/features/dashboard/components/home/RecentExpertsSection.tsx",
       "source_location": "L138",
       "id": "home_recentexpertssection_usestyles",
-      "community": 61,
+      "community": 66,
       "norm_label": "usestyles()"
     },
     {
@@ -29890,7 +29890,7 @@
       "source_file": "src/features/dashboard/components/home/TopRatedExpertsSection.tsx",
       "source_location": "L1",
       "id": "home_topratedexpertssection",
-      "community": 61,
+      "community": 66,
       "norm_label": "topratedexpertssection.tsx"
     },
     {
@@ -29899,7 +29899,7 @@
       "source_file": "src/features/dashboard/components/home/TopRatedExpertsSection.tsx",
       "source_location": "L25",
       "id": "home_topratedexpertssection_preview_count",
-      "community": 61,
+      "community": 66,
       "norm_label": "preview_count"
     },
     {
@@ -29908,7 +29908,7 @@
       "source_file": "src/features/dashboard/components/home/TopRatedExpertsSection.tsx",
       "source_location": "L29",
       "id": "home_topratedexpertssection_props",
-      "community": 61,
+      "community": 66,
       "norm_label": "props"
     },
     {
@@ -29917,7 +29917,7 @@
       "source_file": "src/features/dashboard/components/home/TopRatedExpertsSection.tsx",
       "source_location": "L35",
       "id": "home_topratedexpertssection_topratedexpertssection",
-      "community": 61,
+      "community": 66,
       "norm_label": "topratedexpertssection()"
     },
     {
@@ -29926,7 +29926,7 @@
       "source_file": "src/features/dashboard/components/home/TopRatedExpertsSection.tsx",
       "source_location": "L132",
       "id": "home_topratedexpertssection_usestyles",
-      "community": 61,
+      "community": 66,
       "norm_label": "usestyles()"
     },
     {
@@ -29935,7 +29935,7 @@
       "source_file": "src/features/dashboard/components/home/TraineeDiscoverDashboard.tsx",
       "source_location": "L1",
       "id": "home_traineediscoverdashboard",
-      "community": 61,
+      "community": 66,
       "norm_label": "traineediscoverdashboard.tsx"
     },
     {
@@ -29944,7 +29944,7 @@
       "source_file": "src/features/dashboard/components/home/TraineeDiscoverDashboard.tsx",
       "source_location": "L80",
       "id": "home_traineediscoverdashboard_props",
-      "community": 61,
+      "community": 66,
       "norm_label": "props"
     },
     {
@@ -29953,7 +29953,7 @@
       "source_file": "src/features/dashboard/components/home/TraineeDiscoverDashboard.tsx",
       "source_location": "L109",
       "id": "home_traineediscoverdashboard_traineediscoverdashboard",
-      "community": 61,
+      "community": 66,
       "norm_label": "traineediscoverdashboard()"
     },
     {
@@ -29962,7 +29962,7 @@
       "source_file": "src/features/dashboard/components/home/TraineeDiscoverDashboard.tsx",
       "source_location": "L654",
       "id": "home_traineediscoverdashboard_usestyles",
-      "community": 61,
+      "community": 66,
       "norm_label": "usestyles()"
     },
     {
@@ -30745,7 +30745,7 @@
       "source_file": "src/features/dashboard/components/trainee/CategoryEmptySuggestions.tsx",
       "source_location": "L1",
       "id": "trainee_categoryemptysuggestions",
-      "community": 61,
+      "community": 66,
       "norm_label": "categoryemptysuggestions.tsx"
     },
     {
@@ -30754,7 +30754,7 @@
       "source_file": "src/features/dashboard/components/trainee/CategoryEmptySuggestions.tsx",
       "source_location": "L6",
       "id": "trainee_categoryemptysuggestions_props",
-      "community": 61,
+      "community": 66,
       "norm_label": "props"
     },
     {
@@ -30763,7 +30763,7 @@
       "source_file": "src/features/dashboard/components/trainee/CategoryEmptySuggestions.tsx",
       "source_location": "L12",
       "id": "trainee_categoryemptysuggestions_categoryemptysuggestions",
-      "community": 61,
+      "community": 66,
       "norm_label": "categoryemptysuggestions()"
     },
     {
@@ -30772,7 +30772,7 @@
       "source_file": "src/features/dashboard/components/trainee/CategoryEmptySuggestions.tsx",
       "source_location": "L35",
       "id": "trainee_categoryemptysuggestions_usestyles",
-      "community": 61,
+      "community": 66,
       "norm_label": "usestyles()"
     },
     {
@@ -30835,7 +30835,7 @@
       "source_file": "src/features/dashboard/components/trainee/FavoriteCoachesSection.tsx",
       "source_location": "L17",
       "id": "trainee_favoritecoachessection_favoritecoachessection",
-      "community": 61,
+      "community": 66,
       "norm_label": "favoritecoachessection()"
     },
     {
@@ -30844,7 +30844,7 @@
       "source_file": "src/features/dashboard/components/trainee/FavoriteCoachesSection.tsx",
       "source_location": "L70",
       "id": "trainee_favoritecoachessection_usestyles",
-      "community": 61,
+      "community": 66,
       "norm_label": "usestyles()"
     },
     {
@@ -31330,7 +31330,7 @@
       "source_file": "src/features/dashboard/components/trainer/TrainerAvailabilityCalendarPreview.tsx",
       "source_location": "L19",
       "id": "trainer_traineravailabilitycalendarpreview_traineravailabilitycalendarpreview",
-      "community": 66,
+      "community": 29,
       "norm_label": "traineravailabilitycalendarpreview()"
     },
     {
@@ -31465,7 +31465,7 @@
       "source_file": "src/features/dashboard/components/trainer/TrainerGreetingRating.tsx",
       "source_location": "L1",
       "id": "trainer_trainergreetingrating",
-      "community": 29,
+      "community": 19,
       "norm_label": "trainergreetingrating.tsx"
     },
     {
@@ -31474,7 +31474,7 @@
       "source_file": "src/features/dashboard/components/trainer/TrainerGreetingRating.tsx",
       "source_location": "L11",
       "id": "trainer_trainergreetingrating_props",
-      "community": 29,
+      "community": 19,
       "norm_label": "props"
     },
     {
@@ -31483,7 +31483,7 @@
       "source_file": "src/features/dashboard/components/trainer/TrainerGreetingRating.tsx",
       "source_location": "L19",
       "id": "trainer_trainergreetingrating_trainergreetingrating",
-      "community": 29,
+      "community": 19,
       "norm_label": "trainergreetingrating()"
     },
     {
@@ -31492,7 +31492,7 @@
       "source_file": "src/features/dashboard/components/trainer/TrainerGreetingRating.tsx",
       "source_location": "L69",
       "id": "trainer_trainergreetingrating_usestyles",
-      "community": 29,
+      "community": 19,
       "norm_label": "usestyles()"
     },
     {
@@ -32302,7 +32302,7 @@
       "source_file": "src/features/dashboard/hooks/useDashboardSessions.ts",
       "source_location": "L23",
       "id": "hooks_usedashboardsessions_usedashboardsessions",
-      "community": 61,
+      "community": 66,
       "norm_label": "usedashboardsessions()"
     },
     {
@@ -32320,7 +32320,7 @@
       "source_file": "src/features/dashboard/hooks/useFavoriteTrainers.ts",
       "source_location": "L14",
       "id": "hooks_usefavoritetrainers_usefavoritetrainers",
-      "community": 61,
+      "community": 66,
       "norm_label": "usefavoritetrainers()"
     },
     {
@@ -32374,7 +32374,7 @@
       "source_file": "src/features/dashboard/hooks/useRecentlyViewedTrainers.ts",
       "source_location": "L13",
       "id": "hooks_userecentlyviewedtrainers_userecentlyviewedtrainers",
-      "community": 61,
+      "community": 66,
       "norm_label": "userecentlyviewedtrainers()"
     },
     {
@@ -32383,7 +32383,7 @@
       "source_file": "src/features/dashboard/hooks/useTrainerOnlineLookup.ts",
       "source_location": "L1",
       "id": "hooks_usetraineronlinelookup",
-      "community": 61,
+      "community": 66,
       "norm_label": "usetraineronlinelookup.ts"
     },
     {
@@ -32392,7 +32392,7 @@
       "source_file": "src/features/dashboard/hooks/useTrainerOnlineLookup.ts",
       "source_location": "L12",
       "id": "hooks_usetraineronlinelookup_usetraineronlinelookup",
-      "community": 61,
+      "community": 66,
       "norm_label": "usetraineronlinelookup()"
     },
     {
@@ -32428,7 +32428,7 @@
       "source_file": "src/features/dashboard/lib/communityMemberPresence.ts",
       "source_location": "L9",
       "id": "lib_communitymemberpresence_iscommunitytrainer",
-      "community": 61,
+      "community": 66,
       "norm_label": "iscommunitytrainer()"
     },
     {
@@ -32437,7 +32437,7 @@
       "source_file": "src/features/dashboard/lib/communityMemberPresence.ts",
       "source_location": "L14",
       "id": "lib_communitymemberpresence_iscommunitymemberlive",
-      "community": 61,
+      "community": 66,
       "norm_label": "iscommunitymemberlive()"
     },
     {
@@ -32608,7 +32608,7 @@
       "source_file": "src/features/dashboard/lib/sortTrainersForDiscover.ts",
       "source_location": "L9",
       "id": "lib_sorttrainersfordiscover_sorttrainersfordiscover",
-      "community": 61,
+      "community": 66,
       "norm_label": "sorttrainersfordiscover()"
     },
     {
@@ -32617,7 +32617,7 @@
       "source_file": "src/features/dashboard/lib/traineeDiscoverConstants.ts",
       "source_location": "L1",
       "id": "lib_traineediscoverconstants",
-      "community": 61,
+      "community": 66,
       "norm_label": "traineediscoverconstants.ts"
     },
     {
@@ -32626,7 +32626,7 @@
       "source_file": "src/features/dashboard/lib/traineeInterests.ts",
       "source_location": "L1",
       "id": "lib_traineeinterests",
-      "community": 61,
+      "community": 66,
       "norm_label": "traineeinterests.ts"
     },
     {
@@ -32635,7 +32635,7 @@
       "source_file": "src/features/dashboard/lib/traineeInterests.ts",
       "source_location": "L2",
       "id": "lib_traineeinterests_gettraineeinterests",
-      "community": 61,
+      "community": 66,
       "norm_label": "gettraineeinterests()"
     },
     {
@@ -32644,7 +32644,7 @@
       "source_file": "src/features/dashboard/lib/traineeInterests.ts",
       "source_location": "L12",
       "id": "lib_traineeinterests_resolvetraineedashboardcategories",
-      "community": 61,
+      "community": 66,
       "norm_label": "resolvetraineedashboardcategories()"
     },
     {
@@ -32869,7 +32869,7 @@
       "source_file": "src/features/dashboard/screens/CommunityScreen.tsx",
       "source_location": "L1",
       "id": "screens_communityscreen",
-      "community": 61,
+      "community": 66,
       "norm_label": "communityscreen.tsx"
     },
     {
@@ -32878,7 +32878,7 @@
       "source_file": "src/features/dashboard/screens/CommunityScreen.tsx",
       "source_location": "L54",
       "id": "screens_communityscreen_communityfilter",
-      "community": 61,
+      "community": 66,
       "norm_label": "communityfilter"
     },
     {
@@ -32887,7 +32887,7 @@
       "source_file": "src/features/dashboard/screens/CommunityScreen.tsx",
       "source_location": "L56",
       "id": "screens_communityscreen_filters",
-      "community": 61,
+      "community": 66,
       "norm_label": "filters"
     },
     {
@@ -32896,7 +32896,7 @@
       "source_file": "src/features/dashboard/screens/CommunityScreen.tsx",
       "source_location": "L64",
       "id": "screens_communityscreen_fetchcommunityusers",
-      "community": 61,
+      "community": 66,
       "norm_label": "fetchcommunityusers()"
     },
     {
@@ -32905,7 +32905,7 @@
       "source_file": "src/features/dashboard/screens/CommunityScreen.tsx",
       "source_location": "L77",
       "id": "screens_communityscreen_avatar",
-      "community": 61,
+      "community": 66,
       "norm_label": "avatar()"
     },
     {
@@ -32914,7 +32914,7 @@
       "source_file": "src/features/dashboard/screens/CommunityScreen.tsx",
       "source_location": "L114",
       "id": "screens_communityscreen_friendstatus",
-      "community": 61,
+      "community": 66,
       "norm_label": "friendstatus"
     },
     {
@@ -32923,7 +32923,7 @@
       "source_file": "src/features/dashboard/screens/CommunityScreen.tsx",
       "source_location": "L116",
       "id": "screens_communityscreen_membercard",
-      "community": 61,
+      "community": 66,
       "norm_label": "membercard()"
     },
     {
@@ -32932,7 +32932,7 @@
       "source_file": "src/features/dashboard/screens/CommunityScreen.tsx",
       "source_location": "L263",
       "id": "screens_communityscreen_communityscreen",
-      "community": 61,
+      "community": 66,
       "norm_label": "communityscreen()"
     },
     {
@@ -32941,7 +32941,7 @@
       "source_file": "src/features/dashboard/screens/CommunityScreen.tsx",
       "source_location": "L852",
       "id": "screens_communityscreen_truncatedsearchsafe",
-      "community": 61,
+      "community": 66,
       "norm_label": "truncatedsearchsafe()"
     },
     {
@@ -32959,7 +32959,7 @@
       "source_file": "src/features/dashboard/screens/CommunityScreen.tsx",
       "source_location": "L1079",
       "id": "screens_communityscreen_usememberstyles",
-      "community": 61,
+      "community": 66,
       "norm_label": "usememberstyles()"
     },
     {
@@ -34282,7 +34282,7 @@
       "source_file": "src/features/friends/screens/FriendDetailScreen.tsx",
       "source_location": "L1",
       "id": "screens_frienddetailscreen",
-      "community": 61,
+      "community": 66,
       "norm_label": "frienddetailscreen.tsx"
     },
     {
@@ -34291,7 +34291,7 @@
       "source_file": "src/features/friends/screens/FriendDetailScreen.tsx",
       "source_location": "L37",
       "id": "screens_frienddetailscreen_frienddetailprops",
-      "community": 61,
+      "community": 66,
       "norm_label": "frienddetailprops"
     },
     {
@@ -34300,7 +34300,7 @@
       "source_file": "src/features/friends/screens/FriendDetailScreen.tsx",
       "source_location": "L42",
       "id": "screens_frienddetailscreen_unwrap",
-      "community": 61,
+      "community": 66,
       "norm_label": "unwrap()"
     },
     {
@@ -34309,7 +34309,7 @@
       "source_file": "src/features/friends/screens/FriendDetailScreen.tsx",
       "source_location": "L46",
       "id": "screens_frienddetailscreen_frienduser",
-      "community": 61,
+      "community": 66,
       "norm_label": "frienduser()"
     },
     {
@@ -34318,7 +34318,7 @@
       "source_file": "src/features/friends/screens/FriendDetailScreen.tsx",
       "source_location": "L50",
       "id": "screens_frienddetailscreen_avatar",
-      "community": 61,
+      "community": 66,
       "norm_label": "avatar()"
     },
     {
@@ -34327,7 +34327,7 @@
       "source_file": "src/features/friends/screens/FriendDetailScreen.tsx",
       "source_location": "L64",
       "id": "screens_frienddetailscreen_storagefillcolor",
-      "community": 61,
+      "community": 66,
       "norm_label": "storagefillcolor()"
     },
     {
@@ -34336,7 +34336,7 @@
       "source_file": "src/features/friends/screens/FriendDetailScreen.tsx",
       "source_location": "L70",
       "id": "screens_frienddetailscreen_frienddetailscreen",
-      "community": 61,
+      "community": 66,
       "norm_label": "frienddetailscreen()"
     },
     {
@@ -34345,7 +34345,7 @@
       "source_file": "src/features/friends/screens/FriendDetailScreen.tsx",
       "source_location": "L361",
       "id": "screens_frienddetailscreen_usefrienddetailstyles",
-      "community": 61,
+      "community": 66,
       "norm_label": "usefrienddetailstyles()"
     },
     {
@@ -34354,7 +34354,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L1",
       "id": "screens_friendsscreen",
-      "community": 61,
+      "community": 66,
       "norm_label": "friendsscreen.tsx"
     },
     {
@@ -34363,7 +34363,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L48",
       "id": "screens_friendsscreen_primary_tabs",
-      "community": 61,
+      "community": 66,
       "norm_label": "primary_tabs"
     },
     {
@@ -34372,7 +34372,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L54",
       "id": "screens_friendsscreen_secondary_tabs",
-      "community": 61,
+      "community": 66,
       "norm_label": "secondary_tabs"
     },
     {
@@ -34381,7 +34381,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L59",
       "id": "screens_friendsscreen_primarytab",
-      "community": 61,
+      "community": 66,
       "norm_label": "primarytab"
     },
     {
@@ -34390,7 +34390,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L60",
       "id": "screens_friendsscreen_secondarytab",
-      "community": 61,
+      "community": 66,
       "norm_label": "secondarytab"
     },
     {
@@ -34399,7 +34399,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L61",
       "id": "screens_friendsscreen_tab",
-      "community": 61,
+      "community": 66,
       "norm_label": "tab"
     },
     {
@@ -34408,7 +34408,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L63",
       "id": "screens_friendsscreen_friendsscreenprops",
-      "community": 61,
+      "community": 66,
       "norm_label": "friendsscreenprops"
     },
     {
@@ -34417,7 +34417,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L68",
       "id": "screens_friendsscreen_report_reason_keys",
-      "community": 61,
+      "community": 66,
       "norm_label": "report_reason_keys"
     },
     {
@@ -34426,7 +34426,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L76",
       "id": "screens_friendsscreen_avatar",
-      "community": 61,
+      "community": 66,
       "norm_label": "avatar()"
     },
     {
@@ -34435,7 +34435,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L98",
       "id": "screens_friendsscreen_friendcard",
-      "community": 61,
+      "community": 66,
       "norm_label": "friendcard()"
     },
     {
@@ -34444,7 +34444,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L198",
       "id": "screens_friendsscreen_requestcard",
-      "community": 61,
+      "community": 66,
       "norm_label": "requestcard()"
     },
     {
@@ -34453,7 +34453,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L241",
       "id": "screens_friendsscreen_sentrequestcard",
-      "community": 61,
+      "community": 66,
       "norm_label": "sentrequestcard()"
     },
     {
@@ -34462,7 +34462,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L284",
       "id": "screens_friendsscreen_resolveinitialtab",
-      "community": 61,
+      "community": 66,
       "norm_label": "resolveinitialtab()"
     },
     {
@@ -34471,7 +34471,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L289",
       "id": "screens_friendsscreen_issecondarytab",
-      "community": 61,
+      "community": 66,
       "norm_label": "issecondarytab()"
     },
     {
@@ -34480,7 +34480,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L293",
       "id": "screens_friendsscreen_friendsscreen",
-      "community": 61,
+      "community": 66,
       "norm_label": "friendsscreen()"
     },
     {
@@ -34489,7 +34489,7 @@
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L657",
       "id": "screens_friendsscreen_usefriendsscreenstyles",
-      "community": 61,
+      "community": 66,
       "norm_label": "usefriendsscreenstyles()"
     },
     {
@@ -34678,7 +34678,7 @@
       "source_file": "src/features/home/api/homeApi.ts",
       "source_location": "L242",
       "id": "api_homeapi_fetchfriendrequests",
-      "community": 61,
+      "community": 66,
       "norm_label": "fetchfriendrequests()"
     },
     {
@@ -34714,7 +34714,7 @@
       "source_file": "src/features/home/api/homeApi.ts",
       "source_location": "L284",
       "id": "api_homeapi_fetchmytrainerstats",
-      "community": 29,
+      "community": 19,
       "norm_label": "fetchmytrainerstats()"
     },
     {
@@ -34723,7 +34723,7 @@
       "source_file": "src/features/home/api/homeApi.ts",
       "source_location": "L299",
       "id": "api_homeapi_fetchrecenttrainers",
-      "community": 61,
+      "community": 66,
       "norm_label": "fetchrecenttrainers()"
     },
     {
@@ -34777,7 +34777,7 @@
       "source_file": "src/features/home/api/homeApi.ts",
       "source_location": "L361",
       "id": "api_homeapi_postacceptfriendrequest",
-      "community": 61,
+      "community": 66,
       "norm_label": "postacceptfriendrequest()"
     },
     {
@@ -34786,7 +34786,7 @@
       "source_file": "src/features/home/api/homeApi.ts",
       "source_location": "L366",
       "id": "api_homeapi_postrejectfriendrequest",
-      "community": 61,
+      "community": 66,
       "norm_label": "postrejectfriendrequest()"
     },
     {
@@ -34840,7 +34840,7 @@
       "source_file": "src/features/home/api/homeApi.ts",
       "source_location": "L403",
       "id": "api_homeapi_fetchbookingtransactions",
-      "community": 61,
+      "community": 66,
       "norm_label": "fetchbookingtransactions()"
     },
     {
@@ -34984,7 +34984,7 @@
       "source_file": "src/features/home/api/homeApi.ts",
       "source_location": "L549",
       "id": "api_homeapi_fetchtrainerswithslots",
-      "community": 61,
+      "community": 66,
       "norm_label": "fetchtrainerswithslots()"
     },
     {
@@ -35713,7 +35713,7 @@
       "source_file": "src/features/home/hooks/useSearchVoice.ts",
       "source_location": "L1",
       "id": "hooks_usesearchvoice",
-      "community": 61,
+      "community": 66,
       "norm_label": "usesearchvoice.ts"
     },
     {
@@ -35722,7 +35722,7 @@
       "source_file": "src/features/home/hooks/useSearchVoice.ts",
       "source_location": "L7",
       "id": "hooks_usesearchvoice_usesearchvoice",
-      "community": 61,
+      "community": 66,
       "norm_label": "usesearchvoice()"
     },
     {
@@ -40267,7 +40267,7 @@
       "source_file": "src/features/promo/screens/TrainerPromoCodesScreen.tsx",
       "source_location": "L1",
       "id": "screens_trainerpromocodesscreen",
-      "community": 66,
+      "community": 29,
       "norm_label": "trainerpromocodesscreen.tsx"
     },
     {
@@ -40276,7 +40276,7 @@
       "source_file": "src/features/promo/screens/TrainerPromoCodesScreen.tsx",
       "source_location": "L44",
       "id": "screens_trainerpromocodesscreen_empty_form",
-      "community": 66,
+      "community": 29,
       "norm_label": "empty_form"
     },
     {
@@ -40285,7 +40285,7 @@
       "source_file": "src/features/promo/screens/TrainerPromoCodesScreen.tsx",
       "source_location": "L61",
       "id": "screens_trainerpromocodesscreen_generatecoachcode",
-      "community": 66,
+      "community": 29,
       "norm_label": "generatecoachcode()"
     },
     {
@@ -40294,7 +40294,7 @@
       "source_file": "src/features/promo/screens/TrainerPromoCodesScreen.tsx",
       "source_location": "L68",
       "id": "screens_trainerpromocodesscreen_promostatus",
-      "community": 66,
+      "community": 29,
       "norm_label": "promostatus()"
     },
     {
@@ -40303,7 +40303,7 @@
       "source_file": "src/features/promo/screens/TrainerPromoCodesScreen.tsx",
       "source_location": "L76",
       "id": "screens_trainerpromocodesscreen_discountlabel",
-      "community": 66,
+      "community": 29,
       "norm_label": "discountlabel()"
     },
     {
@@ -40312,7 +40312,7 @@
       "source_file": "src/features/promo/screens/TrainerPromoCodesScreen.tsx",
       "source_location": "L82",
       "id": "screens_trainerpromocodesscreen_trainerpromocodesscreen",
-      "community": 66,
+      "community": 29,
       "norm_label": "trainerpromocodesscreen()"
     },
     {
@@ -40321,7 +40321,7 @@
       "source_file": "src/features/promo/screens/TrainerPromoCodesScreen.tsx",
       "source_location": "L409",
       "id": "screens_trainerpromocodesscreen_statbox",
-      "community": 66,
+      "community": 29,
       "norm_label": "statbox()"
     },
     {
@@ -40330,7 +40330,7 @@
       "source_file": "src/features/promo/screens/TrainerPromoCodesScreen.tsx",
       "source_location": "L419",
       "id": "screens_trainerpromocodesscreen_field",
-      "community": 66,
+      "community": 29,
       "norm_label": "field()"
     },
     {
@@ -40339,7 +40339,7 @@
       "source_file": "src/features/promo/screens/TrainerPromoCodesScreen.tsx",
       "source_location": "L429",
       "id": "screens_trainerpromocodesscreen_promocard",
-      "community": 66,
+      "community": 29,
       "norm_label": "promocard()"
     },
     {
@@ -40348,7 +40348,7 @@
       "source_file": "src/features/promo/screens/TrainerPromoCodesScreen.tsx",
       "source_location": "L496",
       "id": "screens_trainerpromocodesscreen_usestyles",
-      "community": 66,
+      "community": 29,
       "norm_label": "usestyles()"
     },
     {
@@ -40600,7 +40600,7 @@
       "source_file": "src/features/schedule/screens/ScheduleScreen.tsx",
       "source_location": "L1",
       "id": "screens_schedulescreen",
-      "community": 66,
+      "community": 29,
       "norm_label": "schedulescreen.tsx"
     },
     {
@@ -40609,7 +40609,7 @@
       "source_file": "src/features/schedule/screens/ScheduleScreen.tsx",
       "source_location": "L32",
       "id": "screens_schedulescreen_week_order",
-      "community": 66,
+      "community": 29,
       "norm_label": "week_order"
     },
     {
@@ -40618,7 +40618,7 @@
       "source_file": "src/features/schedule/screens/ScheduleScreen.tsx",
       "source_location": "L42",
       "id": "screens_schedulescreen_normday",
-      "community": 66,
+      "community": 29,
       "norm_label": "normday()"
     },
     {
@@ -40627,7 +40627,7 @@
       "source_file": "src/features/schedule/screens/ScheduleScreen.tsx",
       "source_location": "L48",
       "id": "screens_schedulescreen_titleday",
-      "community": 66,
+      "community": 29,
       "norm_label": "titleday()"
     },
     {
@@ -40636,7 +40636,7 @@
       "source_file": "src/features/schedule/screens/ScheduleScreen.tsx",
       "source_location": "L56",
       "id": "screens_schedulescreen_daysection",
-      "community": 66,
+      "community": 29,
       "norm_label": "daysection"
     },
     {
@@ -40654,7 +40654,7 @@
       "source_file": "src/features/schedule/screens/ScheduleScreen.tsx",
       "source_location": "L193",
       "id": "screens_schedulescreen_trainersegment",
-      "community": 66,
+      "community": 29,
       "norm_label": "trainersegment"
     },
     {
@@ -40663,7 +40663,7 @@
       "source_file": "src/features/schedule/screens/ScheduleScreen.tsx",
       "source_location": "L196",
       "id": "screens_schedulescreen_trainerscheduletabs",
-      "community": 66,
+      "community": 29,
       "norm_label": "trainerscheduletabs()"
     },
     {
@@ -40672,7 +40672,7 @@
       "source_file": "src/features/schedule/screens/ScheduleScreen.tsx",
       "source_location": "L238",
       "id": "screens_schedulescreen_schedulescreen",
-      "community": 66,
+      "community": 29,
       "norm_label": "schedulescreen()"
     },
     {
@@ -40681,7 +40681,7 @@
       "source_file": "src/features/schedule/screens/ScheduleScreen.tsx",
       "source_location": "L268",
       "id": "screens_schedulescreen_usestyles",
-      "community": 66,
+      "community": 29,
       "norm_label": "usestyles()"
     },
     {
@@ -42985,7 +42985,7 @@
       "source_file": "src/features/socket/useOnlinePresence.ts",
       "source_location": "L18",
       "id": "socket_useonlinepresence_useonlinepresence",
-      "community": 61,
+      "community": 66,
       "norm_label": "useonlinepresence()"
     },
     {
@@ -45775,7 +45775,7 @@
       "source_file": "src/features/wallet/security/PinPad.tsx",
       "source_location": "L1",
       "id": "security_pinpad",
-      "community": 19,
+      "community": 109,
       "norm_label": "pinpad.tsx"
     },
     {
@@ -45784,7 +45784,7 @@
       "source_file": "src/features/wallet/security/PinPad.tsx",
       "source_location": "L7",
       "id": "security_pinpad_keys",
-      "community": 19,
+      "community": 109,
       "norm_label": "keys"
     },
     {
@@ -45793,7 +45793,7 @@
       "source_file": "src/features/wallet/security/PinPad.tsx",
       "source_location": "L9",
       "id": "security_pinpad_props",
-      "community": 19,
+      "community": 109,
       "norm_label": "props"
     },
     {
@@ -45802,7 +45802,7 @@
       "source_file": "src/features/wallet/security/PinPad.tsx",
       "source_location": "L16",
       "id": "security_pinpad_pinpad",
-      "community": 19,
+      "community": 109,
       "norm_label": "pinpad()"
     },
     {
@@ -45811,7 +45811,7 @@
       "source_file": "src/features/wallet/security/PinVerifyModal.tsx",
       "source_location": "L1",
       "id": "security_pinverifymodal",
-      "community": 19,
+      "community": 109,
       "norm_label": "pinverifymodal.tsx"
     },
     {
@@ -45820,7 +45820,7 @@
       "source_file": "src/features/wallet/security/PinVerifyModal.tsx",
       "source_location": "L11",
       "id": "security_pinverifymodal_props",
-      "community": 19,
+      "community": 109,
       "norm_label": "props"
     },
     {
@@ -45829,7 +45829,7 @@
       "source_file": "src/features/wallet/security/PinVerifyModal.tsx",
       "source_location": "L18",
       "id": "security_pinverifymodal_pinverifymodal",
-      "community": 19,
+      "community": 109,
       "norm_label": "pinverifymodal()"
     },
     {
@@ -89965,7 +89965,7 @@
       "source_file": "src/lib/lists/trainerListUtils.ts",
       "source_location": "L1",
       "id": "lists_trainerlistutils",
-      "community": 61,
+      "community": 66,
       "norm_label": "trainerlistutils.ts"
     },
     {
@@ -89974,7 +89974,7 @@
       "source_file": "src/lib/lists/trainerListUtils.ts",
       "source_location": "L3",
       "id": "lists_trainerlistutils_rowid",
-      "community": 61,
+      "community": 66,
       "norm_label": "rowid()"
     },
     {
@@ -89992,7 +89992,7 @@
       "source_file": "src/lib/lists/trainerListUtils.ts",
       "source_location": "L25",
       "id": "lists_trainerlistutils_deduperowsbyid",
-      "community": 61,
+      "community": 66,
       "norm_label": "deduperowsbyid()"
     },
     {
@@ -90001,7 +90001,7 @@
       "source_file": "src/lib/lists/trainerListUtils.ts",
       "source_location": "L40",
       "id": "lists_trainerlistutils_listitemkey",
-      "community": 61,
+      "community": 66,
       "norm_label": "listitemkey()"
     },
     {
@@ -90010,7 +90010,7 @@
       "source_file": "src/lib/lists/trainerListUtils.ts",
       "source_location": "L50",
       "id": "lists_trainerlistutils_flatlistkeyextractor",
-      "community": 61,
+      "community": 66,
       "norm_label": "flatlistkeyextractor()"
     },
     {
@@ -90019,7 +90019,7 @@
       "source_file": "src/lib/lists/trainerListUtils.ts",
       "source_location": "L58",
       "id": "lists_trainerlistutils_trainerlistitemkey",
-      "community": 61,
+      "community": 66,
       "norm_label": "trainerlistitemkey()"
     },
     {
@@ -95221,7 +95221,7 @@
       "source_file": "src/navigation/types.ts",
       "source_location": "L129",
       "id": "navigation_types_maintabscreenprops",
-      "community": 66,
+      "community": 29,
       "norm_label": "maintabscreenprops"
     },
     {
@@ -103860,7 +103860,7 @@
       "file_type": "code",
       "source_file": "src/features/ai/AIFloatingButton.tsx",
       "source_location": "L87",
-      "community": 19,
+      "community": 10,
       "norm_label": "styles",
       "id": "ai_aifloatingbutton_styles"
     },
@@ -104211,7 +104211,7 @@
       "file_type": "code",
       "source_file": "src/features/schedule/screens/ScheduleScreen.tsx",
       "source_location": "L235",
-      "community": 66,
+      "community": 29,
       "norm_label": "styles",
       "id": "screens_schedulescreen_styles"
     },
@@ -104895,7 +104895,7 @@
       "file_type": "code",
       "source_file": "src/features/friends/screens/FriendDetailScreen.tsx",
       "source_location": "L314",
-      "community": 61,
+      "community": 66,
       "norm_label": "styles",
       "id": "screens_frienddetailscreen_styles"
     },
@@ -104904,7 +104904,7 @@
       "file_type": "code",
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L613",
-      "community": 61,
+      "community": 66,
       "norm_label": "styles",
       "id": "screens_friendsscreen_styles"
     },
@@ -106762,7 +106762,7 @@
       "file_type": "code",
       "source_file": "src/features/dashboard/screens/CommunityScreen.tsx",
       "source_location": "L439",
-      "community": 61,
+      "community": 66,
       "norm_label": "styles",
       "id": "screens_communityscreen_styles"
     },
@@ -107122,7 +107122,7 @@
       "file_type": "code",
       "source_file": "src/features/friends/screens/FriendsScreen.tsx",
       "source_location": "L45",
-      "community": 61,
+      "community": 66,
       "norm_label": "tabs",
       "id": "screens_friendsscreen_tabs"
     },
@@ -107761,7 +107761,7 @@
       "file_type": "code",
       "source_file": "src/features/dashboard/components/home/ForYouTrainersSection.tsx",
       "source_location": "L144",
-      "community": 61,
+      "community": 19,
       "norm_label": "sectionheader()",
       "id": "home_foryoutrainerssection_sectionheader"
     },
@@ -209306,9 +209306,9 @@
       "source_file": "src/features/calling/sessionRecordingApi.ts",
       "source_location": "L73",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "calling_sessionrecordingapi",
-      "target": "calling_sessionrecordingapi_hidesessionrecording",
-      "confidence_score": 1.0
+      "target": "calling_sessionrecordingapi_hidesessionrecording"
     },
     {
       "relation": "contains",
@@ -209336,9 +209336,9 @@
       "source_file": "src/features/calling/sessionRecordingApi.ts",
       "source_location": "L53",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "calling_sessionrecordingapi",
-      "target": "calling_sessionrecordingapi_resolvesessionrecordingplaybackurl",
-      "confidence_score": 1.0
+      "target": "calling_sessionrecordingapi_resolvesessionrecordingplaybackurl"
     },
     {
       "relation": "contains",
@@ -209356,9 +209356,9 @@
       "source_file": "src/features/calling/sessionRecordingApi.ts",
       "source_location": "L67",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "calling_sessionrecordingapi",
-      "target": "calling_sessionrecordingapi_sharesessionrecordingwithpartner",
-      "confidence_score": 1.0
+      "target": "calling_sessionrecordingapi_sharesessionrecordingwithpartner"
     },
     {
       "relation": "contains",
@@ -209420,9 +209420,9 @@
       "source_file": "src/features/dashboard/screens/GamePlansScreen.tsx",
       "source_location": "L27",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "screens_gameplansscreen",
-      "target": "calling_sessionrecordingapi",
-      "confidence_score": 1.0
+      "target": "calling_sessionrecordingapi"
     },
     {
       "relation": "imports",
@@ -209464,9 +209464,9 @@
       "source_file": "src/features/calling/sessionRecordingApi.ts",
       "source_location": "L59",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "calling_sessionrecordingapi_resolvesessionrecordingplaybackurl",
-      "target": "calling_sessionrecordingapi_unwrap",
-      "confidence_score": 1.0
+      "target": "calling_sessionrecordingapi_unwrap"
     },
     {
       "relation": "imports",
@@ -209508,9 +209508,9 @@
       "source_file": "src/features/dashboard/screens/GamePlansScreen.tsx",
       "source_location": "L27",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "screens_gameplansscreen",
-      "target": "calling_sessionrecordingapi_resolvesessionrecordingplaybackurl",
-      "confidence_score": 1.0
+      "target": "calling_sessionrecordingapi_resolvesessionrecordingplaybackurl"
     },
     {
       "relation": "imports",
@@ -209519,9 +209519,9 @@
       "source_file": "src/features/dashboard/screens/GamePlansScreen.tsx",
       "source_location": "L27",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "screens_gameplansscreen",
-      "target": "calling_sessionrecordingapi_sharesessionrecordingwithpartner",
-      "confidence_score": 1.0
+      "target": "calling_sessionrecordingapi_sharesessionrecordingwithpartner"
     },
     {
       "relation": "calls",
@@ -254843,9 +254843,9 @@
       "source_file": "src/features/dashboard/screens/GamePlansScreen.tsx",
       "source_location": "L35",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "screens_gameplansscreen",
-      "target": "screens_gameplansscreen_sessionrecordingtake",
-      "confidence_score": 1.0
+      "target": "screens_gameplansscreen_sessionrecordingtake"
     },
     {
       "relation": "contains",
@@ -254863,9 +254863,9 @@
       "source_file": "src/features/dashboard/screens/GamePlansScreen.tsx",
       "source_location": "L188",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "screens_gameplansscreen",
-      "target": "screens_gameplansscreen_visibletake",
-      "confidence_score": 1.0
+      "target": "screens_gameplansscreen_visibletake"
     },
     {
       "relation": "imports",
@@ -254995,9 +254995,9 @@
       "source_file": "src/features/dashboard/screens/GamePlansScreen.tsx",
       "source_location": "L194",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "screens_gameplansscreen_hassessionrecording",
-      "target": "screens_gameplansscreen_visibletake",
-      "confidence_score": 1.0
+      "target": "screens_gameplansscreen_visibletake"
     },
     {
       "relation": "calls",
@@ -397095,5 +397095,5 @@
       "source_file": "src/features/system-states/README.md"
     }
   ],
-  "built_at_commit": "b9733663890cdc35574288f4da742eb6b4848004"
+  "built_at_commit": "04bbd9123b9755c08524f2c4202cf77eb21a41d8"
 }

@@ -76,6 +76,12 @@ type Props = {
   lockerEdit?: boolean;
   /** PDF Preview CTA — off during live lesson; on for locker edits. */
   allowPdfPreview?: boolean;
+  /**
+   * Post-call trainer flow: Discard / Save Draft / Publish and notify,
+   * then parent advances to rating.
+   */
+  postCallFlow?: boolean;
+  onDiscard?: () => void;
   onSaved?: () => void;
   onClose: () => void;
 };
@@ -89,6 +95,8 @@ export function SessionGamePlanModal({
   traineeName,
   lockerEdit = false,
   allowPdfPreview,
+  postCallFlow = false,
+  onDiscard,
   onSaved,
   onClose,
 }: Props) {
@@ -736,11 +744,21 @@ export function SessionGamePlanModal({
                 <Text style={styles.sub}>{t("calling.gamePlan.subtitle")}</Text>
               </View>
               <Pressable
-                onPress={onClose}
+                onPress={() => {
+                  if (postCallFlow) {
+                    onDiscard?.();
+                    return;
+                  }
+                  onClose();
+                }}
                 style={styles.closeBtn}
                 hitSlop={8}
                 disabled={saving}
-                accessibilityLabel={t("common.close")}
+                accessibilityLabel={
+                  postCallFlow
+                    ? t("calling.gamePlan.discard", { defaultValue: "Discard" })
+                    : t("common.close")
+                }
               >
                 <Ionicons name="close" size={26} color={c.textMuted} />
               </Pressable>
@@ -879,7 +897,42 @@ export function SessionGamePlanModal({
                 </View>
               ) : null}
 
-              {lockerEdit ? (
+              {postCallFlow ? (
+                <>
+                  <View style={styles.footerSecondaryRow}>
+                    <Pressable
+                      style={[styles.footerSecondaryBtn, saving && styles.btnDisabled]}
+                      onPress={() => onDiscard?.()}
+                      disabled={saving}
+                    >
+                      <Text style={styles.footerSecondaryText} numberOfLines={1}>
+                        {t("calling.gamePlan.discard", { defaultValue: "Discard" })}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      style={[styles.footerSecondaryBtn, saving && styles.btnDisabled]}
+                      onPress={() => void save(false)}
+                      disabled={saving}
+                    >
+                      <Text style={styles.footerSecondaryText} numberOfLines={1}>
+                        {labelForAction(savingAction === "draft" ? "draft" : null) ??
+                          t("calling.gamePlan.saveDraft")}
+                      </Text>
+                    </Pressable>
+                  </View>
+                  <Pressable
+                    style={[styles.btnPrimary, saving && styles.btnDisabled]}
+                    onPress={() => void save(true, true)}
+                    disabled={saving}
+                  >
+                    <Text style={styles.btnPrimaryText}>
+                      {labelForAction(
+                        savingAction === "publish_notify" ? "publish_notify" : null
+                      ) ?? t("calling.gamePlan.publishNotify")}
+                    </Text>
+                  </Pressable>
+                </>
+              ) : lockerEdit ? (
                 <>
                   <View style={styles.footerSecondaryRow}>
                     {showPdfPreview ? (

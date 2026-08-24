@@ -803,6 +803,10 @@ export function MeetingSurface({
   }, [instantRecording.replayRecordingSocketState]);
 
   useEffect(() => {
+    if (postCallFlowStarted) {
+      instantRecording.dismissScreenCaptureWarning();
+      return;
+    }
     const unsub = subscribeScreenCaptureChanged((captured) => {
       if (captured) instantRecording.reportScreenCapture();
       else instantRecording.dismissScreenCaptureWarning();
@@ -810,6 +814,7 @@ export function MeetingSurface({
     if (isScreenCaptured()) instantRecording.reportScreenCapture();
     return unsub;
   }, [
+    postCallFlowStarted,
     instantRecording.dismissScreenCaptureWarning,
     instantRecording.reportScreenCapture,
   ]);

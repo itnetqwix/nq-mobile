@@ -155,7 +155,7 @@ export const LIVE_LESSON_QA_STATUS: QaMatrixStatusRow[] = [
   {
     id: 24,
     coverage: "device",
-    mobile: "openPostCallFlow: trainee ratings + trainer wrap-up (game plan) → rating → Done → Game Plans for both",
+    mobile: "openPostCallFlow: trainee ratings + trainer PDF game plan → rating → Done → Game Plans for both",
     backend: "endLessonEarly for both participants",
   },
   {

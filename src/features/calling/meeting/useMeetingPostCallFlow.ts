@@ -115,7 +115,8 @@ export function useMeetingPostCallFlow({
       else void openHandoff();
       return;
     }
-    // Trainer: wrap-up (recap + game-plan PDF) then rating / handoff.
+    // Trainer: PDF game plan first (Discard / Save Draft / Publish), then rating.
+    // MeetingSessionModals opens the game plan when wrapUpOpen flips true.
     setWrapUpOpen(true);
   }, [isTrainer, lessonId, openHandoff]);
 
