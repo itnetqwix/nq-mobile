@@ -4195,8 +4195,8 @@
     "semantic_hash": ""
   },
   "src/features/wallet/__tests__/walletBalanceDisplayLogic.test.ts": {
-    "mtime": 1781718716.2498147,
-    "ast_hash": "22fbc4c23734ab35a0efb21e2b8cfd7f",
+    "mtime": 1787572161.6239262,
+    "ast_hash": "3badea0650a75db188eb14311f16c64c",
     "semantic_hash": ""
   },
   "src/features/wallet/components/EarningsTrendsCard.tsx": {
@@ -4205,8 +4205,8 @@
     "semantic_hash": ""
   },
   "src/features/wallet/components/TrainerEarningsPanel.tsx": {
-    "mtime": 1786791925.1867385,
-    "ast_hash": "266b2c490741eaa82ce8751707d32cff",
+    "mtime": 1787572139.8146255,
+    "ast_hash": "f242975284efbb95e5069ac0d65a2033",
     "semantic_hash": ""
   },
   "src/features/wallet/components/TrainerPaymentExplainer.tsx": {
@@ -4330,13 +4330,13 @@
     "semantic_hash": ""
   },
   "src/features/wallet/screens/WalletHomeScreen.tsx": {
-    "mtime": 1784626706.7595427,
-    "ast_hash": "03503dfcce7dbc8f301f57d1c20cf810",
+    "mtime": 1787572164.823356,
+    "ast_hash": "5d8902e4e6fb5d02866efea5ae05ac66",
     "semantic_hash": ""
   },
   "src/features/wallet/screens/WalletSecurityScreen.tsx": {
-    "mtime": 1787504435.6685183,
-    "ast_hash": "79935b889195e3f701ff58d163d1054b",
+    "mtime": 1787572143.7221842,
+    "ast_hash": "325dd4f122b66339123bdee44fbac1d5",
     "semantic_hash": ""
   },
   "src/features/wallet/screens/WalletTopUpScreen.tsx": {
@@ -4385,8 +4385,8 @@
     "semantic_hash": ""
   },
   "src/features/wallet/walletBalanceDisplayLogic.ts": {
-    "mtime": 1781718713.321328,
-    "ast_hash": "952d41a903f395038e95cd56d7cd2388",
+    "mtime": 1787572126.3082423,
+    "ast_hash": "d978c5739fa0a9cc96f472714c087362",
     "semantic_hash": ""
   },
   "src/features/webrtc/buildIceConfiguration.ts": {
@@ -5220,8 +5220,8 @@
     "semantic_hash": ""
   },
   "src/lib/trainer/bookability.ts": {
-    "mtime": 1787504280.739951,
-    "ast_hash": "08475d322ca4cb3e587dfd6690880bb6",
+    "mtime": 1787571817.6434963,
+    "ast_hash": "69e3a817812ce61c6eede9615fdec2ab",
     "semantic_hash": ""
   },
   "src/lib/trainer/trainerProfileViewer.selfcheck.ts": {
@@ -6072,6 +6072,11 @@
   "src/features/wallet/hooks/useSaveCardFlow.ts": {
     "mtime": 1787506422.768632,
     "ast_hash": "a04c7437353d574778bc6c3f7f47021b",
+    "semantic_hash": ""
+  },
+  "src/features/wallet/components/WalletAmountEye.tsx": {
+    "mtime": 1787572164.5055366,
+    "ast_hash": "104f4ce390ef89d9cf2a9a5cc24c3020",
     "semantic_hash": ""
   }
 }

@@ -43,6 +43,19 @@ function isConfirmedTrainer(user: Record<string, unknown> | null | undefined): b
   return false;
 }
 
+/** Public listings omit PIN until the API stamps `wallet_pin_set`. */
+export function listingWalletPinSet(
+  user: Record<string, unknown> | null | undefined,
+  options?: { walletPinSet?: boolean }
+): boolean | undefined {
+  if (options?.walletPinSet === true) return true;
+  if (options?.walletPinSet === false) return false;
+  if (!user) return undefined;
+  if (user.wallet_pin_set === true || user.walletPinSet === true) return true;
+  if (user.wallet_pin_set === false || user.walletPinSet === false) return false;
+  return undefined;
+}
+
 /**
  * Client-side mirror of backend `getTrainerBookability`.
  * Advisory only — server still enforces.
@@ -70,7 +83,9 @@ export function getTrainerBookability(
   if (!byId.bio) reasons.push("missing_about");
   if (!byId.hourly_rate) reasons.push("missing_hourly_rate");
   if (!byId.availability) reasons.push("missing_availability");
-  if (!byId.wallet_pin) reasons.push("missing_wallet_pin");
+  if (listingWalletPinSet(user, options) === false) {
+    reasons.push("missing_wallet_pin");
+  }
 
   return {
     ok: reasons.length === 0,

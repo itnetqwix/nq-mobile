@@ -20,6 +20,7 @@ import type { WalletStackParamList } from "../navigation/WalletNavigator";
 import { TrainerWalletHome } from "../components/TrainerWalletHome";
 import { WalletPaymentExplainer } from "../components/WalletPaymentExplainer";
 import { WalletPinSetupBanner } from "../components/WalletPinSetupBanner";
+import { WalletAmountEye } from "../components/WalletAmountEye";
 import { useShellHeaderTitle } from "../../../navigation/useShellHeaderTitle";
 import { useCurrencyFormatter } from "../../../lib/intl";
 
@@ -172,9 +173,12 @@ function TraineeWalletHome({ navigation }: Props) {
             style={styles.balanceSkeleton}
           />
         ) : (
-          <Text style={styles.balanceValue}>
-            {fmt(available, { currency: balance?.currency })}
-          </Text>
+          <WalletAmountEye
+            pinSet={Boolean(balance?.pinSet)}
+            amountText={fmt(available, { currency: balance?.currency })}
+            amountStyle={styles.balanceValue}
+            iconColor={c.brandTextOn}
+          />
         )}
         {balanceParts.showPendingTopUp && (
           <Text style={styles.pendingText}>

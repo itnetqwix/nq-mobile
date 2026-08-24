@@ -167,6 +167,12 @@ export function WalletSecurityScreen() {
           );
         }
         await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
+        try {
+          const verified = await verifyWalletPin(pin);
+          if (verified.pinSessionToken) await savePinSession(verified.pinSessionToken);
+        } catch {
+          /* PIN is set; session can start from the wallet home eye prompt */
+        }
         setPin("");
         setConfirmPin("");
         setMode("verify");

@@ -7,6 +7,7 @@ import { queryKeys } from "../../../lib/queryKeys";
 import { useCurrencyFormatter } from "../../../lib/intl";
 import { fetchTrainerEarnings } from "../walletApi";
 import { TrainerWithdrawSection } from "./TrainerWithdrawSection";
+import { WalletAmountEye } from "./WalletAmountEye";
 
 export function TrainerEarningsPanel() {
   const { t  } = useAppTranslation();
@@ -32,21 +33,29 @@ export function TrainerEarningsPanel() {
     queryFn: fetchTrainerEarnings,
   });
 
+  const pinSet = Boolean(earnings?.pinSet);
+  const currency = earnings?.currency;
+  const availableText = fmt(earnings?.balances?.available ?? 0, { currency });
+  const pendingRelease = fmt(earnings?.balances?.pending_release ?? 0, { currency });
+  const pendingPayout = fmt(earnings?.balances?.pending_payout ?? 0, { currency });
+
   return (
     <View style={styles.card}>
       <Text style={styles.label}>
         {t("wallet.withdraw.availableLabel", { defaultValue: "Available balance" })}
       </Text>
-      <Text style={styles.amount}>
-        {fmt(earnings?.balances?.available ?? 0, { currency: earnings?.currency })}
-      </Text>
+      <WalletAmountEye
+        pinSet={pinSet}
+        amountText={availableText}
+        amountStyle={styles.amount}
+      />
       <Text style={styles.sub}>
         {t("wallet.withdraw.pendingRelease", { defaultValue: "Pending release" })}:{" "}
-        {fmt(earnings?.balances?.pending_release ?? 0, { currency: earnings?.currency })}
+        {pendingRelease}
       </Text>
       <Text style={styles.sub}>
         {t("wallet.withdraw.pendingPayout", { defaultValue: "Pending payout" })}:{" "}
-        {fmt(earnings?.balances?.pending_payout ?? 0, { currency: earnings?.currency })}
+        {pendingPayout}
       </Text>
 
       <TrainerWithdrawSection />

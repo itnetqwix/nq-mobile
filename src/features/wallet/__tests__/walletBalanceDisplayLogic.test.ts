@@ -1,4 +1,4 @@
-import { walletBalanceDisplayParts } from "../walletBalanceDisplayLogic";
+import { walletBalanceDisplayParts, walletAmountVisible } from "../walletBalanceDisplayLogic";
 
 describe("walletBalanceDisplayParts", () => {
   it("exposes available and pending top-up", () => {
@@ -12,5 +12,19 @@ describe("walletBalanceDisplayParts", () => {
     const r = walletBalanceDisplayParts();
     expect(r.available).toBe(0);
     expect(r.showPendingTopUp).toBe(false);
+  });
+});
+
+describe("walletAmountVisible", () => {
+  it("hides until PIN session when PIN is set", () => {
+    expect(
+      walletAmountVisible({ pinSet: true, revealed: true, pinSessionValid: false })
+    ).toBe(false);
+    expect(
+      walletAmountVisible({ pinSet: true, revealed: true, pinSessionValid: true })
+    ).toBe(true);
+    expect(
+      walletAmountVisible({ pinSet: false, revealed: true, pinSessionValid: false })
+    ).toBe(true);
   });
 });

@@ -10,3 +10,13 @@ export function walletBalanceDisplayParts(balances?: {
     showPendingTopUp: pendingTopUp > 0,
   };
 }
+
+export function walletAmountVisible(opts: {
+  pinSet: boolean;
+  revealed: boolean;
+  pinSessionValid: boolean;
+}): boolean {
+  if (!opts.revealed) return false;
+  if (!opts.pinSet) return true;
+  return opts.pinSessionValid;
+}
