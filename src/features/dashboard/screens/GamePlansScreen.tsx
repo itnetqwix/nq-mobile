@@ -13,7 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { EmptyState, GamePlanCardSkeleton, ImageWithSkeleton } from "../../../components/ui";
 import { radii, shadows, space, typography, useThemeColors, useThemedStyles, type AppColors } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
-import { isLikelyAudio, isLikelyPdf } from "../../../lib/clipMediaUrl";
+import { isLikelyPdf } from "../../../lib/clipMediaUrl";
 import { postReportsGetAll } from "../../home/api/homeApi";
 import { LockerListShell } from "../components/locker/LockerListShell";
 import { LockerBrandFooter } from "../components/locker/LockerBrandFooter";
@@ -24,9 +24,20 @@ import { useAuth } from "../../auth/context/AuthContext";
 import { AccountType } from "../../../constants/accountType";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing";
+import {
+  resolveSessionRecordingPlaybackUrl,
+  shareSessionRecordingWithPartner,
+} from "../../calling/sessionRecordingApi";
 
 const PLAN_HERO_HEIGHT = 152;
 type PlanFilter = "all" | "draft" | "published" | "pending";
+
+type SessionRecordingTake = {
+  owner_id?: string;
+  status?: string;
+  bytes?: number;
+  has_file?: boolean;
+};
 
 function formatReportDate(
   id: { month?: number; day?: number; year?: number } | null | undefined,
@@ -163,14 +174,48 @@ function isRecentlyUpdated(raw: unknown): boolean {
 }
 
 type SessionPlanMeta = {
+  _id?: string;
   report?: string;
   sessionRecordingUrl?: string;
   start_time?: string;
+  duration_minutes?: number;
+  total_extended_minutes?: number;
+  is_instant?: boolean;
   game_plan_pdf_status?: "idle" | "pending" | "ready" | "failed";
   game_plan_pdf_version?: number;
 };
 
-export function GamePlansScreen() {
+function visibleTake(item: Record<string, unknown>): SessionRecordingTake | null {
+  const takes = item.session_recordings as SessionRecordingTake[] | undefined;
+  return Array.isArray(takes) && takes.length > 0 ? takes[0] : null;
+}
+
+function hasSessionRecording(item: Record<string, unknown>): boolean {
+  if (visibleTake(item)) return true;
+  const session = item.session as SessionPlanMeta | undefined;
+  const rec = session?.sessionRecordingUrl ?? item.sessionRecordingUrl;
+  return typeof rec === "string" && rec.length > 0;
+}
+
+function isPdfPlanItem(item: Record<string, unknown>): boolean {
+  const session = item.session as SessionPlanMeta | undefined;
+  if (session?.report) return true;
+  const pdfStatus = String(session?.game_plan_pdf_status ?? "");
+  return pdfStatus === "pending" || pdfStatus === "ready" || pdfStatus === "failed";
+}
+
+function recordingDurationLabel(session: SessionPlanMeta | undefined): string | null {
+  const mins =
+    Number(session?.duration_minutes ?? 0) + Number(session?.total_extended_minutes ?? 0);
+  if (mins > 0) return `${mins} min`;
+  return null;
+}
+
+type GamePlansScreenProps = {
+  mode?: "plans" | "recordings";
+};
+
+export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
   const { t } = useAppTranslation();
   const { user, accountType } = useAuth();
   const myId = String(user?._id ?? "");
@@ -194,7 +239,10 @@ export function GamePlansScreen() {
       const hasPending = rows.some((grp: { report?: Record<string, unknown>[] }) =>
         (grp.report ?? []).some((item) => {
           const session = item.session as SessionPlanMeta | undefined;
-          return session?.game_plan_pdf_status === "pending";
+          const take = visibleTake(item);
+          const takePending =
+            take?.status === "processing" || take?.status === "uploading";
+          return session?.game_plan_pdf_status === "pending" || takePending;
         })
       );
       return hasPending ? 5000 : false;
@@ -206,6 +254,7 @@ export function GamePlansScreen() {
     title: string;
     mode: LockerViewerMode;
     planId?: string;
+    watermarkSessionId?: string;
   } | null>(null);
 
   const [editPlan, setEditPlan] = useState<{
@@ -225,8 +274,11 @@ export function GamePlansScreen() {
           if (!myId) return true;
           const trainerId = String((item.trainer as { _id?: string })?._id ?? item.trainer ?? "");
           const traineeId = String((item.trainee as { _id?: string })?._id ?? item.trainee ?? "");
-          if (!isTrainer) return traineeId === myId;
-          return trainerId === myId;
+          if (!isTrainer && traineeId !== myId) return false;
+          if (isTrainer && trainerId !== myId) return false;
+          const rec = hasSessionRecording(item);
+          if (mode === "recordings") return rec;
+          return isPdfPlanItem(item);
         });
         return {
           date: formatReportDate(grp._id, reportsFallback),
@@ -234,46 +286,119 @@ export function GamePlansScreen() {
         };
       })
       .filter((s) => s.data.length > 0);
-  }, [reportsQ.data, t, isTrainer, myId]);
+  }, [reportsQ.data, t, isTrainer, myId, mode]);
 
-  const openPlan = (item: Record<string, unknown>) => {
+  const openPlan = async (item: Record<string, unknown>) => {
     const reportData = (item.reportData as { imageUrl?: string; title?: string }[] | undefined)?.[0];
     const img = reportData?.imageUrl;
-    const title = reportData?.title ?? String(item.title ?? t("gamePlans.planDefault", { defaultValue: "Game Plan" }));
+    const title =
+      mode === "recordings"
+        ? t("sessionRecordings.cardTitle", { defaultValue: "Session recording" })
+        : reportData?.title ??
+          String(item.title ?? t("gamePlans.planDefault", { defaultValue: "Game Plan" }));
     const session = item.session as SessionPlanMeta | undefined;
     const pdfName = session?.report;
-    const recording = session?.sessionRecordingUrl ?? (item.sessionRecordingUrl as string | undefined);
+    const sessionId = String(session?._id ?? item.sessions ?? item.session_id ?? "").trim();
+    const take = visibleTake(item);
+
+    if (mode === "recordings") {
+      if (take && take.status !== "ready") {
+        Alert.alert(
+          t("sessionRecordings.cardTitle", { defaultValue: "Session recording" }),
+          take.status === "failed"
+            ? "Recording failed to process."
+            : "Recording is still processing — check back later today."
+        );
+        return;
+      }
+      try {
+        if (!sessionId) throw new Error("Missing session");
+        const uri = await resolveSessionRecordingPlaybackUrl(sessionId);
+        setViewer({
+          uri,
+          title,
+          mode: "video",
+          planId: String(item._id ?? "").trim() || undefined,
+          watermarkSessionId: sessionId,
+        });
+      } catch (e: unknown) {
+        Alert.alert(
+          t("gamePlans.nothingToPreviewTitle"),
+          e instanceof Error ? e.message : t("gamePlans.nothingToPreviewBody")
+        );
+      }
+      return;
+    }
 
     const fromImg = img ? getS3ImageUrl(img) : "";
     // Raw S3 key → signed download in LockerViewer (public URLs often return XML errors).
     const fromPdf = pdfName ? String(pdfName).trim() : "";
-    const fromRec = typeof recording === "string" && recording.length > 0 ? getS3ImageUrl(recording) : "";
 
-    const uri = fromPdf || fromImg || fromRec;
+    const uri = fromPdf || fromImg;
     if (!uri) {
       Alert.alert(t("gamePlans.nothingToPreviewTitle"), t("gamePlans.nothingToPreviewBody"));
       return;
     }
 
-    let mode: LockerViewerMode;
-    if (fromPdf || isLikelyPdf(uri)) mode = "pdf";
-    else if (fromImg && !isLikelyPdf(fromImg)) mode = "image";
-    else mode = "video";
+    let viewerMode: LockerViewerMode;
+    if (fromPdf || isLikelyPdf(uri)) viewerMode = "pdf";
+    else if (fromImg && !isLikelyPdf(fromImg)) viewerMode = "image";
+    else viewerMode = "video";
     const planId = String(item._id ?? "").trim() || undefined;
-    setViewer({ uri, title, mode, planId });
+    setViewer({
+      uri,
+      title,
+      mode: viewerMode,
+      planId,
+    });
+  };
+
+  const shareRecording = (item: Record<string, unknown>) => {
+    const sessionId = String(
+      (item.session as SessionPlanMeta | undefined)?._id ?? item.sessions ?? ""
+    ).trim();
+    const take = visibleTake(item);
+    if (!sessionId || take?.status !== "ready") return;
+    Alert.alert(
+      "Share with lesson partner?",
+      "They will get access in their locker (uses their storage).",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Share",
+          onPress: () => {
+            void (async () => {
+              try {
+                await shareSessionRecordingWithPartner(sessionId);
+                void reportsQ.refetch();
+              } catch (e: unknown) {
+                Alert.alert(
+                  "Share failed",
+                  e instanceof Error ? e.message : "Could not share."
+                );
+              }
+            })();
+          },
+        },
+      ]
+    );
   };
 
   const onRefresh = useCallback(() => { void reportsQ.refetch(); }, [reportsQ]);
 
   const planKind = (item: Record<string, unknown>): KindType => {
+    if (mode === "recordings") {
+      const take = visibleTake(item);
+      const status = String(take?.status || "");
+      if (status === "processing" || status === "uploading") return "none";
+      if (status === "failed") return "none";
+      return "video";
+    }
     const reportData = (item.reportData as { imageUrl?: string }[] | undefined)?.[0];
     const session = item.session as { report?: string; sessionRecordingUrl?: string } | undefined;
     if (session?.report) return "pdf";
     if (reportData?.imageUrl) return "image";
-    if (session?.sessionRecordingUrl || item.sessionRecordingUrl) {
-      const rec = String(session?.sessionRecordingUrl ?? item.sessionRecordingUrl ?? "");
-      return isLikelyAudio(rec) ? "audio" : "video";
-    }
+    // Game Plans ignore private session recordings (dedicated Session recordings page).
     return "none";
   };
 
@@ -292,15 +417,32 @@ export function GamePlansScreen() {
     return flatPlans.filter(({ item }) => {
       const reportData = (item.reportData as { title?: string }[] | undefined)?.[0];
       const title = String(reportData?.title ?? item.title ?? "");
-      if (q && !title.toLowerCase().includes(q)) return false;
-      if (!isTrainer || planFilter === "all") return true;
+      const traineeLabel = String(
+        (item.trainee as { fullname?: string; fullName?: string })?.fullname ??
+          (item.trainee as { fullName?: string })?.fullName ??
+          ""
+      );
+      const trainerLabel = String(
+        (item.trainer as { fullname?: string; fullName?: string })?.fullname ??
+          (item.trainer as { fullName?: string })?.fullName ??
+          ""
+      );
+      if (
+        q &&
+        !title.toLowerCase().includes(q) &&
+        !traineeLabel.toLowerCase().includes(q) &&
+        !trainerLabel.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      if (mode === "recordings" || !isTrainer || planFilter === "all") return true;
       const session = item.session as SessionPlanMeta | undefined;
       if (planFilter === "draft") return item.publish_status === "draft";
       if (planFilter === "published") return item.publish_status !== "draft";
       if (planFilter === "pending") return session?.game_plan_pdf_status === "pending";
       return true;
     });
-  }, [flatPlans, debouncedSearch, isTrainer, planFilter]);
+  }, [flatPlans, debouncedSearch, isTrainer, planFilter, mode]);
 
   const filterCounts = useMemo(() => {
     let published = 0;
@@ -323,7 +465,8 @@ export function GamePlansScreen() {
   const isFiltering =
     debouncedSearch.trim().length > 0 || (isTrainer && planFilter !== "all");
 
-  const filterChips: { id: PlanFilter; label: string; count: number }[] = isTrainer
+  const filterChips: { id: PlanFilter; label: string; count: number }[] =
+    isTrainer && mode !== "recordings"
     ? [
         { id: "all", label: t("gamePlans.filterAll", { defaultValue: "All" }), count: filterCounts.all },
         {
@@ -355,9 +498,22 @@ export function GamePlansScreen() {
       >
         {reportSections.length === 0 ? (
           <EmptyState
-            icon="document-text-outline"
-            title={t("gamePlans.emptyTitle")}
-            description={t("gamePlans.emptyDescription")}
+            icon={mode === "recordings" ? "videocam-outline" : "document-text-outline"}
+            title={
+              mode === "recordings"
+                ? t("sessionRecordings.emptyTitle", {
+                    defaultValue: "No session recordings yet",
+                  })
+                : t("gamePlans.emptyTitle")
+            }
+            description={
+              mode === "recordings"
+                ? t("sessionRecordings.emptyDescription", {
+                    defaultValue:
+                      "Record from a live lesson. Only you can see it unless you share.",
+                  })
+                : t("gamePlans.emptyDescription")
+            }
           />
         ) : (
           <>
@@ -365,12 +521,23 @@ export function GamePlansScreen() {
               <Ionicons name="folder-open-outline" size={18} color={c.brandNavy} />
               <Text style={styles.listHeaderText}>
                 {isFiltering && filteredPlans.length !== totalPlans
-                  ? t("gamePlans.totalPlansFiltered", {
+                  ? mode === "recordings"
+                    ? t("sessionRecordings.totalFiltered", {
+                        defaultValue: "{{filtered}} of {{total}} recordings",
+                        filtered: filteredPlans.length,
+                        total: totalPlans,
+                      })
+                    : t("gamePlans.totalPlansFiltered", {
                       defaultValue: "{{filtered}} of {{total}} game plans",
                       filtered: filteredPlans.length,
                       total: totalPlans,
                     })
-                  : t("gamePlans.totalPlans", {
+                  : mode === "recordings"
+                    ? t("sessionRecordings.total", {
+                        defaultValue: "{{count}} recordings",
+                        count: filteredPlans.length,
+                      })
+                    : t("gamePlans.totalPlans", {
                       defaultValue: "{{count}} game plans",
                       count: filteredPlans.length,
                     })}
@@ -460,8 +627,12 @@ export function GamePlansScreen() {
               <View style={styles.planList}>
                 {filteredPlans.map(({ item, sectionDate }, index) => {
                   const reportData = (item.reportData as { imageUrl?: string; title?: string }[] | undefined)?.[0];
-                  const title = reportData?.title ?? String(item.title ?? t("gamePlans.planDefault", { defaultValue: "Game Plan" }));
                   const session = item.session as SessionPlanMeta | undefined;
+                  const durationLabel = recordingDurationLabel(session);
+                  const title =
+                    mode === "recordings"
+                      ? t("sessionRecordings.cardTitle", { defaultValue: "Session recording" })
+                      : reportData?.title ?? String(item.title ?? t("gamePlans.planDefault", { defaultValue: "Game Plan" }));
                   const hasPdf = !!session?.report;
                   const pdfPending = session?.game_plan_pdf_status === "pending";
                   const isDraft = item.publish_status === "draft";
@@ -483,7 +654,12 @@ export function GamePlansScreen() {
                   );
                   const trainerId = String((item.trainer as { _id?: string })?._id ?? item.trainer ?? "");
                   const traineeId = String((item.trainee as { _id?: string })?._id ?? item.trainee ?? "");
-                  const canEdit = isTrainer && !!sessionId && !!trainerId && !!traineeId;
+                  const canEdit =
+                    mode !== "recordings" &&
+                    isTrainer &&
+                    !!sessionId &&
+                    !!trainerId &&
+                    !!traineeId;
                   const showUpdated = !isTrainer && !isDraft && isRecentlyUpdated(item.updatedAt);
 
                   const showPlayAffordance = kind === "video" || kind === "audio";
@@ -499,7 +675,7 @@ export function GamePlansScreen() {
                         { width: cardWidth },
                         pressed && styles.planCardPressed,
                       ]}
-                      onPress={() => openPlan(item)}
+                      onPress={() => void openPlan(item)}
                       accessibilityRole="button"
                       accessibilityLabel={t("gamePlans.openPlanA11y", {
                         title,
@@ -613,7 +789,39 @@ export function GamePlansScreen() {
                             })}
                           </Text>
                         ) : null}
-                        {!isTrainer && updatedLabel ? (
+                        {mode === "recordings" ? (
+                          <>
+                            <Text style={styles.metaText} numberOfLines={1}>
+                              {[
+                                (() => {
+                                  const st = String(visibleTake(item)?.status || "");
+                                  if (st === "processing" || st === "uploading")
+                                    return "Processing — ready later today";
+                                  if (st === "failed") return "Couldn’t save";
+                                  return session?.is_instant
+                                    ? "Instant lesson"
+                                    : "Scheduled lesson";
+                                })(),
+                                durationLabel,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </Text>
+                            {visibleTake(item)?.status === "ready" ? (
+                              <Pressable
+                                onPress={() => shareRecording(item)}
+                                hitSlop={8}
+                                style={{ marginTop: 8 }}
+                                accessibilityRole="button"
+                                accessibilityLabel="Share with lesson partner"
+                              >
+                                <Text style={{ color: c.brand, fontWeight: "700", fontSize: 12 }}>
+                                  Share with lesson partner
+                                </Text>
+                              </Pressable>
+                            ) : null}
+                          </>
+                        ) : !isTrainer && updatedLabel ? (
                           <Text style={styles.updatedHint} numberOfLines={1}>
                             {updatedLabel}
                           </Text>
@@ -651,6 +859,8 @@ export function GamePlansScreen() {
         title={viewer?.title}
         mode={viewer?.mode ?? "pdf"}
         planId={viewer?.planId}
+        watermarkSessionId={viewer?.watermarkSessionId}
+        watermarkEmail={(user as { email?: string } | null)?.email}
       />
     </>
   );

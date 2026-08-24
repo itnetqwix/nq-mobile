@@ -132,6 +132,24 @@ export function StoragePlanScreen() {
           <ActivityIndicator color={c.brandNavy} />
         ) : (
           <Card variant="outlined" padding="md" style={{ marginBottom: space.md }}>
+            <Text
+              style={[
+                typography.label,
+                {
+                  color: c.brandTextOn,
+                  backgroundColor: c.brandNavy,
+                  alignSelf: "flex-start",
+                  paddingHorizontal: 10,
+                  paddingVertical: 3,
+                  borderRadius: 999,
+                  overflow: "hidden",
+                  marginBottom: 8,
+                  fontWeight: "700",
+                },
+              ]}
+            >
+              {(info?.planLabel ?? "Free").toUpperCase()}
+            </Text>
             <Text style={[typography.bodySm, { color: c.textMuted }]}>{t("storage.usage")}</Text>
             <Text style={[typography.titleMd, { color: c.text, marginTop: 4 }]}>
               {formatGb(used)} / {formatGb(quota)}
@@ -148,6 +166,11 @@ export function StoragePlanScreen() {
                 {periodCopy}
               </Text>
             ) : null}
+            <Text style={[typography.caption, { color: c.textMuted, marginTop: 6 }]}>
+              {info?.recordingEnabled
+                ? "Live recording included — the other person must also be Plus+."
+                : "Upgrade to Plus to record lessons (the other person must be Plus+ too)."}
+            </Text>
           </Card>
         )}
 

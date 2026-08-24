@@ -54,6 +54,7 @@ import { runSystemStateAction } from "../../system-states/navigation/linkActions
 import {
   patchUserNotificationSettings,
   fetchFriends,
+  fetchStorageInfo,
   postAccountPrivacy,
   putProfile,
   readNotificationPrefs,
@@ -130,6 +131,13 @@ export function SettingsScreen() {
     staleTime: 60_000,
   });
   const pointsBalance = pointsQuery.data?.balance ?? 0;
+
+  const storageQuery = useQuery({
+    queryKey: queryKeys.storage.info,
+    queryFn: fetchStorageInfo,
+    staleTime: 60_000,
+  });
+  const storagePlanLabel = storageQuery.data?.planLabel ?? "Free";
 
   const [tzDraft, setTzDraft] = useState(defaultTz);
   const [tzOpen, setTzOpen] = useState(false);
@@ -911,7 +919,7 @@ export function SettingsScreen() {
       </SettingsAccordion>
 
       <SettingsAccordion
-        label={t("settings.storage")}
+        label={`${t("settings.storage")} · ${storagePlanLabel}`}
         summary={t("settings.storagePlan")}
       >
         <ListRow

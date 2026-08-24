@@ -106,6 +106,11 @@ import { SessionEndedNoticeSheet } from "../components/SessionEndedNoticeSheet";
 import type { ContentRect } from "../annotationCoords";
 import { DualVideoStrip } from "../components/DualVideoStrip";
 import { useInstantLessonRecording } from "../useInstantLessonRecording";
+import { MeetingWatermark } from "../components/MeetingWatermark";
+import {
+  isScreenCaptured,
+  subscribeScreenCaptureChanged,
+} from "netqwix-meeting-native";
 import { persistTraineeClipsOnBooking } from "../traineeMidLessonClips";
 import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
 import { useSessionPresence } from "../useSessionPresence";
@@ -787,6 +792,7 @@ export function MeetingSurface({
     isTrainer,
     isInstantLesson: isInstant,
     lessonTimerStatus: lessonTimer.status,
+    bothInLesson: bothJoined,
     captureStageFrame: screenshot.captureStageFrame,
   });
 
@@ -795,6 +801,51 @@ export function MeetingSurface({
       instantRecording.replayRecordingSocketState();
     };
   }, [instantRecording.replayRecordingSocketState]);
+
+  useEffect(() => {
+    const unsub = subscribeScreenCaptureChanged((captured) => {
+      if (captured) instantRecording.reportScreenCapture();
+      else instantRecording.dismissScreenCaptureWarning();
+    });
+    if (isScreenCaptured()) instantRecording.reportScreenCapture();
+    return unsub;
+  }, [
+    instantRecording.dismissScreenCaptureWarning,
+    instantRecording.reportScreenCapture,
+  ]);
+
+  useEffect(() => {
+    if (!instantRecording.consentOpen) return;
+    Alert.alert(
+      "Record this lesson?",
+      "Records from this device into your locker only. Ready later today. Your partner sees a REC notice but cannot open your file unless you share it.",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+          onPress: () => instantRecording.declineConsent(),
+        },
+        {
+          text: "Start recording",
+          onPress: () => void instantRecording.acceptConsent(),
+        },
+      ]
+    );
+  }, [instantRecording.consentOpen]);
+
+  useEffect(() => {
+    if (!instantRecording.screenCaptureWarning) return;
+    Alert.alert(
+      "Screen recording isn’t allowed",
+      "Screen recording isn’t allowed on NetQwix lessons.",
+      [
+        {
+          text: "OK",
+          onPress: instantRecording.dismissScreenCaptureWarning,
+        },
+      ]
+    );
+  }, [instantRecording.screenCaptureWarning]);
 
   const {
     annotationLayerKey,
@@ -1010,6 +1061,22 @@ export function MeetingSurface({
     extensionReset: () => extensionResetRef.current?.(),
     onPartnerAcceptedEndExtra: () => setTraineeExtendOpen(false),
   });
+
+  const confirmExitWithRecording = useCallback(() => {
+    void (async () => {
+      try {
+        await Promise.race([
+          instantRecording.finalizeAndUpload(),
+          new Promise<void>((resolve) => {
+            setTimeout(resolve, 20_000);
+          }),
+        ]);
+      } catch {
+        /* best effort */
+      }
+      confirmExit();
+    })();
+  }, [confirmExit, instantRecording]);
 
   const liveLessonUx = useLiveLessonUxState({
     cameraRevoked: inCallPerms.cameraRevoked,
@@ -1418,6 +1485,7 @@ export function MeetingSurface({
             remoteStream,
             cameraEnabled,
             remoteCameraOff,
+            freezePeerVisuals: instantRecording.freezeRemoteForCapture,
             focusedIsLocal,
             focusedIsRemote,
             peerUser,
@@ -1484,6 +1552,15 @@ export function MeetingSurface({
         meetingBounds={meetingBounds}
         authUser={authUser}
         networkHideLocalPip={networkHideLocalPip}
+        freezePeerVisuals={instantRecording.freezeRemoteForCapture}
+      />
+
+      <MeetingWatermark
+        email={
+          (authUser as { email?: string } | null)?.email ??
+          (authUser as { Email?: string } | null)?.Email
+        }
+        sessionId={lessonId}
       />
 
       <MeetingChrome
@@ -1517,7 +1594,7 @@ export function MeetingSurface({
         setMeasuredAnnotationToolbarHeight={setMeasuredAnnotationToolbarHeight}
         measuredActionBarHeight={measuredActionBarHeight}
         setMeasuredActionBarHeight={setMeasuredActionBarHeight}
-        confirmExit={confirmExit}
+        confirmExit={confirmExitWithRecording}
         inClipMode={inClipMode}
         dualClip={dualClip}
         handleToggleClipLock={handleToggleLock}

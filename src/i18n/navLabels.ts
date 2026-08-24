@@ -14,6 +14,7 @@ const NAV_I18N_KEYS: Record<string, string> = {
   "my-community": "nav.myCommunity",
   clips: "nav.clips",
   gamePlans: "nav.gamePlans",
+  sessionRecordings: "nav.sessionRecordings",
   notifications: "nav.notifications",
   wallet: "nav.wallet",
   transactions: "nav.transactions",

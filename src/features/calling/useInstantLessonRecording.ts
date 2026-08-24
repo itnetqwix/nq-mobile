@@ -1,5 +1,6 @@
 /**
- * Instant-lesson session recording (socket parity + mobile capture upload).
+ * Private per-user live-lesson recording (native capture + actor Plus+).
+ * Finalize only on stop / timer ended — never on extension pause.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -17,14 +18,20 @@ import {
   startLessonStageFrameSampler,
   type LessonStageFrameSamplerHandle,
 } from "./lessonStageFrameSampler";
+import { fetchSessionJoinReadiness } from "./sessionLiveApi";
 import {
+  confirmSessionRecordingUpload,
+  postRecordingConsent,
   requestSessionRecordingUpload,
   uploadSessionRecordingFile,
   type SessionRecordingFormat,
 } from "./sessionRecordingApi";
 
-/** Native instant recording. Audio M4A upload path; full stage mux when RN canvas lands. */
 export const INSTANT_RECORDING_CAPTURE_ENABLED = true;
+
+type RecordingGate = {
+  can_record: boolean;
+};
 
 type Args = {
   socket: Socket | null;
@@ -35,6 +42,7 @@ type Args = {
   isTrainer: boolean;
   isInstantLesson: boolean;
   lessonTimerStatus: string;
+  bothInLesson?: boolean;
   captureStageFrame?: () => Promise<string | null>;
 };
 
@@ -45,19 +53,44 @@ export function useInstantLessonRecording({
   peerId,
   traineeId,
   isTrainer,
-  isInstantLesson,
   lessonTimerStatus,
+  bothInLesson = true,
   captureStageFrame,
 }: Args) {
-  const [trainerRecordingEnabled, setTrainerRecordingEnabled] = useState(false);
-  const [trainerRecordingLive, setTrainerRecordingLive] = useState(false);
+  const [localRecordingLive, setLocalRecordingLive] = useState(false);
   const [peerRecordingLive, setPeerRecordingLive] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [traineeNoticeOpen, setTraineeNoticeOpen] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [gate, setGate] = useState<RecordingGate | null>(null);
+  const [screenCaptureWarning, setScreenCaptureWarning] = useState(false);
+  const [freezeRemoteForCapture, setFreezeRemoteForCapture] = useState(false);
   const startedRef = useRef(false);
   const captureRef = useRef<InstantRecordingCaptureHandle | null>(null);
   const frameSamplerRef = useRef<LessonStageFrameSamplerHandle | null>(null);
-  const peerLiveWasTrueRef = useRef(false);
+  const captureBurstRef = useRef(0);
+  const captureStartedAtRef = useRef<number | null>(null);
+
+  const refreshGate = useCallback(async () => {
+    if (!sessionId) return null;
+    try {
+      const readiness = await fetchSessionJoinReadiness(sessionId);
+      const rec = readiness?.recording;
+      if (!rec) return null;
+      const next: RecordingGate = { can_record: !!rec.can_record };
+      setGate(next);
+      return next;
+    } catch {
+      return null;
+    }
+  }, [sessionId]);
+
+  useEffect(() => {
+    void refreshGate();
+    const t = setInterval(() => void refreshGate(), 8000);
+    return () => clearInterval(t);
+  }, [refreshGate]);
+
+  const canRecord = !!gate?.can_record;
 
   const startStageSamplerIfNeeded = useCallback(() => {
     if (
@@ -79,7 +112,7 @@ export function useInstantLessonRecording({
 
   const emitRecording = useCallback(
     (enabled: boolean, live: boolean) => {
-      if (!socket || !isInstantLesson || !isTrainer) return;
+      if (!socket) return;
       socket.emit(INSTANT_LESSON_SOCKET_EVENTS.SESSION_RECORDING, {
         userInfo: { from_user: myId, to_user: peerId },
         sessionId,
@@ -87,47 +120,60 @@ export function useInstantLessonRecording({
         live,
       });
     },
-    [isInstantLesson, isTrainer, myId, peerId, sessionId, socket]
+    [myId, peerId, sessionId, socket]
   );
 
   const uploadRecordingAsset = useCallback(
     async (localUri: string, format: SessionRecordingFormat) => {
       if (!sessionId || !traineeId) return;
+      const started = captureStartedAtRef.current;
+      if (started && Date.now() - started < 3000) {
+        Alert.alert("Recording", "Recording was too short to save.");
+        return;
+      }
       setUploading(true);
       try {
-        const url = await requestSessionRecordingUpload({
+        const { url, key } = await requestSessionRecordingUpload({
           sessions: sessionId,
           trainee: traineeId,
           format,
         });
         await uploadSessionRecordingFile(url, localUri, format);
+        if (key) {
+          await confirmSessionRecordingUpload({ sessions: sessionId, key });
+        }
         Alert.alert(
           "Recording saved",
-          format === "mp4"
-            ? "Session video was saved to the game plan. Open Locker → Game Plans to review."
-            : "Session audio was saved. Open Locker → Game Plans to review."
+          "You'll get it in Session recordings later today."
         );
+        void refreshGate();
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : "Upload failed.";
         Alert.alert("Recording", msg);
       } finally {
         setUploading(false);
+        captureStartedAtRef.current = null;
       }
     },
-    [sessionId, traineeId]
+    [refreshGate, sessionId, traineeId]
   );
 
   const finalizeAndUpload = useCallback(async () => {
     const frames = await stopStageSampler();
     const audioHandle = captureRef.current;
     captureRef.current = null;
+    startedRef.current = false;
+    setLocalRecordingLive(false);
+    emitRecording(false, false);
 
     let audioUri: string | null = null;
     if (audioHandle) {
       audioUri = await audioHandle.stop();
     }
 
-    if (!audioUri && frames.length < 2) return;
+    if (!audioUri && frames.length < 2) {
+      return;
+    }
 
     const asset = await muxLessonRecordingUpload({
       frameUris: frames,
@@ -135,179 +181,185 @@ export function useInstantLessonRecording({
     });
     if (!asset) return;
     await uploadRecordingAsset(asset.uri, asset.format);
-  }, [stopStageSampler, uploadRecordingAsset]);
+  }, [emitRecording, stopStageSampler, uploadRecordingAsset]);
 
   useEffect(() => {
-    if (!socket || !isInstantLesson) return;
+    if (!socket) return;
 
     const onRecording = (payload: {
       sessionId?: string;
       enabled?: boolean;
       live?: boolean;
+      rejected?: boolean;
+      reason?: string;
+      userInfo?: { from_user?: string };
     }) => {
       if (!payload?.sessionId || String(payload.sessionId) !== String(sessionId)) {
         return;
       }
-      if (isTrainer) return;
-      const live = !!payload.live;
-      setPeerRecordingLive(live);
-      if (live && !peerLiveWasTrueRef.current) {
-        setTraineeNoticeOpen(true);
+      if (payload.rejected) {
+        setLocalRecordingLive(false);
+        startedRef.current = false;
+        Alert.alert(
+          "Recording",
+          payload.reason === "plan"
+            ? "Recording needs Locker & recording (Plus+)."
+            : "Recording is not available for this lesson."
+        );
+        return;
       }
-      if (live) peerLiveWasTrueRef.current = true;
-      if (!live) peerLiveWasTrueRef.current = false;
+      const from = String(payload.userInfo?.from_user || "");
+      if (from && from === String(myId)) return;
+      setPeerRecordingLive(!!payload.live);
+    };
+
+    const onScreenCapture = (payload: { sessionId?: string }) => {
+      if (payload?.sessionId && String(payload.sessionId) !== String(sessionId)) {
+        return;
+      }
+      setScreenCaptureWarning(true);
     };
 
     socket.on(INSTANT_LESSON_SOCKET_EVENTS.SESSION_RECORDING, onRecording);
+    socket.on(INSTANT_LESSON_SOCKET_EVENTS.SCREEN_CAPTURE_DETECTED, onScreenCapture);
     return () => {
       socket.off(INSTANT_LESSON_SOCKET_EVENTS.SESSION_RECORDING, onRecording);
+      socket.off(INSTANT_LESSON_SOCKET_EVENTS.SCREEN_CAPTURE_DETECTED, onScreenCapture);
     };
-  }, [isInstantLesson, isTrainer, sessionId, socket]);
+  }, [myId, sessionId, socket]);
 
+  // Finalize only when lesson ended (not paused for extension).
   useEffect(() => {
-    if (!isInstantLesson || !isTrainer) {
-      setTrainerRecordingEnabled(false);
-      setTrainerRecordingLive(false);
-      startedRef.current = false;
-      captureRef.current = null;
-      return;
-    }
-
-    const running = lessonTimerStatus === "running";
-    if (running && trainerRecordingEnabled && !startedRef.current) {
-      startedRef.current = true;
-      void (async () => {
-        const cap = await startInstantLessonAudioCapture();
-        if (!cap) {
-          Alert.alert(
-            "Recording",
-            "Microphone permission is required to record this lesson."
-          );
-          setTrainerRecordingEnabled(false);
-          startedRef.current = false;
-          return;
-        }
-        captureRef.current = cap;
-        startStageSamplerIfNeeded();
-        setTrainerRecordingLive(true);
-        emitRecording(true, true);
-      })();
-      return;
-    }
-
-    if (!running && startedRef.current) {
-      startedRef.current = false;
-      setTrainerRecordingLive(false);
-      emitRecording(trainerRecordingEnabled, false);
+    if (lessonTimerStatus === "ended" && startedRef.current) {
       void finalizeAndUpload();
     }
+  }, [finalizeAndUpload, lessonTimerStatus]);
+
+  const beginRecording = useCallback(async () => {
+    if (!canRecord) {
+      Alert.alert(
+        "Recording",
+        "Upgrade to Plus to record this lesson into your locker."
+      );
+      return;
+    }
+    if (lessonTimerStatus !== "running" || !bothInLesson) {
+      Alert.alert("Recording", "Recording starts when the lesson is running.");
+      return;
+    }
+    startedRef.current = true;
+    const cap = await startInstantLessonAudioCapture();
+    if (!cap) {
+      Alert.alert(
+        "Recording",
+        "Microphone permission is required to record this lesson."
+      );
+      startedRef.current = false;
+      return;
+    }
+    captureRef.current = cap;
+    captureStartedAtRef.current = Date.now();
+    startStageSamplerIfNeeded();
+    setLocalRecordingLive(true);
+    emitRecording(true, true);
   }, [
+    bothInLesson,
+    canRecord,
     emitRecording,
-    finalizeAndUpload,
-    isInstantLesson,
-    isTrainer,
     lessonTimerStatus,
     startStageSamplerIfNeeded,
-    trainerRecordingEnabled,
   ]);
 
-  useEffect(() => {
-    if (!isTrainer || !trainerRecordingEnabled) return;
-    emitRecording(true, trainerRecordingLive);
-  }, [emitRecording, isTrainer, trainerRecordingEnabled, trainerRecordingLive]);
+  const acceptConsent = useCallback(async () => {
+    setConsentOpen(false);
+    try {
+      await postRecordingConsent({ sessions: sessionId, accept: true });
+    } catch {
+      /* best effort */
+    }
+    await beginRecording();
+  }, [beginRecording, sessionId]);
 
-  const confirmTrainerOptIn = useCallback(() => {
-    Alert.alert(
-      "Record this lesson?",
-      "Audio and lesson video snapshots will be saved to the session game plan when the lesson ends. The trainee will see a recording indicator.",
-      [
-        { text: "Not now", style: "cancel" },
-        {
-          text: "Record",
-          onPress: () => {
-            setTrainerRecordingEnabled(true);
-            if (lessonTimerStatus === "running") {
-              startedRef.current = true;
-              void (async () => {
-                const cap = await startInstantLessonAudioCapture();
-                if (!cap) {
-                  Alert.alert(
-                    "Recording",
-                    "Microphone permission is required to record this lesson."
-                  );
-                  setTrainerRecordingEnabled(false);
-                  startedRef.current = false;
-                  return;
-                }
-                captureRef.current = cap;
-                startStageSamplerIfNeeded();
-                setTrainerRecordingLive(true);
-                emitRecording(true, true);
-              })();
-            } else {
-              emitRecording(true, false);
-            }
-          },
-        },
-      ]
-    );
-  }, [emitRecording, lessonTimerStatus, startStageSamplerIfNeeded]);
+  const declineConsent = useCallback(() => {
+    setConsentOpen(false);
+  }, []);
 
-  const toggleTrainerRecording = useCallback(() => {
-    if (trainerRecordingEnabled) {
-      setTrainerRecordingEnabled(false);
-      setTrainerRecordingLive(false);
-      startedRef.current = false;
-      emitRecording(false, false);
+  const toggleRecording = useCallback(() => {
+    if (localRecordingLive || startedRef.current) {
       void finalizeAndUpload();
       return;
     }
-    confirmTrainerOptIn();
-  }, [confirmTrainerOptIn, emitRecording, finalizeAndUpload, trainerRecordingEnabled]);
+    if (!canRecord) {
+      Alert.alert(
+        "Recording",
+        "Upgrade to Plus — saved only in your locker."
+      );
+      return;
+    }
+    setConsentOpen(true);
+  }, [canRecord, finalizeAndUpload, localRecordingLive]);
 
-  const stopTrainerRecording = useCallback(() => {
-    setTrainerRecordingLive(false);
-    startedRef.current = false;
-    emitRecording(trainerRecordingEnabled, false);
+  const stopRecording = useCallback(() => {
     void finalizeAndUpload();
-  }, [emitRecording, finalizeAndUpload, trainerRecordingEnabled]);
+  }, [finalizeAndUpload]);
 
-  const dismissTraineeNotice = useCallback(() => {
-    setTraineeNoticeOpen(false);
+  const reportScreenCapture = useCallback(() => {
+    const now = Date.now();
+    if (now - captureBurstRef.current < 5000) return;
+    captureBurstRef.current = now;
+    setFreezeRemoteForCapture(true);
+    setScreenCaptureWarning(true);
+    socket?.emit(INSTANT_LESSON_SOCKET_EVENTS.SCREEN_CAPTURE_DETECTED, {
+      userInfo: { from_user: myId, to_user: peerId },
+      sessionId,
+    });
+  }, [myId, peerId, sessionId, socket]);
+
+  const dismissScreenCaptureWarning = useCallback(() => {
+    setScreenCaptureWarning(false);
+    setFreezeRemoteForCapture(false);
   }, []);
 
   const showRecordingBar =
     INSTANT_RECORDING_CAPTURE_ENABLED &&
-    isInstantLesson &&
-    (isTrainer ? trainerRecordingLive : peerRecordingLive);
+    (localRecordingLive || peerRecordingLive);
 
-  const showTrainerRecordingOptIn =
+  const showRecordingOptIn =
     INSTANT_RECORDING_CAPTURE_ENABLED &&
-    isTrainer &&
-    isInstantLesson;
+    canRecord &&
+    (lessonTimerStatus === "running" || lessonTimerStatus === "paused") &&
+    bothInLesson;
 
   const replayRecordingSocketState = useCallback(() => {
-    if (!isTrainer || !isInstantLesson) return;
-    emitRecording(trainerRecordingEnabled, trainerRecordingLive);
-  }, [
-    emitRecording,
-    isInstantLesson,
-    isTrainer,
-    trainerRecordingEnabled,
-    trainerRecordingLive,
-  ]);
+    if (!startedRef.current && !localRecordingLive) return;
+    emitRecording(true, localRecordingLive);
+  }, [emitRecording, localRecordingLive]);
 
   return {
     showRecordingBar,
-    showTrainerRecordingOptIn,
-    trainerRecordingEnabled,
-    trainerRecordingLive,
-    toggleTrainerRecording,
-    stopTrainerRecording,
+    showRecordingOptIn,
+    showTrainerRecordingOptIn: showRecordingOptIn,
+    localRecordingLive,
+    trainerRecordingEnabled: localRecordingLive,
+    trainerRecordingLive: localRecordingLive,
+    toggleRecording,
+    toggleTrainerRecording: toggleRecording,
+    stopRecording,
+    stopTrainerRecording: stopRecording,
     peerRecordingLive,
     uploading,
-    traineeNoticeOpen,
-    dismissTraineeNotice,
+    finalizeAndUpload,
+    traineeNoticeOpen: false,
+    dismissTraineeNotice: () => {},
     replayRecordingSocketState,
+    consentOpen,
+    acceptConsent,
+    declineConsent,
+    canRecord,
+    isTrainer,
+    screenCaptureWarning,
+    freezeRemoteForCapture,
+    reportScreenCapture,
+    dismissScreenCaptureWarning,
   };
 }

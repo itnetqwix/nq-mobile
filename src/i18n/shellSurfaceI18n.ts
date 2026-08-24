@@ -5,6 +5,7 @@ import { withAppMediaTerms } from "./useAppTranslation";
 const SHELL_KEYS: Record<string, string> = {
   clips: "shell.clips",
   gamePlans: "shell.gamePlans",
+  sessionRecordings: "shell.sessionRecordings",
   savedLessons: "shell.savedLessons",
   invite: "shell.invite",
   notifications: "shell.notifications",

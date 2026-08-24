@@ -13,6 +13,7 @@ import { ScheduleStepDateTime } from "./steps/ScheduleStepDateTime";
 import { ScheduleStepDuration } from "./steps/ScheduleStepDuration";
 import { ScheduleStepPromo } from "./steps/ScheduleStepPromo";
 import { useScheduledBookingWizard } from "./useScheduledBookingWizard";
+import { RecordingCheckoutToggle } from "../booking/RecordingCheckoutToggle";
 
 type Props = {
   visible: boolean;
@@ -197,6 +198,14 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
               onSubmit={w.handleSubmit}
             />
           )}
+          {w.step === "confirm" ? (
+            <RecordingCheckoutToggle
+              traineeEnabled={w.traineeRecordingEnabled}
+              trainerEnabled={w.trainerRecordingEnabled}
+              requested={w.recordingRequested}
+              onRequestedChange={w.setRecordingRequested}
+            />
+          ) : null}
           </ScrollView>
         </KeyboardAvoidingView>
       </View>

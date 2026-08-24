@@ -52,6 +52,7 @@
     "friends": "Friends",
     "clips": "Videos",
     "gamePlans": "Game Plans",
+    "sessionRecordings": "Session recordings",
     "savedLessons": "Saved sessions",
     "wallet": "Wallet",
     "notifications": "Notifications",
@@ -276,11 +277,11 @@
     "regionalRtlRestartBody": "Please restart the app to apply the new layout direction.",
     "regionalError": "Could not save preferences.",
     "notSignedIn": "Not signed in.",
-    "storagePlan": "Storage plan",
-    "storagePlanSubtitle": "Manage video storage and upgrades",
+    "storagePlan": "Locker & recording",
+    "storagePlanSubtitle": "Locker quota and live lesson recording",
     "account": "Account",
     "appearance": "Appearance",
-    "storage": "Storage",
+    "storage": "Locker",
     "security": "Security",
     "privacy": "Privacy",
     "emailSmsPreferences": "Email & SMS preferences",
@@ -380,8 +381,8 @@
     "keepOtherDevicesSubtitle": "Off = signing in here ends sessions on your other phones and browsers"
   },
   "storage": {
-    "title": "Storage",
-    "usage": "Storage used",
+    "title": "Locker & recording",
+    "usage": "Locker used",
     "currentPlan": "Current plan: {{plan}}",
     "subscribe": "Subscribe",
     "currentBadge": "Current plan",
@@ -1875,6 +1876,8 @@
     "clipsBody": "Sign in to upload, save, and share training videos.",
     "gamePlansTitle": "Game Plans",
     "gamePlansBody": "Sign in to view and create session game plans.",
+    "sessionRecordingsTitle": "Session recordings",
+    "sessionRecordingsBody": "Sign in to play recorded lessons from your locker.",
     "lock": {
       "chatWithCoach": "Sign in to chat with {{name}}",
       "bookWithCoach": "Sign in to book {{name}}",
@@ -2341,6 +2344,13 @@
     "updatedOn": "Updated {{date}}",
     "openPlanA11y": "Open {{title}}",
     "clearSearchA11y": "Clear search"
+  },
+  "sessionRecordings": {
+    "cardTitle": "Session recording",
+    "emptyTitle": "No session recordings yet",
+    "emptyDescription": "Record from a live lesson. Only you can see it unless you share.",
+    "total": "{{count}} recordings",
+    "totalFiltered": "{{filtered}} of {{total}} recordings"
   },
   "savedLessons": {
     "emptyTitle": "No saved sessions",
@@ -2958,6 +2968,7 @@
   "shell": {
     "clips": "Videos",
     "gamePlans": "Game Plans",
+    "sessionRecordings": "Session recordings",
     "savedLessons": "Saved sessions",
     "invite": "Invite friends",
     "notifications": "Notifications",

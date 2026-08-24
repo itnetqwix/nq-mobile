@@ -43,6 +43,15 @@ export function TrainerLockerSection({ accountType, onOpenFeature, onOpenSurface
           <Ionicons name="document-text-outline" size={14} color={c.brandNavy} />
           <Text style={styles.btnText}>Game Plans</Text>
         </Pressable>
+        <Pressable
+          style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
+          onPress={() => onOpenSurface("sessionRecordings")}
+          accessibilityRole="button"
+          accessibilityLabel="Open Session recordings"
+        >
+          <Ionicons name="videocam-outline" size={14} color={c.brandNavy} />
+          <Text style={styles.btnText}>Recordings</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -59,6 +68,8 @@ function useStyles() {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-evenly",
+        flexWrap: "wrap",
+        gap: 8,
         paddingHorizontal: space.sm,
       },
       btn: {

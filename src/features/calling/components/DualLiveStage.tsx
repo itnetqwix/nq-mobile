@@ -41,6 +41,7 @@ type Props = {
   onLocalPipHide?: (edge: PipEdge, lastPosition: { x: number; y: number }) => void;
   onLocalPipRestore?: () => void;
   pipDragDisabled?: boolean;
+  freezePeerVisuals?: boolean;
 };
 
 export function DualLiveStage({
@@ -66,6 +67,7 @@ export function DualLiveStage({
   onLocalPipHide,
   onLocalPipRestore,
   pipDragDisabled = false,
+  freezePeerVisuals = false,
 }: Props) {
   const pipW = localPipSize?.w ?? PIP_WIDTH;
   const pipH = localPipSize?.h ?? PIP_HEIGHT;
@@ -87,6 +89,9 @@ export function DualLiveStage({
           // Above LiveVideoCaptureHost (zOrder 0) — Android SurfaceViews ignore View zIndex.
           zOrder={1}
         />
+        {freezePeerVisuals ? (
+          <View pointerEvents="none" style={styles.remoteBlackout} />
+        ) : null}
       </Pressable>
       <Text style={[styles.nameTag, styles.nameTagRemote]}>{remoteLabel}</Text>
 
@@ -133,6 +138,11 @@ const styles = StyleSheet.create({
   },
   remotePressable: {
     ...StyleSheet.absoluteFillObject,
+  },
+  remoteBlackout: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "#000",
+    zIndex: 2,
   },
   remoteFill: {
     flex: 1,

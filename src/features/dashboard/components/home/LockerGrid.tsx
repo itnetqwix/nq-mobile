@@ -11,6 +11,7 @@ import type { LockerTileId } from "./types";
 const TILE_TO_SURFACE: Record<LockerTileId, UtilitySurfaceId> = {
   clips: "clips",
   gamePlans: "gamePlans",
+  sessionRecordings: "sessionRecordings",
   savedLessons: "savedLessons",
   invite: "invite",
 };

@@ -11,6 +11,7 @@ export const UTILITY_SURFACE_IDS = [
   "clips",
   "clipSubmissions",
   "gamePlans",
+  "sessionRecordings",
   "savedLessons",
   "invite",
   "notifications",
@@ -59,6 +60,13 @@ export const SHELL_SURFACES: readonly ShellSurfaceMeta[] = [
     title: "Game Plans",
     subtitle: "Session reports and game plan PDFs from your locker.",
     webContext: "Locker library → Game Plans (`POST /report/get-all`).",
+    allowedRoles: [AccountType.TRAINER, AccountType.TRAINEE],
+  },
+  {
+    id: "sessionRecordings",
+    title: "Session recordings",
+    subtitle: "Recorded live lessons with partner, date, and playback.",
+    webContext: "Locker library → Session recordings (`POST /report/get-all`, recordings only).",
     allowedRoles: [AccountType.TRAINER, AccountType.TRAINEE],
   },
   {

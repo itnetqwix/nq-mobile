@@ -11,6 +11,7 @@ const SURFACE_BY_PATH: Record<string, ShellSurfaceRouteId> = {
   clips: "clips",
   "clip-submissions": "clipSubmissions",
   "game-plans": "gamePlans",
+  "session-recordings": "sessionRecordings",
   "saved-lessons": "savedLessons",
   invite: "invite",
   transactions: "transactions",

@@ -11,6 +11,13 @@ class NetQwixMeetingModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("NetQwixMeeting")
 
+    Events("onScreenCaptureChanged")
+
+    // ponytail: no FLAG_SECURE on the meeting Activity (in-app screenshots must keep working).
+    Function("isScreenCaptured") {
+      false
+    }
+
     Function("isPipSupported") {
       Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
     }

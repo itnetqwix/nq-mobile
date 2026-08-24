@@ -1,9 +1,41 @@
 import AVKit
 import ExpoModulesCore
+import UIKit
 
 public class NetQwixMeetingModule: Module {
+  private var captureObserver: NSObjectProtocol?
+
   public func definition() -> ModuleDefinition {
     Name("NetQwixMeeting")
+
+    Events("onScreenCaptureChanged")
+
+    Function("isScreenCaptured") { () -> Bool in
+      UIScreen.main.isCaptured
+    }
+
+    OnStartObserving {
+      if self.captureObserver != nil { return }
+      self.captureObserver = NotificationCenter.default.addObserver(
+        forName: UIScreen.capturedDidChangeNotification,
+        object: nil,
+        queue: .main
+      ) { [weak self] _ in
+        self?.sendEvent("onScreenCaptureChanged", [
+          "captured": UIScreen.main.isCaptured
+        ])
+      }
+      self.sendEvent("onScreenCaptureChanged", [
+        "captured": UIScreen.main.isCaptured
+      ])
+    }
+
+    OnStopObserving {
+      if let obs = self.captureObserver {
+        NotificationCenter.default.removeObserver(obs)
+        self.captureObserver = nil
+      }
+    }
 
     Function("isPipSupported") { () -> Bool in
       if #available(iOS 15.0, *) {

@@ -2,6 +2,11 @@ import { Platform } from "react-native";
 
 type NetQwixMeetingNative = {
   isPipSupported: () => boolean;
+  isScreenCaptured?: () => boolean;
+  addListener?: (
+    event: string,
+    listener: (payload: { captured?: boolean }) => void
+  ) => { remove: () => void };
   enterPipMode: (width: number, height: number) => Promise<void>;
   exitPipMode: () => Promise<void>;
   composeLessonRecording: (
@@ -21,6 +26,24 @@ try {
   native = requireNativeModule("NetQwixMeeting");
 } catch {
   native = null;
+}
+
+export function isScreenCaptured(): boolean {
+  try {
+    return native?.isScreenCaptured?.() ?? false;
+  } catch {
+    return false;
+  }
+}
+
+export function subscribeScreenCaptureChanged(
+  listener: (captured: boolean) => void
+): () => void {
+  if (!native?.addListener) return () => undefined;
+  const sub = native.addListener("onScreenCaptureChanged", (payload) => {
+    listener(!!payload?.captured);
+  });
+  return () => sub.remove();
 }
 
 /** Android uses native PiP; iOS uses react-native-webrtc `iosPIP` on `MeetingIosPipHost`. */

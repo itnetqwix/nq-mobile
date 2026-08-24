@@ -59,6 +59,15 @@ export type SessionJoinReadiness = {
   viewer_client_kind?: "native_app" | "web" | "unknown" | null;
   recommended_clients?: string[];
   iceServers?: Array<{ urls: string | string[]; username?: string; credential?: string }>;
+  recording?: {
+    requested?: boolean;
+    status?: string;
+    can_record?: boolean;
+    both_consented?: boolean;
+    my_consented?: boolean;
+    failed_reason?: string | null;
+    missing?: string | null;
+  };
   departure?: {
     sessionId: string;
     active: boolean;

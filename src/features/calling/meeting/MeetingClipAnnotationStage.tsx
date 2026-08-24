@@ -58,6 +58,7 @@ export type MeetingClipAnnotationStageProps = {
   remoteStream: MediaStream | null | undefined;
   cameraEnabled: boolean;
   remoteCameraOff: boolean;
+  freezePeerVisuals?: boolean;
   peerDisplayName: string;
   clearFocus: () => void;
   dualClip: boolean;
@@ -182,7 +183,7 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
             isStreamOff={
               p.focusedIsLocal
                 ? !p.cameraEnabled || !p.localStream
-                : !p.remoteStream || p.remoteCameraOff
+                : p.freezePeerVisuals || !p.remoteStream || p.remoteCameraOff
             }
             muted={p.focusedIsLocal}
             label={p.focusedIsLocal ? "You" : p.peerDisplayName}
@@ -315,6 +316,9 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                 })()}
               </View>
             )}
+            {p.freezePeerVisuals ? (
+              <View pointerEvents="none" style={styles.captureBlackout} />
+            ) : null}
           </View>
         ) : (
           <View style={styles.liveStage}>
@@ -335,7 +339,10 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
               localStream={(p.localStream ?? null) as any}
               remoteStream={(p.remoteStream ?? null) as any}
               localStreamOff={!p.cameraEnabled || !p.localStream}
-              remoteStreamOff={!p.remoteStream || p.remoteCameraOff}
+              remoteStreamOff={
+                p.freezePeerVisuals || !p.remoteStream || p.remoteCameraOff
+              }
+              freezePeerVisuals={!!p.freezePeerVisuals}
               localStreamOffHint={p.localStreamOffHint}
               localLabel="You"
               remoteLabel={p.peerDisplayName}

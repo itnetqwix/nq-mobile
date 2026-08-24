@@ -28,6 +28,7 @@ import { gamePlanShareUrl } from "../../../../lib/publicPdfShareUrl";
 import { WEB_APP_ORIGIN } from "../../../../config/env";
 import { resolvePdfForViewing } from "../../../../lib/resolvePdfForViewing";
 import { LockerAudioPlayer } from "./LockerAudioPlayer";
+import { MeetingWatermark } from "../../../calling/components/MeetingWatermark";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 
@@ -67,6 +68,9 @@ type Props = {
   planId?: string;
   /** Capture library: require explicit play tap instead of auto-playing on open. */
   videoStartPaused?: boolean;
+  /** Session recording playback — watermark overlay. */
+  watermarkSessionId?: string | null;
+  watermarkEmail?: string | null;
 };
 
 type LockerVideoSurfaceProps = Omit<NativeMediaSurfaceProps, "mode" | "onError"> & {
@@ -123,6 +127,8 @@ export function LockerViewerModal({
   shareFriendsAccessibilityLabel,
   planId,
   videoStartPaused = false,
+  watermarkSessionId,
+  watermarkEmail,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -619,6 +625,13 @@ export function LockerViewerModal({
               variant={resolvedMode === "video" ? "minimal" : "branded"}
             />
           ) : null}
+          {(resolvedMode === "video" || resolvedMode === "audio") &&
+          watermarkSessionId ? (
+            <MeetingWatermark
+              email={watermarkEmail}
+              sessionId={watermarkSessionId}
+            />
+          ) : null}
         </View>
       </View>
     </Modal>
@@ -632,6 +645,7 @@ function useStyles() {
       fill: { flex: 1, backgroundColor: palette.overlayVideo },
       mediaHost: {
         flex: 1,
+        position: "relative",
         justifyContent: "center",
         backgroundColor: palette.overlayVideo,
       },

@@ -1,8 +1,13 @@
+import { lockerLedgerTitle } from "../../booking/recordingCheckout";
+
 type LedgerMetadata = {
   kind?: string;
   session_id?: string;
   refund_reason?: string;
   reason?: string;
+  plan_label?: string;
+  plan_id?: string;
+  interval?: string;
 };
 
 /** English labels — keep aligned with web `refundReasonLabels.ts` / sessions.outcome i18n. */
@@ -42,6 +47,9 @@ export function ledgerReferenceLabel(
   }
   if (t === "payout") return "Payout";
   if (t === "escrow_release") return "Payment released";
+  if (t === "storage_upgrade") {
+    return lockerLedgerTitle(metadata as { plan_label?: unknown; plan_id?: unknown; interval?: unknown });
+  }
   if (t === "adjustment") return "Balance adjustment";
   return referenceType ? String(referenceType).replace(/_/g, " ") : "Transaction";
 }

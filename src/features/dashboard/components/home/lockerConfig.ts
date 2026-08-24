@@ -18,6 +18,14 @@ export const LOCKER_TILES: readonly LockerTileConfig[] = [
     accent: "sky",
     roles: [AccountType.TRAINER, AccountType.TRAINEE],
   },
+  {
+    id: "sessionRecordings",
+    title: "Session recordings",
+    subtitle: "Recorded live lessons",
+    icon: "videocam-outline",
+    accent: "amber",
+    roles: [AccountType.TRAINER, AccountType.TRAINEE],
+  },
 ] as const;
 
 export function lockerTilesForRole(accountType: string | null): LockerTileConfig[] {

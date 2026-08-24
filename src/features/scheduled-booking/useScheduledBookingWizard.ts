@@ -58,6 +58,8 @@ import { pickAvailableDurations, isSlotConflictMessage } from "./scheduledBookin
 import { resolveTraineeTimeZone } from "../../lib/user/resolveTraineeTimeZone";
 import { buildOccupiedSlotChips } from "./daySlotChips";
 import { postReferralPreviewCheckout } from "../referral/api/referralApi";
+import { fetchStorageInfo } from "../home/api/homeApi";
+import { recordingCheckoutKind } from "../booking/recordingCheckout";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   promoDisplayLabel,
@@ -111,6 +113,8 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
   const [pricingQuote, setPricingQuote] = useState<PricingQuote | null>(null);
   const [trainerTimezone, setTrainerTimezone] = useState<string | null>(null);
   const [stepTransitioning, setStepTransitioning] = useState(false);
+  const [recordingRequested, setRecordingRequested] = useState(false);
+  const [traineeRecordingEnabled, setTraineeRecordingEnabled] = useState(false);
 
   const tid = trainerIdOf(trainer);
   const smartScheduleQuery = useQuery({
@@ -126,6 +130,27 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     () => getTrainerBookability(trainer),
     [trainer]
   );
+  const trainerRecordingEnabled = !!(
+    trainer as { recording_plan_enabled?: boolean }
+  ).recording_plan_enabled;
+  useEffect(() => {
+    if (!visible) return;
+    void fetchStorageInfo()
+      .then((info) => setTraineeRecordingEnabled(!!info.recordingEnabled))
+      .catch(() => setTraineeRecordingEnabled(false));
+  }, [visible]);
+  useEffect(() => {
+    if (
+      recordingCheckoutKind({
+        traineeEnabled: traineeRecordingEnabled,
+        trainerEnabled: trainerRecordingEnabled,
+      }) === "both_ok"
+    ) {
+      setRecordingRequested(true);
+    } else {
+      setRecordingRequested(false);
+    }
+  }, [traineeRecordingEnabled, trainerRecordingEnabled]);
   const traineeTz = resolveTraineeTimeZone(user as Record<string, unknown> | undefined);
   const userStripeId = String((user as Record<string, unknown>)?.stripe_account_id ?? "");
   const trainerStripeId = String(getTrainerField(trainer, "stripe_account_id") ?? "");
@@ -724,6 +749,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
         }
         if (pinToken) bookPayload.pin_session_token = pinToken;
       }
+      bookPayload.recording_requested = recordingRequested;
 
       const bookingInfo = await bookScheduledSession(bookPayload);
 
@@ -1012,5 +1038,9 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     parseSlotTimeOnDate: (label: string) => parseSlotTimeOnDate(bookedDateIso, label, traineeTz),
     paymentMethod,
     walletAmount,
+    recordingRequested,
+    setRecordingRequested,
+    traineeRecordingEnabled,
+    trainerRecordingEnabled,
   };
 }

@@ -94,6 +94,7 @@ export type BookSessionPayload = {
   pin_session_token?: string;
   payment_intent_id?: string;
   quote_id?: string;
+  recording_requested?: boolean;
 };
 
 export async function bookScheduledSession(

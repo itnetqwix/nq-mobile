@@ -155,9 +155,15 @@ export function MeetingChrome(props: {
     <>
       {instantRecording.showRecordingBar ? (
         <RecordingBar
-          active
+          active={!!instantRecording.localRecordingLive}
+          peerActive={
+            !!instantRecording.peerRecordingLive &&
+            !instantRecording.localRecordingLive
+          }
           onStop={
-            isTrainer ? instantRecording.stopTrainerRecording : undefined
+            instantRecording.localRecordingLive
+              ? instantRecording.stopRecording
+              : undefined
           }
         />
       ) : null}
@@ -223,24 +229,16 @@ export function MeetingChrome(props: {
               disabled={screenshotCapturing}
               onSelect={handleTrainerOverflow}
               items={[
-                ...(instantRecording.showTrainerRecordingOptIn && isInstant
+                ...(instantRecording.showTrainerRecordingOptIn ||
+                instantRecording.showRecordingOptIn
                   ? [
                       {
                         id: "record" as const,
-                        label:
-                          lessonTimer.status === "waiting"
-                            ? instantRecording.trainerRecordingEnabled
-                              ? "Recording enabled"
-                              : "Enable recording"
-                            : instantRecording.trainerRecordingLive
-                              ? "Stop recording"
-                              : instantRecording.trainerRecordingEnabled
-                                ? "Start recording"
-                                : "Enable recording",
+                        label: instantRecording.localRecordingLive
+                          ? "Stop recording"
+                          : "Record",
                         icon: "radio-button-on" as keyof typeof Ionicons.glyphMap,
-                        active:
-                          instantRecording.trainerRecordingLive ||
-                          instantRecording.trainerRecordingEnabled,
+                        active: !!instantRecording.localRecordingLive,
                       },
                     ]
                   : []),
@@ -252,16 +250,56 @@ export function MeetingChrome(props: {
               ]}
             />
           ) : !isTrainer &&
-            lessonTimer.status !== "ended" &&
-            (lessonTimer.remainingSeconds == null
-              ? joinReadinessExtensionAllowed
-              : lessonTimer.remainingSeconds <= EXTEND_PROMPT_SECONDS) ? (
-            <MeetingTopToolButton
-              onPress={() => setTraineeExtendOpen(true)}
-              label="Extend session"
-            >
-              <Ionicons name="add-circle-outline" size={18} color={meetingTheme.text} />
-            </MeetingTopToolButton>
+            ((instantRecording.showRecordingOptIn ||
+              instantRecording.showTrainerRecordingOptIn) ||
+              (lessonTimer.status !== "ended" &&
+                (lessonTimer.remainingSeconds == null
+                  ? joinReadinessExtensionAllowed
+                  : lessonTimer.remainingSeconds <= EXTEND_PROMPT_SECONDS))) ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              {instantRecording.showRecordingOptIn ||
+              instantRecording.showTrainerRecordingOptIn ? (
+                <MeetingTopToolButton
+                  onPress={() => {
+                    if (instantRecording.localRecordingLive) {
+                      instantRecording.stopRecording();
+                    } else {
+                      instantRecording.toggleRecording();
+                    }
+                  }}
+                  label={
+                    instantRecording.localRecordingLive
+                      ? "Stop recording"
+                      : "Record"
+                  }
+                >
+                  <Ionicons
+                    name="radio-button-on"
+                    size={18}
+                    color={
+                      instantRecording.localRecordingLive
+                        ? meetingTheme.recordingDot
+                        : meetingTheme.text
+                    }
+                  />
+                </MeetingTopToolButton>
+              ) : null}
+              {lessonTimer.status !== "ended" &&
+              (lessonTimer.remainingSeconds == null
+                ? joinReadinessExtensionAllowed
+                : lessonTimer.remainingSeconds <= EXTEND_PROMPT_SECONDS) ? (
+                <MeetingTopToolButton
+                  onPress={() => setTraineeExtendOpen(true)}
+                  label="Extend session"
+                >
+                  <Ionicons
+                    name="add-circle-outline"
+                    size={18}
+                    color={meetingTheme.text}
+                  />
+                </MeetingTopToolButton>
+              ) : null}
+            </View>
           ) : undefined
         }
       />

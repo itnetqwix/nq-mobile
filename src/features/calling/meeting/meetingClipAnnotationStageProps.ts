@@ -59,6 +59,7 @@ export type MeetingStageStreamProps = Pick<
   | "remoteStream"
   | "cameraEnabled"
   | "remoteCameraOff"
+  | "freezePeerVisuals"
   | "focusedIsLocal"
   | "focusedIsRemote"
   | "peerUser"

@@ -4,22 +4,74 @@ import { putFileToPresignedUrl } from "../../lib/presignedPut";
 
 export type SessionRecordingFormat = "webm" | "m4a" | "mp4";
 
+function unwrap(body: unknown): Record<string, unknown> {
+  const root = body as { data?: Record<string, unknown> };
+  return (root?.data ?? body) as Record<string, unknown>;
+}
+
 export async function requestSessionRecordingUpload(payload: {
   sessions: string;
   trainee: string;
   format?: SessionRecordingFormat;
-}): Promise<string> {
+}): Promise<{ url: string; key: string }> {
   const res = await apiClient.post(API_ROUTES.report.addSessionRecording, {
     sessions: payload.sessions,
     trainee: payload.trainee,
     format: payload.format ?? "webm",
   });
-  const body = res.data as { data?: { url?: string }; url?: string };
-  const url = body?.data?.url ?? body?.url;
+  const body = unwrap(res.data);
+  const url = body?.url;
+  const key = body?.key;
   if (!url || typeof url !== "string") {
     throw new Error("Could not prepare session recording upload.");
   }
+  return { url, key: typeof key === "string" ? key : "" };
+}
+
+export async function confirmSessionRecordingUpload(payload: {
+  sessions: string;
+  key: string;
+}): Promise<void> {
+  await apiClient.post(API_ROUTES.report.confirmSessionRecording, {
+    sessions: payload.sessions,
+    key: payload.key,
+  });
+}
+
+export async function postRecordingConsent(payload: {
+  sessions: string;
+  accept: boolean;
+  fail_reason?: string;
+}): Promise<{ recording_status?: string; both_consented?: boolean }> {
+  const res = await apiClient.post(API_ROUTES.report.recordingConsent, payload);
+  return unwrap(res.data) as {
+    recording_status?: string;
+    both_consented?: boolean;
+  };
+}
+
+export async function resolveSessionRecordingPlaybackUrl(
+  sessions: string
+): Promise<string> {
+  const res = await apiClient.post(API_ROUTES.report.sessionRecordingUrl, {
+    sessions,
+  });
+  const body = unwrap(res.data);
+  const url = body?.url;
+  if (!url || typeof url !== "string") {
+    throw new Error("Recording is not ready yet.");
+  }
   return url;
+}
+
+export async function shareSessionRecordingWithPartner(
+  sessions: string
+): Promise<void> {
+  await apiClient.post(API_ROUTES.report.shareSessionRecording, { sessions });
+}
+
+export async function hideSessionRecording(sessions: string): Promise<void> {
+  await apiClient.post(API_ROUTES.report.hideSessionRecording, { sessions });
 }
 
 export async function uploadSessionRecordingFile(

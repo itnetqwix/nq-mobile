@@ -12,7 +12,7 @@ import { WizardStepClips } from "./steps/WizardStepClips";
 import { WizardStepConfirm } from "./steps/WizardStepConfirm";
 import { WizardStepDuration } from "./steps/WizardStepDuration";
 import { WizardStepPayment } from "./steps/WizardStepPayment";
-import { space } from "../../../theme";
+import { RecordingCheckoutToggle } from "../../booking/RecordingCheckoutToggle";
 
 /**
  * Trainee instant-lesson booking: multi-step flow (duration → clips → confirm).
@@ -114,6 +114,14 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
               onSubmit={w.handleSendRequest}
             />
           )}
+          {w.step === "confirm" ? (
+            <RecordingCheckoutToggle
+              traineeEnabled={w.traineeRecordingEnabled}
+              trainerEnabled={w.trainerRecordingEnabled}
+              requested={w.recordingRequested}
+              onRequestedChange={w.setRecordingRequested}
+            />
+          ) : null}
           </WizardStepMotion>
         </ScrollView>
       </View>

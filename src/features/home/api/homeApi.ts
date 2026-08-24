@@ -45,6 +45,7 @@ export type InstantEligibilityResult = {
   totalWindowMinutes: number;
   acceptDeadlinePreview?: string;
   trainerTimezone?: string;
+  recording_plan_enabled?: boolean;
 };
 
 export async function fetchInstantLessonEligibility(
@@ -640,6 +641,7 @@ export async function postLibraryClipsGrouped() {
 export type StoragePlanInfo = {
   planId: string;
   planLabel: string;
+  recordingEnabled?: boolean;
   quotaBytes: number;
   usedBytes: number;
   maxClipFileBytes?: number;
@@ -657,6 +659,7 @@ export type StoragePlanInfo = {
     monthlyPrice: number;
     yearlyPrice: number;
     yearlySavingsPercent: number;
+    recordingEnabled?: boolean;
   }[];
 };
 

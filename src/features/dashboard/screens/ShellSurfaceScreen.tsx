@@ -55,6 +55,15 @@ function guestGatedContent(
       />
     );
   }
+  if (surfaceId === "sessionRecordings") {
+    return (
+      <GuestTabGateScreen
+        icon="videocam-outline"
+        titleKey="guest.sessionRecordingsTitle"
+        bodyKey="guest.sessionRecordingsBody"
+      />
+    );
+  }
   return content;
 }
 
@@ -98,6 +107,10 @@ export function ShellSurfaceScreen({ route }: ShellSurfaceScreenProps) {
       return wrap(guestGatedContent(isGuest, surfaceId, <MyLibrarySubmissionsScreen />));
     case "gamePlans":
       return wrap(guestGatedContent(isGuest, surfaceId, <GamePlansScreen />));
+    case "sessionRecordings":
+      return wrap(
+        guestGatedContent(isGuest, surfaceId, <GamePlansScreen mode="recordings" />)
+      );
     case "savedLessons":
       return wrap(<SavedLessonsScreen />);
     case "invite":

@@ -61,6 +61,7 @@ type MeetingVideoOverlaysProps = {
   meetingBounds: { width: number; height: number } | null;
   authUser: any;
   networkHideLocalPip: boolean;
+  freezePeerVisuals?: boolean;
 };
 
 export function MeetingVideoOverlays(p: MeetingVideoOverlaysProps) {
@@ -73,7 +74,7 @@ export function MeetingVideoOverlays(p: MeetingVideoOverlaysProps) {
           stream={p.focusedIsLocal ? p.remoteStream : p.localStream}
           isStreamOff={
             p.focusedIsLocal
-              ? !p.remoteStream || p.remoteCameraOff
+              ? p.freezePeerVisuals || !p.remoteStream || p.remoteCameraOff
               : !p.cameraEnabled || !p.localStream
           }
           streamOffHint={p.focusedIsLocal ? p.remoteStreamOffHint : p.localStreamOffHint}
@@ -142,7 +143,7 @@ export function MeetingVideoOverlays(p: MeetingVideoOverlaysProps) {
         localStream={p.localStream}
         remoteStream={p.remoteStream}
         localStreamOff={!p.cameraEnabled || !p.localStream || p.networkHideLocalPip}
-        remoteStreamOff={!p.remoteStream || p.remoteCameraOff}
+        remoteStreamOff={p.freezePeerVisuals || !p.remoteStream || p.remoteCameraOff}
         localStreamOffHint={p.localStreamOffHint}
         remoteStreamOffHint={p.remoteStreamOffHint}
         peerDisplayName={p.peerDisplayName}
