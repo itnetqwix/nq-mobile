@@ -1,6 +1,6 @@
 /**
  * Plan-tier capture quality (mirrors nq-backend-main recordingQuality).
- * Plus → 720p; Pro/Max → 1080p. Never upscale past source.
+ * Plus → 720p; Pro → 1080p; Max → 2K (1440p). Never upscale past source.
  */
 
 export type StoragePlanId = "free" | "plus_5gb" | "pro_10gb" | "max_25gb";
@@ -32,21 +32,35 @@ export function recordingMaxLongEdge(planId: unknown): number {
   const id = asPlanId(planId);
   if (id === "free") return 0;
   if (id === "plus_5gb") return 720;
-  return 1080;
+  if (id === "pro_10gb") return 1080;
+  if (id === "max_25gb") return 1440;
+  return 0;
+}
+
+export function recordingQualityLabel(planId: unknown): string | null {
+  const long = recordingMaxLongEdge(planId);
+  if (long <= 0) return null;
+  if (long <= 720) return "720p";
+  if (long <= 1080) return "1080p";
+  return "2K";
 }
 
 export function recordingTargetBitrate(planId: unknown): number {
   const id = asPlanId(planId);
   if (id === "free") return 0;
   if (id === "plus_5gb") return 2_500_000;
-  return 4_500_000;
+  if (id === "pro_10gb") return 4_500_000;
+  if (id === "max_25gb") return 8_000_000;
+  return 0;
 }
 
 export function recordingTargetFps(planId: unknown): number {
   const id = asPlanId(planId);
   if (id === "free") return 0;
   if (id === "plus_5gb") return 15;
-  return 24;
+  if (id === "pro_10gb") return 24;
+  if (id === "max_25gb") return 30;
+  return 0;
 }
 
 function even(n: number): number {
@@ -88,9 +102,12 @@ export function resolveCaptureSize(opts: {
   } else if (longEdge <= 720) {
     width = even(1280);
     height = even(720);
-  } else {
+  } else if (longEdge <= 1080) {
     width = even(1920);
     height = even(1080);
+  } else {
+    width = even(2560);
+    height = even(1440);
   }
 
   if (longEdge < Math.max(width, height)) {

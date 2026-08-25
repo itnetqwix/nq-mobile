@@ -204,6 +204,7 @@ export function MeetingSurface({
     setNetworkAdaptation,
     markPartnerCameraNetworkPaused,
     toggleCamera,
+    ensureMicOn,
     status,
     endCall,
     recoverConnection,
@@ -794,6 +795,7 @@ export function MeetingSurface({
     lessonTimerStatus: lessonTimer.status,
     bothInLesson: bothJoined,
     captureStageFrame: screenshot.captureStageFrame,
+    ensureMicOn,
   });
 
   useEffect(() => {
@@ -823,7 +825,7 @@ export function MeetingSurface({
     if (!instantRecording.consentOpen) return;
     Alert.alert(
       "Record this lesson?",
-      "Records from this device into your locker only. Ready later today. Your partner sees a REC notice but cannot open your file unless you share it.",
+      "Records what you see on this lesson screen into your locker only. Stay unmuted so both voices are captured. Ready later today. Your partner sees a REC notice but cannot open your file unless you share it.",
       [
         {
           text: "Cancel",

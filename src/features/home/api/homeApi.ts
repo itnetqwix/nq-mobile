@@ -614,10 +614,76 @@ function extractApiArray(body: unknown): any[] {
   const nested = root.data ?? root.result ?? root.items;
   if (Array.isArray(nested)) return nested;
   if (nested && typeof nested === "object") {
-    const inner = (nested as Record<string, unknown>).data ?? (nested as Record<string, unknown>).result;
+    const obj = nested as Record<string, unknown>;
+    if (Array.isArray(obj.groups)) return obj.groups;
+    const inner = obj.data ?? obj.result ?? obj.groups;
     if (Array.isArray(inner)) return inner;
   }
   return [];
+}
+
+export type ReportsPagination = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasMore: boolean;
+};
+
+export type ReportsGetAllResult = {
+  groups: any[];
+  pagination: ReportsPagination;
+};
+
+function parseReportsGetAll(body: unknown): ReportsGetAllResult {
+  const groups = extractApiArray(body);
+  let pagination: ReportsPagination = {
+    page: 1,
+    limit: 20,
+    total: groups.reduce(
+      (n, g) => n + (Array.isArray(g?.report) ? g.report.length : 0),
+      0
+    ),
+    totalPages: 1,
+    hasMore: false,
+  };
+  if (body && typeof body === "object") {
+    const root = body as Record<string, unknown>;
+    const nested = (root.data ?? root.result) as Record<string, unknown> | undefined;
+    const p =
+      (nested && typeof nested === "object"
+        ? (nested.pagination as Partial<ReportsPagination> | undefined)
+        : undefined) ||
+      (root.pagination as Partial<ReportsPagination> | undefined);
+    if (p) {
+      const page = Math.max(1, Number(p.page) || 1);
+      const limit = Math.max(1, Number(p.limit) || 20);
+      const total = Math.max(0, Number(p.total) || 0);
+      const totalPages =
+        Number(p.totalPages) || (total > 0 ? Math.ceil(total / limit) : 0);
+      pagination = {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasMore: typeof p.hasMore === "boolean" ? p.hasMore : page < totalPages,
+      };
+    }
+  }
+  return { groups, pagination };
+}
+
+/** POST `/report/get-all` — day-grouped reports (paginated). */
+export async function postReportsGetAll(
+  params?: {
+    trainee_id?: string;
+    page?: number;
+    limit?: number;
+    recordings_only?: boolean;
+  }
+): Promise<ReportsGetAllResult> {
+  const res = await apiClient.post(API_ROUTES.report.getAll, params ?? {});
+  return parseReportsGetAll(res.data);
 }
 
 /** POST `/common/get-clips` — nested category → subcategory groups. */
@@ -718,11 +784,6 @@ export async function postTraineeClipsGrouped(): Promise<{ _id: any; clips: any[
 
 export async function postGetAllSavedSessions(): Promise<any[]> {
   const res = await apiClient.post(API_ROUTES.common.getAllSavedSessions, {});
-  return extractApiArray(res.data);
-}
-
-export async function postReportsGetAll(params?: { trainee_id?: string }): Promise<any[]> {
-  const res = await apiClient.post(API_ROUTES.report.getAll, params ?? {});
   return extractApiArray(res.data);
 }
 

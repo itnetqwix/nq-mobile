@@ -51,6 +51,7 @@ type Args = {
   lessonTimerStatus: string;
   bothInLesson?: boolean;
   captureStageFrame?: () => Promise<string | null>;
+  ensureMicOn?: () => void;
 };
 
 export function useInstantLessonRecording({
@@ -63,6 +64,7 @@ export function useInstantLessonRecording({
   lessonTimerStatus,
   bothInLesson = true,
   captureStageFrame,
+  ensureMicOn,
 }: Args) {
   const [localRecordingLive, setLocalRecordingLive] = useState(false);
   const [peerRecordingLive, setPeerRecordingLive] = useState(false);
@@ -107,16 +109,25 @@ export function useInstantLessonRecording({
 
   const canRecord = !!gate?.can_record;
 
-  const startStageSamplerIfNeeded = useCallback(() => {
-    if (
-      !LESSON_STAGE_FRAME_SAMPLER_ENABLED ||
-      !captureStageFrame ||
-      frameSamplerRef.current
-    ) {
-      return;
-    }
-    frameSamplerRef.current = startLessonStageFrameSampler(captureStageFrame);
-  }, [captureStageFrame]);
+  const startStageSamplerIfNeeded = useCallback(
+    (fps?: number) => {
+      if (
+        !LESSON_STAGE_FRAME_SAMPLER_ENABLED ||
+        !captureStageFrame ||
+        frameSamplerRef.current
+      ) {
+        return;
+      }
+      // ponytail: view-shot cannot sustain 15–24fps; ~2fps still captures stage motion.
+      const cappedFps = Math.min(2, Math.max(1, Math.round(fps || 2)));
+      const intervalMs = Math.round(1000 / cappedFps);
+      frameSamplerRef.current = startLessonStageFrameSampler(
+        captureStageFrame,
+        intervalMs
+      );
+    },
+    [captureStageFrame]
+  );
 
   const stopStageSampler = useCallback(async () => {
     const sampler = frameSamplerRef.current;
@@ -256,6 +267,9 @@ export function useInstantLessonRecording({
       const from = String(payload.userInfo?.from_user || "");
       if (from && from === String(myId)) return;
       setPeerRecordingLive(!!payload.live);
+      if (payload.live) {
+        ensureMicOn?.();
+      }
     };
 
     const onScreenCapture = (payload: { sessionId?: string }) => {
@@ -271,7 +285,7 @@ export function useInstantLessonRecording({
       socket.off(INSTANT_LESSON_SOCKET_EVENTS.SESSION_RECORDING, onRecording);
       socket.off(INSTANT_LESSON_SOCKET_EVENTS.SCREEN_CAPTURE_DETECTED, onScreenCapture);
     };
-  }, [myId, sessionId, socket]);
+  }, [ensureMicOn, myId, sessionId, socket]);
 
   // Finalize only when lesson ended (not paused for extension).
   useEffect(() => {
@@ -292,6 +306,7 @@ export function useInstantLessonRecording({
       Alert.alert("Recording", "Recording starts when the lesson is running.");
       return;
     }
+    ensureMicOn?.();
     const deviceClass = detectMobileDeviceClass();
     const size = resolveCaptureSize({
       planId: gate?.plan_id || "plus_5gb",
@@ -319,13 +334,14 @@ export function useInstantLessonRecording({
     }
     captureRef.current = cap;
     captureStartedAtRef.current = Date.now();
-    startStageSamplerIfNeeded();
+    startStageSamplerIfNeeded(size.fps);
     setLocalRecordingLive(true);
     emitRecording(true, true);
   }, [
     bothInLesson,
     canRecord,
     emitRecording,
+    ensureMicOn,
     gate?.plan_id,
     lessonTimerStatus,
     startStageSamplerIfNeeded,
@@ -385,9 +401,10 @@ export function useInstantLessonRecording({
     INSTANT_RECORDING_CAPTURE_ENABLED &&
     (localRecordingLive || peerRecordingLive);
 
-  // Visible whenever the lesson is live; Free users get a disabled control + upgrade copy.
+  // Free / no-plan actors: no Record control (not a disabled tease).
   const showRecordingOptIn =
     INSTANT_RECORDING_CAPTURE_ENABLED &&
+    canRecord &&
     (lessonTimerStatus === "running" || lessonTimerStatus === "paused") &&
     bothInLesson;
 

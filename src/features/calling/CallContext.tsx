@@ -77,6 +77,8 @@ type CallContextValue = {
   /** User explicitly turned camera off — never auto-enable for network. */
   userCameraOffIntent: boolean;
   toggleMute: () => void;
+  /** Force mic on (e.g. while peer/self is screen-recording the lesson). */
+  ensureMicOn: () => void;
   toggleCamera: () => void;
   /** Apply encoder/resolution tier (from adaptive network hook). */
   setNetworkAdaptation: (tier: LessonNetworkTier) => void;
@@ -126,6 +128,7 @@ const CallContext = createContext<CallContextValue>({
   remoteCameraOffReason: null,
   userCameraOffIntent: false,
   toggleMute: noop,
+  ensureMicOn: noop,
   toggleCamera: noop,
   setNetworkAdaptation: noop,
   setCameraPausedForNetwork: noop,
@@ -442,6 +445,14 @@ export function CallProvider({
     setMicEnabled(next);
   }, [micEnabled]);
 
+  const ensureMicOn = useCallback(() => {
+    if (micEnabled) return;
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.setMicEnabled(true);
+    setMicEnabled(true);
+  }, [micEnabled]);
+
   const toggleCamera = useCallback(() => {
     const engine = engineRef.current;
     if (!engine) return;
@@ -543,6 +554,7 @@ export function CallProvider({
       remoteCameraOffReason,
       userCameraOffIntent,
       toggleMute,
+      ensureMicOn,
       toggleCamera,
       switchCamera,
       endCall,
@@ -574,6 +586,7 @@ export function CallProvider({
       remoteCameraOffReason,
       userCameraOffIntent,
       toggleMute,
+      ensureMicOn,
       toggleCamera,
       switchCamera,
       endCall,

@@ -1,9 +1,8 @@
 /**
  * Instant-lesson session capture for mobile.
  *
- * Full composited video (web canvas + MediaRecorder) is not available in RN yet.
- * We record lesson audio via expo-audio and upload as M4A; locker playback uses the
- * same S3 key flow with `audio/mp4` presign when `format: "m4a"`.
+ * Stage frames (view-shot of the meeting UI) + mic audio are muxed later.
+ * Both parties should stay unmuted while recording so voices are on the take.
  */
 
 import {
@@ -22,6 +21,7 @@ export async function startInstantLessonAudioCapture(): Promise<InstantRecording
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) return null;
 
+    // Keep remote call audio playing while we capture the mic.
     await setAudioModeAsync({
       allowsRecording: true,
       playsInSilentMode: true,

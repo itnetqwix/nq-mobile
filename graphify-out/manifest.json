@@ -1005,8 +1005,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/CallContext.tsx": {
-    "mtime": 1783415235.2553222,
-    "ast_hash": "561027a533180afcdca2d7de905c5595",
+    "mtime": 1787676709.8111522,
+    "ast_hash": "a0eac11098a44b54adadb592bd5725f0",
     "semantic_hash": ""
   },
   "src/features/calling/NativeCallEngine.ts": {
@@ -1770,8 +1770,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/instantLessonRecordingCapture.ts": {
-    "mtime": 1783612042.053265,
-    "ast_hash": "a47310302a28570ec56c712bf770b524",
+    "mtime": 1787676773.5212944,
+    "ast_hash": "a8b61717815d600d0329280abbbe571d",
     "semantic_hash": ""
   },
   "src/features/calling/lessonExitCopy.ts": {
@@ -1855,8 +1855,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1787590733.6174474,
-    "ast_hash": "e0d0603e56df3e8267c1e4e6424b45cb",
+    "mtime": 1787676761.4091322,
+    "ast_hash": "84ddb031c1683228f85d01683a41f050",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
@@ -2050,8 +2050,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useInstantLessonRecording.ts": {
-    "mtime": 1787654104.9421747,
-    "ast_hash": "8a7734890579b69da81349acf959de57",
+    "mtime": 1787676743.0516536,
+    "ast_hash": "e92072831ed3e15365015a2c591a31c1",
     "semantic_hash": ""
   },
   "src/features/calling/useLessonCountdown.ts": {
@@ -3080,8 +3080,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/GamePlansScreen.tsx": {
-    "mtime": 1787649079.7171926,
-    "ast_hash": "d5d96c94b0ecdfc49a08dcc60a812041",
+    "mtime": 1787677159.6590254,
+    "ast_hash": "2a34dddeee829a56c96ec78fbfc1b66b",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/GuestDiscoverHomeScreen.tsx": {
@@ -3195,8 +3195,8 @@
     "semantic_hash": ""
   },
   "src/features/home/api/homeApi.ts": {
-    "mtime": 1787580867.4713159,
-    "ast_hash": "1b72eec9845105c0d85bd68acd987f91",
+    "mtime": 1787677102.1378071,
+    "ast_hash": "a76856528c7b47a26ed9ed928a85928a",
     "semantic_hash": ""
   },
   "src/features/home/components/HomeCategoryChipsRow.tsx": {
@@ -6100,8 +6100,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/recordingQuality.ts": {
-    "mtime": 1787653961.438461,
-    "ast_hash": "42ab5f93f1390bbb25d6df072742e541",
+    "mtime": 1787677440.5475652,
+    "ast_hash": "cb666817171a905c927f2feb6d58b14f",
     "semantic_hash": ""
   },
   "src/features/calling/scaleRecordingFrames.ts": {

@@ -7,8 +7,9 @@ import {
   TextInput,
   useWindowDimensions,
   View,
+  ActivityIndicator,
 } from "react-native";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { EmptyState, GamePlanCardSkeleton, ImageWithSkeleton } from "../../../components/ui";
 import { radii, shadows, space, typography, useThemeColors, useThemedStyles, type AppColors } from "../../../theme";
@@ -231,20 +232,30 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
   const [planFilter, setPlanFilter] = useState<PlanFilter>("all");
   const debouncedSearch = useDebouncedValue(searchQuery, SEARCH_LOCAL_DEBOUNCE_MS);
 
-  const reportsQ = useQuery({
-    queryKey: queryKeys.locker.reports,
-    queryFn: () => postReportsGetAll({}),
+  const reportsQ = useInfiniteQuery({
+    queryKey: [...queryKeys.locker.reports, mode] as const,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      postReportsGetAll({
+        page: pageParam,
+        limit: 20,
+        recordings_only: mode === "recordings" ? true : undefined,
+      }),
+    getNextPageParam: (last) =>
+      last.pagination.hasMore ? last.pagination.page + 1 : undefined,
     staleTime: 30_000,
     refetchInterval: (query) => {
-      const rows = query.state.data ?? [];
-      const hasPending = rows.some((grp: { report?: Record<string, unknown>[] }) =>
-        (grp.report ?? []).some((item) => {
-          const session = item.session as SessionPlanMeta | undefined;
-          const take = visibleTake(item);
-          const takePending =
-            take?.status === "processing" || take?.status === "uploading";
-          return session?.game_plan_pdf_status === "pending" || takePending;
-        })
+      const pages = query.state.data?.pages ?? [];
+      const hasPending = pages.some((page) =>
+        (page.groups ?? []).some((grp: { report?: Record<string, unknown>[] }) =>
+          (grp.report ?? []).some((item) => {
+            const session = item.session as SessionPlanMeta | undefined;
+            const take = visibleTake(item);
+            const takePending =
+              take?.status === "processing" || take?.status === "uploading";
+            return session?.game_plan_pdf_status === "pending" || takePending;
+          })
+        )
       );
       return hasPending ? 5000 : false;
     },
@@ -266,7 +277,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
   } | null>(null);
 
   const reportSections = useMemo(() => {
-    const rows = reportsQ.data ?? [];
+    const rows = (reportsQ.data?.pages ?? []).flatMap((p) => p.groups ?? []);
     const reportsFallback = t("gamePlans.reportsFallback", { defaultValue: "Session" });
 
     return rows
@@ -288,6 +299,10 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
       })
       .filter((s) => s.data.length > 0);
   }, [reportsQ.data, t, isTrainer, myId, mode]);
+
+  const paginationTotal =
+    reportsQ.data?.pages?.[0]?.pagination?.total ??
+    reportSections.reduce((n, s) => n + s.data.length, 0);
 
   const openPlan = async (item: Record<string, unknown>) => {
     const reportData = (item.reportData as { imageUrl?: string; title?: string }[] | undefined)?.[0];
@@ -403,7 +418,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     return "none";
   };
 
-  const totalPlans = reportSections.reduce((n, s) => n + s.data.length, 0);
+  const totalPlans = paginationTotal || reportSections.reduce((n, s) => n + s.data.length, 0);
 
   const flatPlans = useMemo(
     () =>
@@ -495,7 +510,35 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         onRefresh={onRefresh}
         applyTopSafeArea={false}
         renderSkeletonRow={() => <GamePlanCardSkeleton />}
-        listFooter={<LockerBrandFooter />}
+        listFooter={
+          <View>
+            {reportsQ.hasNextPage ? (
+              <Pressable
+                onPress={() => void reportsQ.fetchNextPage()}
+                disabled={reportsQ.isFetchingNextPage}
+                style={{
+                  marginHorizontal: space.md,
+                  marginBottom: space.md,
+                  paddingVertical: 12,
+                  borderRadius: radii.md,
+                  borderWidth: StyleSheet.hairlineWidth,
+                  borderColor: c.border,
+                  alignItems: "center",
+                  backgroundColor: c.surfaceElevated,
+                }}
+              >
+                {reportsQ.isFetchingNextPage ? (
+                  <ActivityIndicator color={c.brandNavy} />
+                ) : (
+                  <Text style={{ color: c.brandNavy, fontWeight: "600", fontSize: 13 }}>
+                    {t("common.loadMore", { defaultValue: "Load more" })}
+                  </Text>
+                )}
+              </Pressable>
+            ) : null}
+            <LockerBrandFooter />
+          </View>
+        }
       >
         {reportSections.length === 0 ? (
           <EmptyState
