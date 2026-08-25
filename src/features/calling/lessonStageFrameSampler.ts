@@ -10,6 +10,8 @@ export const LESSON_STAGE_FRAME_INTERVAL_MS = 12_000;
 
 export type LessonStageFrameSamplerHandle = {
   stop: () => Promise<string[]>;
+  pause: () => void;
+  resume: () => void;
 };
 
 export function startLessonStageFrameSampler(
@@ -18,9 +20,10 @@ export function startLessonStageFrameSampler(
 ): LessonStageFrameSamplerHandle {
   const frames: string[] = [];
   let stopped = false;
+  let paused = false;
 
   const tick = async () => {
-    if (stopped) return;
+    if (stopped || paused) return;
     const uri = await captureFrame();
     if (uri) frames.push(uri);
   };
@@ -31,6 +34,12 @@ export function startLessonStageFrameSampler(
   }, intervalMs);
 
   return {
+    pause: () => {
+      paused = true;
+    },
+    resume: () => {
+      paused = false;
+    },
     stop: async () => {
       stopped = true;
       clearInterval(timer);

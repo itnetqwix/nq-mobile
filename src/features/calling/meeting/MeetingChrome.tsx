@@ -17,6 +17,7 @@ import {
 import { meetingTheme } from "../meetingTheme";
 import { EXTEND_PROMPT_SECONDS } from "../sessionExtensionWindows";
 import type { LessonTimerStatus } from "../useLessonTimer";
+import type { RecordingUiState } from "../useInstantLessonRecording";
 import {
   MeetingRecordingTraineeNotice,
   MeetingRecordingUploadNotice,
@@ -35,6 +36,12 @@ type InstantRecordingChrome = {
   stopTrainerRecording: () => void;
   stopRecording: () => void;
   toggleRecording: () => void;
+  openStartFlow?: () => void;
+  requestPause?: () => void;
+  requestResume?: () => void;
+  requestStop?: () => void;
+  recordingUiState?: RecordingUiState;
+  elapsedSeconds?: number;
   traineeNoticeOpen: boolean;
   dismissTraineeNotice: () => void;
   uploading: boolean;
@@ -43,6 +50,7 @@ type InstantRecordingChrome = {
   trainerRecordingEnabled: boolean;
   trainerRecordingLive: boolean;
   localRecordingLive: boolean;
+  peerRecordingLive?: boolean;
   canRecord: boolean;
   recordButtonDisabled?: boolean;
   recordButtonTitle?: string;
@@ -160,21 +168,6 @@ export function MeetingChrome(props: {
 
   return (
     <>
-      {instantRecording.showRecordingBar ? (
-        <RecordingBar
-          active={!!instantRecording.localRecordingLive}
-          peerActive={
-            !!instantRecording.peerRecordingLive &&
-            !instantRecording.localRecordingLive
-          }
-          onStop={
-            instantRecording.localRecordingLive
-              ? instantRecording.stopRecording
-              : undefined
-          }
-        />
-      ) : null}
-
       {!isTrainer && instantRecording.traineeNoticeOpen ? (
         <MeetingRecordingTraineeNotice
           top={chrome.insets.top + 100}
@@ -232,35 +225,55 @@ export function MeetingChrome(props: {
         onCrossThreshold={onTimerCrossThreshold}
         leadingTools={
           isTrainer && partnerInSession ? (
-            <MeetingTrainerOverflowMenu
-              disabled={screenshotCapturing}
-              onSelect={handleTrainerOverflow}
-              items={[
-                ...(instantRecording.showTrainerRecordingOptIn ||
-                instantRecording.showRecordingOptIn
-                  ? [
-                      {
-                        id: "record" as const,
-                        label: instantRecording.localRecordingLive
-                          ? "Stop recording"
-                          : instantRecording.canRecord
-                            ? "Record"
-                            : "Record (Plus+)",
-                        icon: "radio-button-on" as keyof typeof Ionicons.glyphMap,
-                        active: !!instantRecording.localRecordingLive,
-                        disabled:
-                          !!instantRecording.recordButtonDisabled &&
-                          !instantRecording.localRecordingLive,
-                      },
-                    ]
-                  : []),
-                {
-                  id: "audio",
-                  label: `Audio · ${audioRoute.routeLabel}`,
-                  icon: "volume-high-outline",
-                },
-              ]}
-            />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              {instantRecording.showTrainerRecordingOptIn ||
+              instantRecording.showRecordingOptIn ? (
+                <RecordingBar
+                  visible
+                  uiState={
+                    instantRecording.recordingUiState ??
+                    (instantRecording.localRecordingLive ? "recording" : "idle")
+                  }
+                  elapsedSeconds={instantRecording.elapsedSeconds ?? 0}
+                  uploading={instantRecording.uploading}
+                  disabled={
+                    !!instantRecording.recordButtonDisabled &&
+                    !instantRecording.localRecordingLive
+                  }
+                  peerRecording={
+                    !!instantRecording.peerRecordingLive &&
+                    !instantRecording.localRecordingLive
+                  }
+                  onStart={() => {
+                    if (instantRecording.openStartFlow) {
+                      instantRecording.openStartFlow();
+                    } else {
+                      instantRecording.toggleRecording();
+                    }
+                  }}
+                  onPause={() => instantRecording.requestPause?.()}
+                  onResume={() => instantRecording.requestResume?.()}
+                  onStop={() => {
+                    if (instantRecording.requestStop) {
+                      instantRecording.requestStop();
+                    } else {
+                      instantRecording.stopRecording();
+                    }
+                  }}
+                />
+              ) : null}
+              <MeetingTrainerOverflowMenu
+                disabled={screenshotCapturing}
+                onSelect={handleTrainerOverflow}
+                items={[
+                  {
+                    id: "audio",
+                    label: `Audio · ${audioRoute.routeLabel}`,
+                    icon: "volume-high-outline",
+                  },
+                ]}
+              />
+            </View>
           ) : !isTrainer &&
             ((instantRecording.showRecordingOptIn ||
               instantRecording.showTrainerRecordingOptIn) ||
@@ -271,35 +284,39 @@ export function MeetingChrome(props: {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               {instantRecording.showRecordingOptIn ||
               instantRecording.showTrainerRecordingOptIn ? (
-                <MeetingTopToolButton
+                <RecordingBar
+                  visible
+                  uiState={
+                    instantRecording.recordingUiState ??
+                    (instantRecording.localRecordingLive ? "recording" : "idle")
+                  }
+                  elapsedSeconds={instantRecording.elapsedSeconds ?? 0}
+                  uploading={instantRecording.uploading}
                   disabled={
                     !!instantRecording.recordButtonDisabled &&
                     !instantRecording.localRecordingLive
                   }
-                  onPress={() => {
-                    if (instantRecording.localRecordingLive) {
-                      instantRecording.stopRecording();
+                  peerRecording={
+                    !!instantRecording.peerRecordingLive &&
+                    !instantRecording.localRecordingLive
+                  }
+                  onStart={() => {
+                    if (instantRecording.openStartFlow) {
+                      instantRecording.openStartFlow();
                     } else {
                       instantRecording.toggleRecording();
                     }
                   }}
-                  label={
-                    instantRecording.recordButtonTitle ||
-                    (instantRecording.localRecordingLive
-                      ? "Stop recording"
-                      : "Record")
-                  }
-                >
-                  <Ionicons
-                    name="radio-button-on"
-                    size={18}
-                    color={
-                      instantRecording.localRecordingLive
-                        ? meetingTheme.recordingDot
-                        : meetingTheme.text
+                  onPause={() => instantRecording.requestPause?.()}
+                  onResume={() => instantRecording.requestResume?.()}
+                  onStop={() => {
+                    if (instantRecording.requestStop) {
+                      instantRecording.requestStop();
+                    } else {
+                      instantRecording.stopRecording();
                     }
-                  />
-                </MeetingTopToolButton>
+                  }}
+                />
               ) : null}
               {lessonTimer.status !== "ended" &&
               (lessonTimer.remainingSeconds == null

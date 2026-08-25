@@ -1555,8 +1555,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/RecordingBar.tsx": {
-    "mtime": 1787589548.842881,
-    "ast_hash": "323c415f9b343d275c4363326d2d90a1",
+    "mtime": 1787682008.2623446,
+    "ast_hash": "ddd2985a07b8cfea89ea0743614844e8",
     "semantic_hash": ""
   },
   "src/features/calling/components/ReportImageCropModal.tsx": {
@@ -1770,8 +1770,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/instantLessonRecordingCapture.ts": {
-    "mtime": 1787676773.5212944,
-    "ast_hash": "a8b61717815d600d0329280abbbe571d",
+    "mtime": 1787681933.6954722,
+    "ast_hash": "ca11bd21386c68896e8b0a759cb9f48c",
     "semantic_hash": ""
   },
   "src/features/calling/lessonExitCopy.ts": {
@@ -1790,8 +1790,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/lessonStageFrameSampler.ts": {
-    "mtime": 1780222752.5520928,
-    "ast_hash": "79af9d3627751175f990be6d34873053",
+    "mtime": 1787681933.6954932,
+    "ast_hash": "cdce34a0794228ca565e4c1df705bc2e",
     "semantic_hash": ""
   },
   "src/features/calling/lessonTimerLogic.ts": {
@@ -1830,8 +1830,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingChrome.tsx": {
-    "mtime": 1787648939.6021307,
-    "ast_hash": "cfebd56eea2343e775ed00506e348276",
+    "mtime": 1787682055.8719683,
+    "ast_hash": "641326a63d5a31b7a443dd0cef587916",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingClipAnnotationStage.tsx": {
@@ -1855,8 +1855,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1787678394.01891,
-    "ast_hash": "16d3952aa192c2c55449fa6788097dc1",
+    "mtime": 1787682070.2737489,
+    "ast_hash": "4abf2a6e144280e2b5815b05bf9db1b6",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
@@ -2050,8 +2050,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useInstantLessonRecording.ts": {
-    "mtime": 1787676743.0516536,
-    "ast_hash": "e92072831ed3e15365015a2c591a31c1",
+    "mtime": 1787682008.134753,
+    "ast_hash": "493a7d62f72507f7db0735677d15f695",
     "semantic_hash": ""
   },
   "src/features/calling/useLessonCountdown.ts": {

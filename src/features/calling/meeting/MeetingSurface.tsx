@@ -821,10 +821,35 @@ export function MeetingSurface({
   ]);
 
   useEffect(() => {
-    if (!instantRecording.consentOpen) return;
+    if (!instantRecording.joinOptInOpen) return;
+    const quality = instantRecording.qualityLabel
+      ? ` (${instantRecording.qualityLabel})`
+      : "";
     Alert.alert(
       "Record this lesson?",
-      "Records what you see on this lesson screen into your locker only. Stay unmuted so both voices are captured. Ready later today. Your partner sees a REC notice but cannot open your file unless you share it.",
+      `Your plan includes private lesson recording${quality}. Capture this lesson into your locker only. You can also start later with Record.`,
+      [
+        {
+          text: "Not now",
+          style: "cancel",
+          onPress: () => instantRecording.declineJoinOptIn(),
+        },
+        {
+          text: "Yes, record",
+          onPress: () => instantRecording.acceptJoinOptIn(),
+        },
+      ]
+    );
+  }, [instantRecording.joinOptInOpen]);
+
+  useEffect(() => {
+    if (!instantRecording.consentOpen) return;
+    const quality = instantRecording.qualityLabel
+      ? ` (${instantRecording.qualityLabel})`
+      : "";
+    Alert.alert(
+      "Record this lesson?",
+      `Records what you see on this lesson screen into your locker only${quality}. Stay unmuted so both voices are captured. Ready later today. Your partner sees a REC notice but cannot open your file unless you share it.`,
       [
         {
           text: "Cancel",
@@ -1004,8 +1029,11 @@ export function MeetingSurface({
           openAudioOutputPicker();
           break;
         case "record":
-          if (instantRecording.trainerRecordingLive) {
-            instantRecording.stopTrainerRecording();
+          if (instantRecording.localRecordingLive) {
+            if (instantRecording.requestStop) instantRecording.requestStop();
+            else instantRecording.stopTrainerRecording();
+          } else if (instantRecording.openStartFlow) {
+            instantRecording.openStartFlow();
           } else {
             instantRecording.toggleTrainerRecording();
           }

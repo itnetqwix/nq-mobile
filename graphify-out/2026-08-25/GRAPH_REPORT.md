@@ -1,16 +1,16 @@
 # Graph Report - nq-mobile  (2026-08-25)
 
 ## Corpus Check
-- 1193 files · ~967,460 words
+- 1193 files · ~967,432 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 12020 nodes · 27298 edges · 571 communities (535 shown, 36 thin omitted)
+- 12020 nodes · 27298 edges · 572 communities (536 shown, 36 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 124 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7043f1bc`
+- Built from commit: `ae19764a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -566,6 +566,7 @@
 - [[_COMMUNITY_Community 553|Community 553]]
 - [[_COMMUNITY_Community 554|Community 554]]
 - [[_COMMUNITY_Community 555|Community 555]]
+- [[_COMMUNITY_Community 556|Community 556]]
 - [[_COMMUNITY_Community 557|Community 557]]
 - [[_COMMUNITY_Community 560|Community 560]]
 - [[_COMMUNITY_Community 561|Community 561]]
@@ -610,8 +611,8 @@
 - 1-file cycle: `metro.config.js -> metro.config.js`
 - 1-file cycle: `src/features/dashboard/lib/categoryIcons.ts -> src/features/dashboard/lib/categoryIcons.ts`
 - 2-file cycle: `src/features/capture/emailShareStorage.ts -> src/features/capture/emailShareStorageLogic.ts -> src/features/capture/emailShareStorage.ts`
-- 3-file cycle: `src/features/wallet/components/TrainerWalletHome.tsx -> src/features/wallet/navigation/WalletNavigator.tsx -> src/features/wallet/screens/WalletHomeScreen.tsx -> src/features/wallet/components/TrainerWalletHome.tsx`
 - 3-file cycle: `src/features/wallet/components/TrainerWithdrawSection.tsx -> src/features/wallet/navigation/WalletNavigator.tsx -> src/features/wallet/screens/TrainerEarningsScreen.tsx -> src/features/wallet/components/TrainerWithdrawSection.tsx`
+- 3-file cycle: `src/features/wallet/components/TrainerWalletHome.tsx -> src/features/wallet/navigation/WalletNavigator.tsx -> src/features/wallet/screens/WalletHomeScreen.tsx -> src/features/wallet/components/TrainerWalletHome.tsx`
 - 3-file cycle: `src/lib/queryInvalidation.ts -> src/store/store.ts -> src/store/middleware/queryCacheListener.ts -> src/lib/queryInvalidation.ts`
 - 5-file cycle: `src/features/wallet/components/TrainerEarningsPanel.tsx -> src/features/wallet/components/TrainerWithdrawSection.tsx -> src/features/wallet/navigation/WalletNavigator.tsx -> src/features/wallet/screens/WalletHomeScreen.tsx -> src/features/wallet/components/TrainerWalletHome.tsx -> src/features/wallet/components/TrainerEarningsPanel.tsx`
 
@@ -620,11 +621,11 @@
 - **Trainee Mid-Lesson Clips Phased Rollout** — calling_clips_phases_phase0_contract, calling_clips_phases_phase1_trainee_send, calling_clips_phases_phase2_trainer_receive_sync [EXTRACTED 1.00]
 - **System States Global Gate Providers** — system_states_readme_system_gate_provider, system_states_readme_use_session_expired_navigation, system_states_readme_use_update_required_gate [EXTRACTED 1.00]
 
-## Communities (571 total, 36 thin omitted)
+## Communities (572 total, 36 thin omitted)
 
 ### Community 0 - "Live Call Modal Components"
 Cohesion: 0.03
-Nodes (147): fieldAccessibilityProps(), CallSlotTakenOverModal(), Props, useStyles(), FriendStatus, Props, styles, TabId (+139 more)
+Nodes (155): fieldAccessibilityProps(), CallSlotTakenOverModal(), Props, useStyles(), FriendStatus, Props, styles, TabId (+147 more)
 
 ### Community 1 - "Trainer Presence & Schedule"
 Cohesion: 0.08
@@ -644,7 +645,7 @@ Nodes (135): locker, brandFooterSub, brandFooterTitle, chooseVideo, clipDefault,
 
 ### Community 5 - "Social Feed & Friends"
 Cohesion: 0.04
-Nodes (83): fetchPointsBalance(), EarningsTrendsCard(), Range, useStyles(), TrainerEarningsPanel(), Props, TrainerWalletHome(), Pref (+75 more)
+Nodes (89): fetchPointsBalance(), EarningsTrendsCard(), Range, useStyles(), TrainerEarningsPanel(), Props, TrainerWalletHome(), Pref (+81 more)
 
 ### Community 6 - "Clip Share Inbox"
 Cohesion: 0.13
@@ -867,8 +868,8 @@ Cohesion: 0.07
 Nodes (31): archiveChatConversation(), cancelScheduledMessage(), ChatMessageRow, clearChatConversation(), createGroupWithInvites(), deleteChatConversation(), deleteGroup(), exitGroup() (+23 more)
 
 ### Community 61 - "Components Chatdayseparator"
-Cohesion: 0.02
-Nodes (142): formatInsightDate(), Props, ReviewAnalysisCard(), styles, DeletionOtpStartResult, postWriteUs(), ClipShareFriendsModal(), FriendRow (+134 more)
+Cohesion: 0.03
+Nodes (103): formatInsightDate(), Props, ReviewAnalysisCard(), styles, DeletionOtpStartResult, postWriteUs(), HomeNav, PendingAuthResumeBridge() (+95 more)
 
 ### Community 62 - "Community 62"
 Cohesion: 0.05
@@ -883,8 +884,8 @@ Cohesion: 0.14
 Nodes (15): DEVICE_GEO_PRIORITY_CELLS, DEVICE_GEO_SMOKES, LIVE_LESSON_JOURNEY_IDS, LIVE_LESSON_MOBILE_WIRES, LiveLessonJourneyId, MobileJourneyWire, LIVE_LESSON_QA_MATRIX, LIVE_LESSON_QA_STATUS (+7 more)
 
 ### Community 65 - "Coachmarks Coachmark"
-Cohesion: 0.04
-Nodes (63): LockerClip, fetchRecentTrainees(), postMyClipsGrouped(), ChatMediaViewerModal(), MediaPage(), Props, useMediaViewerStyles(), ChatVideoThumbnail() (+55 more)
+Cohesion: 0.03
+Nodes (80): LockerClip, fetchRecentTrainees(), ChatMediaViewerModal(), MediaPage(), Props, useMediaViewerStyles(), ChatVideoThumbnail(), Props (+72 more)
 
 ### Community 66 - "Components Instantlessonsessionactions"
 Cohesion: 0.15
@@ -1008,15 +1009,15 @@ Nodes (58): Props, ScheduleBookingCalendar(), useStyles(), WEEKDAY_KEYS, DayAvai
 
 ### Community 96 - "Community 96"
 Cohesion: 0.03
-Nodes (112): fetchFriendRequests(), postAcceptFriendRequest(), postRejectFriendRequest(), ClipShareInboxBanner(), InboxCard(), Props, useBannerStyles(), useCardStyles() (+104 more)
+Nodes (117): fetchFriendRequests(), postAcceptFriendRequest(), postRejectFriendRequest(), ClipShareInboxBanner(), InboxCard(), Props, useBannerStyles(), useCardStyles() (+109 more)
 
 ### Community 97 - "Locales Es"
 Cohesion: 0.06
 Nodes (34): cms, blogPostTitle, blogsEmpty, blogsSubtitle, blogsTitle, errors, generic, network (+26 more)
 
 ### Community 98 - "Lib Mediasendutils"
-Cohesion: 0.04
-Nodes (97): fetchFriends(), fetchOnlineUsers(), HomeHeroCarousel(), TrainerOnlineToggle(), useStyles(), UtilitySurfaceId, GuestExploreBanner(), ForYouTrainersSection() (+89 more)
+Cohesion: 0.03
+Nodes (123): fetchFriends(), fetchMyTrainerStats(), fetchOnlineUsers(), postMyClipsGrouped(), TrainerScheduleDay, HomeHeroCarousel(), TrainerOnlineToggle(), useStyles() (+115 more)
 
 ### Community 99 - "Api Notificationsprefsapi"
 Cohesion: 0.09
@@ -1067,8 +1068,8 @@ Cohesion: 0.31
 Nodes (8): CGRect, CGSize, CVPixelBuffer, LessonRecordingComposer, Int, String, UIImage, URL
 
 ### Community 111 - "Calling Useclipsync Hiddenvideosmap"
-Cohesion: 0.06
-Nodes (39): AuthEscapeLink(), Props, useStyles(), OtpVerificationStep(), useStyles(), useStyles(), VerificationProgressHeader(), bumpAvatarCacheBust() (+31 more)
+Cohesion: 0.10
+Nodes (22): AuthEscapeLink(), Props, useStyles(), OtpVerificationStep(), useStyles(), useStyles(), VerificationProgressHeader(), isProfileImageTooLarge() (+14 more)
 
 ### Community 112 - "Community 112"
 Cohesion: 0.08
@@ -1152,7 +1153,7 @@ Nodes (14): STORAGE_KEYS, applyLanguageFromUser(), applyRtlLocale(), isRtlLocale
 
 ### Community 132 - "Components Legaltermsacceptance"
 Cohesion: 0.02
-Nodes (128): AIFloatingButton(), Props, styles, useFabStyles(), VoiceInputState, HomeBanner, Tip, BannerCta (+120 more)
+Nodes (130): AIFloatingButton(), Props, styles, useFabStyles(), VoiceInputState, HomeBanner, Tip, BannerCta (+122 more)
 
 ### Community 133 - "Locales En Auth"
 Cohesion: 0.10
@@ -1352,7 +1353,7 @@ Nodes (13): ChatKeyPair, decryptChatBytes(), decryptChatPayload(), encryptChatBy
 
 ### Community 182 - "Locales En Points"
 Cohesion: 0.02
-Nodes (154): LessonSummaryCard(), Props, styles, NestedCategoryGroup, SharedClipsGroup, Props, styles, useStyles() (+146 more)
+Nodes (169): LessonSummaryCard(), Props, styles, NestedCategoryGroup, SharedClipsGroup, Props, styles, useStyles() (+161 more)
 
 ### Community 183 - "Config Shellsurfaces"
 Cohesion: 0.40
@@ -1407,8 +1408,8 @@ Cohesion: 0.13
 Nodes (15): verification, accountRejectedLead, accountRejectedTitle, gracePeriodBody, gracePeriodCta, gracePeriodTitle, noRejectionReason, otpSentEmail (+7 more)
 
 ### Community 196 - "Community 196"
-Cohesion: 0.03
-Nodes (73): fetchMyTrainerStats(), TrainerScheduleDay, ProfileCompletionPill(), ProfileCompletionPillProps, runAction(), useDashboardSessions(), mapTrainerStatsReviews(), countSlotsNextWeek() (+65 more)
+Cohesion: 0.17
+Nodes (11): DashboardPressableRow(), IonName, Props, useStyles(), DashboardStatChip(), IonName, Props, computeTrainerEarningsDisplay() (+3 more)
 
 ### Community 197 - "Community 197"
 Cohesion: 0.08
@@ -1504,7 +1505,7 @@ Nodes (7): title, description, primary, title, systemStates, payment_success, ph
 
 ### Community 221 - "Community 221"
 Cohesion: 0.04
-Nodes (90): postMagicLinkRequest(), checkSignupContact(), isGoogleConfigured(), isGoogleConfiguredForPlatform(), parseVerifyResponse(), postAppleVerify(), postGoogleVerify(), signInWithAppleNative() (+82 more)
+Nodes (99): postMagicLinkRequest(), checkSignupContact(), isGoogleConfigured(), isGoogleConfiguredForPlatform(), parseVerifyResponse(), postAppleVerify(), postGoogleVerify(), signInWithAppleNative() (+91 more)
 
 ### Community 222 - "Locales Ko Payment"
 Cohesion: 0.29
@@ -2698,6 +2699,10 @@ Nodes (6): 11. Post-Migration Checklist, Code Quality, Monitoring, Performance T
 Cohesion: 0.43
 Nodes (6): FuzzyHaystack, FuzzyHit, fuzzySearch(), levenshtein(), normalise(), scoreField()
 
+### Community 556 - "Community 556"
+Cohesion: 0.11
+Nodes (30): UtilitySurfaceId, HomeSection(), Props, LOCKER_TILES, lockerTilesForRole(), LockerGrid(), Props, TILE_TO_SURFACE (+22 more)
+
 ### Community 557 - "Community 557"
 Cohesion: 0.08
 Nodes (24): errors, generic, network, menu, dashboard, member, openSettings, tools (+16 more)
@@ -2750,11 +2755,11 @@ Nodes (4): updates, checkAutomatically, fallbackToCacheTimeout, url
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `useThemeColors()` connect `Live Call Modal Components` to `Trainer Presence & Schedule`, `Calling Callpreferences`, `Components Legaltermsacceptance`, `Social Feed & Friends`, `Community 134`, `Clip Share Inbox`, `AI Review & Insights`, `Clip Picker & Trainer Slots`, `Community 528`, `Calling Captureclipscreenshot`, `Api Pointsapi Fetchpointsbalance`, `Community 532`, `Instant Lesson Instantlessonbridge`, `A11y Index`, `Api Trainerpromoapi`, `Community 149`, `Brand Brandedsessionloader`, `Components Sessionscalendar`, `Community 541`, `Community 158`, `Community 545`, `Community 546`, `Components Pendingauthresumebridge`, `Calling Clipevents`, `Community 178`, `Community 53`, `Locales En Points`, `Calling Callcontext`, `Ai Aiactions`, `Api Magiclinkapi Postmagiclinkrequest`, `Community 60`, `Components Chatdayseparator`, `Coachmarks Coachmark`, `Community 450`, `Community 196`, `Community 197`, `Community 454`, `Community 457`, `Config Dashboardroutes`, `Api Homeapi Putprofile`, `Auth Authsessionguard Isinauthgraceperiod`, `Components Chatmessagestatus`, `Community 207`, `Actions Cacheinvalidation`, `Community 212`, `Components Trainerprofilemodal`, `Api Browserrequestheaders`, `Community 92`, `Community 221`, `Api Homeapi Fetchsessiondetail`, `Components Authescapelink`, `Community 96`, `Lib Mediasendutils`, `Api Homeapi Postwriteus`, `Instant Lesson Instantlessoncallkeep`, `Calling Useclipsync Hiddenvideosmap`, `Community 502`, `Locales Ja`, `Community 508`?**
+- **Why does `useThemeColors()` connect `Live Call Modal Components` to `Trainer Presence & Schedule`, `Calling Callpreferences`, `Components Legaltermsacceptance`, `Social Feed & Friends`, `Community 134`, `Clip Share Inbox`, `AI Review & Insights`, `Clip Picker & Trainer Slots`, `Community 528`, `Calling Captureclipscreenshot`, `Api Pointsapi Fetchpointsbalance`, `Community 532`, `Instant Lesson Instantlessonbridge`, `A11y Index`, `Api Trainerpromoapi`, `Community 149`, `Brand Brandedsessionloader`, `Components Sessionscalendar`, `Community 541`, `Community 158`, `Community 545`, `Community 546`, `Components Pendingauthresumebridge`, `Calling Clipevents`, `Community 556`, `Community 178`, `Community 53`, `Locales En Points`, `Calling Callcontext`, `Ai Aiactions`, `Api Magiclinkapi Postmagiclinkrequest`, `Community 60`, `Components Chatdayseparator`, `Coachmarks Coachmark`, `Community 450`, `Community 196`, `Community 197`, `Community 454`, `Community 457`, `Config Dashboardroutes`, `Api Homeapi Putprofile`, `Auth Authsessionguard Isinauthgraceperiod`, `Components Chatmessagestatus`, `Community 207`, `Actions Cacheinvalidation`, `Community 212`, `Components Trainerprofilemodal`, `Api Browserrequestheaders`, `Community 92`, `Community 221`, `Api Homeapi Fetchsessiondetail`, `Components Authescapelink`, `Community 96`, `Lib Mediasendutils`, `Api Homeapi Postwriteus`, `Instant Lesson Instantlessoncallkeep`, `Calling Useclipsync Hiddenvideosmap`, `Community 502`, `Locales Ja`, `Community 508`?**
   _High betweenness centrality (0.067) - this node is a cross-community bridge._
-- **Why does `useThemedStyles()` connect `Community 96` to `Live Call Modal Components`, `Trainer Presence & Schedule`, `Calling Callpreferences`, `Components Legaltermsacceptance`, `Social Feed & Friends`, `Community 134`, `Clip Share Inbox`, `Clip Picker & Trainer Slots`, `Community 528`, `Calling Captureclipscreenshot`, `Api Pointsapi Fetchpointsbalance`, `Community 532`, `Instant Lesson Instantlessonbridge`, `A11y Index`, `Api Trainerpromoapi`, `Community 149`, `Brand Brandedsessionloader`, `Components Sessionscalendar`, `Community 541`, `Community 546`, `Calling Annotationcoords`, `Components Pendingauthresumebridge`, `Calling Clipevents`, `Community 53`, `Locales En Points`, `Calling Callcontext`, `Ai Aiactions`, `Api Magiclinkapi Postmagiclinkrequest`, `Calling Sessionextensionapi Extensionquote`, `Community 186`, `Community 60`, `Components Chatdayseparator`, `Community 572`, `Coachmarks Coachmark`, `Community 450`, `Community 196`, `Community 197`, `Community 454`, `Community 457`, `Api Homeapi Putprofile`, `Community 207`, `Components Chatmessagestatus`, `Actions Cacheinvalidation`, `Community 212`, `Components Trainerprofilemodal`, `Community 92`, `Community 221`, `Lib Mediasendutils`, `Community 105`, `Api Homeapi Postwriteus`, `Instant Lesson Instantlessoncallkeep`, `Calling Useclipsync Hiddenvideosmap`, `Community 508`?**
+- **Why does `useThemedStyles()` connect `Community 96` to `Live Call Modal Components`, `Trainer Presence & Schedule`, `Calling Callpreferences`, `Components Legaltermsacceptance`, `Social Feed & Friends`, `Community 134`, `Clip Share Inbox`, `Clip Picker & Trainer Slots`, `Community 528`, `Calling Captureclipscreenshot`, `Api Pointsapi Fetchpointsbalance`, `Community 532`, `Instant Lesson Instantlessonbridge`, `A11y Index`, `Api Trainerpromoapi`, `Community 149`, `Brand Brandedsessionloader`, `Components Sessionscalendar`, `Community 541`, `Community 546`, `Calling Annotationcoords`, `Components Pendingauthresumebridge`, `Calling Clipevents`, `Community 556`, `Community 53`, `Locales En Points`, `Calling Callcontext`, `Ai Aiactions`, `Api Magiclinkapi Postmagiclinkrequest`, `Community 186`, `Calling Sessionextensionapi Extensionquote`, `Community 60`, `Components Chatdayseparator`, `Community 572`, `Coachmarks Coachmark`, `Community 450`, `Community 196`, `Community 197`, `Community 454`, `Community 457`, `Api Homeapi Putprofile`, `Community 207`, `Components Chatmessagestatus`, `Actions Cacheinvalidation`, `Community 212`, `Components Trainerprofilemodal`, `Community 92`, `Community 221`, `Lib Mediasendutils`, `Community 105`, `Api Homeapi Postwriteus`, `Instant Lesson Instantlessoncallkeep`, `Calling Useclipsync Hiddenvideosmap`, `Community 508`?**
   _High betweenness centrality (0.045) - this node is a cross-community bridge._
-- **Why does `useAppTranslation()` connect `Lib Mediasendutils` to `Live Call Modal Components`, `Calling Callpreferences`, `Trainer Presence & Schedule`, `Components Legaltermsacceptance`, `Social Feed & Friends`, `Community 134`, `Clip Share Inbox`, `Community 136`, `Clip Picker & Trainer Slots`, `Community 528`, `Calling Captureclipscreenshot`, `Api Pointsapi Fetchpointsbalance`, `Api Trainerpromoapi`, `Instant Lesson Instantlessonbridge`, `A11y Index`, `Components Sessionscalendar`, `Community 545`, `A11y Usereducemotion Usereducemotion`, `Components Pendingauthresumebridge`, `Calling Clipevents`, `Community 53`, `Locales En Points`, `Calling Callcontext`, `Ai Aiactions`, `Api Magiclinkapi Postmagiclinkrequest`, `Calling Sessionextensionapi Extensionquote`, `Community 186`, `Components Chatdayseparator`, `Coachmarks Coachmark`, `Community 196`, `Community 197`, `Community 457`, `Api Homeapi Putprofile`, `Components Chatmessagestatus`, `Actions Cacheinvalidation`, `Components Trainerprofilemodal`, `Community 92`, `Community 221`, `Api Homeapi Fetchsessiondetail`, `Components Authescapelink`, `Community 96`, `Api Homeapi Postwriteus`, `Instant Lesson Instantlessoncallkeep`, `Calling Useclipsync Hiddenvideosmap`, `Community 508`?**
+- **Why does `useAppTranslation()` connect `Lib Mediasendutils` to `Live Call Modal Components`, `Calling Callpreferences`, `Trainer Presence & Schedule`, `Components Legaltermsacceptance`, `Social Feed & Friends`, `Community 134`, `Clip Share Inbox`, `Community 136`, `Clip Picker & Trainer Slots`, `Community 528`, `Calling Captureclipscreenshot`, `Api Pointsapi Fetchpointsbalance`, `Api Trainerpromoapi`, `Instant Lesson Instantlessonbridge`, `A11y Index`, `Components Sessionscalendar`, `Community 545`, `A11y Usereducemotion Usereducemotion`, `Components Pendingauthresumebridge`, `Calling Clipevents`, `Community 556`, `Community 53`, `Locales En Points`, `Calling Callcontext`, `Ai Aiactions`, `Api Magiclinkapi Postmagiclinkrequest`, `Calling Sessionextensionapi Extensionquote`, `Community 186`, `Components Chatdayseparator`, `Coachmarks Coachmark`, `Community 196`, `Community 197`, `Community 457`, `Api Homeapi Putprofile`, `Components Chatmessagestatus`, `Actions Cacheinvalidation`, `Components Trainerprofilemodal`, `Community 92`, `Community 221`, `Api Homeapi Fetchsessiondetail`, `Components Authescapelink`, `Community 96`, `Api Homeapi Postwriteus`, `Instant Lesson Instantlessoncallkeep`, `Calling Useclipsync Hiddenvideosmap`, `Community 508`?**
   _High betweenness centrality (0.027) - this node is a cross-community bridge._
 - **Are the 11 inferred relationships involving `useThemeColors()` (e.g. with `PeerConnectActions()` and `Button()`) actually correct?**
   _`useThemeColors()` has 11 INFERRED edges - model-reasoned connections that need verification._

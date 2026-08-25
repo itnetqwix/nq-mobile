@@ -14,6 +14,8 @@ import {
 
 export type InstantRecordingCaptureHandle = {
   stop: () => Promise<string | null>;
+  pause: () => Promise<void>;
+  resume: () => Promise<void>;
 };
 
 export async function startInstantLessonAudioCapture(): Promise<InstantRecordingCaptureHandle | null> {
@@ -21,7 +23,6 @@ export async function startInstantLessonAudioCapture(): Promise<InstantRecording
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) return null;
 
-    // Keep remote call audio playing while we capture the mic.
     await setAudioModeAsync({
       allowsRecording: true,
       playsInSilentMode: true,
@@ -33,6 +34,21 @@ export async function startInstantLessonAudioCapture(): Promise<InstantRecording
     recording.record();
 
     return {
+      pause: async () => {
+        try {
+          const anyRec = recording as { pause?: () => void | Promise<void> };
+          if (typeof anyRec.pause === "function") await anyRec.pause();
+        } catch {
+          /* some platforms lack pause */
+        }
+      },
+      resume: async () => {
+        try {
+          recording.record();
+        } catch {
+          /* ignore */
+        }
+      },
       stop: async () => {
         try {
           await recording.stop();
