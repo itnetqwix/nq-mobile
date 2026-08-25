@@ -1,15 +1,4 @@
-/** Checkout Record toggle — in-call Record is the on-ramp; actor needs Plus+. */
-
-export type RecordingCheckoutKind = "trainee_free" | "trainer_free" | "both_ok";
-
-export function recordingCheckoutKind(opts: {
-  traineeEnabled: boolean;
-  trainerEnabled: boolean;
-}): RecordingCheckoutKind {
-  if (!opts.traineeEnabled) return "trainee_free";
-  // Peer plan no longer gates private Record
-  return "both_ok";
-}
+/** Ledger titles for locker / recording plan purchases. */
 
 export function lockerLedgerTitle(meta?: {
   plan_label?: unknown;

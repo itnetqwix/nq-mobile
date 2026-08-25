@@ -114,14 +114,7 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
               onSubmit={w.handleSendRequest}
             />
           )}
-          {w.step === "confirm" ? (
-            <RecordingCheckoutToggle
-              traineeEnabled={w.traineeRecordingEnabled}
-              trainerEnabled={w.trainerRecordingEnabled}
-              requested={w.recordingRequested}
-              onRequestedChange={w.setRecordingRequested}
-            />
-          ) : null}
+          {w.step === "confirm" ? <RecordingCheckoutToggle /> : null}
           </WizardStepMotion>
         </ScrollView>
       </View>

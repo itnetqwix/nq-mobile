@@ -33,12 +33,19 @@ type ChromeInsets = {
 type InstantRecordingChrome = {
   showRecordingBar: boolean;
   stopTrainerRecording: () => void;
+  stopRecording: () => void;
+  toggleRecording: () => void;
   traineeNoticeOpen: boolean;
   dismissTraineeNotice: () => void;
   uploading: boolean;
+  showRecordingOptIn: boolean;
   showTrainerRecordingOptIn: boolean;
   trainerRecordingEnabled: boolean;
   trainerRecordingLive: boolean;
+  localRecordingLive: boolean;
+  canRecord: boolean;
+  recordButtonDisabled?: boolean;
+  recordButtonTitle?: string;
 };
 
 type LessonTimerChrome = {
@@ -236,9 +243,14 @@ export function MeetingChrome(props: {
                         id: "record" as const,
                         label: instantRecording.localRecordingLive
                           ? "Stop recording"
-                          : "Record",
+                          : instantRecording.canRecord
+                            ? "Record"
+                            : "Record (Plus+)",
                         icon: "radio-button-on" as keyof typeof Ionicons.glyphMap,
                         active: !!instantRecording.localRecordingLive,
+                        disabled:
+                          !!instantRecording.recordButtonDisabled &&
+                          !instantRecording.localRecordingLive,
                       },
                     ]
                   : []),
@@ -260,6 +272,10 @@ export function MeetingChrome(props: {
               {instantRecording.showRecordingOptIn ||
               instantRecording.showTrainerRecordingOptIn ? (
                 <MeetingTopToolButton
+                  disabled={
+                    !!instantRecording.recordButtonDisabled &&
+                    !instantRecording.localRecordingLive
+                  }
                   onPress={() => {
                     if (instantRecording.localRecordingLive) {
                       instantRecording.stopRecording();
@@ -268,9 +284,10 @@ export function MeetingChrome(props: {
                     }
                   }}
                   label={
-                    instantRecording.localRecordingLive
+                    instantRecording.recordButtonTitle ||
+                    (instantRecording.localRecordingLive
                       ? "Stop recording"
-                      : "Record"
+                      : "Record")
                   }
                 >
                   <Ionicons

@@ -324,11 +324,20 @@ export function useInstantLessonRecording({
     INSTANT_RECORDING_CAPTURE_ENABLED &&
     (localRecordingLive || peerRecordingLive);
 
+  // Visible whenever the lesson is live; Free users get a disabled control + upgrade copy.
   const showRecordingOptIn =
     INSTANT_RECORDING_CAPTURE_ENABLED &&
-    canRecord &&
     (lessonTimerStatus === "running" || lessonTimerStatus === "paused") &&
     bothInLesson;
+
+  const recordButtonDisabled = !canRecord || uploading;
+  const recordButtonTitle = !canRecord
+    ? "Upgrade to Plus — saved only in your locker."
+    : uploading
+      ? "Saving…"
+      : localRecordingLive
+        ? "Stop recording"
+        : "Record";
 
   const replayRecordingSocketState = useCallback(() => {
     if (!startedRef.current && !localRecordingLive) return;
@@ -357,6 +366,8 @@ export function useInstantLessonRecording({
     declineConsent,
     canRecord,
     isTrainer,
+    recordButtonDisabled,
+    recordButtonTitle,
     screenCaptureWarning,
     freezeRemoteForCapture,
     reportScreenCapture,

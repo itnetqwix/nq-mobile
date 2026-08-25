@@ -198,14 +198,7 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
               onSubmit={w.handleSubmit}
             />
           )}
-          {w.step === "confirm" ? (
-            <RecordingCheckoutToggle
-              traineeEnabled={w.traineeRecordingEnabled}
-              trainerEnabled={w.trainerRecordingEnabled}
-              requested={w.recordingRequested}
-              onRequestedChange={w.setRecordingRequested}
-            />
-          ) : null}
+          {w.step === "confirm" ? <RecordingCheckoutToggle /> : null}
           </ScrollView>
         </KeyboardAvoidingView>
       </View>

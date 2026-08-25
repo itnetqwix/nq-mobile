@@ -37,6 +37,7 @@ type SessionRecordingTake = {
   status?: string;
   bytes?: number;
   has_file?: boolean;
+  is_owner?: boolean;
 };
 
 function formatReportDate(
@@ -807,7 +808,10 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                                 .filter(Boolean)
                                 .join(" · ")}
                             </Text>
-                            {visibleTake(item)?.status === "ready" ? (
+                            {visibleTake(item)?.status === "ready" &&
+                            (visibleTake(item)?.is_owner === true ||
+                              String(visibleTake(item)?.owner_id || "") ===
+                                myId) ? (
                               <Pressable
                                 onPress={() => shareRecording(item)}
                                 hitSlop={8}

@@ -16,8 +16,6 @@ import { idempotencyHeaders, newIdempotencyKey } from "../../../lib/idempotency"
 import { queryKeys } from "../../../lib/queryKeys";
 import { navigateToWalletTopUp } from "../../../navigation/navigationRef";
 import { fetchWalletBalance } from "../../wallet/walletApi";
-import { fetchStorageInfo } from "../../home/api/homeApi";
-import { recordingCheckoutKind } from "../../booking/recordingCheckout";
 import { fetchInstantLessonEligibility } from "../../home/api/homeApi";
 import { useSessionPricingQuote } from "../../payments/useSessionPricingQuote";
 import type { PricingQuote } from "../../payments/pricingTypes";
@@ -91,8 +89,6 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     sponsor_type?: string | null;
   } | null>(null);
   const [visiblePromos, setVisiblePromos] = useState<any[]>([]);
-  const [recordingRequested, setRecordingRequested] = useState(false);
-  const [traineeRecordingEnabled, setTraineeRecordingEnabled] = useState(false);
 
   const tid = trainerIdOf(trainer);
   const tname = trainerNameOf(trainer);
@@ -197,28 +193,6 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     () => getTrainerBookability(trainer as Record<string, unknown>),
     [trainer]
   );
-  const trainerRecordingEnabled = !!(
-    (trainer as { recording_plan_enabled?: boolean }).recording_plan_enabled ||
-    eligibilityQuery.data?.recording_plan_enabled
-  );
-  useEffect(() => {
-    if (!visible) return;
-    void fetchStorageInfo()
-      .then((info) => setTraineeRecordingEnabled(!!info.recordingEnabled))
-      .catch(() => setTraineeRecordingEnabled(false));
-  }, [visible]);
-  useEffect(() => {
-    if (
-      recordingCheckoutKind({
-        traineeEnabled: traineeRecordingEnabled,
-        trainerEnabled: trainerRecordingEnabled,
-      }) === "both_ok"
-    ) {
-      setRecordingRequested(true);
-    } else {
-      setRecordingRequested(false);
-    }
-  }, [traineeRecordingEnabled, trainerRecordingEnabled]);
   const expectedPrice = Number(((trainerHourlyRate / 60) * durationMinutes).toFixed(2));
   const requiresPayment = trainerHourlyRate > 0 && expectedPrice > 0;
 
@@ -424,7 +398,6 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
       }
       if (couponCode.trim()) bookingPayload.coupon_code = couponCode.trim();
       if (quoteId) bookingPayload.quote_id = quoteId;
-      bookingPayload.recording_requested = recordingRequested;
       const res = await apiClient.post(API_ROUTES.trainee.bookInstantMeeting, bookingPayload, {
         headers: idempotencyHeaders(newIdempotencyKey("book-instant")),
       });
@@ -547,10 +520,6 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     visiblePromos,
     expectedPrice,
     eligibility: eligibilityQuery.data,
-    recordingRequested,
-    setRecordingRequested,
-    traineeRecordingEnabled,
-    trainerRecordingEnabled,
     eligibilityLoading: eligibilityQuery.isLoading,
     paymentMethod,
     walletAmount,
