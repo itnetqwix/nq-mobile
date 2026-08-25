@@ -31,10 +31,20 @@ export async function requestSessionRecordingUpload(payload: {
 export async function confirmSessionRecordingUpload(payload: {
   sessions: string;
   key: string;
+  width?: number;
+  height?: number;
+  bitrate?: number;
+  fps?: number;
+  device_class?: "phone" | "tablet" | "desktop" | "unknown";
 }): Promise<void> {
   await apiClient.post(API_ROUTES.report.confirmSessionRecording, {
     sessions: payload.sessions,
     key: payload.key,
+    width: payload.width,
+    height: payload.height,
+    bitrate: payload.bitrate,
+    fps: payload.fps,
+    device_class: payload.device_class,
   });
 }
 

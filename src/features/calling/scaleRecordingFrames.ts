@@ -1,0 +1,46 @@
+/**
+ * Downscale stage snapshot URIs to the plan/device capture target before mux.
+ */
+import { Dimensions, Platform } from "react-native";
+import type { CaptureSize } from "./recordingQuality";
+
+export async function scaleFrameUrisToCaptureSize(
+  uris: string[],
+  size: CaptureSize
+): Promise<string[]> {
+  if (!uris.length || size.width <= 0 || size.height <= 0) return uris;
+  try {
+    const { manipulateAsync, SaveFormat } = await import("expo-image-manipulator");
+    const out: string[] = [];
+    for (const uri of uris) {
+      try {
+        const resized = await manipulateAsync(
+          uri,
+          [{ resize: { width: size.width, height: size.height } }],
+          { compress: 0.82, format: SaveFormat.JPEG }
+        );
+        out.push(resized.uri);
+      } catch {
+        out.push(uri);
+      }
+    }
+    return out;
+  } catch {
+    return uris;
+  }
+}
+
+export function detectMobileDeviceClass(): "phone" | "tablet" | "desktop" | "unknown" {
+  const { width, height } = Dimensions.get("window");
+  const short = Math.min(width, height);
+  if (Platform.OS === "ios" && Platform.isPad) {
+    return "tablet";
+  }
+  if (short >= 600) return "tablet";
+  return "phone";
+}
+
+export function detectMobileOrientation(): "portrait" | "landscape" {
+  const { width, height } = Dimensions.get("window");
+  return height >= width ? "portrait" : "landscape";
+}

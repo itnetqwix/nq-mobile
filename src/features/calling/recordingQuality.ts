@@ -1,0 +1,119 @@
+/**
+ * Plan-tier capture quality (mirrors nq-backend-main recordingQuality).
+ * Plus → 720p; Pro/Max → 1080p. Never upscale past source.
+ */
+
+export type StoragePlanId = "free" | "plus_5gb" | "pro_10gb" | "max_25gb";
+export type RecordingDeviceClass = "phone" | "tablet" | "desktop" | "unknown";
+export type RecordingOrientation = "portrait" | "landscape";
+
+export type CaptureSize = {
+  width: number;
+  height: number;
+  bitrate: number;
+  fps: number;
+  longEdge: number;
+};
+
+function asPlanId(raw: unknown): StoragePlanId {
+  const id = String(raw || "free");
+  if (
+    id === "free" ||
+    id === "plus_5gb" ||
+    id === "pro_10gb" ||
+    id === "max_25gb"
+  ) {
+    return id;
+  }
+  return "free";
+}
+
+export function recordingMaxLongEdge(planId: unknown): number {
+  const id = asPlanId(planId);
+  if (id === "free") return 0;
+  if (id === "plus_5gb") return 720;
+  return 1080;
+}
+
+export function recordingTargetBitrate(planId: unknown): number {
+  const id = asPlanId(planId);
+  if (id === "free") return 0;
+  if (id === "plus_5gb") return 2_500_000;
+  return 4_500_000;
+}
+
+export function recordingTargetFps(planId: unknown): number {
+  const id = asPlanId(planId);
+  if (id === "free") return 0;
+  if (id === "plus_5gb") return 15;
+  return 24;
+}
+
+function even(n: number): number {
+  const x = Math.max(2, Math.round(n));
+  return x % 2 === 0 ? x : x - 1;
+}
+
+export function resolveCaptureSize(opts: {
+  planId: unknown;
+  deviceClass?: RecordingDeviceClass;
+  orientation?: RecordingOrientation;
+  sourceW?: number;
+  sourceH?: number;
+}): CaptureSize {
+  const planLong = recordingMaxLongEdge(opts.planId);
+  const bitrate = recordingTargetBitrate(opts.planId);
+  const fps = recordingTargetFps(opts.planId);
+  if (planLong <= 0) {
+    return { width: 0, height: 0, bitrate: 0, fps: 0, longEdge: 0 };
+  }
+
+  const srcW = Math.max(0, Number(opts.sourceW) || 0);
+  const srcH = Math.max(0, Number(opts.sourceH) || 0);
+  const sourceLong = Math.max(srcW, srcH) || planLong;
+  const longEdge = Math.min(planLong, sourceLong);
+
+  const orientation: RecordingOrientation =
+    opts.orientation || (srcH > srcW ? "portrait" : "landscape");
+
+  const preferPortrait =
+    orientation === "portrait" ||
+    (orientation !== "landscape" && opts.deviceClass === "phone");
+
+  let width: number;
+  let height: number;
+  if (preferPortrait) {
+    height = even(longEdge);
+    width = even((height * 9) / 16);
+  } else if (longEdge <= 720) {
+    width = even(1280);
+    height = even(720);
+  } else {
+    width = even(1920);
+    height = even(1080);
+  }
+
+  if (longEdge < Math.max(width, height)) {
+    if (preferPortrait) {
+      height = even(longEdge);
+      width = even((height * 9) / 16);
+    } else {
+      width = even(longEdge);
+      height = even((width * 9) / 16);
+    }
+  }
+
+  if (srcW > 0 && srcH > 0) {
+    const scale = Math.min(1, srcW / width, srcH / height);
+    width = even(width * scale);
+    height = even(height * scale);
+  }
+
+  return {
+    width,
+    height,
+    bitrate,
+    fps,
+    longEdge: Math.max(width, height),
+  };
+}

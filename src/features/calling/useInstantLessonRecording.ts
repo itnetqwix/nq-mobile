@@ -26,11 +26,18 @@ import {
   uploadSessionRecordingFile,
   type SessionRecordingFormat,
 } from "./sessionRecordingApi";
+import { resolveCaptureSize, type CaptureSize } from "./recordingQuality";
+import {
+  detectMobileDeviceClass,
+  detectMobileOrientation,
+  scaleFrameUrisToCaptureSize,
+} from "./scaleRecordingFrames";
 
 export const INSTANT_RECORDING_CAPTURE_ENABLED = true;
 
 type RecordingGate = {
   can_record: boolean;
+  plan_id?: string;
 };
 
 type Args = {
@@ -69,14 +76,22 @@ export function useInstantLessonRecording({
   const frameSamplerRef = useRef<LessonStageFrameSamplerHandle | null>(null);
   const captureBurstRef = useRef(0);
   const captureStartedAtRef = useRef<number | null>(null);
+  const captureMetaRef = useRef<
+    (CaptureSize & { device_class: "phone" | "tablet" | "desktop" | "unknown" }) | null
+  >(null);
 
   const refreshGate = useCallback(async () => {
     if (!sessionId) return null;
     try {
       const readiness = await fetchSessionJoinReadiness(sessionId);
-      const rec = readiness?.recording;
+      const rec = readiness?.recording as
+        | { can_record?: boolean; plan_id?: string }
+        | undefined;
       if (!rec) return null;
-      const next: RecordingGate = { can_record: !!rec.can_record };
+      const next: RecordingGate = {
+        can_record: !!rec.can_record,
+        plan_id: String(rec.plan_id || "free"),
+      };
       setGate(next);
       return next;
     } catch {
@@ -140,7 +155,16 @@ export function useInstantLessonRecording({
         });
         await uploadSessionRecordingFile(url, localUri, format);
         if (key) {
-          await confirmSessionRecordingUpload({ sessions: sessionId, key });
+          const meta = captureMetaRef.current;
+          await confirmSessionRecordingUpload({
+            sessions: sessionId,
+            key,
+            width: meta?.width,
+            height: meta?.height,
+            bitrate: meta?.bitrate,
+            fps: meta?.fps,
+            device_class: meta?.device_class,
+          });
         }
         Alert.alert(
           "Recording saved",
@@ -153,6 +177,7 @@ export function useInstantLessonRecording({
       } finally {
         setUploading(false);
         captureStartedAtRef.current = null;
+        captureMetaRef.current = null;
       }
     },
     [refreshGate, sessionId, traineeId]
@@ -175,13 +200,33 @@ export function useInstantLessonRecording({
       return;
     }
 
+    const meta =
+      captureMetaRef.current ||
+      (() => {
+        const deviceClass = detectMobileDeviceClass();
+        const size = resolveCaptureSize({
+          planId: gate?.plan_id || "plus_5gb",
+          deviceClass,
+          orientation: detectMobileOrientation(),
+        });
+        return { ...size, device_class: deviceClass };
+      })();
+    captureMetaRef.current = meta;
+
+    const scaledFrames = await scaleFrameUrisToCaptureSize(frames, meta);
+
     const asset = await muxLessonRecordingUpload({
-      frameUris: frames,
+      frameUris: scaledFrames,
       audioUri,
     });
     if (!asset) return;
     await uploadRecordingAsset(asset.uri, asset.format);
-  }, [emitRecording, stopStageSampler, uploadRecordingAsset]);
+  }, [
+    emitRecording,
+    gate?.plan_id,
+    stopStageSampler,
+    uploadRecordingAsset,
+  ]);
 
   useEffect(() => {
     if (!socket) return;
@@ -247,6 +292,20 @@ export function useInstantLessonRecording({
       Alert.alert("Recording", "Recording starts when the lesson is running.");
       return;
     }
+    const deviceClass = detectMobileDeviceClass();
+    const size = resolveCaptureSize({
+      planId: gate?.plan_id || "plus_5gb",
+      deviceClass,
+      orientation: detectMobileOrientation(),
+    });
+    if (size.width <= 0) {
+      Alert.alert(
+        "Recording",
+        "Upgrade to Plus to record this lesson into your locker."
+      );
+      return;
+    }
+    captureMetaRef.current = { ...size, device_class: deviceClass };
     startedRef.current = true;
     const cap = await startInstantLessonAudioCapture();
     if (!cap) {
@@ -255,6 +314,7 @@ export function useInstantLessonRecording({
         "Microphone permission is required to record this lesson."
       );
       startedRef.current = false;
+      captureMetaRef.current = null;
       return;
     }
     captureRef.current = cap;
@@ -266,6 +326,7 @@ export function useInstantLessonRecording({
     bothInLesson,
     canRecord,
     emitRecording,
+    gate?.plan_id,
     lessonTimerStatus,
     startStageSamplerIfNeeded,
   ]);
