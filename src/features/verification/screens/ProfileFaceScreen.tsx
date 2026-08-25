@@ -26,6 +26,7 @@ import { fetchSportCategories } from "../../auth/api/masterApi";
 import { useAuth } from "../../auth/context/AuthContext";
 import { apiClient } from "../../../api/client";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
+import { isProfileImageTooLarge } from "../../../lib/profileImage";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { VerificationProgressHeader } from "../components/VerificationProgressHeader";
@@ -87,19 +88,29 @@ export function ProfileFaceScreen({ onDone }: Props) {
 
     const asset = result.assets[0];
     const mimeType = asset.mimeType ?? "image/jpeg";
+    if (isProfileImageTooLarge(asset.fileSize)) {
+      Alert.alert(t("profile.photoTooLargeTitle"), t("profile.photoTooLargeBody"));
+      return;
+    }
     setAvatarUploading(true);
     setLocalAvatar(asset.uri);
     setError(null);
     try {
+      const imageRes = await fetch(asset.uri);
+      const blob = await imageRes.blob();
+      if (isProfileImageTooLarge(blob.size)) {
+        Alert.alert(t("profile.photoTooLargeTitle"), t("profile.photoTooLargeBody"));
+        setLocalAvatar(null);
+        return;
+      }
       const signRes = await apiClient.put("/common/update-profile-picture", {
         fileType: mimeType,
+        fileSizeBytes: blob.size,
       });
       const presignedUrl: string | undefined =
         signRes.data?.url ?? signRes.data?.data?.url;
       if (!presignedUrl) throw new Error("Server did not return an upload URL.");
 
-      const imageRes = await fetch(asset.uri);
-      const blob = await imageRes.blob();
       const s3Res = await fetch(presignedUrl, {
         method: "PUT",
         headers: { "Content-Type": mimeType },
@@ -254,7 +265,7 @@ export function ProfileFaceScreen({ onDone }: Props) {
             </Text>
             <Text style={[styles.avatarHint, { color: c.textMuted }]}>
               {t("verification.profilePhotoHint", {
-                defaultValue: "Use a clear headshot. This is shown to enthusiasts.",
+                defaultValue: "Use a clear headshot. Max 2 MB. Shown to enthusiasts.",
               })}
             </Text>
             {avatarUploading ? <ActivityIndicator color={c.brandNavy} /> : null}

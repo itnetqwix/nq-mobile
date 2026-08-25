@@ -1,5 +1,12 @@
 import { getProfileImageUrl, getProfileImageUrlFallback } from "./imageUtils";
 
+/** Profile picture upload cap (matches backend `MAX_PROFILE_IMAGE_BYTES`). */
+export const MAX_PROFILE_IMAGE_BYTES = 2 * 1024 * 1024;
+
+export function isProfileImageTooLarge(sizeBytes: number | null | undefined): boolean {
+  return Number(sizeBytes ?? 0) > MAX_PROFILE_IMAGE_BYTES;
+}
+
 /** Pick a profile image key from API payloads (field names vary by endpoint). */
 export function pickProfileImageKey(
   entity: unknown

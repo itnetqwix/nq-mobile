@@ -17,6 +17,7 @@ import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
 import { AccountType } from "../../../constants/accountType";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { bumpAvatarCacheBust, useAvatarCacheBust } from "../../../lib/avatarCacheBust";
+import { isProfileImageTooLarge } from "../../../lib/profileImage";
 import type { MenuStackParamList } from "../../../navigation/types";
 import { openShellSurface } from "../../../navigation/openShellSurface";
 import { space, typography, useThemeColors, useThemedStyles, radii } from "../../../theme";
@@ -177,6 +178,12 @@ export function EditProfileScreen() {
     fontWeight: "600",
     marginTop: space.xs,
   },
+  photoHint: {
+    ...typography.caption,
+    color: palette.textMuted,
+    marginTop: 4,
+    textAlign: "center",
+  },
   sectionCard: { marginBottom: space.sm, backgroundColor: "transparent", borderWidth: 0 },
   fieldStack: { gap: space.md },
   enhanceBtn: {
@@ -239,6 +246,11 @@ export function EditProfileScreen() {
     const asset = result.assets[0];
     const mimeType = asset.mimeType ?? "image/jpeg";
 
+    if (isProfileImageTooLarge(asset.fileSize)) {
+      Alert.alert(t("profile.photoTooLargeTitle"), t("profile.photoTooLargeBody"));
+      return;
+    }
+
     setAvatarUploading(true);
     // Show the local file immediately for instant feedback.
     setLocalAvatar(asset.uri);
@@ -246,9 +258,17 @@ export function EditProfileScreen() {
       // Step 1 — ask the server to pre-register the filename and return an
       // S3 pre-signed PUT URL. The server sets profile_picture to the new
       // filename immediately so it is available after we refresh the user.
+      const imageResProbe = await fetch(asset.uri);
+      const blob = await imageResProbe.blob();
+      if (isProfileImageTooLarge(blob.size)) {
+        Alert.alert(t("profile.photoTooLargeTitle"), t("profile.photoTooLargeBody"));
+        setLocalAvatar(null);
+        return;
+      }
+
       const signRes = await apiClient.put(
         "/common/update-profile-picture",
-        { fileType: mimeType },
+        { fileType: mimeType, fileSizeBytes: blob.size },
       );
       const presignedUrl: string | undefined =
         signRes.data?.url ?? signRes.data?.data?.url;
@@ -259,8 +279,6 @@ export function EditProfileScreen() {
       // Step 2 — upload the raw image bytes directly to S3 via the presigned
       // PUT URL. We use the native fetch (not apiClient) so we can send the
       // binary body without auth headers that would break the S3 signature.
-      const imageRes = await fetch(asset.uri);
-      const blob = await imageRes.blob();
       const s3Res = await fetch(presignedUrl, {
         method: "PUT",
         headers: { "Content-Type": mimeType },
@@ -496,6 +514,7 @@ export function EditProfileScreen() {
             {avatarUploading ? t("profile.uploadingPhoto") : t("profile.changePhoto")}
           </Text>
         </Pressable>
+        <Text style={styles.photoHint}>{t("profile.photoMaxSizeHint")}</Text>
       </View>
 
       <SectionHeader label={t("profile.identitySection")} />

@@ -2010,8 +2010,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/sessionRecordingApi.ts": {
-    "mtime": 1787589783.5417821,
-    "ast_hash": "790753dd64781ac762eca49ac2ffeaec",
+    "mtime": 1787654066.2421138,
+    "ast_hash": "b8a2eaf727ebac2536dcb785f2c4479f",
     "semantic_hash": ""
   },
   "src/features/calling/traineeMidLessonClips.ts": {
@@ -2050,8 +2050,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useInstantLessonRecording.ts": {
-    "mtime": 1787648936.4182367,
-    "ast_hash": "c867170e326a661be3d8bc4a770275b4",
+    "mtime": 1787654104.9421747,
+    "ast_hash": "8a7734890579b69da81349acf959de57",
     "semantic_hash": ""
   },
   "src/features/calling/useLessonCountdown.ts": {
@@ -3080,8 +3080,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/GamePlansScreen.tsx": {
-    "mtime": 1787589875.1970053,
-    "ast_hash": "728525cba46b5ba546de33bdfaa9ce08",
+    "mtime": 1787649079.7171926,
+    "ast_hash": "d5d96c94b0ecdfc49a08dcc60a812041",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/GuestDiscoverHomeScreen.tsx": {
@@ -6097,6 +6097,16 @@
   "src/features/calling/components/MeetingWatermark.tsx": {
     "mtime": 1787580530.729231,
     "ast_hash": "0c1d5bfc377eb165421a78e00f015e26",
+    "semantic_hash": ""
+  },
+  "src/features/calling/recordingQuality.ts": {
+    "mtime": 1787653961.438461,
+    "ast_hash": "42ab5f93f1390bbb25d6df072742e541",
+    "semantic_hash": ""
+  },
+  "src/features/calling/scaleRecordingFrames.ts": {
+    "mtime": 1787654111.1344578,
+    "ast_hash": "1bf753f72f5bedd7da502d8e7f2bc792",
     "semantic_hash": ""
   }
 }
