@@ -1855,8 +1855,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1787676761.4091322,
-    "ast_hash": "84ddb031c1683228f85d01683a41f050",
+    "mtime": 1787678394.01891,
+    "ast_hash": "16d3952aa192c2c55449fa6788097dc1",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {

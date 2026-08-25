@@ -6100,8 +6100,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/recordingQuality.ts": {
-    "mtime": 1787653961.438461,
-    "ast_hash": "42ab5f93f1390bbb25d6df072742e541",
+    "mtime": 1787677440.5475652,
+    "ast_hash": "cb666817171a905c927f2feb6d58b14f",
     "semantic_hash": ""
   },
   "src/features/calling/scaleRecordingFrames.ts": {

@@ -106,7 +106,6 @@ import { SessionEndedNoticeSheet } from "../components/SessionEndedNoticeSheet";
 import type { ContentRect } from "../annotationCoords";
 import { DualVideoStrip } from "../components/DualVideoStrip";
 import { useInstantLessonRecording } from "../useInstantLessonRecording";
-import { MeetingWatermark } from "../components/MeetingWatermark";
 import {
   isScreenCaptured,
   subscribeScreenCaptureChanged,
@@ -1560,14 +1559,6 @@ export function MeetingSurface({
         authUser={authUser}
         networkHideLocalPip={networkHideLocalPip}
         freezePeerVisuals={instantRecording.freezeRemoteForCapture}
-      />
-
-      <MeetingWatermark
-        email={
-          (authUser as { email?: string } | null)?.email ??
-          (authUser as { Email?: string } | null)?.Email
-        }
-        sessionId={lessonId}
       />
 
       <MeetingChrome
