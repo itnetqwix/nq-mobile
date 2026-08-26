@@ -711,6 +711,9 @@ export type StoragePlanInfo = {
   quotaBytes: number;
   usedBytes: number;
   maxClipFileBytes?: number;
+  entitlements?: Record<string, unknown>;
+  marketingFeatures?: string[];
+  role?: string;
   billingInterval: string | null;
   periodStart?: string | null;
   periodEnd?: string | null;
@@ -726,6 +729,8 @@ export type StoragePlanInfo = {
     yearlyPrice: number;
     yearlySavingsPercent: number;
     recordingEnabled?: boolean;
+    marketingFeatures?: string[];
+    entitlements?: Record<string, unknown>;
   }[];
 };
 

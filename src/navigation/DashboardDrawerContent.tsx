@@ -4,7 +4,7 @@ import {
   type DrawerContentComponentProps,
 } from "@react-navigation/drawer";
 import { Ionicons } from "@expo/vector-icons";
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { localizedNavLabel } from "../i18n/navLabels";
 import {
@@ -29,6 +29,9 @@ import type { MainTabParamList } from "./types";
 import type { NavigatorScreenParams } from "@react-navigation/native";
 import { navMatrixFor, type NavMatrixEntry } from "./navMatrix";
 import { getActiveNavState, isNavEntryActive } from "./activeNavState";
+import { fetchStorageInfo } from "../features/home/api/homeApi";
+import { canAccessPracticeTools } from "../lib/locker/toolsPack";
+import { AccountType } from "../constants/accountType";
 
 /** Wordmark uses full drawer width minus horizontal padding (drawer is 300px). */
 const DRAWER_LOGO_HORIZONTAL_PAD = space.md;
@@ -44,10 +47,31 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
   const isGuest = useGuestMode();
   const { accountType, signOut } = useAuth();
   const { openAuth } = useRequireAuth();
+  const [allowPracticeTools, setAllowPracticeTools] = useState(true);
+
+  useEffect(() => {
+    if (accountType !== AccountType.TRAINER) {
+      setAllowPracticeTools(true);
+      return;
+    }
+    void fetchStorageInfo()
+      .then((info) => {
+        setAllowPracticeTools(
+          canAccessPracticeTools(
+            (info.entitlements as { toolsPack?: string } | undefined)?.toolsPack
+          )
+        );
+      })
+      .catch(() => setAllowPracticeTools(true));
+  }, [accountType]);
 
   const drawerEntries = useMemo(
-    () => navMatrixFor("drawer", accountType, undefined, { guest: isGuest }),
-    [accountType, isGuest]
+    () =>
+      navMatrixFor("drawer", accountType, undefined, {
+        guest: isGuest,
+        allowPracticeTools,
+      }),
+    [accountType, isGuest, allowPracticeTools]
   );
 
   const activeNav = useMemo(

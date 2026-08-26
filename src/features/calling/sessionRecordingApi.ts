@@ -65,11 +65,27 @@ export async function resolveSessionRecordingPlaybackUrl(
 ): Promise<string> {
   const res = await apiClient.post(API_ROUTES.report.sessionRecordingUrl, {
     sessions,
+    disposition: "inline",
   });
   const body = unwrap(res.data);
   const url = body?.url;
   if (!url || typeof url !== "string") {
     throw new Error("Recording is not ready yet.");
+  }
+  return url;
+}
+
+export async function resolveSessionRecordingDownloadUrl(
+  sessions: string
+): Promise<string> {
+  const res = await apiClient.post(API_ROUTES.report.sessionRecordingUrl, {
+    sessions,
+    disposition: "attachment",
+  });
+  const body = unwrap(res.data);
+  const url = body?.url;
+  if (!url || typeof url !== "string") {
+    throw new Error("Recording download is not available.");
   }
   return url;
 }

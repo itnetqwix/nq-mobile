@@ -20,7 +20,7 @@ import { brandImages } from "@/constants/images";
 import { putFileToPresignedUrl } from "../../../../lib/presignedPut";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { putProfile } from "../../../home/api/homeApi";
+import { fetchStorageInfo, putProfile } from "../../../home/api/homeApi";
 
 export type FeaturedMediaItem = {
   title: string;
@@ -111,9 +111,32 @@ export function FeaturedMediaSection({ user, onUpdated }: Props) {
 
     setUploading(true);
     try {
+      try {
+        const storage = await fetchStorageInfo();
+        const max = Number(
+          storage?.entitlements?.maxPortfolioMedia ??
+            (storage as { maxPortfolioMedia?: number })?.maxPortfolioMedia ??
+            3
+        );
+        if (Number.isFinite(max) && mediaList.length >= max) {
+          Alert.alert(
+            t("profile.featuredMediaLimitTitle", {
+              defaultValue: "Plan limit reached",
+            }),
+            t("profile.featuredMediaLimitBody", {
+              defaultValue: `Your locker plan allows up to ${max} portfolio items. Upgrade to add more.`,
+              count: max,
+            })
+          );
+          return;
+        }
+      } catch {
+        /* server still enforces */
+      }
       const signRes = await apiClient.post(API_ROUTES.common.featuredContentUploadUrl, {
         filename: fileName,
         fileType: mimeType,
+        thumbnail: mediaType === "video" ? "image/jpeg" : mimeType,
         title: title.trim(),
       });
       const uploadInfo = signRes.data?.data ?? signRes.data;

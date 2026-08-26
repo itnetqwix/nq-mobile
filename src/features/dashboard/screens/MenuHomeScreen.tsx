@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { localizedNavLabel } from "../../../i18n/navLabels";
@@ -19,6 +19,9 @@ import {
 import type { MenuStackParamList } from "../../../navigation/types";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
+import { fetchStorageInfo } from "../../home/api/homeApi";
+import { canAccessPracticeTools } from "../../../lib/locker/toolsPack";
+import { AccountType } from "../../../constants/accountType";
 
 /**
  * "More" surface — the second source of truth alongside the drawer. Both
@@ -31,6 +34,23 @@ export function MenuHomeScreen() {
   const styles = useStyles();
   const { user, accountType, signOut } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<MenuStackParamList>>();
+  const [allowPracticeTools, setAllowPracticeTools] = useState(true);
+
+  useEffect(() => {
+    if (accountType !== AccountType.TRAINER) {
+      setAllowPracticeTools(true);
+      return;
+    }
+    void fetchStorageInfo()
+      .then((info) => {
+        setAllowPracticeTools(
+          canAccessPracticeTools(
+            (info.entitlements as { toolsPack?: string } | undefined)?.toolsPack
+          )
+        );
+      })
+      .catch(() => setAllowPracticeTools(true));
+  }, [accountType]);
 
   const name =
     (user?.fullname as string) ||
@@ -40,12 +60,13 @@ export function MenuHomeScreen() {
     t("menu.member");
 
   const dashboardEntries = useMemo(
-    () => navMatrixFor("more", accountType, "dashboard"),
-    [accountType]
+    () =>
+      navMatrixFor("more", accountType, "dashboard", { allowPracticeTools }),
+    [accountType, allowPracticeTools]
   );
   const toolEntries = useMemo(
-    () => navMatrixFor("more", accountType, "tools"),
-    [accountType]
+    () => navMatrixFor("more", accountType, "tools", { allowPracticeTools }),
+    [accountType, allowPracticeTools]
   );
 
   const goEntry = useCallback(

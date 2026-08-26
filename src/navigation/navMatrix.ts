@@ -269,7 +269,7 @@ export function navMatrixFor(
   surface: "drawer" | "more",
   accountType: AccountTypeValue | string | null,
   group?: "dashboard" | "tools",
-  options?: { guest?: boolean }
+  options?: { guest?: boolean; allowPracticeTools?: boolean }
 ): NavMatrixEntry[] {
   if (options?.guest) {
     const guestIds = new Set([
@@ -283,9 +283,11 @@ export function navMatrixFor(
       (entry) => entry.surfaces.includes(surface) && guestIds.has(entry.id)
     );
   }
+  const allowPractice = options?.allowPracticeTools !== false;
   return NAV_MATRIX.filter((entry) => {
     if (!entry.surfaces.includes(surface)) return false;
     if (group && entry.group !== group) return false;
+    if (!allowPractice && entry.id === "practice-session") return false;
     if (surface === "drawer" && entry.drawerRoles && entry.drawerRoles.length > 0) {
       if (!accountType) return false;
       if (!entry.drawerRoles.includes(accountType as AccountTypeValue)) return false;

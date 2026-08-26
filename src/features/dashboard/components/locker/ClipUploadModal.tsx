@@ -106,7 +106,10 @@ async function ensureThumbForAsset(
   return generateVideoThumbUri(asset.uri, asset.duration ?? undefined);
 }
 
-function partitionPickerAssets(assets: ImagePicker.ImagePickerAsset[]) {
+function partitionPickerAssets(
+  assets: ImagePicker.ImagePickerAsset[],
+  maxBytes: number = MAX_CLIP_FILE_BYTES
+) {
   const accepted: ImagePicker.ImagePickerAsset[] = [];
   const issues: Array<{ name: string; message: string }> = [];
   for (const asset of assets) {
@@ -115,7 +118,7 @@ function partitionPickerAssets(assets: ImagePicker.ImagePickerAsset[]) {
       mimeType: asset.mimeType,
       fileName: asset.fileName ?? name,
       fileSizeBytes: asset.fileSize,
-      maxBytes: MAX_CLIP_FILE_BYTES,
+      maxBytes,
     });
     if (reason) issues.push({ name, message: reason });
     else accepted.push(asset);
@@ -177,6 +180,19 @@ export function ClipUploadModal({
   const dispatch = useAppDispatch();
   const { user, accountType } = useAuth();
   const isTrainer = accountType === AccountType.TRAINER;
+  const [maxClipBytes, setMaxClipBytes] = useState(MAX_CLIP_FILE_BYTES);
+
+  useEffect(() => {
+    if (!visible) return;
+    void fetchStorageInfo()
+      .then((info) => {
+        const n = Number(info?.maxClipFileBytes);
+        if (Number.isFinite(n) && n > 0) setMaxClipBytes(n);
+      })
+      .catch(() => {
+        /* keep default */
+      });
+  }, [visible]);
 
   const profileCategory = useMemo(() => {
     const c = user?.category ?? (user as any)?.Category;
@@ -503,7 +519,7 @@ export function ClipUploadModal({
       quality: 1,
     });
     if (result.canceled || !result.assets?.length) return;
-    const { accepted, issues } = partitionPickerAssets(result.assets);
+    const { accepted, issues } = partitionPickerAssets(result.assets, maxClipBytes);
     if (issues.length) {
       Alert.alert(t("locker.uploadFailedTitle"), summarizeClipIssues(issues));
     }
@@ -745,9 +761,9 @@ export function ClipUploadModal({
         const items = await Promise.all(
           batchVideos.map(async (v) => {
             const fileBytes = await resolveVideoSizeBytes(v.uri, v.fileSizeBytes);
-            if (fileBytes > MAX_CLIP_FILE_BYTES) {
+            if (fileBytes > maxClipBytes) {
               throw new Error(
-                t("locker.clipTooLargeBody", { max: formatStorageMb(MAX_CLIP_FILE_BYTES) })
+                t("locker.clipTooLargeBody", { max: formatStorageMb(maxClipBytes) })
               );
             }
             const thumb =
@@ -891,10 +907,10 @@ export function ClipUploadModal({
       Alert.alert(t("locker.uploadFailedTitle"), t("locker.clipSizeUnknown"));
       return;
     }
-    if (fileBytes > MAX_CLIP_FILE_BYTES) {
+    if (fileBytes > maxClipBytes) {
       Alert.alert(
         t("locker.clipTooLargeTitle"),
-        t("locker.clipTooLargeBody", { max: formatStorageMb(MAX_CLIP_FILE_BYTES) })
+        t("locker.clipTooLargeBody", { max: formatStorageMb(maxClipBytes) })
       );
       return;
     }
@@ -1619,7 +1635,7 @@ export function ClipUploadModal({
             quality: 1,
           });
           if (result.canceled || !result.assets?.[0]) return;
-          const { accepted, issues } = partitionPickerAssets(result.assets);
+          const { accepted, issues } = partitionPickerAssets(result.assets, maxClipBytes);
           if (issues.length) {
             Alert.alert(t("locker.uploadFailedTitle"), summarizeClipIssues(issues));
           }
