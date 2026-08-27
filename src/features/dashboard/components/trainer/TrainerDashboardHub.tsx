@@ -201,13 +201,17 @@ function TrainerDashboardHubInner({
   const { data: walletBalance } = useWalletBalance(true);
   const goOnlineReady = React.useMemo(
     () =>
-      getTrainerBookability(user ?? null, {
-        walletPinSet: walletBalance?.pinSet === true,
-      }),
-    [user, walletBalance?.pinSet]
+      getTrainerBookability(
+        user ?? null,
+        walletBalance == null
+          ? undefined
+          : { walletPinSet: walletBalance.pinSet === true }
+      ),
+    [user, walletBalance]
   );
   const goOnlineItems = trainerGoOnlineChecklist(goOnlineReady);
-  const canGoOnline = goOnlineReady.ok;
+  const canGoOnline =
+    goOnlineReady.ok && walletBalance != null && walletBalance.pinSet === true;
 
   useQuery({
     queryKey: queryKeys.trainer.slots,
@@ -248,6 +252,7 @@ function TrainerDashboardHubInner({
             <TrainerOnlineToggle
               compact
               value={showAsOnline}
+              disabled={!canGoOnline}
               onToggle={onAvailabilityToggle}
             />
           </Pressable>
@@ -291,6 +296,16 @@ function TrainerDashboardHubInner({
                   <Pressable onPress={onSettings} accessibilityRole="button">
                     <Text style={[typography.caption, { color: c.primary, fontWeight: "700" }]}>
                       Open Settings
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {goOnlineReady.reasons.includes("missing_wallet_pin") ? (
+                  <Pressable
+                    onPress={() => onOpenSurface("wallet")}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[typography.caption, { color: c.primary, fontWeight: "700" }]}>
+                      Set wallet PIN
                     </Text>
                   </Pressable>
                 ) : null}

@@ -119,3 +119,28 @@ export function formatTrainerGoOnlineMessage(
   if (result.ok) return "";
   return result.reasons.map((r) => GO_ONLINE_LABELS[r]).join("\n");
 }
+
+/**
+ * Trainee-facing bookability — never expose wallet-PIN setup details.
+ * Prefer hiding unbookable experts from online lists instead.
+ */
+export function traineeBookabilityView(
+  result: TrainerBookabilityResult
+): TrainerBookabilityResult {
+  const reasons = result.reasons.filter((r) => r !== "missing_wallet_pin");
+  if (reasons.length === result.reasons.length) return result;
+  if (reasons.length === 0) {
+    return {
+      ok: false,
+      reasons: [],
+      message: "This expert isn’t available right now.",
+      code: "TRAINER_NOT_BOOKABLE",
+    };
+  }
+  return {
+    ok: false,
+    reasons,
+    message: reasons.map((r) => REASON_LABELS[r]).join(" · "),
+    code: "TRAINER_NOT_BOOKABLE",
+  };
+}

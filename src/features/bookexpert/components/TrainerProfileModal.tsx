@@ -57,6 +57,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   getTrainerBookability,
   trainerBookabilityChecklist,
+  traineeBookabilityView,
 } from "../../../lib/trainer/bookability";
 import { trainerProfileViewerFlags } from "../../../lib/trainer/trainerProfileViewer";
 
@@ -197,9 +198,14 @@ export function TrainerProfileModal({
   const bio = getTrainerBio(data);
   const reviews = extractTrainerReviews(data);
   const online = isOnline(trainerId) || !!(data as { is_online?: boolean })?.is_online;
-  const bookability = getTrainerBookability(data);
+  const bookabilityRaw = getTrainerBookability(data);
+  const bookability = traineeBookabilityView(bookabilityRaw);
   const bookabilityItems = trainerBookabilityChecklist(bookability);
-  const canBook = showBooking && bookability.ok;
+  const canBook = showBooking && bookabilityRaw.ok;
+  // Never show wallet-PIN setup details to enthusiasts — treat as unavailable.
+  const hideForMissingPin =
+    bookabilityRaw.reasons.includes("missing_wallet_pin") ||
+    (data as { wallet_pin_set?: boolean })?.wallet_pin_set === false;
   const teachingStyle = getTrainerExtraSection(data, "teaching_style");
   const credentials = getTrainerExtraSection(data, "credentials_and_affiliations");
   const curriculum = getTrainerExtraSection(data, "curriculum");
@@ -216,6 +222,10 @@ export function TrainerProfileModal({
       : getTrainerTodaySlotsCount(data);
 
   const openSchedule = () => {
+    if (hideForMissingPin) {
+      Alert.alert("Not available", "This expert isn’t available right now.");
+      return;
+    }
     if (!canBook) {
       Alert.alert("Not bookable yet", bookability.message);
       return;
@@ -233,6 +243,10 @@ export function TrainerProfileModal({
 
   const openInstant = () => {
     if (!online) return;
+    if (hideForMissingPin) {
+      Alert.alert("Not available", "This expert isn’t available right now.");
+      return;
+    }
     if (!canBook) {
       Alert.alert("Not bookable yet", bookability.message);
       return;
@@ -359,7 +373,28 @@ export function TrainerProfileModal({
                 ) : null}
               </View>
 
-              {showBooking && !canBook ? (
+              {showBooking && hideForMissingPin ? (
+                <View
+                  style={{
+                    marginTop: space.sm,
+                    width: "100%",
+                    borderRadius: radii.md,
+                    borderWidth: 1,
+                    borderColor: themeColors.warning + "55",
+                    backgroundColor: themeColors.warning + "18",
+                    padding: space.sm,
+                  }}
+                >
+                  <Text style={[typography.caption, { color: themeColors.text, fontWeight: "700" }]}>
+                    Not available right now
+                  </Text>
+                  <Text
+                    style={[typography.caption, { color: themeColors.textSecondary, marginTop: 2 }]}
+                  >
+                    This expert isn’t available for booking at the moment.
+                  </Text>
+                </View>
+              ) : showBooking && !canBook ? (
                 <View
                   style={{
                     marginTop: space.sm,

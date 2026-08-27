@@ -44,9 +44,17 @@ type Props = {
   embedded?: boolean;
   /** Small header row: dot + label + switch (~40px). */
   compact?: boolean;
+  /** Blocks turning online (going offline stays allowed). */
+  disabled?: boolean;
 };
 
-export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Props) {
+export function TrainerOnlineToggle({
+  value,
+  onToggle,
+  embedded,
+  compact,
+  disabled = false,
+}: Props) {
   const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
@@ -88,6 +96,13 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
   const handleChange = useCallback(
     async (next: boolean) => {
       if (next === displayOnline) return;
+      if (next && disabled) {
+        Alert.alert(
+          t("trainerOnline.alertTitle"),
+          "Finish setup (including wallet PIN) before going online."
+        );
+        return;
+      }
 
       const previous = displayOnline;
       setDisplayOnline(next);
@@ -104,8 +119,10 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
         Alert.alert(t("trainerOnline.alertTitle"), message);
       }
     },
-    [displayOnline, onToggle, t]
+    [disabled, displayOnline, onToggle, t]
   );
+
+  const blockOnline = disabled && !displayOnline;
 
   const bgTint = blend.interpolate({
     inputRange: [0, 1],
@@ -145,13 +162,14 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
       <View
         style={styles.compactRow}
         accessibilityRole="switch"
-        accessibilityState={{ checked: displayOnline }}
+        accessibilityState={{ checked: displayOnline, disabled: blockOnline }}
         accessibilityLabel={displayOnline ? onlineA11y : offlineA11y}
       >
         <Animated.View style={[styles.compactDot, { backgroundColor: dotColor }]} />
         <Pressable
           style={styles.compactLabelWrap}
           onPress={() => handleChange(!displayOnline)}
+          disabled={blockOnline}
         >
           <Text style={styles.compactLabel} numberOfLines={1}>
             {displayOnline ? t("trainerOnline.online") : t("trainerOnline.offline")}
@@ -160,10 +178,11 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
         <Switch
           value={displayOnline}
           onValueChange={handleChange}
+          disabled={blockOnline}
           trackColor={{ false: offlineColors.switchTrack, true: onlineColors.switchTrack }}
           thumbColor={c.brandTextOn}
           ios_backgroundColor={displayOnline ? onlineColors.switchTrack : offlineColors.switchTrack}
-          style={styles.compactSwitch}
+          style={[styles.compactSwitch, blockOnline ? { opacity: 0.55 } : null]}
         />
       </View>
     );
@@ -183,7 +202,7 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
       <View
         style={styles.pressable}
         accessibilityRole="switch"
-        accessibilityState={{ checked: displayOnline }}
+        accessibilityState={{ checked: displayOnline, disabled: blockOnline }}
         accessibilityLabel={displayOnline ? onlineA11y : offlineA11y}
       >
         <View style={styles.iconWrap}>
@@ -214,6 +233,7 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
         <Pressable
           style={styles.copy}
           onPress={() => handleChange(!displayOnline)}
+          disabled={blockOnline}
         >
           <View style={styles.titleRow}>
             <Animated.Text style={[styles.title, { color: titleColor }]}>
@@ -236,13 +256,14 @@ export function TrainerOnlineToggle({ value, onToggle, embedded, compact }: Prop
           <Switch
             value={displayOnline}
             onValueChange={handleChange}
+            disabled={blockOnline}
             trackColor={{
               false: offlineColors.switchTrack,
               true: onlineColors.switchTrack,
             }}
             thumbColor={c.brandTextOn}
             ios_backgroundColor={displayOnline ? onlineColors.switchTrack : offlineColors.switchTrack}
-            style={styles.switch}
+            style={[styles.switch, blockOnline ? { opacity: 0.55 } : null]}
           />
         </View>
       </View>

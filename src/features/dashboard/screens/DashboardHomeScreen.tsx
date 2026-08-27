@@ -384,13 +384,17 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
   const { data: walletBalance } = useWalletBalance(isTrainer);
   const goOnlineReady = useMemo(
     () =>
-      getTrainerBookability(user as Record<string, unknown> | null, {
-        walletPinSet: walletBalance?.pinSet === true,
-      }),
-    [user, walletBalance?.pinSet]
+      getTrainerBookability(
+        user as Record<string, unknown> | null,
+        walletBalance == null
+          ? undefined
+          : { walletPinSet: walletBalance.pinSet === true }
+      ),
+    [user, walletBalance]
   );
   const goOnlineItems = trainerGoOnlineChecklist(goOnlineReady);
-  const canGoOnline = goOnlineReady.ok;
+  const canGoOnline =
+    goOnlineReady.ok && walletBalance != null && walletBalance.pinSet === true;
   const gutter = useHorizontalGutter("md");
   const isTrainee = accountType === AccountType.TRAINEE;
   const marketplaceScrollBottom = useMarketplaceScrollPadding({
@@ -424,14 +428,19 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
         return;
       }
       if (next) {
-        const ready = getTrainerBookability(user as Record<string, unknown> | null, {
-          walletPinSet: walletBalance?.pinSet === true,
-        });
-        if (!ready.ok) {
+        const ready = getTrainerBookability(
+          user as Record<string, unknown> | null,
+          walletBalance == null
+            ? undefined
+            : { walletPinSet: walletBalance.pinSet === true }
+        );
+        if (!ready.ok || walletBalance?.pinSet !== true) {
           Alert.alert(
             "Finish setup to go online",
             formatTrainerGoOnlineMessage(ready) ||
-              "Add your About, hourly rate, and weekly availability first."
+              (walletBalance?.pinSet !== true
+                ? "Set your wallet PIN in Wallet → Security before going online."
+                : "Add your About, hourly rate, and weekly availability first.")
           );
           return;
         }
@@ -451,7 +460,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
         throw e;
       }
     },
-    [patchUser, queryClient, user, isTrainer, trainerSoftGate, walletBalance?.pinSet]
+    [patchUser, queryClient, user, isTrainer, trainerSoftGate, walletBalance]
   );
 
   const { data: sessions = [], isLoading: loadingSessions } = useQuery({
@@ -890,9 +899,10 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
             onAvailabilityToggle={
               trainerSoftGate ? undefined : handleAvailabilityToggle
             }
+            availabilityToggleDisabled={!canGoOnline}
             onPressHourlyRate={() => openShell("editProfile", { focusField: "hourly_rate" })}
           />
-          {!trainerSoftGate && !showAsOnline && !canGoOnline ? (
+          {!trainerSoftGate && !showAsOnline && (!goOnlineReady.ok || walletBalance?.pinSet === false) ? (
             <View
               style={[
                 gutter,
@@ -960,6 +970,23 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
                       ]}
                     >
                       Open Settings
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {goOnlineReady.reasons.includes("missing_wallet_pin") ? (
+                  <Pressable
+                    onPress={() =>
+                      openShell("wallet", { walletScreen: "WalletSecurity" })
+                    }
+                    accessibilityRole="button"
+                  >
+                    <Text
+                      style={[
+                        typography.caption,
+                        { color: themeColors.primary, fontWeight: "700" },
+                      ]}
+                    >
+                      Set wallet PIN
                     </Text>
                   </Pressable>
                 ) : null}

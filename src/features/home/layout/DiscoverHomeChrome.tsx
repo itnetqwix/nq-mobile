@@ -50,6 +50,8 @@ type Props = {
   onVoicePress?: () => void;
   showAsOnline?: boolean;
   onAvailabilityToggle?: (next: boolean) => Promise<void>;
+  /** When true, blocks turning online (offline still allowed). */
+  availabilityToggleDisabled?: boolean;
 };
 
 function formatHourlyRate(user: Record<string, unknown> | null | undefined): string | null {
@@ -95,12 +97,14 @@ function TrainerProfileMeta({
   onPressReviews,
   showAsOnline,
   onAvailabilityToggle,
+  availabilityToggleDisabled,
   onPressHourlyRate,
 }: {
   user?: Record<string, unknown> | null;
   onPressReviews?: () => void;
   showAsOnline?: boolean;
   onAvailabilityToggle?: (next: boolean) => Promise<void>;
+  availabilityToggleDisabled?: boolean;
   onPressHourlyRate?: () => void;
 }) {
   const { t } = useAppTranslation();
@@ -192,6 +196,7 @@ function TrainerProfileMeta({
         <TrainerOnlineToggle
           compact
           value={showAsOnline ?? false}
+          disabled={availabilityToggleDisabled}
           onToggle={onAvailabilityToggle}
         />
       ) : null}
@@ -397,6 +402,7 @@ export function DiscoverHomeChrome({
   onVoicePress,
   showAsOnline,
   onAvailabilityToggle,
+  availabilityToggleDisabled,
   onPressHourlyRate,
 }: Props) {
   const c = useThemeColors();
@@ -469,6 +475,7 @@ export function DiscoverHomeChrome({
                 onPressReviews={onPressReviews}
                 showAsOnline={showAsOnline}
                 onAvailabilityToggle={onAvailabilityToggle}
+                availabilityToggleDisabled={availabilityToggleDisabled}
                 onPressHourlyRate={onPressHourlyRate}
               />
             ) : (
