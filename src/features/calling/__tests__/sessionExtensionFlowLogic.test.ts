@@ -2,6 +2,7 @@ import {
   extensionDismissPrompt,
   isTerminalExtensionPhase,
   phaseFromExtensionStatus,
+  shouldApplyPendingExtensionSync,
   shouldRehydrateExtensionFromSync,
   stripeCancelExtensionMessage,
 } from "../sessionExtensionFlowLogic";
@@ -56,5 +57,25 @@ describe("sessionExtensionFlowLogic", () => {
         syncRequestId: "req-1",
       })
     ).toBe(false);
+  });
+
+  it("skips stale sync after user dismissed a request", () => {
+    const dismissed = new Set(["req-1"]);
+    expect(
+      shouldApplyPendingExtensionSync({
+        pendingRequestId: null,
+        currentPhase: "idle",
+        syncRequestId: "req-1",
+        dismissedRequestIds: dismissed,
+      })
+    ).toBe(false);
+    expect(
+      shouldApplyPendingExtensionSync({
+        pendingRequestId: null,
+        currentPhase: "idle",
+        syncRequestId: "req-2",
+        dismissedRequestIds: dismissed,
+      })
+    ).toBe(true);
   });
 });

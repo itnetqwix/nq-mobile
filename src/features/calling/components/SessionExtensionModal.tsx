@@ -37,6 +37,7 @@ import { fetchSessionExtensionOptions } from "../sessionExtensionApi";
 import type { UseSessionExtensionFlow } from "../useSessionExtensionFlow";
 import { SavedCardHint } from "../../../components/payments/SavedCardHint";
 import { useDefaultSavedCard } from "../../wallet/hooks/useDefaultSavedCard";
+import { useWalletPaymentOption } from "../../wallet/hooks/useWalletPaymentOption";
 import { computeWalletPaymentOption } from "../../wallet/hooks/walletPaymentOptionLogic";
 import { WalletPinSetupBanner } from "../../wallet/components/WalletPinSetupBanner";
 import { resolveWalletPinSessionForPayment } from "../../wallet/security/walletPinPaymentFlow";
@@ -46,8 +47,12 @@ import { resolveMixedPortions } from "../../payments/wizardPaymentLogic";
 import { extensionDismissPrompt } from "../sessionExtensionFlowLogic";
 import { resolveExtensionAutoPay } from "../resolveExtensionAutoPay";
 import { EXTEND_PROMPT_SECONDS } from "../sessionExtensionWindows";
+import {
+  validatePromoCode,
+} from "../../promo/validatePromoApi";
 
 const FALLBACK_EXTENSION_DURATIONS = [5, 10, 15, 30] as const;
+const EXTENSION_MANUAL_PAY_ONLY = true;
 
 type Props = {
   visible: boolean;
@@ -103,6 +108,10 @@ export function SessionExtensionModal({
   const [paymentMethod, setPaymentMethod] = useState<"wallet" | "card">("wallet");
   const [pin, setPin] = useState("");
   const [pinSessionToken, setPinSessionToken] = useState<string | undefined>();
+  const [couponCode, setCouponCode] = useState("");
+  const [promoApplied, setPromoApplied] = useState(false);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoValidating, setPromoValidating] = useState(false);
 
   const durationChoices = useMemo(() => {
     const fromServer = options?.allowedDurations?.filter((m) => m > 0) ?? [];
@@ -139,6 +148,18 @@ export function SessionExtensionModal({
     ]
   );
 
+  const sessionSubtotalDollars = useMemo(
+    () =>
+      Number(
+        (quote?.sessionSubtotalCents ?? request?.sessionSubtotalCents ?? 0) /
+          100 || request?.amount || quote?.amount || 0
+      ),
+    [quote?.sessionSubtotalCents, request?.sessionSubtotalCents, request?.amount, quote?.amount]
+  );
+
+  const appliedCoupon =
+    promoApplied && couponCode.trim() ? couponCode.trim() : undefined;
+
   const wallet = useWalletPaymentOption(extensionChargeTotal, paymentMethod === "wallet", billingAddress.country);
   const mixedSplit = useMemo(
     () => resolveMixedPortions(extensionChargeTotal, wallet.available),
@@ -161,6 +182,40 @@ export function SessionExtensionModal({
       setPinSessionToken(wallet.storedPinToken);
     }
   }, [wallet.storedPinToken, pinSessionToken]);
+
+  useEffect(() => {
+    if (phase === "awaiting_payment") {
+      setCouponCode("");
+      setPromoApplied(false);
+      setPromoError(null);
+    }
+  }, [phase, request?.requestId]);
+
+  const applyPromo = useCallback(async () => {
+    const code = couponCode.trim();
+    if (!code) return;
+    setPromoValidating(true);
+    setPromoError(null);
+    try {
+      const res = await validatePromoCode({
+        code,
+        booking_type: "session_extension",
+        amount: sessionSubtotalDollars,
+        trainer_id: trainerId,
+      });
+      if (res.valid) {
+        setPromoApplied(true);
+      } else {
+        setPromoApplied(false);
+        setPromoError(res.reason ?? "Invalid promo code.");
+      }
+    } catch (e) {
+      setPromoApplied(false);
+      setPromoError(getApiErrorMessage(e, "Could not validate promo code."));
+    } finally {
+      setPromoValidating(false);
+    }
+  }, [couponCode, sessionSubtotalDollars, trainerId]);
 
   const expiryCountdown = useCountdownToIso(request?.expiresAt ?? null);
 
@@ -244,7 +299,7 @@ export function SessionExtensionModal({
     if (phase !== "awaiting_payment" && phase !== "paying") return;
     const mins = request?.minutes ?? minutes;
     let cancelled = false;
-    fetchQuote(mins)
+    fetchQuote(mins, appliedCoupon)
       .then(async (q) => {
         if (cancelled || !q.allowed) return;
         let enriched = q;
@@ -268,7 +323,7 @@ export function SessionExtensionModal({
     return () => {
       cancelled = true;
     };
-  }, [visible, phase, request?.minutes, minutes, fetchQuote, trainerId, user, paymentMethod]);
+  }, [visible, phase, request?.minutes, minutes, fetchQuote, trainerId, user, paymentMethod, appliedCoupon]);
 
   /** When the trainee dismisses while still pending/awaiting payment, surface
    *  a confirm step instead of silently abandoning a server-side row. */
@@ -350,6 +405,7 @@ export function SessionExtensionModal({
         quoteId: request?.quoteId ?? quote?.pricingQuote?.quoteId,
         chargeTotalCents: extensionChargeMinor,
         billingAddress,
+        couponCode: appliedCoupon,
       });
       return;
     }
@@ -390,6 +446,7 @@ export function SessionExtensionModal({
         quoteId: request?.quoteId ?? quote?.pricingQuote?.quoteId,
         chargeTotalCents: extensionChargeMinor,
         billingAddress,
+        couponCode: appliedCoupon,
       });
       return;
     }
@@ -400,6 +457,7 @@ export function SessionExtensionModal({
       quoteId: request?.quoteId ?? quote?.pricingQuote?.quoteId,
       chargeTotalCents: extensionChargeMinor,
       billingAddress,
+      couponCode: appliedCoupon,
     });
   }, [
     payAndConfirm,
@@ -415,13 +473,17 @@ export function SessionExtensionModal({
     billingAddress,
     canPayExtensionMixed,
     mixedSplit.walletPortion,
+    appliedCoupon,
+    request?.quoteId,
   ]);
 
   /** After trainer accepts: auto-start pay (wallet → mixed → card). PIN gates only. */
   const autoPayKeyRef = useRef<string | null>(null);
   useEffect(() => {
+    if (EXTENSION_MANUAL_PAY_ONLY) return;
     if (!visible || phase !== "awaiting_payment" || !request?.requestId) return;
     if (autoPayKeyRef.current === request.requestId) return;
+    if (wallet.balanceLoading) return;
 
     const hasToken = Boolean(pinSessionToken || wallet.storedPinToken);
     const mixedPinNeeded = (() => {
@@ -465,6 +527,7 @@ export function SessionExtensionModal({
     mixedSplit.walletPortion,
     pinSessionToken,
     handlePay,
+    wallet.balanceLoading,
   ]);
 
   /** PIN entered after accept → continue auto-pay without a second tap. */
@@ -573,6 +636,51 @@ export function SessionExtensionModal({
           <Text style={styles.timerPausedText}>
             Timer paused — you have {formatCountdown(expiryCountdown)} to pay.
           </Text>
+        </View>
+        {quote?.appliedDiscountSource === "plan" ? (
+          <Text style={styles.planDiscountHint}>
+            Your Locker plan includes a session extension discount (best price
+            applied automatically).
+          </Text>
+        ) : null}
+        <View style={styles.promoBlock}>
+          <Text style={styles.promoLabel}>Promo code</Text>
+          <View style={styles.promoRow}>
+            <TextInput
+              style={styles.promoInput}
+              value={couponCode}
+              autoCapitalize="characters"
+              editable={!promoApplied && !promoValidating}
+              placeholder="ENTER CODE"
+              onChangeText={(t) => {
+                setCouponCode(t.toUpperCase());
+                if (promoError) setPromoError(null);
+              }}
+            />
+            {promoApplied ? (
+              <Pressable
+                style={styles.promoBtn}
+                onPress={() => {
+                  setCouponCode("");
+                  setPromoApplied(false);
+                  setPromoError(null);
+                }}
+              >
+                <Text style={styles.promoBtnText}>Remove</Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                style={[styles.promoBtn, promoValidating && styles.promoBtnDisabled]}
+                disabled={promoValidating || !couponCode.trim()}
+                onPress={() => void applyPromo()}
+              >
+                <Text style={styles.promoBtnText}>
+                  {promoValidating ? "…" : "Apply"}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+          {promoError ? <Text style={styles.error}>{promoError}</Text> : null}
         </View>
         <PricingBreakdownSummary
           sessionSubtotal={Number(request?.amount ?? quote?.amount ?? 0)}
@@ -849,6 +957,32 @@ const styles = StyleSheet.create({
   },
   payChipActive: { backgroundColor: meetingTheme.primary, borderColor: meetingTheme.primary },
   payChipText: { ...typography.label, color: meetingTheme.textSecondary },
+  planDiscountHint: {
+    ...typography.bodySm,
+    color: meetingTheme.success ?? "#15803d",
+    fontWeight: "600",
+  },
+  promoBlock: { gap: 6, marginVertical: space.xs },
+  promoLabel: { ...typography.label, color: meetingTheme.textMuted },
+  promoRow: { flexDirection: "row", gap: 8, alignItems: "center" },
+  promoInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: meetingTheme.border,
+    borderRadius: radii.md,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    ...typography.bodySm,
+    color: meetingTheme.text,
+  },
+  promoBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: radii.md,
+    backgroundColor: meetingTheme.primary,
+  },
+  promoBtnDisabled: { opacity: 0.5 },
+  promoBtnText: { ...typography.label, color: meetingTheme.textOnPrimary },
   pinInput: {
     borderWidth: 1,
     borderColor: meetingTheme.border,

@@ -50,6 +50,7 @@ import { fetchWalletBalance } from "../wallet/walletApi";
 import { shouldCancelExtensionOnPaymentFailure } from "./extensionPaymentRecoverability";
 import {
   phaseFromExtensionStatus,
+  shouldApplyPendingExtensionSync,
   stripeCancelExtensionMessage,
   type ExtensionPhase,
 } from "./sessionExtensionFlowLogic";
@@ -106,14 +107,21 @@ export function useSessionExtensionFlow({
    *  arrive after a teardown (e.g. user backed out) still update state without
    *  flickering through `idle`. */
   const lastRequestIdRef = useRef<string | null>(null);
+  const dismissedSyncRequestIdsRef = useRef<Set<string>>(new Set());
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
   const { t } = useAppTranslation();
   const expertLabel = getRoleTerm("trainer");
 
+  const dismissSyncRequestId = useCallback((requestId: string | null | undefined) => {
+    if (requestId) dismissedSyncRequestIdsRef.current.add(String(requestId));
+  }, []);
+
   const reset = useCallback(() => {
+    dismissSyncRequestId(state.request?.requestId ?? lastRequestIdRef.current);
+    dismissSyncRequestId(pendingFromSync?.requestId);
     lastRequestIdRef.current = null;
     setState(initialState);
-  }, []);
+  }, [dismissSyncRequestId, pendingFromSync?.requestId, state.request?.requestId]);
 
   /** Map a server-side snapshot into the right local phase. */
   const phaseFromRequest = useCallback(
@@ -136,13 +144,32 @@ export function useSessionExtensionFlow({
       return;
     }
     if (state.request?.requestId === pendingFromSync.requestId) {
-      // Keep paying state if we're mid-payment; the server doesn't know yet.
       if (state.phase === "paying") return;
+      if (
+        !shouldApplyPendingExtensionSync({
+          pendingRequestId: lastRequestIdRef.current,
+          currentPhase: state.phase,
+          syncRequestId: pendingFromSync.requestId,
+          dismissedRequestIds: dismissedSyncRequestIdsRef.current,
+        })
+      ) {
+        return;
+      }
       setState((prev) => ({
         ...prev,
         request: pendingFromSync as ExtensionRequestSnapshot,
         phase: phaseFromRequest(pendingFromSync as ExtensionRequestSnapshot),
       }));
+      return;
+    }
+    if (
+      !shouldApplyPendingExtensionSync({
+        pendingRequestId: lastRequestIdRef.current,
+        currentPhase: state.phase,
+        syncRequestId: pendingFromSync.requestId,
+        dismissedRequestIds: dismissedSyncRequestIdsRef.current,
+      })
+    ) {
       return;
     }
     lastRequestIdRef.current = pendingFromSync.requestId;
@@ -188,6 +215,7 @@ export function useSessionExtensionFlow({
       const reqId = payload?.requestId ?? payload?.request?.requestId;
       const tracking = lastRequestIdRef.current;
       if (tracking && reqId && String(tracking) !== String(reqId)) return;
+      if (reqId) dismissedSyncRequestIdsRef.current.add(String(reqId));
       setState((prev) => ({
         phase,
         request: prev.request,
@@ -210,6 +238,8 @@ export function useSessionExtensionFlow({
       handleTerminal(p, "expired", "Extension request expired.");
     const handleApplied = (payload: any) => {
       if (!sameSession(payload)) return;
+      const reqId = payload?.requestId ?? payload?.request?.requestId;
+      if (reqId) dismissedSyncRequestIdsRef.current.add(String(reqId));
       setState({ phase: "applied", request: null, message: null });
       lastRequestIdRef.current = null;
     };
@@ -276,11 +306,19 @@ export function useSessionExtensionFlow({
     async (requestId: string) => {
       if (!isTrainer) return;
       try {
-        await respondToExtensionRequest({
+        const res = await respondToExtensionRequest({
           sessionId,
           requestId,
           decision: "accept",
         });
+        if (res?.request) {
+          lastRequestIdRef.current = res.request.requestId;
+          setState({
+            phase: phaseFromRequest(res.request),
+            request: res.request,
+            message: null,
+          });
+        }
       } catch (e: any) {
         const msg =
           e?.response?.data?.error ?? e?.message ?? "Could not accept request.";
@@ -288,7 +326,7 @@ export function useSessionExtensionFlow({
         setState((prev) => ({ ...prev, phase: "error", message: msg }));
       }
     },
-    [isTrainer, sessionId]
+    [isTrainer, sessionId, phaseFromRequest]
   );
 
   /** Trainer rejects a pending request. */
@@ -296,18 +334,26 @@ export function useSessionExtensionFlow({
     async (requestId: string) => {
       if (!isTrainer) return;
       try {
-        await respondToExtensionRequest({
+        const res = await respondToExtensionRequest({
           sessionId,
           requestId,
           decision: "reject",
         });
+        if (res?.request) {
+          dismissSyncRequestId(res.request.requestId);
+          setState({
+            phase: phaseFromRequest(res.request),
+            request: res.request,
+            message: null,
+          });
+        }
       } catch (e: any) {
         const msg =
           e?.response?.data?.error ?? e?.message ?? "Could not reject request.";
         Alert.alert("Extension", msg);
       }
     },
-    [isTrainer, sessionId]
+    [dismissSyncRequestId, isTrainer, sessionId, phaseFromRequest]
   );
 
   /** Cancel (trainee aborts pending OR fails payment). */
@@ -319,17 +365,29 @@ export function useSessionExtensionFlow({
         return;
       }
       try {
-        await cancelExtensionRequest({
+        const res = await cancelExtensionRequest({
           sessionId,
           requestId,
           reason: reason ?? "user_cancelled",
         });
+        dismissSyncRequestId(requestId);
+        if (res?.request) {
+          setState({
+            phase: phaseFromRequest(res.request),
+            request: res.request,
+            message: null,
+          });
+        } else {
+          reset();
+        }
       } catch {
         /** Swallow — the server will still auto-expire and the socket event
          *  will reset state for everyone. */
+        dismissSyncRequestId(requestId);
+        reset();
       }
     },
-    [sessionId, state.request?.requestId, reset]
+    [dismissSyncRequestId, phaseFromRequest, reset, sessionId, state.request?.requestId]
   );
 
   /** Trainee pays via card or wallet for the currently accepted request. */
@@ -339,6 +397,7 @@ export function useSessionExtensionFlow({
       customer?: string;
       pinSessionToken?: string | null;
       quoteId?: string;
+      couponCode?: string;
       chargeTotalCents?: number;
       walletAmountDollars?: number;
       billingAddress?: { country: string; state?: string; postal_code?: string; city?: string; line1?: string };
@@ -383,6 +442,7 @@ export function useSessionExtensionFlow({
             payment_method: "wallet",
             pin_session_token: options.pinSessionToken ?? null,
             quoteId: quoteId,
+            couponCode: options.couponCode,
           });
           return true;
         }
@@ -398,6 +458,7 @@ export function useSessionExtensionFlow({
           minutes: req.minutes,
           requestId: req.requestId,
           customer: options.customer,
+          couponCode: options.couponCode,
           quoteId: quoteId,
           billingAddress: options.billingAddress,
           wallet_amount: walletPartDollars > 0 ? walletPartDollars : undefined,
@@ -448,6 +509,7 @@ export function useSessionExtensionFlow({
           pin_session_token:
             options.method === "mixed" ? options.pinSessionToken ?? null : undefined,
           quoteId: quoteId,
+          couponCode: options.couponCode,
         });
         return true;
       } catch (e: any) {
@@ -481,7 +543,8 @@ export function useSessionExtensionFlow({
   /** Helper: fetch a fresh quote (used by the trainee modal to refresh price
    *  when the user toggles minutes before triggering /request). */
   const fetchQuote = useCallback(
-    (minutes: number) => fetchSessionExtensionQuote(sessionId, minutes),
+    (minutes: number, promoCode?: string) =>
+      fetchSessionExtensionQuote(sessionId, minutes, promoCode),
     [sessionId]
   );
 

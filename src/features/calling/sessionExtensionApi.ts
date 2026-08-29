@@ -32,6 +32,8 @@ export type ExtensionQuote = {
   chargeTotalCents?: number;
   sessionSubtotalCents?: number;
   quoteId?: string | null;
+  appliedDiscountSource?: "plan" | "promo" | "none";
+  promoCode?: string | null;
 };
 
 export type ExtensionOptions = {
@@ -107,10 +109,15 @@ async function postWithIdempotencyRetry<T>(
 
 export async function fetchSessionExtensionQuote(
   sessionId: string,
-  minutes: number
+  minutes: number,
+  promoCode?: string
 ): Promise<ExtensionQuote> {
   const res = await apiClient.get(API_ROUTES.trainee.sessionExtensionQuote, {
-    params: { sessionId, minutes },
+    params: {
+      sessionId,
+      minutes,
+      ...(promoCode?.trim() ? { promoCode: promoCode.trim() } : {}),
+    },
   });
   const data = (res.data as { data?: ExtensionQuote })?.data ?? res.data;
   return data as ExtensionQuote;
@@ -235,6 +242,7 @@ export async function confirmSessionExtension(payload: {
   wallet_amount?: number;
   pin_session_token?: string | null;
   quoteId?: string;
+  couponCode?: string;
 }): Promise<unknown> {
   const idemKey =
     payload.payment_method === "mixed" && payload.payment_intent_id

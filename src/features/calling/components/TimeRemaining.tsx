@@ -55,6 +55,8 @@ type Props = {
   alignRight?: boolean;
   /** Icons placed on the left of the timer row (lock, screenshot, …). */
   leadingTools?: React.ReactNode;
+  /** Trainee toolbar chips (record, extend) shown beside the timer pill on the right. */
+  toolbarSlot?: React.ReactNode;
   /** Shown under the timer when paused/running due to partner disconnect. */
   statusHint?: string | null;
   /** Pre-LIVE shared countdown (after both VIDEO_READY). */
@@ -76,6 +78,7 @@ export function TimeRemaining({
   timerLabel = "Time remaining",
   alignRight = false,
   leadingTools,
+  toolbarSlot,
   statusHint,
   startingInSeconds = null,
 }: Props) {
@@ -136,18 +139,48 @@ export function TimeRemaining({
    * boolean before using as a short-circuit guard.
    */
   const hasLeading = !!leadingTools;
+  const hasToolbar = !!toolbarSlot;
 
   return (
     <View
       style={[
         styles.wrap,
         { top: topInset },
-        alignRight && !hasLeading && styles.wrapRight,
-        hasLeading && styles.wrapSplit,
+        alignRight && !hasLeading && !hasToolbar && styles.wrapRight,
+        (hasLeading || hasToolbar) && styles.wrapSplit,
       ]}
       pointerEvents="box-none"
     >
       {hasLeading ? <View style={styles.leading}>{leadingTools}</View> : null}
+      {hasToolbar ? (
+        <View style={[styles.toolbar, alignRight && styles.toolbarRight]}>
+          {toolbarSlot}
+          <View style={[styles.pill, styles.pillCompact]}>
+            <Text style={styles.label}>{timerLabel}</Text>
+            <Text style={[styles.value, { color }]}>{display}</Text>
+            {!isAuthoritative && remainingSeconds != null && (
+              <Text style={styles.syncHint} accessibilityLabel="Matching server time">
+                syncing…
+              </Text>
+            )}
+            {statusHint ? <Text style={styles.statusHint}>{statusHint}</Text> : null}
+
+            {showCoachControls && status === "waiting" && (
+              <CoachBtn label="Start" color={meetingTheme.success} onPress={onStart} />
+            )}
+            {showCoachControls && status === "running" && (
+              <CoachBtn
+                label={variant === "instant" ? "Stop" : "Pause"}
+                color={variant === "instant" ? meetingTheme.timerStop : meetingTheme.warning}
+                onPress={onPause}
+              />
+            )}
+            {showCoachControls && status === "paused" && (
+              <CoachBtn label="Resume" color={meetingTheme.infoBlue} onPress={onResume} />
+            )}
+          </View>
+        </View>
+      ) : (
       <View style={[styles.pill, hasLeading && alignRight && styles.pillRight]}>
         <Text style={styles.label}>{timerLabel}</Text>
         <Text style={[styles.value, { color }]}>{display}</Text>
@@ -172,6 +205,7 @@ export function TimeRemaining({
           <CoachBtn label="Resume" color={meetingTheme.infoBlue} onPress={onResume} />
         )}
       </View>
+      )}
 
       {warning === "thirty" && (
         <View style={[styles.toast, { backgroundColor: meetingTheme.danger }]}>
@@ -226,14 +260,30 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
   },
+  toolbar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 10,
+    flex: 1,
+  },
+  toolbarRight: {
+    justifyContent: "flex-end",
+  },
   pillRight: {
     marginLeft: "auto",
+  },
+  pillCompact: {
+    minHeight: 34,
+    paddingVertical: 0,
+    paddingHorizontal: 12,
   },
   pill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingVertical: 6,
+    minHeight: 34,
+    paddingVertical: 0,
     paddingHorizontal: 12,
     borderRadius: 999,
     backgroundColor: meetingTheme.barBg,
@@ -251,7 +301,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   value: {
-    fontSize: 18,
+    fontSize: 16,
     fontFamily: "Menlo",
     fontWeight: "700",
     letterSpacing: 1,

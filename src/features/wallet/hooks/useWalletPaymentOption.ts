@@ -12,7 +12,12 @@ export function useWalletPaymentOption(
   billingCountry?: string,
   pinCheckDollars?: number
 ) {
-  const { data: balance, refetch: refetchBalance } = useWalletBalance(enabled);
+  const {
+    data: balance,
+    refetch: refetchBalance,
+    isLoading: balanceLoading,
+    isPending: balancePending,
+  } = useWalletBalance(enabled);
   const [storedPinToken, setStoredPinToken] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,6 +46,7 @@ export function useWalletPaymentOption(
     ...option,
     storedPinToken,
     refetchBalance,
+    balanceLoading: enabled && (balanceLoading || balancePending),
     topUpEnabled: config?.topUpEnabled !== false,
     walletRegion: config?.region,
     walletCurrency: config?.currency,

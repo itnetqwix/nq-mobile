@@ -214,6 +214,15 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
     }
   };
 
+  const [extensionWaitingCoachDismissed, setExtensionWaitingCoachDismissed] =
+    useState(false);
+
+  useEffect(() => {
+    if (!liveLessonUx.showExtensionWaitingCoach) {
+      setExtensionWaitingCoachDismissed(false);
+    }
+  }, [liveLessonUx.showExtensionWaitingCoach]);
+
   return (
     <>
       {postCallGamePlan || ratingsOpen ? (
@@ -397,8 +406,11 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
       />
 
       <ExtensionWaitingForCoachModal
-        visible={liveLessonUx.showExtensionWaitingCoach}
-        onDismiss={() => setTraineeExtendOpen(false)}
+        visible={
+          liveLessonUx.showExtensionWaitingCoach &&
+          !extensionWaitingCoachDismissed
+        }
+        onDismiss={() => setExtensionWaitingCoachDismissed(true)}
         onCancelRequest={() => {
           void extensionFlow.cancelRequest();
           setTraineeExtendOpen(false);

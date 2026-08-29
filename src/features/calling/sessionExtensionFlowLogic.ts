@@ -87,10 +87,25 @@ export function shouldRehydrateExtensionFromSync(args: {
   currentPhase: ExtensionPhase;
   syncRequestId: string;
 }): boolean {
+  return shouldApplyPendingExtensionSync({
+    ...args,
+    dismissedRequestIds: new Set(),
+  });
+}
+
+/** Whether LESSON_STATE_SYNC should overwrite local extension UI state. */
+export function shouldApplyPendingExtensionSync(args: {
+  pendingRequestId: string | null;
+  currentPhase: ExtensionPhase;
+  syncRequestId: string;
+  dismissedRequestIds: ReadonlySet<string>;
+}): boolean {
   if (!args.syncRequestId) return false;
+  if (args.dismissedRequestIds.has(args.syncRequestId)) return false;
   if (args.pendingRequestId && args.pendingRequestId !== args.syncRequestId) {
     return false;
   }
+  if (args.currentPhase === "applied") return false;
   return (
     args.currentPhase === "idle" ||
     args.currentPhase === "awaiting_trainer" ||

@@ -1608,6 +1608,8 @@ export function MeetingSurface({
         handleTrainerOverflow={handleTrainerOverflow}
         clipLockMode={clipSync.lockMode}
         joinReadinessExtensionAllowed={!!joinReadiness?.extension_preview?.allowed}
+        extensionPhase={extensionFlow.state.phase}
+        onResetExtensionFlow={() => extensionResetRef.current()}
         setTraineeExtendOpen={setTraineeExtendOpen}
         annotationToolbarOpen={annotationToolbarOpen}
         annotationTool={annotationTool}

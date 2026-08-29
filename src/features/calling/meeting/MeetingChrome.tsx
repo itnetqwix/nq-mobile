@@ -8,6 +8,7 @@ import {
 } from "../annotation";
 import { ActionButtons } from "../components/ActionButtons";
 import { ConnectionQualityPill } from "../components/ConnectionQualityPill";
+import { MeetingExtendChip } from "../components/MeetingExtendChip";
 import { RecordingBar } from "../components/RecordingBar";
 import { TimeRemaining } from "../components/TimeRemaining";
 import {
@@ -16,6 +17,7 @@ import {
 } from "../components/MeetingTrainerOverflowMenu";
 import { meetingTheme } from "../meetingTheme";
 import { EXTEND_PROMPT_SECONDS } from "../sessionExtensionWindows";
+import type { ExtensionPhase } from "../sessionExtensionFlowLogic";
 import type { LessonTimerStatus } from "../useLessonTimer";
 import type { RecordingUiState } from "../useInstantLessonRecording";
 import {
@@ -96,6 +98,8 @@ export function MeetingChrome(props: {
   handleTrainerOverflow: (action: TrainerOverflowAction) => void;
   clipLockMode: boolean;
   joinReadinessExtensionAllowed: boolean;
+  extensionPhase: ExtensionPhase;
+  onResetExtensionFlow?: () => void;
   setTraineeExtendOpen: (open: boolean) => void;
   annotationToolbarOpen: boolean;
   annotationTool: any;
@@ -138,6 +142,8 @@ export function MeetingChrome(props: {
     handleTrainerOverflow,
     clipLockMode,
     joinReadinessExtensionAllowed,
+    extensionPhase,
+    onResetExtensionFlow,
     setTraineeExtendOpen,
     annotationToolbarOpen,
     annotationTool,
@@ -165,6 +171,60 @@ export function MeetingChrome(props: {
   const reduceMotion = useReduceMotion();
   const topEnter = reduceMotion ? undefined : FadeInDown.duration(durations.base);
   const bottomEnter = reduceMotion ? undefined : FadeInUp.duration(durations.base);
+
+  const showTraineeExtend =
+    !isTrainer &&
+    lessonTimer.status !== "ended" &&
+    (lessonTimer.remainingSeconds == null
+      ? joinReadinessExtensionAllowed
+      : lessonTimer.remainingSeconds <= EXTEND_PROMPT_SECONDS) &&
+    (extensionPhase === "idle" ||
+      extensionPhase === "cancelled" ||
+      extensionPhase === "rejected" ||
+      extensionPhase === "expired" ||
+      extensionPhase === "error" ||
+      extensionPhase === "applied");
+
+  const traineeRecordingVisible =
+    !isTrainer &&
+    (instantRecording.showRecordingOptIn ||
+      instantRecording.showTrainerRecordingOptIn);
+
+  const recordingBar = (
+    <RecordingBar
+      visible
+      uiState={
+        instantRecording.recordingUiState ??
+        (instantRecording.localRecordingLive ? "recording" : "idle")
+      }
+      elapsedSeconds={instantRecording.elapsedSeconds ?? 0}
+      uploading={instantRecording.uploading}
+      disabled={
+        !!instantRecording.recordButtonDisabled &&
+        !instantRecording.localRecordingLive
+      }
+      peerRecording={
+        !!instantRecording.peerRecordingLive &&
+        !instantRecording.localRecordingLive
+      }
+      onStart={() => {
+        if (instantRecording.openStartFlow) {
+          instantRecording.openStartFlow();
+        } else {
+          instantRecording.toggleRecording();
+        }
+      }}
+      onPause={() => instantRecording.requestPause?.()}
+      onResume={() => instantRecording.requestResume?.()}
+      onStop={() => {
+        if (instantRecording.requestStop) {
+          instantRecording.requestStop();
+        } else {
+          instantRecording.stopRecording();
+        }
+      }}
+    />
+  );
 
   return (
     <>
@@ -227,41 +287,9 @@ export function MeetingChrome(props: {
           isTrainer && partnerInSession ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               {instantRecording.showTrainerRecordingOptIn ||
-              instantRecording.showRecordingOptIn ? (
-                <RecordingBar
-                  visible
-                  uiState={
-                    instantRecording.recordingUiState ??
-                    (instantRecording.localRecordingLive ? "recording" : "idle")
-                  }
-                  elapsedSeconds={instantRecording.elapsedSeconds ?? 0}
-                  uploading={instantRecording.uploading}
-                  disabled={
-                    !!instantRecording.recordButtonDisabled &&
-                    !instantRecording.localRecordingLive
-                  }
-                  peerRecording={
-                    !!instantRecording.peerRecordingLive &&
-                    !instantRecording.localRecordingLive
-                  }
-                  onStart={() => {
-                    if (instantRecording.openStartFlow) {
-                      instantRecording.openStartFlow();
-                    } else {
-                      instantRecording.toggleRecording();
-                    }
-                  }}
-                  onPause={() => instantRecording.requestPause?.()}
-                  onResume={() => instantRecording.requestResume?.()}
-                  onStop={() => {
-                    if (instantRecording.requestStop) {
-                      instantRecording.requestStop();
-                    } else {
-                      instantRecording.stopRecording();
-                    }
-                  }}
-                />
-              ) : null}
+              instantRecording.showRecordingOptIn
+                ? recordingBar
+                : null}
               <MeetingTrainerOverflowMenu
                 disabled={screenshotCapturing}
                 onSelect={handleTrainerOverflow}
@@ -274,66 +302,20 @@ export function MeetingChrome(props: {
                 ]}
               />
             </View>
-          ) : !isTrainer &&
-            ((instantRecording.showRecordingOptIn ||
-              instantRecording.showTrainerRecordingOptIn) ||
-              (lessonTimer.status !== "ended" &&
-                (lessonTimer.remainingSeconds == null
-                  ? joinReadinessExtensionAllowed
-                  : lessonTimer.remainingSeconds <= EXTEND_PROMPT_SECONDS))) ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              {instantRecording.showRecordingOptIn ||
-              instantRecording.showTrainerRecordingOptIn ? (
-                <RecordingBar
-                  visible
-                  uiState={
-                    instantRecording.recordingUiState ??
-                    (instantRecording.localRecordingLive ? "recording" : "idle")
-                  }
-                  elapsedSeconds={instantRecording.elapsedSeconds ?? 0}
-                  uploading={instantRecording.uploading}
-                  disabled={
-                    !!instantRecording.recordButtonDisabled &&
-                    !instantRecording.localRecordingLive
-                  }
-                  peerRecording={
-                    !!instantRecording.peerRecordingLive &&
-                    !instantRecording.localRecordingLive
-                  }
-                  onStart={() => {
-                    if (instantRecording.openStartFlow) {
-                      instantRecording.openStartFlow();
-                    } else {
-                      instantRecording.toggleRecording();
-                    }
-                  }}
-                  onPause={() => instantRecording.requestPause?.()}
-                  onResume={() => instantRecording.requestResume?.()}
-                  onStop={() => {
-                    if (instantRecording.requestStop) {
-                      instantRecording.requestStop();
-                    } else {
-                      instantRecording.stopRecording();
-                    }
-                  }}
+          ) : undefined
+        }
+        toolbarSlot={
+          !isTrainer && (traineeRecordingVisible || showTraineeExtend) ? (
+            <>
+              {traineeRecordingVisible ? recordingBar : null}
+              {showTraineeExtend ? (
+                <MeetingExtendChip
+                  phase={extensionPhase}
+                  onPress={() => setTraineeExtendOpen(true)}
+                  onResetFlow={onResetExtensionFlow}
                 />
               ) : null}
-              {lessonTimer.status !== "ended" &&
-              (lessonTimer.remainingSeconds == null
-                ? joinReadinessExtensionAllowed
-                : lessonTimer.remainingSeconds <= EXTEND_PROMPT_SECONDS) ? (
-                <MeetingTopToolButton
-                  onPress={() => setTraineeExtendOpen(true)}
-                  label="Extend session"
-                >
-                  <Ionicons
-                    name="add-circle-outline"
-                    size={18}
-                    color={meetingTheme.text}
-                  />
-                </MeetingTopToolButton>
-              ) : null}
-            </View>
+            </>
           ) : undefined
         }
       />
