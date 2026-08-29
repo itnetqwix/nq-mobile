@@ -7,7 +7,11 @@ export function formatStorageMb(bytes: number): string {
 
 export function formatStorageGb(bytes: number): string {
   const gb = bytes / (1024 * 1024 * 1024);
-  if (gb >= 10) return `${gb.toFixed(1)} GB`;
+  if (gb >= 1024) {
+    const tb = gb / 1024;
+    return tb >= 10 ? `${Math.round(tb)} TB` : `${tb.toFixed(1)} TB`;
+  }
+  if (gb >= 10) return `${Math.round(gb)} GB`;
   if (gb >= 1) return `${gb.toFixed(2)} GB`;
   return `${Math.max(1, Math.round(bytes / (1024 * 1024)))} MB`;
 }

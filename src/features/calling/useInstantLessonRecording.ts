@@ -28,6 +28,7 @@ import {
 } from "./sessionRecordingApi";
 import {
   recordingQualityLabel,
+  recordingQualityLabelFromLongEdge,
   resolveCaptureSize,
   type CaptureSize,
 } from "./recordingQuality";
@@ -44,6 +45,8 @@ export type RecordingUiState = "idle" | "recording" | "paused";
 type RecordingGate = {
   can_record: boolean;
   plan_id?: string;
+  recording_max_height?: number;
+  recording_quality_label?: string | null;
 };
 
 type Args = {
@@ -102,12 +105,19 @@ export function useInstantLessonRecording({
     try {
       const readiness = await fetchSessionJoinReadiness(sessionId);
       const rec = readiness?.recording as
-        | { can_record?: boolean; plan_id?: string }
+        | {
+            can_record?: boolean;
+            plan_id?: string;
+            recording_max_height?: number;
+            recording_quality_label?: string | null;
+          }
         | undefined;
       if (!rec) return null;
       const next: RecordingGate = {
         can_record: !!rec.can_record,
         plan_id: String(rec.plan_id || "free"),
+        recording_max_height: Number(rec.recording_max_height || 0),
+        recording_quality_label: rec.recording_quality_label ?? null,
       };
       setGate(next);
       return next;
@@ -123,7 +133,10 @@ export function useInstantLessonRecording({
   }, [refreshGate]);
 
   const canRecord = !!gate?.can_record;
-  const qualityLabel = recordingQualityLabel(gate?.plan_id);
+  const qualityLabel =
+    gate?.recording_quality_label ||
+    recordingQualityLabelFromLongEdge(gate?.recording_max_height) ||
+    recordingQualityLabel(gate?.plan_id);
 
   const readElapsedSeconds = useCallback(() => {
     const running =

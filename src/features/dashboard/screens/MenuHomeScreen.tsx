@@ -35,21 +35,24 @@ export function MenuHomeScreen() {
   const { user, accountType, signOut } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<MenuStackParamList>>();
   const [allowPracticeTools, setAllowPracticeTools] = useState(true);
+  const [allowSessionRecording, setAllowSessionRecording] = useState(true);
 
   useEffect(() => {
-    if (accountType !== AccountType.TRAINER) {
-      setAllowPracticeTools(true);
-      return;
-    }
     void fetchStorageInfo()
       .then((info) => {
-        setAllowPracticeTools(
-          canAccessPracticeTools(
-            (info.entitlements as { toolsPack?: string } | undefined)?.toolsPack
-          )
-        );
+        setAllowSessionRecording(info.recordingEnabled === true);
+        if (accountType === AccountType.TRAINER) {
+          setAllowPracticeTools(
+            canAccessPracticeTools(
+              (info.entitlements as { toolsPack?: string } | undefined)?.toolsPack
+            )
+          );
+        }
       })
-      .catch(() => setAllowPracticeTools(true));
+      .catch(() => {
+        setAllowSessionRecording(true);
+        setAllowPracticeTools(true);
+      });
   }, [accountType]);
 
   const name =
@@ -61,12 +64,19 @@ export function MenuHomeScreen() {
 
   const dashboardEntries = useMemo(
     () =>
-      navMatrixFor("more", accountType, "dashboard", { allowPracticeTools }),
-    [accountType, allowPracticeTools]
+      navMatrixFor("more", accountType, "dashboard", {
+        allowPracticeTools,
+        allowSessionRecording,
+      }),
+    [accountType, allowPracticeTools, allowSessionRecording]
   );
   const toolEntries = useMemo(
-    () => navMatrixFor("more", accountType, "tools", { allowPracticeTools }),
-    [accountType, allowPracticeTools]
+    () =>
+      navMatrixFor("more", accountType, "tools", {
+        allowPracticeTools,
+        allowSessionRecording,
+      }),
+    [accountType, allowPracticeTools, allowSessionRecording]
   );
 
   const goEntry = useCallback(

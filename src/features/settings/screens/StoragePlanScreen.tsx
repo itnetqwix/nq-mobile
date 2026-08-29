@@ -5,23 +5,31 @@ import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Button, Card, ScreenContainer, SectionHeader } from "../../../components/ui";
-import { fetchStorageInfo } from "../../home/api/homeApi";
+import { useAuth } from "../../auth/context/AuthContext";
+import { fetchStorageInfo, type StoragePlanInfo } from "../../home/api/homeApi";
 import { queryKeys } from "../../../lib/queryKeys";
+import {
+  currentPlanRecordingCopy,
+  formatPlanSubtitle,
+  planBullets,
+  type PlanDisplayRole,
+} from "../../../lib/locker/planDisplay";
+import { formatStorageGb } from "../../../lib/storageLimits";
 import { StackSwipeBackShell } from "../../../navigation/StackSwipeBackShell";
+import { AccountType } from "../../../constants/accountType";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useStorageCheckoutFlow, type StorageCheckoutInterval } from "../hooks/useStorageCheckoutFlow";
 
-function formatGb(bytes: number): string {
-  const gb = bytes / (1024 * 1024 * 1024);
-  return gb >= 10 ? `${Math.round(gb)} GB` : `${gb.toFixed(1)} GB`;
-}
+type PlanRow = StoragePlanInfo["plans"][number];
 
 function formatPeriod(value?: string | null): string | null {
   if (!value) return null;
@@ -39,9 +47,12 @@ export function StoragePlanScreen() {
   const c = useThemeColors();
   const navigation = useNavigation();
   const queryClient = useQueryClient();
+  const { accountType } = useAuth();
+  const isTrainer = accountType === AccountType.TRAINER;
   const { busy, busyPlanId, subscribe } = useStorageCheckoutFlow();
   const [interval, setInterval] = useState<StorageCheckoutInterval>("monthly");
   const [pendingPlanId, setPendingPlanId] = useState<string | null>(null);
+  const [detailsPlanId, setDetailsPlanId] = useState<string | null>(null);
 
   const q = useQuery({
     queryKey: queryKeys.storage.info,
@@ -61,6 +72,9 @@ export function StoragePlanScreen() {
         ? `Expires on ${periodLabel} — reverts to Free`
         : `Current period ends ${periodLabel}`
     : null;
+
+  const displayRole: PlanDisplayRole =
+    info?.role === "trainer" || isTrainer ? "trainer" : "trainee";
 
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
@@ -92,6 +106,39 @@ export function StoragePlanScreen() {
       planCardCurrent: { borderColor: palette.brandNavy, backgroundColor: palette.brandSubtle },
       planRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
       actions: { flexDirection: "row", gap: space.sm, marginTop: space.sm },
+      compareTable: {
+        borderWidth: 1,
+        borderColor: palette.border,
+        borderRadius: radii.lg,
+        overflow: "hidden",
+        marginBottom: space.md,
+      },
+      compareHead: {
+        flexDirection: "row",
+        backgroundColor: palette.surfaceMuted,
+        paddingVertical: 8,
+        paddingHorizontal: space.sm,
+      },
+      compareRow: {
+        flexDirection: "row",
+        paddingVertical: 8,
+        paddingHorizontal: space.sm,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: palette.border,
+      },
+      compareCell: { flex: 1, fontSize: 11 },
+      modalBackdrop: {
+        flex: 1,
+        backgroundColor: "rgba(0,0,0,0.45)",
+        justifyContent: "flex-end",
+      },
+      modalSheet: {
+        backgroundColor: palette.surfaceElevated,
+        borderTopLeftRadius: radii.xl,
+        borderTopRightRadius: radii.xl,
+        padding: space.lg,
+        maxHeight: "80%",
+      },
     })
   );
 
@@ -100,8 +147,15 @@ export function StoragePlanScreen() {
     [info?.plans]
   );
 
+  const allPlans = info?.plans ?? [];
+  const detailsPlan = paidPlans.find((p) => p.id === detailsPlanId);
+  const detailsCopy = detailsPlan
+    ? planBullets(detailsPlan, displayRole)
+    : null;
+
   const onSelectPlan = async (planId: string, paymentMethod: "card" | "wallet") => {
     if (planId === "free" || planId === info?.planId) return;
+    setDetailsPlanId(null);
     setPendingPlanId(planId);
     const result = await subscribe(planId, interval, paymentMethod).finally(() => {
       setPendingPlanId(null);
@@ -123,6 +177,9 @@ export function StoragePlanScreen() {
     if ("canceled" in result && result.canceled) return;
     Alert.alert(t("storage.checkoutError"), result.message ?? t("storage.checkoutError"));
   };
+
+  const planPrice = (plan: PlanRow) =>
+    interval === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
 
   return (
     <StackSwipeBackShell>
@@ -152,7 +209,7 @@ export function StoragePlanScreen() {
             </Text>
             <Text style={[typography.bodySm, { color: c.textMuted }]}>{t("storage.usage")}</Text>
             <Text style={[typography.titleMd, { color: c.text, marginTop: 4 }]}>
-              {formatGb(used)} / {formatGb(quota)}
+              {formatStorageGb(used)} / {formatStorageGb(quota)}
             </Text>
             <View style={styles.barTrack}>
               <View style={[styles.barFill, { width: `${pct}%` }]} />
@@ -167,12 +224,61 @@ export function StoragePlanScreen() {
               </Text>
             ) : null}
             <Text style={[typography.caption, { color: c.textMuted, marginTop: 6 }]}>
-              {info?.recordingEnabled
-                ? "Live recording included — the other person must also be Plus+."
-                : "Upgrade to Plus to record lessons (the other person must be Plus+ too)."}
+              {currentPlanRecordingCopy({
+                recordingEnabled: info?.recordingEnabled,
+                recordingQualityLabel: info?.recordingQualityLabel,
+                isTrainer,
+              })}
             </Text>
           </Card>
         )}
+
+        {allPlans.length > 0 ? (
+          <View style={styles.compareTable}>
+            <View style={styles.compareHead}>
+              {["Plan", "Storage", "Rec.", "Price"].map((h) => (
+                <Text key={h} style={[styles.compareCell, { fontWeight: "700", color: c.textMuted }]}>
+                  {h}
+                </Text>
+              ))}
+            </View>
+            {allPlans.map((p) => {
+              const price =
+                interval === "yearly"
+                  ? p.yearlyPrice <= 0
+                    ? "Free"
+                    : `$${p.yearlyPrice.toFixed(0)}/yr`
+                  : p.monthlyPrice <= 0
+                    ? "Free"
+                    : `$${p.monthlyPrice.toFixed(0)}/mo`;
+              const rec =
+                p.recordingEnabled && p.recordingQualityLabel
+                  ? p.recordingQualityLabel
+                  : p.recordingEnabled
+                    ? "Yes"
+                    : "—";
+              const isCurrent = info?.planId === p.id;
+              return (
+                <View
+                  key={p.id}
+                  style={[
+                    styles.compareRow,
+                    isCurrent ? { backgroundColor: c.brandSubtle } : undefined,
+                  ]}
+                >
+                  <Text style={[styles.compareCell, { color: c.text, fontWeight: isCurrent ? "700" : "400" }]}>
+                    {p.label}
+                  </Text>
+                  <Text style={[styles.compareCell, { color: c.textMuted }]}>
+                    {formatStorageGb(p.quotaBytes)}
+                  </Text>
+                  <Text style={[styles.compareCell, { color: c.textMuted }]}>{rec}</Text>
+                  <Text style={[styles.compareCell, { color: c.textMuted }]}>{price}</Text>
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
 
         <View style={styles.segment}>
           {(["monthly", "yearly"] as const).map((iv) => (
@@ -200,7 +306,7 @@ export function StoragePlanScreen() {
         ) : null}
 
         {paidPlans.map((plan) => {
-          const price = interval === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
+          const price = planPrice(plan);
           const isCurrent = info?.planId === plan.id;
           return (
             <View
@@ -208,10 +314,10 @@ export function StoragePlanScreen() {
               style={[styles.planCard, isCurrent && styles.planCardCurrent]}
             >
               <View style={styles.planRow}>
-                <View>
+                <View style={{ flex: 1, paddingRight: space.sm }}>
                   <Text style={[typography.titleSm, { color: c.text }]}>{plan.label}</Text>
                   <Text style={[typography.caption, { color: c.textMuted }]}>
-                    {formatGb(plan.quotaBytes)}
+                    {formatPlanSubtitle(plan)}
                   </Text>
                 </View>
                 <Text style={[typography.titleSm, { color: c.brandNavy }]}>
@@ -219,35 +325,44 @@ export function StoragePlanScreen() {
                   {interval === "monthly" ? t("storage.perMonth") : t("storage.perYear")}
                 </Text>
               </View>
-              {!isCurrent && plan.id !== "free" ? (
-                <View style={styles.actions}>
-                  <Button
-                    label={
-                      busyPlanId === plan.id
-                        ? t("common.loading")
-                        : t("storage.subscribe")
-                    }
-                    onPress={() => void onSelectPlan(plan.id, "card")}
-                    disabled={busyPlanId === plan.id}
-                    size="sm"
-                    style={{ flex: 1 }}
-                  />
-                  {walletEnabled ? (
+              <View style={styles.actions}>
+                <Button
+                  label="Details"
+                  onPress={() => setDetailsPlanId(plan.id)}
+                  size="sm"
+                  variant="secondary"
+                  style={{ flex: 1 }}
+                />
+                {!isCurrent && plan.id !== "free" ? (
+                  <>
                     <Button
-                      label={busyPlanId === plan.id ? t("common.loading") : "Wallet"}
-                      onPress={() => void onSelectPlan(plan.id, "wallet")}
+                      label={
+                        busyPlanId === plan.id
+                          ? t("common.loading")
+                          : t("storage.subscribe")
+                      }
+                      onPress={() => void onSelectPlan(plan.id, "card")}
                       disabled={busyPlanId === plan.id}
                       size="sm"
-                      variant="secondary"
                       style={{ flex: 1 }}
                     />
-                  ) : null}
-                </View>
-              ) : isCurrent ? (
-                <Text style={[typography.caption, { color: c.textMuted, marginTop: 4 }]}>
-                  {t("storage.currentBadge")}
-                </Text>
-              ) : null}
+                    {walletEnabled ? (
+                      <Button
+                        label={busyPlanId === plan.id ? t("common.loading") : "Wallet"}
+                        onPress={() => void onSelectPlan(plan.id, "wallet")}
+                        disabled={busyPlanId === plan.id}
+                        size="sm"
+                        variant="secondary"
+                        style={{ flex: 1 }}
+                      />
+                    ) : null}
+                  </>
+                ) : isCurrent ? (
+                  <Text style={[typography.caption, { color: c.textMuted, alignSelf: "center" }]}>
+                    {t("storage.currentBadge")}
+                  </Text>
+                ) : null}
+              </View>
             </View>
           );
         })}
@@ -260,6 +375,76 @@ export function StoragePlanScreen() {
           <Text style={{ color: c.brandNavy, fontWeight: "600" }}>{t("common.back")}</Text>
         </Pressable>
       </ScreenContainer>
+
+      <Modal
+        visible={!!detailsPlan && !!detailsCopy}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setDetailsPlanId(null)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setDetailsPlanId(null)}>
+          <Pressable style={styles.modalSheet} onPress={(e) => e.stopPropagation()}>
+            {detailsPlan && detailsCopy ? (
+              <ScrollView>
+                <Text style={[typography.caption, { color: c.textMuted, fontWeight: "700" }]}>
+                  PLAN DETAILS
+                </Text>
+                <Text style={[typography.titleMd, { color: c.brandNavy, marginTop: 4 }]}>
+                  {detailsPlan.label}
+                </Text>
+                <Text style={[typography.bodySm, { color: c.textMuted, marginTop: 4 }]}>
+                  {detailsCopy.description}
+                </Text>
+                <Text style={[typography.caption, { color: c.textMuted, marginTop: 12 }]}>
+                  {formatPlanSubtitle(detailsPlan)} · $
+                  {planPrice(detailsPlan).toFixed(2)}
+                  {interval === "monthly" ? "/mo" : "/yr"}
+                </Text>
+                {detailsCopy.features.map((f) => (
+                  <View
+                    key={f}
+                    style={{ flexDirection: "row", gap: 8, marginTop: 10, alignItems: "flex-start" }}
+                  >
+                    <View
+                      style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: 3,
+                        backgroundColor: c.brandNavy,
+                        marginTop: 6,
+                      }}
+                    />
+                    <Text style={[typography.bodySm, { color: c.text, flex: 1 }]}>{f}</Text>
+                  </View>
+                ))}
+                {info?.planId !== detailsPlan.id ? (
+                  <Button
+                    label={t("storage.subscribe")}
+                    onPress={() => void onSelectPlan(detailsPlan.id, "card")}
+                    disabled={busyPlanId === detailsPlan.id}
+                    style={{ marginTop: space.lg }}
+                  />
+                ) : (
+                  <Text
+                    style={[
+                      typography.caption,
+                      { color: c.textMuted, textAlign: "center", marginTop: space.lg },
+                    ]}
+                  >
+                    {t("storage.currentBadge")}
+                  </Text>
+                )}
+                <Button
+                  label={t("common.close")}
+                  variant="secondary"
+                  onPress={() => setDetailsPlanId(null)}
+                  style={{ marginTop: space.sm, marginBottom: space.md }}
+                />
+              </ScrollView>
+            ) : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </StackSwipeBackShell>
   );
 }

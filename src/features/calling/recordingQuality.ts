@@ -1,6 +1,6 @@
 /**
  * Plan-tier capture quality (mirrors nq-backend-main recordingQuality).
- * Plus → 360p; Pro → 720p; Max → 2K (1440p). Never upscale past source.
+ * Plus → 360p; Pro → 1080p; Max → 2K (1440p). Never upscale past source.
  */
 
 export type StoragePlanId = "free" | "plus_5gb" | "pro_10gb" | "max_25gb";
@@ -32,13 +32,15 @@ export function recordingMaxLongEdge(planId: unknown): number {
   const id = asPlanId(planId);
   if (id === "free") return 0;
   if (id === "plus_5gb") return 360;
-  if (id === "pro_10gb") return 720;
+  if (id === "pro_10gb") return 1080;
   if (id === "max_25gb") return 1440;
   return 0;
 }
 
-export function recordingQualityLabel(planId: unknown): string | null {
-  const long = recordingMaxLongEdge(planId);
+export function recordingQualityLabelFromLongEdge(
+  longEdge: unknown
+): string | null {
+  const long = Math.max(0, Math.round(Number(longEdge) || 0));
   if (long <= 0) return null;
   if (long <= 360) return "360p";
   if (long <= 720) return "720p";
@@ -46,11 +48,15 @@ export function recordingQualityLabel(planId: unknown): string | null {
   return "2K";
 }
 
+export function recordingQualityLabel(planId: unknown): string | null {
+  return recordingQualityLabelFromLongEdge(recordingMaxLongEdge(planId));
+}
+
 export function recordingTargetBitrate(planId: unknown): number {
   const id = asPlanId(planId);
   if (id === "free") return 0;
   if (id === "plus_5gb") return 1_000_000;
-  if (id === "pro_10gb") return 2_500_000;
+  if (id === "pro_10gb") return 4_000_000;
   if (id === "max_25gb") return 8_000_000;
   return 0;
 }

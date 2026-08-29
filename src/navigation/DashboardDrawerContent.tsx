@@ -48,21 +48,24 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
   const { accountType, signOut } = useAuth();
   const { openAuth } = useRequireAuth();
   const [allowPracticeTools, setAllowPracticeTools] = useState(true);
+  const [allowSessionRecording, setAllowSessionRecording] = useState(true);
 
   useEffect(() => {
-    if (accountType !== AccountType.TRAINER) {
-      setAllowPracticeTools(true);
-      return;
-    }
     void fetchStorageInfo()
       .then((info) => {
-        setAllowPracticeTools(
-          canAccessPracticeTools(
-            (info.entitlements as { toolsPack?: string } | undefined)?.toolsPack
-          )
-        );
+        setAllowSessionRecording(info.recordingEnabled === true);
+        if (accountType === AccountType.TRAINER) {
+          setAllowPracticeTools(
+            canAccessPracticeTools(
+              (info.entitlements as { toolsPack?: string } | undefined)?.toolsPack
+            )
+          );
+        }
       })
-      .catch(() => setAllowPracticeTools(true));
+      .catch(() => {
+        setAllowSessionRecording(true);
+        setAllowPracticeTools(true);
+      });
   }, [accountType]);
 
   const drawerEntries = useMemo(
@@ -70,8 +73,9 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
       navMatrixFor("drawer", accountType, undefined, {
         guest: isGuest,
         allowPracticeTools,
+        allowSessionRecording,
       }),
-    [accountType, isGuest, allowPracticeTools]
+    [accountType, isGuest, allowPracticeTools, allowSessionRecording]
   );
 
   const activeNav = useMemo(

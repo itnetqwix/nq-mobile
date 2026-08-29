@@ -708,6 +708,8 @@ export type StoragePlanInfo = {
   planId: string;
   planLabel: string;
   recordingEnabled?: boolean;
+  recordingQualityLabel?: string | null;
+  recordingMaxHeight?: number;
   quotaBytes: number;
   usedBytes: number;
   maxClipFileBytes?: number;
@@ -729,6 +731,8 @@ export type StoragePlanInfo = {
     yearlyPrice: number;
     yearlySavingsPercent: number;
     recordingEnabled?: boolean;
+    recordingQualityLabel?: string | null;
+    recordingMaxHeight?: number;
     marketingFeatures?: string[];
     entitlements?: Record<string, unknown>;
   }[];

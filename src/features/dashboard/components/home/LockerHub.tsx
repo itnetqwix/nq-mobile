@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { fetchStorageInfo } from "../../../home/api/homeApi";
 import { radii, space, useThemeColors, useThemedStyles } from "../../../../theme";
 
 type Props = {
@@ -12,6 +13,13 @@ type Props = {
 export function LockerHub({ accountType, onOpenFeature, onOpenSurface }: Props) {
   const c = useThemeColors();
   const styles = useStyles();
+  const [allowSessionRecording, setAllowSessionRecording] = useState(true);
+
+  useEffect(() => {
+    void fetchStorageInfo()
+      .then((info) => setAllowSessionRecording(info.recordingEnabled === true))
+      .catch(() => setAllowSessionRecording(true));
+  }, [accountType]);
 
   return (
     <View style={styles.container}>
@@ -43,15 +51,17 @@ export function LockerHub({ accountType, onOpenFeature, onOpenSurface }: Props) 
           <Ionicons name="document-text-outline" size={14} color={c.brandNavy} />
           <Text style={styles.btnText}>Game Plans</Text>
         </Pressable>
-        <Pressable
-          style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
-          onPress={() => onOpenSurface("sessionRecordings")}
-          accessibilityRole="button"
-          accessibilityLabel="Open Session recordings"
-        >
-          <Ionicons name="videocam-outline" size={14} color={c.brandNavy} />
-          <Text style={styles.btnText}>Recordings</Text>
-        </Pressable>
+        {allowSessionRecording ? (
+          <Pressable
+            style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
+            onPress={() => onOpenSurface("sessionRecordings")}
+            accessibilityRole="button"
+            accessibilityLabel="Open Session recordings"
+          >
+            <Ionicons name="videocam-outline" size={14} color={c.brandNavy} />
+            <Text style={styles.btnText}>Recordings</Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
