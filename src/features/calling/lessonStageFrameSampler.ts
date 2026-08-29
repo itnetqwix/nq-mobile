@@ -5,8 +5,8 @@
 
 export const LESSON_STAGE_FRAME_SAMPLER_ENABLED = true;
 
-/** Interval between stage captures while recording is live. */
-export const LESSON_STAGE_FRAME_INTERVAL_MS = 12_000;
+/** Fallback interval when caller omits fps (≈15 fps). Prefer plan fps from resolveCaptureSize. */
+export const LESSON_STAGE_FRAME_INTERVAL_MS = Math.round(1000 / 15);
 
 export type LessonStageFrameSamplerHandle = {
   stop: () => Promise<string[]>;

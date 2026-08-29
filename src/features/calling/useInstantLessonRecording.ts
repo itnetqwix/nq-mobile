@@ -165,7 +165,8 @@ export function useInstantLessonRecording({
       ) {
         return;
       }
-      const cappedFps = Math.min(15, Math.max(2, Math.round(fps || 15)));
+      // Plan fps: Plus 15 / Pro 24 / Max 30 (view-shot of full lesson stage).
+      const cappedFps = Math.min(30, Math.max(2, Math.round(fps || 15)));
       const intervalMs = Math.round(1000 / cappedFps);
       frameSamplerRef.current = startLessonStageFrameSampler(
         captureStageFrame,
@@ -221,6 +222,7 @@ export function useInstantLessonRecording({
             bitrate: meta?.bitrate,
             fps: meta?.fps,
             device_class: meta?.device_class,
+            capture_mode: "view_shot",
           });
         }
         Alert.alert(

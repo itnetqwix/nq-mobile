@@ -595,8 +595,8 @@
     "semantic_hash": ""
   },
   "src/config/apiRoutes.ts": {
-    "mtime": 1787589783.5128548,
-    "ast_hash": "c3416bc845a123602f22f59f4e60f093",
+    "mtime": 1787986243.3308084,
+    "ast_hash": "0bc0772f5adf7a08b7f4ce2a89ef6d38",
     "semantic_hash": ""
   },
   "src/config/env.ts": {
@@ -980,8 +980,8 @@
     "semantic_hash": ""
   },
   "src/features/bookexpert/components/TrainerProfileModal.tsx": {
-    "mtime": 1786605270.4785058,
-    "ast_hash": "e2e32a199f07b15b9e041e922bf1785e",
+    "mtime": 1787826499.001289,
+    "ast_hash": "1a097d6e71401965a04ce2c04b9da55b",
     "semantic_hash": ""
   },
   "src/features/bookexpert/lib/compareTrainersStore.ts": {
@@ -1155,8 +1155,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/sessionExtensionFlowLogic.test.ts": {
-    "mtime": 1787568221.6219487,
-    "ast_hash": "80b7a9c23feb92bb3694800f9c38f06d",
+    "mtime": 1787985737.1735497,
+    "ast_hash": "aad10b4e6ac8eb8790138069b643ea04",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/shouldShowDeparturePrompt.test.ts": {
@@ -1585,8 +1585,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionExtensionModal.tsx": {
-    "mtime": 1787568007.0298166,
-    "ast_hash": "f3f52a667f3c08d05fa8a615646a9956",
+    "mtime": 1787986709.6262352,
+    "ast_hash": "3adcc547d41215ffaa413be4c4c7d118",
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionGamePlanModal.tsx": {
@@ -1630,8 +1630,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/TimeRemaining.tsx": {
-    "mtime": 1784826198.9703345,
-    "ast_hash": "2e3718fe145e4248943c694265060225",
+    "mtime": 1787985311.304106,
+    "ast_hash": "d01625550576dd8b678456af8c2ed6f1",
     "semantic_hash": ""
   },
   "src/features/calling/components/TrainerExtensionRequestModal.tsx": {
@@ -1830,8 +1830,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingChrome.tsx": {
-    "mtime": 1787682055.8719683,
-    "ast_hash": "641326a63d5a31b7a443dd0cef587916",
+    "mtime": 1787985336.0789135,
+    "ast_hash": "4a18a8157f982f3b469dff8aa51e75eb",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingClipAnnotationStage.tsx": {
@@ -1850,13 +1850,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSessionModals.tsx": {
-    "mtime": 1787590704.2489166,
-    "ast_hash": "3184cfcc8aaa19e80b910514eda32b24",
+    "mtime": 1787985736.0236514,
+    "ast_hash": "74e7b095acc7fef8970e0d75c8dc2e43",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1787682070.2737489,
-    "ast_hash": "4abf2a6e144280e2b5815b05bf9db1b6",
+    "mtime": 1787985336.4466255,
+    "ast_hash": "52bc707bddb7df8f73ddaa4e934f70c3",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
@@ -1995,13 +1995,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/sessionExtensionApi.ts": {
-    "mtime": 1787568086.755856,
-    "ast_hash": "6e12008360fb8c27c565287dc10a4fc4",
+    "mtime": 1787986677.3450959,
+    "ast_hash": "120f93b4a5ed20537c3ab0cde35bd4cf",
     "semantic_hash": ""
   },
   "src/features/calling/sessionExtensionFlowLogic.ts": {
-    "mtime": 1787567818.8985863,
-    "ast_hash": "b79b3aad6d22919d59e7c4ab2991b806",
+    "mtime": 1787985706.9373765,
+    "ast_hash": "e93ed2c8e81bdb493f7a08de4341804e",
     "semantic_hash": ""
   },
   "src/features/calling/sessionLiveApi.ts": {
@@ -2050,8 +2050,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useInstantLessonRecording.ts": {
-    "mtime": 1787682008.134753,
-    "ast_hash": "493a7d62f72507f7db0735677d15f695",
+    "mtime": 1787981361.7780392,
+    "ast_hash": "fbae0c89b84e46b530026e73f9b1582b",
     "semantic_hash": ""
   },
   "src/features/calling/useLessonCountdown.ts": {
@@ -2095,8 +2095,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useSessionExtensionFlow.ts": {
-    "mtime": 1787567972.4559653,
-    "ast_hash": "d908b9d34aa05388be5f43a28bb15954",
+    "mtime": 1787986681.36116,
+    "ast_hash": "f5e95efae8ec15078ed0dd27683a2dde",
     "semantic_hash": ""
   },
   "src/features/calling/useSessionPresence.ts": {
@@ -2575,8 +2575,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/TrainerOnlineToggle.tsx": {
-    "mtime": 1784189566.0747771,
-    "ast_hash": "27e28990e87806c3ef2e63bc8b98fe7f",
+    "mtime": 1787826410.5462549,
+    "ast_hash": "36e29df7c5dca6404c2315429c00af63",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/guest/FreeIntroLessonHero.tsx": {
@@ -2635,8 +2635,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/home/LockerHub.tsx": {
-    "mtime": 1787581809.0362616,
-    "ast_hash": "4bee7bdda6de9cfdae9984fb46310f29",
+    "mtime": 1787981183.75058,
+    "ast_hash": "6c507f7cd03ddf1b1dd29e31a1252f70",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/home/LockerTile.tsx": {
@@ -2850,8 +2850,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerDashboardHub.tsx": {
-    "mtime": 1787504320.3156226,
-    "ast_hash": "d15bd31a6dcf9b88452b1dffa4f2ead8",
+    "mtime": 1787826396.9510493,
+    "ast_hash": "511cd8f5984a189c2caee34fb0e383b7",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerEarningsSnapshot.tsx": {
@@ -2870,8 +2870,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerLockerSection.tsx": {
-    "mtime": 1787581809.036294,
-    "ast_hash": "7ba1ae54ccc4d8f140cba64ba4b38ff3",
+    "mtime": 1787981187.9004033,
+    "ast_hash": "6879acb6a1d603da4ce65df36805fac1",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerLockerTraineePanel.tsx": {
@@ -3065,8 +3065,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/DashboardHomeScreen.tsx": {
-    "mtime": 1787504382.415467,
-    "ast_hash": "0c97889e982b3f4ceb5b37faec02d379",
+    "mtime": 1787826447.4262836,
+    "ast_hash": "3884768da4ab80c92afa9be8e17337f7",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/EditProfileScreen.tsx": {
@@ -3110,8 +3110,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/MenuHomeScreen.tsx": {
-    "mtime": 1787729028.8977327,
-    "ast_hash": "3d42d0fa4e54dd069f77233c8fadd8f2",
+    "mtime": 1787981181.3396883,
+    "ast_hash": "8c79a1ab1e818aa04cc3e1171836fc50",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/PracticeSessionScreen.tsx": {
@@ -3195,8 +3195,8 @@
     "semantic_hash": ""
   },
   "src/features/home/api/homeApi.ts": {
-    "mtime": 1787723202.389772,
-    "ast_hash": "a7fc0941d02521b41a1f29fd6f165644",
+    "mtime": 1787983301.990541,
+    "ast_hash": "6b301dd3156090a41e2a6515fa0ac72c",
     "semantic_hash": ""
   },
   "src/features/home/components/HomeCategoryChipsRow.tsx": {
@@ -3255,8 +3255,8 @@
     "semantic_hash": ""
   },
   "src/features/home/layout/DiscoverHomeChrome.tsx": {
-    "mtime": 1785175812.4231172,
-    "ast_hash": "c2b1141eb4a266084e7afebc11d01920",
+    "mtime": 1787826445.5412936,
+    "ast_hash": "9a4c07e76d2dae722d587fee15ad26eb",
     "semantic_hash": ""
   },
   "src/features/home/layout/marketplaceLayout.ts": {
@@ -3960,8 +3960,8 @@
     "semantic_hash": ""
   },
   "src/features/settings/screens/StoragePlanScreen.tsx": {
-    "mtime": 1787580510.19365,
-    "ast_hash": "5510fdad23dcf18e37d68fef2b87f4f3",
+    "mtime": 1787983300.6944704,
+    "ast_hash": "1a7d0fbc884a97a744808c19eef0274e",
     "semantic_hash": ""
   },
   "src/features/settings/screens/TwoFactorScreen.tsx": {
@@ -4260,8 +4260,8 @@
     "semantic_hash": ""
   },
   "src/features/wallet/hooks/useWalletPaymentOption.ts": {
-    "mtime": 1781951796.9155862,
-    "ast_hash": "5bfc3289422a72204185986ba6d3fc83",
+    "mtime": 1787986222.555874,
+    "ast_hash": "4c5bdbaed7346e174e646ed2e8007bcf",
     "semantic_hash": ""
   },
   "src/features/wallet/hooks/useWalletTopUpFlow.ts": {
@@ -5165,8 +5165,8 @@
     "semantic_hash": ""
   },
   "src/lib/storageLimits.ts": {
-    "mtime": 1783614429.6523354,
-    "ast_hash": "ef0f62d60d8c4d48ca97913b8ed8c546",
+    "mtime": 1787981366.04039,
+    "ast_hash": "a728e52876e4b584223b2e783d41eb84",
     "semantic_hash": ""
   },
   "src/lib/support/notifyError.ts": {
@@ -5220,8 +5220,8 @@
     "semantic_hash": ""
   },
   "src/lib/trainer/bookability.ts": {
-    "mtime": 1787571817.6434963,
-    "ast_hash": "69e3a817812ce61c6eede9615fdec2ab",
+    "mtime": 1787826286.4379096,
+    "ast_hash": "81ce1d67bd4c395331cf23c5cabf462a",
     "semantic_hash": ""
   },
   "src/lib/trainer/trainerProfileViewer.selfcheck.ts": {
@@ -5270,8 +5270,8 @@
     "semantic_hash": ""
   },
   "src/navigation/DashboardDrawerContent.tsx": {
-    "mtime": 1787728870.555366,
-    "ast_hash": "c8c7b6c98c02853afa2d8cd765562fd4",
+    "mtime": 1787981174.5017886,
+    "ast_hash": "1e8c65e16dfcb7df7a040e820a55fb2d",
     "semantic_hash": ""
   },
   "src/navigation/DashboardDrawerShell.tsx": {
@@ -5370,8 +5370,8 @@
     "semantic_hash": ""
   },
   "src/navigation/navMatrix.ts": {
-    "mtime": 1787728826.291142,
-    "ast_hash": "1927c8a37206d0d9c2cdd5fdeca69fef",
+    "mtime": 1787981173.590991,
+    "ast_hash": "deb764f27fe2b041be5f5d2b564a41e5",
     "semantic_hash": ""
   },
   "src/navigation/navigationRef.ts": {
@@ -6100,8 +6100,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/recordingQuality.ts": {
-    "mtime": 1787722093.4499128,
-    "ast_hash": "7121d86b52afcf6924dc32645b8306c8",
+    "mtime": 1787981354.214949,
+    "ast_hash": "2dbf8a1be659d3992928f8b5d9267e0b",
     "semantic_hash": ""
   },
   "src/features/calling/scaleRecordingFrames.ts": {
@@ -6112,6 +6112,21 @@
   "src/lib/locker/toolsPack.ts": {
     "mtime": 1787728694.8414676,
     "ast_hash": "d91ca7ef43b4f003a0cff2d1dd4df937",
+    "semantic_hash": ""
+  },
+  "src/features/calling/components/MeetingExtendChip.tsx": {
+    "mtime": 1787985314.4507365,
+    "ast_hash": "bce8cbffec4451db9fb2266d4f89fbfa",
+    "semantic_hash": ""
+  },
+  "src/features/promo/validatePromoApi.ts": {
+    "mtime": 1787986676.2882836,
+    "ast_hash": "b582f80e421e9cd1dfd78a7f0e5ede4c",
+    "semantic_hash": ""
+  },
+  "src/lib/locker/planDisplay.ts": {
+    "mtime": 1787983272.443685,
+    "ast_hash": "6445b3077deb05b911d6357a6a18b520",
     "semantic_hash": ""
   }
 }

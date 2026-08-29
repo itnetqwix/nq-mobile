@@ -29,17 +29,17 @@ import {
   resolveSessionRecordingPlaybackUrl,
   shareSessionRecordingWithPartner,
 } from "../../calling/sessionRecordingApi";
+import {
+  pickViewerRecordingTake,
+  recordingCardKind,
+  recordingStatusLabel,
+  type ViewerRecordingTake,
+} from "../lib/sessionRecordingTake";
 
 const PLAN_HERO_HEIGHT = 152;
 type PlanFilter = "all" | "draft" | "published" | "pending";
 
-type SessionRecordingTake = {
-  owner_id?: string;
-  status?: string;
-  bytes?: number;
-  has_file?: boolean;
-  is_owner?: boolean;
-};
+type SessionRecordingTake = ViewerRecordingTake;
 
 function formatReportDate(
   id: { month?: number; day?: number; year?: number } | null | undefined,
@@ -187,13 +187,20 @@ type SessionPlanMeta = {
   game_plan_pdf_version?: number;
 };
 
-function visibleTake(item: Record<string, unknown>): SessionRecordingTake | null {
+function visibleTake(
+  item: Record<string, unknown>,
+  viewerId?: string | null
+): SessionRecordingTake | null {
   const takes = item.session_recordings as SessionRecordingTake[] | undefined;
-  return Array.isArray(takes) && takes.length > 0 ? takes[0] : null;
+  return pickViewerRecordingTake(takes, viewerId);
 }
 
-function hasSessionRecording(item: Record<string, unknown>): boolean {
-  if (visibleTake(item)) return true;
+function hasSessionRecording(
+  item: Record<string, unknown>,
+  viewerId?: string | null
+): boolean {
+  if (visibleTake(item, viewerId)) return true;
+  // Legacy shared URL only counts on recordings page when no takes array yet.
   const session = item.session as SessionPlanMeta | undefined;
   const rec = session?.sessionRecordingUrl ?? item.sessionRecordingUrl;
   return typeof rec === "string" && rec.length > 0;
@@ -250,7 +257,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         (page.groups ?? []).some((grp: { report?: Record<string, unknown>[] }) =>
           (grp.report ?? []).some((item) => {
             const session = item.session as SessionPlanMeta | undefined;
-            const take = visibleTake(item);
+            const take = visibleTake(item, myId);
             const takePending =
               take?.status === "processing" || take?.status === "uploading";
             return session?.game_plan_pdf_status === "pending" || takePending;
@@ -288,7 +295,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
           const traineeId = String((item.trainee as { _id?: string })?._id ?? item.trainee ?? "");
           if (!isTrainer && traineeId !== myId) return false;
           if (isTrainer && trainerId !== myId) return false;
-          const rec = hasSessionRecording(item);
+          const rec = hasSessionRecording(item, myId);
           if (mode === "recordings") return rec;
           return isPdfPlanItem(item);
         });
@@ -315,7 +322,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     const session = item.session as SessionPlanMeta | undefined;
     const pdfName = session?.report;
     const sessionId = String(session?._id ?? item.sessions ?? item.session_id ?? "").trim();
-    const take = visibleTake(item);
+    const take = visibleTake(item, myId);
 
     if (mode === "recordings") {
       if (take && take.status !== "ready") {
@@ -373,7 +380,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     const sessionId = String(
       (item.session as SessionPlanMeta | undefined)?._id ?? item.sessions ?? ""
     ).trim();
-    const take = visibleTake(item);
+    const take = visibleTake(item, myId);
     if (!sessionId || take?.status !== "ready") return;
     Alert.alert(
       "Share with lesson partner?",
@@ -404,11 +411,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
 
   const planKind = (item: Record<string, unknown>): KindType => {
     if (mode === "recordings") {
-      const take = visibleTake(item);
-      const status = String(take?.status || "");
-      if (status === "processing" || status === "uploading") return "none";
-      if (status === "failed") return "none";
-      return "video";
+      return recordingCardKind(visibleTake(item, myId));
     }
     const reportData = (item.reportData as { imageUrl?: string }[] | undefined)?.[0];
     const session = item.session as { report?: string; sessionRecordingUrl?: string } | undefined;
@@ -690,9 +693,25 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                     (item.trainer as { fullname?: string; fullName?: string })?.fullname ??
                       (item.trainer as { fullName?: string })?.fullName ?? ""
                   );
-                  const uri = !hasPdf && reportData?.imageUrl ? getS3ImageUrl(reportData.imageUrl) : "";
+                  const take = visibleTake(item, myId);
+                  const uri =
+                    mode === "recordings"
+                      ? ""
+                      : !hasPdf && reportData?.imageUrl
+                        ? getS3ImageUrl(reportData.imageUrl)
+                        : "";
                   const kind = planKind(item);
-                  const km = getKindMeta(kind, c, t);
+                  const km =
+                    mode === "recordings"
+                      ? {
+                          ...getKindMeta(
+                            recordingStatusLabel(take) === "Video" ? "video" : "none",
+                            c,
+                            t
+                          ),
+                          label: recordingStatusLabel(take),
+                        }
+                      : getKindMeta(kind, c, t);
                   const sessionId = String(
                     item.sessions ?? (item.session as { _id?: string } | undefined)?._id ?? ""
                   );
@@ -838,7 +857,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                             <Text style={styles.metaText} numberOfLines={1}>
                               {[
                                 (() => {
-                                  const st = String(visibleTake(item)?.status || "");
+                                  const st = String(visibleTake(item, myId)?.status || "");
                                   if (st === "processing" || st === "uploading")
                                     return "Processing — ready later today";
                                   if (st === "failed") return "Couldn’t save";
@@ -851,9 +870,9 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                                 .filter(Boolean)
                                 .join(" · ")}
                             </Text>
-                            {visibleTake(item)?.status === "ready" &&
-                            (visibleTake(item)?.is_owner === true ||
-                              String(visibleTake(item)?.owner_id || "") ===
+                            {take?.status === "ready" &&
+                            (take?.is_owner === true ||
+                              String(take?.owner_id || "") ===
                                 myId) ? (
                               <Pressable
                                 onPress={() => shareRecording(item)}

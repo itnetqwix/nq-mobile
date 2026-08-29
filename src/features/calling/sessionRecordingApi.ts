@@ -36,6 +36,8 @@ export async function confirmSessionRecordingUpload(payload: {
   bitrate?: number;
   fps?: number;
   device_class?: "phone" | "tablet" | "desktop" | "unknown";
+  capture_mode?: "tab" | "dom" | "tiles" | "view_shot" | "unknown";
+  display_surface?: string | null;
 }): Promise<void> {
   await apiClient.post(API_ROUTES.report.confirmSessionRecording, {
     sessions: payload.sessions,
@@ -45,6 +47,8 @@ export async function confirmSessionRecordingUpload(payload: {
     bitrate: payload.bitrate,
     fps: payload.fps,
     device_class: payload.device_class,
+    capture_mode: payload.capture_mode ?? "view_shot",
+    display_surface: payload.display_surface ?? null,
   });
 }
 

@@ -3,6 +3,8 @@
  *
  * Stage frames (view-shot of the meeting UI) + mic audio are muxed later.
  * Both parties should stay unmuted while recording so voices are on the take.
+ * // ponytail: view-shot at plan fps; ceiling ~device heat at Max 30fps.
+ * Upgrade path: ReplayKit / MediaProjection native screen record for Max.
  */
 
 import {

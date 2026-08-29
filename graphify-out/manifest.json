@@ -1770,8 +1770,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/instantLessonRecordingCapture.ts": {
-    "mtime": 1787681933.6954722,
-    "ast_hash": "ca11bd21386c68896e8b0a759cb9f48c",
+    "mtime": 1787995272.7682137,
+    "ast_hash": "94e8c236c12cc0f3946fc882cf9b523a",
     "semantic_hash": ""
   },
   "src/features/calling/lessonExitCopy.ts": {
@@ -1785,13 +1785,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/lessonRecordingCompose.ts": {
-    "mtime": 1780241854.6946452,
-    "ast_hash": "740245d99d93414a9a674df35f70a781",
+    "mtime": 1787991032.6402783,
+    "ast_hash": "e2a281846d3be2eb64dee679303e474f",
     "semantic_hash": ""
   },
   "src/features/calling/lessonStageFrameSampler.ts": {
-    "mtime": 1787681933.6954932,
-    "ast_hash": "cdce34a0794228ca565e4c1df705bc2e",
+    "mtime": 1787995260.506755,
+    "ast_hash": "93c745e30ff39b8645ee632b492fe963",
     "semantic_hash": ""
   },
   "src/features/calling/lessonTimerLogic.ts": {
@@ -1835,7 +1835,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingClipAnnotationStage.tsx": {
-    "mtime": 1787581073.38626,
+    "mtime": 1787990889.5320716,
     "ast_hash": "a5677bfc21c8889de6cf1bd976f3ee37",
     "semantic_hash": ""
   },
@@ -1855,7 +1855,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1787985336.4466255,
+    "mtime": 1787990888.8618855,
     "ast_hash": "52bc707bddb7df8f73ddaa4e934f70c3",
     "semantic_hash": ""
   },
@@ -2010,8 +2010,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/sessionRecordingApi.ts": {
-    "mtime": 1787728689.3301375,
-    "ast_hash": "e86e55cfac5abf02263c421b238c1c24",
+    "mtime": 1787995262.2465808,
+    "ast_hash": "61d127dbb0504bdf686bda2b4c663974",
     "semantic_hash": ""
   },
   "src/features/calling/traineeMidLessonClips.ts": {
@@ -2050,8 +2050,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useInstantLessonRecording.ts": {
-    "mtime": 1787981361.7780392,
-    "ast_hash": "fbae0c89b84e46b530026e73f9b1582b",
+    "mtime": 1787995263.0871177,
+    "ast_hash": "cb4e1fef5200b0a8fe2fafe293953a58",
     "semantic_hash": ""
   },
   "src/features/calling/useLessonCountdown.ts": {
@@ -3080,8 +3080,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/GamePlansScreen.tsx": {
-    "mtime": 1787677159.6590254,
-    "ast_hash": "2a34dddeee829a56c96ec78fbfc1b66b",
+    "mtime": 1787995223.7638483,
+    "ast_hash": "251f5c9ea04841c25eb99a2ae327a568",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/GuestDiscoverHomeScreen.tsx": {
@@ -5945,7 +5945,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/meetingClipAnnotationStageProps.ts": {
-    "mtime": 1787581075.6062186,
+    "mtime": 1787990889.846473,
     "ast_hash": "c2781d837e5a9545e4a6b3b8ccf77abe",
     "semantic_hash": ""
   },
@@ -6095,8 +6095,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/MeetingWatermark.tsx": {
-    "mtime": 1787580530.729231,
-    "ast_hash": "0c1d5bfc377eb165421a78e00f015e26",
+    "mtime": 1787990733.365537,
+    "ast_hash": "5d67dc1e588a99331fed6682646bf10c",
     "semantic_hash": ""
   },
   "src/features/calling/recordingQuality.ts": {
@@ -6105,8 +6105,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/scaleRecordingFrames.ts": {
-    "mtime": 1787654111.1344578,
-    "ast_hash": "1bf753f72f5bedd7da502d8e7f2bc792",
+    "mtime": 1787990887.2232506,
+    "ast_hash": "87c159f389a69777bf55d6215de99529",
     "semantic_hash": ""
   },
   "src/lib/locker/toolsPack.ts": {
@@ -6127,6 +6127,16 @@
   "src/lib/locker/planDisplay.ts": {
     "mtime": 1787983272.443685,
     "ast_hash": "6445b3077deb05b911d6357a6a18b520",
+    "semantic_hash": ""
+  },
+  "src/features/dashboard/lib/sessionRecordingTake.selfcheck.ts": {
+    "mtime": 1787995313.6017797,
+    "ast_hash": "d53bd2562350be0b59c77019b1df7e34",
+    "semantic_hash": ""
+  },
+  "src/features/dashboard/lib/sessionRecordingTake.ts": {
+    "mtime": 1787995113.5878599,
+    "ast_hash": "22b38bd25cb336fd811a2b731387827e",
     "semantic_hash": ""
   }
 }
