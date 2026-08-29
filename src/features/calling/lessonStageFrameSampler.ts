@@ -12,6 +12,8 @@ export type LessonStageFrameSamplerHandle = {
   stop: () => Promise<string[]>;
   pause: () => void;
   resume: () => void;
+  /** Ms between captured frames (for mux timing). */
+  frameDurationMs: number;
 };
 
 export function startLessonStageFrameSampler(
@@ -34,6 +36,7 @@ export function startLessonStageFrameSampler(
   }, intervalMs);
 
   return {
+    frameDurationMs: intervalMs,
     pause: () => {
       paused = true;
     },

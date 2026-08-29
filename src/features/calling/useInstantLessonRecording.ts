@@ -165,7 +165,7 @@ export function useInstantLessonRecording({
       ) {
         return;
       }
-      const cappedFps = Math.min(2, Math.max(1, Math.round(fps || 2)));
+      const cappedFps = Math.min(15, Math.max(2, Math.round(fps || 15)));
       const intervalMs = Math.round(1000 / cappedFps);
       frameSamplerRef.current = startLessonStageFrameSampler(
         captureStageFrame,
@@ -242,6 +242,8 @@ export function useInstantLessonRecording({
 
   const finalizeAndUpload = useCallback(async () => {
     intentionalCaptureRef.current = false;
+    const sampler = frameSamplerRef.current;
+    const frameDurationMs = sampler?.frameDurationMs;
     const frames = await stopStageSampler();
     const audioHandle = captureRef.current;
     captureRef.current = null;
@@ -280,12 +282,14 @@ export function useInstantLessonRecording({
     const asset = await muxLessonRecordingUpload({
       frameUris: scaledFrames,
       audioUri,
+      frameDurationMs,
     });
     if (!asset) return;
     await uploadRecordingAsset(asset.uri, asset.format);
   }, [
     emitRecording,
     gate?.plan_id,
+    sessionId,
     stopStageSampler,
     uploadRecordingAsset,
   ]);

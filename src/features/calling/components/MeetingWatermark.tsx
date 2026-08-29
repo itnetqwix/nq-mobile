@@ -4,17 +4,27 @@ import { StyleSheet, Text, View } from "react-native";
 type Props = {
   email?: string | null;
   sessionId?: string | null;
+  showFullSessionId?: boolean;
 };
 
-export function MeetingWatermark({ email, sessionId }: Props) {
+export function MeetingWatermark({
+  email,
+  sessionId,
+  showFullSessionId = false,
+}: Props) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 15_000);
     return () => clearInterval(t);
   }, []);
+  const sessionLabel = sessionId
+    ? showFullSessionId
+      ? String(sessionId)
+      : String(sessionId).slice(-8)
+    : null;
   const label = [
     email?.trim() || "NetQwix",
-    sessionId ? String(sessionId).slice(-8) : null,
+    sessionLabel,
     now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
   ]
     .filter(Boolean)

@@ -3,7 +3,6 @@
  */
 import { Dimensions, Platform } from "react-native";
 import type { CaptureSize } from "./recordingQuality";
-
 export async function scaleFrameUrisToCaptureSize(
   uris: string[],
   size: CaptureSize
