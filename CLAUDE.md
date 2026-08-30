@@ -1,3 +1,5 @@
+Workspace-wide context (data flow, domains, auth, MCP servers): see ../CLAUDE.md at workspace root.
+
 # nq-mobile
 
 Expo 55 / React Native app. TypeScript, React Navigation, TanStack Query, Redux/Zustand, WebRTC.
@@ -6,6 +8,9 @@ Expo 55 / React Native app. TypeScript, React Navigation, TanStack Query, Redux/
 - Features: `src/features/`
 - API layer: `src/api/`
 
-This repo has graphify (`graphify-out/`) and ponytail rules in `.cursor/rules/`. For architecture questions run `graphify query "<question>"` before broad file reads. After code changes: `graphify update .`
+Repo conventions (graphify, ponytail, frontend-design) live in `.cursor/rules/` — see:
+@.cursor/rules/graphify.mdc
+@.cursor/rules/ponytail.mdc
+@.cursor/rules/frontend-design.mdc
 
 Branch: `main`
