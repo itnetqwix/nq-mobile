@@ -2,6 +2,7 @@ import React from "react";
 import { Modal, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import { space } from "../../../theme";
 import { navigateToWalletSecurity, navigateToWalletTopUp } from "../../../navigation/navigationRef";
 import type { InstantLessonBookingWizardModalProps } from "./types";
 import { useInstantLessonBookingWizard } from "./useInstantLessonBookingWizard";
