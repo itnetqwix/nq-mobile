@@ -456,6 +456,7 @@ export function BookingDetailsModal({
                       : null)
                   }
                   holds={holdLegsWithMinutes(merged.escrow_holds, merged.extension_breakdown)}
+                />
                 {merged.coupon_code ? (
                   <Row
                     label={t("sessions.bookingDetails.coupon")}

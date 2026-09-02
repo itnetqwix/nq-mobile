@@ -22,7 +22,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { TrainerReviewHubCard } from "../../../verification/softGate/TrainerReviewHubCard";
 import { useTrainerSoftGate } from "../../../verification/softGate/TrainerSoftGateContext";
 import { Ionicons } from "@expo/vector-icons";
-import { useWalletBalance } from "../hooks/useWalletBalance";
+import { useWalletBalance } from "../../../wallet/hooks/useWalletBalance";
 import {
   getTrainerBookability,
   trainerGoOnlineChecklist,

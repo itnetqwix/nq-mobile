@@ -8,7 +8,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { floatingTabBarBottomInset } from "./tabBarInsets";
 
-const HIDE_OFFSET = 120;
+/** How far the tab bar translates off-screen when hidden on scroll. */
+export const TAB_BAR_HIDE_OFFSET = 120;
 const SCROLL_DELTA_THRESHOLD = 8;
 const MIN_SCROLL_Y_TO_HIDE = 64;
 
@@ -32,7 +33,7 @@ export function TabBarScrollProvider({ children }: { children: React.ReactNode }
 
   const setVisible = useCallback(
     (visible: boolean) => {
-      translateY.value = withTiming(visible ? 0 : HIDE_OFFSET, { duration: 220 });
+      translateY.value = withTiming(visible ? 0 : TAB_BAR_HIDE_OFFSET, { duration: 220 });
     },
     [translateY]
   );
@@ -51,8 +52,8 @@ export function TabBarScrollProvider({ children }: { children: React.ReactNode }
       }
 
       if (delta > SCROLL_DELTA_THRESHOLD) {
-        if (translateY.value !== HIDE_OFFSET) {
-          translateY.value = withTiming(HIDE_OFFSET, { duration: 220 });
+        if (translateY.value !== TAB_BAR_HIDE_OFFSET) {
+          translateY.value = withTiming(TAB_BAR_HIDE_OFFSET, { duration: 220 });
         }
       } else if (delta < -SCROLL_DELTA_THRESHOLD) {
         if (translateY.value !== 0) {
@@ -93,6 +94,21 @@ export function useTabBarAnimatedOffset() {
   return useAnimatedStyle(() => ({
     transform: [{ translateY: translateY ? translateY.value : 0 }],
   }));
+}
+
+/** Shrinks scene bottom padding in sync with the hide-on-scroll tab bar. */
+export function useTabBarAnimatedSceneStyle() {
+  const ctx = useTabBarScrollContextOptional();
+  const translateY = ctx?.translateY;
+  const maxInset = ctx?.overlayInset ?? 0;
+
+  return useAnimatedStyle(() => {
+    if (!translateY || maxInset <= 0) {
+      return { paddingBottom: 0 };
+    }
+    const progress = Math.min(translateY.value / TAB_BAR_HIDE_OFFSET, 1);
+    return { paddingBottom: maxInset * (1 - progress) };
+  }, [maxInset]);
 }
 
 /** Overlay height reserved under tab scenes (0 when the bar is hidden). */

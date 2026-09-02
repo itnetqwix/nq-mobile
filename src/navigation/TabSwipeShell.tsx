@@ -1,11 +1,11 @@
 import { DrawerActions, useNavigation, useNavigationState } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import React, { useCallback, useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { runOnJS } from "react-native-reanimated";
+import Animated, { runOnJS } from "react-native-reanimated";
 import type { MainTabParamList } from "./types";
-import { useTabBarOverlayInset } from "./TabBarScrollContext";
+import { useTabBarAnimatedSceneStyle } from "./TabBarScrollContext";
 
 const TAB_ORDER: (keyof MainTabParamList)[] = ["Home", "Schedule", "Chats"];
 const SWIPE_THRESHOLD = 56;
@@ -28,7 +28,7 @@ function useHomeStackAtRoot(): boolean {
 export function TabSwipeShell({ tabIndex, children }: Props) {
   const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
   const homeAtRoot = useHomeStackAtRoot();
-  const overlayInset = useTabBarOverlayInset() ?? 0;
+  const sceneStyle = useTabBarAnimatedSceneStyle();
 
   const swipeEnabled = tabIndex !== 0 || homeAtRoot;
 
@@ -72,12 +72,9 @@ export function TabSwipeShell({ tabIndex, children }: Props) {
 
   return (
     <GestureDetector gesture={gesture}>
-      <View
-        collapsable={false}
-        style={[styles.fill, { paddingBottom: overlayInset }]}
-      >
+      <Animated.View collapsable={false} style={[styles.fill, sceneStyle]}>
         {children}
-      </View>
+      </Animated.View>
     </GestureDetector>
   );
 }
