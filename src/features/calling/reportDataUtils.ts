@@ -12,6 +12,77 @@ export type ReportScreenshotItem = {
   imageUrl: string;
 };
 
+export function reportImageBasename(key: string): string {
+  const s = String(key || "")
+    .trim()
+    .replace(/^\/+/, "");
+  if (!s) return "";
+  const parts = s.split("/").filter(Boolean);
+  return parts[parts.length - 1] || "";
+}
+
+export function sameReportImageKey(a: string, b: string): boolean {
+  const left = String(a || "").trim();
+  const right = String(b || "").trim();
+  if (!left || !right) return false;
+  if (left === right) return true;
+  const bareA = reportImageBasename(left);
+  const bareB = reportImageBasename(right);
+  return !!bareA && bareA === bareB;
+}
+
+export function preferReportImageKey(a: string, b: string): string {
+  const left = String(a || "").trim();
+  const right = String(b || "").trim();
+  if (!left) return right;
+  if (!right) return left;
+  const leftNs = left.includes("/");
+  const rightNs = right.includes("/");
+  if (leftNs !== rightNs) return leftNs ? left : right;
+  return left.length >= right.length ? left : right;
+}
+
+/** Find frame by exact or basename-equal image key. */
+export function findReportItemIndex(
+  items: Array<{ imageUrl: string }>,
+  key: string
+): number {
+  const exact = items.findIndex((i) => i.imageUrl === key);
+  if (exact >= 0) return exact;
+  return items.findIndex((i) => sameReportImageKey(i.imageUrl, key));
+}
+
+/**
+ * Upsert title/description onto the matching frame; keep the namespaced key.
+ */
+export function upsertReportScreenshotCaptions(
+  items: ReportScreenshotItem[],
+  key: string,
+  title: string,
+  description: string
+): ReportScreenshotItem[] {
+  const reportData = [...items];
+  const idx = findReportItemIndex(reportData, key);
+  const nextTitle = title.trim();
+  const nextDesc = description.trim();
+  if (idx >= 0) {
+    const prev = reportData[idx];
+    reportData[idx] = {
+      ...prev,
+      imageUrl: preferReportImageKey(prev.imageUrl, key),
+      title: nextTitle,
+      description: nextDesc,
+    };
+    return reportData;
+  }
+  reportData.push({
+    imageUrl: key,
+    title: nextTitle,
+    description: nextDesc,
+  });
+  return reportData;
+}
+
 function imageKeyFromEntry(x: unknown): string {
   if (typeof x === "string" && x.trim()) return x.trim();
   if (!x || typeof x !== "object") return "";
@@ -39,13 +110,28 @@ export function parseReportScreenshotItems(raw: unknown): ReportScreenshotItem[]
     if (!imageUrl) continue;
     if (typeof x === "object" && x !== null) {
       const o = x as Record<string, unknown>;
-      out.push({
-        imageUrl,
-        title: typeof o.title === "string" ? o.title : "",
-        description: typeof o.description === "string" ? o.description : "",
-      });
+      const title = typeof o.title === "string" ? o.title : "";
+      const description =
+        typeof o.description === "string"
+          ? o.description
+          : typeof o.desc === "string"
+            ? o.desc
+            : "";
+      const idx = findReportItemIndex(out, imageUrl);
+      if (idx >= 0) {
+        const prev = out[idx];
+        out[idx] = {
+          imageUrl: preferReportImageKey(prev.imageUrl, imageUrl),
+          title: title.trim() || prev.title || "",
+          description: description.trim() || prev.description || "",
+        };
+      } else {
+        out.push({ imageUrl, title, description });
+      }
     } else {
-      out.push({ imageUrl, title: "", description: "" });
+      if (findReportItemIndex(out, imageUrl) < 0) {
+        out.push({ imageUrl, title: "", description: "" });
+      }
     }
   }
   return out;

@@ -12,8 +12,8 @@ import {
   writeJsonToMmkv,
 } from "../../lib/storage/mmkvHotStorage";
 import {
-  extractPresignedFilename,
   extractPresignedPutUrl,
+  resolvePresignedObjectKey,
 } from "../../lib/http/extractPresignedUrl";
 import { requestScreenshotUpload } from "./meetingReportApi";
 
@@ -126,7 +126,9 @@ export async function flushScreenshotUploadQueue(options?: {
         continue;
       }
       await putFileToPresignedUrl(uploadUrl, item.localUri, UPLOAD_MIME);
-      const imageKey = extractPresignedFilename(presignBody) ?? `file-${Date.now()}.jpg`;
+      const imageKey =
+        resolvePresignedObjectKey(presignBody, uploadUrl) ??
+        `file-${Date.now()}.jpg`;
       uploaded += 1;
       options?.onUploaded?.(imageKey);
       await FileSystem.deleteAsync(normalized, { idempotent: true }).catch(() => {});

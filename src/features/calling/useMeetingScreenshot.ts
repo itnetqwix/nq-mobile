@@ -4,8 +4,8 @@ import { captureRef } from "react-native-view-shot";
 import * as FileSystem from "expo-file-system/legacy";
 import { putFileToPresignedUrl } from "../../lib/presignedPut";
 import {
-  extractPresignedFilename,
   extractPresignedPutUrl,
+  resolvePresignedObjectKey,
 } from "../../lib/http/extractPresignedUrl";
 
 import {
@@ -78,11 +78,10 @@ function extractImageKeyFromPresignResponse(
   presignBody: unknown,
   uploadUrl: string
 ): string {
-  const fromBody = extractPresignedFilename(presignBody);
-  if (fromBody) return fromBody;
-  const path = uploadUrl.split("?")[0];
-  const parts = path.split("/");
-  return parts[parts.length - 1] || `file-${Date.now()}.jpg`;
+  return (
+    resolvePresignedObjectKey(presignBody, uploadUrl) ??
+    `file-${Date.now()}.jpg`
+  );
 }
 
 function delay(ms: number) {

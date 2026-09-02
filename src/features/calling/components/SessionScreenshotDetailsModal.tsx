@@ -24,12 +24,13 @@ import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { fetchSessionReport, requestCropImageUpload, saveScreenshotToReport } from "../meetingReportApi";
 import { putFileToPresignedUrl } from "../../../lib/presignedPut";
 import {
-  extractPresignedFilename,
   extractPresignedPutUrl,
+  resolvePresignedObjectKey,
 } from "../../../lib/http/extractPresignedUrl";
 import {
   parseReportScreenshotItems,
   toReportDataPayload,
+  upsertReportScreenshotCaptions,
   type ReportScreenshotItem,
 } from "../reportDataUtils";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
@@ -203,20 +204,12 @@ export function SessionScreenshotDetailsModal({
       } catch {
         /* use cached list */
       }
-      const lastIdx = reportData.length - 1;
-      if (lastIdx >= 0 && reportData[lastIdx]?.imageUrl === key) {
-        reportData[lastIdx] = {
-          ...reportData[lastIdx],
-          title: frameTitle.trim(),
-          description: frameDescription.trim(),
-        };
-      } else {
-        reportData.push({
-          title: frameTitle.trim(),
-          description: frameDescription.trim(),
-          imageUrl: key,
-        });
-      }
+      reportData = upsertReportScreenshotCaptions(
+        reportData,
+        key,
+        frameTitle,
+        frameDescription
+      );
       await saveScreenshotToReport({
         sessions: sessionId,
         trainer: trainerId,
@@ -471,11 +464,7 @@ export function SessionScreenshotDetailsModal({
                 if (!uploadUrl) throw new Error("Could not prepare crop upload.");
                 await putFileToPresignedUrl(uploadUrl, uri, "image/jpeg");
                 const newKey =
-                  extractPresignedFilename(presignBody) ??
-                  extractPresignedFilename(
-                    (presignBody as { data?: unknown })?.data
-                  ) ??
-                  imageKey;
+                  resolvePresignedObjectKey(presignBody, uploadUrl) ?? imageKey;
                 onImageKeyUpdated?.(newKey);
                 if (newKey !== imageKey) {
                   Alert.alert(

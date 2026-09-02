@@ -30,8 +30,8 @@ import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { pickProfileImageKey } from "../../../lib/profileImage";
 import { putFileToPresignedUrl } from "../../../lib/presignedPut";
 import {
-  extractPresignedFilename,
   extractPresignedPutUrl,
+  resolvePresignedObjectKey,
 } from "../../../lib/http/extractPresignedUrl";
 import {
   fetchSessionReport,
@@ -450,9 +450,7 @@ export function SessionGamePlanModal({
     if (!uploadUrl) throw new Error("Could not prepare crop upload.");
     await putFileToPresignedUrl(uploadUrl, localUri, "image/jpeg");
     const newKey =
-      extractPresignedFilename(presignBody) ??
-      extractPresignedFilename(presignBody?.data) ??
-      oldFile;
+      resolvePresignedObjectKey(presignBody, uploadUrl) ?? oldFile;
     setReportItems((prev) => {
       const next = [...prev];
       if (!next[index]) return prev;
@@ -616,7 +614,7 @@ export function SessionGamePlanModal({
             const uploadUrl = extractPresignedPutUrl(sign.data);
             if (!uploadUrl) throw new Error("Could not prepare PDF upload.");
             await putFileToPresignedUrl(uploadUrl, pdfUri, "application/pdf");
-            uploadedPdfKey = extractPresignedFilename(sign.data);
+            uploadedPdfKey = resolvePresignedObjectKey(sign.data, uploadUrl);
             pdfAttached = true;
           } catch (e) {
             const msg = e instanceof Error ? e.message : "PDF export failed.";
