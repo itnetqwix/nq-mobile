@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useStripe } from "@stripe/stripe-react-native";
-import { isStripePublishableKeyConfigured } from "../../../../config/env";
+import { isStripePublishableKeyConfigured, STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../../../config/env";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -260,6 +261,14 @@ export function WizardStepPayment({
         const { error } = await initPaymentSheet({
           paymentIntentClientSecret: clientSecret,
           merchantDisplayName: "NetQwix",
+          applePay:
+            Platform.OS === "ios" && !!STRIPE_APPLE_MERCHANT_IDENTIFIER
+              ? { merchantCountryCode: "US" }
+              : undefined,
+          googlePay:
+            Platform.OS === "android"
+              ? { merchantCountryCode: "US", testEnv: __DEV__ }
+              : undefined,
         });
         if (isStale()) return null;
         if (error) {

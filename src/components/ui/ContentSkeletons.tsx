@@ -26,6 +26,7 @@
 import React, { useMemo } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import { useContentWidth, useContentWidthFraction } from "../../lib/layout";
+import { useMarketplaceHorizontalPad } from "../../features/home/layout/marketplaceLayout";
 import { radii, space, useThemeColors } from "../../theme";
 import { Skeleton } from "./Skeleton";
 
@@ -309,16 +310,24 @@ export function ClipTileSkeleton() {
 }
 
 /** Blinkit-style hero carousel placeholder on home. */
-export function HeroCarouselSkeleton({ cardHeight = 168 }: { cardHeight?: number }) {
+export function HeroCarouselSkeleton({
+  cardHeight = 168,
+  contentWidth,
+}: {
+  cardHeight?: number;
+  /** When set, matches `HomeHeroCarousel` inset layout (no extra horizontal pad). */
+  contentWidth?: number;
+}) {
   const c = useThemeColors();
+  const inset = contentWidth != null;
   return (
-    <View style={{ marginBottom: space.sm, paddingHorizontal: space.md }}>
+    <View style={{ marginBottom: space.sm, paddingHorizontal: inset ? 0 : space.md }}>
       <View style={styles.carouselHeader}>
         <Skeleton width={100} height={16} />
         <Skeleton width={32} height={12} />
       </View>
       <Skeleton
-        width="100%"
+        width={inset ? contentWidth : "100%"}
         height={cardHeight}
         radius={radii.lg}
         style={{ backgroundColor: c.surfaceMuted }}
@@ -336,48 +345,49 @@ export function HeroCarouselSkeleton({ cardHeight = 168 }: { cardHeight?: number
 export function OffersCarouselSkeleton() {
   const c = useThemeColors();
   const offerWidth = useContentWidthFraction(0.72);
+  const marketplacePad = useMarketplaceHorizontalPad();
   return (
     <View
       style={{
-        marginHorizontal: -space.md,
+        marginLeft: -marketplacePad.paddingLeft,
+        marginRight: -marketplacePad.paddingRight,
         paddingVertical: space.md,
         marginBottom: space.sm,
-        backgroundColor: c.surfaceMuted,
+        backgroundColor: c.homeMarketplaceBand,
+        overflow: "hidden",
       }}
     >
       <Skeleton width={180} height={14} style={{ alignSelf: "center", marginBottom: space.sm }} />
       <View style={[styles.carouselStrip, { borderColor: "transparent", paddingHorizontal: space.md }]}>
-        {[0, 1].map((i) => (
-          <View
-            key={i}
-            style={[
-              styles.offerCard,
-              {
-                width: offerWidth,
-                backgroundColor: c.surfaceElevated,
-                borderColor: c.border,
-              },
-            ]}
-          >
-            <Skeleton width={48} height={48} radius={radii.md} />
-            <View style={[styles.flex1Stack, { gap: 6 }]}>
-              <Skeleton width="85%" height={14} />
-              <Skeleton width="70%" height={11} />
-            </View>
+        <View
+          style={[
+            styles.offerCard,
+            {
+              width: offerWidth,
+              backgroundColor: c.surfaceElevated,
+              borderColor: c.border,
+            },
+          ]}
+        >
+          <Skeleton width={48} height={48} radius={radii.md} />
+          <View style={[styles.flex1Stack, { gap: 6 }]}>
+            <Skeleton width="85%" height={14} />
+            <Skeleton width="70%" height={11} />
           </View>
-        ))}
+        </View>
       </View>
     </View>
   );
 }
 
 /** Trainer/trainee home — unified gate while `GET /cms/home` is in flight. */
-export function TrainerHomeSkeleton() {
-  const contentWidth = useContentWidth();
-  const heroHeight = useMemo(() => Math.round(contentWidth * 0.45), [contentWidth]);
+export function TrainerHomeSkeleton({ contentWidth }: { contentWidth?: number } = {}) {
+  const fallbackWidth = useContentWidth();
+  const resolvedWidth = contentWidth ?? fallbackWidth;
+  const heroHeight = useMemo(() => Math.round(resolvedWidth * 0.45), [resolvedWidth]);
   return (
     <View style={{ gap: space.sm }}>
-      <HeroCarouselSkeleton cardHeight={heroHeight} />
+      <HeroCarouselSkeleton cardHeight={heroHeight} contentWidth={contentWidth} />
       <OffersCarouselSkeleton />
     </View>
   );

@@ -11,7 +11,9 @@ export const meetingSurfaceStyles = StyleSheet.create({
     position: "absolute",
     left: 12,
     maxWidth: "52%",
-    zIndex: 14,
+    // zIndex above connection-quality pill (50) so it is always readable
+    zIndex: 52,
+    elevation: 10,
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 10,

@@ -3,7 +3,7 @@
  * React Query dedupes by guest/auth key across all home surfaces.
  */
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import {
   fetchCmsHome,
@@ -24,6 +24,7 @@ export function useCmsHome(guest = false, opts?: CmsHomeQueryOpts) {
     staleTime: 60_000,
     gcTime: 5 * 60_000,
     retry: 2,
+    placeholderData: keepPreviousData,
     enabled: opts?.enabled ?? true,
     refetchOnMount: opts?.refetchOnMount,
   });

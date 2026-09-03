@@ -219,6 +219,7 @@ export async function createSessionExtensionPaymentIntent(payload: {
   wallet_amount?: number;
 }): Promise<{
   skip?: boolean;
+  already_paid?: boolean;
   client_secret?: string;
   id?: string;
   amount?: number;

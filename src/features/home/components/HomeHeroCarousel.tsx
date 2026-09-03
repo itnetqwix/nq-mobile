@@ -198,7 +198,7 @@ export function HomeHeroCarousel({ guest, onDeepLink, contentWidth }: Props) {
     };
   }, []);
 
-  const { data, isLoading, isFetching } = useCmsHomeHero(guest);
+  const { data, isLoading } = useCmsHomeHero(guest);
 
   const items = useMemo(
     () => (data ?? []).filter((b) => !dismissedIds.includes(String(b._id))),
@@ -245,8 +245,9 @@ export function HomeHeroCarousel({ guest, onDeepLink, contentWidth }: Props) {
     void dismissedBanners.dismiss(id);
   }, []);
 
-  if (isLoading || (isFetching && !items.length)) {
-    return <HeroCarouselSkeleton cardHeight={cardH} />;
+  // Initial load only — dismissed banners or empty CMS must not skeleton on refetch.
+  if (isLoading) {
+    return <HeroCarouselSkeleton cardHeight={cardH} contentWidth={contentWidth} />;
   }
 
   if (!items.length) return null;

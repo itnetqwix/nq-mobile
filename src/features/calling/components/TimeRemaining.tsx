@@ -156,7 +156,7 @@ export function TimeRemaining({
         <View style={[styles.toolbar, alignRight && styles.toolbarRight]}>
           {toolbarSlot}
           <View style={[styles.pill, styles.pillCompact]}>
-            <Text style={styles.label}>{timerLabel}</Text>
+            <Text style={styles.label}>{waitingForStart ? "Starting" : timerLabel}</Text>
             <Text style={[styles.value, { color }]}>{display}</Text>
             {!isAuthoritative && remainingSeconds != null && (
               <Text style={styles.syncHint} accessibilityLabel="Matching server time">
@@ -182,7 +182,7 @@ export function TimeRemaining({
         </View>
       ) : (
       <View style={[styles.pill, hasLeading && alignRight && styles.pillRight]}>
-        <Text style={styles.label}>{timerLabel}</Text>
+        <Text style={styles.label}>{waitingForStart ? "Starting" : timerLabel}</Text>
         <Text style={[styles.value, { color }]}>{display}</Text>
         {!isAuthoritative && remainingSeconds != null && (
           <Text style={styles.syncHint} accessibilityLabel="Matching server time">

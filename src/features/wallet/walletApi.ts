@@ -91,6 +91,9 @@ export type TopUpIntentResult = {
   client_secret?: string;
   id?: string;
   amount_minor?: number;
+  /** Bonus balance awarded after top-up (minor/cents), if a promotion is active. */
+  bonus_amount_minor?: number | null;
+  bonus_label?: string | null;
 };
 
 export type TopUpStatusResult = {

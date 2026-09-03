@@ -343,6 +343,8 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     setStep("datetime");
   }, []);
 
+  const [holdExpiresAt, setHoldExpiresAt] = useState<number | null>(null);
+
   const reserveCurrentSlot = useCallback(async (): Promise<boolean> => {
     if (!tid || !selectedStart || !sessionEnd) return false;
     try {
@@ -353,6 +355,15 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
         from: toHHmm(selectedStart),
         to: toHHmm(sessionEnd),
       });
+      if (hold.held) {
+        // Derive expiresAt from server-supplied field or minutes offset
+        const expiresAt = hold.expiresAt
+          ? new Date(hold.expiresAt).getTime()
+          : hold.expiresInMinutes
+            ? Date.now() + hold.expiresInMinutes * 60 * 1000
+            : null;
+        setHoldExpiresAt(expiresAt);
+      }
       return hold.held === true;
     } catch (err) {
       if (__DEV__) {
@@ -1012,5 +1023,13 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     parseSlotTimeOnDate: (label: string) => parseSlotTimeOnDate(bookedDateIso, label, traineeTz),
     paymentMethod,
     walletAmount,
+    holdExpiresAt,
+    /** Re-holds the slot if under 60 seconds remain on the current hold. */
+    renewHoldIfNeeded: useCallback(async (): Promise<boolean> => {
+      if (!holdExpiresAt) return true; // no hold tracking → assume ok
+      const secsLeft = (holdExpiresAt - Date.now()) / 1000;
+      if (secsLeft > 60) return true;
+      return reserveCurrentSlot();
+    }, [holdExpiresAt, reserveCurrentSlot]),
   };
 }

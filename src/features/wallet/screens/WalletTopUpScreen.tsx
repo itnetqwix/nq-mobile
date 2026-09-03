@@ -58,7 +58,7 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
     staleTime: 300_000,
   });
 
-  const { phase, runTopUp, runNativePayTopUp, nativePaySupported } = useWalletTopUpFlow();
+  const { phase, runTopUp, runNativePayTopUp, nativePaySupported, bonusPreview } = useWalletTopUpFlow();
   const { submitting: submitGuardBusy, guard: guardSubmit } = useSubmitGuard();
   const busy = phase === "presenting" || phase === "confirming" || submitGuardBusy;
 
@@ -108,6 +108,18 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
       inputError: { borderColor: palette.danger },
       hint: { ...typography.caption, color: palette.textMuted, marginTop: space.sm },
       error: { ...typography.caption, color: palette.danger, marginTop: space.xs },
+      bonusBadge: {
+        flexDirection: "row" as const,
+        alignItems: "center" as const,
+        gap: space.xs,
+        marginTop: space.sm,
+        paddingVertical: space.xs,
+        paddingHorizontal: space.sm,
+        backgroundColor: palette.brandSubtle,
+        borderRadius: radii.sm,
+        alignSelf: "flex-start" as const,
+      },
+      bonusBadgeText: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" as const },
       methods: {
         flexDirection: "row",
         alignItems: "center",
@@ -395,6 +407,12 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
               : ""}
           </Text>
         )}
+        {bonusPreview ? (
+          <View style={styles.bonusBadge}>
+            <Ionicons name="gift-outline" size={14} color={c.brandNavy} />
+            <Text style={styles.bonusBadgeText}>{bonusPreview.label}</Text>
+          </View>
+        ) : null}
 
         <View style={styles.methods}>
           <Ionicons name="lock-closed-outline" size={18} color={c.textMuted} />

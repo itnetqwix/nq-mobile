@@ -29,9 +29,9 @@ export function MeetingRecordingTraineeNotice({
   return (
     <View style={[styles.recordNotice, { top }]} pointerEvents="box-none">
       <View style={styles.recordNoticeCard}>
-        <Text style={styles.recordNoticeTitle}>Lesson is being recorded</Text>
+        <Text style={styles.recordNoticeTitle}>Recording in progress</Text>
         <Text style={styles.recordNoticeBody}>
-          Your Expert enabled session recording for this instant lesson.
+          They're recording a private copy of this session into their locker.
         </Text>
         <Pressable onPress={onDismiss} style={styles.recordNoticeBtn}>
           <Text style={styles.recordNoticeBtnText}>Got it</Text>
@@ -47,8 +47,37 @@ export function MeetingRecordingUploadNotice({ top }: { top: number }) {
       <View style={styles.recordNoticeCard}>
         <ActivityIndicator color={meetingTheme.text} />
         <Text style={[styles.recordNoticeBody, { marginTop: 8 }]}>
-          Uploading session recording…
+          Saving your recording…
         </Text>
+      </View>
+    </View>
+  );
+}
+
+export function MeetingRecordingUploadErrorNotice({
+  top,
+  onRetry,
+  onDismiss,
+}: {
+  top: number;
+  onRetry: () => void;
+  onDismiss: () => void;
+}) {
+  return (
+    <View style={[styles.recordNotice, { top }]}>
+      <View style={styles.recordNoticeCard}>
+        <Text style={styles.recordNoticeTitle}>Upload failed</Text>
+        <Text style={styles.recordNoticeBody}>
+          Your recording couldn't be saved. Retry when you're back online.
+        </Text>
+        <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
+          <Pressable onPress={onDismiss} style={[styles.recordNoticeBtn, styles.recordNoticeBtnSecondary]}>
+            <Text style={[styles.recordNoticeBtnText, styles.recordNoticeBtnTextSecondary]}>Dismiss</Text>
+          </Pressable>
+          <Pressable onPress={onRetry} style={styles.recordNoticeBtn}>
+            <Text style={styles.recordNoticeBtnText}>Retry</Text>
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -279,10 +308,18 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: meetingTheme.accent,
   },
+  recordNoticeBtnSecondary: {
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: meetingTheme.barBorder,
+  },
   recordNoticeBtnText: {
     color: meetingTheme.onPrimary,
     fontSize: 13,
     fontWeight: "700",
+  },
+  recordNoticeBtnTextSecondary: {
+    color: meetingTheme.textTertiary,
   },
   departureWaitBanner: {
     position: "absolute",

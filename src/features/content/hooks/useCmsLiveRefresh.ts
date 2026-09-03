@@ -26,7 +26,7 @@ export function useCmsLiveRefresh(enabled = true) {
     if (!manifest?.content_version) return;
     const v = manifest.content_version;
     if (lastVersion.current != null && lastVersion.current !== v) {
-      void queryClient.invalidateQueries({ queryKey: ["content"] });
+      void queryClient.refetchQueries({ queryKey: queryKeys.content.all, type: "active" });
     }
     lastVersion.current = v;
   }, [manifest?.content_version, queryClient]);

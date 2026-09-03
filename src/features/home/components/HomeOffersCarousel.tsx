@@ -36,14 +36,16 @@ export function HomeOffersCarousel({ guest, onDeepLink }: Props) {
   const marketplacePad = useMarketplaceHorizontalPad();
   const offerWidth = useContentWidthFraction(0.72);
 
-  const { data: tips = [], isLoading, isFetching } = useCmsHomeTips(guest);
+  const { data: tips = [], isLoading } = useCmsHomeTips(guest);
 
   const onPress = useCallback(
     (tip: Tip) => openTip(tip, onDeepLink),
     [onDeepLink]
   );
 
-  if (isLoading || (isFetching && !tips.length)) {
+  // Initial load only — background CMS refetch must not flash skeleton (empty tips or
+  // transient errors would re-trigger `isFetching && !tips.length` every ~60s).
+  if (isLoading) {
     return <OffersCarouselSkeleton />;
   }
 

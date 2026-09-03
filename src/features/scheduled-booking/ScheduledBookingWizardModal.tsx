@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,6 +28,22 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
   const styles = useStyles();
   const scrollBottomPad = useKeyboardScrollPadding(space.xl);
   const w = useScheduledBookingWizard({ visible, trainer, onDismiss, onBooked });
+
+  // Show hold countdown when < 120s remain so user knows to act quickly
+  const [holdSecsLeft, setHoldSecsLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (!w.holdExpiresAt || w.step !== "confirm") {
+      setHoldSecsLeft(null);
+      return;
+    }
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((w.holdExpiresAt! - Date.now()) / 1000));
+      setHoldSecsLeft(left);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [w.holdExpiresAt, w.step]);
 
   if (!trainer) return null;
 
@@ -175,6 +191,16 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
             />
           )}
 
+          {w.step === "confirm" && holdSecsLeft !== null && holdSecsLeft < 120 ? (
+            <View style={styles.holdCountdown}>
+              <Text style={styles.holdCountdownText}>
+                {holdSecsLeft > 0
+                  ? `Slot held for ${holdSecsLeft}s — confirm soon`
+                  : "Hold expired — slot may have been taken"}
+              </Text>
+            </View>
+          ) : null}
+
           {w.step === "confirm" && (
             <ScheduleStepConfirm
               trainerName={w.trainerName}
@@ -195,7 +221,11 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
               couponCode={w.couponCode}
               selectedClipIds={w.selectedClipIds}
               isSubmitting={w.submitIsPending}
-              onSubmit={w.handleSubmit}
+              onSubmit={async () => {
+                const ok = await w.renewHoldIfNeeded();
+                if (!ok) return; // slot expired — user sees the next validate error from handleSubmit
+                w.handleSubmit();
+              }}
             />
           )}
           {w.step === "confirm" ? <RecordingCheckoutToggle /> : null}
@@ -219,6 +249,20 @@ function useStyles() {
         color: c.text,
         marginBottom: space.md,
         paddingHorizontal: space.xs,
+      },
+      holdCountdown: {
+        marginHorizontal: space.md,
+        marginTop: space.sm,
+        paddingVertical: space.xs,
+        paddingHorizontal: space.md,
+        backgroundColor: c.warning ?? "#F59E0B",
+        borderRadius: 8,
+      },
+      holdCountdownText: {
+        color: "#fff",
+        fontSize: 13,
+        fontWeight: "600",
+        textAlign: "center",
       },
     })
   );

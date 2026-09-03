@@ -995,7 +995,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
           ) : null}
           <View style={gutter}>
             {showTrainerHomeSkeleton ? (
-              <TrainerHomeSkeleton />
+              <TrainerHomeSkeleton contentWidth={marketplaceContentWidth} />
             ) : trainerSoftGate ? null : (
               <>
                 <HomeHeroCarousel contentWidth={marketplaceContentWidth} />

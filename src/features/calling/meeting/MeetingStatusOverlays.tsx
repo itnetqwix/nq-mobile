@@ -86,7 +86,8 @@ export function MeetingStatusOverlays({
       {!isTrainer && peerCapturing ? (
         <View
           pointerEvents="none"
-          style={[meetingSurfaceStyles.peerScreenshotChip, { top: chromeTop + 8 }]}
+          // Offset below the connection-quality pill (~38px) so they don't collide
+          style={[meetingSurfaceStyles.peerScreenshotChip, { top: chromeTop + 46 }]}
           accessibilityRole="text"
           accessibilityLiveRegion="polite"
         >

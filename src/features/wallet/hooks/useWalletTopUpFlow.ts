@@ -4,7 +4,8 @@ import {
   isPlatformPaySupported,
   useStripe,
 } from "@stripe/stripe-react-native";
-import { useCallback, useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../../config/env";
@@ -21,14 +22,23 @@ import {
   type TopUpFlowResult,
 } from "./walletTopUpFlowLogic";
 
+const PENDING_TOPUP_KEY = "@netqwix/pending_topup";
+
 export type TopUpFlowPhase = "idle" | "presenting" | "confirming" | "succeeded" | "failed" | "canceled";
 
 export type { TopUpFlowResult };
+
+export type TopUpBonusPreview = {
+  bonusAmountMinor: number;
+  label: string;
+};
 
 export function useWalletTopUpFlow() {
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
   const [phase, setPhase] = useState<TopUpFlowPhase>("idle");
   const [nativePaySupported, setNativePaySupported] = useState(false);
+  const [bonusPreview, setBonusPreview] = useState<TopUpBonusPreview | null>(null);
+  const resumedRef = useRef(false);
 
   useEffect(() => {
     let mounted = true;
@@ -48,6 +58,29 @@ export function useWalletTopUpFlow() {
     })();
     return () => { mounted = false; };
   }, []);
+
+  // Resume a pending top-up that survived an app kill or 3DS redirect
+  useEffect(() => {
+    if (resumedRef.current) return;
+    resumedRef.current = true;
+    void (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(PENDING_TOPUP_KEY);
+        if (!raw) return;
+        const { topupId, amountDollars }: { topupId: string; amountDollars: number } = JSON.parse(raw);
+        await AsyncStorage.removeItem(PENDING_TOPUP_KEY);
+        setPhase("confirming");
+        const result = await finalizeTopUpSettlement(topupId, amountDollars, {
+          confirmTopUp,
+          waitForTopUpSettled,
+        });
+        if (result.ok) setPhase("succeeded");
+        else setPhase("failed");
+      } catch {
+        // Not resumable — ignore
+      }
+    })();
+  }, []); // ponytail: no deps needed; one-shot on mount
 
   const presentStripeSheet = useCallback(
     async (intent: TopUpIntentResult, amountDollars: number) => {
@@ -105,6 +138,15 @@ export function useWalletTopUpFlow() {
       let intent: TopUpIntentResult;
       try {
         intent = await createTopUpIntent(amountMinor);
+        // Surface bonus preview if the API returned it
+        if (intent.bonus_amount_minor && intent.bonus_amount_minor > 0) {
+          setBonusPreview({
+            bonusAmountMinor: intent.bonus_amount_minor,
+            label: intent.bonus_label ?? `+$${(intent.bonus_amount_minor / 100).toFixed(0)} bonus`,
+          });
+        } else {
+          setBonusPreview(null);
+        }
       } catch (e) {
         return {
           ok: false,
@@ -117,14 +159,21 @@ export function useWalletTopUpFlow() {
       if ("ok" in parsed) return parsed;
       const { topupId } = parsed;
 
+      // Persist before showing the sheet — survives a 3DS redirect kill
+      try {
+        await AsyncStorage.setItem(PENDING_TOPUP_KEY, JSON.stringify({ topupId, amountDollars }));
+      } catch { /* best effort */ }
+
       setPhase("presenting");
       try {
         const sheet = await presentStripeSheet(intent, amountDollars);
         if (sheet.canceled) {
+          await AsyncStorage.removeItem(PENDING_TOPUP_KEY).catch(() => {});
           setPhase("canceled");
           return { ok: false, code: "canceled", message: "Payment canceled." };
         }
       } catch (e) {
+        await AsyncStorage.removeItem(PENDING_TOPUP_KEY).catch(() => {});
         setPhase("failed");
         return {
           ok: false,
@@ -138,6 +187,7 @@ export function useWalletTopUpFlow() {
         confirmTopUp,
         waitForTopUpSettled,
       });
+      await AsyncStorage.removeItem(PENDING_TOPUP_KEY).catch(() => {});
       if (result.ok) setPhase("succeeded");
       else if (result.code === "failed") setPhase("failed");
       else setPhase("confirming");
@@ -224,5 +274,5 @@ export function useWalletTopUpFlow() {
     []
   );
 
-  return { phase, runTopUp, runNativePayTopUp, nativePaySupported, setPhase };
+  return { phase, runTopUp, runNativePayTopUp, nativePaySupported, setPhase, bonusPreview };
 }

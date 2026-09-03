@@ -310,7 +310,7 @@ export function invalidateOnPresenceSocketEvent(
 
 /** Banners, tips, legal, blogs, FAQ — after `CMS_UPDATED` socket broadcast. */
 export function invalidateContent(queryClient: QueryClient): void {
-  scheduleInvalidate(queryClient, queryKeys.content.all);
+  void queryClient.refetchQueries({ queryKey: queryKeys.content.all, type: "active" });
 }
 
 export function invalidateForSocketEvent(

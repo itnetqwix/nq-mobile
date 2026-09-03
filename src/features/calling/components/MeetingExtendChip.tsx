@@ -7,19 +7,36 @@ import type { ExtensionPhase } from "../sessionExtensionFlowLogic";
 
 type Props = {
   phase: ExtensionPhase;
+  requestedMinutes?: number | null;
   onPress: () => void;
   onResetFlow?: () => void;
 };
 
-/** Trainee extend CTA — matches RecordingBar / timer chip height. */
-export function MeetingExtendChip({ phase, onPress, onResetFlow }: Props) {
+function chipLabel(phase: ExtensionPhase, requestedMinutes?: number | null): string {
+  switch (phase) {
+    case "requesting":
+      return "Sending…";
+    case "awaiting_trainer":
+      return requestedMinutes ? `+${requestedMinutes}m requested` : "Extension requested";
+    case "awaiting_payment":
+    case "paying":
+      return "Pay to extend";
+    default:
+      return "Extend";
+  }
+}
+
+/** Trainee extend CTA — matches RecordingBar / timer chip height. Web-parity labels. */
+export function MeetingExtendChip({ phase, requestedMinutes = null, onPress, onResetFlow }: Props) {
+  const inProgress =
+    phase === "awaiting_trainer" ||
+    phase === "awaiting_payment" ||
+    phase === "paying" ||
+    phase === "requesting";
+
   const handlePress = () => {
-    if (
-      phase === "awaiting_trainer" ||
-      phase === "awaiting_payment" ||
-      phase === "paying" ||
-      phase === "requesting"
-    ) {
+    if (inProgress) {
+      onPress();
       return;
     }
     if (
@@ -34,15 +51,25 @@ export function MeetingExtendChip({ phase, onPress, onResetFlow }: Props) {
     onPress();
   };
 
+  const label = chipLabel(phase, requestedMinutes);
+
   return (
     <Pressable
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel="Extend session — request more time from your Expert"
-      style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.chip,
+        inProgress && styles.chipPending,
+        pressed && styles.pressed,
+      ]}
     >
-      <Ionicons name="help-circle-outline" size={15} color={meetingTheme.text} />
-      <Text style={styles.label}>Extend</Text>
+      <Ionicons
+        name={inProgress ? "time-outline" : "help-circle-outline"}
+        size={15}
+        color={meetingTheme.text}
+      />
+      <Text style={styles.label}>{label}</Text>
     </Pressable>
   );
 }
@@ -58,6 +85,10 @@ const styles = StyleSheet.create({
     backgroundColor: meetingTheme.barBg,
     borderWidth: 1,
     borderColor: meetingTheme.barBorder,
+  },
+  chipPending: {
+    borderColor: meetingTheme.infoBlue ?? meetingTheme.barBorder,
+    opacity: 0.9,
   },
   pressed: {
     opacity: 0.88,

@@ -33,7 +33,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
+import { STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../config/env";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getRoleTerm } from "../../lib/intl/terminology";
 
@@ -467,6 +468,10 @@ export function useSessionExtensionFlow({
         let paymentIntentId: string | null = null;
         if (intent?.skip) {
           // Zero-amount: server allowed confirm with no payment.
+        } else if (intent?.already_paid) {
+          // Web parity: already_paid means the PaymentIntent was already confirmed
+          // (e.g. duplicate request). Use its id for confirm without re-presenting the sheet.
+          paymentIntentId = intent?.id ?? null;
         } else if (options.method === "card" || options.method === "mixed") {
           const clientSecret = intent?.client_secret;
           if (!clientSecret && (options.method === "card" || walletPartDollars < totalDollars)) {
@@ -476,6 +481,14 @@ export function useSessionExtensionFlow({
             const { error: initErr } = await initPaymentSheet({
               paymentIntentClientSecret: clientSecret,
               merchantDisplayName: "NetQwix",
+              applePay:
+                Platform.OS === "ios" && !!STRIPE_APPLE_MERCHANT_IDENTIFIER
+                  ? { merchantCountryCode: "US" }
+                  : undefined,
+              googlePay:
+                Platform.OS === "android"
+                  ? { merchantCountryCode: "US", testEnv: __DEV__ }
+                  : undefined,
             });
             if (initErr) throw new Error(initErr.message);
             const { error: payErr } = await presentPaymentSheet();

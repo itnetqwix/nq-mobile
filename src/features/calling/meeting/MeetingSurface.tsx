@@ -1603,6 +1603,8 @@ export function MeetingSurface({
         clipLockMode={clipSync.lockMode}
         joinReadinessExtensionAllowed={!!joinReadiness?.extension_preview?.allowed}
         extensionPhase={extensionFlow.state.phase}
+        extensionRequestedMinutes={extensionFlow.state.request?.minutes ?? null}
+        videoReadinessPhase={videoReadiness.sessionPhase}
         onResetExtensionFlow={() => extensionResetRef.current()}
         setTraineeExtendOpen={setTraineeExtendOpen}
         annotationToolbarOpen={annotationToolbarOpen}

@@ -18,11 +18,14 @@ import {
 import { meetingTheme } from "../meetingTheme";
 import { EXTEND_PROMPT_SECONDS } from "../sessionExtensionWindows";
 import type { ExtensionPhase } from "../sessionExtensionFlowLogic";
+import { LESSON_SESSION_PHASE } from "../../../lib/sessions/sessionContract";
+import type { LessonSessionPhase } from "../../../lib/sessions/sessionContract";
 import type { LessonTimerStatus } from "../useLessonTimer";
 import type { RecordingUiState } from "../useInstantLessonRecording";
 import {
   MeetingRecordingTraineeNotice,
   MeetingRecordingUploadNotice,
+  MeetingRecordingUploadErrorNotice,
 } from "./MeetingInlineBanners";
 import { MeetingTopToolButton } from "./MeetingTopToolButton";
 import { durations } from "../../../theme/motion";
@@ -47,6 +50,8 @@ type InstantRecordingChrome = {
   traineeNoticeOpen: boolean;
   dismissTraineeNotice: () => void;
   uploading: boolean;
+  uploadError?: string | null;
+  retryUpload?: () => void;
   showRecordingOptIn: boolean;
   showTrainerRecordingOptIn: boolean;
   trainerRecordingEnabled: boolean;
@@ -99,6 +104,9 @@ export function MeetingChrome(props: {
   clipLockMode: boolean;
   joinReadinessExtensionAllowed: boolean;
   extensionPhase: ExtensionPhase;
+  /** Number of minutes in the current pending/accepted extension request. */
+  extensionRequestedMinutes?: number | null;
+  videoReadinessPhase?: LessonSessionPhase | null;
   onResetExtensionFlow?: () => void;
   setTraineeExtendOpen: (open: boolean) => void;
   annotationToolbarOpen: boolean;
@@ -143,6 +151,8 @@ export function MeetingChrome(props: {
     clipLockMode,
     joinReadinessExtensionAllowed,
     extensionPhase,
+    extensionRequestedMinutes = null,
+    videoReadinessPhase = null,
     onResetExtensionFlow,
     setTraineeExtendOpen,
     annotationToolbarOpen,
@@ -172,23 +182,35 @@ export function MeetingChrome(props: {
   const topEnter = reduceMotion ? undefined : FadeInDown.duration(durations.base);
   const bottomEnter = reduceMotion ? undefined : FadeInUp.duration(durations.base);
 
+  const extensionInProgress =
+    extensionPhase === "requesting" ||
+    extensionPhase === "awaiting_trainer" ||
+    extensionPhase === "awaiting_payment" ||
+    extensionPhase === "paying";
+
+  const withinExtendWindow =
+    lessonTimer.remainingSeconds == null
+      ? joinReadinessExtensionAllowed
+      : lessonTimer.remainingSeconds <= EXTEND_PROMPT_SECONDS;
+
   const showTraineeExtend =
     !isTrainer &&
     lessonTimer.status !== "ended" &&
-    (lessonTimer.remainingSeconds == null
-      ? joinReadinessExtensionAllowed
-      : lessonTimer.remainingSeconds <= EXTEND_PROMPT_SECONDS) &&
-    (extensionPhase === "idle" ||
+    withinExtendWindow &&
+    (extensionInProgress ||
+      extensionPhase === "idle" ||
       extensionPhase === "cancelled" ||
       extensionPhase === "rejected" ||
       extensionPhase === "expired" ||
       extensionPhase === "error" ||
       extensionPhase === "applied");
 
+  // Show recording bar when own opt-in is available OR when peer is recording
   const traineeRecordingVisible =
     !isTrainer &&
     (instantRecording.showRecordingOptIn ||
-      instantRecording.showTrainerRecordingOptIn);
+      instantRecording.showTrainerRecordingOptIn ||
+      !!instantRecording.peerRecordingLive);
 
   const recordingBar = (
     <RecordingBar
@@ -237,6 +259,12 @@ export function MeetingChrome(props: {
 
       {instantRecording.uploading ? (
         <MeetingRecordingUploadNotice top={chrome.insets.top + 100} />
+      ) : instantRecording.uploadError ? (
+        <MeetingRecordingUploadErrorNotice
+          top={chrome.insets.top + 100}
+          onRetry={() => instantRecording.retryUpload?.()}
+          onDismiss={() => {/* uploadError clears on retry — pass-through */}}
+        />
       ) : null}
 
       {/* Connection quality pill - overlay above the timer in top-left */}
@@ -275,14 +303,24 @@ export function MeetingChrome(props: {
         bothUsersJoined={bothUsersForTimer}
         statusHint={timerStatusHint}
         startingInSeconds={startingInSeconds}
-        showCoachControls={isTrainer}
+        showCoachControls={isTrainer && !isInstant}
         variant={isInstant ? "instant" : "scheduled"}
-        timerLabel="Timer"
+        timerLabel={isInstant ? "Lesson time" : "Time remaining"}
         topInset={chrome.topChrome}
         alignRight
-        onStart={lessonTimer.requestStart}
-        onPause={lessonTimer.requestPause}
-        onResume={lessonTimer.requestResume}
+        onStart={
+          !isInstant &&
+          isTrainer &&
+          lessonTimer.status === "waiting" &&
+          bothUsersForTimer &&
+          (videoReadinessPhase === LESSON_SESSION_PHASE.COUNTDOWN ||
+            videoReadinessPhase === LESSON_SESSION_PHASE.BOTH_READY ||
+            videoReadinessPhase === LESSON_SESSION_PHASE.LIVE)
+            ? lessonTimer.requestStart
+            : undefined
+        }
+        onPause={undefined}
+        onResume={undefined}
         onCrossThreshold={onTimerCrossThreshold}
         leadingTools={
           isTrainer && partnerInSession ? (
@@ -312,6 +350,7 @@ export function MeetingChrome(props: {
               {showTraineeExtend ? (
                 <MeetingExtendChip
                   phase={extensionPhase}
+                  requestedMinutes={extensionRequestedMinutes}
                   onPress={() => setTraineeExtendOpen(true)}
                   onResetFlow={onResetExtensionFlow}
                 />

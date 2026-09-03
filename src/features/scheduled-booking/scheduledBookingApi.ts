@@ -60,6 +60,7 @@ export async function validateSlotRange(params: {
 export type HoldSlotResponse = {
   held?: boolean;
   expiresInMinutes?: number;
+  expiresAt?: string | null;
   message?: string;
 };
 

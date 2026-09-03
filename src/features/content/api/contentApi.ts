@@ -102,20 +102,16 @@ export async function fetchCmsHome(opts?: { guest?: boolean }): Promise<CmsHomeB
     banners: { hero: [], strip: [], sticky_bottom: [] },
     tips: [],
   };
-  try {
-    if (opts?.guest) {
-      const res = await axios.get(`${API_BASE_URL}${API_ROUTES.cms.home}`, {
-        timeout: 15_000,
-      });
-      return unwrapRecord<CmsHomeBundle>(res.data) ?? empty;
-    }
-    const res = await apiClient.get(API_ROUTES.cms.home, {
-      _skipAuthSignOut: true,
+  if (opts?.guest) {
+    const res = await axios.get(`${API_BASE_URL}${API_ROUTES.cms.home}`, {
+      timeout: 15_000,
     });
     return unwrapRecord<CmsHomeBundle>(res.data) ?? empty;
-  } catch {
-    return empty;
   }
+  const res = await apiClient.get(API_ROUTES.cms.home, {
+    _skipAuthSignOut: true,
+  });
+  return unwrapRecord<CmsHomeBundle>(res.data) ?? empty;
 }
 
 export async function fetchHomeTips(opts?: { guest?: boolean }): Promise<Tip[]> {

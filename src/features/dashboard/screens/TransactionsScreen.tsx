@@ -528,7 +528,8 @@ export function TransactionsScreen() {
             {t("transactions.filterTypeLabel", { defaultValue: "Type" })}
           </Text>
           <View style={styles.filterTypeRow}>
-            {(["all", "lesson", "refund", "topup", "withdrawal"] as TxFilterType[]).map((type) => {
+            {/* topup / withdrawal are wallet-ledger concepts not present in booking rows — omit them */}
+            {(["all", "lesson", "refund"] as TxFilterType[]).map((type) => {
               const active = typeFilter === type;
               return (
                 <Pressable

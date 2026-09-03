@@ -80,9 +80,12 @@ export function useInstantLessonRecording({
     useState<RecordingUiState>("idle");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [peerRecordingLive, setPeerRecordingLive] = useState(false);
+  const [traineeNoticeOpen, setTraineeNoticeOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [consentOpen, setConsentOpen] = useState(false);
   const [joinOptInOpen, setJoinOptInOpen] = useState(false);
+  const hadUploadedTakeRef = useRef(false);
   const [gate, setGate] = useState<RecordingGate | null>(null);
   const [screenCaptureWarning, setScreenCaptureWarning] = useState(false);
   const [freezeRemoteForCapture, setFreezeRemoteForCapture] = useState(false);
@@ -196,6 +199,8 @@ export function useInstantLessonRecording({
     [myId, peerId, sessionId, socket]
   );
 
+  const pendingUploadRef = useRef<{ localUri: string; format: SessionRecordingFormat } | null>(null);
+
   const uploadRecordingAsset = useCallback(
     async (localUri: string, format: SessionRecordingFormat) => {
       if (!sessionId || !traineeId) return;
@@ -204,6 +209,26 @@ export function useInstantLessonRecording({
         Alert.alert("Recording", "Recording was too short to save.");
         return;
       }
+
+      // Warn before overwriting an already-uploaded take
+      if (hadUploadedTakeRef.current) {
+        await new Promise<void>((resolve, reject) => {
+          Alert.alert(
+            "Replace existing recording?",
+            "A recording was already saved. This take will replace it.",
+            [
+              { text: "Cancel", style: "cancel", onPress: () => reject(new Error("cancelled")) },
+              { text: "Replace", style: "destructive", onPress: () => resolve() },
+            ]
+          );
+        }).catch(() => {
+          setUploading(false);
+          return;
+        });
+      }
+
+      pendingUploadRef.current = { localUri, format };
+      setUploadError(null);
       setUploading(true);
       try {
         const { url, key } = await requestSessionRecordingUpload({
@@ -225,6 +250,8 @@ export function useInstantLessonRecording({
             capture_mode: "view_shot",
           });
         }
+        hadUploadedTakeRef.current = true;
+        pendingUploadRef.current = null;
         Alert.alert(
           "Recording saved",
           "You'll get it in Session recordings later today."
@@ -232,7 +259,8 @@ export function useInstantLessonRecording({
         void refreshGate();
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : "Upload failed.";
-        Alert.alert("Recording", msg);
+        setUploadError(msg);
+        // Keep pendingUploadRef so the retry banner can call retryUpload
       } finally {
         setUploading(false);
         captureStartedAtRef.current = null;
@@ -241,6 +269,12 @@ export function useInstantLessonRecording({
     },
     [refreshGate, sessionId, traineeId]
   );
+
+  const retryUpload = useCallback(async () => {
+    const pending = pendingUploadRef.current;
+    if (!pending) return;
+    await uploadRecordingAsset(pending.localUri, pending.format);
+  }, [uploadRecordingAsset]);
 
   const finalizeAndUpload = useCallback(async () => {
     intentionalCaptureRef.current = false;
@@ -325,9 +359,16 @@ export function useInstantLessonRecording({
       }
       const from = String(payload.userInfo?.from_user || "");
       if (from && from === String(myId)) return;
-      setPeerRecordingLive(!!payload.live);
-      if (payload.live) {
+      const nowLive = !!payload.live;
+      setPeerRecordingLive(nowLive);
+      if (nowLive) {
         ensureMicOn?.();
+        // Show a neutral peer-recording notice to either role (not shown while also recording)
+        if (!startedRef.current) {
+          setTraineeNoticeOpen(true);
+        }
+      } else {
+        setTraineeNoticeOpen(false);
       }
     };
 
@@ -607,8 +648,10 @@ export function useInstantLessonRecording({
     peerRecordingLive,
     uploading,
     finalizeAndUpload,
-    traineeNoticeOpen: false,
-    dismissTraineeNotice: () => {},
+    traineeNoticeOpen,
+    dismissTraineeNotice: () => setTraineeNoticeOpen(false),
+    uploadError,
+    retryUpload,
     replayRecordingSocketState,
     consentOpen,
     acceptConsent,

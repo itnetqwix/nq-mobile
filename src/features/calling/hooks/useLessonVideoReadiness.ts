@@ -271,7 +271,12 @@ export function useLessonVideoReadiness({
     [bothInLesson, selectedClips.length, clipKey, emitReady, emitBuffering]
   );
 
-  const clipsInteractive = sessionPhase === LESSON_SESSION_PHASE.LIVE;
+  // Web parity: LIVE alone is not enough when clips are selected.
+  // Require both peers + local to be ready before unlocking controls.
+  const bothPeerReady = trainerVideoReady && traineeVideoReady;
+  const clipsInteractive =
+    sessionPhase === LESSON_SESSION_PHASE.LIVE &&
+    (clipKey === "" || (bothPeerReady && localReady));
 
   return {
     sessionPhase,
