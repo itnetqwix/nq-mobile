@@ -19,6 +19,8 @@ type MeetingStatusOverlaysProps = {
   meetingStatusBanner: { message: string; variant: "info" | "success" | "warning" } | null;
   statusBannerDismissed: boolean;
   setStatusBannerDismissed: (v: boolean) => void;
+  /** Pre-LIVE clip readiness / countdown — non-dismissible, both roles. */
+  readinessBanner?: string | null;
   partnerInSession: boolean;
   bothJoined: boolean;
   networkBannerDismissed: boolean;
@@ -48,6 +50,7 @@ export function MeetingStatusOverlays({
   meetingStatusBanner,
   statusBannerDismissed,
   setStatusBannerDismissed,
+  readinessBanner = null,
   partnerInSession,
   bothJoined,
   networkBannerDismissed,
@@ -62,6 +65,10 @@ export function MeetingStatusOverlays({
   meetingStatusBannerVisible,
   stackedBannerExtra,
 }: MeetingStatusOverlaysProps) {
+  const joinBannerVisible = !!(meetingStatusBanner && !statusBannerDismissed);
+  const readinessTop = chromeTop + 48;
+  const joinBannerTop = readinessBanner ? readinessTop + 52 : readinessTop;
+
   return (
     <>
       {gamePlanBanner && !isTrainer ? (
@@ -89,11 +96,19 @@ export function MeetingStatusOverlays({
         </View>
       ) : null}
 
-      {meetingStatusBanner && !statusBannerDismissed ? (
+      {readinessBanner ? (
         <MeetingJoinBanner
-          message={meetingStatusBanner.message}
-          variant={meetingStatusBanner.variant}
-          topOffset={chromeTop + 48}
+          message={readinessBanner}
+          variant="info"
+          topOffset={readinessTop}
+        />
+      ) : null}
+
+      {joinBannerVisible ? (
+        <MeetingJoinBanner
+          message={meetingStatusBanner!.message}
+          variant={meetingStatusBanner!.variant}
+          topOffset={joinBannerTop}
           onDismiss={() => setStatusBannerDismissed(true)}
         />
       ) : null}

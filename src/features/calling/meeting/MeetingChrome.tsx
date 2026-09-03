@@ -247,7 +247,8 @@ export function MeetingChrome(props: {
           position: "absolute",
           top: chrome.topChrome,
           left: 12,
-          zIndex: 20,
+          zIndex: 50,
+          elevation: 10,
         }}
       >
         <ConnectionQualityPill

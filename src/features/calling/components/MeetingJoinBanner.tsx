@@ -58,7 +58,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 12,
     right: 12,
-    zIndex: 28,
+    zIndex: 55,
+    elevation: 8,
   },
   card: {
     flexDirection: "row",

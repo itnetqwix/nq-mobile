@@ -100,7 +100,7 @@ export function useMeetingPipControllers({
     }
     return {
       x: Math.max(0, pipBounds.width - focusPipSize.w - 12),
-      y: chrome.topChrome + 8,
+      y: chrome.topChrome + 48,
     };
   }, [
     meetingLayout.focusPip,
@@ -128,7 +128,7 @@ export function useMeetingPipControllers({
     if (meetingLayout.focusPip.nx != null) return;
     const pos = {
       x: Math.max(0, meetingBounds.width - focusPipSize.w - 12),
-      y: chrome.topChrome + 8,
+      y: chrome.topChrome + 48,
     };
     meetingLayout.updateFocusPip(pipPositionPatch(pos, focusPipSize));
   }, [

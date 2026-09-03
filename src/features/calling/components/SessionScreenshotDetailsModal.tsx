@@ -39,7 +39,6 @@ import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import {
-  computeScrollKeyboardPadding,
   keyboardAvoidingBehavior,
 } from "../../../lib/keyboard";
 import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";
@@ -85,7 +84,7 @@ export function SessionScreenshotDetailsModal({
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const overlay = useOverlaySheetStyles();
-  const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
+  const { keyboardOpen } = useKeyboardSheetInsets();
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       flex: { flex: 1 },
@@ -316,8 +315,6 @@ export function SessionScreenshotDetailsModal({
     }
   };
 
-  const scrollRef = React.useRef<ScrollView>(null);
-
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
       <KeyboardAvoidingView
@@ -330,7 +327,7 @@ export function SessionScreenshotDetailsModal({
             style={[
               overlay.backdrop,
               {
-                justifyContent: keyboardOpen ? "flex-end" : "center",
+                justifyContent: "center",
                 padding: space.md,
               },
             ]}
@@ -340,22 +337,11 @@ export function SessionScreenshotDetailsModal({
             </Pressable>
 
             <ScrollView
-              ref={scrollRef}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
-              automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
               contentContainerStyle={[
                 styles.scrollContent,
-                keyboardOpen ? { justifyContent: "flex-end" } : null,
-                {
-                  paddingBottom: computeScrollKeyboardPadding({
-                    keyboardOpen,
-                    keyboardHeight,
-                    safeBottom: space.md,
-                    closedBottomPad: space.md,
-                    footerSlot: 72,
-                  }),
-                },
+                { paddingBottom: space.md },
               ]}
             >
               <View style={styles.body}>
@@ -393,7 +379,6 @@ export function SessionScreenshotDetailsModal({
                   placeholderTextColor={c.textMuted}
                   value={title}
                   onChangeText={setTitle}
-                  onFocus={() => scrollRef.current?.scrollToEnd({ animated: true })}
                 />
                 <TextInput
                   style={styles.input}
@@ -406,7 +391,6 @@ export function SessionScreenshotDetailsModal({
                   blurOnSubmit
                   returnKeyType="done"
                   onSubmitEditing={Keyboard.dismiss}
-                  onFocus={() => scrollRef.current?.scrollToEnd({ animated: true })}
                 />
 
                 {uploadPending && !imageKey ? (

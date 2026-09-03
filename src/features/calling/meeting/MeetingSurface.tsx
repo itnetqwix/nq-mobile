@@ -35,6 +35,7 @@ import {
   INSTANT_LESSON_SOCKET_EVENTS,
   LESSON_SESSION_PHASE,
 } from "../../../lib/sessions/sessionContract";
+import { buildReadinessBanner } from "../lib/meetingBanner";
 import {
   clampSeekToBufferedEnd,
   REMOTE_SEEK_BUFFER_HEADROOM_SECONDS,
@@ -1139,27 +1140,16 @@ export function MeetingSurface({
 
   const meetingStatusBanner = liveLessonUx.statusBanner;
   const timerStatusHint = liveLessonUx.timerHint;
-  // Trainee: skip web-style "clip loaded / syncing" confirmation copy — auto-ready still runs.
   const hasSharedClips =
     clipSync.selectedClips.length > 0 || sessionBookingClips.length > 0;
-  const readinessBanner =
-    !videoReadiness.clipsInteractive && bothUsersForTimer
-      ? videoReadiness.sessionPhase === LESSON_SESSION_PHASE.COUNTDOWN &&
-        videoReadiness.countdownSecondsLeft != null
-        ? `Both ready — starting in ${videoReadiness.countdownSecondsLeft}s`
-        : videoReadiness.sessionPhase === LESSON_SESSION_PHASE.BOTH_READY
-          ? "Both ready — starting soon…"
-          : hasSharedClips &&
-              isTrainer &&
-              (videoReadiness.sessionPhase ===
-                LESSON_SESSION_PHASE.BUFFERING_VIDEO ||
-                videoReadiness.localReady)
-            ? videoReadiness.localReady
-              ? "Video Syncing..."
-              : "Loading videos…"
-            : null
-      : null;
-  const chromeStatusHint = readinessBanner || timerStatusHint;
+  const readinessBanner = buildReadinessBanner({
+    clipsInteractive: videoReadiness.clipsInteractive,
+    bothInLesson: bothUsersForTimer,
+    sessionPhase: videoReadiness.sessionPhase,
+    countdownSecondsLeft: videoReadiness.countdownSecondsLeft,
+    localReady: videoReadiness.localReady,
+    hasClips: hasSharedClips,
+  });
 
   const {
     pipBounds,
@@ -1417,7 +1407,10 @@ export function MeetingSurface({
     !!partnerQualityLabel;
 
   const networkBannerTop =
-    chrome.insets.top + (meetingStatusBanner ? 108 : 56) + 8;
+    chrome.insets.top +
+    (meetingStatusBanner || readinessBanner ? 108 : 56) +
+    (meetingStatusBanner && readinessBanner ? 52 : 0) +
+    8;
 
   const stackedBannerExtra =
     networkBannerVisible && partnerInSession && bothJoined ? 52 : 0;
@@ -1447,6 +1440,7 @@ export function MeetingSurface({
         meetingStatusBanner={meetingStatusBanner}
         statusBannerDismissed={statusBannerDismissed}
         setStatusBannerDismissed={setStatusBannerDismissed}
+        readinessBanner={readinessBanner}
         partnerInSession={partnerInSession}
         bothJoined={bothJoined}
         networkBannerDismissed={networkBannerDismissed}
@@ -1458,7 +1452,7 @@ export function MeetingSurface({
         toggleCamera={toggleCamera}
         lessonId={lessonId}
         escrowMilestone={escrowMilestone}
-        meetingStatusBannerVisible={!!meetingStatusBanner}
+        meetingStatusBannerVisible={!!meetingStatusBanner || !!readinessBanner}
         stackedBannerExtra={stackedBannerExtra}
       />
 
@@ -1601,7 +1595,7 @@ export function MeetingSurface({
         instantRecording={instantRecording}
         lessonTimer={lessonTimer}
         bothUsersForTimer={bothUsersForTimer}
-        timerStatusHint={chromeStatusHint}
+        timerStatusHint={timerStatusHint}
         startingInSeconds={videoReadiness.countdownSecondsLeft}
         onTimerCrossThreshold={onTimerCrossThreshold}
         screenshotCapturing={screenshot.capturing}

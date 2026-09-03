@@ -40,11 +40,11 @@ type ControlMetrics = {
 function getControlMetrics(size: "default" | "compact" | "slim"): ControlMetrics {
   if (size === "slim") {
     return {
-      trackHeight: 3,
-      trackRowHeight: 24,
-      thumbSize: 12,
-      playBtnSize: 26,
-      playIconSize: 12,
+      trackHeight: 6,
+      trackRowHeight: 32,
+      thumbSize: 16,
+      playBtnSize: 34,
+      playIconSize: 16,
     };
   }
   const compact = size === "compact";

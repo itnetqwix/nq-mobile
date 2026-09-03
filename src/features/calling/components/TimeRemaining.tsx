@@ -243,7 +243,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: "center",
-    zIndex: 32,
+    zIndex: 50,
+    elevation: 10,
   },
   wrapRight: {
     alignItems: "flex-end",
