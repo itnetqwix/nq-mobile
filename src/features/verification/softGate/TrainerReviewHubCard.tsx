@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -10,6 +9,7 @@ import { openShellSurface } from "../../../navigation/openShellSurface";
 import { ProfileCompletionPill } from "../../onboarding/components/ProfileCompletionPill";
 import { notifyAdminResubmit } from "../verificationApi";
 import { useTrainerSoftGate } from "./TrainerSoftGateContext";
+import { Icon } from "@/components/ui";
 
 const SUPPORT_EMAIL = "support@netqwix.com";
 
@@ -55,7 +55,7 @@ export function TrainerReviewHubCard() {
         <View style={[styles.chip, { backgroundColor: chip.color + "22" }]}>
           <Text style={[typography.caption, { color: chip.color, fontWeight: "700" }]}>{chip.label}</Text>
         </View>
-        <Ionicons name="shield-checkmark-outline" size={18} color={c.textSecondary} />
+        <Icon name="shield-checkmark-outline" size={18} color={c.textSecondary} />
       </View>
 
       {reviewStatus === "rejected" ? (
@@ -139,7 +139,7 @@ export function TrainerReviewHubCard() {
         accessibilityRole="button"
       >
         <Text style={[typography.body, { color: c.primary, fontWeight: "600" }]}>Continue in Settings</Text>
-        <Ionicons name="chevron-forward" size={16} color={c.primary} />
+        <Icon name="chevron-forward" size={16} color={c.primary} />
       </Pressable>
     </View>
   );

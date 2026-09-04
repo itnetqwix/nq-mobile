@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React from "react";
 import {
@@ -13,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemeColors } from "../../../theme";
+import { Icon } from "@/components/ui";
 import {
   compareTrainersStore,
   type CompareTrainerRow,
@@ -73,7 +73,7 @@ export function CompareTrainersModal({
             hitSlop={10}
             accessibilityLabel={t("common.close")}
           >
-            <Ionicons name="close" size={24} color={c.text} />
+            <Icon name="close" size={24} color={c.text} />
           </Pressable>
         </View>
 
@@ -110,7 +110,7 @@ export function CompareTrainersModal({
             style={[styles.clearAllBtn, { backgroundColor: c.surfaceMuted }]}
             accessibilityRole="button"
           >
-            <Ionicons name="trash-outline" size={16} color={c.textMuted} />
+            <Icon name="trash-outline" size={16} color={c.textMuted} />
             <Text style={[styles.clearAllText, { color: c.textMuted }]}>
               {t("bookExpert.compareClearAll")}
             </Text>
@@ -219,7 +219,7 @@ function CompareColumn({
             pressed && row.is_online && { opacity: 0.88 },
           ]}
         >
-          <Ionicons
+          <Icon
             name="flash"
             size={14}
             color={row.is_online ? c.brandTextOn : c.textMuted}
@@ -241,7 +241,7 @@ function CompareColumn({
             pressed && { opacity: 0.85 },
           ]}
         >
-          <Ionicons name="calendar-outline" size={14} color={c.brandNavy} />
+          <Icon name="calendar-outline" size={14} color={c.brandNavy} />
           <Text style={[styles.btnGhostText, { color: c.brandNavy }]}>
             {t("traineeDiscover.bookSession")}
           </Text>
@@ -255,7 +255,7 @@ function CompareColumn({
           style={styles.removeBtn}
           accessibilityRole="button"
         >
-          <Ionicons name="close-circle-outline" size={16} color={c.textMuted} />
+          <Icon name="close-circle-outline" size={16} color={c.textMuted} />
           <Text style={[styles.removeText, { color: c.textMuted }]}>
             {t("bookExpert.compareRemove")}
           </Text>

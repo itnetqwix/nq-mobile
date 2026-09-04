@@ -1,10 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { getTrainerName } from "../../../bookexpert/lib/trainerUtils";
+import { Icon } from "@/components/ui";
 
 type Props = {
   favorites: Record<string, unknown>[];
@@ -24,7 +24,7 @@ export function GuestSavedCoachesStrip({ favorites, onPress }: Props) {
   return (
     <View style={styles.root}>
       <View style={styles.headerRow}>
-        <Ionicons name="heart" size={16} color={c.danger} />
+        <Icon name="heart" size={16} color={c.danger} />
         <Text style={[typography.titleSm, { color: c.text }]}>
           {t("guest.saved.title")}
         </Text>

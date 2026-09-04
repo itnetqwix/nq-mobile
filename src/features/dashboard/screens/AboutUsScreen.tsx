@@ -2,12 +2,12 @@ import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { useQuery } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import { ScreenLoadingState } from "../../../components/ui";
 import { fetchCmsStaticPage } from "../../content/api/cmsApi";
 import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon } from "@/components/ui";
 
 const FEATURE_KEYS = [
   { icon: "videocam-outline" as const, key: "liveVideo" },
@@ -55,7 +55,7 @@ export function AboutUsScreen() {
         {FEATURE_KEYS.map((feature) => (
           <View key={feature.key} style={styles.featureRow}>
             <View style={styles.featureIcon}>
-              <Ionicons name={feature.icon} size={22} color={c.iconPrimary} />
+              <Icon name={feature.icon} size={22} color={c.iconPrimary} />
             </View>
             <View style={styles.featureText}>
               <Text style={styles.featureTitle}>

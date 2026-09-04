@@ -16,7 +16,6 @@
  * we render the empty state instead of an error toast.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback } from "react";
 import { FlashList } from "@shopify/flash-list";
@@ -45,11 +44,12 @@ import {
 import { useSaveCardFlow } from "../hooks/useSaveCardFlow";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { WalletStackParamList } from "../navigation/WalletNavigator";
+import { Icon, type IconName } from "@/components/ui";
 
 type Props = NativeStackScreenProps<WalletStackParamList, "WalletPaymentMethods">;
 
 /**
- * Card-brand → icon mapping. Ionicons doesn't ship per-brand glyphs so we
+ * Card-brand → icon mapping. Hugeicons doesn't ship per-brand glyphs so we
  * fall back to generic `card-outline` for unrecognised brands; the brand
  * label below the last-4 still clarifies which card it is.
  */
@@ -103,7 +103,7 @@ function PaymentRow({
   const c = useThemeColors();
   const { t  } = useAppTranslation();
   const isWallet = !!method.walletType;
-  const iconName: keyof typeof Ionicons.glyphMap = isWallet
+  const iconName: IconName = isWallet
     ? method.walletType === "apple_pay"
       ? "logo-apple"
       : "wallet-outline"
@@ -123,7 +123,7 @@ function PaymentRow({
   return (
     <View style={styles.row}>
       <View style={[styles.brandBox, { backgroundColor: brandColor(method.brand) }]}>
-        <Ionicons name={iconName} size={22} color={c.brandTextOn} />
+        <Icon name={iconName} size={22} color={c.brandTextOn} />
       </View>
       <View style={styles.rowInfo}>
         <View style={styles.rowTitleLine}>
@@ -143,7 +143,7 @@ function PaymentRow({
             onPress={() => onMakeDefault(method.id)}
             style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
           >
-            <Ionicons name="star-outline" size={18} color={c.iconPrimary} />
+            <Icon name="star-outline" size={18} color={c.iconPrimary} />
           </Pressable>
         ) : null}
         <Pressable
@@ -152,7 +152,7 @@ function PaymentRow({
           onPress={() => onRemove(method.id, !!method.isDefault)}
           style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
         >
-          <Ionicons name="trash-outline" size={18} color={c.danger} />
+          <Icon name="trash-outline" size={18} color={c.danger} />
         </Pressable>
       </View>
     </View>
@@ -353,7 +353,7 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
             onPress={() => void handleAddCard()}
             disabled={saveCardBusy}
           >
-            <Ionicons name="add-circle-outline" size={22} color={c.brandNavy} />
+            <Icon name="add-circle-outline" size={22} color={c.brandNavy} />
             <View style={{ flex: 1 }}>
               <Text style={styles.addCardTitle}>
                 {t("wallet.cards.addCard", { defaultValue: "Add a card" })}
@@ -364,7 +364,7 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
                 })}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+            <Icon name="chevron-forward" size={18} color={c.textMuted} />
           </Pressable>
         }
         ListEmptyComponent={

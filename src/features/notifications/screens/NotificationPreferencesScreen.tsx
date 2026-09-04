@@ -9,7 +9,6 @@ import {
   Linking,
   ActivityIndicator,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -42,6 +41,7 @@ import {
 } from "../pushTokens";
 import { QuietHoursSheet } from "../components/QuietHoursSheet";
 import { MuteForSheet } from "../components/MuteForSheet";
+import { Icon, type IconName } from "@/components/ui";
 
 function pushHealthCopy(health: PushRegistryHealth): string | null {
   switch (health.status) {
@@ -61,7 +61,7 @@ function pushHealthCopy(health: PushRegistryHealth): string | null {
 }
 const CATEGORY_ICONS: Record<
   NotificationCategoryId,
-  keyof typeof Ionicons.glyphMap
+  IconName
 > = {
   messages: "chatbubble-ellipses-outline",
   bookings: "calendar-outline",
@@ -297,7 +297,7 @@ export function NotificationPreferencesScreen() {
                     <Text style={styles.unmuteLabel}>Unmute</Text>
                   </Pressable>
                 ) : (
-                  <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
+                  <Icon name="chevron-forward" size={20} color={c.textMuted} />
                 )
               }
             />
@@ -311,7 +311,7 @@ export function NotificationPreferencesScreen() {
                   : "Off"
               }
               onPress={() => setQuietSheetOpen(true)}
-              rightAdornment={<Ionicons name="chevron-forward" size={20} color={c.textMuted} />}
+              rightAdornment={<Icon name="chevron-forward" size={20} color={c.textMuted} />}
             />
           </Card>
 
@@ -337,7 +337,7 @@ export function NotificationPreferencesScreen() {
                 >
                   <View style={styles.matrixRowLeft}>
                     <View style={[styles.iconBubble, { backgroundColor: c.brandAccentSubtle }]}>
-                      <Ionicons name={CATEGORY_ICONS[cat]} size={18} color={c.brandAccent} />
+                      <Icon name={CATEGORY_ICONS[cat]} size={18} color={c.brandAccent} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[typography.titleSm, { color: c.text }]}>
@@ -384,9 +384,9 @@ export function NotificationPreferencesScreen() {
                       cadenceBusy && selected ? (
                         <ActivityIndicator size="small" color={c.brandAccent} />
                       ) : selected ? (
-                        <Ionicons name="checkmark-circle" size={22} color={c.brandAccent} />
+                        <Icon name="checkmark-circle" size={22} color={c.brandAccent} />
                       ) : (
-                        <Ionicons name="ellipse-outline" size={22} color={c.neutral300} />
+                        <Icon name="ellipse-outline" size={22} color={c.neutral300} />
                       )
                     }
                     onPress={() => void handleCadenceChange(cadence)}

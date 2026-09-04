@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useThemeColors } from "../../theme";
+import { Icon } from "./Icon";
 
 type Props = {
   visible: boolean;
@@ -23,7 +23,7 @@ export function PasswordVisibilityToggle({ visible, onToggle }: Props) {
           : t("common.showPassword", { defaultValue: "Show password" })
       }
     >
-      <Ionicons
+      <Icon
         name={visible ? "eye-off-outline" : "eye-outline"}
         size={22}
         color={c.textMuted}

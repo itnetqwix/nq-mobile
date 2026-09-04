@@ -9,7 +9,6 @@
  * Sizes: `sm` (36px), `md` (44px — accessibility floor), `lg` (52px).
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import {
   ActivityIndicator,
@@ -32,6 +31,7 @@ import { A11Y_MAX_FONT_SIZE_MULTIPLIER } from "../../lib/a11y";
 import type { AppColors } from "../../theme";
 import { haptics } from "../../lib/haptics";
 import { durations, radii, space, typography, useThemeColors } from "../../theme";
+import { Icon, type IconName } from "./Icon";
 
 export type ButtonVariant =
   | "primary"
@@ -51,8 +51,8 @@ export type ButtonProps = Omit<PressableProps, "children"> & {
   loading?: boolean;
   /** Brief success checkmark after loading (pay / submit flows). */
   success?: boolean;
-  leftIcon?: keyof typeof Ionicons.glyphMap;
-  rightIcon?: keyof typeof Ionicons.glyphMap;
+  leftIcon?: IconName;
+  rightIcon?: IconName;
   /** Full width by default — pass false to shrink to content. */
   fullWidth?: boolean;
   /**
@@ -152,13 +152,13 @@ export function Button({
       ]}
     >
       {success ? (
-        <Ionicons name="checkmark-circle" size={sizing.iconSize + 4} color={labelColor} />
+        <Icon name="checkmark-circle" size={sizing.iconSize + 4} color={labelColor} />
       ) : loading ? (
         <ActivityIndicator color={labelColor} />
       ) : (
         <View style={styles.content}>
           {leftIcon ? (
-            <Ionicons
+            <Icon
               name={leftIcon}
               size={sizing.iconSize}
               color={labelColor}
@@ -178,7 +178,7 @@ export function Button({
             {text}
           </Text>
           {rightIcon ? (
-            <Ionicons
+            <Icon
               name={rightIcon}
               size={sizing.iconSize}
               color={labelColor}

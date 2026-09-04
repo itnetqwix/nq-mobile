@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useRef } from "react";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
@@ -33,6 +32,7 @@ import {
   useNotifications,
 } from "./NotificationContext";
 import { localizeNotificationItem } from "../../lib/intl/notificationCopy";
+import { Icon, type IconName } from "@/components/ui";
 
 const AUTO_DISMISS_MS = 5500;
 
@@ -178,7 +178,7 @@ function ToastRow({
           />
         ) : (
           <View style={[styles.avatar, styles.avatarFb]}>
-            <Ionicons name={icon} size={20} color={c.brandTextOn} />
+            <Icon name={icon} size={20} color={c.brandTextOn} />
           </View>
         )}
         <View style={styles.text}>
@@ -201,14 +201,14 @@ function ToastRow({
           accessibilityRole="button"
           accessibilityLabel={t("notifications.dismissA11y")}
         >
-          <Ionicons name="close" size={18} color={c.brandTextOn} />
+          <Icon name="close" size={18} color={c.brandTextOn} />
         </Pressable>
       </Pressable>
     </Animated.View>
   );
 }
 
-function pickIcon(title?: string): keyof typeof Ionicons.glyphMap {
+function pickIcon(title?: string): IconName {
   const t = (title ?? "").toLowerCase();
   if (t.includes("join")) return "person-circle-outline";
   if (t.includes("left")) return "exit-outline";

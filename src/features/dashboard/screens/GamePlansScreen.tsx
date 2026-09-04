@@ -10,8 +10,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
-import { EmptyState, GamePlanCardSkeleton, ImageWithSkeleton } from "../../../components/ui";
+import { Avatar, EmptyState, GamePlanCardSkeleton, ImageWithSkeleton, Pill } from "../../../components/ui";
 import { radii, shadows, space, typography, useThemeColors, useThemedStyles, type AppColors } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { isLikelyPdf } from "../../../lib/clipMediaUrl";
@@ -28,7 +27,10 @@ import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing
 import {
   resolveSessionRecordingPlaybackUrl,
   shareSessionRecordingWithPartner,
+  type RecordingQuality,
+  type RecordingRendition,
 } from "../../calling/sessionRecordingApi";
+import { Icon, type IconName } from "@/components/ui";
 import {
   pickViewerRecordingTake,
   recordingCardKind,
@@ -63,7 +65,7 @@ function formatReportDate(
 type KindType = "image" | "pdf" | "video" | "audio" | "none";
 
 type KindMeta = {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   color: string;
   bg: string;
@@ -274,6 +276,8 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     mode: LockerViewerMode;
     planId?: string;
     watermarkSessionId?: string;
+    recordingRenditions?: RecordingRendition[];
+    recordingQuality?: RecordingQuality | null;
   } | null>(null);
 
   const [editPlan, setEditPlan] = useState<{
@@ -336,13 +340,15 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
       }
       try {
         if (!sessionId) throw new Error("Missing session");
-        const uri = await resolveSessionRecordingPlaybackUrl(sessionId);
+        const playback = await resolveSessionRecordingPlaybackUrl(sessionId);
         setViewer({
-          uri,
+          uri: playback.url,
           title,
           mode: "video",
           planId: String(item._id ?? "").trim() || undefined,
           watermarkSessionId: sessionId,
+          recordingRenditions: playback.renditions,
+          recordingQuality: playback.quality,
         });
       } catch (e: unknown) {
         Alert.alert(
@@ -565,7 +571,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         ) : (
           <>
             <View style={styles.listHeader}>
-              <Ionicons name="folder-open-outline" size={18} color={c.brandNavy} />
+              <Icon name="folder-open-outline" size={18} color={c.brandNavy} />
               <Text style={styles.listHeaderText}>
                 {isFiltering && filteredPlans.length !== totalPlans
                   ? mode === "recordings"
@@ -598,7 +604,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                 { borderColor: c.border, backgroundColor: c.surfaceElevated },
               ]}
             >
-              <Ionicons name="search-outline" size={18} color={c.textMuted} />
+              <Icon name="search-outline" size={18} color={c.textMuted} />
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
@@ -622,7 +628,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                   accessibilityRole="button"
                   accessibilityLabel={t("gamePlans.clearSearchA11y", { defaultValue: "Clear search" })}
                 >
-                  <Ionicons name="close-circle" size={18} color={c.textMuted} />
+                  <Icon name="close-circle" size={18} color={c.textMuted} />
                 </Pressable>
               ) : null}
             </View>
@@ -663,7 +669,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
 
             {filteredPlans.length === 0 ? (
               <View style={styles.emptyFilterBox}>
-                <Ionicons name="search-outline" size={22} color={c.textMuted} />
+                <Icon name="search-outline" size={22} color={c.textMuted} />
                 <Text style={styles.emptyFilter}>
                   {t("gamePlans.noSearchResults", {
                     defaultValue: "No game plans match your search.",
@@ -727,7 +733,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
 
                   const showPlayAffordance = kind === "video" || kind === "audio";
                   const showPreviewAffordance = kind === "image";
-                  const previewIcon: keyof typeof Ionicons.glyphMap =
+                  const previewIcon: IconName =
                     kind === "pdf" ? "document-text-outline" : "expand-outline";
 
                   return (
@@ -757,7 +763,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                           />
                         ) : (
                           <View style={[styles.planHeroPlaceholder, { backgroundColor: km.bg }]}>
-                            <Ionicons name={km.icon} size={44} color={km.color} />
+                            <Icon name={km.icon} size={44} color={km.color} />
                           </View>
                         )}
                         <View style={styles.heroBadgeRow}>
@@ -777,14 +783,14 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                           ) : null}
                           {pdfPending ? (
                             <View style={styles.badgePending}>
-                              <Ionicons name="hourglass-outline" size={11} color={c.brandNavy} />
+                              <Icon name="hourglass-outline" size={11} color={c.brandNavy} />
                               <Text style={styles.badgePendingText}>
                                 {t("gamePlans.badgeGenerating", { defaultValue: "Generating PDF…" })}
                               </Text>
                             </View>
                           ) : (
                             <View style={[styles.badgeKind, { backgroundColor: c.surfaceOnMedia }]}>
-                              <Ionicons name={km.icon} size={12} color={km.color} />
+                              <Icon name={km.icon} size={12} color={km.color} />
                               <Text style={[styles.badgeKindText, { color: km.color }]}>
                                 {km.label}
                               </Text>
@@ -809,19 +815,19 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                             accessibilityRole="button"
                             accessibilityLabel={t("gamePlans.editPlan", { defaultValue: "Edit game plan" })}
                           >
-                            <Ionicons name="create-outline" size={18} color={c.brandNavy} />
+                            <Icon name="create-outline" size={18} color={c.brandNavy} />
                           </Pressable>
                         ) : null}
                         {showPlayAffordance ? (
                           <View style={styles.playOverlay} pointerEvents="none">
                             <View style={styles.playCircle}>
-                              <Ionicons name="play" size={22} color={c.brandTextOn} />
+                              <Icon name="play" size={22} color={c.brandTextOn} />
                             </View>
                           </View>
                         ) : showPreviewAffordance ? (
                           <View style={styles.playOverlay} pointerEvents="none">
                             <View style={styles.previewCircle}>
-                              <Ionicons name={previewIcon} size={22} color={c.brandTextOn} />
+                              <Icon name={previewIcon} size={22} color={c.brandTextOn} />
                             </View>
                           </View>
                         ) : null}
@@ -831,67 +837,107 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                           <Text style={styles.planTitle} numberOfLines={2}>
                             {title}
                           </Text>
-                          <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+                          <Icon name="chevron-forward" size={18} color={c.textMuted} />
                         </View>
-                        <Text style={styles.metaText} numberOfLines={1}>
-                          {lessonDate ?? sectionDate}
-                        </Text>
-                        {isTrainer && traineeLabel ? (
-                          <Text style={styles.metaText} numberOfLines={1}>
-                            {t("gamePlans.withTrainee", {
-                              defaultValue: "With {{name}}",
-                              name: traineeLabel,
-                            })}
+
+                        <View style={styles.peopleRow}>
+                          <Avatar
+                            name={isTrainer ? traineeLabel : trainerLabel}
+                            size="xs"
+                          />
+                          <Text style={styles.peopleText} numberOfLines={1}>
+                            {isTrainer
+                              ? traineeLabel
+                                ? t("gamePlans.withTrainee", {
+                                    defaultValue: "With {{name}}",
+                                    name: traineeLabel,
+                                  })
+                                : lessonDate ?? sectionDate
+                              : trainerLabel
+                                ? t("gamePlans.fromCoach", {
+                                    defaultValue: "Expert {{name}}",
+                                    name: trainerLabel,
+                                  })
+                                : lessonDate ?? sectionDate}
                           </Text>
-                        ) : null}
-                        {!isTrainer && trainerLabel ? (
-                          <Text style={styles.metaText} numberOfLines={1}>
-                            {t("gamePlans.fromCoach", {
-                              defaultValue: "Expert {{name}}",
-                              name: trainerLabel,
-                            })}
+                          <Text style={styles.peopleDate} numberOfLines={1}>
+                            {lessonDate ?? sectionDate}
                           </Text>
-                        ) : null}
+                        </View>
+
                         {mode === "recordings" ? (
-                          <>
-                            <Text style={styles.metaText} numberOfLines={1}>
-                              {[
-                                (() => {
-                                  const st = String(visibleTake(item, myId)?.status || "");
-                                  if (st === "processing" || st === "uploading")
-                                    return "Processing — ready later today";
-                                  if (st === "failed") return "Couldn’t save";
-                                  return session?.is_instant
-                                    ? "Instant lesson"
-                                    : "Scheduled lesson";
-                                })(),
-                                durationLabel,
-                              ]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </Text>
-                            {take?.status === "ready" &&
-                            (take?.is_owner === true ||
-                              String(take?.owner_id || "") ===
-                                myId) ? (
-                              <Pressable
-                                onPress={() => shareRecording(item)}
-                                hitSlop={8}
-                                style={{ marginTop: 8 }}
-                                accessibilityRole="button"
-                                accessibilityLabel="Share with lesson partner"
-                              >
-                                <Text style={{ color: c.brand, fontWeight: "700", fontSize: 12 }}>
-                                  Share with lesson partner
-                                </Text>
-                              </Pressable>
+                          (() => {
+                            const st = String(visibleTake(item, myId)?.status || "");
+                            const isProcessing = st === "processing" || st === "uploading";
+                            const isFailed = st === "failed";
+                            const lessonKindLabel = session?.is_instant
+                              ? t("gamePlans.instantLesson", { defaultValue: "Instant lesson" })
+                              : t("gamePlans.scheduledLesson", { defaultValue: "Scheduled lesson" });
+                            return (
+                              <>
+                                <View style={styles.chipRow}>
+                                  {isProcessing ? (
+                                    <View style={[styles.processingChip, { backgroundColor: c.warningSubtle }]}>
+                                      <ActivityIndicator size="small" color={c.warningText} />
+                                      <Text style={[styles.processingChipText, { color: c.warningText }]}>
+                                        {t("sessionRecordings.processing", {
+                                          defaultValue: "Processing — ready later today",
+                                        })}
+                                      </Text>
+                                    </View>
+                                  ) : isFailed ? (
+                                    <Pill
+                                      label={t("sessionRecordings.failed", { defaultValue: "Couldn't save" })}
+                                      tone="danger"
+                                      icon="alert-circle-outline"
+                                    />
+                                  ) : (
+                                    <Pill label={lessonKindLabel} tone="neutral" />
+                                  )}
+                                  {durationLabel ? (
+                                    <Pill label={durationLabel} tone="info" icon="time-outline" />
+                                  ) : null}
+                                </View>
+                                {take?.status === "ready" &&
+                                (take?.is_owner === true ||
+                                  String(take?.owner_id || "") === myId) ? (
+                                  <Pressable
+                                    onPress={() => shareRecording(item)}
+                                    hitSlop={8}
+                                    style={styles.shareLink}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Share with lesson partner"
+                                  >
+                                    <Icon name="share-outline" size={13} color={c.brand} />
+                                    <Text style={styles.shareLinkText}>
+                                      {t("sessionRecordings.shareWithPartner", {
+                                        defaultValue: "Share with lesson partner",
+                                      })}
+                                    </Text>
+                                  </Pressable>
+                                ) : null}
+                              </>
+                            );
+                          })()
+                        ) : (
+                          <View style={styles.chipRow}>
+                            {isDraft ? (
+                              <Pill
+                                label={t("gamePlans.badgeDraft", { defaultValue: "Draft" })}
+                                tone="warning"
+                              />
+                            ) : (
+                              <Pill
+                                label={t("gamePlans.badgePublished", { defaultValue: "Published" })}
+                                tone="success"
+                                icon="checkmark-circle"
+                              />
+                            )}
+                            {!isTrainer && updatedLabel ? (
+                              <Pill label={updatedLabel} tone="brand" />
                             ) : null}
-                          </>
-                        ) : !isTrainer && updatedLabel ? (
-                          <Text style={styles.updatedHint} numberOfLines={1}>
-                            {updatedLabel}
-                          </Text>
-                        ) : null}
+                          </View>
+                        )}
                       </View>
                     </Pressable>
                   );
@@ -927,6 +973,8 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         planId={viewer?.planId}
         watermarkSessionId={viewer?.watermarkSessionId}
         watermarkEmail={(user as { email?: string } | null)?.email}
+        recordingRenditions={viewer?.recordingRenditions}
+        recordingQuality={viewer?.recordingQuality}
       />
     </>
   );
@@ -954,9 +1002,9 @@ function useStyles() {
         borderWidth: 1,
         borderRadius: radii.md,
         paddingHorizontal: space.sm,
-        paddingVertical: 10,
-        marginBottom: space.sm,
-        minHeight: 44,
+        paddingVertical: 8,
+        marginBottom: space.xs,
+        minHeight: 40,
       },
       searchBarActive: {
         borderColor: palette.brandNavy,
@@ -970,15 +1018,15 @@ function useStyles() {
       filterRow: {
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: space.xs,
-        marginBottom: space.sm,
+        gap: 6,
+        marginBottom: space.xs,
       },
       filterChip: {
-        paddingHorizontal: 12,
-        paddingVertical: 8,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
         borderRadius: radii.pill,
         borderWidth: 1,
-        minHeight: 36,
+        minHeight: 32,
         justifyContent: "center",
       },
       filterChipOn: {
@@ -1152,6 +1200,56 @@ function useStyles() {
         color: palette.brandNavy,
         fontWeight: "600",
         marginTop: 4,
+      },
+      peopleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        marginTop: 2,
+      },
+      peopleText: {
+        ...typography.bodySm,
+        color: palette.text,
+        fontWeight: "600",
+        flexShrink: 1,
+      },
+      peopleDate: {
+        ...typography.caption,
+        color: palette.textMuted,
+        marginLeft: "auto",
+        flexShrink: 0,
+      },
+      chipRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: 6,
+        marginTop: 8,
+      },
+      processingChip: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: radii.pill,
+      },
+      processingChipText: {
+        ...typography.label,
+        fontSize: 12,
+        fontWeight: "700",
+      },
+      shareLink: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        marginTop: 8,
+        alignSelf: "flex-start",
+      },
+      shareLinkText: {
+        ...typography.bodySm,
+        color: palette.brand,
+        fontWeight: "700",
       },
     })
   );

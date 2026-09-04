@@ -11,7 +11,6 @@ import {
   UIManager,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { Button, FormField, KeyboardAwareScrollScreen } from "../../../components/ui";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
@@ -24,6 +23,7 @@ import { queryKeys } from "../../../lib/queryKeys";
 import { FAQ_SECTIONS, type FaqItem, type FaqSection } from "../content/faqContent";
 import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing";
 import { fuzzySearch } from "../../../lib/search/fuzzyMatch";
+import { Icon } from "@/components/ui";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -137,7 +137,7 @@ export function FaqScreen() {
       <Text style={styles.heroSub}>{t("faq.heroSub")}</Text>
 
       <View style={styles.searchRow}>
-        <Ionicons name="search" size={18} color={c.iconMuted} />
+        <Icon name="search" size={18} color={c.iconMuted} />
         <TextInput
           value={query}
           onChangeText={setQuery}
@@ -157,14 +157,14 @@ export function FaqScreen() {
             accessibilityRole="button"
             accessibilityLabel={t("common.clear", { defaultValue: "Clear" })}
           >
-            <Ionicons name="close-circle" size={18} color={c.iconMuted} />
+            <Icon name="close-circle" size={18} color={c.iconMuted} />
           </Pressable>
         ) : null}
       </View>
 
       {query.trim().length > 0 && filteredSections.length === 0 ? (
         <View style={styles.emptySearch}>
-          <Ionicons name="search" size={20} color={c.iconMuted} />
+          <Icon name="search" size={20} color={c.iconMuted} />
           <Text style={[typography.bodySm, { color: c.textMuted, textAlign: "center" }]}>
             {t("faq.noResults", {
               defaultValue: "No matches yet — try simpler keywords or ask the team below.",
@@ -186,7 +186,7 @@ export function FaqScreen() {
                 >
                   <View style={styles.cardHead}>
                     <Text style={styles.q}>{item.q}</Text>
-                    <Ionicons
+                    <Icon
                       name={open ? "chevron-up" : "chevron-down"}
                       size={18}
                       color={c.textMuted}

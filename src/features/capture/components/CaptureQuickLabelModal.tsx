@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import {
   StyleSheet,
@@ -11,6 +10,7 @@ import { Button } from "../../../components/ui";
 import { KeyboardFormModal } from "../../../components/ui/KeyboardFormModal";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -118,7 +118,7 @@ export function CaptureQuickLabelModal({
       }
     >
       <View style={styles.iconBadge}>
-        <Ionicons name="film-outline" size={26} color={c.brandNavy} />
+        <Icon name="film-outline" size={26} color={c.brandNavy} />
       </View>
       <Text style={styles.title}>{t("capture.quickLabel.title")}</Text>
       <Text style={styles.sub}>{t("capture.quickLabel.subtitle")}</Text>

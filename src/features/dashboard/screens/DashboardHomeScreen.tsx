@@ -11,7 +11,6 @@ import {
   View,
 } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import * as Notifications from "expo-notifications";
 import { PendingAuthResumeBridge } from "../../auth/components/PendingAuthResumeBridge";
 import { useAuth } from "../../auth/context/AuthContext";
@@ -94,6 +93,7 @@ import { HomeOffersCarousel } from "../../home/components/HomeOffersCarousel";
 import { StickyBottomPromoBar } from "../../home/components/StickyBottomPromoBar";
 import { DiscoverHomeChrome } from "../../home/layout/DiscoverHomeChrome";
 import { useHomeScrollHandler } from "../../home/hooks/useHomeScrollHandler";
+import { Icon, type IconName } from "@/components/ui";
 
 function useDashboardHomeStyles() {
   return useThemedStyles((palette) => StyleSheet.create({
@@ -342,7 +342,7 @@ function QuickActionButton({
   label,
   onPress,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   onPress: () => void;
 }) {
@@ -355,7 +355,7 @@ function QuickActionButton({
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Ionicons name={icon} size={26} color={themeColors.brandNavy} />
+      <Icon name={icon} size={26} color={themeColors.brandNavy} />
       <Text style={styles.quickBtnText}>{label}</Text>
     </Pressable>
   );
@@ -611,7 +611,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
             accessibilityLabel={t("dashboardHome.walletA11y")}
             accessibilityRole="button"
           >
-            <Ionicons name="wallet-outline" size={24} color={themeColors.brandNavy} />
+            <Icon name="wallet-outline" size={24} color={themeColors.brandNavy} />
           </Pressable>
           <NotificationBellButton
             onPress={() => openShell("notifications")}
@@ -1176,7 +1176,7 @@ function LockerLiveLessonBanner({
           isActive ? styles.iconWrapActive : styles.iconWrapUpcoming,
         ]}
       >
-        <Ionicons
+        <Icon
           name={isActive ? "radio-button-on" : "calendar-outline"}
           size={20}
           color={isActive ? c.success : c.warning}

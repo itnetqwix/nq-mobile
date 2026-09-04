@@ -14,7 +14,6 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
-import { Ionicons } from "@expo/vector-icons";
 import {
   Button,
   EmptyState,
@@ -44,6 +43,7 @@ import { useChatRoomChrome } from "../../chats/hooks/useChatRoomChrome";
 import { ChatRoomScreen } from "../../chats/screens/ChatRoomScreen";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { FriendDetailScreen } from "./FriendDetailScreen";
+import { Icon } from "@/components/ui";
 
 const PRIMARY_TABS = [
   { key: "friends", labelKey: "friends.tabs.friends" },
@@ -183,11 +183,11 @@ function FriendCard({
             {messageBusy ? (
               <ActivityIndicator size="small" color={c.brandNavy} />
             ) : (
-              <Ionicons name="chatbubble-outline" size={20} color={c.brandNavy} />
+              <Icon name="chatbubble-outline" size={20} color={c.brandNavy} />
             )}
           </Pressable>
           <Pressable onPress={showActions} hitSlop={8} style={styles.iconBtn}>
-            <Ionicons name="ellipsis-horizontal" size={20} color={c.textMuted} />
+            <Icon name="ellipsis-horizontal" size={20} color={c.textMuted} />
           </Pressable>
         </View>
       </View>
@@ -615,7 +615,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
               onPress={() => setTab(item.key)}
               style={[styles.quickLink, active && styles.quickLinkActive]}
             >
-              <Ionicons
+              <Icon
                 name={item.key === "share" ? "share-social-outline" : "person-add-outline"}
                 size={16}
                 color={active ? c.brandTextOn : c.brandNavy}

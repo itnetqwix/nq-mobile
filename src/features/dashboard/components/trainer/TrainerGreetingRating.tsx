@@ -1,12 +1,12 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "../../../../components/ui";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { fetchMyTrainerStats } from "../../../home/api/homeApi";
+import { Icon } from "@/components/ui";
 
 type Props = {
   onPress: () => void;
@@ -54,14 +54,14 @@ export function TrainerGreetingRating({ onPress }: Props) {
           : t("trainerDashboard.noReviewsYet")
       }
     >
-      <Ionicons name="star" size={16} color={c.warning} />
+      <Icon name="star" size={16} color={c.warning} />
       <Text style={styles.rating}>{hasRating ? avg!.toFixed(1) : "—"}</Text>
       <Text style={styles.count}>
         {count > 0
           ? t("traineeDiscover.reviewCount", { count })
           : t("trainerDashboard.noReviewsYet")}
       </Text>
-      <Ionicons name="chevron-forward" size={14} color={c.textMuted} />
+      <Icon name="chevron-forward" size={14} color={c.textMuted} />
     </Pressable>
   );
 }

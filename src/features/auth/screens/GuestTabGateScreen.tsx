@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -9,11 +8,12 @@ import { useRequireAuth } from "../hooks/useRequireAuth";
 import { peekPendingAuthIntent } from "../lib/pendingAuthIntent";
 import { getTrainerName } from "../../bookexpert/lib/trainerUtils";
 import type { AuthIntent } from "../types/authIntent";
+import { Icon, type IconName } from "@/components/ui";
 
 type Flavor = "schedule" | "chats" | "generic";
 
 type Props = {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   titleKey: string;
   bodyKey: string;
   /** Which mock preview to show in the background. Defaults to "generic". */
@@ -105,12 +105,12 @@ export function GuestTabGateScreen({ icon, titleKey, bodyKey, flavor = "generic"
                 </Text>
               </View>
               <View style={styles.lockBadge}>
-                <Ionicons name="lock-closed" size={14} color={c.brandTextOn} />
+                <Icon name="lock-closed" size={14} color={c.brandTextOn} />
               </View>
             </View>
           ) : (
             <View style={styles.iconWrap}>
-              <Ionicons name={icon} size={32} color={c.brandAccent} />
+              <Icon name={icon} size={32} color={c.brandAccent} />
             </View>
           )}
 
@@ -219,13 +219,13 @@ function GenericMock({
   palette,
   mockStyles,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   palette: ReturnType<typeof useThemeColors>;
   mockStyles: MockStyles;
 }) {
   return (
     <View style={mockStyles.generic}>
-      <Ionicons name={icon} size={120} color={palette.brandAccentSubtle} />
+      <Icon name={icon} size={120} color={palette.brandAccentSubtle} />
     </View>
   );
 }

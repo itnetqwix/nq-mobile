@@ -2,12 +2,12 @@
  * Collapsible settings group — denser Settings UX with nested sections.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { haptics } from "../../lib/haptics";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { Card } from "./Card";
+import { Icon } from "./Icon";
 
 type Props = {
   label: string;
@@ -46,7 +46,7 @@ export function SettingsAccordion({
             </Text>
           ) : null}
         </View>
-        <Ionicons
+        <Icon
           name={open ? "chevron-up" : "chevron-down"}
           size={16}
           color={c.textMuted}

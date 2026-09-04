@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import {
@@ -17,6 +16,7 @@ import { haptics } from "../../../lib/haptics";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Tab = "recap" | "gameplan";
 
@@ -169,7 +169,7 @@ export function TrainerLessonWrapUpSheet({
               },
             ]}
           >
-            <Ionicons
+            <Icon
               name="paper-plane"
               size={16}
               color={hasContent ? c.brandTextOn : c.textMuted}
@@ -194,7 +194,7 @@ export function TrainerLessonWrapUpSheet({
                 onPress={onOpenGamePlan}
                 style={[styles.gameBtn, { backgroundColor: c.brandNavy }]}
               >
-                <Ionicons name="document-text-outline" size={18} color={c.brandTextOn} />
+                <Icon name="document-text-outline" size={18} color={c.brandTextOn} />
                 <Text style={[styles.primaryText, { color: c.brandTextOn }]}>Open game plan</Text>
               </Pressable>
             </>

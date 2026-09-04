@@ -12,7 +12,6 @@
  * after 7 days and the user can re-request a new export anytime.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useMemo } from "react";
 import { ActivityIndicator, Alert, Linking, StyleSheet, Text, View } from "react-native";
@@ -32,6 +31,7 @@ import {
   type DataExportStatus,
 } from "../api/privacyApi";
 import { saveAndShareDataExportBundle } from "../lib/saveDataExportBundle";
+import { Icon } from "@/components/ui";
 
 const EXPORT_KEY = ["settings", "dataExport"] as const;
 
@@ -167,7 +167,7 @@ export function DataExportScreen() {
 
       <Card variant="outlined" padding="md" style={{ marginBottom: space.md }}>
         <View style={{ flexDirection: "row", gap: space.sm }}>
-          <Ionicons name="cloud-download-outline" size={22} color={c.iconPrimary} />
+          <Icon name="cloud-download-outline" size={22} color={c.iconPrimary} />
           <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>
             {t("dataExport.lead", {
               defaultValue:
@@ -213,7 +213,7 @@ export function DataExportScreen() {
           },
         ].map((row) => (
           <View key={row.icon} style={styles.bulletRow}>
-            <Ionicons name={row.icon} size={18} color={c.iconPrimary} />
+            <Icon name={row.icon} size={18} color={c.iconPrimary} />
             <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>{row.text}</Text>
           </View>
         ))}
@@ -225,7 +225,7 @@ export function DataExportScreen() {
         <ActivityIndicator color={c.brandAccent} style={{ marginVertical: space.md }} />
       ) : (
         <View style={styles.statusCard}>
-          <Ionicons
+          <Icon
             name={
               status.state === "ready"
                 ? "checkmark-circle"

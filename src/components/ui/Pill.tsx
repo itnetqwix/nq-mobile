@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import type { AppColors } from "../../theme";
 import { radii, typography, useThemeColors } from "../../theme";
+import { Icon, type IconName } from "./Icon";
 
 export type PillTone =
   | "neutral"
@@ -14,7 +14,7 @@ export type PillTone =
 export type PillProps = {
   label: string;
   tone?: PillTone;
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: IconName;
   style?: ViewStyle;
 };
 
@@ -24,7 +24,7 @@ export function Pill({ label, tone = "neutral", icon, style }: PillProps) {
   const p = getPalette(tone, c);
   return (
     <View style={[styles.wrap, { backgroundColor: p.bg }, style]}>
-      {icon ? <Ionicons name={icon} size={12} color={p.text} style={{ marginRight: 4 }} /> : null}
+      {icon ? <Icon name={icon} size={12} color={p.text} style={{ marginRight: 4 }} /> : null}
       <Text style={[typography.label, { color: p.text, fontSize: 12 }]} numberOfLines={1}>
         {label}
       </Text>

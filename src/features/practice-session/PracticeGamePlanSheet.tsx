@@ -18,7 +18,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { buildGamePlanPdfHtml } from "../calling/gamePlanPdfHtml";
@@ -29,6 +28,7 @@ import { resolveBase64DataUrlsForPdf } from "../calling/reportDataUtils";
 import { keyboardAvoidingBehavior } from "../../lib/keyboard";
 import { useKeyboardSheetInsets } from "../../lib/keyboard/useKeyboardSheetInsets";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
+import { Icon } from "@/components/ui";
 import {
   localImageUriToDataUrl,
   savePracticeHistoryRecord,
@@ -282,7 +282,7 @@ export function PracticeGamePlanSheet({
             </Text>
           </View>
           <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
-            <Ionicons name="close" size={26} color={c.text} />
+            <Icon name="close" size={26} color={c.text} />
           </Pressable>
         </View>
         <Text style={[styles.hint, { color: c.textMuted }]}>
@@ -350,7 +350,7 @@ export function PracticeGamePlanSheet({
                       accessibilityRole="button"
                       accessibilityLabel={`Remove frame ${index + 1}`}
                     >
-                      <Ionicons name="trash-outline" size={18} color={c.textMuted} />
+                      <Icon name="trash-outline" size={18} color={c.textMuted} />
                     </Pressable>
                   </View>
                   <Image source={{ uri: frame.uri }} style={styles.shotImage} />

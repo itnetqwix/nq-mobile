@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";
@@ -40,6 +39,7 @@ import {
   type RaiseConcernReason,
 } from "../../home/api/homeApi";
 import { SessionTimelineCard } from "../../support/SessionTimelineCard";
+import { Icon } from "@/components/ui";
 
 const REASONS: RaiseConcernReason[] = ["Technical issue", "Request for Refund"];
 
@@ -318,7 +318,7 @@ export function ReportIssueScreen() {
   if (mode === "success") {
     return (
       <View style={styles.successWrap}>
-        <Ionicons name="checkmark-circle" size={64} color={c.success} />
+        <Icon name="checkmark-circle" size={64} color={c.success} />
         <Text style={styles.successTitle}>Report submitted</Text>
         <Text style={styles.successBody}>
           Our team has received your report. You'll hear back at{" "}
@@ -345,7 +345,7 @@ export function ReportIssueScreen() {
         <View style={styles.hero}>
           <View style={styles.heroRow}>
             <Pressable onPress={() => setMode("list")} hitSlop={10}>
-              <Ionicons name="chevron-back" size={22} color={c.iconPrimary} />
+              <Icon name="chevron-back" size={22} color={c.iconPrimary} />
             </Pressable>
             <Text style={styles.heroTitle}>Reports</Text>
           </View>
@@ -407,7 +407,7 @@ export function ReportIssueScreen() {
         }
       >
           <Pressable style={styles.backRow} onPress={() => { setMode("list"); setSelected(null); }} hitSlop={10}>
-            <Ionicons name="chevron-back" size={20} color={c.iconPrimary} />
+            <Icon name="chevron-back" size={20} color={c.iconPrimary} />
             <Text style={styles.backLabel}>Choose a different session</Text>
           </Pressable>
 
@@ -489,7 +489,7 @@ export function ReportIssueScreen() {
       </View>
 
       <Pressable style={styles.trackerBtn} onPress={() => setMode("tracker")}>
-        <Ionicons name="document-text-outline" size={18} color={c.iconPrimary} />
+        <Icon name="document-text-outline" size={18} color={c.iconPrimary} />
         <Text style={styles.trackerBtnText}>View my past reports</Text>
         <View style={{ flex: 1 }} />
         {pastReports.length > 0 && (
@@ -497,7 +497,7 @@ export function ReportIssueScreen() {
             <Text style={styles.trackerBadgeText}>{pastReports.length}</Text>
           </View>
         )}
-        <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+        <Icon name="chevron-forward" size={18} color={c.textMuted} />
       </Pressable>
 
       {loadingList ? (
@@ -600,12 +600,12 @@ function ReportTrackerCard({ report }: { report: any }) {
 
       <View style={styles.reportFooter}>
         <View style={styles.reportMeta}>
-          <Ionicons name="calendar-outline" size={12} color={c.textMuted} />
+          <Icon name="calendar-outline" size={12} color={c.textMuted} />
           <Text style={styles.reportMetaText}>{t("reportIssue.filedOn", { date })}</Text>
         </View>
         {!!bookingDate && (
           <View style={styles.reportMeta}>
-            <Ionicons name="videocam-outline" size={12} color={c.textMuted} />
+            <Icon name="videocam-outline" size={12} color={c.textMuted} />
             <Text style={styles.reportMetaText}>{t("reportIssue.sessionOn", { date: bookingDate })}</Text>
           </View>
         )}
@@ -615,7 +615,7 @@ function ReportTrackerCard({ report }: { report: any }) {
       <View style={styles.progressRow}>
         <View style={[styles.progressStep, styles.progressStepDone]}>
           <View style={[styles.progressCircle, styles.progressCircleDone]}>
-            <Ionicons name="checkmark" size={10} color={c.brandTextOn} />
+            <Icon name="checkmark" size={10} color={c.brandTextOn} />
           </View>
           <Text style={styles.progressLabel}>{t("reportIssue.status.submitted")}</Text>
         </View>
@@ -626,7 +626,7 @@ function ReportTrackerCard({ report }: { report: any }) {
             cfg.label !== t("reportIssue.status.submitted") ? styles.progressCircleDone : styles.progressCirclePending,
           ]}>
             {cfg.label !== t("reportIssue.status.submitted") ? (
-              <Ionicons name="checkmark" size={10} color={c.brandTextOn} />
+              <Icon name="checkmark" size={10} color={c.brandTextOn} />
             ) : (
               <View style={styles.progressInnerDot} />
             )}
@@ -640,7 +640,7 @@ function ReportTrackerCard({ report }: { report: any }) {
             cfg.label === t("reportIssue.status.resolved") ? styles.progressCircleDone : styles.progressCirclePending,
           ]}>
             {cfg.label === t("reportIssue.status.resolved") ? (
-              <Ionicons name="checkmark" size={10} color={c.brandTextOn} />
+              <Icon name="checkmark" size={10} color={c.brandTextOn} />
             ) : (
               <View style={styles.progressInnerDot} />
             )}
@@ -719,7 +719,7 @@ function SessionCard({
               : c.textMuted,
           }]} />
         )}
-        <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
+        <Icon name="chevron-forward" size={20} color={c.textMuted} />
       </View>
     </Pressable>
   );

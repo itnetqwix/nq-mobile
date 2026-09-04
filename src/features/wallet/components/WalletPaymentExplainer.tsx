@@ -1,11 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon, type IconName } from "@/components/ui";
 
 type Item = {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   title: string;
   text: string;
 };
@@ -52,7 +52,7 @@ export function WalletPaymentExplainer() {
       {items.map((item) => (
         <View key={item.title} style={styles.row}>
           <View style={[styles.icon, { backgroundColor: c.brandSubtle }]}>
-            <Ionicons name={item.icon} size={20} color={c.brandNavy} />
+            <Icon name={item.icon} size={20} color={c.brandNavy} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>{item.title}</Text>

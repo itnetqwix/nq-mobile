@@ -1,8 +1,8 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon } from "@/components/ui";
 
 type Props = {
   count: number;
@@ -22,14 +22,14 @@ export function TraineePendingRequestsBanner({ count, onPress }: Props) {
       accessibilityRole="button"
       accessibilityLabel={t("dashboardHome.pendingRequestA11y", { count })}
     >
-      <Ionicons name="hourglass-outline" size={22} color={c.warning} />
+      <Icon name="hourglass-outline" size={22} color={c.warning} />
       <View style={styles.textCol}>
         <Text style={styles.title}>
           {t("dashboardHome.pendingSessionRequestsBanner", { count })}
         </Text>
         <Text style={styles.sub}>{t("dashboardHome.pendingSessionRequestsSub")}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
+      <Icon name="chevron-forward" size={20} color={c.textMuted} />
     </Pressable>
   );
 }

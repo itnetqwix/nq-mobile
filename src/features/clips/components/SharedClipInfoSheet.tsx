@@ -1,10 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LockerClip } from "../api/clipsApi";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -48,7 +48,7 @@ export function SharedClipInfoSheet({ visible, clip, onClose }: Props) {
         >
           <View style={styles.iconRow}>
             <View style={[styles.iconCircle, { backgroundColor: c.brandSubtle }]}>
-              <Ionicons name="information-circle" size={28} color={c.brandNavy} />
+              <Icon name="information-circle" size={28} color={c.brandNavy} />
             </View>
           </View>
           <Text style={styles.heading}>
@@ -58,7 +58,7 @@ export function SharedClipInfoSheet({ visible, clip, onClose }: Props) {
             {title}
           </Text>
           <View style={styles.factRow}>
-            <Ionicons name="person-outline" size={18} color={c.textMuted} />
+            <Icon name="person-outline" size={18} color={c.textMuted} />
             <View style={styles.factBody}>
               <Text style={styles.factLabel}>
                 {t("locker.sharedClipInfoBy", { defaultValue: "Shared by" })}
@@ -68,7 +68,7 @@ export function SharedClipInfoSheet({ visible, clip, onClose }: Props) {
           </View>
           {when ? (
             <View style={styles.factRow}>
-              <Ionicons name="time-outline" size={18} color={c.textMuted} />
+              <Icon name="time-outline" size={18} color={c.textMuted} />
               <View style={styles.factBody}>
                 <Text style={styles.factLabel}>
                   {t("locker.sharedClipInfoWhen", { defaultValue: "Shared on" })}

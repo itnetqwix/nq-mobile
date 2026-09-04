@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useVideoPlayer, VideoView } from "expo-video";
 import * as ImagePicker from "expo-image-picker";
 import React, { useMemo, useState } from "react";
@@ -20,6 +19,7 @@ import { useOverlaySheetStyles } from "../../../../lib/ui/useOverlaySheetStyles"
 import { ReportImageCropModal } from "../../../calling/components/ReportImageCropModal";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon } from "@/components/ui";
 
 export type PreparedClipUpload = {
   video: ImagePicker.ImagePickerAsset;
@@ -99,7 +99,7 @@ export function ClipUploadPrepareModal({
           <View style={sheet.headerSide} />
           <Text style={sheet.headerTitle}>{t("locker.prepareClipTitle")}</Text>
           <Pressable onPress={onClose} hitSlop={12} style={sheet.headerSide}>
-            <Ionicons name="close" size={26} color={c.text} />
+            <Icon name="close" size={26} color={c.text} />
           </Pressable>
         </View>
         <ScrollView
@@ -132,7 +132,7 @@ export function ClipUploadPrepareModal({
           ) : null}
 
           <Pressable style={styles.replaceBtn} onPress={onReplaceVideo}>
-            <Ionicons name="film-outline" size={18} color={c.brandNavy} />
+            <Icon name="film-outline" size={18} color={c.brandNavy} />
             <Text style={styles.replaceText}>{t("locker.replaceVideo")}</Text>
           </Pressable>
           {Platform.OS === "ios" ? (
@@ -154,11 +154,11 @@ export function ClipUploadPrepareModal({
               <Image source={{ uri: thumbUri }} style={styles.preview} resizeMode="cover" />
               <View style={styles.thumbActions}>
                 <Pressable style={styles.thumbBtn} onPress={() => setCropVisible(true)}>
-                  <Ionicons name="crop-outline" size={18} color={c.brandNavy} />
+                  <Icon name="crop-outline" size={18} color={c.brandNavy} />
                   <Text style={styles.thumbBtnText}>{t("locker.cropThumbnail")}</Text>
                 </Pressable>
                 <Pressable style={styles.thumbBtn} onPress={pickCustomThumb}>
-                  <Ionicons name="image-outline" size={18} color={c.brandNavy} />
+                  <Icon name="image-outline" size={18} color={c.brandNavy} />
                   <Text style={styles.thumbBtnText}>{t("locker.pickThumbnail")}</Text>
                 </Pressable>
               </View>

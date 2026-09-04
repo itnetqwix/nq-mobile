@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import {
@@ -9,6 +8,7 @@ import {
 } from "../../lib/social/socialLinks";
 import { socialBrandColors } from "../../theme/brandColors";
 import { radii, useThemeColors, useThemedStyles } from "../../theme";
+import { Icon, type IconName } from "@/components/ui";
 
 type Props = {
   user?: Record<string, unknown> | null;
@@ -20,7 +20,7 @@ type Props = {
 type LinkItem = {
   id: "facebook" | "instagram" | "website" | "twitter" | "linkedin";
   url: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   color: string;
   bg: string;
   label: string;
@@ -122,7 +122,7 @@ export function PublicSocialLinksRow({
           accessibilityRole="link"
           accessibilityLabel={item.label}
         >
-          <Ionicons name={item.icon} size={iconSize} color={item.color} />
+          <Icon name={item.icon} size={iconSize} color={item.color} />
         </Pressable>
       ))}
     </View>

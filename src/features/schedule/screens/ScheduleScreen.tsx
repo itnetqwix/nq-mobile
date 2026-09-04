@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
@@ -28,6 +27,7 @@ import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTab
 import { CoachMark } from "../../onboarding";
 import { useHomeScrollHandler } from "../../home/hooks/useHomeScrollHandler";
 import { TrainerAvailabilityCalendarPreview } from "../../dashboard/components/trainer/TrainerAvailabilityCalendarPreview";
+import { Icon } from "@/components/ui";
 
 const WEEK_ORDER = [
   "monday",
@@ -165,7 +165,7 @@ function TrainerSchedule() {
         renderItem={({ item, index }) => (
           <FadeInView index={index}>
             <View style={styles.slotCard}>
-              <Ionicons name="time-outline" size={20} color={c.brandNavy} />
+              <Icon name="time-outline" size={20} color={c.brandNavy} />
               <Text style={styles.slotTime}>
                 {t("schedule.timeRange", {
                   start: item.start_time ?? t("schedule.timePlaceholder"),

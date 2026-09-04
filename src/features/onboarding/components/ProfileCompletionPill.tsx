@@ -13,7 +13,6 @@
  *     unfinished accounts never land in browse results.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as SecureStore from "expo-secure-store";
@@ -28,6 +27,7 @@ import { openShellSurface } from "../../../navigation/openShellSurface";
 import { useWalletBalance } from "../../wallet/hooks/useWalletBalance";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { Sheet } from "../../../components/ui";
+import { Icon, ICON_MAP, type IconName } from "@/components/ui";
 import {
   computeProfileCompletion,
   type ProfileCompletionAction,
@@ -221,7 +221,7 @@ export function ProfileCompletionPill({
             </Text>
           ) : null}
         </View>
-        <Ionicons name="chevron-forward" size={16} color={c.brandAccent} />
+        <Icon name="chevron-forward" size={16} color={c.brandAccent} />
       </Pressable>
 
       <Sheet
@@ -253,11 +253,11 @@ export function ProfileCompletionPill({
                       },
                     ]}
                   >
-                    <Ionicons
+                    <Icon
                       name={
                         step.done
                           ? "checkmark"
-                          : (step.icon as keyof typeof import("@expo/vector-icons").Ionicons.glyphMap)
+                          : (step.icon as IconName)
                       }
                       size={18}
                       color={step.done ? c.success : c.brandAccent}

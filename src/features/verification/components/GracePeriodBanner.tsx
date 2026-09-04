@@ -1,9 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useRoleLabels } from "../../../lib/intl/useRoleLabels";
+import { Icon } from "@/components/ui";
 
 type Props = {
   daysRemaining: number;
@@ -23,7 +23,7 @@ export function GracePeriodBanner({ daysRemaining, onCompleteVerification }: Pro
       onPress={onCompleteVerification}
       disabled={!onCompleteVerification}
     >
-      <Ionicons name="time-outline" size={20} color={c.brand} style={styles.icon} />
+      <Icon name="time-outline" size={20} color={c.brand} style={styles.icon} />
       <View style={styles.body}>
         <Text style={styles.title}>
           {t("verification.gracePeriodTitle", {

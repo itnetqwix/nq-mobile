@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { navigationRef } from "../../../navigation/navigationRef";
@@ -11,6 +10,7 @@ import {
 } from "../callRejoinStore";
 import { fetchSessionJoinReadiness } from "../sessionLiveApi";
 import { SessionRejoinBlockedModal } from "./SessionRejoinBlockedModal";
+import { Icon } from "@/components/ui";
 
 /**
  * Slim banner that appears at the top of the dashboard when the most
@@ -74,7 +74,7 @@ export function CallRejoinBanner() {
         accessibilityLabel={t("callRejoin.rejoinBtn")}
       >
         <View style={[styles.iconWrap, { backgroundColor: c.warning }]}>
-          <Ionicons name="reload" size={14} color={c.brandTextOn} />
+          <Icon name="reload" size={14} color={c.brandTextOn} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.title, { color: c.text }]}>
@@ -94,7 +94,7 @@ export function CallRejoinBanner() {
           </Text>
         </View>
         <Pressable onPress={handleDismiss} hitSlop={6} accessibilityLabel={t("callRejoin.dismiss")}>
-          <Ionicons name="close" size={16} color={c.textMuted} />
+          <Icon name="close" size={16} color={c.textMuted} />
         </Pressable>
       </Pressable>
 

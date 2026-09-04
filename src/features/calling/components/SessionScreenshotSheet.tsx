@@ -2,7 +2,6 @@
  * In-call screenshot gallery — vertical 2-up grid (full listing at game plan wrap-up).
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -22,6 +21,7 @@ import {
   type ReportScreenshotItem,
 } from "../reportDataUtils";
 import { fetchSessionReport } from "../meetingReportApi";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -82,7 +82,7 @@ export function SessionScreenshotSheet({
         <View style={styles.header}>
           <Text style={styles.title}>Session screenshots</Text>
           <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close gallery">
-            <Ionicons name="close" size={26} color={meetingTheme.sheetCloseIcon} />
+            <Icon name="close" size={26} color={meetingTheme.sheetCloseIcon} />
           </Pressable>
         </View>
         <Text style={styles.sub}>

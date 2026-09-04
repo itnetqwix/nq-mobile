@@ -7,10 +7,10 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
 import { setMuteUntil } from "../api/notificationsPrefsApi";
+import { Icon } from "@/components/ui";
 
 type Option = {
   id: string;
@@ -89,12 +89,12 @@ export function MuteForSheet({ visible, onClose, onApplied }: Props) {
             style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
             disabled={busyId !== null}
           >
-            <Ionicons name="moon-outline" size={18} color={c.brandAccent} />
+            <Icon name="moon-outline" size={18} color={c.brandAccent} />
             <Text style={[typography.bodyMd, styles.rowLabel]}>{opt.label}</Text>
             {busyId === opt.id ? (
               <ActivityIndicator color={c.brandAccent} size="small" />
             ) : (
-              <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+              <Icon name="chevron-forward" size={18} color={c.textMuted} />
             )}
           </Pressable>
         ))}

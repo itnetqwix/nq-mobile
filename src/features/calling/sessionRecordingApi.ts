@@ -64,19 +64,44 @@ export async function postRecordingConsent(payload: {
   };
 }
 
+export type RecordingQuality = "360p" | "720p" | "1080p" | "2k";
+
+export type RecordingRendition = {
+  quality: string;
+  width?: number;
+  height?: number;
+  bytes?: number;
+};
+
+export type SessionRecordingPlaybackResult = {
+  url: string;
+  /** Quality actually resolved (may differ from requested if unavailable at that tier). */
+  quality: RecordingQuality | null;
+  /** All quality tiers available for this take, smallest first. */
+  renditions: RecordingRendition[];
+};
+
 export async function resolveSessionRecordingPlaybackUrl(
-  sessions: string
-): Promise<string> {
+  sessions: string,
+  quality?: RecordingQuality
+): Promise<SessionRecordingPlaybackResult> {
   const res = await apiClient.post(API_ROUTES.report.sessionRecordingUrl, {
     sessions,
     disposition: "inline",
+    ...(quality ? { quality } : {}),
   });
   const body = unwrap(res.data);
   const url = body?.url;
   if (!url || typeof url !== "string") {
     throw new Error("Recording is not ready yet.");
   }
-  return url;
+  return {
+    url,
+    quality: (body?.quality as RecordingQuality | null) ?? null,
+    renditions: Array.isArray(body?.renditions)
+      ? (body.renditions as RecordingRendition[])
+      : [],
+  };
 }
 
 export async function resolveSessionRecordingDownloadUrl(

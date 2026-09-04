@@ -8,13 +8,13 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { useThemeColors } from "../../../theme";
 import { searchAllMessages } from "../api/chatActionsApi";
 import { useChatOverlayStyles } from "../hooks/useChatOverlayStyles";
+import { Icon } from "@/components/ui";
 
 type Props = {
   query: string;
@@ -84,7 +84,7 @@ export function GlobalMessageSearchResults({
   return (
     <View style={styles.searchResultsWrap}>
       <View style={styles.searchResultsHeader}>
-        <Ionicons name="search" size={14} color={c.textMuted} />
+        <Icon name="search" size={14} color={c.textMuted} />
         <Text style={styles.searchResultsHeaderLabel}>
           {isLoading
             ? "Searching messages…"
@@ -136,7 +136,7 @@ export function GlobalMessageSearchResults({
                     {item.content || "(no preview)"}
                   </Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color={c.textMuted} />
+                <Icon name="chevron-forward" size={16} color={c.textMuted} />
               </Pressable>
             );
           }}

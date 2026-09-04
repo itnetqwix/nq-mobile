@@ -1,7 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import * as VideoThumbnails from "expo-video-thumbnails";
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useState } from "react";
 import {
   Alert,
@@ -31,6 +30,7 @@ import {
   type PreparedClipUpload,
 } from "../../dashboard/components/locker/ClipUploadPrepareModal";
 import { haptics } from "../../../lib/haptics";
+import { Icon } from "@/components/ui";
 
 async function resolveFileSize(uri: string, reported?: number | null): Promise<number | undefined> {
   if (typeof reported === "number" && reported > 0) return reported;
@@ -262,7 +262,7 @@ export function CaptureScreen() {
           accessibilityRole="button"
           accessibilityLabel={t("common.back")}
         >
-          <Ionicons name="arrow-back" size={24} color={c.brand} />
+          <Icon name="arrow-back" size={24} color={c.brand} />
         </Pressable>
         <Text style={styles.title}>{t("capture.record.title")}</Text>
         <View style={styles.topSpacer} />
@@ -271,7 +271,7 @@ export function CaptureScreen() {
       <View style={styles.body}>
         <View style={styles.studioCard}>
           <View style={styles.iconCircle}>
-            <Ionicons name="videocam" size={56} color="#fff" />
+            <Icon name="videocam" size={56} color="#fff" />
           </View>
 
           <Text style={styles.heading}>{t("capture.record.heading")}</Text>
@@ -292,7 +292,7 @@ export function CaptureScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t("capture.record.recordVideoA11y")}
               >
-                <Ionicons name="videocam-outline" size={20} color={c.brandTextOn} />
+                <Icon name="videocam-outline" size={20} color={c.brandTextOn} />
                 <Text style={styles.shutterLabel}>{t("capture.record.startRecording")}</Text>
               </Pressable>
               <Animated.View style={[styles.flashOverlay, flashStyle]} />

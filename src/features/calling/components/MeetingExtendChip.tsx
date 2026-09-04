@@ -1,9 +1,9 @@
 import React from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 
 import { meetingTheme } from "../meetingTheme";
 import type { ExtensionPhase } from "../sessionExtensionFlowLogic";
+import { Icon } from "@/components/ui";
 
 type Props = {
   phase: ExtensionPhase;
@@ -64,7 +64,7 @@ export function MeetingExtendChip({ phase, requestedMinutes = null, onPress, onR
         pressed && styles.pressed,
       ]}
     >
-      <Ionicons
+      <Icon
         name={inProgress ? "time-outline" : "help-circle-outline"}
         size={15}
         color={meetingTheme.text}

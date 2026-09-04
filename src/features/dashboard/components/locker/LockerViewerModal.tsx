@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -12,6 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import * as ScreenOrientation from "expo-screen-orientation";
 import PagerView from "react-native-pager-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -29,8 +29,15 @@ import { WEB_APP_ORIGIN } from "../../../../config/env";
 import { resolvePdfForViewing } from "../../../../lib/resolvePdfForViewing";
 import { LockerAudioPlayer } from "./LockerAudioPlayer";
 import { MeetingWatermark } from "../../../calling/components/MeetingWatermark";
+import { nextViewerPlaybackRate } from "../../../../components/media/NetQwixVideoControls";
+import {
+  resolveSessionRecordingPlaybackUrl,
+  type RecordingQuality,
+  type RecordingRendition,
+} from "../../../calling/sessionRecordingApi";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon } from "@/components/ui";
 
 export type LockerViewerMode = "video" | "pdf" | "image" | "audio";
 
@@ -71,6 +78,9 @@ type Props = {
   /** Session recording playback — watermark overlay. */
   watermarkSessionId?: string | null;
   watermarkEmail?: string | null;
+  /** Session recording quality picker — omitted/empty hides the quality button. */
+  recordingRenditions?: RecordingRendition[];
+  recordingQuality?: RecordingQuality | null;
 };
 
 type LockerVideoSurfaceProps = Omit<NativeMediaSurfaceProps, "mode" | "onError"> & {
@@ -129,6 +139,8 @@ export function LockerViewerModal({
   videoStartPaused = false,
   watermarkSessionId,
   watermarkEmail,
+  recordingRenditions,
+  recordingQuality,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -149,6 +161,13 @@ export function LockerViewerModal({
   const [pdfLocalUri, setPdfLocalUri] = useState<string | null>(null);
   const [pdfAccessUrl, setPdfAccessUrl] = useState<string | null>(null);
   const [pdfFileUri, setPdfFileUri] = useState<string | null>(null);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [isLandscape, setIsLandscape] = useState(false);
+  const [qualityOverrideUri, setQualityOverrideUri] = useState<string | null>(null);
+  const [selectedQuality, setSelectedQuality] = useState<RecordingQuality | null>(
+    recordingQuality ?? null
+  );
+  const [qualitySwitching, setQualitySwitching] = useState(false);
 
   const items = useMemo<LockerViewerPlaylistItem[]>(() => {
     if (playlist?.length) return playlist;
@@ -174,6 +193,66 @@ export function LockerViewerModal({
   }, [currentMode, currentUri]);
 
   const nativeMode = resolvedMode === "video" ? "video" : "image";
+  const playbackUri = qualityOverrideUri ?? currentUri;
+  const availableQualities = useMemo(
+    () => (recordingRenditions ?? []).map((r) => String(r.quality)).filter(Boolean),
+    [recordingRenditions]
+  );
+
+  // Reset per-take viewer state whenever a different item opens.
+  useEffect(() => {
+    setQualityOverrideUri(null);
+    setSelectedQuality(recordingQuality ?? null);
+    setPlaybackRate(1);
+  }, [activeIndex, uri, recordingQuality]);
+
+  // Landscape is a temporary runtime override on top of the app's portrait-locked
+  // orientation (app.json) — always restore portrait on toggle-off or modal close.
+  useEffect(() => {
+    if (!visible) return;
+    if (isLandscape) {
+      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
+    } else {
+      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+    }
+  }, [visible, isLandscape]);
+
+  useEffect(() => {
+    if (!visible) {
+      setIsLandscape(false);
+      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+    }
+  }, [visible]);
+
+  const toggleLandscape = useCallback(() => {
+    setIsLandscape((v) => !v);
+  }, []);
+
+  const cyclePlaybackRate = useCallback(() => {
+    setPlaybackRate((r) => nextViewerPlaybackRate(r));
+  }, []);
+
+  const cycleQuality = useCallback(async () => {
+    if (!watermarkSessionId || availableQualities.length < 2 || qualitySwitching) return;
+    const order: RecordingQuality[] = ["360p", "720p", "1080p", "2k"];
+    const present = order.filter((q) => availableQualities.includes(q));
+    if (present.length < 2) return;
+    const idx = selectedQuality ? present.indexOf(selectedQuality) : present.length - 1;
+    const next = present[(idx + 1) % present.length]!;
+    setQualitySwitching(true);
+    try {
+      const result = await resolveSessionRecordingPlaybackUrl(watermarkSessionId, next);
+      setSelectedQuality(result.quality ?? next);
+      setQualityOverrideUri(result.url);
+    } catch {
+      Alert.alert(
+        t("locker.viewer.loadErrorTitle"),
+        "Couldn't switch quality. Try again."
+      );
+    } finally {
+      setQualitySwitching(false);
+    }
+  }, [watermarkSessionId, availableQualities, qualitySwitching, selectedQuality, t]);
 
   useEffect(() => {
     if (visible) {
@@ -376,6 +455,24 @@ export function LockerViewerModal({
           onOpenExternal={resolvedMode === "pdf" ? openExternally : undefined}
           rightSlot={
             <View style={styles.actions}>
+              {resolvedMode === "video" && availableQualities.length > 1 ? (
+                <Pressable
+                  onPress={() => void cycleQuality()}
+                  style={styles.qualityBtn}
+                  hitSlop={10}
+                  disabled={qualitySwitching}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Video quality ${selectedQuality ?? ""}`}
+                >
+                  {qualitySwitching ? (
+                    <ActivityIndicator size="small" color={c.brandTextOn} />
+                  ) : (
+                    <Text style={styles.qualityBtnText}>
+                      {(selectedQuality ?? "auto").toUpperCase()}
+                    </Text>
+                  )}
+                </Pressable>
+              ) : null}
               {resolvedMode === "video" ? (
                 <Pressable
                   onPress={confirmDownload}
@@ -388,7 +485,7 @@ export function LockerViewerModal({
                   {downloading ? (
                     <ActivityIndicator size="small" color={c.brandTextOn} />
                   ) : (
-                    <Ionicons name="download-outline" size={22} color={c.brandTextOn} />
+                    <Icon name="download-outline" size={22} color={c.brandTextOn} />
                   )}
                 </Pressable>
               ) : null}
@@ -400,7 +497,7 @@ export function LockerViewerModal({
                   accessibilityRole="button"
                   accessibilityLabel={shareFriendsA11y}
                 >
-                  <Ionicons name="people-outline" size={22} color={c.brandTextOn} />
+                  <Icon name="people-outline" size={22} color={c.brandTextOn} />
                 </Pressable>
               ) : null}
               {onShareExternal ? (
@@ -411,7 +508,7 @@ export function LockerViewerModal({
                   accessibilityRole="button"
                   accessibilityLabel={shareA11y}
                 >
-                  <Ionicons name="share-outline" size={22} color={c.brandTextOn} />
+                  <Icon name="share-outline" size={22} color={c.brandTextOn} />
                 </Pressable>
               ) : null}
               {onDeleteClip ? (
@@ -426,7 +523,7 @@ export function LockerViewerModal({
                   {deleteBusy ? (
                     <ActivityIndicator size="small" color={c.brandTextOn} />
                   ) : (
-                    <Ionicons name="trash-outline" size={22} color={c.dangerTextOn} />
+                    <Icon name="trash-outline" size={22} color={c.dangerTextOn} />
                   )}
                 </Pressable>
               ) : null}
@@ -442,7 +539,7 @@ export function LockerViewerModal({
                   {removeBusy ? (
                     <ActivityIndicator size="small" color={c.brandTextOn} />
                   ) : (
-                    <Ionicons name="trash-outline" size={22} color={c.dangerTextOn} />
+                    <Icon name="trash-outline" size={22} color={c.dangerTextOn} />
                   )}
                 </Pressable>
               ) : null}
@@ -456,13 +553,13 @@ export function LockerViewerModal({
         >
           {error ? (
             <View style={styles.center}>
-              <Ionicons name="alert-circle-outline" size={44} color={c.danger} />
+              <Icon name="alert-circle-outline" size={44} color={c.danger} />
               <Text style={styles.errTitle}>{t("locker.viewer.loadErrorTitle")}</Text>
               <Text style={styles.errBody}>
                 {errorDetail || t("locker.viewer.loadErrorBody")}
               </Text>
               <Pressable onPress={openExternally} style={styles.primaryBtn}>
-                <Ionicons name="open-outline" size={18} color={c.brandTextOn} />
+                <Icon name="open-outline" size={18} color={c.brandTextOn} />
                 <Text style={styles.primaryBtnText}>{t("locker.viewer.openInBrowser")}</Text>
               </Pressable>
             </View>
@@ -489,7 +586,7 @@ export function LockerViewerModal({
                       accessibilityRole="button"
                       accessibilityLabel="Open or share PDF"
                     >
-                      <Ionicons name="share-outline" size={18} color={c.brandTextOn} />
+                      <Icon name="share-outline" size={18} color={c.brandTextOn} />
                       <Text style={styles.primaryBtnText}>Open / Share</Text>
                     </Pressable>
                   </View>
@@ -497,7 +594,7 @@ export function LockerViewerModal({
               ) : pdfLocalUri ? (
                 // content:// without a file copy — open with the system viewer.
                 <View style={styles.center}>
-                  <Ionicons name="document-text-outline" size={52} color={c.brand} />
+                  <Icon name="document-text-outline" size={52} color={c.brand} />
                   <Text style={styles.errTitle}>{currentTitle || "PDF"}</Text>
                   <Text style={styles.errBody}>
                     Open with your device PDF viewer to read this plan.
@@ -508,7 +605,7 @@ export function LockerViewerModal({
                     accessibilityRole="button"
                     accessibilityLabel="Open PDF"
                   >
-                    <Ionicons name="open-outline" size={18} color={c.brandTextOn} />
+                    <Icon name="open-outline" size={18} color={c.brandTextOn} />
                     <Text style={styles.primaryBtnText}>Open PDF</Text>
                   </Pressable>
                 </View>
@@ -538,6 +635,10 @@ export function LockerViewerModal({
                     onLoadingChange={pageIndex === activeIndex ? setLoading : undefined}
                     useNativeVideoControls={false}
                     showCustomControls
+                    playbackRate={playbackRate}
+                    onCyclePlaybackRate={cyclePlaybackRate}
+                    isLandscape={isLandscape}
+                    onToggleLandscape={toggleLandscape}
                     onReady={() => {
                       if (pageIndex === activeIndex) setLoading(false);
                     }}
@@ -553,7 +654,7 @@ export function LockerViewerModal({
             </PagerView>
           ) : mediaHeight > 0 && nativeMode === "video" ? (
             <LockerVideoSurface
-              uri={currentUri}
+              uri={playbackUri}
               width={screenWidth}
               height={mediaHeight}
               isActive={visible}
@@ -563,6 +664,10 @@ export function LockerViewerModal({
               onLoadingChange={setLoading}
               useNativeVideoControls={false}
               showCustomControls
+              playbackRate={playbackRate}
+              onCyclePlaybackRate={cyclePlaybackRate}
+              isLandscape={isLandscape}
+              onToggleLandscape={toggleLandscape}
               onReady={() => setLoading(false)}
               onError={() => {
                 setLoading(false);
@@ -599,7 +704,7 @@ export function LockerViewerModal({
                   accessibilityRole="button"
                   accessibilityLabel={t("locker.viewer.previousVideoA11y")}
                 >
-                  <Ionicons name="chevron-back" size={28} color={c.brandTextOn} />
+                  <Icon name="chevron-back" size={28} color={c.brandTextOn} />
                 </Pressable>
               ) : null}
               {activeIndex < items.length - 1 ? (
@@ -609,7 +714,7 @@ export function LockerViewerModal({
                   accessibilityRole="button"
                   accessibilityLabel={t("locker.viewer.nextVideoA11y")}
                 >
-                  <Ionicons name="chevron-forward" size={28} color={c.brandTextOn} />
+                  <Icon name="chevron-forward" size={28} color={c.brandTextOn} />
                 </Pressable>
               ) : null}
             </>
@@ -697,6 +802,20 @@ function useStyles() {
       },
       actions: { flexDirection: "row", gap: 2, alignItems: "center" },
       iconBtn: { padding: 4 },
+      qualityBtn: {
+        minWidth: 40,
+        paddingHorizontal: 8,
+        paddingVertical: 5,
+        borderRadius: radii.sm,
+        backgroundColor: "rgba(255,255,255,0.14)",
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      qualityBtnText: {
+        color: palette.brandTextOn,
+        fontSize: 11,
+        fontWeight: "700",
+      },
       navBtn: {
         position: "absolute",
         top: "45%",

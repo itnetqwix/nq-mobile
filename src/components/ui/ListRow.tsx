@@ -3,14 +3,14 @@
  * Used everywhere a tap routes to another screen.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { haptics, type HapticKind } from "../../lib/haptics";
 import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
+import { Icon, type IconName } from "./Icon";
 
 export type ListRowProps = {
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: IconName;
   iconTint?: string;
   title: string;
   subtitle?: string;
@@ -75,7 +75,7 @@ export function ListRow({
     <>
       {icon ? (
         <View style={[styles.iconBox, destructive && { backgroundColor: c.dangerSubtle }]}>
-          <Ionicons name={icon} size={compact ? 16 : 20} color={tint} />
+          <Icon name={icon} size={compact ? 16 : 20} color={tint} />
         </View>
       ) : null}
       <View style={[styles.text, { minWidth: 0 }]}>
@@ -99,7 +99,7 @@ export function ListRow({
       {rightAdornment ? (
         <View style={styles.right}>{rightAdornment}</View>
       ) : onPress && !hideChevron ? (
-        <Ionicons name="chevron-forward" size={compact ? 14 : 16} color={c.textMuted} />
+        <Icon name="chevron-forward" size={compact ? 14 : 16} color={c.textMuted} />
       ) : null}
     </>
   );

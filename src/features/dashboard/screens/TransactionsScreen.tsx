@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
@@ -38,6 +37,7 @@ import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { useHapticRefresh } from "../../../lib/refresh/useHapticRefresh";
 import { formatCurrency, useCurrencyFormatter } from "../../../lib/intl";
 import { FadeInView } from "../../../lib/motion/FadeInView";
+import { Icon } from "@/components/ui";
 
 /**
  * Filter categories surfaced in the transactions screen. Mapped to the
@@ -162,7 +162,7 @@ function TransactionRow({
         accessibilityRole="button"
       >
         <View style={styles.iconBox}>
-          <Ionicons name="receipt-outline" size={18} color={c.iconPrimary} />
+          <Icon name="receipt-outline" size={18} color={c.iconPrimary} />
         </View>
         <View style={styles.rowInfo}>
           <Text style={styles.rowDesc} numberOfLines={2}>
@@ -175,7 +175,7 @@ function TransactionRow({
         <View style={styles.rowRight}>
           <Text style={styles.rowAmount}>{bookingAmountDisplay(booking, isTrainer)}</Text>
           <Pill label={String(status)} tone={getStatusTone(status)} />
-          <Ionicons name="chevron-forward" size={16} color={c.textMuted} style={{ marginTop: 4 }} />
+          <Icon name="chevron-forward" size={16} color={c.textMuted} style={{ marginTop: 4 }} />
         </View>
       </Pressable>
     </FadeInView>
@@ -435,7 +435,7 @@ export function TransactionsScreen() {
               onPress={() => setFiltersOpen(true)}
               style={[styles.filterChip, hasFilters && styles.filterChipActive]}
             >
-              <Ionicons
+              <Icon
                 name="filter-outline"
                 size={14}
                 color={hasFilters ? c.brandTextOn : c.text}
@@ -444,15 +444,15 @@ export function TransactionsScreen() {
                 {filterSummary}
               </Text>
               {hasFilters ? (
-                <Ionicons
-                  name="close-circle"
-                  size={14}
-                  color={c.brandTextOn}
+                <Pressable
                   onPress={() => {
                     setTypeFilter("all");
                     setDatePreset("all");
                   }}
-                />
+                  hitSlop={8}
+                >
+                  <Icon name="close-circle" size={14} color={c.brandTextOn} />
+                </Pressable>
               ) : null}
             </Pressable>
           </View>

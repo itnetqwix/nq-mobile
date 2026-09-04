@@ -7,7 +7,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import {
   fetchFriends,
   fetchSentFriendRequests,
@@ -16,6 +15,7 @@ import {
 } from "../../home/api/homeApi";
 import { useThemeColors, radii, space, typography, type AppColors } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon } from "@/components/ui";
 
 type FriendStatus = "none" | "friends" | "request_sent";
 
@@ -91,7 +91,7 @@ export function PeerConnectActions({ peerId, currentUserId, enabled }: Props) {
     return (
       <View style={styles.wrap}>
         <View style={styles.friendsChip}>
-          <Ionicons name="checkmark-circle" size={16} color={c.success} />
+          <Icon name="checkmark-circle" size={16} color={c.success} />
           <Text style={styles.friendsText}>
             {t("community.friends", { defaultValue: "Friends" })}
           </Text>
@@ -136,7 +136,7 @@ export function PeerConnectActions({ peerId, currentUserId, enabled }: Props) {
           <ActivityIndicator size="small" color={status === "none" ? c.brandTextOn : c.warning} />
         ) : (
           <>
-            <Ionicons
+            <Icon
               name={status === "none" ? "person-add-outline" : "time-outline"}
               size={16}
               color={status === "none" ? c.brandTextOn : c.warning}

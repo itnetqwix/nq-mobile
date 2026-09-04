@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,6 +29,7 @@ import {
 } from "./instantLessonClipsApi";
 import { ClipPickerRow } from "./components/ClipPickerRow";
 import { InstantLessonDeadlineChip } from "./components/InstantLessonDeadlineChip";
+import { Icon } from "@/components/ui";
 import {
   INSTANT_ACCEPT_WINDOW_MS,
   INSTANT_JOIN_AFTER_ACCEPT_MS,
@@ -150,7 +150,7 @@ export function InstantLessonTraineeModal() {
           {t("instantLesson.clipsHint", { count: MAX_CLIPS })}
         </Text>
         <Pressable style={styles.uploadLink} onPress={openUploadsShell}>
-          <Ionicons name="cloud-upload-outline" size={18} color={c.sidebarActive} />
+          <Icon name="cloud-upload-outline" size={18} color={c.sidebarActive} />
           <Text style={styles.uploadLinkText}>{t("instantLesson.uploadManageVideos")}</Text>
         </Pressable>
 
@@ -225,7 +225,7 @@ export function InstantLessonTraineeModal() {
           {step === "waiting" && (
             <>
               <Pressable style={styles.closeBtn} onPress={minimizeBooking} hitSlop={12}>
-                <Ionicons name="chevron-down" size={22} color={c.textMuted} />
+                <Icon name="chevron-down" size={22} color={c.textMuted} />
               </Pressable>
               <ActivityIndicator size="large" color={c.brandNavy} />
               <Text style={styles.title}>{t("instantLesson.title")}</Text>
@@ -246,14 +246,14 @@ export function InstantLessonTraineeModal() {
                 accessibilityState={{ disabled: true }}
                 accessibilityLabel={t("instantLesson.joinNowA11y")}
               >
-                <Ionicons name="videocam" size={18} color={c.brandTextOn} />
+                <Icon name="videocam" size={18} color={c.brandTextOn} />
                 <Text style={styles.joinNowBtnText}>{t("instantLesson.joinNow")}</Text>
               </Pressable>
               <Text style={styles.hint}>{t("instantLesson.minimizeHint")}</Text>
               {clipPicker}
               <View style={styles.waitingActions}>
                 <Pressable style={styles.minimizeBtn} onPress={minimizeBooking}>
-                  <Ionicons name="contract-outline" size={16} color={c.brandNavy} />
+                  <Icon name="contract-outline" size={16} color={c.brandNavy} />
                   <Text style={styles.minimizeBtnText}>{t("instantLesson.waitInBackground")}</Text>
                 </Pressable>
                 <Pressable style={styles.secondaryBtn} onPress={handleCancel}>
@@ -266,10 +266,10 @@ export function InstantLessonTraineeModal() {
           {step === "accepted" && (
             <>
               <Pressable style={styles.closeBtn} onPress={minimizeBooking} hitSlop={12}>
-                <Ionicons name="chevron-down" size={22} color={c.textMuted} />
+                <Icon name="chevron-down" size={22} color={c.textMuted} />
               </Pressable>
               <View style={styles.successBadge}>
-                <Ionicons name="checkmark-circle" size={64} color={c.success} />
+                <Icon name="checkmark-circle" size={64} color={c.success} />
               </View>
               <Text style={styles.title}>{t("instantLesson.sessionConfirmed")}</Text>
               <Text style={styles.sub}>
@@ -296,7 +296,7 @@ export function InstantLessonTraineeModal() {
                 accessibilityRole="button"
                 accessibilityLabel={t("instantLesson.joinNowA11y")}
               >
-                <Ionicons name="videocam" size={18} color={c.brandTextOn} />
+                <Icon name="videocam" size={18} color={c.brandTextOn} />
                 <Text style={styles.joinNowBtnText}>{t("instantLesson.joinNow")}</Text>
               </Pressable>
               <Pressable style={styles.secondaryBtn} onPress={minimizeBooking}>
@@ -307,7 +307,7 @@ export function InstantLessonTraineeModal() {
 
           {(step === "declined" || step === "expired") && (
             <>
-              <Ionicons name="close-circle" size={52} color={c.danger} />
+              <Icon name="close-circle" size={52} color={c.danger} />
               <Text style={styles.title}>
                 {step === "declined"
                   ? t("instantLesson.requestDeclined")

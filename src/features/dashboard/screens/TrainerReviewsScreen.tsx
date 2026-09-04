@@ -1,6 +1,5 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
 import { Header, ScreenContainer } from "../../../components/ui";
@@ -10,6 +9,7 @@ import { space, typography, useThemeColors, useThemedStyles } from "../../../the
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { fetchMyTrainerStats } from "../../home/api/homeApi";
 import { mapTrainerStatsReviews } from "../lib/mapTrainerStatsReviews";
+import { Icon } from "@/components/ui";
 
 /**
  * Full-screen trainer reviews list (replaces the bottom sheet).
@@ -53,7 +53,7 @@ export function TrainerReviewsScreen() {
         </View>
       ) : reviews.length === 0 ? (
         <View style={styles.empty}>
-          <Ionicons name="chatbubble-ellipses-outline" size={48} color={c.textMuted} />
+          <Icon name="chatbubble-ellipses-outline" size={48} color={c.textMuted} />
           <Text style={styles.emptyTitle}>
             {t("trainerDashboard.reviewsEmptyTitle", { defaultValue: "No reviews yet" })}
           </Text>
@@ -73,7 +73,7 @@ export function TrainerReviewsScreen() {
               <View style={styles.cardTop}>
                 <Text style={styles.name}>{r.traineeName}</Text>
                 <View style={styles.stars}>
-                  <Ionicons name="star" size={14} color={c.warning} />
+                  <Icon name="star" size={14} color={c.warning} />
                   <Text style={styles.score}>{r.sessionRating.toFixed(1)}</Text>
                 </View>
               </View>

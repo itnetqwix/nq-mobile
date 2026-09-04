@@ -1,10 +1,10 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
+import { Icon, type IconName } from "@/components/ui";
 
-type IonName = ComponentProps<typeof Ionicons>["name"];
+type IonName = IconName;
 
 type Props = {
   title: string;
@@ -31,12 +31,12 @@ export function DashboardPressableRow({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
     >
-      {icon ? <Ionicons name={icon} size={22} color={c.brandNavy} /> : null}
+      {icon ? <Icon name={icon} size={22} color={c.brandNavy} /> : null}
       <View style={styles.textCol}>
         <Text style={styles.title}>{title}</Text>
         {!!subtitle && <Text style={styles.sub}>{subtitle}</Text>}
       </View>
-      <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
+      <Icon name="chevron-forward" size={20} color={c.textMuted} />
     </Pressable>
   );
 }

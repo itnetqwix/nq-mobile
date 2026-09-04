@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../theme";
@@ -15,6 +14,7 @@ import {
   ScheduleStepHero,
 } from "../components/ScheduleStepChrome";
 import { SCHEDULED_DURATIONS, SCHEDULED_BOOKING_BUFFER_MINUTES } from "../constants";
+import { Icon } from "@/components/ui";
 
 type Props = {
   durationMinutes: number;
@@ -75,7 +75,7 @@ export function ScheduleStepDuration({
 
       {noDurations ? (
         <View style={styles.emptyCard}>
-          <Ionicons name="time-outline" size={32} color={c.textMuted} />
+          <Icon name="time-outline" size={32} color={c.textMuted} />
           <Text style={styles.emptyTitle}>{t("scheduledBooking.alerts.noDurationsTitle")}</Text>
           <Text style={styles.emptySub}>{t("scheduledBooking.alerts.noDurationsBody")}</Text>
           {onPickAnotherTime ? (

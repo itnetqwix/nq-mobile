@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useInstantLesson } from "./InstantLessonContext";
 import { getS3ImageUrl } from "../../lib/imageUtils";
 import { Button, ImageWithSkeleton } from "../../components/ui";
@@ -8,6 +7,7 @@ import { InstantLessonDeadlineChip } from "./components/InstantLessonDeadlineChi
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
+import { Icon } from "@/components/ui";
 
 export function InstantLessonTrainerModal() {
   const { t } = useAppTranslation();
@@ -70,7 +70,7 @@ export function InstantLessonTrainerModal() {
           {accepted ? (
             <>
               <View style={styles.successBadge}>
-                <Ionicons name="checkmark-circle" size={64} color={c.success} />
+                <Icon name="checkmark-circle" size={64} color={c.success} />
               </View>
               <Text style={styles.title}>{t("instantLesson.sessionConfirmed")}</Text>
               <Text style={styles.sub}>
@@ -92,7 +92,7 @@ export function InstantLessonTrainerModal() {
                 accessibilityRole="button"
                 accessibilityLabel={t("instantLesson.joinNowA11y")}
               >
-                <Ionicons name="videocam" size={18} color={c.brandTextOn} />
+                <Icon name="videocam" size={18} color={c.brandTextOn} />
                 <Text style={styles.joinNowBtnText}>{t("instantLesson.joinNow")}</Text>
               </Pressable>
               <Pressable style={styles.secondaryBtn} onPress={minimizeTrainerAccepted}>
@@ -102,7 +102,7 @@ export function InstantLessonTrainerModal() {
           ) : (
             <>
               <View style={styles.header}>
-                <Ionicons name="flash" size={22} color={c.brandNavy} />
+                <Icon name="flash" size={22} color={c.brandNavy} />
                 <Text style={styles.headerTitle}>{t("instantLesson.requestTitle")}</Text>
               </View>
 

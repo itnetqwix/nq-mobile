@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useEventListener } from "expo";
 import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -24,6 +23,7 @@ import {
   type ScrubThumbnailPump,
 } from "../../calling/clipScrubThumbnailPump";
 import type { CapturedClip } from "../screens/CaptureScreen";
+import { Icon } from "@/components/ui";
 
 type Props = {
   clip: CapturedClip | null;
@@ -278,7 +278,7 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
     return (
       <View style={styles.emptyPlayer}>
         <View style={styles.emptyIconWrap}>
-          <Ionicons name="film-outline" size={36} color={c.brandNavy} />
+          <Icon name="film-outline" size={36} color={c.brandNavy} />
         </View>
         <Text style={styles.emptyTitle}>{t("capture.player.emptyTitle")}</Text>
         <Text style={styles.emptyText}>{t("capture.player.emptyText")}</Text>
@@ -316,7 +316,7 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
               <ActivityIndicator size="large" color={c.brandTextOn} />
             ) : (
               <View style={styles.centerPlay}>
-                <Ionicons
+                <Icon
                   name="play"
                   size={34}
                   color={c.brandTextOn}

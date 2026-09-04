@@ -1,10 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Sheet } from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon, type IconName } from "@/components/ui";
 import {
   getSessionStart,
   isSessionInProgress,
@@ -33,7 +33,7 @@ export type PreClassChecklistSheetProps = {
 
 type ChecklistItem = {
   id: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   title: string;
   description: string;
   /** Whether the user has checked it off (transient, per-render). */
@@ -251,7 +251,7 @@ export function PreClassChecklistSheet({
             ]}
           >
             <View style={[styles.iconWrap, item.done ? styles.iconWrapDone : styles.iconWrapPending]}>
-              <Ionicons
+              <Icon
                 name={item.done ? "checkmark" : item.icon}
                 size={18}
                 color={item.done ? c.successTextOn : c.brandAccent}
@@ -278,7 +278,7 @@ export function PreClassChecklistSheet({
           style={styles.secondaryBtn}
           accessibilityRole="button"
         >
-          <Ionicons name="videocam" size={16} color={c.brandAccent} />
+          <Icon name="videocam" size={16} color={c.brandAccent} />
           <Text style={[typography.button, styles.secondaryBtnText]}>
             {t("preClass.runMediaCheck", { defaultValue: "Camera & mic check" })}
           </Text>

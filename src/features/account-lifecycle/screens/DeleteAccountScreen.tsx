@@ -12,7 +12,6 @@
  * the 15-day window.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -35,6 +34,7 @@ import {
   type DeletionOtpStartResult,
 } from "../../auth/api/accountDeletionApi";
 import { haptics } from "../../../lib/haptics";
+import { Icon } from "@/components/ui";
 
 const LIFECYCLE_KEY = ["account-lifecycle", "state"] as const;
 
@@ -241,7 +241,7 @@ export function DeleteAccountScreen() {
         <SectionHeader label={t("deleteAccount.title")} />
 
         <View style={styles.warningCard}>
-          <Ionicons name="alert-circle" size={20} color={c.dangerText} />
+          <Icon name="alert-circle" size={20} color={c.dangerText} />
           <Text style={styles.warningText}>
             {t("deleteAccount.warningBody")}
           </Text>

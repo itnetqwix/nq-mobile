@@ -9,13 +9,13 @@
  * keep coaching without an extra tap. Trainee-only mounted in NativeMeetingScreen.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../../components/ui";
 import { radii, space, typography } from "../../../theme";
 import { meetingTheme } from "../meetingTheme";
+import { Icon, type IconName } from "@/components/ui";
 
 export type SessionWarningKind = "five" | "two";
 
@@ -38,7 +38,7 @@ type Props = {
 
 const COPY: Record<
   SessionWarningKind,
-  { title: string; body: string; icon: keyof typeof Ionicons.glyphMap; color: string }
+  { title: string; body: string; icon: IconName; color: string }
 > = {
   five: {
     title: "5 minutes left",
@@ -98,10 +98,10 @@ export function SessionTimeWarningModal({
             accessibilityRole="button"
             accessibilityLabel="Close"
           >
-            <Ionicons name="close" size={22} color={meetingTheme.textMuted} />
+            <Icon name="close" size={22} color={meetingTheme.textMuted} />
           </Pressable>
           <View style={[styles.iconBubble, { backgroundColor: copy.color + "22" }]}>
-            <Ionicons name={copy.icon} size={28} color={copy.color} />
+            <Icon name={copy.icon} size={28} color={copy.color} />
           </View>
           <Text style={styles.title}>{copy.title}</Text>
           <Text style={styles.body}>{copy.body}</Text>

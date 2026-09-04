@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,6 +6,7 @@ import { Button } from "../../../components/ui";
 import { haptics } from "../../../lib/haptics";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon, type IconName } from "@/components/ui";
 
 export type CapturedShareTarget = "my-clips" | "friends" | "email";
 
@@ -18,7 +18,7 @@ type Props = {
 
 const OPTIONS: {
   id: CapturedShareTarget;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   titleKey: "capture.shareSheet.myClipsTitle" | "capture.shareSheet.friendsTitle" | "capture.shareSheet.emailTitle";
   subtitleKey:
     | "capture.shareSheet.myClipsSubtitle"
@@ -102,13 +102,13 @@ export function CapturedShareSheet({ visible, onClose, onSelect }: Props) {
               }}
             >
               <View style={styles.iconWrap}>
-                <Ionicons name={opt.icon} size={22} color={c.brandNavy} />
+                <Icon name={opt.icon} size={22} color={c.brandNavy} />
               </View>
               <View style={styles.copy}>
                 <Text style={styles.rowTitle}>{t(opt.titleKey)}</Text>
                 <Text style={styles.rowSub}>{t(opt.subtitleKey)}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+              <Icon name="chevron-forward" size={18} color={c.textMuted} />
             </Pressable>
           ))}
 

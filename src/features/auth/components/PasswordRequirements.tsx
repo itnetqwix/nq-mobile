@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { radii, space, typography, useThemeColors } from "../../../theme";
 import { SIGNUP_PASSWORD_RULES } from "../utils/passwordValidation";
+import { Icon } from "@/components/ui";
 
 type Props = {
   password: string;
@@ -17,7 +17,7 @@ export function PasswordRequirements({ password }: Props) {
         const ok = rule.test(password);
         return (
           <View key={rule.id} style={styles.row}>
-            <Ionicons
+            <Icon
               name={ok ? "checkmark-circle" : "ellipse-outline"}
               size={18}
               color={ok ? c.success : c.textMuted}

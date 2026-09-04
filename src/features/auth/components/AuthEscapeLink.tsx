@@ -1,9 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../context/AuthContext";
+import { Icon } from "@/components/ui";
 
 type Props = {
   /** When signed out, navigate to Login inside Auth stack. */
@@ -59,7 +59,7 @@ export function AuthEscapeLink({ onNavigateToLogin, variant = "signout" }: Props
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Ionicons name="arrow-back" size={18} color={c.brandAccent} />
+      <Icon name="arrow-back" size={18} color={c.brandAccent} />
       <Text style={styles.text}>{label}</Text>
     </Pressable>
   );

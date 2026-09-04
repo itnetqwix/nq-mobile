@@ -11,11 +11,11 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import * as FileSystem from "expo-file-system/legacy";
 
 import { LockerViewerModal } from "../dashboard/components/locker/LockerViewerModal";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
+import { Icon } from "@/components/ui";
 import {
   deletePracticeHistoryRecord,
   listPracticeHistory,
@@ -129,7 +129,7 @@ export function PracticeHistoryList({ userId, refreshKey = 0 }: Props) {
                 </Text>
                 {hasPdf ? (
                   <View style={[styles.pdfBadge, { backgroundColor: c.brandNavy }]}>
-                    <Ionicons name="document-text" size={12} color={c.brandTextOn} />
+                    <Icon name="document-text" size={12} color={c.brandTextOn} />
                     <Text style={[styles.pdfBadgeText, { color: c.brandTextOn }]}>PDF</Text>
                   </View>
                 ) : null}
@@ -189,7 +189,7 @@ export function PracticeHistoryList({ userId, refreshKey = 0 }: Props) {
                 ]}
                 accessibilityRole="button"
               >
-                <Ionicons
+                <Icon
                   name="document-text-outline"
                   size={16}
                   color={hasPdf ? c.brandTextOn : c.textMuted}

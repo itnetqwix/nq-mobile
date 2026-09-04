@@ -4,10 +4,10 @@
 
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 
 import { ClipPlayer } from "./ClipPlayer";
 import { meetingTheme } from "../meetingTheme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   uri: string | null;
@@ -31,11 +31,11 @@ export function ClipMiniPip({ uri, label = "Clips", isPlaying = false, onPress, 
           <ClipPlayer uri={uri} isPlaying={isPlaying} />
         ) : (
           <View style={styles.fallback}>
-            <Ionicons name="film-outline" size={28} color={meetingTheme.textMuted} />
+            <Icon name="film-outline" size={28} color={meetingTheme.textMuted} />
           </View>
         )}
         <View style={styles.chip}>
-          <Ionicons name="film-outline" size={12} color={meetingTheme.white} />
+          <Icon name="film-outline" size={12} color={meetingTheme.white} />
           <Text style={styles.chipText} numberOfLines={1}>
             {label}
           </Text>

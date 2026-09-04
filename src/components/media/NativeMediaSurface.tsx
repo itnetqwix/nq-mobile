@@ -31,6 +31,13 @@ export type NativeMediaSurfaceProps = {
   onReady?: () => void;
   onError?: () => void;
   loadingOverlayVariant?: "branded" | "minimal";
+  /** Playback speed passed straight to `player.playbackRate` (video mode only). */
+  playbackRate?: number;
+  /** Cycle-speed button in custom controls; omit to hide the button. */
+  onCyclePlaybackRate?: () => void;
+  /** Fullscreen/landscape button in custom controls; omit to hide the button. */
+  isLandscape?: boolean;
+  onToggleLandscape?: () => void;
 };
 
 type NativeVideoPlayerProps = Omit<
@@ -54,6 +61,10 @@ function NativeVideoPlayer({
   onReady,
   onError,
   loadingOverlayVariant = "branded",
+  playbackRate = 1,
+  onCyclePlaybackRate,
+  isLandscape = false,
+  onToggleLandscape,
 }: NativeVideoPlayerProps) {
   const readyOnce = useRef(false);
   const [videoInitialLoading, setVideoInitialLoading] = useState(true);
@@ -61,11 +72,23 @@ function NativeVideoPlayer({
   const [userPaused, setUserPaused] = useState(startPaused);
   const [progressSeconds, setProgressSeconds] = useState(0);
   const [durationSeconds, setDurationSeconds] = useState(0);
+  const [bufferedSeconds, setBufferedSeconds] = useState(0);
 
   const player = useVideoPlayer({ uri }, (p) => {
     p.loop = false;
     p.timeUpdateEventInterval = 0.25;
   });
+
+  useEffect(() => {
+    const rate = Number.isFinite(playbackRate) ? playbackRate : 1;
+    try {
+      if (Math.abs(player.playbackRate - rate) > 0.001) {
+        player.playbackRate = rate;
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [player, playbackRate]);
 
   const showInternalOverlay =
     loadingMode === "internal" && videoInitialLoading;
@@ -124,6 +147,10 @@ function NativeVideoPlayer({
   useEventListener(player, "timeUpdate", ({ currentTime }) => {
     setProgressSeconds(currentTime || 0);
     if (player.duration > 0) setDurationSeconds(player.duration);
+    const buffered = player.bufferedPosition;
+    if (typeof buffered === "number" && buffered >= 0) {
+      setBufferedSeconds(buffered);
+    }
   });
 
   useEventListener(player, "playingChange", ({ isPlaying }) => {
@@ -175,9 +202,14 @@ function NativeVideoPlayer({
           isPlaying={isActive && !userPaused}
           progressSeconds={progressSeconds}
           durationSeconds={durationSeconds}
+          bufferedSeconds={bufferedSeconds}
           isBuffering={isBuffering && !videoInitialLoading}
           onTogglePlay={togglePlay}
           onSeek={seekTo}
+          playbackRate={playbackRate}
+          onCyclePlaybackRate={onCyclePlaybackRate}
+          isLandscape={isLandscape}
+          onToggleLandscape={onToggleLandscape}
         />
       ) : null}
       {showInternalOverlay ? (
@@ -208,6 +240,10 @@ export function NativeMediaSurface({
   onReady,
   onError,
   loadingOverlayVariant = "branded",
+  playbackRate,
+  onCyclePlaybackRate,
+  isLandscape,
+  onToggleLandscape,
 }: NativeMediaSurfaceProps) {
   const readyOnce = useRef(false);
   const [imageLoading, setImageLoading] = useState(mode === "image");
@@ -261,6 +297,10 @@ export function NativeMediaSurface({
         onReady={onReady}
         onError={onError}
         loadingOverlayVariant={loadingOverlayVariant}
+        playbackRate={playbackRate}
+        onCyclePlaybackRate={onCyclePlaybackRate}
+        isLandscape={isLandscape}
+        onToggleLandscape={onToggleLandscape}
       />
     );
   }

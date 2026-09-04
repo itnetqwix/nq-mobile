@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import React, { useCallback, useMemo, useState } from "react";
@@ -21,6 +20,7 @@ import { putFileToPresignedUrl } from "../../../../lib/presignedPut";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { fetchStorageInfo, putProfile } from "../../../home/api/homeApi";
+import { Icon } from "@/components/ui";
 
 export type FeaturedMediaItem = {
   title: string;
@@ -248,7 +248,7 @@ export function FeaturedMediaSection({ user, onUpdated }: Props) {
                     <Image source={brandImages.defaultVideoThumb} style={styles.tileImage} />
                   ) : (
                     <View style={[styles.tileImage, styles.tilePlaceholder, { backgroundColor: c.surfaceMuted }]}>
-                      <Ionicons name="image-outline" size={28} color={c.textMuted} />
+                      <Icon name="image-outline" size={28} color={c.textMuted} />
                     </View>
                   )}
                   <View style={styles.tileMeta}>
@@ -266,7 +266,7 @@ export function FeaturedMediaSection({ user, onUpdated }: Props) {
                     accessibilityRole="button"
                     accessibilityLabel={t("common.remove", { defaultValue: "Remove" })}
                   >
-                    <Ionicons name="trash-outline" size={16} color="#fff" />
+                    <Icon name="trash-outline" size={16} color="#fff" />
                   </Pressable>
                 </View>
               );

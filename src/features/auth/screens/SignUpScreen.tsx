@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
@@ -62,6 +61,7 @@ import {
   loadSignupDraft,
   saveSignupDraft,
 } from "../lib/signupDraftStorage";
+import { Icon } from "@/components/ui";
 import {
   minAgeForAccountType,
   validateSignupDateOfBirth,
@@ -473,7 +473,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
           {visibleSteps.map((s, i) => (
             <React.Fragment key={s}>
               {i > 0 ? (
-                <Ionicons name="chevron-forward" size={14} color={c.textMuted} />
+                <Icon name="chevron-forward" size={14} color={c.textMuted} />
               ) : null}
               <StepPill
                 label={stepLabel(t, s, isSsoSignup)}
@@ -486,7 +486,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
 
         {step !== "accountType" ? (
           <Pressable onPress={goBack} style={styles.backLink}>
-            <Ionicons name="arrow-back" size={18} color={c.brandAccent} />
+            <Icon name="arrow-back" size={18} color={c.brandAccent} />
             <Text style={styles.link}>{t("common.back")}</Text>
           </Pressable>
         ) : (
@@ -602,7 +602,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
             />
             {isSsoSignup && emailVerified ? (
               <View style={styles.ssoVerified}>
-                <Ionicons name="checkmark-circle" size={18} color={c.success} />
+                <Icon name="checkmark-circle" size={18} color={c.success} />
                 <Text style={styles.ssoVerifiedText}>
                   {t("auth.emailVerifiedWith", { provider: ssoLabel })}
                 </Text>
@@ -674,7 +674,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               />
             ) : (
               <View style={styles.ssoVerified}>
-                <Ionicons name="checkmark-circle" size={18} color={c.success} />
+                <Icon name="checkmark-circle" size={18} color={c.success} />
                 <Text style={styles.ssoVerifiedText}>
                   {t("auth.emailVerifiedWith", { provider: ssoLabel })}
                 </Text>

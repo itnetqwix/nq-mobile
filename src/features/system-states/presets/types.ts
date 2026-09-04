@@ -1,4 +1,4 @@
-import type { Ionicons } from "@expo/vector-icons";
+import { type IconName } from "@/components/ui";
 
 export type SystemStateId =
   | "offline"
@@ -66,7 +66,7 @@ export type SystemStateActionId =
 export type SystemStatePreset = {
   title: string;
   description?: string;
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: IconName;
   primary?: { label: string; action: SystemStateActionId };
   secondary?: { label: string; action: SystemStateActionId };
   supportLink?: boolean;

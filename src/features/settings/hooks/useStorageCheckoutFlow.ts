@@ -8,6 +8,7 @@ import {
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../../config/env";
 import { getPinSessionToken } from "../../wallet/security/pinSessionStore";
+import { stashPendingPayment, clearPendingPayment } from "../../../lib/pendingPaymentGuard";
 
 export type StorageCheckoutInterval = "monthly" | "yearly";
 
@@ -62,8 +63,10 @@ export function useStorageCheckoutFlow() {
               : undefined,
         });
         if (initErr) throw new Error(initErr.message);
+        void stashPendingPayment("storage");
         const { error: payErr } = await presentPaymentSheet();
         if (payErr) {
+          void clearPendingPayment("storage");
           if (payErr.code === "Canceled") return { ok: false as const, canceled: true };
           throw new Error(payErr.message);
         }
@@ -72,6 +75,7 @@ export function useStorageCheckoutFlow() {
           paymentIntentId: intent.paymentIntentId,
           subscriptionId: intent.subscriptionId,
         });
+        void clearPendingPayment("storage");
         return {
           ok: true as const,
           paymentMethod: "card" as const,
@@ -81,6 +85,9 @@ export function useStorageCheckoutFlow() {
           planId: confirmed?.planId,
         };
       } catch (e) {
+        // Note: if this throws after presentPaymentSheet succeeded (confirmStorageCheckout
+        // failed post-charge), the pending flag is deliberately left in place so
+        // PendingPaymentResumeBridge can surface it — the user may have been charged.
         return {
           ok: false as const,
           message: getApiErrorMessage(e, "Payment failed."),

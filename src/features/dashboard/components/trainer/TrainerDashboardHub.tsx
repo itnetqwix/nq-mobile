@@ -21,8 +21,8 @@ import { space, typography, useThemeColors, useThemedStyles } from "../../../../
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { TrainerReviewHubCard } from "../../../verification/softGate/TrainerReviewHubCard";
 import { useTrainerSoftGate } from "../../../verification/softGate/TrainerSoftGateContext";
-import { Ionicons } from "@expo/vector-icons";
 import { useWalletBalance } from "../../../wallet/hooks/useWalletBalance";
+import { Icon } from "@/components/ui";
 import {
   getTrainerBookability,
   trainerGoOnlineChecklist,
@@ -99,7 +99,7 @@ function SoftGateLockerBody({
               Complete your profile →
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={20} color={c.textSecondary} />
+          <Icon name="chevron-forward" size={20} color={c.textSecondary} />
         </Pressable>
 
         <View style={{ height: 1, backgroundColor: c.border }} />
@@ -108,35 +108,35 @@ function SoftGateLockerBody({
           onPress={() => onOpenSurface("editProfile")}
           style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: 4 }}
         >
-          <Ionicons name="cash-outline" size={20} color={c.primary} />
+          <Icon name="cash-outline" size={20} color={c.primary} />
           <View style={{ flex: 1 }}>
             <Text style={[typography.body, { color: c.text, fontWeight: "600" }]}>Set hourly rate</Text>
             <Text style={[typography.caption, { color: c.textSecondary }]}>
               You choose your rate — nothing is set for you
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
+          <Icon name="chevron-forward" size={18} color={c.textSecondary} />
         </Pressable>
 
         <Pressable
           onPress={() => onOpenSurface("trainerSchedule")}
           style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: 4 }}
         >
-          <Ionicons name="calendar-outline" size={20} color={c.primary} />
+          <Icon name="calendar-outline" size={20} color={c.primary} />
           <View style={{ flex: 1 }}>
             <Text style={[typography.body, { color: c.text, fontWeight: "600" }]}>Set availability</Text>
             <Text style={[typography.caption, { color: c.textSecondary }]}>
               Add the hours you want to coach
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
+          <Icon name="chevron-forward" size={18} color={c.textSecondary} />
         </Pressable>
 
         <Pressable
           onPress={() => onOpenSurface("professionalProfile")}
           style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: 4 }}
         >
-          <Ionicons name="ribbon-outline" size={20} color={c.primary} />
+          <Icon name="ribbon-outline" size={20} color={c.primary} />
           <View style={{ flex: 1 }}>
             <Text style={[typography.body, { color: c.text, fontWeight: "600" }]}>
               Credentials & experience
@@ -145,7 +145,7 @@ function SoftGateLockerBody({
               Bio, certificates, teaching style
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
+          <Icon name="chevron-forward" size={18} color={c.textSecondary} />
         </Pressable>
       </View>
 

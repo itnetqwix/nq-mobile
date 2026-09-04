@@ -2,7 +2,6 @@
  * Trainee in-call payment / escrow summary (session-detail API).
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -14,6 +13,7 @@ import {
   type EscrowMilestone,
 } from "../escrowMilestone";
 import { meetingTheme } from "../meetingTheme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   sessionId: string;
@@ -116,9 +116,9 @@ export function MeetingPaymentSummaryChip({
         accessibilityRole="button"
         accessibilityLabel="Payment summary"
       >
-        <Ionicons name="card-outline" size={14} color={meetingTheme.white} />
+        <Icon name="card-outline" size={14} color={meetingTheme.white} />
         <Text style={styles.chipText}>{total}</Text>
-        <Ionicons
+        <Icon
           name={expanded ? "chevron-up" : "chevron-down"}
           size={14}
           color={meetingTheme.bannerDismiss}

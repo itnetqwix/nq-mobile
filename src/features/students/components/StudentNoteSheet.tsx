@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import {
@@ -19,6 +18,7 @@ import {
 } from "../../dashboard/api/trainerNotesApi";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -99,7 +99,7 @@ export function StudentNoteSheet({ visible, traineeId, traineeName, onClose }: P
             {t("trainees.noteTitle", { name: traineeName })}
           </Text>
           <Pressable onPress={onClose} hitSlop={12} accessibilityLabel={t("common.close")}>
-            <Ionicons name="close" size={26} color={c.text} />
+            <Icon name="close" size={26} color={c.text} />
           </Pressable>
         </View>
         <Text style={styles.hint}>{t("traineeNote.privateHint")}</Text>

@@ -1,11 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors } from "../../../theme";
+import { Icon, type IconName } from "@/components/ui";
 
 const TIP_KEYS = ["tipWifi", "tipAirplane", "tipRetry"] as const;
-const TIP_ICONS: Record<(typeof TIP_KEYS)[number], keyof typeof Ionicons.glyphMap> = {
+const TIP_ICONS: Record<(typeof TIP_KEYS)[number], IconName> = {
   tipWifi: "wifi-outline",
   tipAirplane: "airplane-outline",
   tipRetry: "refresh-outline",
@@ -29,7 +29,7 @@ export function SystemOfflineTips() {
       {TIP_KEYS.map((key) => (
         <View key={key} style={styles.row}>
           <View style={[styles.iconWrap, { backgroundColor: c.brandAccentSubtle }]}>
-            <Ionicons name={TIP_ICONS[key]} size={18} color={c.brandNavy} />
+            <Icon name={TIP_ICONS[key]} size={18} color={c.brandNavy} />
           </View>
           <Text style={[typography.bodySm, styles.tipText, { color: c.textSecondary }]}>
             {t(`systemStates.offline.${key}`, {

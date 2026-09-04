@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
@@ -33,6 +32,7 @@ import { friendStorageUsagePercent } from "../friendUploadStorageLogic";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { AccountType } from "../../../constants/accountType";
 import { useAuth } from "../../auth/context/AuthContext";
+import { Icon } from "@/components/ui";
 
 type FriendDetailProps = {
   friend: any;
@@ -165,7 +165,7 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
     <View style={styles.root}>
       <View style={styles.header}>
         <Pressable onPress={onBack} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={22} color={c.brandNavy} />
+          <Icon name="chevron-back" size={22} color={c.brandNavy} />
         </Pressable>
         <Avatar uri={user?.profile_picture} name={name} />
         <View style={styles.headerText}>
@@ -334,7 +334,7 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
           plans.slice(0, 12).map((plan) => (
             <View key={String(plan._id)} style={styles.mediaRow}>
               <View style={styles.planIcon}>
-                <Ionicons name="document-text-outline" size={22} color={c.brandNavy} />
+                <Icon name="document-text-outline" size={22} color={c.brandNavy} />
               </View>
               <View style={styles.mediaText}>
                 <Text style={styles.mediaTitle} numberOfLines={1}>{plan.title || t("gamePlans.planDefault")}</Text>

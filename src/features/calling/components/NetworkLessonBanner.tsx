@@ -1,9 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { meetingTheme } from "../meetingTheme";
 import { clipsMayLagMessage } from "../lessonNetworkTier";
 import type { LessonNetworkMode } from "../hooks/useAdaptiveLessonNetwork";
+import { Icon } from "@/components/ui";
 
 type Props = {
   mode: LessonNetworkMode;
@@ -63,7 +63,7 @@ export function NetworkLessonBanner({
   return (
     <View style={[styles.wrap, { top: topOffset }]} pointerEvents="box-none">
       <View style={[styles.card, isOffline ? styles.cardOffline : styles.cardSlow]}>
-        <Ionicons
+        <Icon
           name={isOffline ? "cloud-offline-outline" : "speedometer-outline"}
           size={20}
           color={isOffline ? meetingTheme.bannerOfflineIcon : meetingTheme.bannerSlowIcon}
@@ -79,7 +79,7 @@ export function NetworkLessonBanner({
         </View>
         {onDismiss ? (
           <Pressable onPress={onDismiss} hitSlop={8} accessibilityLabel="Dismiss">
-            <Ionicons name="close" size={18} color={meetingTheme.bannerDismiss} />
+            <Icon name="close" size={18} color={meetingTheme.bannerDismiss} />
           </Pressable>
         ) : null}
       </View>

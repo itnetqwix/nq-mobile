@@ -11,7 +11,6 @@ import {
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import { EmptyState, MorphRefreshScrollSurface, SkeletonGroup, TrainerBrowseCardSkeleton } from "../../../components/ui";
 import {
   FLASHLIST_PERF_DEFAULTS,
@@ -42,6 +41,7 @@ import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTab
 import { getTraineeInterests } from "../../dashboard/lib/traineeInterests";
 import { sortTrainersForDiscover } from "../../dashboard/lib/sortTrainersForDiscover";
 import { pickMostLikedTrainerIds } from "../lib/trainerUtils";
+import { Icon } from "@/components/ui";
 
 type Props = { bookLessonTrainerId?: string };
 
@@ -282,7 +282,7 @@ export function BookExpertScreen({ bookLessonTrainerId }: Props) {
       </View>
 
       <View style={styles.searchBar}>
-        <Ionicons name="search-outline" size={18} color={themeColors.textMuted} />
+        <Icon name="search-outline" size={18} color={themeColors.textMuted} />
         <TextInput
           style={styles.searchInput}
           placeholder={t("bookExpert.searchPlaceholder")}
@@ -294,7 +294,7 @@ export function BookExpertScreen({ bookLessonTrainerId }: Props) {
         />
         {!!search && (
           <Pressable onPress={() => setSearch("")} accessibilityLabel={t("bookExpert.clearSearchA11y")}>
-            <Ionicons name="close-circle" size={18} color={themeColors.textMuted} />
+            <Icon name="close-circle" size={18} color={themeColors.textMuted} />
           </Pressable>
         )}
         <Pressable
@@ -302,7 +302,7 @@ export function BookExpertScreen({ bookLessonTrainerId }: Props) {
           onPress={() => setFiltersOpen(true)}
           accessibilityLabel={t("bookExpert.openFiltersA11y")}
         >
-          <Ionicons
+          <Icon
             name="options-outline"
             size={20}
             color={activeFilterCount > 0 ? themeColors.brandTextOn : themeColors.brandNavy}
@@ -320,7 +320,7 @@ export function BookExpertScreen({ bookLessonTrainerId }: Props) {
           <Text style={styles.activeFiltersText}>
             {t("bookExpert.filtersApplied", { count: activeFilterCount })}
           </Text>
-          <Ionicons name="chevron-forward" size={16} color={themeColors.brandNavy} />
+          <Icon name="chevron-forward" size={16} color={themeColors.brandNavy} />
         </Pressable>
       )}
 
@@ -378,7 +378,7 @@ export function BookExpertScreen({ bookLessonTrainerId }: Props) {
           {...FLASHLIST_PERF_DEFAULTS}
           ListHeaderComponent={
             <View style={styles.listBanner}>
-              <Ionicons name="people-outline" size={16} color={themeColors.brandNavy} />
+              <Icon name="people-outline" size={16} color={themeColors.brandNavy} />
               <Text style={styles.listBannerText}>
                 {searchActive
                   ? t("bookExpert.resultsFor", { query: trimmed })

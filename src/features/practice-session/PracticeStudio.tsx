@@ -3,7 +3,6 @@
  * AnnotationToolbar) over camera / clips. Solo: no peer sync.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -70,6 +69,7 @@ import { PracticeHistoryList } from "./PracticeHistoryList";
 import { useAuth } from "../auth/context/AuthContext";
 import { pickProfileImageKey } from "../../lib/profileImage";
 import { LockerViewerModal } from "../dashboard/components/locker/LockerViewerModal";
+import { Icon } from "@/components/ui";
 
 export type PracticeStage = "video" | "clips";
 
@@ -791,13 +791,13 @@ export function PracticeStudio({ onExit }: Props) {
       >
         <View style={styles.landingHeader}>
           <Pressable onPress={onExit} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
-            <Ionicons name="close" size={28} color={c.text} />
+            <Icon name="close" size={28} color={c.text} />
           </Pressable>
         </View>
 
         <View style={[styles.landingCard, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
           <View style={[styles.landingIcon, { backgroundColor: c.surfaceMuted }]}>
-            <Ionicons name="videocam-outline" size={28} color={c.brandNavy} />
+            <Icon name="videocam-outline" size={28} color={c.brandNavy} />
           </View>
           <Text style={[styles.landingTitle, { color: c.text }]}>Live lesson practice</Text>
           <Text style={[styles.landingSub, { color: c.textMuted }]}>
@@ -836,7 +836,7 @@ export function PracticeStudio({ onExit }: Props) {
             style={[styles.primaryBtn, { backgroundColor: c.brandNavy }]}
             accessibilityRole="button"
           >
-            <Ionicons name="play" size={20} color={c.brandTextOn} />
+            <Icon name="play" size={20} color={c.brandTextOn} />
             <Text style={[styles.primaryBtnText, { color: c.brandTextOn }]}>Start live practice</Text>
           </Pressable>
         </View>
@@ -934,7 +934,7 @@ export function PracticeStudio({ onExit }: Props) {
               />
             ) : (
               <View style={styles.cameraOff}>
-                <Ionicons
+                <Icon
                   name={capturing ? "camera" : "videocam-off"}
                   size={40}
                   color={meetingTheme.clipMuted}

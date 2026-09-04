@@ -12,7 +12,6 @@ import {
   View,
 } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountType } from "../../../constants/accountType";
 import { useAuth } from "../../auth/context/AuthContext";
@@ -22,6 +21,7 @@ import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -129,7 +129,7 @@ export function LibrarySubmissionSheet({ visible, clip, onClose, onSubmitted }: 
             </Text>
           </View>
           <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button">
-            <Ionicons name="close" size={26} color={c.text} />
+            <Icon name="close" size={26} color={c.text} />
           </Pressable>
         </View>
 
@@ -138,7 +138,7 @@ export function LibrarySubmissionSheet({ visible, clip, onClose, onSubmitted }: 
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.heroCard}>
-            <Ionicons name="library-outline" size={28} color={c.brandNavy} />
+            <Icon name="library-outline" size={28} color={c.brandNavy} />
             <Text style={styles.lead}>{t("locker.libraryRequestLead")}</Text>
           </View>
 

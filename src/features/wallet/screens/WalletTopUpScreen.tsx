@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useMemo, useState } from "react";
@@ -30,6 +29,7 @@ import { requireOnlineForMoney } from "../../../lib/network/requireOnlineForMone
 import { useSubmitGuard } from "../../../lib/timing";
 import { fetchWalletConfig } from "../walletApi";
 import { STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../../config/env";
+import { Icon } from "@/components/ui";
 
 const PRESETS = [25, 50, 100, 200];
 
@@ -340,7 +340,7 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
       >
         <View style={styles.hero}>
           <View style={styles.heroIcon}>
-            <Ionicons name="card-outline" size={24} color={c.iconPrimary} />
+            <Icon name="card-outline" size={24} color={c.iconPrimary} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>{t("wallet.addFundsSecurely")}</Text>
@@ -409,13 +409,13 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
         )}
         {bonusPreview ? (
           <View style={styles.bonusBadge}>
-            <Ionicons name="gift-outline" size={14} color={c.brandNavy} />
+            <Icon name="gift-outline" size={14} color={c.brandNavy} />
             <Text style={styles.bonusBadgeText}>{bonusPreview.label}</Text>
           </View>
         ) : null}
 
         <View style={styles.methods}>
-          <Ionicons name="lock-closed-outline" size={18} color={c.textMuted} />
+          <Icon name="lock-closed-outline" size={18} color={c.textMuted} />
           <Text style={styles.methodsText}>
             {t("wallet.securedByStripe", {
               applePay:

@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import * as VideoThumbnails from "expo-video-thumbnails";
@@ -76,6 +75,7 @@ import {
   assertEmailShareFitsStorage,
   fetchEmailSharePreview,
 } from "../../../capture/emailShareStorage";
+import { Icon, type IconName } from "@/components/ui";
 import {
   ClipUploadPrepareModal,
   type PreparedClipUpload,
@@ -1092,7 +1092,7 @@ export function ClipUploadModal({
         <View style={[styles.header, { paddingTop: Math.max(insets.top, space.md) }]}>
           {renderAsScreen ? (
             <Pressable onPress={handleClose} hitSlop={12} disabled={uploadBusy} style={styles.backIcon}>
-              <Ionicons name="arrow-back" size={24} color={c.text} />
+              <Icon name="arrow-back" size={24} color={c.text} />
             </Pressable>
           ) : null}
           <View style={styles.headerText}>
@@ -1111,7 +1111,7 @@ export function ClipUploadModal({
             ) : null}
           </View>
           <Pressable onPress={handleClose} hitSlop={12} disabled={uploadBusy}>
-            <Ionicons name={renderAsScreen ? "close" : "close"} size={26} color={c.text} />
+            <Icon name={renderAsScreen ? "close" : "close"} size={26} color={c.text} />
           </Pressable>
         </View>
 
@@ -1133,7 +1133,7 @@ export function ClipUploadModal({
               }}
               disabled={thumbBusy || uploadBusy || initializingVideo}
             >
-              <Ionicons name="folder-open-outline" size={22} color={c.brandNavy} />
+              <Icon name="folder-open-outline" size={22} color={c.brandNavy} />
               <Text style={styles.pickBtnText}>
                 {workingVideos.length > 0 ? t("locker.replaceVideo") : t("locker.chooseVideo")}
               </Text>
@@ -1149,7 +1149,7 @@ export function ClipUploadModal({
               }}
               disabled={uploadBusy || !videoAsset}
             >
-              <Ionicons name="cut-outline" size={18} color={c.brandNavy} />
+              <Icon name="cut-outline" size={18} color={c.brandNavy} />
               <Text style={styles.editVideoBtnText}>
                 {t("capture.editVideo", { defaultValue: "Edit video & thumbnail" })}
               </Text>
@@ -1169,7 +1169,7 @@ export function ClipUploadModal({
                 <Image source={{ uri: thumbUri }} style={styles.previewThumb} resizeMode="cover" />
               ) : (
                 <View style={[styles.previewThumb, styles.previewThumbPlaceholder]}>
-                  <Ionicons name="videocam-outline" size={22} color={c.textMuted} />
+                  <Icon name="videocam-outline" size={22} color={c.textMuted} />
                 </View>
               )}
               <View style={styles.previewMeta}>
@@ -1187,7 +1187,7 @@ export function ClipUploadModal({
                   }}
                   disabled={uploadBusy || !videoAsset}
                 >
-                  <Ionicons name="image-outline" size={14} color={c.brandNavy} />
+                  <Icon name="image-outline" size={14} color={c.brandNavy} />
                   <Text style={styles.thumbPickText}>
                     {t("capture.changeThumbnail", { defaultValue: "Change thumbnail" })}
                   </Text>
@@ -1208,7 +1208,7 @@ export function ClipUploadModal({
                         <Image source={{ uri: thumb }} style={styles.previewThumb} resizeMode="cover" />
                       ) : (
                         <View style={[styles.previewThumb, styles.previewThumbPlaceholder]}>
-                          <Ionicons name="videocam-outline" size={22} color={c.textMuted} />
+                          <Icon name="videocam-outline" size={22} color={c.textMuted} />
                         </View>
                       )}
                       <View style={styles.previewMeta}>
@@ -1223,7 +1223,7 @@ export function ClipUploadModal({
                           onPress={() => openPrepareForBatchIndex(idx)}
                           disabled={uploadBusy}
                         >
-                          <Ionicons name="image-outline" size={14} color={c.brandNavy} />
+                          <Icon name="image-outline" size={14} color={c.brandNavy} />
                           <Text style={styles.thumbPickText}>
                             {t("capture.changeThumbnail", {
                               defaultValue: "Change thumbnail",
@@ -1238,7 +1238,7 @@ export function ClipUploadModal({
                         accessibilityLabel={t("common.delete", { defaultValue: "Delete" })}
                         style={styles.batchDeleteBtn}
                       >
-                        <Ionicons name="trash-outline" size={20} color={c.dangerText} />
+                        <Icon name="trash-outline" size={20} color={c.dangerText} />
                       </Pressable>
                     </View>
                     <Text style={styles.label}>
@@ -1290,7 +1290,7 @@ export function ClipUploadModal({
                 disabled={uploadBusy}
               >
                 <Text style={styles.label}>{t("locker.sportCategory")}</Text>
-                <Ionicons
+                <Icon
                   name={categoryAccordionOpen ? "chevron-up" : "chevron-down"}
                   size={18}
                   color={c.textMuted}
@@ -1335,7 +1335,7 @@ export function ClipUploadModal({
             disabled={uploadBusy || subcategories.length === 0}
           >
             <Text style={styles.label}>{t("locker.subcategory")}</Text>
-            <Ionicons
+            <Icon
               name={subcategoryAccordionOpen ? "chevron-up" : "chevron-down"}
               size={18}
               color={c.textMuted}
@@ -1379,9 +1379,9 @@ export function ClipUploadModal({
               <Text style={styles.sectionHeading}>{t("locker.shareTo")}</Text>
               <View style={styles.shareSegment}>
                 {[
-                  { key: SHARE_MY_CLIPS, icon: "folder-outline" as keyof typeof Ionicons.glyphMap, label: t("locker.shareMyClips") },
-                  { key: SHARE_FRIENDS, icon: "people-outline" as keyof typeof Ionicons.glyphMap, label: t("locker.shareFriends") },
-                  { key: SHARE_EMAIL, icon: "mail-outline" as keyof typeof Ionicons.glyphMap, label: t("locker.shareEmail") },
+                  { key: SHARE_MY_CLIPS, icon: "folder-outline" as IconName, label: t("locker.shareMyClips") },
+                  { key: SHARE_FRIENDS, icon: "people-outline" as IconName, label: t("locker.shareFriends") },
+                  { key: SHARE_EMAIL, icon: "mail-outline" as IconName, label: t("locker.shareEmail") },
                 ].map((opt) => {
                   const on = shareTarget === opt.key;
                   return (
@@ -1393,7 +1393,7 @@ export function ClipUploadModal({
                       accessibilityRole="button"
                       accessibilityState={{ selected: on }}
                     >
-                      <Ionicons name={opt.icon} size={18} color={on ? c.brandNavy : c.textMuted} />
+                      <Icon name={opt.icon} size={18} color={on ? c.brandNavy : c.textMuted} />
                       <Text style={[styles.shareSegmentLabel, on && styles.shareSegmentLabelOn]} numberOfLines={2}>
                         {opt.label}
                       </Text>
@@ -1467,7 +1467,7 @@ export function ClipUploadModal({
                 <View style={styles.emailChips}>
                   {parsedEmails.map((email) => (
                     <View key={email} style={styles.emailChip}>
-                      <Ionicons name="mail-outline" size={12} color={c.brandNavy} />
+                      <Icon name="mail-outline" size={12} color={c.brandNavy} />
                       <Text style={styles.emailChipText} numberOfLines={1}>
                         {email}
                       </Text>

@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { DateTime } from "luxon";
 import React from "react";
@@ -6,6 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Pill } from "../../components/ui";
 import { fetchSessionTimeline } from "../calling/sessionLiveApi";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   bookingId: string | undefined | null;
@@ -34,7 +34,7 @@ export function SessionTimelineCard({ bookingId, title = "Session timeline" }: P
   return (
     <View style={styles.card}>
       <View style={styles.headerRow}>
-        <Ionicons name="time-outline" size={18} color={c.brandNavy} />
+        <Icon name="time-outline" size={18} color={c.brandNavy} />
         <Text style={styles.title}>{title}</Text>
       </View>
       <Text style={styles.sub}>

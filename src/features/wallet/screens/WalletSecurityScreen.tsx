@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -21,6 +20,7 @@ import { useWalletBalance } from "../hooks/useWalletBalance";
 import { PinPad } from "../security/PinPad";
 import { savePinSession, getPinSessionToken } from "../security/pinSessionStore";
 import { useShellHeaderTitle } from "../../../navigation/useShellHeaderTitle";
+import { Icon } from "@/components/ui";
 
 export function WalletSecurityScreen() {
   const { t  } = useAppTranslation();
@@ -336,7 +336,7 @@ export function WalletSecurityScreen() {
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <View style={styles.heroIcon}>
-          <Ionicons name="lock-closed" size={28} color={c.brandNavy} />
+          <Icon name="lock-closed" size={28} color={c.brandNavy} />
         </View>
         <Text style={styles.heroTitle}>
           {pinSet

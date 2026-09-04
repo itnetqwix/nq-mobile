@@ -2,7 +2,6 @@
  * Post-capture screenshot details — web `screenshotDetails.jsx` parity.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -43,6 +42,7 @@ import {
 } from "../../../lib/keyboard";
 import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -333,7 +333,7 @@ export function SessionScreenshotDetailsModal({
             ]}
           >
             <Pressable style={styles.closeBtn} onPress={handleClose} hitSlop={12}>
-              <Ionicons name="close" size={22} color={c.brandTextOn} />
+              <Icon name="close" size={22} color={c.brandTextOn} />
             </Pressable>
 
             <ScrollView
@@ -359,7 +359,7 @@ export function SessionScreenshotDetailsModal({
                         onPress={() => setCropOpen(true)}
                         disabled={!previewUri}
                       >
-                        <Ionicons name="crop-outline" size={18} color={c.brandNavy} />
+                        <Icon name="crop-outline" size={18} color={c.brandNavy} />
                         <Text style={styles.toolBtnText}>{t("calling.screenshotDetails.crop")}</Text>
                       </Pressable>
                     </View>

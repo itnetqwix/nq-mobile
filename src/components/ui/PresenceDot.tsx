@@ -15,10 +15,10 @@
  * the icon is redundant and you can opt out with `hideIcon`.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useThemeColors } from "../../theme";
+import { Icon, type IconName } from "./Icon";
 
 export type PresenceState = "online" | "offline" | "away";
 
@@ -55,7 +55,7 @@ export function PresenceDot({
   const resolved: PresenceState =
     state ?? (online === true ? "online" : online === false ? "offline" : "offline");
 
-  const palette: Record<PresenceState, { bg: string; iconName: keyof typeof Ionicons.glyphMap }> = {
+  const palette: Record<PresenceState, { bg: string; iconName: IconName }> = {
     online: { bg: c.success, iconName: "checkmark" },
     away: { bg: c.warning, iconName: "remove" },
     offline: { bg: c.iconMuted, iconName: "ellipse-outline" },
@@ -92,7 +92,7 @@ export function PresenceDot({
       accessibilityLabel={accessibilityLabel ?? accessibilityFromState(resolved)}
     >
       {showInsetIcon ? (
-        <Ionicons name={iconName} size={Math.round(size * 0.7)} color={c.brandTextOn} />
+        <Icon name={iconName} size={Math.round(size * 0.7)} color={c.brandTextOn} />
       ) : null}
     </View>
   );

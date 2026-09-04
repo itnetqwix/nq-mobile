@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { Pressable, StyleSheet, Text, View, Platform } from "react-native";
@@ -20,6 +19,7 @@ import type { VoiceInputState } from "../../ai/useVoiceInput";
 import { useMarketplaceTopPadding } from "./marketplaceLayout";
 import { PublicSocialLinksRow } from "../../../components/social/PublicSocialLinksRow";
 import { hasPublicSocialLinks, getSocialLinksFromUser } from "../../../lib/social/socialLinks";
+import { Icon } from "@/components/ui";
 
 const PROFILE_AVATAR_SIZE = 88;
 
@@ -134,7 +134,7 @@ function TrainerProfileMeta({
 
   const ratingBody = (
     <>
-      <Ionicons name="star" size={15} color={c.warning} />
+      <Icon name="star" size={15} color={c.warning} />
       <Text style={[styles.ratingValue, text.caption, { color: c.text }]}>
         {hasRating ? avg!.toFixed(1) : "—"}
       </Text>
@@ -144,7 +144,7 @@ function TrainerProfileMeta({
           : t("trainerDashboard.noReviewsYet")}
       </Text>
       {onPressReviews ? (
-        <Ionicons name="chevron-forward" size={14} color={c.textMuted} />
+        <Icon name="chevron-forward" size={14} color={c.textMuted} />
       ) : null}
     </>
   );
@@ -176,7 +176,7 @@ function TrainerProfileMeta({
           style={({ pressed }) => [styles.pill, styles.ratePill, { borderColor: c.border }, pressed && { opacity: 0.82 }]}
           accessibilityRole="button"
         >
-          <Ionicons name="cash-outline" size={14} color={c.brandNavy} />
+          <Icon name="cash-outline" size={14} color={c.brandNavy} />
           <Text style={[styles.rateValue, text.caption, { color: c.brandNavy }]}>
             {t("discoverHome.sessionRate", { rate: hourly, defaultValue: "${{rate}}/hr" })}
           </Text>
@@ -234,11 +234,11 @@ function TraineeProfileMeta({
           accessibilityRole="button"
           accessibilityLabel={t("traineeDiscover.walletA11y")}
         >
-          <Ionicons name="wallet-outline" size={14} color={c.brandNavy} />
+          <Icon name="wallet-outline" size={14} color={c.brandNavy} />
           <Text style={[styles.walletValue, text.caption, { color: c.brandNavy }]} numberOfLines={1}>
             {walletBalanceLabel}
           </Text>
-          <Ionicons name="chevron-forward" size={14} color={c.brandNavy} />
+          <Icon name="chevron-forward" size={14} color={c.brandNavy} />
         </Pressable>
       ) : null}
     </View>

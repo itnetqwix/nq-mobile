@@ -1,7 +1,6 @@
-import type { ComponentProps } from "react";
-import type { Ionicons } from "@expo/vector-icons";
+import type { IconName } from "../components/ui";
 
-type IonName = ComponentProps<typeof Ionicons>["name"];
+type IonName = IconName;
 
 /** Keyword fragments → icon. New DB categories match via substring (no app release needed). */
 const ICON_MAP: Record<string, IonName> = {

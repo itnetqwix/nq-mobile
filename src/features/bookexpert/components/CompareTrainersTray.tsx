@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React from "react";
 import {
@@ -11,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 import {
   compareTrainersStore,
   MAX_COMPARE_TRAINERS,
@@ -67,7 +67,7 @@ export function CompareTrainersTray({ onOpenCompare }: Props) {
                   {row.name.slice(0, 1).toUpperCase()}
                 </Text>
               ) : (
-                <Ionicons name="add" size={16} color={c.textMuted} />
+                <Icon name="add" size={16} color={c.textMuted} />
               )}
               {row ? (
                 <Pressable
@@ -81,7 +81,7 @@ export function CompareTrainersTray({ onOpenCompare }: Props) {
                     name: row.name,
                   })}
                 >
-                  <Ionicons name="close" size={10} color={c.brandTextOn} />
+                  <Icon name="close" size={10} color={c.brandTextOn} />
                 </Pressable>
               ) : null}
             </View>
@@ -120,7 +120,7 @@ export function CompareTrainersTray({ onOpenCompare }: Props) {
           accessibilityRole="button"
           accessibilityState={{ disabled: rows.length < 2 }}
         >
-          <Ionicons
+          <Icon
             name="git-compare-outline"
             size={16}
             color={rows.length < 2 ? c.textMuted : c.brandTextOn}

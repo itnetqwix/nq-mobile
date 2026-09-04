@@ -7,7 +7,6 @@ import {
   View,
 } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 
 import { EmptyState, ClipThumbnailImage } from "../../../components/ui";
 import { AccountType } from "../../../constants/accountType";
@@ -22,6 +21,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { LockerListShell } from "../../dashboard/components/locker/LockerListShell";
 import { useAuth } from "../../auth/context/AuthContext";
+import { Icon, type IconName } from "@/components/ui";
 import {
   fetchMyLibrarySubmissions,
   type LibrarySubmissionRow,
@@ -234,7 +234,7 @@ function SubmissionRow({
           {String(title)}
         </Text>
         <View style={[styles.statusPill, { backgroundColor: meta.bg }]}>
-          <Ionicons name={meta.icon} size={12} color={meta.fg} />
+          <Icon name={meta.icon} size={12} color={meta.fg} />
           <Text style={[styles.statusPillText, { color: meta.fg }]}>
             {meta.label(t)}
           </Text>
@@ -257,7 +257,7 @@ function SubmissionRow({
         ) : null}
         {row.status === "rejected" && row.rejection_reason ? (
           <View style={styles.reasonBox}>
-            <Ionicons name="alert-circle-outline" size={14} color={c.danger} />
+            <Icon name="alert-circle-outline" size={14} color={c.danger} />
             <Text style={[styles.reasonText, { color: c.danger }]}>
               {row.rejection_reason}
             </Text>
@@ -274,7 +274,7 @@ function SubmissionRow({
               })
             }
           >
-            <Ionicons name="open-outline" size={14} color={c.brandAccent} />
+            <Icon name="open-outline" size={14} color={c.brandAccent} />
             <Text style={[styles.inlineLinkText, { color: c.brandAccent }]}>
               {t("librarySubmissions.openPublished", {
                 defaultValue: "Open published clip",
@@ -293,7 +293,7 @@ function statusMeta(
 ): {
   bg: string;
   fg: string;
-  icon: React.ComponentProps<typeof Ionicons>["name"];
+  icon: IconName;
   label: (
     t: ReturnType<typeof useAppTranslation>["t"]
   ) => string;

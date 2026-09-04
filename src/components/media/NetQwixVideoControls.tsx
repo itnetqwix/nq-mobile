@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useMemo, useRef } from "react";
 import { VIDEO_SEEK_THROTTLE_MS } from "../../lib/timing/constants";
 import { throttle } from "../../lib/timing/debounce";
@@ -14,11 +13,25 @@ import {
   type ViewStyle,
 } from "react-native";
 import { immersiveMediaColors, useThemedStyles } from "../../theme";
+import { Icon } from "@/components/ui";
+
+/** Post-session viewer speed cycle — 0.5x through 2x. */
+export const VIEWER_PLAYBACK_RATES = [0.5, 1, 1.25, 1.5, 2] as const;
+export type ViewerPlaybackRate = (typeof VIEWER_PLAYBACK_RATES)[number];
+
+export function nextViewerPlaybackRate(current: unknown): ViewerPlaybackRate {
+  const cur = typeof current === "number" ? current : Number(current);
+  const idx = VIEWER_PLAYBACK_RATES.findIndex((r) => Math.abs(r - cur) < 0.01);
+  const nextIdx = idx < 0 ? 1 : (idx + 1) % VIEWER_PLAYBACK_RATES.length;
+  return VIEWER_PLAYBACK_RATES[nextIdx]!;
+}
 
 type Props = {
   isPlaying: boolean;
   progressSeconds: number;
   durationSeconds: number;
+  /** Furthest buffered position, seconds — expo-video `player.bufferedPosition`. */
+  bufferedSeconds?: number;
   isBuffering?: boolean;
   onTogglePlay: () => void;
   /**
@@ -26,6 +39,12 @@ type Props = {
    * Callers that ignore the second arg still work.
    */
   onSeek?: (seconds: number, commit?: boolean) => void;
+  /** Current playback speed; omit the button entirely if not provided. */
+  playbackRate?: number;
+  onCyclePlaybackRate?: () => void;
+  /** Landscape/fullscreen toggle; omit the button entirely if not provided. */
+  isLandscape?: boolean;
+  onToggleLandscape?: () => void;
   /** Overlay on video (default) or docked bar below the frame. */
   variant?: "overlay" | "dock";
   size?: "default" | "large";
@@ -44,9 +63,14 @@ export function NetQwixVideoControls({
   isPlaying,
   progressSeconds,
   durationSeconds,
+  bufferedSeconds = 0,
   isBuffering = false,
   onTogglePlay,
   onSeek,
+  playbackRate,
+  onCyclePlaybackRate,
+  isLandscape = false,
+  onToggleLandscape,
   variant = "overlay",
   size = "default",
   disabled = false,
@@ -70,6 +94,7 @@ export function NetQwixVideoControls({
   const max = Math.max(durationSeconds, 0.01);
   const value = Math.max(0, Math.min(progressSeconds, max));
   const ratio = value / max;
+  const bufferedRatio = Math.max(0, Math.min(bufferedSeconds, max)) / max;
   const canSeek = !!onSeek && durationSeconds > 0 && !disabled;
 
   const seekFromX = useCallback(
@@ -134,7 +159,7 @@ export function NetQwixVideoControls({
         accessibilityRole="button"
         accessibilityLabel={isPlaying ? "Pause" : "Play"}
       >
-        <Ionicons
+        <Icon
           name={isPlaying ? "pause" : "play"}
           size={large ? 26 : 22}
           color={immersiveMediaColors.brandTextOn}
@@ -156,6 +181,7 @@ export function NetQwixVideoControls({
               accessibilityLabel="Seek"
             >
             <View style={[styles.track, large && styles.trackLarge]}>
+              <View style={[styles.bufferedFill, { width: `${bufferedRatio * 100}%` }]} />
               <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
               {canSeek ? (
                 <View
@@ -183,6 +209,47 @@ export function NetQwixVideoControls({
           </Text>
         </View>
       </View>
+
+      {onCyclePlaybackRate ? (
+        <Pressable
+          onPress={onCyclePlaybackRate}
+          style={({ pressed }) => [
+            styles.speedBtn,
+            large && styles.speedBtnLarge,
+            pressed && !disabled && styles.playBtnPressed,
+            disabled && styles.disabled,
+          ]}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityLabel={`Playback speed ${playbackRate ?? 1}x`}
+        >
+          <Text style={[styles.speedText, large && styles.speedTextLarge]}>
+            {playbackRate === 1 ? "1x" : `${playbackRate ?? 1}x`}
+          </Text>
+        </Pressable>
+      ) : null}
+
+      {onToggleLandscape ? (
+        <Pressable
+          onPress={onToggleLandscape}
+          style={({ pressed }) => [
+            styles.playBtn,
+            styles.landscapeBtn,
+            large && styles.playBtnLarge,
+            pressed && !disabled && styles.playBtnPressed,
+            disabled && styles.disabled,
+          ]}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityLabel={isLandscape ? "Exit fullscreen" : "Fullscreen"}
+        >
+          <Icon
+            name={isLandscape ? "contract-outline" : "expand-outline"}
+            size={large ? 22 : 18}
+            color={immersiveMediaColors.brandTextOn}
+          />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -257,6 +324,14 @@ function useStyles() {
         justifyContent: "center",
       },
       trackLarge: { height: 6, borderRadius: 3 },
+      bufferedFill: {
+        position: "absolute",
+        left: 0,
+        top: 0,
+        bottom: 0,
+        backgroundColor: "rgba(255,255,255,0.42)",
+        borderRadius: 3,
+      },
       fill: {
         position: "absolute",
         left: 0,
@@ -314,6 +389,29 @@ function useStyles() {
         fontVariant: ["tabular-nums"],
       },
       timeLarge: { fontSize: 12 },
+      speedBtn: {
+        minWidth: 36,
+        height: 32,
+        paddingHorizontal: 8,
+        borderRadius: 16,
+        backgroundColor: "rgba(0,0,128,0.92)",
+        borderWidth: 1,
+        borderColor: "rgba(255,255,255,0.22)",
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      speedBtnLarge: { height: 36, minWidth: 42, paddingHorizontal: 10 },
+      speedText: {
+        color: immersiveMediaColors.brandTextOn,
+        fontSize: 12,
+        fontWeight: "700",
+      },
+      speedTextLarge: { fontSize: 13 },
+      landscapeBtn: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+      },
     })
   );
 }

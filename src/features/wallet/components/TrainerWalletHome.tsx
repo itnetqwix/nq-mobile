@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
@@ -14,6 +13,7 @@ import { useWalletBalance } from "../hooks/useWalletBalance";
 import type { WalletStackParamList } from "../navigation/WalletNavigator";
 import { TrainerPaymentExplainer } from "./TrainerPaymentExplainer";
 import { TrainerEarningsPanel } from "./TrainerEarningsPanel";
+import { Icon, type IconName } from "@/components/ui";
 
 type Props = {
   navigation: NativeStackNavigationProp<WalletStackParamList, "WalletHome">;
@@ -26,7 +26,7 @@ function MenuRow({
   onPress,
   isLast,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   sub: string;
   onPress: () => void;
@@ -53,12 +53,12 @@ function MenuRow({
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
       onPress={onPress}
     >
-      <Ionicons name={icon} size={22} color={c.iconPrimary} />
+      <Icon name={icon} size={22} color={c.iconPrimary} />
       <View style={{ flex: 1 }}>
         <Text style={styles.menuLabel}>{label}</Text>
         <Text style={styles.menuSub}>{sub}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
+      <Icon name="chevron-forward" size={20} color={c.textMuted} />
     </Pressable>
   );
 }

@@ -17,11 +17,11 @@
  * The body is a React node so you can mix `<Text>` and bullets if needed.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors } from "../../theme";
+import { Icon } from "./Icon";
 
 export type HelpBubbleProps = {
   /** Stable id for analytics — not used for storage today. */
@@ -87,7 +87,7 @@ export function HelpBubble({
             },
           ]}
         >
-          <Ionicons name="help" size={Math.max(10, Math.round(size * 0.75))} color={tone} />
+          <Icon name="help" size={Math.max(10, Math.round(size * 0.75))} color={tone} />
         </View>
       </Pressable>
 
@@ -108,7 +108,7 @@ export function HelpBubble({
           >
             <View style={styles.header}>
               <View style={[styles.iconWrap, { backgroundColor: c.brandAccentSubtle }]}>
-                <Ionicons name="help-circle" size={22} color={c.brandAccent} />
+                <Icon name="help-circle" size={22} color={c.brandAccent} />
               </View>
               <Text style={[typography.titleSm, { color: c.text, flex: 1 }]}>{topic}</Text>
               <Pressable
@@ -118,7 +118,7 @@ export function HelpBubble({
                 accessibilityLabel={t("common.close", { defaultValue: "Close" })}
                 style={styles.closeBtn}
               >
-                <Ionicons name="close" size={20} color={c.textMuted} />
+                <Icon name="close" size={20} color={c.textMuted} />
               </Pressable>
             </View>
 

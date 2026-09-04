@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../theme";
@@ -8,6 +7,7 @@ import { PricingBreakdownSummary } from "../../payments/PricingBreakdownSummary"
 import type { PricingQuote } from "../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../payments/pricingTypes";
 import { resolveMixedPortions } from "../../payments/wizardPaymentLogic";
+import { Icon, type IconName } from "@/components/ui";
 import {
   ScheduleActionFooter,
   ScheduleInfoChip,
@@ -172,7 +172,7 @@ function SummaryRow({
   value,
   valueColor,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   value: string;
   valueColor?: string;
@@ -182,7 +182,7 @@ function SummaryRow({
   return (
     <View style={styles.summaryLine}>
       <View style={styles.summaryIcon}>
-        <Ionicons name={icon} size={16} color={c.brandNavy} />
+        <Icon name={icon} size={16} color={c.brandNavy} />
       </View>
       <Text style={styles.summaryKey}>{label}</Text>
       <Text style={[styles.summaryValue, valueColor ? { color: valueColor } : null]}>{value}</Text>

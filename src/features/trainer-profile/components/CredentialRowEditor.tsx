@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { FormField } from "../../../components/ui";
 import { space, typography, useThemeColors } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   title: string;
@@ -17,7 +17,7 @@ export function CredentialRowEditor({ title, onRemove, children }: Props) {
       <View style={styles.header}>
         <Text style={[typography.label, { color: c.text }]}>{title}</Text>
         <Pressable onPress={onRemove} hitSlop={8} accessibilityRole="button">
-          <Ionicons name="trash-outline" size={20} color={c.danger} />
+          <Icon name="trash-outline" size={20} color={c.danger} />
         </Pressable>
       </View>
       {children}

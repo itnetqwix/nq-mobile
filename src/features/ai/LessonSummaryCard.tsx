@@ -6,10 +6,10 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors, space, radii, typography } from "../../theme";
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
+import { Icon } from "@/components/ui";
 
 type Props = {
   sessionId: string;
@@ -39,12 +39,12 @@ export default function LessonSummaryCard({ sessionId, compact = false }: Props)
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Pressable style={styles.header} onPress={() => setExpanded((v) => !v)}>
         <View style={[styles.iconWrap, { backgroundColor: colors.brandAccentSubtle }]}>
-          <Ionicons name="sparkles" size={16} color={colors.brandAccent} />
+          <Icon name="sparkles" size={16} color={colors.brandAccent} />
         </View>
         <Text style={[typography.subtitle, { color: colors.text, flex: 1 }]}>
           AI Lesson Summary
         </Text>
-        <Ionicons
+        <Icon
           name={expanded ? "chevron-up" : "chevron-down"}
           size={18}
           color={colors.textMuted}
@@ -73,7 +73,7 @@ export default function LessonSummaryCard({ sessionId, compact = false }: Props)
               </Text>
               {data.keyTakeaways.map((item: string, idx: number) => (
                 <View key={idx} style={styles.takeawayRow}>
-                  <Ionicons name="checkmark-circle" size={16} color={colors.success} />
+                  <Icon name="checkmark-circle" size={16} color={colors.success} />
                   <Text style={[typography.bodySm, { color: colors.text, flex: 1, marginLeft: 8 }]}>
                     {item}
                   </Text>

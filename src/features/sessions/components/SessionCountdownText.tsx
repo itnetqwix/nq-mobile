@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   deadlineMs: number;
@@ -43,7 +43,7 @@ export function SessionCountdownText({ deadlineMs, label, onExpired, timeOnly }:
 
   return (
     <View style={[styles.wrap, urgency && styles.wrapUrgent]}>
-      <Ionicons name="timer-outline" size={18} color={urgency ? c.danger : c.brandNavy} />
+      <Icon name="timer-outline" size={18} color={urgency ? c.danger : c.brandNavy} />
       <Text style={[styles.label, urgency && styles.labelUrgent]}>
         {label}: {mm}:{ss}
       </Text>

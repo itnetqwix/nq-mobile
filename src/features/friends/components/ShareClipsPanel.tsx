@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -27,6 +26,7 @@ import { fetchFriends } from "../../home/api/homeApi";
 import { useAuth } from "../../auth/context/AuthContext";
 import type { CapturedClip } from "../../capture/capturedClipsStorage";
 import { backfillCapturedClipThumbnails } from "../../capture/capturedClipsStorage";
+import { Icon } from "@/components/ui";
 
 /**
  * Flatten the locker's nested category → subcategory → clips response
@@ -215,7 +215,7 @@ export function ShareClipsPanel({ preselectedFriendId }: ShareClipsPanelProps) {
                 <Text style={styles.recipientName} numberOfLines={1}>
                   {u.fullname}
                 </Text>
-                <Ionicons
+                <Icon
                   name={on ? "checkmark-circle" : "ellipse-outline"}
                   size={22}
                   color={on ? c.brandNavy : c.textMuted}
@@ -251,11 +251,11 @@ export function ShareClipsPanel({ preselectedFriendId }: ShareClipsPanelProps) {
                   <ClipGridThumb uri={thumb} />
                 ) : (
                   <View style={styles.thumbPh}>
-                    <Ionicons name="videocam" size={28} color={c.brandNavy} />
+                    <Icon name="videocam" size={28} color={c.brandNavy} />
                   </View>
                 )}
                 <View style={[styles.check, on && styles.checkOn]}>
-                  <Ionicons name={on ? "checkmark" : "ellipse-outline"} size={16} color={c.brandTextOn} />
+                  <Icon name={on ? "checkmark" : "ellipse-outline"} size={16} color={c.brandTextOn} />
                 </View>
               </View>
               <Text style={styles.tileTitle} numberOfLines={2}>
@@ -268,7 +268,7 @@ export function ShareClipsPanel({ preselectedFriendId }: ShareClipsPanelProps) {
 
       {clips.length === 0 && (
         <View style={styles.empty}>
-          <Ionicons name="film-outline" size={40} color={c.borderStrong} />
+          <Icon name="film-outline" size={40} color={c.borderStrong} />
           <Text style={styles.emptyText}>No captured videos yet.</Text>
         </View>
       )}

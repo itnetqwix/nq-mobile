@@ -1,6 +1,5 @@
 import React from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useThemeColors, space, radii, typography } from "../../theme";
 import { queryKeys } from "../../lib/queryKeys";
@@ -8,6 +7,7 @@ import { useAuth } from "../auth/context/AuthContext";
 import { AccountType } from "../../constants/accountType";
 import { fetchReviewAnalysis } from "./reviewAnalysisApi";
 import { REVIEW_INSIGHT_STALE_MS } from "./parseAiEnvelope";
+import { Icon } from "@/components/ui";
 
 type Props = {
   /** Fits trainer dashboard stack (no extra outer margins). */
@@ -50,7 +50,7 @@ export default function ReviewAnalysisCard({ embedded }: Props) {
       >
         <View style={styles.header}>
           <View style={[styles.iconWrap, { backgroundColor: colors.brandAccentSubtle }]}>
-            <Ionicons name="sparkles" size={16} color={colors.brandAccent} />
+            <Icon name="sparkles" size={16} color={colors.brandAccent} />
           </View>
           <Text style={[typography.subtitle, { color: colors.text, flex: 1 }]}>
             AI Review Insights
@@ -98,7 +98,7 @@ export default function ReviewAnalysisCard({ embedded }: Props) {
     >
       <View style={styles.header}>
         <View style={[styles.iconWrap, { backgroundColor: colors.brandAccentSubtle }]}>
-          <Ionicons name="sparkles" size={16} color={colors.brandAccent} />
+          <Icon name="sparkles" size={16} color={colors.brandAccent} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[typography.subtitle, { color: colors.text }]}>AI Review Insights</Text>
@@ -143,7 +143,7 @@ export default function ReviewAnalysisCard({ embedded }: Props) {
             </Text>
           ) : null}
           <View style={styles.sentimentRow}>
-            <Ionicons name={sentimentIcon as any} size={24} color={sentimentColor} />
+            <Icon name={sentimentIcon as any} size={24} color={sentimentColor} />
             <Text
               style={[
                 typography.bodyMd,
@@ -178,7 +178,7 @@ export default function ReviewAnalysisCard({ embedded }: Props) {
               </Text>
               {data!.strengths!.map((s, i) => (
                 <View key={`str-${i}`} style={styles.bulletRow}>
-                  <Ionicons name="checkmark-circle" size={14} color={colors.success} />
+                  <Icon name="checkmark-circle" size={14} color={colors.success} />
                   <Text style={[typography.bodySm, { color: colors.text, flex: 1, marginLeft: 6 }]}>
                     {s}
                   </Text>
@@ -194,7 +194,7 @@ export default function ReviewAnalysisCard({ embedded }: Props) {
               </Text>
               {data!.improvements!.map((s, i) => (
                 <View key={`imp-${i}`} style={styles.bulletRow}>
-                  <Ionicons name="arrow-up-circle" size={14} color={colors.warning} />
+                  <Icon name="arrow-up-circle" size={14} color={colors.warning} />
                   <Text style={[typography.bodySm, { color: colors.text, flex: 1, marginLeft: 6 }]}>
                     {s}
                   </Text>

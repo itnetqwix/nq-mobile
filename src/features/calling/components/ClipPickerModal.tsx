@@ -2,7 +2,6 @@
  * ClipPickerModal — trainer sheet to pick up to 2 clips to broadcast.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -37,6 +36,7 @@ import {
 } from "../../clips/api/clipsApi";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 const MAX_CLIPS = 2;
 
@@ -453,7 +453,7 @@ export function ClipPickerModal({
                           resizeMode="cover"
                         />
                         <View style={local.checkWrap}>
-                          <Ionicons
+                          <Icon
                             name={selected ? "checkbox" : "square-outline"}
                             size={22}
                             color={c.brandTextOn}

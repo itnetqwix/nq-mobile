@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Constants from "expo-constants";
@@ -21,6 +20,7 @@ import { useTheme, type ThemeMode } from "../../../theme/ThemeContext";
 import { useRequireAuth } from "../../auth/hooks/useRequireAuth";
 import { IntroOnboardingScreen } from "../../intro-onboarding";
 import { runSystemStateAction } from "../../system-states/navigation/linkActions";
+import { Icon } from "@/components/ui";
 
 function Divider() {
   const c = useThemeColors();
@@ -58,7 +58,7 @@ export function GuestSettingsScreen() {
         }}
       >
         <View style={styles.guestBannerRow}>
-          <Ionicons name="person-circle-outline" size={40} color={c.brandAccent} />
+          <Icon name="person-circle-outline" size={40} color={c.brandAccent} />
           <View style={styles.guestBannerCopy}>
             <Text style={[styles.guestBannerTitle, { color: c.brandNavy }]}>
               {t("guestSettings.bannerTitle")}
@@ -100,9 +100,9 @@ export function GuestSettingsScreen() {
               haptic="select"
               rightAdornment={
                 themeMode === id ? (
-                  <Ionicons name="checkmark-circle" size={22} color={c.brandAccent} />
+                  <Icon name="checkmark-circle" size={22} color={c.brandAccent} />
                 ) : (
-                  <Ionicons name="ellipse-outline" size={22} color={c.neutral300} />
+                  <Icon name="ellipse-outline" size={22} color={c.neutral300} />
                 )
               }
               onPress={() => setThemeMode(id as ThemeMode)}

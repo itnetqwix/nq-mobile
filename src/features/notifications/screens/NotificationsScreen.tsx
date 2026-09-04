@@ -1,7 +1,6 @@
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import React, { useCallback, useMemo } from "react";
 import {
@@ -29,8 +28,9 @@ import { useNotifications } from "../NotificationContext";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { localizeNotificationItem } from "../../../lib/intl/notificationCopy";
 import { FadeInView } from "../../../lib/motion/FadeInView";
+import { Icon, type IconName } from "@/components/ui";
 
-function getNotificationIcon(title?: string): keyof typeof Ionicons.glyphMap {
+function getNotificationIcon(title?: string): IconName {
   const t = (title ?? "").toLowerCase();
   if (t.includes("book") || t.includes("session")) return "calendar-outline";
   if (t.includes("message") || t.includes("chat")) return "chatbubble-outline";
@@ -94,7 +94,7 @@ function NotificationItem({
         })}
       >
         <View style={styles.iconWrap}>
-          <Ionicons name={icon} size={22} color={c.iconPrimary} />
+          <Icon name={icon} size={22} color={c.iconPrimary} />
         </View>
         <View style={styles.itemContent}>
           {!!localized?.title && (
@@ -112,7 +112,7 @@ function NotificationItem({
           )}
         </View>
         {!isRead && <View style={styles.unreadDot} />}
-        <Ionicons name="chevron-forward" size={16} color={c.textMuted} style={styles.chev} />
+        <Icon name="chevron-forward" size={16} color={c.textMuted} style={styles.chev} />
       </Pressable>
     </FadeInView>
   );

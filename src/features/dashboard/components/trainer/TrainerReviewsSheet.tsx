@@ -6,7 +6,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { Sheet } from "../../../../components/ui";
 import { queryKeys } from "../../../../lib/queryKeys";
@@ -14,6 +13,7 @@ import { space, typography, useThemeColors, useThemedStyles } from "../../../../
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { fetchMyTrainerStats } from "../../../home/api/homeApi";
 import { mapTrainerStatsReviews } from "../../lib/mapTrainerStatsReviews";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -59,7 +59,7 @@ export function TrainerReviewsSheet({ visible, onClose }: Props) {
         </View>
       ) : reviews.length === 0 ? (
         <View style={styles.empty}>
-          <Ionicons name="chatbubble-ellipses-outline" size={40} color={c.textMuted} />
+          <Icon name="chatbubble-ellipses-outline" size={40} color={c.textMuted} />
           <Text style={styles.emptyText}>
             {t("trainerDashboard.reviewsEmpty", {
               defaultValue: "When enthusiasts rate a session, their stars and written feedback show up here.",
@@ -77,7 +77,7 @@ export function TrainerReviewsSheet({ visible, onClose }: Props) {
               <View style={styles.cardTop}>
                 <Text style={styles.name}>{r.traineeName}</Text>
                 <View style={styles.stars}>
-                  <Ionicons name="star" size={14} color={c.warning} />
+                  <Icon name="star" size={14} color={c.warning} />
                   <Text style={styles.score}>{r.sessionRating.toFixed(1)}</Text>
                 </View>
               </View>

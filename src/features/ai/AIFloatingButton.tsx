@@ -1,9 +1,9 @@
 import React, { useRef } from "react";
 import { Animated, Pressable, StyleSheet, Text } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useReduceMotion } from "../../lib/a11y";
 import { typography, useThemeColors, useThemedStyles } from "../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon } from "@/components/ui";
 
 /** Extra gap so the FAB clears the floating tab pill. */
 const FAB_CLEARANCE_ABOVE_TAB = 12;
@@ -78,7 +78,7 @@ export default function AIFloatingButton({ onPress, label }: Props) {
         accessibilityRole="button"
         accessibilityLabel={a11yLabel}
       >
-        <Ionicons name="sparkles" size={22} color={colors.brandTextOn} />
+        <Icon name="sparkles" size={22} color={colors.brandTextOn} />
         {label ? (
           <Text style={[typography.label, styles.label]}>{label}</Text>
         ) : null}

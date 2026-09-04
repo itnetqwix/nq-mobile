@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNetworkOnline } from "../../lib/networkStatusStore";
 import { usePendingChatQueueCount } from "../../features/chats/lib/offlineChatQueue";
 import { useThemeColors, useThemedStyles } from "../../theme";
+import { Icon } from "@/components/ui";
 
 /**
  * Slim top-bar banner that shows when the device looks offline. The
@@ -45,7 +45,7 @@ export function NetworkStatusBanner() {
       ]}
     >
       <View style={styles.pill}>
-        <Ionicons
+        <Icon
           name={online ? "cloud-upload-outline" : "cloud-offline-outline"}
           size={14}
           color={c.textInverse}

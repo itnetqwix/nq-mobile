@@ -11,12 +11,12 @@
  *   <VerifiedBadge size={18} reviewedAt={user.verified_at} />
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors } from "../../theme";
 import { Button } from "./Button";
+import { Icon } from "./Icon";
 
 export type VerifiedBadgeProps = {
   /** Pixel size of the icon (default 14). The tap target is min 24×24 regardless. */
@@ -69,7 +69,7 @@ export function VerifiedBadge({ size = 14, reviewedAt, noTooltip, tint }: Verifi
           },
         ]}
       >
-        <Ionicons name="checkmark-circle" size={size} color={tint ?? c.brandAccent} />
+        <Icon name="checkmark-circle" size={size} color={tint ?? c.brandAccent} />
       </Pressable>
 
       {!noTooltip ? (
@@ -92,7 +92,7 @@ export function VerifiedBadge({ size = 14, reviewedAt, noTooltip, tint }: Verifi
             >
               <View style={styles.header}>
                 <View style={[styles.iconWrap, { backgroundColor: c.brandAccentSubtle }]}>
-                  <Ionicons name="checkmark-circle" size={28} color={c.brandAccent} />
+                  <Icon name="checkmark-circle" size={28} color={c.brandAccent} />
                 </View>
                 <Text style={[typography.titleMd, { color: c.text }]}>
                   {t("verified.title", { defaultValue: "Verified expert" })}
@@ -106,7 +106,7 @@ export function VerifiedBadge({ size = 14, reviewedAt, noTooltip, tint }: Verifi
               </Text>
 
               <View style={[styles.bulletRow, { marginTop: space.md }]}>
-                <Ionicons name="person-outline" size={18} color={c.iconPrimary} />
+                <Icon name="person-outline" size={18} color={c.iconPrimary} />
                 <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>
                   {t("verified.bulletIdentity", {
                     defaultValue: "Government-issued ID confirmed against the expert's profile.",
@@ -114,7 +114,7 @@ export function VerifiedBadge({ size = 14, reviewedAt, noTooltip, tint }: Verifi
                 </Text>
               </View>
               <View style={styles.bulletRow}>
-                <Ionicons name="ribbon-outline" size={18} color={c.iconPrimary} />
+                <Icon name="ribbon-outline" size={18} color={c.iconPrimary} />
                 <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>
                   {t("verified.bulletCredentials", {
                     defaultValue:
@@ -123,7 +123,7 @@ export function VerifiedBadge({ size = 14, reviewedAt, noTooltip, tint }: Verifi
                 </Text>
               </View>
               <View style={styles.bulletRow}>
-                <Ionicons name="mail-outline" size={18} color={c.iconPrimary} />
+                <Icon name="mail-outline" size={18} color={c.iconPrimary} />
                 <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>
                   {t("verified.bulletContact", {
                     defaultValue: "Email and phone number confirmed via one-time codes.",
@@ -137,7 +137,7 @@ export function VerifiedBadge({ size = 14, reviewedAt, noTooltip, tint }: Verifi
                   { backgroundColor: c.warningSubtle, borderColor: c.warning },
                 ]}
               >
-                <Ionicons name="information-circle-outline" size={18} color={c.warningText} />
+                <Icon name="information-circle-outline" size={18} color={c.warningText} />
                 <Text style={[typography.bodySm, { color: c.warningText, flex: 1 }]}>
                   {t("verified.disclaimer", {
                     defaultValue:

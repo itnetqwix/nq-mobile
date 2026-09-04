@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -11,6 +10,7 @@ import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { durations, easings } from "../../../theme/motion";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import type { WizardStep } from "./types";
+import { Icon } from "@/components/ui";
 
 type Props = {
   step: WizardStep;
@@ -42,7 +42,7 @@ export function WizardHeader({ step: _step, stepNum, totalSteps, onGoBack }: Pro
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
         <Pressable onPress={onGoBack} style={styles.headerBtn} hitSlop={12}>
-          <Ionicons
+          <Icon
             name={isFirstStep ? "close" : "chevron-back"}
             size={22}
             color={c.brandNavy}

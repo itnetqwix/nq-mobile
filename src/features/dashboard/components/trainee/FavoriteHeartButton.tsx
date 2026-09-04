@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { useThemeColors, useThemedStyles } from "../../../../theme";
 import { haptics } from "../../../../lib/haptics";
+import { Icon } from "@/components/ui";
 
 const BURST_COUNT = 6;
 
@@ -108,7 +108,7 @@ export function FavoriteHeartButton({
             },
           ]}
         >
-          <Ionicons name="heart" size={10} color={c.danger} />
+          <Icon name="heart" size={10} color={c.danger} />
         </Animated.View>
       ))}
       <Pressable
@@ -124,7 +124,7 @@ export function FavoriteHeartButton({
             { transform: [{ scale }] },
           ]}
         >
-          <Ionicons
+          <Icon
             name={active ? "heart" : "heart-outline"}
             size={size}
             color={active ? c.danger : c.textMuted}

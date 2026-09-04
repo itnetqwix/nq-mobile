@@ -3,7 +3,6 @@
  * PanResponder drag (no Reanimated worklets) to avoid ref/worklet crashes.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo, useRef } from "react";
 import {
   Animated,
@@ -19,6 +18,7 @@ import type { MediaStream } from "react-native-webrtc";
 import type { CallParticipant } from "../types";
 import { meetingTheme } from "../meetingTheme";
 import { UserBox } from "./UserBox";
+import { Icon } from "@/components/ui";
 
 export type PipEdge = "left" | "right" | "top" | "bottom";
 
@@ -399,7 +399,7 @@ export function DraggableVideoPip({
         accessibilityLabel={`Show ${tabLabel} camera`}
       >
         <View style={[styles.edgeTab, sideEdge && styles.edgeTabSide]}>
-          <Ionicons name="eye-outline" size={14} color={meetingTheme.white} />
+          <Icon name="eye-outline" size={14} color={meetingTheme.white} />
           <Text style={styles.edgeTabText} numberOfLines={1}>
             {firstName}
           </Text>
@@ -439,7 +439,7 @@ export function DraggableVideoPip({
           hitSlop={8}
           accessibilityLabel={`Hide ${tabLabel} camera`}
         >
-          <Ionicons name="eye-off-outline" size={16} color={meetingTheme.white} />
+          <Icon name="eye-off-outline" size={16} color={meetingTheme.white} />
         </Pressable>
       ) : null}
       {onExpand ? (
@@ -449,7 +449,7 @@ export function DraggableVideoPip({
           hitSlop={8}
           accessibilityLabel={`Expand ${tabLabel} video`}
         >
-          <Ionicons name="expand-outline" size={16} color={meetingTheme.white} />
+          <Icon name="expand-outline" size={16} color={meetingTheme.white} />
         </Pressable>
       ) : null}
       {resizeResponder ? (

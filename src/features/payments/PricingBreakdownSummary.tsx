@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -11,6 +10,7 @@ import {
   resolveBreakdownTotal,
 } from "./pricingTypes";
 import { pricingChargeInfoI18nKey } from "./pricingChargeInfo";
+import { Icon } from "@/components/ui";
 
 type Props = {
   sessionSubtotal: number;
@@ -255,7 +255,7 @@ function Line({
             accessibilityLabel={`Learn more about ${label}`}
             style={styles.infoBtn}
           >
-            <Ionicons name="information-circle-outline" size={16} color={c.brandNavy} />
+            <Icon name="information-circle-outline" size={16} color={c.brandNavy} />
           </Pressable>
         ) : null}
       </View>

@@ -1,10 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import type { TrainerScheduleDay } from "../../../home/api/homeApi";
 import { countSlotsNextWeek, hasThursdaySlot } from "../../lib/trainerSlotUtils";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon, type IconName } from "@/components/ui";
 
 type Props = {
   pendingCount: number;
@@ -15,7 +15,7 @@ type Props = {
 type TipTone = "navy" | "success" | "warning" | "accent";
 
 type Tip = {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   title: string;
   body: string;
   tone: TipTone;
@@ -169,7 +169,7 @@ export function PerformanceTipsCard({ pendingCount, showAsOnline, scheduleSlots 
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
-        <Ionicons name="bulb-outline" size={16} color={c.brandNavy} />
+        <Icon name="bulb-outline" size={16} color={c.brandNavy} />
         <Text style={styles.title}>
           {t("trainerDashboard.performanceTips", { defaultValue: "Tips for you" })}
         </Text>
@@ -193,7 +193,7 @@ export function PerformanceTipsCard({ pendingCount, showAsOnline, scheduleSlots 
               style={[styles.tile, { backgroundColor: tc.bg, borderColor: tc.border }]}
             >
               <View style={[styles.iconCircle, { backgroundColor: tc.icon + "22" }]}>
-                <Ionicons name={tip.icon} size={22} color={tc.icon} />
+                <Icon name={tip.icon} size={22} color={tc.icon} />
               </View>
               <Text style={[styles.tipTitle, { color: tc.icon }]}>{tip.title}</Text>
               <Text style={styles.tipBody}>{tip.body}</Text>

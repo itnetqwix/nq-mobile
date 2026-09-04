@@ -10,7 +10,6 @@ import {
   View,
   ScrollView,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
 
@@ -40,6 +39,7 @@ import {
 } from "../../referral/api/referralApi";
 import { DashboardPersonTile } from "../components/shared/DashboardPersonTile";
 import { withSignupInviteRole } from "../../referral/lib/signupInviteLink";
+import { Icon, type IconName } from "@/components/ui";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -330,7 +330,7 @@ export function InviteFriendsScreen() {
         {(["share", "email", "tracker"] as const).map((tabKey) => {
           const active = activeTab === tabKey;
           let label = "";
-          let iconName: React.ComponentProps<typeof Ionicons>["name"] = "share-social-outline";
+          let iconName: IconName = "share-social-outline";
           if (tabKey === "share") {
             label = t("invites.tabs.share", { defaultValue: "Quick Share" });
             iconName = "share-social-outline";
@@ -350,7 +350,7 @@ export function InviteFriendsScreen() {
               }}
               style={[styles.mainTabBtn, active && styles.mainTabBtnActive]}
             >
-              <Ionicons name={iconName} size={16} color={active ? c.brandNavy : c.textMuted} />
+              <Icon name={iconName} size={16} color={active ? c.brandNavy : c.textMuted} />
               <Text style={[styles.mainTabText, active && styles.mainTabTextActive]}>
                 {label}
               </Text>
@@ -364,7 +364,7 @@ export function InviteFriendsScreen() {
           {/* Hero Card / Promo section */}
           <View style={styles.hero}>
             <View style={[styles.heroIconWrap, { backgroundColor: c.brandSubtle }]}>
-              <Ionicons name="gift-outline" size={22} color={c.brandNavy} />
+              <Icon name="gift-outline" size={22} color={c.brandNavy} />
             </View>
             <Text style={[styles.heroTitle, { color: c.text }]}>
               {t("invites.heroTitle", {
@@ -441,11 +441,11 @@ export function InviteFriendsScreen() {
               onPress={handleCopyLink}
               style={[styles.linkPill, { backgroundColor: c.surfaceMuted, borderColor: c.borderSubtle }]}
             >
-              <Ionicons name="link-outline" size={16} color={c.brandNavy} />
+              <Icon name="link-outline" size={16} color={c.brandNavy} />
               <Text style={[styles.linkPillText, { color: c.text }]} numberOfLines={1}>
                 {referralLink}
               </Text>
-              <Ionicons name="copy-outline" size={16} color={c.textMuted} />
+              <Icon name="copy-outline" size={16} color={c.textMuted} />
             </Pressable>
 
             <View style={styles.shareRow}>
@@ -472,7 +472,7 @@ export function InviteFriendsScreen() {
           {friends.length > 0 && (
             <View style={styles.friendsSection}>
               <View style={styles.friendsSectionHeader}>
-                <Ionicons name="people-outline" size={16} color={c.brandNavy} />
+                <Icon name="people-outline" size={16} color={c.brandNavy} />
                 <Text style={styles.sectionHeader}>
                   {t("invites.shareWithExisting", { defaultValue: "Share Clips with Friends" })}
                 </Text>
@@ -555,7 +555,7 @@ export function InviteFriendsScreen() {
                     {email}
                   </Text>
                   <Pressable onPress={() => removeChip(email)} hitSlop={8}>
-                    <Ionicons name="close-circle" size={16} color={c.textMuted} />
+                    <Icon name="close-circle" size={16} color={c.textMuted} />
                   </Pressable>
                 </View>
               ))}
@@ -649,7 +649,7 @@ export function InviteFriendsScreen() {
             </View>
           ) : filteredReferrals.length === 0 ? (
             <View style={styles.emptyHistory}>
-              <Ionicons name="mail-outline" size={28} color={c.textMuted} />
+              <Icon name="mail-outline" size={28} color={c.textMuted} />
               <Text style={styles.emptyHistoryText}>
                 {tab === "joined"
                   ? t("invites.noJoinedYet", {
@@ -724,7 +724,7 @@ function ReferralRowView({
           },
         ]}
       >
-        <Ionicons
+        <Icon
           name={joined ? "checkmark-circle-outline" : "mail-outline"}
           size={18}
           color={joined ? c.success : c.iconPrimary}
@@ -808,7 +808,7 @@ function StatBlock({
   highlight,
   compact,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
+  icon: IconName;
   label: string;
   value: number | string;
   highlight?: boolean;
@@ -827,7 +827,7 @@ function StatBlock({
           justifyContent: "center",
         }}
       >
-        <Ionicons name={icon} size={20} color={highlight ? c.brandTextOn : c.brandNavy} />
+        <Icon name={icon} size={20} color={highlight ? c.brandTextOn : c.brandNavy} />
       </View>
       <Text
         style={{
@@ -851,7 +851,7 @@ function ShareAction({
   onPress,
   tint,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
+  icon: IconName;
   label: string;
   onPress: () => void | Promise<void>;
   tint?: string;
@@ -884,7 +884,7 @@ function ShareAction({
           justifyContent: "center",
         }}
       >
-        <Ionicons name={icon} size={22} color={tint ?? c.brandNavy} />
+        <Icon name={icon} size={22} color={tint ?? c.brandNavy} />
       </View>
       <Text style={{ ...typography.caption, color: c.text, fontWeight: "600" }}>
         {label}

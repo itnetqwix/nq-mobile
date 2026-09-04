@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors } from "../../../theme";
 import { PinVerifyModal } from "../security/PinVerifyModal";
 import { isPinSessionValid } from "../security/pinSessionStore";
 import { walletAmountVisible } from "../walletBalanceDisplayLogic";
+import { Icon } from "@/components/ui";
 
 const MASK = "••••••";
 
@@ -71,7 +71,7 @@ export function WalletAmountEye({
           accessibilityLabel={visible ? "Hide wallet balance" : "Show wallet balance"}
           hitSlop={8}
         >
-          <Ionicons
+          <Icon
             name={visible ? "eye-off-outline" : "eye-outline"}
             size={22}
             color={eyeColor}

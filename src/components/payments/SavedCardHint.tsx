@@ -1,7 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { space, typography, useThemeColors } from "../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   label: string | null;
@@ -14,7 +14,7 @@ export function SavedCardHint({ label, loading }: Props) {
   if (loading || !label) return null;
   return (
     <View style={styles.row}>
-      <Ionicons name="card-outline" size={16} color={c.iconPrimary} />
+      <Icon name="card-outline" size={16} color={c.iconPrimary} />
       <Text style={[styles.text, { color: c.textMuted }]}>
         Default card on file: {label}. You can pick another in the payment sheet.
       </Text>

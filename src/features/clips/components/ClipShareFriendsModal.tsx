@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import React, { useCallback, useMemo, useState } from "react";
 import {
@@ -22,6 +21,7 @@ import { shareClipExternally } from "../lib/shareClipExternally";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import { Icon } from "@/components/ui";
 
 type FriendRow = {
   id: string;
@@ -140,7 +140,7 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
           <View style={overlay.headerSide} />
           <Text style={overlay.headerTitle}>{t("locker.shareClipTitle")}</Text>
           <Pressable onPress={onClose} hitSlop={12} disabled={busy} style={overlay.headerSide}>
-            <Ionicons name="close" size={26} color={c.text} style={{ alignSelf: "flex-end" }} />
+            <Icon name="close" size={26} color={c.text} style={{ alignSelf: "flex-end" }} />
           </Pressable>
         </View>
 
@@ -151,7 +151,7 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
             style={[overlay.tabBtn, styles.tabBtn, tab === "friends" && overlay.tabBtnActive]}
             onPress={() => setTab("friends")}
           >
-            <Ionicons
+            <Icon
               name="people-outline"
               size={16}
               color={tab === "friends" ? c.brandTextOn : c.textMuted}
@@ -164,7 +164,7 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
             style={[overlay.tabBtn, styles.tabBtn, tab === "link" && overlay.tabBtnActive]}
             onPress={() => setTab("link")}
           >
-            <Ionicons
+            <Icon
               name="share-social-outline"
               size={16}
               color={tab === "link" ? c.brandTextOn : c.textMuted}
@@ -186,7 +186,7 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
               />
             ) : friends.length === 0 ? (
               <View style={overlay.center}>
-                <Ionicons name="people-outline" size={40} color={c.textMuted} />
+                <Icon name="people-outline" size={40} color={c.textMuted} />
                 <Text style={overlay.muted}>{t("locker.noFriendsForShare")}</Text>
               </View>
             ) : (
@@ -209,11 +209,11 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
                         />
                       ) : (
                         <View style={styles.avatarPh}>
-                          <Ionicons name="person" size={20} color={c.textMuted} />
+                          <Icon name="person" size={20} color={c.textMuted} />
                         </View>
                       )}
                       <Text style={styles.friendName} numberOfLines={1}>{f.name}</Text>
-                      <Ionicons
+                      <Icon
                         name={on ? "checkmark-circle" : "ellipse-outline"}
                         size={22}
                         color={on ? c.brandNavy : c.textMuted}
@@ -239,7 +239,7 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
         {tab === "link" && (
           <ScrollView contentContainerStyle={[styles.linkTabContent, { paddingBottom: insets.bottom + 40 }]}>
             <View style={styles.infoBanner}>
-              <Ionicons name="information-circle-outline" size={18} color={c.brandNavy} />
+              <Icon name="information-circle-outline" size={18} color={c.brandNavy} />
               <Text style={styles.infoText}>{t("locker.externalShareNote")}</Text>
             </View>
 
@@ -248,13 +248,13 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
               onPress={handleExternalShare}
             >
               <View style={[styles.shareOptionIcon, styles.shareOptionIconInfo]}>
-                <Ionicons name="share-outline" size={22} color={c.info} />
+                <Icon name="share-outline" size={22} color={c.info} />
               </View>
               <View style={styles.shareOptionMeta}>
                 <Text style={styles.shareOptionTitle}>{t("locker.shareViaOtherApps")}</Text>
                 <Text style={styles.shareOptionSub}>{t("locker.shareViaOtherAppsSub")}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+              <Icon name="chevron-forward" size={18} color={c.textMuted} />
             </Pressable>
 
             <View style={styles.dividerRow}>
@@ -268,13 +268,13 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
               onPress={() => setTab("friends")}
             >
               <View style={[styles.shareOptionIcon, styles.shareOptionIconSuccess]}>
-                <Ionicons name="people-outline" size={22} color={c.success} />
+                <Icon name="people-outline" size={22} color={c.success} />
               </View>
               <View style={styles.shareOptionMeta}>
                 <Text style={styles.shareOptionTitle}>{t("locker.sendToNetqwixFriends")}</Text>
                 <Text style={styles.shareOptionSub}>{t("locker.sendToNetqwixFriendsSub")}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+              <Icon name="chevron-forward" size={18} color={c.textMuted} />
             </Pressable>
           </ScrollView>
         )}

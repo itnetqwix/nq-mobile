@@ -18,7 +18,6 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import * as FileSystem from "expo-file-system/legacy";
@@ -64,6 +63,7 @@ import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { keyboardAvoidingBehavior } from "../../../lib/keyboard";
 import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";
 import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -758,7 +758,7 @@ export function SessionGamePlanModal({
                     : t("common.close")
                 }
               >
-                <Ionicons name="close" size={26} color={c.textMuted} />
+                <Icon name="close" size={26} color={c.textMuted} />
               </Pressable>
             </View>
 
@@ -799,7 +799,7 @@ export function SessionGamePlanModal({
                 <ActivityIndicator style={{ marginVertical: space.lg }} color={c.brandNavy} />
               ) : reportItems.length === 0 ? (
                 <View style={[overlay.card, styles.emptyCard]}>
-                  <Ionicons name="camera-outline" size={32} color={c.textMuted} />
+                  <Icon name="camera-outline" size={32} color={c.textMuted} />
                   <Text style={styles.emptyTitle}>{t("calling.gamePlan.emptyTitle")}</Text>
                   <Text style={styles.emptyBody}>{t("calling.gamePlan.emptyBody")}</Text>
                 </View>
@@ -816,7 +816,7 @@ export function SessionGamePlanModal({
                           disabled={index === 0}
                           hitSlop={8}
                         >
-                          <Ionicons
+                          <Icon
                             name="chevron-back"
                             size={18}
                             color={index === 0 ? c.textMuted : c.brandNavy}
@@ -827,7 +827,7 @@ export function SessionGamePlanModal({
                           disabled={index === reportItems.length - 1}
                           hitSlop={8}
                         >
-                          <Ionicons
+                          <Icon
                             name="chevron-forward"
                             size={18}
                             color={
@@ -845,10 +845,10 @@ export function SessionGamePlanModal({
                           }}
                           hitSlop={8}
                         >
-                          <Ionicons name="crop-outline" size={18} color={c.brandNavy} />
+                          <Icon name="crop-outline" size={18} color={c.brandNavy} />
                         </Pressable>
                         <Pressable onPress={() => removeShot(index)} hitSlop={8}>
-                          <Ionicons name="trash-outline" size={18} color={c.danger} />
+                          <Icon name="trash-outline" size={18} color={c.danger} />
                         </Pressable>
                       </View>
                       <ScreenshotPdfPreview

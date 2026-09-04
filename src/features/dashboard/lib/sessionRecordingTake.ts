@@ -11,6 +11,8 @@ export type ViewerRecordingTake = {
   is_owner?: boolean;
   failed_reason?: string | null;
   capture_mode?: string | null;
+  /** Quality labels only (e.g. "720p") — no S3 keys, see sessionRecordingPrivacy.ts. */
+  qualities?: string[];
 };
 
 export function pickViewerRecordingTake<T extends ViewerRecordingTake>(

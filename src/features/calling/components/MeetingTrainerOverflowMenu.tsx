@@ -1,14 +1,14 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { meetingTheme } from "../meetingTheme";
+import { Icon, type IconName } from "@/components/ui";
 
 export type TrainerOverflowAction = "lock" | "audio" | "record";
 
 type MenuItem = {
   id: TrainerOverflowAction;
   label: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   disabled?: boolean;
   active?: boolean;
 };
@@ -36,7 +36,7 @@ export function MeetingTrainerOverflowMenu({ items, onSelect, disabled }: Props)
         accessibilityRole="button"
         accessibilityLabel="More options"
       >
-        <Ionicons name="ellipsis-vertical" size={18} color={meetingTheme.text} />
+        <Icon name="ellipsis-vertical" size={18} color={meetingTheme.text} />
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
@@ -54,7 +54,7 @@ export function MeetingTrainerOverflowMenu({ items, onSelect, disabled }: Props)
                 accessibilityRole="button"
                 accessibilityLabel={item.label}
               >
-                <Ionicons
+                <Icon
                   name={item.icon}
                   size={20}
                   color={item.active ? meetingTheme.navy : meetingTheme.text}

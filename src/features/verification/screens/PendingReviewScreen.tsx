@@ -9,7 +9,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 
 import { AuthEscapeLink } from "../../auth/components/AuthEscapeLink";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -23,6 +22,7 @@ import {
 import { Button } from "../../../components/ui";
 import { haptics } from "../../../lib/haptics";
 import { getVerificationStatus, type OnboardingStatus } from "../verificationApi";
+import { Icon } from "@/components/ui";
 
 type Props = { onApproved: () => void };
 
@@ -144,7 +144,7 @@ export function PendingReviewScreen({ onApproved }: Props) {
       >
         {/* Hero */}
         <View style={styles.heroCircle}>
-          <Ionicons
+          <Icon
             name={isRejected ? "alert-circle" : "shield-checkmark-outline"}
             size={64}
             color={isRejected ? c.danger : c.brandNavy}
@@ -254,7 +254,7 @@ export function PendingReviewScreen({ onApproved }: Props) {
             ]}
             accessibilityRole="button"
           >
-            <Ionicons name="chatbubbles-outline" size={16} color={c.brandNavy} />
+            <Icon name="chatbubbles-outline" size={16} color={c.brandNavy} />
             <Text style={[styles.secondaryBtnText, { color: c.brandNavy }]}>
               {t("pendingReview.contactSupport", {
                 defaultValue: "Contact support",
@@ -302,7 +302,7 @@ function TimelineStep({
         <View style={[styles.dotRing, { backgroundColor: ringColor }]}>
           <View style={[styles.dot, { backgroundColor: dotColor }]}>
             {state === "done" ? (
-              <Ionicons name="checkmark" size={12} color={c.brandTextOn} />
+              <Icon name="checkmark" size={12} color={c.brandTextOn} />
             ) : null}
           </View>
         </View>

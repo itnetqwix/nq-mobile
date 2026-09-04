@@ -11,10 +11,9 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-
 import { haptics } from "../../../lib/haptics";
 import { meetingTheme } from "../meetingTheme";
+import { Icon, type IconName } from "@/components/ui";
 
 export type AnnotationTool =
   | "freehand"
@@ -48,15 +47,14 @@ type Props = {
 
 const TOOLS: {
   id: AnnotationTool;
-  icon: keyof typeof Ionicons.glyphMap | string;
-  lib: "ion" | "mci";
+  icon: IconName | string;
 }[] = [
-  { id: "freehand", icon: "gesture", lib: "mci" },
-  { id: "line", icon: "remove", lib: "ion" },
-  { id: "rect", icon: "square-outline", lib: "ion" },
-  { id: "circle", icon: "ellipse-outline", lib: "ion" },
-  { id: "arrow", icon: "arrow-forward", lib: "ion" },
-  { id: "text", icon: "text", lib: "ion" },
+  { id: "freehand", icon: "gesture" },
+  { id: "line", icon: "remove" },
+  { id: "rect", icon: "square-outline" },
+  { id: "circle", icon: "ellipse-outline" },
+  { id: "arrow", icon: "arrow-forward" },
+  { id: "text", icon: "text" },
 ];
 
 export function MeetingAnnotationToolbar({
@@ -123,7 +121,7 @@ export function MeetingAnnotationToolbar({
           style={[styles.chip, drawingEnabled && styles.chipActive]}
           accessibilityLabel={drawingEnabled ? "Turn drawing off" : "Turn drawing on"}
         >
-          <MaterialCommunityIcons
+          <Icon
             name="draw"
             size={18}
             color={drawingEnabled ? meetingTheme.text : meetingTheme.textMuted}
@@ -143,11 +141,7 @@ export function MeetingAnnotationToolbar({
                 style={[styles.toolBtn, tool === t.id && styles.toolBtnActive]}
                 accessibilityLabel={t.id}
               >
-                {t.lib === "mci" ? (
-                  <MaterialCommunityIcons name={t.icon as any} size={20} color={meetingTheme.text} />
-                ) : (
-                  <Ionicons name={t.icon as any} size={20} color={meetingTheme.text} />
-                )}
+                <Icon name={t.icon as any} size={20} color={meetingTheme.text} />
               </Pressable>
             ))}
 
@@ -178,7 +172,7 @@ export function MeetingAnnotationToolbar({
                 style={[styles.toolBtn, !canUndo && styles.toolBtnDisabled]}
                 accessibilityLabel="Undo last stroke"
               >
-                <Ionicons name="arrow-undo-outline" size={20} color={canUndo ? meetingTheme.text : meetingTheme.hint} />
+                <Icon name="arrow-undo-outline" size={20} color={canUndo ? meetingTheme.text : meetingTheme.hint} />
               </Pressable>
             ) : null}
 
@@ -190,7 +184,7 @@ export function MeetingAnnotationToolbar({
               style={styles.toolBtn}
               accessibilityLabel="Clear"
             >
-              <Ionicons name="trash-outline" size={20} color={meetingTheme.text} />
+              <Icon name="trash-outline" size={20} color={meetingTheme.text} />
             </Pressable>
           </>
         ) : null}

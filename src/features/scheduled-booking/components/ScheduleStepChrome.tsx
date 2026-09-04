@@ -1,7 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../theme";
+import { Icon, type IconName } from "@/components/ui";
 
 type HeroProps = {
   title: string;
@@ -29,7 +29,7 @@ export function ScheduleStepHero({ title, subtitle, trainerName, badge }: HeroPr
 }
 
 type InfoChipProps = {
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: IconName;
   message: string;
   tone?: "info" | "success" | "warning";
 };
@@ -48,7 +48,7 @@ export function ScheduleInfoChip({ icon = "information-circle-outline", message,
 
   return (
     <View style={[styles.root, { backgroundColor: bg, borderColor: tint + "33" }]}>
-      <Ionicons name={icon} size={16} color={tint} />
+      <Icon name={icon} size={16} color={tint} />
       <Text style={[styles.text, { color: c.text }]}>{message}</Text>
     </View>
   );
@@ -92,7 +92,7 @@ export function ScheduleFlowSteps({ steps }: { steps: FlowStep[] }) {
               ]}
             >
               {step.done ? (
-                <Ionicons name="checkmark" size={12} color={c.brandTextOn} />
+                <Icon name="checkmark" size={12} color={c.brandTextOn} />
               ) : (
                 <Text style={[styles.dotNum, step.active && styles.dotNumActive]}>{i + 1}</Text>
               )}
@@ -116,7 +116,7 @@ export function ScheduleFlowSteps({ steps }: { steps: FlowStep[] }) {
 }
 
 type SessionSummaryProps = {
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: IconName;
   label?: string;
   value: string;
   hint?: string;
@@ -133,7 +133,7 @@ export function ScheduleSessionSummary({
   return (
     <View style={styles.root}>
       <View style={styles.iconWrap}>
-        <Ionicons name={icon} size={20} color={c.brandNavy} />
+        <Icon name={icon} size={20} color={c.brandNavy} />
       </View>
       <View style={{ flex: 1 }}>
         {label ? <Text style={styles.label}>{label}</Text> : null}
@@ -171,7 +171,7 @@ export function ScheduleActionFooter({
     <View style={styles.root}>
       {summary ? (
         <View style={styles.summaryBox}>
-          <Ionicons name="checkmark-circle" size={22} color={c.success} />
+          <Icon name="checkmark-circle" size={22} color={c.success} />
           <View style={{ flex: 1 }}>
             <Text style={styles.summary}>{summary}</Text>
             {summaryHint ? <Text style={styles.summaryHint}>{summaryHint}</Text> : null}
@@ -190,7 +190,7 @@ export function ScheduleActionFooter({
         ) : (
           <>
             <Text style={styles.btnText}>{label}</Text>
-            <Ionicons name="arrow-forward" size={18} color={c.brandTextOn} />
+            <Icon name="arrow-forward" size={18} color={c.brandTextOn} />
           </>
         )}
       </Pressable>

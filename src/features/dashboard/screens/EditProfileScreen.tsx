@@ -3,7 +3,6 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import {
   Button,
   Card,
@@ -55,6 +54,7 @@ function resolveHourlyRateFromUser(user: Record<string, unknown> | null | undefi
 }
 
 import { TextInput } from "react-native";
+import { Icon } from "@/components/ui";
 
 function ZomatoFormField({
   label,
@@ -505,7 +505,7 @@ export function EditProfileScreen() {
             {avatarUploading ? (
               <ActivityIndicator size={14} color={c.danger} />
             ) : (
-              <Ionicons name="create-outline" size={16} color={c.danger} />
+              <Icon name="create-outline" size={16} color={c.danger} />
             )}
           </View>
         </Pressable>
@@ -564,13 +564,13 @@ export function EditProfileScreen() {
             label={t("profile.anniversaryLabel", { defaultValue: "Anniversary" })}
             value=""
             placeholder="Select date"
-            rightAction={<Ionicons name="calendar-outline" size={18} color={c.textMuted} style={{ marginRight: 4 }} />}
+            rightAction={<Icon name="calendar-outline" size={18} color={c.textMuted} style={{ marginRight: 4 }} />}
           />
           <ZomatoFormField
             label={t("profile.genderLabel", { defaultValue: "Gender" })}
             value="Male"
             placeholder="Select gender"
-            rightAction={<Ionicons name="chevron-down" size={18} color={c.textMuted} style={{ marginRight: 4 }} />}
+            rightAction={<Icon name="chevron-down" size={18} color={c.textMuted} style={{ marginRight: 4 }} />}
           />
         </View>
       </Card>
@@ -623,7 +623,7 @@ export function EditProfileScreen() {
                 }
                 style={styles.enhanceBtn}
               >
-                <Ionicons name="ribbon-outline" size={16} color={c.brandAccent} />
+                <Icon name="ribbon-outline" size={16} color={c.brandAccent} />
                 <Text style={styles.enhanceBtnText}>{t("trainerProfile.editProfessional")}</Text>
               </Pressable>
               <Pressable
@@ -654,7 +654,7 @@ export function EditProfileScreen() {
                 {enhancing ? (
                   <ActivityIndicator size="small" color={c.brandAccent} />
                 ) : (
-                  <Ionicons name="sparkles" size={16} color={c.brandAccent} />
+                  <Icon name="sparkles" size={16} color={c.brandAccent} />
                 )}
                 <Text style={styles.enhanceBtnText}>
                   {enhancing ? t("profile.enhancing") : t("profile.enhanceWithAi")}

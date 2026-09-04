@@ -1,10 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { TrainerOnlineToggle } from "../TrainerOnlineToggle";
 import { HomeSection } from "./HomeSection";
 import { HomeUserAvatar } from "./HomeUserAvatar";
+import { Icon } from "@/components/ui";
 
 type Props = {
   name: string;
@@ -74,7 +74,7 @@ export function TrainerProfileSection({
           <Text style={styles.role}>{accountType}</Text>
           <Pressable style={styles.settingsLink} onPress={onSettings} hitSlop={8}>
             <Text style={styles.settingsText}>Account & settings</Text>
-            <Ionicons name="chevron-forward" size={16} color={c.sidebarActive} />
+            <Icon name="chevron-forward" size={16} color={c.sidebarActive} />
           </Pressable>
         </View>
       </View>

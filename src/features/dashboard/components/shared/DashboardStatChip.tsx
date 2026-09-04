@@ -1,10 +1,10 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { radii, typography, useThemeColors, useThemedStyles } from "../../../../theme";
+import { Icon, type IconName } from "@/components/ui";
 
-type IonName = ComponentProps<typeof Ionicons>["name"];
+type IonName = IconName;
 
 type Props = {
   icon: IonName;
@@ -56,7 +56,7 @@ export function DashboardStatChip({
 
   const inner = (
     <>
-      <Ionicons name={icon} size={16} color={iconColor} />
+      <Icon name={icon} size={16} color={iconColor} />
       <View style={styles.textCol}>
         <Text style={styles.label} numberOfLines={1}>
           {label}

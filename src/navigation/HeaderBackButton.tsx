@@ -1,11 +1,11 @@
 import { useNavigation } from "@react-navigation/native";
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { haptics } from "../lib/haptics";
 import { radii, useThemeColors } from "../theme";
 import { tryShellNestedBack } from "./shellNestedBackRegistry";
+import { Icon } from "@/components/ui";
 
 const BOX_SIZE = 40;
 const ICON_SIZE = 22;
@@ -48,7 +48,7 @@ export function HeaderBackButton() {
           },
         ]}
       >
-        <Ionicons name="chevron-back" size={ICON_SIZE} color={c.text} />
+        <Icon name="chevron-back" size={ICON_SIZE} color={c.text} />
       </View>
     </Pressable>
   );

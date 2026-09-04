@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef } from "react";
 import {
   Animated,
@@ -11,6 +10,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Icon } from "./Icon";
 import {
   durations,
   radii,
@@ -159,7 +159,7 @@ export function Sheet({
                   accessibilityLabel="Close"
                   style={styles.closeBtn}
                 >
-                  <Ionicons name="close" size={20} color={palette.text} />
+                  <Icon name="close" size={20} color={palette.text} />
                 </Pressable>
               ) : null}
             </View>

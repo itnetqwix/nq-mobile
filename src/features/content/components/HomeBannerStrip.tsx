@@ -6,13 +6,13 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { type HomeBanner } from "../api/contentApi";
 import { useCmsHomeStrip } from "../hooks/useCmsHome";
 import { dismissedBanners } from "../dismissedBanners";
 import { isReactNavigationDeepLink } from "../lib/deepLinks";
+import { Icon } from "@/components/ui";
 
 type Props = {
   /** When true the call is made un-authenticated for guest audiences. */
@@ -102,7 +102,7 @@ export function HomeBannerStrip({ guest, onDeepLink }: Props) {
           { backgroundColor: c.surfaceElevated, borderColor: c.borderSubtle },
         ]}
       >
-        <Ionicons name={palette.icon} size={18} color={palette.fg} />
+        <Icon name={palette.icon} size={18} color={palette.fg} />
       </View>
       <View style={styles.textCol}>
         <Text
@@ -126,7 +126,7 @@ export function HomeBannerStrip({ guest, onDeepLink }: Props) {
             >
               {banner.cta_label}
             </Text>
-            <Ionicons name="arrow-forward" size={14} color={palette.fg} />
+            <Icon name="arrow-forward" size={14} color={palette.fg} />
           </View>
         ) : null}
       </View>
@@ -139,7 +139,7 @@ export function HomeBannerStrip({ guest, onDeepLink }: Props) {
             defaultValue: "Dismiss banner",
           })}
         >
-          <Ionicons name="close" size={16} color={palette.fg} />
+          <Icon name="close" size={16} color={palette.fg} />
         </Pressable>
       ) : null}
     </View>

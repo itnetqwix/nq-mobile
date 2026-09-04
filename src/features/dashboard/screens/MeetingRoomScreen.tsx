@@ -1,6 +1,5 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Button, EmptyState } from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
@@ -15,6 +14,7 @@ import {
   isSessionInProgress,
 } from "../../../lib/sessions/sessionUtils";
 import { navigationRef } from "../../../navigation/navigationRef";
+import { Icon } from "@/components/ui";
 
 export function MeetingRoomScreen() {
   const { t  } = useAppTranslation();
@@ -44,7 +44,7 @@ export function MeetingRoomScreen() {
   return (
     <View style={styles.root}>
       <View style={styles.heroCard}>
-        <Ionicons name="videocam-outline" size={40} color={c.brandNavy} />
+        <Icon name="videocam-outline" size={40} color={c.brandNavy} />
         <Text style={styles.heroTitle}>{t("meetingRoom.title")}</Text>
         <Text style={styles.heroSub}>{t("meetingRoom.subtitle")}</Text>
       </View>
@@ -103,7 +103,7 @@ export function MeetingRoomScreen() {
         <Text style={styles.tipsTitle}>{t("meetingRoom.tipsTitle")}</Text>
         {tips.map((tip) => (
           <View key={tip} style={styles.tipRow}>
-            <Ionicons name="checkmark-circle-outline" size={16} color={c.success} />
+            <Icon name="checkmark-circle-outline" size={16} color={c.success} />
             <Text style={styles.tipText}>{tip}</Text>
           </View>
         ))}

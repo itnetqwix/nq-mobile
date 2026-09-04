@@ -9,10 +9,10 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
 import { setQuietHours } from "../api/notificationsPrefsApi";
+import { Icon } from "@/components/ui";
 
 type Initial = {
   enabled: boolean;
@@ -92,7 +92,7 @@ function TimePickerModal({
                 >
                   {item.label}
                 </Text>
-                {selected ? <Ionicons name="checkmark" size={18} color={c.brandAccent} /> : null}
+                {selected ? <Icon name="checkmark" size={18} color={c.brandAccent} /> : null}
               </Pressable>
             );
           }}

@@ -37,7 +37,7 @@ export type CoachMarkPayload = {
   id: string;
   title: string;
   description: string;
-  /** Icon name (Ionicons) for the leading glyph. Optional. */
+  /** Icon name (Hugeicons) for the leading glyph. Optional. */
   icon?: string;
   /** Anchor (target view) screen-coords. */
   anchor: CoachMarkAnchor;

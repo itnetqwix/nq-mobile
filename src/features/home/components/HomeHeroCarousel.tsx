@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Linking,
@@ -20,6 +19,7 @@ import { type HomeBanner, type HomeBannerCta } from "../../content/api/contentAp
 import { useCmsHomeHero } from "../../content/hooks/useCmsHome";
 import { dismissedBanners } from "../../content/dismissedBanners";
 import { isReactNavigationDeepLink } from "../../content/lib/deepLinks";
+import { Icon } from "@/components/ui";
 
 const CARD_GAP = space.sm;
 const DEFAULT_ADVANCE_SEC = 5;
@@ -148,7 +148,7 @@ function HeroCard({
       </View>
       {banner.dismissible && onDismiss ? (
         <Pressable style={styles.dismiss} onPress={onDismiss} hitSlop={10}>
-          <Ionicons name="close" size={18} color={c.brandTextOn} />
+          <Icon name="close" size={18} color={c.brandTextOn} />
         </Pressable>
       ) : null}
     </View>

@@ -11,11 +11,11 @@
  * VoiceOver announce "Background blur on" when focus reaches the PIP.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { meetingTheme } from "../meetingTheme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   /** When false, render nothing so the layout collapses cleanly. */
@@ -39,7 +39,7 @@ export function BackgroundBlurBadge({ visible, position = "top-right" }: Props) 
     >
       <View style={styles.scrim} />
       <View style={styles.pill}>
-        <Ionicons name="eye-off-outline" size={12} color={meetingTheme.white} />
+        <Icon name="eye-off-outline" size={12} color={meetingTheme.white} />
         <Text style={styles.text}>
           {t("call.backgroundBlur.on", { defaultValue: "Background dim" })}
         </Text>

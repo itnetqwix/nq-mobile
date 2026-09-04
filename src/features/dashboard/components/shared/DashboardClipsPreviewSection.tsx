@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -14,6 +13,7 @@ import { radii, space, typography, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { DashboardSection } from "./DashboardSection";
 import { LockerViewerModal, type LockerViewerPlaylistItem } from "../locker/LockerViewerModal";
+import { Icon } from "@/components/ui";
 
 const PREVIEW_COUNT = 9;
 const COLS = 3;
@@ -111,7 +111,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
       testID="home-clips-preview"
     >
       <Pressable style={styles.empty} onPress={onViewMore}>
-          <Ionicons name="film-outline" size={28} color={styles.emptyIcon.color} />
+          <Icon name="film-outline" size={28} color={styles.emptyIcon.color} />
           <Text style={styles.emptyText}>
             {t("dashboardHome.clipsEmpty", { defaultValue: "Upload Videos to your locker" })}
           </Text>
@@ -194,7 +194,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
               count: totalCount,
             })}
           </Text>
-          <Ionicons name="chevron-forward" size={16} color={styles.viewMoreText.color} />
+          <Icon name="chevron-forward" size={16} color={styles.viewMoreText.color} />
         </Pressable>
       ) : null}
     </DashboardSection>

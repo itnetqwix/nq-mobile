@@ -4,9 +4,9 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { meetingTheme } from "../meetingTheme";
 import type { RecordingUiState } from "../useInstantLessonRecording";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -84,7 +84,7 @@ export function RecordingBar({
           accessibilityRole="button"
           accessibilityLabel="Record lesson"
         >
-          <Ionicons name="radio-button-on" size={16} color={meetingTheme.white} />
+          <Icon name="radio-button-on" size={16} color={meetingTheme.white} />
           <Text style={styles.startLabel}>{uploading ? "Saving…" : "Record"}</Text>
         </Pressable>
       ) : null}
@@ -108,15 +108,15 @@ export function RecordingBar({
           </Text>
           {uiState === "recording" ? (
             <Pressable onPress={onPause} hitSlop={6} style={styles.iconBtn}>
-              <Ionicons name="pause" size={14} color={meetingTheme.white} />
+              <Icon name="pause" size={14} color={meetingTheme.white} />
             </Pressable>
           ) : (
             <Pressable onPress={onResume} hitSlop={6} style={[styles.iconBtn, styles.resumeBtn]}>
-              <Ionicons name="play" size={14} color={meetingTheme.white} />
+              <Icon name="play" size={14} color={meetingTheme.white} />
             </Pressable>
           )}
           <Pressable onPress={onStop} hitSlop={6} style={[styles.iconBtn, styles.stopBtn]}>
-            <Ionicons name="stop" size={14} color={meetingTheme.white} />
+            <Icon name="stop" size={14} color={meetingTheme.white} />
           </Pressable>
         </View>
       ) : null}

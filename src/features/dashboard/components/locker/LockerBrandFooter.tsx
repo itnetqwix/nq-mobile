@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { space, typography, useThemedStyles } from "../../../../theme";
+import { Icon } from "@/components/ui";
 
 /**
  * Branded footer for locker surfaces — fills the tab-bar clearance.
@@ -15,7 +15,7 @@ export function LockerBrandFooter() {
   return (
     <View style={styles.wrap} accessibilityRole="text">
       <View style={styles.iconBadge}>
-        <Ionicons name="shield-checkmark" size={16} color={styles.iconColor.color} />
+        <Icon name="shield-checkmark" size={16} color={styles.iconColor.color} />
       </View>
       <Text style={styles.title}>
         {t("locker.brandFooterTitle", { defaultValue: "Your NetQwix Locker" })}

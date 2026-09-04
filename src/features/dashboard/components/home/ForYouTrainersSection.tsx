@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import React, { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -18,6 +17,7 @@ import {
   type PersonalizedReason,
 } from "../../../home/api/homeApi";
 import { HomeUserAvatar } from "./HomeUserAvatar";
+import { Icon, type IconName } from "@/components/ui";
 
 const TILE_WIDTH = 136;
 const AVATAR_SIZE = 58;
@@ -68,7 +68,7 @@ export function ForYouTrainersSection({
   return (
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
-        <Ionicons name="sparkles" size={15} color={c.brandAccent} />
+        <Icon name="sparkles" size={15} color={c.brandAccent} />
         <Text style={styles.title}>{t("traineeDiscover.forYouTitle")}</Text>
       </View>
       <ScrollView
@@ -102,7 +102,7 @@ export function ForYouTrainersSection({
               <Text style={styles.name} numberOfLines={2}>{name}</Text>
               {rating != null ? (
                 <View style={styles.metaRow}>
-                  <Ionicons name="star" size={11} color={c.warning} />
+                  <Icon name="star" size={11} color={c.warning} />
                   <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
                   {rate != null ? (
                     <Text style={styles.rateText}>· ${rate.toFixed(0)}/hr + fees</Text>
@@ -113,7 +113,7 @@ export function ForYouTrainersSection({
               ) : null}
               {reason ? (
                 <View style={[styles.reasonChip, { borderColor: c.brandAccentBorder, backgroundColor: c.brandAccentSubtle }]}>
-                  <Ionicons name={reasonIcon(meta?.primary_reason)} size={10} color={c.brandAccent} />
+                  <Icon name={reasonIcon(meta?.primary_reason)} size={10} color={c.brandAccent} />
                   <Text style={[styles.reasonText, { color: c.brandAccent }]} numberOfLines={2}>{reason}</Text>
                 </View>
               ) : null}
@@ -125,7 +125,7 @@ export function ForYouTrainersSection({
   );
 }
 
-function reasonIcon(primary: PersonalizedReason | undefined): keyof typeof Ionicons.glyphMap {
+function reasonIcon(primary: PersonalizedReason | undefined): IconName {
   switch (primary) {
     case "past_session_repeat": return "refresh-outline";
     case "past_session_same_category": return "albums-outline";

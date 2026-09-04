@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
@@ -15,6 +14,7 @@ import { HomeBannerStrip } from "../../content/components/HomeBannerStrip";
 import type { AuthScreenProps } from "../../../navigation/types";
 import { promptEnableAppUnlock } from "../security/appUnlock";
 import { peekLastAuthMethod, setLastAuthMethod } from "../lib/lastAuthMethod";
+import { Icon } from "@/components/ui";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -136,7 +136,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
         />
         {/* {lastMethod ? (
           <View style={styles.lastUsedBanner}>
-            <Ionicons
+            <Icon
               name={
                 lastMethod === "google"
                   ? "logo-google"
@@ -210,13 +210,13 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
           accessibilityRole="button"
           accessibilityLabel={t("auth.magicLink.entryCta")}
         >
-          <Ionicons name="mail-outline" size={18} color={c.brandAccent} />
+          <Icon name="mail-outline" size={18} color={c.brandAccent} />
           <Text style={[styles.magicLinkText, { color: c.text }]}>
             {t("auth.magicLink.entryCta")}
           </Text>
           {lastMethod === "magic-link" ? (
             <View style={[styles.lastUsedPill, { backgroundColor: c.brandAccent }]}>
-              <Ionicons name="checkmark-circle" size={11} color={c.brandTextOn} />
+              <Icon name="checkmark-circle" size={11} color={c.brandTextOn} />
               <Text style={styles.lastUsedPillText}>{t("auth.lastUsed")}</Text>
             </View>
           ) : null}

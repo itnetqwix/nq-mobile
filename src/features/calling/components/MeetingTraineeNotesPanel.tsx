@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { meetingTheme } from "../meetingTheme";
 import type { LiveNote } from "../hooks/useLessonLiveState";
+import { Icon } from "@/components/ui";
 
 type Props = {
   notes: LiveNote[];
@@ -21,9 +21,9 @@ export function MeetingTraineeNotesPanel({ notes, topOffset = 120 }: Props) {
         onPress={() => setExpanded((v) => !v)}
         accessibilityRole="button"
       >
-        <Ionicons name="document-text-outline" size={16} color={meetingTheme.white} />
+        <Icon name="document-text-outline" size={16} color={meetingTheme.white} />
         <Text style={styles.headerText}>Expert notes ({notes.length})</Text>
-        <Ionicons
+        <Icon
           name={expanded ? "chevron-up" : "chevron-down"}
           size={16}
           color={meetingTheme.white}

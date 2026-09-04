@@ -1,7 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { radii, space, typography, useThemeColors } from "../../theme";
+import { Icon } from "./Icon";
 
 export type BannerTone = "info" | "success" | "warning" | "danger";
 export type BannerProps = {
@@ -25,7 +25,7 @@ export function Banner({ tone = "info", title, description, onDismiss, action }:
         { backgroundColor: palette.bg, borderLeftColor: palette.accent },
       ]}
     >
-      <Ionicons name={palette.icon} size={20} color={palette.accent} style={styles.icon} />
+      <Icon name={palette.icon} size={20} color={palette.accent} style={styles.icon} />
       <View style={styles.body}>
         <Text style={[typography.subtitle, { color: palette.text }]} numberOfLines={2}>
           {title}
@@ -43,7 +43,7 @@ export function Banner({ tone = "info", title, description, onDismiss, action }:
       </View>
       {onDismiss ? (
         <Pressable hitSlop={10} onPress={onDismiss} accessibilityLabel="Dismiss">
-          <Ionicons name="close" size={18} color={palette.text} />
+          <Icon name="close" size={18} color={palette.text} />
         </Pressable>
       ) : null}
     </View>

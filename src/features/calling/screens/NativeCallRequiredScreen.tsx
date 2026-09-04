@@ -3,7 +3,6 @@
  * Instant / scheduled lessons are app-native only — no embedded web meeting.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -12,6 +11,7 @@ import { Button } from "../../../components/ui";
 import type { RootStackParamList } from "../../../navigation/types";
 import { getNativeCallUnavailableMessage } from "../nativeCallAvailability";
 import { meetingTheme } from "../meetingTheme";
+import { Icon } from "@/components/ui";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Meeting">;
 
@@ -28,7 +28,7 @@ export function NativeCallRequiredScreen({ navigation }: Props) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.iconWrap}>
-          <Ionicons name="videocam-off-outline" size={48} color={meetingTheme.text} />
+          <Icon name="videocam-off-outline" size={48} color={meetingTheme.text} />
         </View>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.body}>{body}</Text>

@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import type { TrainerScheduleDay } from "../../../home/api/homeApi";
 import { type Tip } from "../../../content/api/contentApi";
 import { useCmsHomeTips } from "../../../content/hooks/useCmsHome";
@@ -11,6 +10,7 @@ import { TipsCardSkeleton } from "../../../../components/ui";
 import { DashboardSection } from "./DashboardSection";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon, ICON_MAP, type IconName } from "@/components/ui";
 
 type TrainerContext = {
   pendingCount: number;
@@ -120,7 +120,7 @@ export function TipsForYouSection({ guest = false, onDeepLink, trainerContext }:
             accessibilityRole="button"
           >
             <View style={styles.row}>
-              <Ionicons name="refresh-outline" size={18} color={c.brandNavy} />
+              <Icon name="refresh-outline" size={18} color={c.brandNavy} />
               <Text style={styles.text}>
                 {t("tips.loadError", {
                   defaultValue: "Could not load tips. Tap to try again.",
@@ -141,7 +141,7 @@ export function TipsForYouSection({ guest = false, onDeepLink, trainerContext }:
           if (row.kind === "context") {
             return (
               <View key={`ctx-${i}`} style={[styles.row, i > 0 && styles.rowBorder]}>
-                <Ionicons name="bulb-outline" size={18} color={c.brandNavy} />
+                <Icon name="bulb-outline" size={18} color={c.brandNavy} />
                 <Text style={styles.text}>{row.text}</Text>
               </View>
             );
@@ -151,8 +151,8 @@ export function TipsForYouSection({ guest = false, onDeepLink, trainerContext }:
           const tappable = !!tip.cta_url;
           const Wrapper = tappable ? Pressable : View;
           const iconName =
-            typeof tip.icon === "string" && tip.icon in Ionicons.glyphMap
-              ? (tip.icon as keyof typeof Ionicons.glyphMap)
+            typeof tip.icon === "string" && tip.icon in ICON_MAP
+              ? (tip.icon as IconName)
               : "bulb-outline";
 
           return (
@@ -163,7 +163,7 @@ export function TipsForYouSection({ guest = false, onDeepLink, trainerContext }:
               accessibilityRole={tappable ? "button" : "text"}
               accessibilityLabel={tip.title}
             >
-              <Ionicons name={iconName} size={18} color={c.brandNavy} />
+              <Icon name={iconName} size={18} color={c.brandNavy} />
               <View style={styles.copy}>
                 <Text style={styles.tipTitle}>{tip.title}</Text>
                 {tip.body ? <Text style={styles.tipBody}>{tip.body}</Text> : null}
@@ -172,7 +172,7 @@ export function TipsForYouSection({ guest = false, onDeepLink, trainerContext }:
                 ) : null}
               </View>
               {tappable ? (
-                <Ionicons name="chevron-forward" size={16} color={c.textMuted} />
+                <Icon name="chevron-forward" size={16} color={c.textMuted} />
               ) : null}
             </Wrapper>
           );

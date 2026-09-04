@@ -1,10 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import type { RecentTrainerRow } from "../../lib/recentlyViewedTrainers";
 import { HomeUserAvatar } from "./HomeUserAvatar";
+import { Icon } from "@/components/ui";
 
 const TILE_WIDTH = 136;
 const AVATAR_SIZE = 58;
@@ -24,7 +24,7 @@ export function RecentlyViewedTrainersRow({ rows, onSelectTrainer }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
-        <Ionicons name="eye-outline" size={15} color={c.textSecondary} />
+        <Icon name="eye-outline" size={15} color={c.textSecondary} />
         <Text style={styles.title}>{t("traineeDiscover.recentlyViewed")}</Text>
       </View>
       <ScrollView

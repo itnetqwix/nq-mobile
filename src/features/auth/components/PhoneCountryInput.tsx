@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import {
   Modal,
@@ -11,6 +10,7 @@ import {
 } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 import {
   DEFAULT_PHONE_COUNTRY,
   formatE164Phone,
@@ -64,7 +64,7 @@ export function PhoneCountryInput({
           accessibilityLabel={t("auth.selectCountryCode", { defaultValue: "Select country code" })}
         >
           <Text style={[styles.dial, { color: c.text }]}>{country.dial}</Text>
-          <Ionicons name="chevron-down" size={14} color={c.textMuted} />
+          <Icon name="chevron-down" size={14} color={c.textMuted} />
         </Pressable>
         <TextInput
           style={[styles.input, { color: c.text }]}

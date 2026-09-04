@@ -3,11 +3,11 @@ import {
   useAudioPlayer,
   useAudioPlayerStatus,
 } from "expo-audio";
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { space, useThemeColors, useThemedStyles } from "../../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   uri: string;
@@ -76,7 +76,7 @@ export function LockerAudioPlayer({ uri, title }: Props) {
           playing ? t("locker.pauseRecordingA11y") : t("locker.playRecordingA11y")
         }
       >
-        <Ionicons
+        <Icon
           name={loading ? "hourglass-outline" : playing ? "pause" : "play"}
           size={28}
           color={c.brandTextOn}

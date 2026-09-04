@@ -11,7 +11,6 @@
  * about the user data is scrambled.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -32,6 +31,7 @@ import {
   type DeletionOtpStartResult,
 } from "../../auth/api/accountDeletionApi";
 import { haptics } from "../../../lib/haptics";
+import { Icon } from "@/components/ui";
 
 export function HibernateAccountScreen() {
   const { t  } = useAppTranslation();
@@ -139,7 +139,7 @@ export function HibernateAccountScreen() {
         <SectionHeader label={t("hibernate.title", { defaultValue: "Pause my account" })} />
 
         <View style={styles.infoCard}>
-          <Ionicons name="moon-outline" size={20} color={c.brandAccent} />
+          <Icon name="moon-outline" size={20} color={c.brandAccent} />
           <Text style={styles.infoText}>
             {t("hibernate.intro", {
               defaultValue:
@@ -169,7 +169,7 @@ export function HibernateAccountScreen() {
                 }),
               ].map((text, i) => (
                 <View key={`pt-${i}`} style={styles.bulletRow}>
-                  <Ionicons name="checkmark-circle-outline" size={16} color={c.brandAccent} />
+                  <Icon name="checkmark-circle-outline" size={16} color={c.brandAccent} />
                   <Text style={styles.bulletText}>{text}</Text>
                 </View>
               ))}

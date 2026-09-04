@@ -12,7 +12,6 @@ import {
   View,
 } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { EmptyState, ImageWithSkeleton, MorphRefreshScrollSurface, Skeleton } from "../../../components/ui";
@@ -50,10 +49,11 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import type { MenuStackParamList } from "../../../navigation/types";
 import { AccountType } from "../../../constants/accountType";
 import { TraineeProfileModal } from "../../students/components/TraineeProfileModal";
+import { Icon, type IconName } from "@/components/ui";
 
 type CommunityFilter = "all" | "trainers" | "trainees" | "online" | "friends";
 
-const FILTERS: { key: CommunityFilter; icon: keyof typeof Ionicons.glyphMap; labelKey: string }[] = [
+const FILTERS: { key: CommunityFilter; icon: IconName; labelKey: string }[] = [
   { key: "all", icon: "people-outline", labelKey: "community.filterAll" },
   { key: "trainers", icon: "school-outline", labelKey: "community.filterTrainers" },
   { key: "trainees", icon: "fitness-outline", labelKey: "community.filterTrainees" },
@@ -215,7 +215,7 @@ function MemberCard({
               onPress={() => onAction(userId, "cancel")}
               disabled={actionBusy}
             >
-              <Ionicons name="time-outline" size={14} color={c.warning} />
+              <Icon name="time-outline" size={14} color={c.warning} />
               <Text style={styles.pendingChipText}>
                 {t("community.pending", { defaultValue: "Pending" })}
               </Text>
@@ -242,7 +242,7 @@ function MemberCard({
                 {messageBusy ? (
                   <ActivityIndicator size="small" color={c.brandNavy} />
                 ) : (
-                  <Ionicons name="chatbubble-outline" size={16} color={c.brandNavy} />
+                  <Icon name="chatbubble-outline" size={16} color={c.brandNavy} />
                 )}
               </Pressable>
               <Pressable
@@ -250,7 +250,7 @@ function MemberCard({
                 onPress={() => onAction(userId, "remove")}
                 disabled={actionBusy}
               >
-                <Ionicons name="ellipsis-vertical" size={16} color={c.textMuted} />
+                <Icon name="ellipsis-vertical" size={16} color={c.textMuted} />
               </Pressable>
             </>
           ) : null}
@@ -636,7 +636,7 @@ export function CommunityScreen() {
                     onPress={() => handleMessage(uid, name, coach?.profile_picture)}
                     disabled={messageBusy}
                   >
-                    <Ionicons name="chatbubble-outline" size={16} color={c.brandNavy} />
+                    <Icon name="chatbubble-outline" size={16} color={c.brandNavy} />
                   </Pressable>
                 ) : status === "request_received" ? (
                   <Pressable
@@ -751,7 +751,7 @@ export function CommunityScreen() {
     <View style={styles.root}>
       <View style={[styles.searchWrap, gutter]}>
         <View style={styles.searchBar}>
-          <Ionicons name="search-outline" size={18} color={c.textMuted} />
+          <Icon name="search-outline" size={18} color={c.textMuted} />
           <TextInput
             style={styles.searchInput}
             placeholder={t("community.searchPlaceholder", {
@@ -765,7 +765,7 @@ export function CommunityScreen() {
           />
           {!!search ? (
             <Pressable onPress={() => setSearch("")} hitSlop={8}>
-              <Ionicons name="close-circle" size={18} color={c.textMuted} />
+              <Icon name="close-circle" size={18} color={c.textMuted} />
             </Pressable>
           ) : null}
         </View>

@@ -13,7 +13,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { KeyboardStickyComposerLayout } from "../../components/ui";
@@ -41,6 +40,7 @@ import {
   parseChatAssistantPayload,
 } from "./parseChatAssistantResponse";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
+import { Icon } from "@/components/ui";
 
 type Message = {
   id: string;
@@ -416,7 +416,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
               accessibilityRole="button"
               accessibilityLabel={describeAiAction(action)}
             >
-              <Ionicons name="arrow-forward" size={14} color={colors.brandTextOn} />
+              <Icon name="arrow-forward" size={14} color={colors.brandTextOn} />
               <Text style={[typography.bodySm, styles.actionChipText]}>
                 {describeAiAction(action)}
               </Text>
@@ -442,7 +442,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
             {!isUser && (
               <View style={styles.aiIconRow}>
                 <View style={styles.aiIcon}>
-                  <Ionicons name="sparkles" size={14} color={colors.brandAccent} />
+                  <Icon name="sparkles" size={14} color={colors.brandAccent} />
                 </View>
                 <Text style={[typography.label, { color: colors.brandAccent, marginLeft: 6 }]}>
                   {t("ai.label")}
@@ -530,11 +530,11 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
           accessibilityRole="button"
           accessibilityLabel={t("common.close")}
         >
-          <Ionicons name="chevron-back" size={24} color={colors.brandTextOn} />
+          <Icon name="chevron-back" size={24} color={colors.brandTextOn} />
         </Pressable>
         <View style={styles.headerCenter}>
           <View style={styles.headerIconWrap}>
-            <Ionicons name="sparkles" size={20} color={colors.brandTextOn} />
+            <Icon name="sparkles" size={20} color={colors.brandTextOn} />
           </View>
           <View>
             <Text style={styles.headerTitle}>{t("ai.title")}</Text>
@@ -548,7 +548,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
           accessibilityRole="button"
           accessibilityLabel={t("ai.clearA11y")}
         >
-          <Ionicons name="trash-outline" size={18} color={colors.brandTextOn} />
+          <Icon name="trash-outline" size={18} color={colors.brandTextOn} />
         </Pressable>
       </View>
 
@@ -586,7 +586,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
               {voice.state === "processing" ? (
                 <ActivityIndicator size="small" color={voiceTint} />
               ) : (
-                <Ionicons name={voiceIcon} size={18} color={voiceTint} />
+                <Icon name={voiceIcon} size={18} color={voiceTint} />
               )}
             </Pressable>
             <Pressable
@@ -601,7 +601,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
               accessibilityRole="button"
               accessibilityLabel={t("ai.send")}
             >
-              <Ionicons
+              <Icon
                 name="send"
                 size={18}
                 color={canSend ? colors.brandTextOn : colors.textMuted}

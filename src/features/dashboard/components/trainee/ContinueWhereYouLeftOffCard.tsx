@@ -1,6 +1,5 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { Button } from "../../../../components/ui";
 import { AccountType } from "../../../../constants/accountType";
 import { canEnterLesson, formatSessionWhen } from "../../../../lib/sessions/sessionUtils";
@@ -8,6 +7,7 @@ import { navigationRef } from "../../../../navigation/navigationRef";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { HomeUserAvatar } from "../home/HomeUserAvatar";
+import { Icon } from "@/components/ui";
 
 type Props = {
   session: Record<string, unknown>;
@@ -43,7 +43,7 @@ export function ContinueWhereYouLeftOffCard({ session, onOpenSession }: Props) {
             </Text>
           )}
         </View>
-        {onOpenSession ? <Ionicons name="chevron-forward" size={20} color={c.textMuted} /> : null}
+        {onOpenSession ? <Icon name="chevron-forward" size={20} color={c.textMuted} /> : null}
       </Pressable>
       {canJoin && lessonId ? (
         <Button

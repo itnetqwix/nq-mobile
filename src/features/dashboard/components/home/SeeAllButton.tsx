@@ -1,7 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   label: string;
@@ -36,7 +36,7 @@ export function SeeAllButton({ label, onPress }: Props) {
       accessibilityRole="button"
     >
       <Text style={styles.text}>{label}</Text>
-      <Ionicons name="chevron-forward" size={16} color={c.iconPrimary} />
+      <Icon name="chevron-forward" size={16} color={c.iconPrimary} />
     </Pressable>
   );
 }

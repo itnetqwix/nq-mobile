@@ -10,7 +10,6 @@
  *   • Invalidates chat + friend caches on success so DM rate-limits clear.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback } from "react";
 import { FlashList } from "@shopify/flash-list";
@@ -32,6 +31,7 @@ import {
   FLASHLIST_PERF_DEFAULTS,
 } from "../../../lib/lists/flatListPerf";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 import {
   fetchBlockedUsers,
   unblockUserById,
@@ -167,7 +167,7 @@ export function BlockedUsersScreen() {
       <SectionHeader label={t("blockList.title", { defaultValue: "Blocked accounts" })} />
 
       <Card variant="outlined" padding={0} style={styles.explainerCard}>
-        <Ionicons name="shield-checkmark-outline" size={22} color={c.iconPrimary} />
+        <Icon name="shield-checkmark-outline" size={22} color={c.iconPrimary} />
         <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>
           {t("blockList.explainer", {
             defaultValue:

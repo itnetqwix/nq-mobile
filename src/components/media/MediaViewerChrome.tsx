@@ -1,7 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { immersiveMediaColors, space, typography, useThemedStyles } from "../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   title?: string;
@@ -32,7 +32,7 @@ export function MediaViewerChrome({
         accessibilityRole="button"
         accessibilityLabel="Close"
       >
-        <Ionicons name="chevron-down" size={28} color={immersiveMediaColors.brandTextOn} />
+        <Icon name="chevron-down" size={28} color={immersiveMediaColors.brandTextOn} />
       </Pressable>
 
       <View style={styles.titleCol}>
@@ -59,7 +59,7 @@ export function MediaViewerChrome({
           accessibilityRole="button"
           accessibilityLabel="Open in browser"
         >
-          <Ionicons name="open-outline" size={22} color={immersiveMediaColors.brandTextOn} />
+          <Icon name="open-outline" size={22} color={immersiveMediaColors.brandTextOn} />
         </Pressable>
       ) : !rightSlot ? (
         <View style={styles.iconSpacer} />

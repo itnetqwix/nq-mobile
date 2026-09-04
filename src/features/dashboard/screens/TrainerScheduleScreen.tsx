@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -41,6 +40,7 @@ import {
   type PainterDay,
 } from "../components/trainer/WeeklyAvailabilityPainter";
 import { SCHEDULE_BOOKING_HORIZON_DAYS } from "../../scheduled-booking/constants";
+import { Icon } from "@/components/ui";
 
 /** Same day order/casing as web `weekDays` in `nq-frontend-main/app/common/constants.js`. */
 const WEEKDAYS = [
@@ -431,11 +431,11 @@ export function TrainerScheduleScreen() {
             accessibilityRole="button"
             accessibilityLabel={t("trainerAvailability.timezoneTitle")}
           >
-            <Ionicons name="globe-outline" size={18} color={c.brandNavy} />
+            <Icon name="globe-outline" size={18} color={c.brandNavy} />
             <Text style={styles.tzChipText} numberOfLines={2}>
               {profileTz}
             </Text>
-            <Ionicons name="chevron-down" size={20} color={c.brandNavy} />
+            <Icon name="chevron-down" size={20} color={c.brandNavy} />
           </Pressable>
           {tzDirty ? (
             <Button
@@ -479,11 +479,11 @@ export function TrainerScheduleScreen() {
               <Text style={styles.dayTitle}>{d.day}</Text>
               <View style={styles.dayHeaderActions}>
                 <Pressable style={styles.addBtn} onPress={() => addSlot(dayIdx, true)}>
-                  <Ionicons name="sunny-outline" size={16} color={c.brandNavy} />
+                  <Icon name="sunny-outline" size={16} color={c.brandNavy} />
                   <Text style={styles.addBtnText}>{t("trainerAvailability.add24h")}</Text>
                 </Pressable>
                 <Pressable style={styles.addBtn} onPress={() => addSlot(dayIdx)}>
-                  <Ionicons name="add" size={18} color={c.brandNavy} />
+                  <Icon name="add" size={18} color={c.brandNavy} />
                   <Text style={styles.addBtnText}>{t("trainerAvailability.addRange")}</Text>
                 </Pressable>
               </View>
@@ -498,7 +498,7 @@ export function TrainerScheduleScreen() {
                     style={styles.timeChip}
                     onPress={() => setEditing({ dayIdx, slotIdx, field: "start_time" })}
                   >
-                    <Ionicons name="time-outline" size={14} color={c.brandNavy} />
+                    <Icon name="time-outline" size={14} color={c.brandNavy} />
                     <Text style={styles.timeChipText}>{fmt12(slot.start_time)}</Text>
                   </Pressable>
                   <Text style={styles.toLabel}>{t("trainerAvailability.toLabel")}</Text>
@@ -506,7 +506,7 @@ export function TrainerScheduleScreen() {
                     style={styles.timeChip}
                     onPress={() => setEditing({ dayIdx, slotIdx, field: "end_time" })}
                   >
-                    <Ionicons name="time-outline" size={14} color={c.brandNavy} />
+                    <Icon name="time-outline" size={14} color={c.brandNavy} />
                     <Text style={styles.timeChipText}>{fmt12(slot.end_time)}</Text>
                   </Pressable>
                   <Pressable
@@ -515,7 +515,7 @@ export function TrainerScheduleScreen() {
                     hitSlop={8}
                     accessibilityLabel={t("trainerAvailability.removeSlotA11y")}
                   >
-                    <Ionicons name="close-circle" size={20} color={c.danger} />
+                    <Icon name="close-circle" size={20} color={c.danger} />
                   </Pressable>
                 </View>
               ))

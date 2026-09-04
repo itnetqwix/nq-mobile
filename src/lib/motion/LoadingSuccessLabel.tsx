@@ -1,6 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { Icon } from "@/components/ui";
 
 type Props = {
   loading?: boolean;
@@ -14,7 +14,7 @@ export function LoadingSuccessLabel({ loading, success, color, children }: Props
   if (success) {
     return (
       <View style={styles.row}>
-        <Ionicons name="checkmark-circle" size={22} color={color} />
+        <Icon name="checkmark-circle" size={22} color={color} />
       </View>
     );
   }

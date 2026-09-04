@@ -4,12 +4,12 @@ import {
   dismissPostLessonConcern,
   isPostLessonConcernDismissed,
 } from "./postLessonConcernDismissStore";
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../../navigation/types";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   sessionId: string;
@@ -61,7 +61,7 @@ export function PostLessonConcernBanner({ sessionId, otherPartyName }: Props) {
         hitSlop={8}
         accessibilityLabel={t("sessions.postLessonConcern.dismissA11y")}
       >
-        <Ionicons name="close" size={20} color={c.textMuted} />
+        <Icon name="close" size={20} color={c.textMuted} />
       </Pressable>
     </View>
   );

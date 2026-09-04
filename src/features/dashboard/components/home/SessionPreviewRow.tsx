@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View, Linking } from "react-native";
 import { Button, Pill } from "../../../../components/ui";
@@ -24,6 +23,7 @@ import { radii, space, typography, useThemeColors, useThemedStyles } from "../..
 import { HomeUserAvatar } from "./HomeUserAvatar";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getSessionRefundChip } from "../../../../lib/payments/paymentStatusLabels";
+import { Icon } from "@/components/ui";
 
 type Props = {
   session: Record<string, unknown>;
@@ -219,7 +219,7 @@ export function SessionPreviewRow({
           {!scheduleVariant ? calendarBlock : null}
         </View>
         {onPress && !scheduleVariant ? (
-          <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+          <Icon name="chevron-forward" size={18} color={c.textMuted} />
         ) : null}
       </View>
       {scheduleVariant ? joinBlock : null}

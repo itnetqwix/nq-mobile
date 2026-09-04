@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import {
   Pressable,
@@ -11,6 +10,7 @@ import { ImageWithSkeleton } from "../../../components/ui";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import type { CallParticipant } from "../types";
 import { meetingTheme } from "../meetingTheme";
+import { Icon } from "@/components/ui";
 
 /**
  * Native overlay that sits on top of the embedded meeting WebView. Provides the
@@ -61,7 +61,7 @@ export function PortraitCallOverlay({
           style={styles.iconBtn}
           disabled={!onMinimize}
         >
-          <Ionicons
+          <Icon
             name="chevron-down"
             size={20}
             color={onMinimize ? meetingTheme.text : meetingTheme.iconMuted}
@@ -105,11 +105,11 @@ export function PortraitCallOverlay({
 
         {showExtendButton && onExtendPress ? (
           <Pressable hitSlop={10} onPress={onExtendPress} style={[styles.iconBtn, styles.iconBtnExtend]}>
-            <Ionicons name="add-circle-outline" size={20} color={meetingTheme.textOnPrimary} />
+            <Icon name="add-circle-outline" size={20} color={meetingTheme.textOnPrimary} />
           </Pressable>
         ) : null}
         <Pressable hitSlop={10} onPress={onLeavePress} style={[styles.iconBtn, styles.iconBtnLeave]}>
-          <Ionicons name="exit-outline" size={20} color={meetingTheme.text} />
+          <Icon name="exit-outline" size={20} color={meetingTheme.text} />
         </Pressable>
       </View>
       {!!extensionNotice && (

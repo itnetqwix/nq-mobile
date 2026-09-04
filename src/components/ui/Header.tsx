@@ -1,11 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { space, typography, useThemeColors, useThemedStyles } from "../../theme";
+import { Icon, type IconName } from "./Icon";
 
 export type HeaderAction = {
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: IconName;
   label?: string;
   onPress: () => void;
   accessibilityLabel?: string;
@@ -153,7 +153,7 @@ function BackButton({ onPress }: { onPress: () => void }) {
       accessibilityLabel="Back"
       style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
     >
-      <Ionicons name="chevron-back" size={24} color={c.text} />
+      <Icon name="chevron-back" size={24} color={c.text} />
     </Pressable>
   );
 }
@@ -195,7 +195,7 @@ function ActionBtn({ action }: { action: HeaderAction }) {
       accessibilityLabel={action.accessibilityLabel ?? action.label ?? "Header action"}
       style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
     >
-      {action.icon ? <Ionicons name={action.icon} size={22} color={c.text} /> : null}
+      {action.icon ? <Icon name={action.icon} size={22} color={c.text} /> : null}
       {action.label ? (
         <Text style={[typography.label, { color: c.text, marginLeft: 4 }]}>
           {action.label}

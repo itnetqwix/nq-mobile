@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -7,6 +6,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../../theme";
 import { fetchTrainerPulse } from "../../../wallet/walletApi";
+import { Icon } from "@/components/ui";
 
 type Props = {
   onOpenEarnings?: () => void;
@@ -60,7 +60,7 @@ export function TrainerPulseHero({ onOpenEarnings, onOpenStudents }: Props) {
         })}
       >
         <View style={styles.headerRow}>
-          <Ionicons name="trending-up" size={16} color={c.brandTextOn} />
+          <Icon name="trending-up" size={16} color={c.brandTextOn} />
           <Text style={[styles.cardLabel, { color: `${c.brandTextOn}cc` }]}>
             {t("trainerDashboard.pulseEarningsLabel")}
           </Text>
@@ -69,7 +69,7 @@ export function TrainerPulseHero({ onOpenEarnings, onOpenStudents }: Props) {
           ${earnings.toFixed(earnings >= 1000 ? 0 : 2)}
         </Text>
         <View style={styles.footerRow}>
-          <Ionicons
+          <Icon
             name={trendUp ? "arrow-up" : "arrow-down"}
             size={11}
             color={trendUp ? c.success : c.warning}
@@ -100,7 +100,7 @@ export function TrainerPulseHero({ onOpenEarnings, onOpenStudents }: Props) {
         outlined
       >
         <View style={styles.headerRow}>
-          <Ionicons name="people-outline" size={16} color={c.brandAccent} />
+          <Icon name="people-outline" size={16} color={c.brandAccent} />
           <Text style={[styles.cardLabel, { color: c.textMuted }]}>
             {t("trainerDashboard.pulseStudentsLabel")}
           </Text>
@@ -109,7 +109,7 @@ export function TrainerPulseHero({ onOpenEarnings, onOpenStudents }: Props) {
         <View style={styles.footerRow}>
           {newStudents > 0 ? (
             <>
-              <Ionicons name="sparkles" size={11} color={c.success} />
+              <Icon name="sparkles" size={11} color={c.success} />
               <Text style={[styles.footerText, { color: c.success }]}>
                 {t("trainerDashboard.pulseNewStudents", { count: newStudents })}
               </Text>

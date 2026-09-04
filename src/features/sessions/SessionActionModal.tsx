@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -67,6 +66,7 @@ import { fetchSessionJoinReadiness } from "../calling/sessionLiveApi";
 import { fetchSessionHandoffSummary } from "../calling/sessionLiveApi";
 import { SessionGamePlanModal } from "../calling/components/SessionGamePlanModal";
 import { LockerViewerModal } from "../dashboard/components/locker/LockerViewerModal";
+import { Icon, type IconName } from "@/components/ui";
 import {
   resolveSessionGamePlanViewer,
   sessionPartyIds,
@@ -595,19 +595,19 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
             {/* Status / payment banner */}
             {outcomeLabel ? (
               <View style={styles.outcomeBanner}>
-                <Ionicons name="alert-circle" size={18} color={c.dangerText} />
+                <Icon name="alert-circle" size={18} color={c.dangerText} />
                 <Text style={styles.outcomeBannerBody} numberOfLines={2}>
                   {outcomeLabel}
                 </Text>
               </View>
             ) : escrowStatusLabel ? (
               <View style={styles.paymentBanner}>
-                <Ionicons name="checkmark-circle" size={18} color={c.brandTextOn} />
+                <Icon name="checkmark-circle" size={18} color={c.brandTextOn} />
                 <Text style={styles.paymentBannerText} numberOfLines={1}>
                   {escrowStatusLabel}
                 </Text>
                 <Pressable onPress={onClose} hitSlop={8} style={styles.bannerClose}>
-                  <Ionicons name="close" size={18} color={c.brandTextOn} />
+                  <Icon name="close" size={18} color={c.brandTextOn} />
                 </Pressable>
               </View>
             ) : null}
@@ -643,7 +643,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                 hitSlop={12}
                 accessibilityLabel={t("sessions.actionModal.close")}
               >
-                <Ionicons name="close" size={22} color={c.textMuted} />
+                <Icon name="close" size={22} color={c.textMuted} />
               </Pressable>
             </View>
 
@@ -651,7 +651,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
             <View style={styles.bentoRow}>
               <View style={styles.bentoTile}>
                 <View style={styles.bentoIcon}>
-                  <Ionicons name="calendar-outline" size={22} color={c.brandNavy} />
+                  <Icon name="calendar-outline" size={22} color={c.brandNavy} />
                 </View>
                 <View style={styles.bentoCopy}>
                   <Text style={styles.bentoLabel}>{t("sessions.actionModal.dateTime", { defaultValue: "Date & Time" })}</Text>
@@ -662,7 +662,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
               </View>
               <View style={styles.bentoTile}>
                 <View style={styles.bentoIcon}>
-                  <Ionicons name="time-outline" size={22} color={c.brandNavy} />
+                  <Icon name="time-outline" size={22} color={c.brandNavy} />
                 </View>
                 <View style={styles.bentoCopy}>
                   <Text style={styles.bentoLabel}>{t("sessions.actionModal.duration", { defaultValue: "Duration" })}</Text>
@@ -710,7 +710,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
 
             {/* Context card */}
             <View style={styles.contextCard}>
-              <Ionicons
+              <Icon
                 name={instant ? "flash" : "information-circle-outline"}
                 size={20}
                 color={c.brandNavy}
@@ -1083,7 +1083,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                   <Text style={styles.detailsLinkText}>
                     {t("sessions.actionModal.viewFullDetails")}
                   </Text>
-                  <Ionicons name="chevron-forward" size={16} color={c.brandNavy} />
+                  <Icon name="chevron-forward" size={16} color={c.brandNavy} />
                 </Pressable>
               ) : null}
             </View>
@@ -1159,7 +1159,7 @@ function DetailRow({
   styles,
   c,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   value: string;
   styles: ReturnType<typeof useStyles>;
@@ -1167,7 +1167,7 @@ function DetailRow({
 }) {
   return (
     <View style={styles.detailRow}>
-      <Ionicons name={icon} size={18} color={c.brandNavy} />
+      <Icon name={icon} size={18} color={c.brandNavy} />
       <Text style={styles.detailLabel}>{label}</Text>
       <Text style={styles.detailValue}>{value}</Text>
     </View>

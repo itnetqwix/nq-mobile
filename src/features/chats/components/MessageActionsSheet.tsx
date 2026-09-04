@@ -8,10 +8,10 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { haptics } from "../../../lib/haptics";
 import { useThemeColors } from "../../../theme";
 import { useChatOverlayStyles } from "../hooks/useChatOverlayStyles";
+import { Icon, type IconName } from "@/components/ui";
 
 const REACTION_EMOJIS = ["👍", "❤️", "😂", "🎉", "🙏", "🔥"] as const;
 
@@ -29,7 +29,7 @@ export type MessageActionId =
 export type MessageAction = {
   id: MessageActionId;
   label: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   destructive?: boolean;
   onPress: () => void;
 };
@@ -132,7 +132,7 @@ export function MessageActionsSheet({
                 >
                   {a.label}
                 </Text>
-                <Ionicons
+                <Icon
                   name={a.icon}
                   size={20}
                   color={a.destructive ? c.danger : c.textSecondary}

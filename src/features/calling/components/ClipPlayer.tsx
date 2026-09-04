@@ -16,7 +16,6 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS, useSharedValue } from "react-native-reanimated";
 import { useEventListener } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { Ionicons } from "@expo/vector-icons";
 import { Skia, type SkImage } from "@shopify/react-native-skia";
 import { clampPanForFrame, type PanPoint } from "../clipZoomPanUtils";
 import {
@@ -47,6 +46,7 @@ import {
 import { meetingTheme } from "../meetingTheme";
 import { ClipScrubSkiaOverlay } from "./ClipScrubSkiaOverlay";
 import { ClipSpeedBadge } from "./ClipSpeedBadge";
+import { Icon } from "@/components/ui";
 
 /** Filmstrip owns paint once enough ~10fps cells exist; else Exo chase. */
 const STILL_ONLY_MIN_STRIP = 4;
@@ -1036,7 +1036,7 @@ export function ClipPlayer({
     return (
       <View style={styles.wrap}>
         <View style={styles.errorOverlay}>
-          <Ionicons name="alert-circle-outline" size={28} color={meetingTheme.clipMuted} />
+          <Icon name="alert-circle-outline" size={28} color={meetingTheme.clipMuted} />
           <Text style={styles.errorTitle}>Clip unavailable</Text>
           <Text style={styles.errorBody}>This clip could not be loaded. Check your connection and try again.</Text>
           <Pressable onPress={handleRetry} style={styles.retryBtn} accessibilityRole="button">

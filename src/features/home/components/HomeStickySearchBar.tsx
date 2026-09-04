@@ -1,9 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { VoiceInputState } from "../../ai/useVoiceInput";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useTheme, themedShadow, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   value: string;
@@ -49,7 +49,7 @@ export function HomeStickySearchBar({
           },
         ]}
       >
-        <Ionicons name="search-outline" size={16} color={c.textMuted} />
+        <Icon name="search-outline" size={16} color={c.textMuted} />
         <TextInput
           style={[styles.input, { color: c.text }]}
           placeholder={
@@ -79,13 +79,13 @@ export function HomeStickySearchBar({
             {voiceState === "processing" ? (
               <ActivityIndicator size="small" color={voiceColor} />
             ) : (
-              <Ionicons name={voiceIcon} size={16} color={voiceColor} />
+              <Icon name={voiceIcon} size={16} color={voiceColor} />
             )}
           </Pressable>
         ) : null}
         {!!value && (
           <Pressable onPress={() => onChangeText("")} hitSlop={8}>
-            <Ionicons name="close-circle" size={16} color={c.textMuted} />
+            <Icon name="close-circle" size={16} color={c.textMuted} />
           </Pressable>
         )}
         {onOpenFilters ? (
@@ -101,7 +101,7 @@ export function HomeStickySearchBar({
             onPress={onOpenFilters}
             accessibilityLabel={t("traineeDiscover.openFiltersA11y")}
           >
-            <Ionicons
+            <Icon
               name="options-outline"
               size={16}
               color={activeFilterCount > 0 ? c.brandTextOn : c.brandNavy}

@@ -9,7 +9,6 @@
  * full-screen modal.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import {
   Dimensions,
@@ -23,6 +22,7 @@ import {
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useCoachMarkContext, type CoachMarkAnchor } from "./CoachMarkProvider";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon, type IconName } from "@/components/ui";
 
 const TOOLTIP_MAX_WIDTH = 320;
 const ARROW = 10; // px — half-width of the pointer triangle
@@ -135,8 +135,8 @@ export function CoachMarkOverlay() {
           <View style={styles.header}>
             {active.icon ? (
               <View style={styles.iconWrap}>
-                <Ionicons
-                  name={active.icon as keyof typeof Ionicons.glyphMap}
+                <Icon
+                  name={active.icon as IconName}
                   size={20}
                   color={c.brandAccent}
                 />
@@ -152,7 +152,7 @@ export function CoachMarkOverlay() {
               hitSlop={10}
               style={styles.closeBtn}
             >
-              <Ionicons name="close" size={18} color={c.textMuted} />
+              <Icon name="close" size={18} color={c.textMuted} />
             </Pressable>
           </View>
 

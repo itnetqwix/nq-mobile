@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   onPress: () => void;
@@ -30,7 +30,7 @@ export function NotificationBellButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
     >
-      <Ionicons name="notifications-outline" size={24} color={iconColor} />
+      <Icon name="notifications-outline" size={24} color={iconColor} />
       {showDot ? <View style={styles.dot} /> : null}
     </Pressable>
   );

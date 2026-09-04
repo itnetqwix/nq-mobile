@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import * as FileSystem from "expo-file-system/legacy";
 import React, { useMemo, useState } from "react";
@@ -9,6 +8,7 @@ import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
 import { HelpBubble } from "../../../components/ui";
 import { useCurrencyFormatter } from "../../../lib/intl";
+import { Icon } from "@/components/ui";
 import {
   buildTrainerEarningsCsvUrl,
   fetchTrainerEarningsSeries,
@@ -104,7 +104,7 @@ export function EarningsTrendsCard() {
           accessibilityRole="button"
           accessibilityLabel={t("earningsTrends.exportA11y")}
         >
-          <Ionicons name="download-outline" size={14} color={c.brandNavy} />
+          <Icon name="download-outline" size={14} color={c.brandNavy} />
           <Text style={[styles.exportText, { color: c.brandNavy }]}>
             {downloading ? t("earningsTrends.exporting") : t("earningsTrends.export")}
           </Text>

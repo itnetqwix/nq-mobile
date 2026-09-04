@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { useThemeColors } from "../../../../theme";
 import { useSharedStepStyles } from "../sharedStepStyles";
+import { Icon } from "@/components/ui";
 
 type Props = {
   onContinue: () => void;
@@ -22,7 +22,7 @@ export function WizardStepIntro({ onContinue }: Props) {
       </Text>
       <Pressable style={sharedStepStyles.primaryBtn} onPress={onContinue}>
         <Text style={sharedStepStyles.primaryBtnText}>Continue</Text>
-        <Ionicons name="arrow-forward" size={18} color={c.brandTextOn} />
+        <Icon name="arrow-forward" size={18} color={c.brandTextOn} />
       </Pressable>
     </View>
   );

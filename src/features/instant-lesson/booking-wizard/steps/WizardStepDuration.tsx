@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import {
   ActivityIndicator,
@@ -16,6 +15,7 @@ import { PricingBreakdownSummary } from "../../../payments/PricingBreakdownSumma
 import type { PricingQuote } from "../../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../../payments/pricingTypes";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon } from "@/components/ui";
 
 type PromoResult = {
   valid: boolean;
@@ -236,7 +236,7 @@ export function WizardStepDuration({
         disabled={Boolean(eligibility && !eligibility.eligible)}
       >
         <Text style={sharedStepStyles.primaryBtnText}>{t("instantLesson.wizard.next")}</Text>
-        <Ionicons name="arrow-forward" size={18} color={c.brandTextOn} />
+        <Icon name="arrow-forward" size={18} color={c.brandTextOn} />
       </Pressable>
     </View>
   );

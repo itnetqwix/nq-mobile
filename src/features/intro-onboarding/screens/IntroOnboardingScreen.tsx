@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -49,6 +48,7 @@ import {
 } from "../../../theme";
 import { INTRO_SLIDE_DURATION_MS } from "../introConstants";
 import { INTRO_SLIDES, type IntroSlide } from "../introSlides";
+import { Icon } from "@/components/ui";
 
 type Props = {
   onGetStarted: () => void | Promise<void>;
@@ -256,7 +256,7 @@ export function IntroOnboardingScreen({
             style={styles.footerCopy}
           >
             <View style={[styles.badge, { backgroundColor: `${activeSlide.accent}18` }]}>
-              <Ionicons name={activeSlide.icon} size={14} color={activeSlide.accent} />
+              <Icon name={activeSlide.icon} size={14} color={activeSlide.accent} />
               <Text style={[styles.badgeText, { color: activeSlide.accent }]}>{badge}</Text>
             </View>
 
@@ -393,7 +393,7 @@ function IntroSlideHero({
             transition={320}
           />
           <View style={[styles.iconBadge, { backgroundColor: slide.accent }]}>
-            <Ionicons name={slide.icon} size={18} color={c.brandTextOn} />
+            <Icon name={slide.icon} size={18} color={c.brandTextOn} />
           </View>
         </View>
       </Animated.View>

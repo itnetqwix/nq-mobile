@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { CoachCarouselSkeleton } from "../../../../components/ui";
@@ -9,6 +8,7 @@ import { useTrainerOnlineLookup } from "../../hooks/useTrainerOnlineLookup";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { DashboardPersonTile } from "../shared/DashboardPersonTile";
+import { Icon } from "@/components/ui";
 
 type Props = {
   onSelectTrainer: (trainer: Record<string, unknown>) => void;
@@ -34,7 +34,7 @@ export function FavoriteCoachesSection({ onSelectTrainer }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
-        <Ionicons name="heart" size={15} color={c.danger} />
+        <Icon name="heart" size={15} color={c.danger} />
         <Text style={styles.title}>{t("traineeDiscover.favoriteCoaches", { defaultValue: "Favourite Experts" })}</Text>
       </View>
       <ScrollView
@@ -56,7 +56,7 @@ export function FavoriteCoachesSection({ onSelectTrainer }: Props) {
               onlineStatus={online ? "online" : undefined}
               badge={
                 <View style={[styles.heartBadge, { backgroundColor: c.surfaceElevated }]}>
-                  <Ionicons name="heart" size={8} color={c.danger} />
+                  <Icon name="heart" size={8} color={c.danger} />
                 </View>
               }
             />

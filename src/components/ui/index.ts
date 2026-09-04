@@ -23,6 +23,7 @@ export { ClipThumbnailImage, type ClipThumbnailImageProps } from "./ClipThumbnai
 export { LanguagePickerModal } from "./LanguagePickerModal";
 export { MonthYearDobField } from "./MonthYearDobField";
 export { Header, type HeaderAction, type HeaderProps } from "./Header";
+export { Icon, type IconProps, type IconName, ICON_MAP } from "./Icon";
 export { ListRow, type ListRowProps } from "./ListRow";
 export { SettingsAccordion } from "./SettingsAccordion";
 export { Pill, type PillProps, type PillTone } from "./Pill";

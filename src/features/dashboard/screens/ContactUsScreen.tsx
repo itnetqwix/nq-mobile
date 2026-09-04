@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useState } from "react";
@@ -17,6 +16,7 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { useSubmitGuard } from "../../../lib/timing";
 import type { MenuStackParamList } from "../../../navigation/types";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon } from "@/components/ui";
 
 /**
  * Web parity: this is the trainee/trainer "Contact Us" hub. It has TWO entries (same as
@@ -70,7 +70,7 @@ export function ContactUsScreen() {
     <KeyboardAwareScrollScreen style={styles.root} contentContainerStyle={styles.content}>
         <View style={styles.heroCard}>
           <View style={styles.heroIcon}>
-            <Ionicons name="mail-outline" size={28} color="#fff" />
+            <Icon name="mail-outline" size={28} color="#fff" />
           </View>
           <Text style={styles.heroTitle}>{t("support.heroTitle")}</Text>
           <Text style={styles.heroSub}>{t("support.heroSub")}</Text>
@@ -88,13 +88,13 @@ export function ContactUsScreen() {
           }
         >
           <View style={styles.altIcon}>
-            <Ionicons name="alert-circle-outline" size={24} color={c.warning} />
+            <Icon name="alert-circle-outline" size={24} color={c.warning} />
           </View>
           <View style={styles.altText}>
             <Text style={styles.altTitle}>{t("support.altTitle")}</Text>
             <Text style={styles.altSub}>{t("support.altSub")}</Text>
           </View>
-          <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
+          <Icon name="chevron-forward" size={20} color={c.textMuted} />
         </Pressable>
 
         <View style={styles.form}>
@@ -149,11 +149,11 @@ export function ContactUsScreen() {
 
         <View style={styles.infoSection}>
           <View style={styles.infoRow}>
-            <Ionicons name="mail-outline" size={18} color={c.iconPrimary} />
+            <Icon name="mail-outline" size={18} color={c.iconPrimary} />
             <Text style={styles.infoText}>support@netqwix.com</Text>
           </View>
           <View style={styles.infoRow}>
-            <Ionicons name="globe-outline" size={18} color={c.iconPrimary} />
+            <Icon name="globe-outline" size={18} color={c.iconPrimary} />
             <Text style={styles.infoText}>www.netqwix.com</Text>
           </View>
         </View>

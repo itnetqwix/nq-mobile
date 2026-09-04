@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -27,6 +26,7 @@ import { confirmTrainerDecline } from "./confirmTrainerDecline";
 import { useInstantLesson } from "./InstantLessonContext";
 import { InstantLessonDeadlineChip } from "./components/InstantLessonDeadlineChip";
 import { radii, typography, useTheme, useThemeColors, useThemedStyles, themedShadow } from "../../theme";
+import { Icon } from "@/components/ui";
 
 export function InstantLessonStatusBanner() {
   const { t } = useAppTranslation();
@@ -213,7 +213,7 @@ export function InstantLessonStatusBanner() {
       {trainerAccepted && trainerIncoming ? (
         <Animated.View style={[styles.acceptedBanner, { transform: [{ scale: pulse }] }]}>
           <View style={styles.acceptedIcon}>
-            <Ionicons name="checkmark" size={18} color={c.brandTextOn} />
+            <Icon name="checkmark" size={18} color={c.brandTextOn} />
           </View>
           <View style={styles.acceptedText}>
             <Text style={styles.acceptedTitle}>{t("instantLesson.readyTitle")}</Text>
@@ -236,13 +236,13 @@ export function InstantLessonStatusBanner() {
             </Pressable>
           </View>
           <Pressable hitSlop={8} onPress={clearTrainerIncoming} style={styles.closeIcon}>
-            <Ionicons name="close" size={16} color={c.brandTextOn} />
+            <Icon name="close" size={16} color={c.brandTextOn} />
           </Pressable>
         </Animated.View>
       ) : traineeAccepted && traineeBooking ? (
         <Animated.View style={[styles.acceptedBanner, { transform: [{ scale: pulse }] }]}>
           <View style={styles.acceptedIcon}>
-            <Ionicons name="checkmark" size={18} color={c.brandTextOn} />
+            <Icon name="checkmark" size={18} color={c.brandTextOn} />
           </View>
           <View style={styles.acceptedText}>
             <Text style={styles.acceptedTitle}>
@@ -265,19 +265,19 @@ export function InstantLessonStatusBanner() {
             </Pressable>
           </View>
           <Pressable hitSlop={8} onPress={clearTraineeBooking} style={styles.closeIcon}>
-            <Ionicons name="close" size={16} color={c.brandTextOn} />
+            <Icon name="close" size={16} color={c.brandTextOn} />
           </Pressable>
         </Animated.View>
       ) : trainerWaiting && trainerIncoming ? (
         <View style={styles.pillColumn}>
           <Pressable style={styles.pill} onPress={restoreTrainerIncoming}>
-            <Ionicons name="flash" size={16} color={c.brandNavy} />
+            <Icon name="flash" size={16} color={c.brandNavy} />
             <Text style={styles.pillText} numberOfLines={1}>
               {t("instantLesson.instantRequestFrom", {
                 name: trainerIncoming.traineeInfo?.fullname ?? traineeDefault,
               })}
             </Text>
-            <Ionicons name="chevron-up" size={16} color={c.brandNavy} />
+            <Icon name="chevron-up" size={16} color={c.brandNavy} />
           </Pressable>
           <View style={styles.pillFooterRow}>
             <InstantLessonDeadlineChip
@@ -294,18 +294,18 @@ export function InstantLessonStatusBanner() {
               }
               style={styles.pillDismiss}
             >
-              <Ionicons name="close" size={18} color={c.textMuted} />
+              <Icon name="close" size={18} color={c.textMuted} />
             </Pressable>
           </View>
         </View>
       ) : traineeWaiting && traineeBooking ? (
         <Pressable style={styles.pillColumn} onPress={restoreBooking}>
           <View style={styles.pill}>
-            <Ionicons name="time-outline" size={16} color={c.brandNavy} />
+            <Icon name="time-outline" size={16} color={c.brandNavy} />
             <Text style={styles.pillText} numberOfLines={1}>
               {t("instantLesson.waitingFor", { name: traineeBooking.trainerName })}
             </Text>
-            <Ionicons name="chevron-up" size={16} color={c.brandNavy} />
+            <Icon name="chevron-up" size={16} color={c.brandNavy} />
           </View>
           {traineeBooking.acceptDeadlineAt ? (
             <InstantLessonDeadlineChip
@@ -323,7 +323,7 @@ export function InstantLessonStatusBanner() {
           {...rejoinPanResponder.panHandlers}
         >
           <View style={styles.acceptedIcon}>
-            <Ionicons name="videocam" size={18} color={c.brandTextOn} />
+            <Icon name="videocam" size={18} color={c.brandTextOn} />
           </View>
           <View style={styles.acceptedText}>
             <Text style={styles.acceptedTitle}>{t("instantLesson.lessonInProgress")}</Text>
@@ -342,7 +342,7 @@ export function InstantLessonStatusBanner() {
             <Text style={styles.joinBtnText}>{t("instantLesson.rejoinLesson")}</Text>
           </Pressable>
           <Pressable hitSlop={8} onPress={dismissRejoinBanner} style={styles.closeIcon}>
-            <Ionicons name="close" size={16} color={c.brandTextOn} />
+            <Icon name="close" size={16} color={c.brandTextOn} />
           </Pressable>
         </Animated.View>
       ) : null}

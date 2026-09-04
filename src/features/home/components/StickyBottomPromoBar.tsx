@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -8,6 +7,7 @@ import { useCmsHomeSticky } from "../../content/hooks/useCmsHome";
 import { dismissedBanners } from "../../content/dismissedBanners";
 import { isReactNavigationDeepLink } from "../../content/lib/deepLinks";
 import { useMarketplaceStickyHostInsets } from "../layout/marketplaceLayout";
+import { Icon } from "@/components/ui";
 
 const STICKY_DISMISS_PREFIX = "sticky:";
 
@@ -96,7 +96,7 @@ export function StickyBottomPromoBar({ guest, onDeepLink }: Props) {
         ]}
       >
         <View style={[styles.icon, { backgroundColor: c.brandAccentSubtle }]}>
-          <Ionicons name="pricetag" size={18} color={c.brandAccent} />
+          <Icon name="pricetag" size={18} color={c.brandAccent} />
         </View>
         <Text style={[styles.text, { color: c.text }]} numberOfLines={2}>
           {banner.title}
@@ -109,7 +109,7 @@ export function StickyBottomPromoBar({ guest, onDeepLink }: Props) {
         ) : null}
         {banner.dismissible ? (
           <Pressable onPress={handleDismiss} hitSlop={10}>
-            <Ionicons name="close" size={18} color={c.textMuted} />
+            <Icon name="close" size={18} color={c.textMuted} />
           </Pressable>
         ) : null}
       </Pressable>

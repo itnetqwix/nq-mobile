@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -15,6 +14,7 @@ import { IANA_TIME_ZONES } from "../../lib/timeZones";
 import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../lib/timing";
 import { radii, space, typography } from "../../theme";
 import { useThemeColors } from "../../theme";
+import { Icon } from "./Icon";
 
 type Props = {
   visible: boolean;
@@ -60,7 +60,7 @@ export function TimeZoneSearchModal({ visible, selectedId, onClose, onConfirm }:
               {t("common.timezonePickerTitle")}
             </Text>
             <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close">
-              <Ionicons name="close" size={24} color={c.textMuted} />
+              <Icon name="close" size={24} color={c.textMuted} />
             </Pressable>
           </View>
 
@@ -106,7 +106,7 @@ export function TimeZoneSearchModal({ visible, selectedId, onClose, onConfirm }:
                   >
                     {item}
                   </Text>
-                  {on ? <Ionicons name="checkmark-circle" size={20} color={c.brandAccent} /> : null}
+                  {on ? <Icon name="checkmark-circle" size={20} color={c.brandAccent} /> : null}
                 </Pressable>
               );
             }}

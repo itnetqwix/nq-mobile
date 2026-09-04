@@ -8,7 +8,6 @@ import {
   View,
 } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import {
   Button,
   EmptyState,
@@ -28,6 +27,7 @@ import { InstantLessonBookingWizardModal } from "../../instant-lesson/booking-wi
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getTrainerBookability } from "../../../lib/trainer/bookability";
+import { Icon } from "@/components/ui";
 
 function TrainerAvatar({ uri, name, size = 56 }: { uri?: string; name?: string; size?: number }) {
   const c = useThemeColors();
@@ -172,7 +172,7 @@ export function InstantBookingScreen() {
           {...FLASHLIST_PERF_DEFAULTS}
           ListHeaderComponent={
             <View style={styles.listHeader}>
-              <Ionicons name="people" size={18} color={c.brandNavy} />
+              <Icon name="people" size={18} color={c.brandNavy} />
               <Text style={styles.listHeaderText}>
                 {t("instantBooking.trainersOnline", { count: onlineTrainers.length })}
               </Text>

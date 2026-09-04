@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import React, { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -21,6 +20,7 @@ import { useAuth } from "../../../auth/context/AuthContext";
 import { TRAINEE_COACH_PREVIEW_COUNT } from "../../lib/traineeDiscoverConstants";
 import { useTrainerOnlineLookup } from "../../hooks/useTrainerOnlineLookup";
 import { DashboardPersonTile } from "../shared/DashboardPersonTile";
+import { Icon } from "@/components/ui";
 
 const PREVIEW_COUNT = Math.max(10, Math.min(12, TRAINEE_COACH_PREVIEW_COUNT));
 /** How many of the strip get the Most liked badge. */
@@ -82,7 +82,7 @@ export function TopRatedExpertsSection({ onSelectTrainer, onViewAll }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
-        <Ionicons name="ribbon-outline" size={15} color={c.brandNavy} />
+        <Icon name="ribbon-outline" size={15} color={c.brandNavy} />
         <Text style={styles.title}>
           {t("traineeDiscover.expertsTitle", { defaultValue: "Experts" })}
         </Text>
@@ -121,7 +121,7 @@ export function TopRatedExpertsSection({ onSelectTrainer, onViewAll }: Props) {
             accessibilityLabel={t("traineeDiscover.expertsViewAll", { defaultValue: "View all" })}
             hitSlop={8}
           >
-            <Ionicons name="chevron-forward" size={22} color={c.brandNavy} />
+            <Icon name="chevron-forward" size={22} color={c.brandNavy} />
           </Pressable>
         ) : null}
       </ScrollView>

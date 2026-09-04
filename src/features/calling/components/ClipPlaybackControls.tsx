@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutChangeEvent,
@@ -15,6 +14,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { meetingTheme } from "../meetingTheme";
+import { Icon } from "@/components/ui";
 import {
   bumpScrubCounter,
   logScrub,
@@ -395,7 +395,7 @@ export function ClipPlaybackControls({
           }
           accessibilityRole="button"
         >
-          <Ionicons
+          <Icon
             name={isPlaying ? "pause" : atClipEnd ? "refresh" : "play"}
             size={metrics.playIconSize}
             color={meetingTheme.onPrimary}
@@ -514,7 +514,7 @@ export function ClipPlaybackControls({
             onPress={onToggleExpand}
             accessibilityLabel={isExpanded ? "Exit expanded clip" : "Expand clip"}
           >
-            <Ionicons
+            <Icon
               name={isExpanded ? "contract-outline" : "expand-outline"}
               size={size === "slim" ? 14 : size === "compact" ? 16 : 18}
               color={isExpanded ? meetingTheme.onPrimary : meetingTheme.text}

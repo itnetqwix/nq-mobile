@@ -12,7 +12,6 @@
  * auto-reject closes the request if they never decide (timer was never paused).
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -29,6 +28,7 @@ import { meetingTheme } from "../meetingTheme";
 import type { UseSessionExtensionFlow } from "../useSessionExtensionFlow";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useRoleLabels } from "../../../lib/intl/useRoleLabels";
+import { Icon } from "@/components/ui";
 
 type Props = {
   flow: UseSessionExtensionFlow;
@@ -90,7 +90,7 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
       <View style={[styles.backdrop, { paddingBottom: insets.bottom + space.md }]}>
         <View style={styles.sheet}>
           <View style={styles.header}>
-            <Ionicons name="alarm-outline" size={22} color={meetingTheme.primary} />
+            <Icon name="alarm-outline" size={22} color={meetingTheme.primary} />
             <Text style={styles.title}>Extension request</Text>
           </View>
           <Text style={styles.sub}>

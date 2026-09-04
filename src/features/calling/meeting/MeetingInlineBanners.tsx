@@ -6,10 +6,10 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 
 import { SlideBanner } from "../../../lib/motion/FadeInView";
 import { meetingTheme } from "../meetingTheme";
+import { Icon } from "@/components/ui";
 import {
   initiatorWaitingBody,
   initiatorWaitingTitle,
@@ -118,7 +118,7 @@ export function MeetingErrorBanner({
         accessibilityRole="button"
         accessibilityLabel="Dismiss error"
       >
-        <Ionicons name="close" size={18} color={meetingTheme.text} />
+        <Icon name="close" size={18} color={meetingTheme.text} />
       </Pressable>
     </View>
   );

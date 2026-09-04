@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { fetchStorageInfo } from "../../../home/api/homeApi";
 import { radii, space, useThemeColors, useThemedStyles } from "../../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   accountType: string | null;
@@ -23,14 +23,18 @@ export function LockerHub({ accountType, onOpenFeature, onOpenSurface }: Props) 
 
   return (
     <View style={styles.container}>
-      <View style={styles.buttonRow}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.buttonRow}
+      >
         <Pressable
           style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
           onPress={() => onOpenFeature("friends", { friendsTab: "friends" })}
           accessibilityRole="button"
           accessibilityLabel="Open Friends"
         >
-          <Ionicons name="person-add-outline" size={14} color={c.brandNavy} />
+          <Icon name="person-add-outline" size={14} color={c.brandNavy} />
           <Text style={styles.btnText}>Friends</Text>
         </Pressable>
         <Pressable
@@ -39,7 +43,7 @@ export function LockerHub({ accountType, onOpenFeature, onOpenSurface }: Props) 
           accessibilityRole="button"
           accessibilityLabel="Open Video Upload"
         >
-          <Ionicons name="cloud-upload-outline" size={14} color={c.brandNavy} />
+          <Icon name="cloud-upload-outline" size={14} color={c.brandNavy} />
           <Text style={styles.btnText}>Upload</Text>
         </Pressable>
         <Pressable
@@ -48,7 +52,7 @@ export function LockerHub({ accountType, onOpenFeature, onOpenSurface }: Props) 
           accessibilityRole="button"
           accessibilityLabel="Open Game Plans"
         >
-          <Ionicons name="document-text-outline" size={14} color={c.brandNavy} />
+          <Icon name="document-text-outline" size={14} color={c.brandNavy} />
           <Text style={styles.btnText}>Game Plans</Text>
         </Pressable>
         {allowSessionRecording ? (
@@ -58,11 +62,11 @@ export function LockerHub({ accountType, onOpenFeature, onOpenSurface }: Props) 
             accessibilityRole="button"
             accessibilityLabel="Open Session recordings"
           >
-            <Ionicons name="videocam-outline" size={14} color={c.brandNavy} />
+            <Icon name="videocam-outline" size={14} color={c.brandNavy} />
             <Text style={styles.btnText}>Recordings</Text>
           </Pressable>
         ) : null}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -77,8 +81,6 @@ function useStyles() {
       buttonRow: {
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "space-evenly",
-        flexWrap: "wrap",
         gap: 8,
         paddingHorizontal: space.sm,
       },
@@ -92,6 +94,7 @@ function useStyles() {
         borderWidth: 1,
         borderColor: palette.brandNavy,
         backgroundColor: palette.brandSubtle,
+        flexShrink: 0,
       },
       btnText: {
         fontSize: 13,

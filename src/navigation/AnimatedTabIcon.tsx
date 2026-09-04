@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect } from "react";
 import { StyleSheet, Text } from "react-native";
 import Animated, {
@@ -10,9 +9,10 @@ import Animated, {
 } from "react-native-reanimated";
 import { useReduceMotion } from "../lib/a11y/useReduceMotion";
 import { durations } from "../theme/motion";
+import { Icon, type IconName } from "@/components/ui";
 
 type IconProps = {
-  name: keyof typeof Ionicons.glyphMap;
+  name: IconName;
   color: string;
   size: number;
   focused: boolean;
@@ -37,7 +37,7 @@ export function AnimatedTabIcon({ name, color, size, focused }: IconProps) {
 
   return (
     <Animated.View style={style}>
-      <Ionicons name={name} color={color} size={size} />
+      <Icon name={name} color={color} size={size} />
     </Animated.View>
   );
 }

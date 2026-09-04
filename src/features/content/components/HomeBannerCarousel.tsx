@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
-import { Ionicons } from "@expo/vector-icons";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { ImageWithSkeleton } from "../../../components/ui";
@@ -10,6 +9,7 @@ import { useCmsHome } from "../hooks/useCmsHome";
 import { dismissedBanners } from "../dismissedBanners";
 import { isReactNavigationDeepLink } from "../lib/deepLinks";
 import { useContentWidth } from "../../../lib/layout";
+import { Icon } from "@/components/ui";
 
 type BannerCta = { label: string; url: string; variant?: string };
 
@@ -193,7 +193,7 @@ export function HomeBannerCarousel({ guest, onDeepLink }: Props) {
                         defaultValue: "Dismiss banner",
                       })}
                     >
-                      <Ionicons
+                      <Icon
                         name="close"
                         size={18}
                         color={hasBgImage ? c.brandTextOn : palette.fg}

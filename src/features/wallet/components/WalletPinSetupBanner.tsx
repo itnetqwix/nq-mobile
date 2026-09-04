@@ -1,8 +1,8 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { radii, space, typography, useThemedStyles } from "../../../theme";
 import { navigateToWalletSecurity } from "../../../navigation/navigationRef";
+import { Icon } from "@/components/ui";
 
 type Props = {
   onSetupPin?: () => void;
@@ -31,7 +31,7 @@ export function WalletPinSetupBanner({ onSetupPin }: Props) {
 
   return (
     <View style={styles.box}>
-      <Ionicons name="lock-closed-outline" size={20} color={styles.title.color} />
+      <Icon name="lock-closed-outline" size={20} color={styles.title.color} />
       <View style={styles.textCol}>
         <Text style={styles.title}>Wallet PIN required</Text>
         <Text style={styles.body}>

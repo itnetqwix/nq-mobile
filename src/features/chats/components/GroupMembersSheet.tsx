@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useMemo, useState } from "react";
@@ -31,6 +30,7 @@ import {
   removeGroupMember,
   updateGroup,
 } from "../api/chatActionsApi";
+import { Icon } from "@/components/ui";
 import {
   getPresignedChatUploadUrl,
   uploadChatFileToS3,
@@ -242,7 +242,7 @@ export function GroupMembersSheet({
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Pressable onPress={onClose} hitSlop={12}>
-            <Ionicons name="close" size={26} color={c.text} />
+            <Icon name="close" size={26} color={c.text} />
           </Pressable>
           <Text style={styles.title} numberOfLines={1}>
             {groupName}
@@ -255,7 +255,7 @@ export function GroupMembersSheet({
             <Image source={{ uri: groupAvatarUrl }} style={styles.groupAvatar} />
           ) : (
             <View style={[styles.groupAvatar, styles.groupAvatarFb]}>
-              <Ionicons name="people" size={28} color={c.brandTextOn} />
+              <Icon name="people" size={28} color={c.brandTextOn} />
             </View>
           )}
           {isAdmin ? (
@@ -263,7 +263,7 @@ export function GroupMembersSheet({
               {uploadingAvatar ? (
                 <ActivityIndicator size="small" color={c.brandTextOn} />
               ) : (
-                <Ionicons name="camera" size={14} color={c.brandTextOn} />
+                <Icon name="camera" size={14} color={c.brandTextOn} />
               )}
             </View>
           ) : null}
@@ -278,17 +278,17 @@ export function GroupMembersSheet({
 
         <View style={styles.actionsRow}>
           <Pressable style={styles.actionChip} onPress={() => setShowInvite(true)}>
-            <Ionicons name="person-add-outline" size={18} color={c.brandNavy} />
+            <Icon name="person-add-outline" size={18} color={c.brandNavy} />
             <Text style={styles.actionChipText}>Add members</Text>
           </Pressable>
           <Pressable style={styles.actionChip} onPress={confirmClear}>
-            <Ionicons name="trash-outline" size={18} color={c.textMuted} />
+            <Icon name="trash-outline" size={18} color={c.textMuted} />
             <Text style={[styles.actionChipText, { color: c.textMuted }]}>Clear chat</Text>
           </Pressable>
         </View>
 
         <View style={styles.searchBar}>
-          <Ionicons name="search-outline" size={18} color={c.textMuted} />
+          <Icon name="search-outline" size={18} color={c.textMuted} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search members..."
@@ -337,7 +337,7 @@ export function GroupMembersSheet({
                   </View>
                   {canRemove ? (
                     <Pressable onPress={() => confirmRemove(item)} hitSlop={8}>
-                      <Ionicons name="remove-circle-outline" size={24} color={c.danger} />
+                      <Icon name="remove-circle-outline" size={24} color={c.danger} />
                     </Pressable>
                   ) : null}
                 </View>
@@ -362,7 +362,7 @@ export function GroupMembersSheet({
         <View style={[styles.root, { paddingTop: insets.top }]}>
           <View style={styles.header}>
             <Pressable onPress={() => setShowInvite(false)} hitSlop={12}>
-              <Ionicons name="arrow-back" size={26} color={c.text} />
+              <Icon name="arrow-back" size={26} color={c.text} />
             </Pressable>
             <Text style={styles.title}>Invite friends</Text>
             <Pressable onPress={runInvite} disabled={inviting || selectedInvitees.size < 1} hitSlop={12}>
@@ -381,7 +381,7 @@ export function GroupMembersSheet({
             </Pressable>
           </View>
           <View style={styles.searchBar}>
-            <Ionicons name="search-outline" size={18} color={c.textMuted} />
+            <Icon name="search-outline" size={18} color={c.textMuted} />
             <TextInput
               style={styles.searchInput}
               placeholder="Search friends..."
@@ -408,7 +408,7 @@ export function GroupMembersSheet({
                   }}
                 >
                   <Text style={styles.memberName}>{item.fullname}</Text>
-                  <Ionicons
+                  <Icon
                     name={selected ? "checkmark-circle" : "ellipse-outline"}
                     size={24}
                     color={selected ? c.brandNavy : c.textMuted}

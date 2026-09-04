@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Banner, Button, FormField, Stack } from "../../../components/ui";
@@ -6,6 +5,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { sendVerificationOtp, verifyVerificationOtp } from "../verificationApi";
+import { Icon } from "@/components/ui";
 
 const RESEND_SECONDS = 60;
 
@@ -80,7 +80,7 @@ export function OtpVerificationStep({
   return (
     <View style={styles.card}>
       <View style={styles.iconWrap}>
-        <Ionicons
+        <Icon
           name={channel === "email" ? "mail-outline" : "phone-portrait-outline"}
           size={28}
           color={c.brand}

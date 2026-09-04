@@ -10,7 +10,6 @@ import {
   View,
 } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "../../auth/context/AuthContext";
@@ -63,6 +62,7 @@ import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { LiveLessonDashboardBanners } from "../../calling/components/LiveLessonDashboardBanners";
+import { Icon } from "@/components/ui";
 
 const CALENDAR_COLLAPSED_KEY = "nq.sessions-calendar-collapsed";
 
@@ -250,7 +250,7 @@ function SessionCard({
             </Text>
           </View>
           <View style={styles.metaRow}>
-            <Ionicons
+            <Icon
               name={instant ? "flash" : "videocam-outline"}
               size={14}
               color={instant ? c.brandAccent : c.textMuted}
@@ -278,7 +278,7 @@ function SessionCard({
 
       {outcomeLabel ? (
         <View style={styles.outcomeRow}>
-          <Ionicons name="information-circle-outline" size={14} color={c.danger} />
+          <Icon name="information-circle-outline" size={14} color={c.danger} />
           <Text style={styles.outcomeText}>{outcomeLabel}</Text>
         </View>
       ) : null}
@@ -345,7 +345,7 @@ function SessionCard({
               onPress={handleJoin}
               disabled={!joinEnabled}
             >
-              <Ionicons
+              <Icon
                 name="videocam"
                 size={16}
                 color={joinEnabled ? c.brandTextOn : c.textMuted}

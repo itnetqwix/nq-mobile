@@ -1,6 +1,6 @@
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
-import { idempotencyHeaders, newIdempotencyKey } from "../../lib/idempotency";
+import { idempotencyHeaders, newIdempotencyKey, stableIdempotencyKey } from "../../lib/idempotency";
 
 export type WalletBalance = {
   walletAccountId: string;
@@ -345,7 +345,11 @@ export async function createCardSetupIntent(): Promise<{
   clientSecret: string;
   setupIntentId: string;
 }> {
-  const res = await apiClient.post(API_ROUTES.wallet.paymentMethodsSetupIntent);
+  const res = await apiClient.post(
+    API_ROUTES.wallet.paymentMethodsSetupIntent,
+    undefined,
+    { headers: idempotencyHeaders(newIdempotencyKey("card-setup-intent")) }
+  );
   const body = res.data as {
     status?: string;
     error?: string;
@@ -362,9 +366,11 @@ export async function createCardSetupIntent(): Promise<{
 }
 
 export async function completeCardSetup(setupIntentId: string): Promise<SavedPaymentMethod> {
-  const res = await apiClient.post(API_ROUTES.wallet.paymentMethodsCompleteSetup, {
-    setupIntentId,
-  });
+  const res = await apiClient.post(
+    API_ROUTES.wallet.paymentMethodsCompleteSetup,
+    { setupIntentId },
+    { headers: idempotencyHeaders(stableIdempotencyKey("card-setup-complete", setupIntentId)) }
+  );
   const body = res.data as {
     status?: string;
     error?: string;

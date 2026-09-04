@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
+import { Icon } from "@/components/ui";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"] as const;
 
@@ -74,7 +74,7 @@ export function PinPad({ value, onChange, maxLength = 6, disabled }: Props) {
             disabled={disabled || !key}
           >
             {key === "del" ? (
-              <Ionicons name="backspace-outline" size={24} color={c.text} />
+              <Icon name="backspace-outline" size={24} color={c.text} />
             ) : (
               !!key && <Text style={styles.keyText}>{key}</Text>
             )}

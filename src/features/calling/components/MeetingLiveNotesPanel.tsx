@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
   Pressable,
@@ -10,6 +9,7 @@ import {
 } from "react-native";
 import { meetingTheme } from "../meetingTheme";
 import type { LiveNote } from "../hooks/useLessonLiveState";
+import { Icon } from "@/components/ui";
 
 type Props = {
   notes: LiveNote[];
@@ -50,7 +50,7 @@ export function MeetingLiveNotesPanel({
         accessibilityRole="button"
         accessibilityLabel="Session notes"
       >
-        <Ionicons name="create-outline" size={16} color={meetingTheme.white} />
+        <Icon name="create-outline" size={16} color={meetingTheme.white} />
         <Text style={styles.toggleText}>Notes{notes.length ? ` (${notes.length})` : ""}</Text>
       </Pressable>
 

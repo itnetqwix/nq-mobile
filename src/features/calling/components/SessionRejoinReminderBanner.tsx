@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { navigationRef } from "../../../navigation/navigationRef";
 import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
 import { fetchSessionDepartureStatus } from "../../home/api/homeApi";
 import { useAuth } from "../../auth/context/AuthContext";
+import { Icon } from "@/components/ui";
 
 type Props = {
   sessionId: string;
@@ -99,7 +99,7 @@ export function SessionRejoinReminderBanner({ sessionId, partnerName }: Props) {
       style={[styles.banner, { borderColor: c.brandNavy, backgroundColor: `${c.brandNavy}14` }]}
     >
       <View style={[styles.iconWrap, { backgroundColor: c.brandNavy }]}>
-        <Ionicons name="time-outline" size={14} color={c.brandTextOn} />
+        <Icon name="time-outline" size={14} color={c.brandTextOn} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.title, { color: c.text }]}>Partner stayed in session</Text>
@@ -111,7 +111,7 @@ export function SessionRejoinReminderBanner({ sessionId, partnerName }: Props) {
         </Text>
       </View>
       <Pressable onPress={() => setDismissed(true)} hitSlop={6}>
-        <Ionicons name="close" size={16} color={c.textMuted} />
+        <Icon name="close" size={16} color={c.textMuted} />
       </Pressable>
     </Pressable>
   );

@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Button, FormField } from "../../../components/ui";
@@ -6,6 +5,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { radii, space, typography, useThemeColors } from "../../../theme";
 import { checkSignupContact, sendSignupOtp, verifySignupOtp, type SignupPendingInvite } from "../api/signupOtpApi";
+import { Icon } from "@/components/ui";
 
 const RESEND_SECONDS = 60;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -195,7 +195,7 @@ export function SignupInlineOtp({
   if (verified) {
     return (
       <View style={[styles.verifiedRow, { backgroundColor: c.brandSubtle, borderColor: c.success }]}>
-        <Ionicons name="checkmark-circle" size={20} color={c.success} />
+        <Icon name="checkmark-circle" size={20} color={c.success} />
         <Text style={[styles.verifiedText, { color: c.success }]}>
           {channel === "email" ? t("auth.emailVerified") : t("auth.phoneVerified")}
         </Text>
@@ -224,7 +224,7 @@ export function SignupInlineOtp({
     <View style={[styles.wrap, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
       {/* Header: channel label + destination */}
       <View style={styles.headerRow}>
-        <Ionicons
+        <Icon
           name={channel === "email" ? "mail-outline" : "phone-portrait-outline"}
           size={16}
           color={c.brandNavy}

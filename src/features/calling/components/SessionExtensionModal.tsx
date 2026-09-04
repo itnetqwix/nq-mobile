@@ -11,7 +11,6 @@
  * never holds the source of truth for the request itself.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -47,6 +46,7 @@ import { resolveMixedPortions } from "../../payments/wizardPaymentLogic";
 import { extensionDismissPrompt } from "../sessionExtensionFlowLogic";
 import { resolveExtensionAutoPay } from "../resolveExtensionAutoPay";
 import { EXTEND_PROMPT_SECONDS } from "../sessionExtensionWindows";
+import { Icon } from "@/components/ui";
 import {
   validatePromoCode,
 } from "../../promo/validatePromoApi";
@@ -589,10 +589,10 @@ export function SessionExtensionModal({
 
   const renderHeader = (label: string) => (
     <View style={styles.header}>
-      <Ionicons name="time-outline" size={22} color={meetingTheme.primary} />
+      <Icon name="time-outline" size={22} color={meetingTheme.primary} />
       <Text style={styles.title}>{label}</Text>
       <Pressable onPress={handleClose} hitSlop={12}>
-        <Ionicons name="close" size={22} color={meetingTheme.textMuted} />
+        <Icon name="close" size={22} color={meetingTheme.textMuted} />
       </Pressable>
     </View>
   );
@@ -632,7 +632,7 @@ export function SessionExtensionModal({
           the full amount; otherwise use a saved or new card.
         </Text>
         <View style={styles.timerPausedBanner}>
-          <Ionicons name="pause-circle-outline" size={18} color={meetingTheme.primary} />
+          <Icon name="pause-circle-outline" size={18} color={meetingTheme.primary} />
           <Text style={styles.timerPausedText}>
             Timer paused — you have {formatCountdown(expiryCountdown)} to pay.
           </Text>

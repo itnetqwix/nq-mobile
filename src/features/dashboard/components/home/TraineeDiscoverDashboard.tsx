@@ -14,7 +14,6 @@ import {
 } from "react-native";
 import { haptics } from "../../../../lib/haptics";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import { SkeletonGroup, TrainerBrowseCardSkeleton } from "../../../../components/ui";
 import { AccountType } from "../../../../constants/accountType";
 import { fetchSportCategories } from "../../../auth/api/masterApi";
@@ -72,6 +71,7 @@ import { TipsForYouSection } from "../shared/TipsForYouSection";
 import { useHomeScrollHandler } from "../../../home/hooks/useHomeScrollHandler";
 import { useSearchVoice } from "../../../home/hooks/useSearchVoice";
 import type { HomeCategoryChip } from "../../../home/components/HomeCategoryChipsRow";
+import { Icon } from "@/components/ui";
 import {
   useMarketplaceContentWidth,
   useMarketplaceHorizontalPad,
@@ -467,7 +467,7 @@ export function TraineeDiscoverDashboard({
             setBrowseFilters((f) => ({ ...f, hasOpenSlots: !f.hasOpenSlots }))
           }
         >
-          <Ionicons
+          <Icon
             name="calendar-outline"
             size={14}
             color={browseFilters.hasOpenSlots ? themeColors.brandNavy : themeColors.textMuted}
@@ -482,7 +482,7 @@ export function TraineeDiscoverDashboard({
           </Text>
         </Pressable>
         <Pressable style={styles.filterChip} onPress={() => setFiltersOpen(true)}>
-          <Ionicons name="options-outline" size={14} color={themeColors.brandNavy} />
+          <Icon name="options-outline" size={14} color={themeColors.brandNavy} />
           <Text style={[styles.filterChipText, styles.filterChipTextOn]}>
             {t("traineeDiscover.filters")}
             {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
@@ -506,7 +506,7 @@ export function TraineeDiscoverDashboard({
           />
         ) : (
           <View style={styles.empty}>
-            <Ionicons name="people-outline" size={40} color={themeColors.textMuted} />
+            <Icon name="people-outline" size={40} color={themeColors.textMuted} />
             <Text style={styles.emptyTitle}>{t("traineeDiscover.emptyTitle")}</Text>
             <Text style={styles.emptySub}>
               {isGuest ? t("traineeDiscover.guestEmptySub") : t("traineeDiscover.emptySub")}
@@ -561,7 +561,7 @@ export function TraineeDiscoverDashboard({
               ) : (
                 <>
                   <Text style={styles.showMoreText}>{t("traineeDiscover.showMore")}</Text>
-                  <Ionicons name="chevron-down" size={18} color={themeColors.brandNavy} />
+                  <Icon name="chevron-down" size={18} color={themeColors.brandNavy} />
                 </>
               )}
             </Pressable>

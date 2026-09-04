@@ -1,6 +1,5 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { Skeleton } from "../../../../components/ui";
@@ -12,6 +11,7 @@ import { mapTrainerStatsReviews } from "../../lib/mapTrainerStatsReviews";
 import { DashboardSection } from "../shared/DashboardSection";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon } from "@/components/ui";
 
 type Props = {
   onOpenReviews?: () => void;
@@ -61,7 +61,7 @@ export function RatingFeedbackPulse({ onOpenReviews }: Props) {
         disabled={!onOpenReviews}
       >
         <View style={styles.row}>
-          <Ionicons name="star" size={22} color={c.warning} />
+          <Icon name="star" size={22} color={c.warning} />
           <Text style={styles.rating}>
             {avg != null && avg > 0 ? avg.toFixed(1) : "—"}
           </Text>
@@ -71,7 +71,7 @@ export function RatingFeedbackPulse({ onOpenReviews }: Props) {
               : t("trainerDashboard.noReviewsYet")}
           </Text>
           {onOpenReviews ? (
-            <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+            <Icon name="chevron-forward" size={18} color={c.textMuted} />
           ) : null}
         </View>
         {snippet ? (

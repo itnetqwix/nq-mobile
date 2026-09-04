@@ -2,11 +2,11 @@
  * Per-clip zoom +/- (web clip-mode.jsx parity; replaces pinch).
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { meetingTheme } from "../meetingTheme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   onZoomIn: () => void;
@@ -24,7 +24,7 @@ export function ClipZoomControls({ onZoomIn, onZoomOut, disabled }: Props) {
         hitSlop={8}
         accessibilityLabel="Zoom in"
       >
-        <Ionicons name="add-circle-outline" size={28} color={meetingTheme.clipAccent} />
+        <Icon name="add-circle-outline" size={28} color={meetingTheme.clipAccent} />
       </Pressable>
       <Pressable
         style={[styles.btn, disabled && styles.btnDisabled]}
@@ -33,7 +33,7 @@ export function ClipZoomControls({ onZoomIn, onZoomOut, disabled }: Props) {
         hitSlop={8}
         accessibilityLabel="Zoom out"
       >
-        <Ionicons name="remove-circle-outline" size={28} color={meetingTheme.clipAccent} />
+        <Icon name="remove-circle-outline" size={28} color={meetingTheme.clipAccent} />
       </Pressable>
     </View>
   );

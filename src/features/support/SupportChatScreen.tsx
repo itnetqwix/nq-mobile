@@ -2,7 +2,6 @@
  * SupportChatScreen — minimal live-chat shim with the NetQwix support team.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -26,6 +25,7 @@ import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { HomeStackParamList } from "../../navigation/types";
+import { Icon } from "@/components/ui";
 
 const STORAGE_KEY = "nq.support-chat.transcript.v1";
 const AUTO_REPLY_DELAY_MS = 850;
@@ -307,7 +307,7 @@ export function SupportChatScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("support.openReportA11y")}
             >
-              <Ionicons name="alert-circle-outline" size={18} color={c.brandAccent} />
+              <Icon name="alert-circle-outline" size={18} color={c.brandAccent} />
             </Pressable>
 
             <TextInput
@@ -333,7 +333,7 @@ export function SupportChatScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("support.send")}
             >
-              <Ionicons name="send" size={16} color={c.brandTextOn} />
+              <Icon name="send" size={16} color={c.brandTextOn} />
             </Pressable>
           </View>
         }

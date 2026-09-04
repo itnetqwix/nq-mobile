@@ -11,7 +11,6 @@ import {
 import { queryKeys } from "../../../lib/queryKeys";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { useQuery } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -37,6 +36,7 @@ import { openChatWithUser } from "../../chats/lib/openChatWithUser";
 import { sendTraineeNudge } from "../../dashboard/api/trainerNotesApi";
 import { StudentNoteSheet } from "../components/StudentNoteSheet";
 import { TraineeProfileModal } from "../components/TraineeProfileModal";
+import { Icon } from "@/components/ui";
 
 function Avatar({
   uri,
@@ -135,7 +135,7 @@ function StudentCard({
         {!!email && <Text style={styles.studentEmail}>{email}</Text>}
         {!!joined && (
           <View style={styles.metaRow}>
-            <Ionicons name="calendar-outline" size={12} color={c.textMuted} />
+            <Icon name="calendar-outline" size={12} color={c.textMuted} />
             <Text style={styles.metaText}>{t("trainees.joined", { date: joined })}</Text>
           </View>
         )}
@@ -151,7 +151,7 @@ function StudentCard({
               <ActivityIndicator size="small" color={c.brandNavy} />
             ) : (
               <>
-                <Ionicons name="chatbubble-outline" size={14} color={c.brandNavy} />
+                <Icon name="chatbubble-outline" size={14} color={c.brandNavy} />
                 <Text style={styles.actionText}>{t("trainees.message", { defaultValue: "Message" })}</Text>
               </>
             )}
@@ -167,7 +167,7 @@ function StudentCard({
               <ActivityIndicator size="small" color={c.brandNavy} />
             ) : (
               <>
-                <Ionicons name="paper-plane-outline" size={14} color={c.brandNavy} />
+                <Icon name="paper-plane-outline" size={14} color={c.brandNavy} />
                 <Text style={styles.actionText}>{t("trainees.nudgeBook", { defaultValue: "Nudge" })}</Text>
               </>
             )}
@@ -178,7 +178,7 @@ function StudentCard({
             accessibilityRole="button"
             accessibilityLabel={t("trainees.noteA11y", { name, defaultValue: "Private note for {{name}}" })}
           >
-            <Ionicons name="bookmark-outline" size={16} color={c.brandNavy} />
+            <Icon name="bookmark-outline" size={16} color={c.brandNavy} />
           </Pressable>
         </View>
       </View>

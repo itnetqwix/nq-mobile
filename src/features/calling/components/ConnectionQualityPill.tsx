@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useCall } from "../CallContext";
@@ -9,6 +8,7 @@ import {
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { meetingTheme } from "../meetingTheme";
 import { radii, useThemedStyles } from "../../../theme";
+import { Icon, type IconName } from "@/components/ui";
 
 type Quality = QualityBucket;
 
@@ -73,7 +73,7 @@ export function ConnectionQualityPill({ videoPausedForNetwork }: Props = {}) {
       accessibilityRole="button"
       accessibilityLabel={t("callQuality.a11y", { label })}
     >
-      <Ionicons name={icon} size={11} color={meetingTheme.white} />
+      <Icon name={icon} size={11} color={meetingTheme.white} />
       <View style={[styles.dot, { backgroundColor: dot }]} />
       <Text style={styles.label}>{label}</Text>
       {showDetail ? (
@@ -102,7 +102,7 @@ export function ConnectionQualityPill({ videoPausedForNetwork }: Props = {}) {
 function qualityVisual(
   quality: Quality,
   t: (k: string) => string
-): { dot: string; label: string; icon: React.ComponentProps<typeof Ionicons>["name"] } {
+): { dot: string; label: string; icon: IconName } {
   switch (quality) {
     case "good":
       return { dot: meetingTheme.qualityGood, label: t("callQuality.good"), icon: "cellular" };

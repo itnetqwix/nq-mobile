@@ -8,7 +8,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import { haptics } from "../../../lib/haptics";
@@ -19,6 +18,7 @@ import {
   type ScheduledMessage,
 } from "../api/chatActionsApi";
 import { useChatOverlayStyles } from "../hooks/useChatOverlayStyles";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -62,11 +62,11 @@ export function ScheduledMessagesSheet({ visible, onClose, currentUserId }: Prop
           </View>
           <View style={styles.headerRowBetween}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-              <Ionicons name="time-outline" size={18} color={c.brand} />
+              <Icon name="time-outline" size={18} color={c.brand} />
               <Text style={styles.sheetTitle}>Scheduled messages</Text>
             </View>
             <Pressable hitSlop={12} onPress={onClose}>
-              <Ionicons name="close" size={22} color={c.textSecondary} />
+              <Icon name="close" size={22} color={c.textSecondary} />
             </Pressable>
           </View>
 
@@ -106,7 +106,7 @@ export function ScheduledMessagesSheet({ visible, onClose, currentUserId }: Prop
                       style={styles.cancelChip}
                       onPress={() => handleCancel(item._id)}
                     >
-                      <Ionicons name="close" size={16} color={c.danger} />
+                      <Icon name="close" size={16} color={c.danger} />
                       <Text style={styles.cancelChipLabel}>Cancel</Text>
                     </Pressable>
                   </View>

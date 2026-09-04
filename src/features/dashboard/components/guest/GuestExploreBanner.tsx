@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors } from "../../../../theme";
+import { Icon } from "@/components/ui";
 
 /**
  * Compact banner on guest home — browsing mode + what unlocks after sign-in.
@@ -22,7 +22,7 @@ export function GuestExploreBanner() {
       ]}
       accessibilityRole="summary"
     >
-      <Ionicons name="compass-outline" size={22} color={c.brandAccent} />
+      <Icon name="compass-outline" size={22} color={c.brandAccent} />
       <View style={styles.copy}>
         <Text style={[styles.title, { color: c.brandNavy }]}>
           {t("guest.exploreBannerTitle")}

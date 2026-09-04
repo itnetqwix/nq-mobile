@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import {
   AudioModule,
   createAudioPlayer,
@@ -99,6 +98,7 @@ import type { ChatMessage, SenderRef } from "../lib/chatMessageModel";
 import { groupedReactions, userReactionEmoji } from "../lib/chatReactionDisplay";
 import { isEncryptedChatContent } from "../crypto/chatEncryption";
 import { postChatMessage, uploadAndSendChatMedia } from "../lib/chatSendHelper";
+import { Icon } from "@/components/ui";
 import {
   enqueueChatMessage,
   flushOfflineChatQueue,
@@ -621,7 +621,7 @@ function VoicePlayer({ uri, isMine }: { uri: string; isMine: boolean }) {
 
   return (
     <Pressable onPress={toggle} style={voiceStyles.row}>
-      <Ionicons name={playing ? "pause" : "play"} size={22} color={fg} />
+      <Icon name={playing ? "pause" : "play"} size={22} color={fg} />
       <View style={[voiceStyles.bar, { backgroundColor: barBg }]}>
         <View style={[voiceStyles.fill, { flex: progress, backgroundColor: barFill }]} />
         <View style={{ flex: 1 - progress }} />
@@ -2060,7 +2060,7 @@ export function ChatRoomScreen({
         ]}
       >
         <Pressable onPress={onGoBack} hitSlop={12} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={26} color={themeColors.text} />
+          <Icon name="chevron-back" size={26} color={themeColors.text} />
         </Pressable>
         <Pressable
           onPress={openPartnerProfile}
@@ -2074,7 +2074,7 @@ export function ChatRoomScreen({
                 <Image source={{ uri: groupAvatarUrl }} style={styles.headerAvatar} />
               ) : (
                 <View style={[styles.headerAvatar, styles.headerAvatarFb]}>
-                  <Ionicons name="people" size={20} color={themeColors.brandTextOn} />
+                  <Icon name="people" size={20} color={themeColors.brandTextOn} />
                 </View>
               )
             ) : partnerAvatar ? (
@@ -2102,10 +2102,10 @@ export function ChatRoomScreen({
           accessibilityRole="button"
           accessibilityLabel={t("chats.room.scheduleMessageA11y")}
         >
-          <Ionicons name="calendar-outline" size={20} color={themeColors.textMuted} />
+          <Icon name="calendar-outline" size={20} color={themeColors.textMuted} />
         </Pressable>
         <Pressable onPress={handleProfileAction} hitSlop={10} style={styles.headerMore}>
-          <Ionicons name="ellipsis-vertical" size={20} color={themeColors.textMuted} />
+          <Icon name="ellipsis-vertical" size={20} color={themeColors.textMuted} />
         </Pressable>
       </View>
 
@@ -2131,7 +2131,7 @@ export function ChatRoomScreen({
                   </Text>
                 </View>
                 <Pressable onPress={() => setReplyTo(null)} hitSlop={8}>
-                  <Ionicons name="close-circle" size={22} color={themeColors.textMuted} />
+                  <Icon name="close-circle" size={22} color={themeColors.textMuted} />
                 </Pressable>
               </View>
             ) : null}
@@ -2159,7 +2159,7 @@ export function ChatRoomScreen({
                 <Text style={styles.recordLabel}>{t("chats.room.recording")}</Text>
                 <View style={{ flex: 1 }} />
                 <Pressable onPress={cancelRecording} hitSlop={10} style={styles.recordCancel}>
-                  <Ionicons name="trash-outline" size={22} color={themeColors.danger} />
+                  <Icon name="trash-outline" size={22} color={themeColors.danger} />
                 </Pressable>
                 <Pressable
                   onPress={() => {
@@ -2169,14 +2169,14 @@ export function ChatRoomScreen({
                   hitSlop={10}
                   style={styles.recordSend}
                 >
-                  <Ionicons name="send" size={20} color={themeColors.brandTextOn} />
+                  <Icon name="send" size={20} color={themeColors.brandTextOn} />
                 </Pressable>
               </View>
             ) : (
               <View style={styles.inputBar}>
                 {rateLimited ? (
                   <View style={styles.limitedBar}>
-                    <Ionicons name="lock-closed-outline" size={18} color={themeColors.textMuted} />
+                    <Icon name="lock-closed-outline" size={18} color={themeColors.textMuted} />
                     <Text style={styles.limitedText}>{t("chats.room.rateLimited")}</Text>
                   </View>
                 ) : (
@@ -2189,7 +2189,7 @@ export function ChatRoomScreen({
                       hitSlop={8}
                       style={styles.iconBtn}
                     >
-                      <Ionicons name="add-circle-outline" size={26} color={themeColors.brandNavy} />
+                      <Icon name="add-circle-outline" size={26} color={themeColors.brandNavy} />
                     </Pressable>
                     <Pressable
                       onPress={() => {
@@ -2204,7 +2204,7 @@ export function ChatRoomScreen({
                       hitSlop={8}
                       style={styles.iconBtn}
                     >
-                      <Ionicons
+                      <Icon
                         name={showEmoji ? "happy" : "happy-outline"}
                         size={24}
                         color={showEmoji ? themeColors.brandNavy : themeColors.textMuted}
@@ -2232,7 +2232,7 @@ export function ChatRoomScreen({
                         {isSendingMessage ? (
                           <ActivityIndicator size={16} color={themeColors.brandTextOn} />
                         ) : (
-                          <Ionicons name="send" size={18} color={themeColors.brandTextOn} />
+                          <Icon name="send" size={18} color={themeColors.brandTextOn} />
                         )}
                       </Pressable>
                     ) : (
@@ -2243,7 +2243,7 @@ export function ChatRoomScreen({
                           void startRecording();
                         }}
                       >
-                        <Ionicons name="mic-outline" size={26} color={themeColors.brandNavy} />
+                        <Icon name="mic-outline" size={26} color={themeColors.brandNavy} />
                       </Pressable>
                     )}
                   </>
@@ -2255,7 +2255,7 @@ export function ChatRoomScreen({
       >
         {showPolicyBanner && (
           <View style={styles.policyBanner}>
-            <Ionicons name="information-circle-outline" size={16} color={themeColors.warning} />
+            <Icon name="information-circle-outline" size={16} color={themeColors.warning} />
             <Text style={styles.policyText}>
               {rateLimited || chatPolicy!.remainingToday <= 0
                 ? t("chats.room.policyLimitReached")
@@ -2350,25 +2350,25 @@ export function ChatRoomScreen({
           <View style={styles.sheetGrid}>
             <Pressable style={styles.sheetOption} onPress={pickImage}>
               <View style={[styles.sheetIcon, { backgroundColor: themeColors.success }]}>
-                <Ionicons name="image-outline" size={28} color={themeColors.brandTextOn} />
+                <Icon name="image-outline" size={28} color={themeColors.brandTextOn} />
               </View>
               <Text style={styles.sheetLabel}>{t("chats.room.sheets.gallery")}</Text>
             </Pressable>
             <Pressable style={styles.sheetOption} onPress={takePhoto}>
               <View style={[styles.sheetIcon, { backgroundColor: themeColors.warning }]}>
-                <Ionicons name="camera-outline" size={28} color={themeColors.brandTextOn} />
+                <Icon name="camera-outline" size={28} color={themeColors.brandTextOn} />
               </View>
               <Text style={styles.sheetLabel}>{t("chats.room.sheets.camera")}</Text>
             </Pressable>
             <Pressable style={styles.sheetOption} onPress={pickVideo}>
               <View style={[styles.sheetIcon, { backgroundColor: themeColors.info }]}>
-                <Ionicons name="videocam-outline" size={28} color={themeColors.brandTextOn} />
+                <Icon name="videocam-outline" size={28} color={themeColors.brandTextOn} />
               </View>
               <Text style={styles.sheetLabel}>{t("chats.room.sheets.video")}</Text>
             </Pressable>
             <Pressable style={styles.sheetOption} onPress={startRecording}>
               <View style={[styles.sheetIcon, { backgroundColor: themeColors.danger }]}>
-                <Ionicons name="mic-outline" size={28} color={themeColors.brandTextOn} />
+                <Icon name="mic-outline" size={28} color={themeColors.brandTextOn} />
               </View>
               <Text style={styles.sheetLabel}>{t("chats.room.sheets.voice")}</Text>
             </Pressable>
@@ -2388,7 +2388,7 @@ export function ChatRoomScreen({
         <View style={styles.profileBackdrop}>
           <View style={[styles.profileCard, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }]}>
             <Pressable onPress={() => setShowProfile(false)} style={styles.profileClose}>
-              <Ionicons name="close" size={28} color={themeColors.text} />
+              <Icon name="close" size={28} color={themeColors.text} />
             </Pressable>
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <View style={styles.profileCenter}>
@@ -2464,7 +2464,7 @@ export function ChatRoomScreen({
                       );
                     }}
                   >
-                    <Ionicons name="ban-outline" size={22} color={themeColors.error} />
+                    <Icon name="ban-outline" size={22} color={themeColors.error} />
                     <Text style={[styles.profileActionText, { color: themeColors.error }]}>
                       {t("chats.room.profile.block")}
                     </Text>
@@ -2473,7 +2473,7 @@ export function ChatRoomScreen({
                     style={styles.profileActionBtn}
                     onPress={() => { setShowProfile(false); handleProfileAction(); }}
                   >
-                    <Ionicons name="flag-outline" size={22} color={themeColors.textMuted} />
+                    <Icon name="flag-outline" size={22} color={themeColors.textMuted} />
                     <Text style={styles.profileActionText}>{t("chats.room.profile.report")}</Text>
                   </Pressable>
                 </View>
@@ -2518,7 +2518,7 @@ export function ChatRoomScreen({
               {profileTab === "search" && (
                 <View style={styles.searchSection}>
                   <View style={styles.profileSearchBar}>
-                    <Ionicons name="search-outline" size={18} color={themeColors.textMuted} />
+                    <Icon name="search-outline" size={18} color={themeColors.textMuted} />
                     <TextInput
                       style={styles.profileSearchInput}
                       placeholder={t("chats.room.profile.searchPlaceholder")}

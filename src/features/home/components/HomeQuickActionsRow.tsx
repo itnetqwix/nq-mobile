@@ -1,14 +1,13 @@
-import { Ionicons } from "@expo/vector-icons";
-import type { Ionicons as IconSet } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon, type IconName } from "@/components/ui";
 
 export type HomeQuickAction = {
   id: string;
   label: string;
   subtitle?: string;
-  icon: keyof typeof IconSet.glyphMap;
+  icon: IconName;
   onPress: () => void;
   /** Highlights instant / go-live style actions. */
   variant?: "default" | "instant";
@@ -50,7 +49,7 @@ export function HomeQuickActionsRow({ actions, compact = false }: Props) {
             accessibilityRole="button"
             accessibilityLabel={action.subtitle ? `${action.label}. ${action.subtitle}` : action.label}
           >
-            <Ionicons
+            <Icon
               name={action.icon}
               size={compact ? 14 : 15}
               color={instant ? c.warning : c.brandNavy}

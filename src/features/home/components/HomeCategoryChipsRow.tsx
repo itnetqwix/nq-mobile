@@ -1,13 +1,12 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import type { Ionicons as IconSet } from "@expo/vector-icons";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon, type IconName } from "@/components/ui";
 
 export type HomeCategoryChip = {
   id: string;
   label: string;
-  icon?: keyof typeof IconSet.glyphMap;
+  icon?: IconName;
 };
 
 type Props = {
@@ -60,7 +59,7 @@ export function HomeCategoryChipsRow({ items, selectedId, onSelect }: Props) {
                   active ? styles.iconBadgeActive : styles.iconBadgeIdle,
                 ]}
               >
-                <Ionicons
+                <Icon
                   name={item.icon ?? "ellipse-outline"}
                   size={14}
                   color={active ? c.brandTextOn : c.brandNavy}

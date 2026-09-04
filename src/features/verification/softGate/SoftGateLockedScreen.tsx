@@ -1,7 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { space, typography, useThemeColors } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   title: string;
@@ -15,7 +15,7 @@ export function SoftGateLockedScreen({ title, subtitle }: Props) {
     <View style={[styles.wrap, { backgroundColor: c.background }]}>
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
         <View style={[styles.iconWrap, { backgroundColor: c.surfaceSecondary }]}>
-          <Ionicons name="lock-closed" size={28} color={c.textSecondary} />
+          <Icon name="lock-closed" size={28} color={c.textSecondary} />
         </View>
         <Text style={[typography.titleMd, { color: c.text, textAlign: "center" }]}>{title}</Text>
         <Text style={[typography.body, { color: c.textSecondary, textAlign: "center", marginTop: space.sm }]}>

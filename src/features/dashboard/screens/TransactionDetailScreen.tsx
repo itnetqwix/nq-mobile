@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import React, { useMemo } from "react";
@@ -32,6 +31,7 @@ import { buildPaymentReceiptText } from "../../wallet/lib/buildPaymentReceiptTex
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
 import { AccountType } from "../../../constants/accountType";
+import { Icon } from "@/components/ui";
 
 type Props = NativeStackScreenProps<MenuStackParamList, "TransactionDetail">;
 
@@ -381,7 +381,7 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
             label={t("transactionDetail.transactionId")}
             value={data.payment?.transaction_id ?? supportBookingId}
           />
-          <Ionicons name="copy-outline" size={18} color={c.iconPrimary} />
+          <Icon name="copy-outline" size={18} color={c.iconPrimary} />
         </Pressable>
       </View>
 

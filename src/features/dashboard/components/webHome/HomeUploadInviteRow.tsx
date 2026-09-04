@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { useThemeColors } from "../../../../theme";
 import { useWebHomeStyles } from "./webHomeStyles";
+import { Icon } from "@/components/ui";
 
 type Props = {
   onClips: () => void;
@@ -26,7 +26,7 @@ export function HomeUploadInviteRow({ onClips, onInvite }: Props) {
         onPress={onClips}
         testID="upload-clip-container"
       >
-        <Ionicons name="film-outline" size={26} color={c.iconPrimary} />
+        <Icon name="film-outline" size={26} color={c.iconPrimary} />
         <Text style={webHomeStyles.homePromoTitle}>Clips</Text>
         <Text style={webHomeStyles.homePromoSub}>
           Watch locker videos in the app.
@@ -43,7 +43,7 @@ export function HomeUploadInviteRow({ onClips, onInvite }: Props) {
         onPress={onInvite}
         testID="invite-card-container"
       >
-        <Ionicons name="mail-outline" size={26} color={c.iconPrimary} />
+        <Icon name="mail-outline" size={26} color={c.iconPrimary} />
         <Text style={webHomeStyles.homePromoTitle}>Invite friends</Text>
         <Text style={webHomeStyles.homePromoSub}>
           Matches the web invite card on the dashboard home.

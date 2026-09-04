@@ -13,6 +13,7 @@ import { MAX_CLIPS, WIZARD_STEPS, wizardStepIndex } from "./constants";
 import { parseInstantBookingMeta } from "./parseInstantBookingLessonId";
 import type { WizardStep, WizardTrainer } from "./types";
 import { idempotencyHeaders, newIdempotencyKey } from "../../../lib/idempotency";
+import { clearPendingPayment } from "../../../lib/pendingPaymentGuard";
 import { queryKeys } from "../../../lib/queryKeys";
 import { navigateToWalletTopUp } from "../../../navigation/navigationRef";
 import { fetchWalletBalance } from "../../wallet/walletApi";
@@ -425,6 +426,7 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
       /** Trainer notification is persisted by the backend in `emitBookingCreated`. */
     },
     onSuccess: () => {
+      void clearPendingPayment("instant");
       onDismiss();
       resetWizard();
     },

@@ -1,10 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ClipThumbnailImage } from "../../../components/ui";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import type { ClipRow } from "../instantLessonClipsApi";
+import { Icon } from "@/components/ui";
 
 type Props = {
   clip: ClipRow & {
@@ -43,7 +43,7 @@ export function ClipPickerRow({ clip, selected, onToggle }: Props) {
           accessibilityLabel={label}
         />
         <View style={styles.playBadge}>
-          <Ionicons name="play" size={11} color={c.brandTextOn} />
+          <Icon name="play" size={11} color={c.brandTextOn} />
         </View>
       </View>
 
@@ -58,7 +58,7 @@ export function ClipPickerRow({ clip, selected, onToggle }: Props) {
         )}
       </View>
 
-      <Ionicons
+      <Icon
         name={selected ? "checkbox" : "square-outline"}
         size={22}
         color={selected ? c.brandNavy : c.textMuted}

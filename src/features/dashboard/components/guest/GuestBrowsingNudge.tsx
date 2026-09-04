@@ -1,9 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../../lib/haptics";
 import { space, typography, useThemeColors } from "../../../../theme";
+import { Icon } from "@/components/ui";
 import {
   GUEST_STORAGE_KEYS,
   readGuestJson,
@@ -112,7 +112,7 @@ export function GuestBrowsingNudge({ onSignUp }: Props) {
       ]}
       pointerEvents="auto"
     >
-      <Ionicons name="rocket" size={18} color={c.brandAccent} />
+      <Icon name="rocket" size={18} color={c.brandAccent} />
       <Text
         style={[typography.bodySm, styles.text, { color: c.text }]}
         numberOfLines={2}
@@ -130,7 +130,7 @@ export function GuestBrowsingNudge({ onSignUp }: Props) {
         style={styles.close}
         accessibilityLabel={t("guest.nudge.dismiss")}
       >
-        <Ionicons name="close" size={16} color={c.textMuted} />
+        <Icon name="close" size={16} color={c.textMuted} />
       </Pressable>
     </Animated.View>
   );

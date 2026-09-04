@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -13,6 +12,7 @@ import {
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles, type AppColors } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
+import { Icon } from "@/components/ui";
 
 function presencePalette(palette: AppColors, online: boolean) {
   if (online) {
@@ -222,7 +222,7 @@ export function TrainerOnlineToggle({
             />
           ) : null}
           <Animated.View style={[styles.statusDot, { backgroundColor: dotColor }]}>
-            <Ionicons
+            <Icon
               name={displayOnline ? "checkmark-circle" : "moon-outline"}
               size={16}
               color={c.brandTextOn}

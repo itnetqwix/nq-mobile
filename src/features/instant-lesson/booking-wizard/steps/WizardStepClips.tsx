@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { UseQueryResult } from "@tanstack/react-query";
 import React from "react";
 import {
@@ -17,6 +16,7 @@ import type { ClipRow } from "../../instantLessonClipsApi";
 import { MAX_CLIPS } from "../constants";
 import { useSharedStepStyles } from "../sharedStepStyles";
 import { ClipPickerRow } from "../../components/ClipPickerRow";
+import { Icon } from "@/components/ui";
 
 type Props = {
   clipsQuery: UseQueryResult<ClipRow[], Error>;
@@ -95,7 +95,7 @@ export function WizardStepClips({
         </Pressable>
         <Pressable style={sharedStepStyles.primaryBtn} onPress={onNext}>
           <Text style={sharedStepStyles.primaryBtnText}>Next: review</Text>
-          <Ionicons name="arrow-forward" size={18} color={c.brandTextOn} />
+          <Icon name="arrow-forward" size={18} color={c.brandTextOn} />
         </Pressable>
       </View>
     </View>

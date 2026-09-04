@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -36,6 +35,7 @@ import { precallNetworkLabel } from "../meetingUx";
 import { meetingTheme } from "../meetingTheme";
 import { useCallPreferences } from "../useCallPreferences";
 import { useAudioRoute } from "../useAudioRoute";
+import { Icon } from "@/components/ui";
 
 type Quality = "fast" | "good" | "weak" | "unknown";
 
@@ -382,7 +382,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
             },
           ]}
         >
-          <Ionicons name="warning-outline" size={18} color={c.warning} />
+          <Icon name="warning-outline" size={18} color={c.warning} />
           <Text style={[styles.slotBannerText, { color: c.text }]}>
             {readiness.mixed_client_warning}
           </Text>
@@ -391,7 +391,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
 
       <View style={styles.headerRow}>
         <Pressable onPress={onCancel} hitSlop={8} accessibilityLabel="Cancel">
-          <Ionicons name="close" size={26} color={c.text} />
+          <Icon name="close" size={26} color={c.text} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={[styles.headerTitle, { color: c.text }]}>
@@ -416,7 +416,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
           <View style={styles.previewPlaceholder}>
             {permissionDenied ? (
               <>
-                <Ionicons name="alert-circle-outline" size={32} color={meetingTheme.permissionDeniedIcon} />
+                <Icon name="alert-circle-outline" size={32} color={meetingTheme.permissionDeniedIcon} />
                 <Text style={styles.previewText}>
                   {t("precall.permissionDenied")}
                 </Text>
@@ -436,7 +436,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
               </>
             ) : (
               <>
-                <Ionicons name="videocam-off-outline" size={32} color={meetingTheme.previewIconMuted} />
+                <Icon name="videocam-off-outline" size={32} color={meetingTheme.previewIconMuted} />
                 <Text style={styles.previewText}>{t("precall.cameraOff")}</Text>
               </>
             )}
@@ -452,7 +452,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
             ]}
             accessibilityLabel={cameraOn ? "Turn camera off" : "Turn camera on"}
           >
-            <Ionicons
+            <Icon
               name={cameraOn ? "videocam" : "videocam-off"}
               size={18}
               color={meetingTheme.text}
@@ -466,14 +466,14 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
             ]}
             accessibilityLabel={micOn ? "Mute mic" : "Unmute mic"}
           >
-            <Ionicons name={micOn ? "mic" : "mic-off"} size={18} color={meetingTheme.text} />
+            <Icon name={micOn ? "mic" : "mic-off"} size={18} color={meetingTheme.text} />
           </Pressable>
           <Pressable
             onPress={handleFlipCamera}
             style={styles.previewToggle}
             accessibilityLabel="Switch front and back camera"
           >
-            <Ionicons name="camera-reverse-outline" size={18} color={meetingTheme.text} />
+            <Icon name="camera-reverse-outline" size={18} color={meetingTheme.text} />
           </Pressable>
         </View>
       </View>
@@ -522,7 +522,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
       <View style={styles.statsGrid}>
         <View style={[styles.statCard, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
           <View style={styles.statHeader}>
-            <Ionicons name="mic-outline" size={14} color={c.brandNavy} />
+            <Icon name="mic-outline" size={14} color={c.brandNavy} />
             <Text style={[styles.statLabel, { color: c.textMuted }]}>
               {t("precall.micLabel")}
             </Text>
@@ -558,7 +558,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
 
         <View style={[styles.statCard, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
           <View style={styles.statHeader}>
-            <Ionicons name="wifi-outline" size={14} color={c.brandNavy} />
+            <Icon name="wifi-outline" size={14} color={c.brandNavy} />
             <Text style={[styles.statLabel, { color: c.textMuted }]}>
               {t("precall.netLabel")}
             </Text>
@@ -567,7 +567,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
               hitSlop={6}
               accessibilityLabel="Retest"
             >
-              <Ionicons name="refresh-outline" size={14} color={c.textMuted} />
+              <Icon name="refresh-outline" size={14} color={c.textMuted} />
             </Pressable>
           </View>
           <View style={styles.netPill}>
@@ -593,7 +593,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
       </View>
 
       <View style={[styles.blurRow, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
-        <Ionicons name="volume-high-outline" size={16} color={c.brandNavy} />
+        <Icon name="volume-high-outline" size={16} color={c.brandNavy} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.blurTitle, { color: c.text }]}>Audio device</Text>
           <Text style={[styles.blurSub, { color: c.textMuted }]}>
@@ -621,7 +621,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
             },
           ]}
         >
-          <Ionicons name="warning-outline" size={18} color={c.warning} />
+          <Icon name="warning-outline" size={18} color={c.warning} />
           <Text style={[styles.slotBannerText, { color: c.warning }]}>
             Weak connection detected. You can join audio-only — video may pause automatically to save data.
           </Text>
@@ -629,7 +629,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
       ) : null}
 
       <View style={[styles.blurRow, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
-        <Ionicons name="headset-outline" size={16} color={c.brandNavy} />
+        <Icon name="headset-outline" size={16} color={c.brandNavy} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.blurTitle, { color: c.text }]}>Join audio-only</Text>
           <Text style={[styles.blurSub, { color: c.textMuted }]}>
@@ -658,7 +658,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
             },
           ]}
         >
-          <Ionicons name="time-outline" size={18} color={c.warning} />
+          <Icon name="time-outline" size={18} color={c.warning} />
           <Text style={[styles.slotBannerText, { color: c.warning }]}>
             {serverJoinMessage}
           </Text>
@@ -675,7 +675,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
             },
           ]}
         >
-          <Ionicons
+          <Icon
             name="phone-portrait-outline"
             size={18}
             color={callSlotCanTakeOver ? c.warning : c.error}
@@ -712,7 +712,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
             {takeoverBusy ? (
               <ActivityIndicator color={c.brandTextOn} />
             ) : (
-              <Ionicons name="swap-horizontal" size={18} color={c.brandTextOn} />
+              <Icon name="swap-horizontal" size={18} color={c.brandTextOn} />
             )}
             <Text style={[styles.joinText, { color: c.brandTextOn }]}>
               Take over on this device
@@ -737,7 +737,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
             }
             accessibilityRole="button"
           >
-            <Ionicons name="mic" size={18} color={c.brandTextOn} />
+            <Icon name="mic" size={18} color={c.brandTextOn} />
             <Text style={[styles.joinText, { color: c.brandTextOn }]}>
               Join audio-only (recommended)
             </Text>
@@ -760,7 +760,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
           }
           accessibilityRole="button"
         >
-          <Ionicons name="videocam" size={18} color={c.brandTextOn} />
+          <Icon name="videocam" size={18} color={c.brandTextOn} />
           <Text style={[styles.joinText, { color: c.brandTextOn }]}>
             {callSlotCanTakeOver && callSlotBlocked
               ? "Join without taking over"

@@ -9,7 +9,6 @@ import {
   View,
 } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import { ClipSectionSkeleton, ClipThumbnailImage, EmptyState, Button } from "../../../components/ui";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
@@ -50,6 +49,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { HomeStackParamList } from "../../../navigation/types";
 import { openShellSurface } from "../../../navigation/openShellSurface";
+import { Icon } from "@/components/ui";
 import {
   clipConvertLabel,
   clipPlaybackIssueText,
@@ -164,7 +164,7 @@ function CategorySection({
       >
         <View style={styles.sectionHeadLeft}>
           <View style={styles.sectionIcon}>
-            <Ionicons name="folder-outline" size={14} color={c.iconPrimary} />
+            <Icon name="folder-outline" size={14} color={c.iconPrimary} />
           </View>
           <Text style={styles.sectionTitle} numberOfLines={1}>
             {title}
@@ -173,7 +173,7 @@ function CategorySection({
             <Text style={styles.countPillText}>{count}</Text>
           </View>
         </View>
-        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={20} color={c.textMuted} />
+        <Icon name={open ? "chevron-up" : "chevron-down"} size={20} color={c.textMuted} />
       </Pressable>
       {open ? <View style={styles.sectionBody}>{children}</View> : null}
     </View>
@@ -694,7 +694,7 @@ export function ClipsScreen() {
                   defaultValue: "Library submissions",
                 })}
               >
-                <Ionicons name="document-text-outline" size={20} color={c.brandNavy} />
+                <Icon name="document-text-outline" size={20} color={c.brandNavy} />
               </Pressable>
             ) : null}
             <Pressable
@@ -711,7 +711,7 @@ export function ClipsScreen() {
               accessibilityState={{ selected: shareMode }}
               accessibilityLabel={shareMode ? t("locker.shareModeDone") : t("locker.shareMode")}
             >
-              <Ionicons
+              <Icon
                 name={shareMode ? "close" : "share-social-outline"}
                 size={20}
                 color={c.brandNavy}
@@ -723,7 +723,7 @@ export function ClipsScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("locker.uploadClip")}
             >
-              <Ionicons name="cloud-upload-outline" size={20} color={c.brandTextOn} />
+              <Icon name="cloud-upload-outline" size={20} color={c.brandTextOn} />
             </Pressable>
           </>
         ) : null}
@@ -772,12 +772,12 @@ export function ClipsScreen() {
         />
         {isSharedCopy ? (
           <View style={styles.sharedBadge}>
-            <Ionicons name="people" size={10} color={c.brandTextOn} />
+            <Icon name="people" size={10} color={c.brandTextOn} />
           </View>
         ) : null}
         {!canSelectInShareMode && playbackStatus === "ready" ? (
           <View style={styles.playOverlay} pointerEvents="none">
-            <Ionicons name="play-circle" size={34} color={c.brandTextOn} />
+            <Icon name="play-circle" size={34} color={c.brandTextOn} />
           </View>
         ) : null}
         {playbackChipText ? (
@@ -793,7 +793,7 @@ export function ClipsScreen() {
         {canSelectInShareMode ? (
           <View style={[styles.selectMark, isSelected && styles.selectMarkOn]}>
             {isSelected ? (
-              <Ionicons name="checkmark" size={14} color={c.brandNavy} />
+              <Icon name="checkmark" size={14} color={c.brandNavy} />
             ) : null}
           </View>
         ) : null}
@@ -829,7 +829,7 @@ export function ClipsScreen() {
                 defaultValue: "Shared clip info",
               })}
             >
-              <Ionicons
+              <Icon
                 name="information-circle-outline"
                 size={20}
                 color={c.brandNavy}
@@ -848,7 +848,7 @@ export function ClipsScreen() {
               {removingClipId === clipId ? (
                 <ActivityIndicator size="small" color={c.brandNavy} />
               ) : (
-                <Ionicons name="trash-outline" size={20} color={c.danger} />
+                <Icon name="trash-outline" size={20} color={c.danger} />
               )}
             </Pressable>
           ) : canRequestLibrary ? (
@@ -857,7 +857,7 @@ export function ClipsScreen() {
               onPress={() => setLibrarySheetClip(clip)}
               hitSlop={8}
             >
-              <Ionicons name="library-outline" size={20} color={c.brandNavy} />
+              <Icon name="library-outline" size={20} color={c.brandNavy} />
             </Pressable>
           ) : null}
         </View>
@@ -947,7 +947,7 @@ export function ClipsScreen() {
               disabled={selectedIds.length === 0}
               onPress={() => setShareModalVisible(true)}
             >
-              <Ionicons name="share-social-outline" size={14} color={c.brandTextOn} />
+              <Icon name="share-social-outline" size={14} color={c.brandTextOn} />
               <Text style={styles.shareBtnText}>
                 {t("locker.shareMode")}
               </Text>
@@ -978,7 +978,7 @@ export function ClipsScreen() {
                 );
               }}
             >
-              <Ionicons name="trash-outline" size={14} color={c.brandTextOn} />
+              <Icon name="trash-outline" size={14} color={c.brandTextOn} />
               <Text style={styles.shareBtnText}>{t("locker.deleteClipsConfirm")}</Text>
             </Pressable>
           </View>

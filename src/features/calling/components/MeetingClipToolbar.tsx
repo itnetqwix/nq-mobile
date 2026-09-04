@@ -1,9 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { meetingTheme } from "../meetingTheme";
 import type { ClipLayoutMode } from "../useClipSync";
+import { Icon, type IconName } from "@/components/ui";
 
 /** @deprecated Unused — clip controls live on `TimeRemaining` and `ActionButtons`. */
 
@@ -78,7 +78,7 @@ function ToolbarChip({
   disabled,
   onPress,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   active?: boolean;
   disabled?: boolean;
@@ -91,7 +91,7 @@ function ToolbarChip({
       disabled={disabled}
       accessibilityRole="button"
     >
-      <Ionicons name={icon} size={16} color={meetingTheme.white} />
+      <Icon name={icon} size={16} color={meetingTheme.white} />
       <Text style={styles.chipText}>{label}</Text>
     </Pressable>
   );

@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -7,6 +6,7 @@ import { fetchFriends } from "../../../home/api/homeApi";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { DashboardPersonTile, PERSON_TILE_AVATAR } from "./DashboardPersonTile";
+import { Icon } from "@/components/ui";
 
 const MAX_DISPLAY = 5;
 
@@ -40,7 +40,7 @@ export function MiniFriendsSection({ onPressAll }: Props) {
     <View style={styles.wrap}>
       <Pressable style={styles.header} onPress={onPressAll} accessibilityRole="button">
         <View style={styles.headerLeft}>
-          <Ionicons name="people-outline" size={15} color={c.brandNavy} />
+          <Icon name="people-outline" size={15} color={c.brandNavy} />
           <Text style={styles.title}>
             {t("dashboardHome.friends", { defaultValue: "Friends" })}
           </Text>
@@ -49,7 +49,7 @@ export function MiniFriendsSection({ onPressAll }: Props) {
           <Text style={styles.seeAllText}>
             {t("common.seeAll", { defaultValue: "See all" })}
           </Text>
-          <Ionicons name="chevron-forward" size={13} color={c.brandNavy} />
+          <Icon name="chevron-forward" size={13} color={c.brandNavy} />
         </View>
       </Pressable>
 
@@ -82,7 +82,7 @@ export function MiniFriendsSection({ onPressAll }: Props) {
             accessibilityRole="button"
           >
             <View style={[styles.moreCircle, { backgroundColor: c.brandSubtle, borderColor: c.border }]}>
-              <Ionicons name="ellipsis-horizontal" size={16} color={c.brandNavy} />
+              <Icon name="ellipsis-horizontal" size={16} color={c.brandNavy} />
             </View>
             <Text style={styles.moreName}>
               {t("common.more", { defaultValue: "More" })}

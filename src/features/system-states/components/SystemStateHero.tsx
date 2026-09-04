@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { space, useThemeColors, useThemedStyles } from "../../../theme";
 import type { SystemStatePreset } from "../presets/types";
+import { Icon } from "@/components/ui";
 
 type Props = {
   icon?: SystemStatePreset["icon"];
@@ -24,7 +24,7 @@ export function SystemStateHero({ icon = "alert-circle-outline", variant = "defa
 
   return (
     <View style={styles.halo}>
-      <Ionicons name={icon} size={44} color={iconColor} />
+      <Icon name={icon} size={44} color={iconColor} />
     </View>
   );
 }

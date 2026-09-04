@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useMemo, useState } from "react";
 import {
@@ -23,6 +22,7 @@ import {
   postReferralInvites,
 } from "../../../referral/api/referralApi";
 import { withSignupInviteRole } from "../../../referral/lib/signupInviteLink";
+import { Icon } from "@/components/ui";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -130,7 +130,7 @@ export function ReferFriendsBanner({ onPressInvite }: Props) {
     <View style={styles.banner}>
       <View style={styles.topRow}>
         <View style={styles.iconWrap}>
-          <Ionicons name="gift-outline" size={22} color={c.brandNavy} />
+          <Icon name="gift-outline" size={22} color={c.brandNavy} />
         </View>
         <View style={styles.textWrap}>
           <Text style={styles.title}>
@@ -221,7 +221,7 @@ export function ReferFriendsBanner({ onPressInvite }: Props) {
           onPress={() => void handleShare()}
           accessibilityRole="button"
         >
-          <Ionicons name="share-social-outline" size={16} color={c.brandNavy} />
+          <Icon name="share-social-outline" size={16} color={c.brandNavy} />
           <Text style={styles.actionChipText}>
             {t("invites.shareMore", { defaultValue: "Share link" })}
           </Text>
@@ -235,7 +235,7 @@ export function ReferFriendsBanner({ onPressInvite }: Props) {
             <Text style={styles.actionChipTextPrimary}>
               {t("invite.bannerSeeAll", { defaultValue: "Refer friends page" })}
             </Text>
-            <Ionicons name="chevron-forward" size={14} color={c.brandTextOn} />
+            <Icon name="chevron-forward" size={14} color={c.brandTextOn} />
           </Pressable>
         ) : null}
       </View>

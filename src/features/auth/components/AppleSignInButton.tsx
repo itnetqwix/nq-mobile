@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import * as AppleAuthentication from "expo-apple-authentication";
 import React, { useEffect, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, Text } from "react-native";
@@ -9,6 +8,7 @@ import { radii, space, ssoBrandColors, typography, useTheme } from "../../../the
 import type { AuthScreenProps } from "../../../navigation/types";
 import { postAppleVerify, signInWithAppleNative } from "../api/socialAuth";
 import { setLastAuthMethod } from "../lib/lastAuthMethod";
+import { Icon } from "@/components/ui";
 
 type Props = {
   navigation: AuthScreenProps<"Login">["navigation"];
@@ -91,7 +91,7 @@ function AppleSignInButtonInner({ navigation, onTokens, busy, setBusy }: Props) 
       accessibilityRole="button"
       accessibilityLabel={t("auth.continueWithApple")}
     >
-      <Ionicons name="logo-apple" size={22} color={fg} />
+      <Icon name="logo-apple" size={22} color={fg} />
       <Text style={[styles.socialLabel, { color: fg }]}>
         {t("auth.continueWithApple")}
       </Text>

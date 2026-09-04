@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   /** First day of the visible month. */
@@ -82,7 +82,7 @@ export function SessionsCalendar({
           style={styles.navBtn}
           accessibilityLabel={t("sessions.calendar.prevMonth")}
         >
-          <Ionicons name="chevron-back" size={22} color={c.brandNavy} />
+          <Icon name="chevron-back" size={22} color={c.brandNavy} />
         </Pressable>
         <Pressable
           style={styles.monthTitleWrap}
@@ -95,7 +95,7 @@ export function SessionsCalendar({
         >
           <Text style={styles.monthTitle}>{monthTitle}</Text>
           {onToggleCollapsed ? (
-            <Ionicons
+            <Icon
               name={collapsed ? "chevron-down" : "chevron-up"}
               size={18}
               color={c.brandNavy}
@@ -108,7 +108,7 @@ export function SessionsCalendar({
           style={styles.navBtn}
           accessibilityLabel={t("sessions.calendar.nextMonth")}
         >
-          <Ionicons name="chevron-forward" size={22} color={c.brandNavy} />
+          <Icon name="chevron-forward" size={22} color={c.brandNavy} />
         </Pressable>
       </View>
 

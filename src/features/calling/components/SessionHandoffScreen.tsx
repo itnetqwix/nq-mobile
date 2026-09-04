@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -15,6 +14,7 @@ import { SuccessBurst } from "../../../lib/motion/FadeInView";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
 import { escrowMilestoneCopy, type EscrowMilestone } from "../escrowMilestone";
 import type { SessionHandoffSummary } from "../sessionLiveApi";
+import { Icon, type IconName } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -194,7 +194,7 @@ function EscrowMilestoneCard({ milestone }: { milestone: EscrowMilestone }) {
   return (
     <View style={[styles.notesCard, { borderColor: c.border, backgroundColor: c.brandAccentSubtle }]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Ionicons name="shield-checkmark-outline" size={18} color={c.brandNavy} />
+        <Icon name="shield-checkmark-outline" size={18} color={c.brandNavy} />
         <Text style={[styles.notesTitle, { color: c.text }]}>{copy.title}</Text>
       </View>
       <Text style={[styles.noteLine, { color: c.textMuted }]}>{copy.body}</Text>
@@ -207,7 +207,7 @@ function StatCard({
   label,
   value,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
+  icon: IconName;
   label: string;
   value: string;
 }) {
@@ -215,7 +215,7 @@ function StatCard({
   const styles = useStyles();
   return (
     <View style={[styles.statCard, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
-      <Ionicons name={icon} size={18} color={c.brandNavy} />
+      <Icon name={icon} size={18} color={c.brandNavy} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.statLabel, { color: c.textMuted }]}>{label}</Text>
         <Text style={[styles.statValue, { color: c.text }]}>{value}</Text>

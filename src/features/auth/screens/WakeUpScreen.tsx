@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { Button, FormField, Stack } from "../../../components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { space, typography, useThemeColors } from "../../../theme";
@@ -9,6 +8,7 @@ import { API_ROUTES } from "../../../config/apiRoutes";
 import { AuthModalChrome } from "../components/AuthModalChrome";
 import { AuthScreenLayout } from "../components/AuthScreenLayout";
 import type { AuthScreenProps } from "../../../navigation/types";
+import { Icon } from "@/components/ui";
 
 /**
  * Hibernation wake-up flow (Phase 2 item 16).
@@ -163,7 +163,7 @@ export function WakeUpScreen({ navigation, route }: AuthScreenProps<"WakeUp">) {
             style={styles.backRow}
             accessibilityRole="link"
           >
-            <Ionicons name="arrow-back" size={16} color={c.brandAccent} />
+            <Icon name="arrow-back" size={16} color={c.brandAccent} />
             <Text style={styles.link}>
               {t("wakeUp.backToLogin", { defaultValue: "Back to sign in" })}
             </Text>

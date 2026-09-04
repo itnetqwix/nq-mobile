@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ConnectedPulse } from "../../../../lib/motion/FadeInView";
@@ -10,6 +9,7 @@ import { PricingBreakdownSummary } from "../../../payments/PricingBreakdownSumma
 import type { PricingQuote } from "../../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../../payments/pricingTypes";
 import { resolveMixedPortions } from "../../../payments/wizardPaymentLogic";
+import { Icon } from "@/components/ui";
 
 type PromoResultShape = {
   valid: boolean;
@@ -130,8 +130,8 @@ export function WizardStepConfirm({
         {isSubmitting ? (
           <View style={styles.submittingRow}>
             <ConnectedPulse style={styles.confirmIcons}>
-              <Ionicons name="checkmark-circle" size={22} color={c.success} />
-              <Ionicons name="calendar" size={20} color={c.brandNavy} />
+              <Icon name="checkmark-circle" size={22} color={c.success} />
+              <Icon name="calendar" size={20} color={c.brandNavy} />
             </ConnectedPulse>
             <LoadingSuccessLabel loading color={c.brandTextOn}>
               <Text style={sharedStepStyles.primaryBtnText}>Send request to coach</Text>
@@ -139,7 +139,7 @@ export function WizardStepConfirm({
           </View>
         ) : (
           <>
-            <Ionicons name="flash" size={18} color={c.brandTextOn} />
+            <Icon name="flash" size={18} color={c.brandTextOn} />
             <Text style={sharedStepStyles.primaryBtnText}>Send request to coach</Text>
           </>
         )}

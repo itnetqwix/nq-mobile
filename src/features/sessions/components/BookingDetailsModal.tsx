@@ -8,7 +8,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { Button, ImageWithSkeleton } from "../../../components/ui";
 import { fetchSessionDetail } from "../../home/api/homeApi";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
@@ -35,6 +34,7 @@ import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { SessionBillSummary } from "./SessionBillSummary";
 import { TrainerEarningsBreakdown } from "../../payments/TrainerEarningsBreakdown";
+import { Icon } from "@/components/ui";
 import {
   billExtensionsFromDetail,
   formatExtensionBreakdownLine,
@@ -185,7 +185,7 @@ export function BookingDetailsModal({
               {instant ? t("sessions.bookingDetails.instantTitle") : t("sessions.bookingDetails.sessionTitle")}
             </Text>
             <Pressable onPress={onClose} hitSlop={12}>
-              <Ionicons name="close" size={24} color={c.textMuted} />
+              <Icon name="close" size={24} color={c.textMuted} />
             </Pressable>
           </View>
 
@@ -199,7 +199,7 @@ export function BookingDetailsModal({
                 <ImageWithSkeleton uri={avatar} width={56} height={56} borderRadius={28} />
               ) : (
                 <View style={styles.avatarPlaceholder}>
-                  <Ionicons name="person" size={28} color={c.textMuted} />
+                  <Icon name="person" size={28} color={c.textMuted} />
                 </View>
               )}
               <View style={styles.partyText}>

@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon } from "@/components/ui";
 
 type Props = {
   onAddPhoto: () => void;
@@ -21,7 +21,7 @@ export function ProfilePhotoRequiredBanner({ onAddPhoto }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.iconWrap}>
-        <Ionicons name="camera" size={28} color={c.brandNavy} />
+        <Icon name="camera" size={28} color={c.brandNavy} />
       </View>
       <View style={styles.textWrap}>
         <Text style={styles.title}>
@@ -40,7 +40,7 @@ export function ProfilePhotoRequiredBanner({ onAddPhoto }: Props) {
         accessibilityRole="button"
         accessibilityLabel={t("profile.photoRequired.cta", { defaultValue: "Add photo" })}
       >
-        <Ionicons name="camera-outline" size={16} color={c.brandTextOn} />
+        <Icon name="camera-outline" size={16} color={c.brandTextOn} />
         <Text style={styles.ctaText}>
           {t("profile.photoRequired.cta", { defaultValue: "Add photo" })}
         </Text>

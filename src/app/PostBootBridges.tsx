@@ -5,6 +5,7 @@ import { InstantLessonCallKeepBridge } from "../features/instant-lesson/InstantL
 import { TrainerOnlinePresenceBridge } from "../features/instant-lesson/TrainerOnlinePresenceBridge";
 import { SessionLifecycleBridge } from "../features/sessions/SessionLifecycleBridge";
 import { CmsLiveRefreshBridge } from "../features/content/CmsLiveRefreshBridge";
+import { PendingPaymentResumeBridge } from "../features/payments/PendingPaymentResumeBridge";
 import { CoachMarkOverlay } from "../features/onboarding";
 import { startNetInfoListener } from "../lib/network/netInfoBootstrap";
 
@@ -38,6 +39,7 @@ export function PostBootBridges() {
       <TrainerOnlinePresenceBridge />
       <SessionLifecycleBridge />
       <CmsLiveRefreshBridge />
+      <PendingPaymentResumeBridge />
       <CoachMarkOverlay />
     </>
   );

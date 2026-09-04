@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useMemo } from "react";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -23,6 +22,7 @@ import { WalletPinSetupBanner } from "../components/WalletPinSetupBanner";
 import { WalletAmountEye } from "../components/WalletAmountEye";
 import { useShellHeaderTitle } from "../../../navigation/useShellHeaderTitle";
 import { useCurrencyFormatter } from "../../../lib/intl";
+import { Icon, type IconName } from "@/components/ui";
 
 type Props = NativeStackScreenProps<WalletStackParamList, "WalletHome">;
 
@@ -193,7 +193,7 @@ function TraineeWalletHome({ navigation }: Props) {
           accessibilityRole="button"
           testID="wallet-add-funds"
         >
-          <Ionicons name="add-circle" size={20} color={c.brandTextOn} />
+          <Icon name="add-circle" size={20} color={c.brandTextOn} />
           <Text style={styles.addFundsText}>{t("wallet.addFunds")}</Text>
         </Pressable>
       </View>
@@ -209,7 +209,7 @@ function TraineeWalletHome({ navigation }: Props) {
       {benefits.map((b) => (
         <View key={b.title} style={styles.benefitRow}>
           <View style={styles.benefitIcon}>
-            <Ionicons name={b.icon} size={22} color={c.iconPrimary} />
+            <Icon name={b.icon} size={22} color={c.iconPrimary} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.benefitTitle}>{b.title}</Text>
@@ -225,7 +225,7 @@ function TraineeWalletHome({ navigation }: Props) {
         ]}
       >
         <View style={styles.benefitIcon}>
-          <Ionicons name="star" size={22} color={c.iconPrimary} />
+          <Icon name="star" size={22} color={c.iconPrimary} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.benefitTitle}>
@@ -289,7 +289,7 @@ function MenuRow({
   sub,
   onPress,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   sub: string;
   onPress: () => void;
@@ -299,12 +299,12 @@ function MenuRow({
 
   return (
     <Pressable style={({ pressed }) => [styles.menuRow, pressed && { opacity: 0.85 }]} onPress={onPress}>
-      <Ionicons name={icon} size={22} color={c.iconPrimary} />
+      <Icon name={icon} size={22} color={c.iconPrimary} />
       <View style={{ flex: 1 }}>
         <Text style={styles.menuLabel}>{label}</Text>
         <Text style={styles.menuSub}>{sub}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
+      <Icon name="chevron-forward" size={20} color={c.textMuted} />
     </Pressable>
   );
 }

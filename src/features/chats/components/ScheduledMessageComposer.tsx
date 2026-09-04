@@ -9,7 +9,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { KeyboardFormModal } from "../../../components/ui/KeyboardFormModal";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -17,6 +16,7 @@ import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { scheduleChatMessage } from "../api/chatActionsApi";
 import { useChatOverlayStyles } from "../hooks/useChatOverlayStyles";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -133,7 +133,7 @@ export function ScheduledMessageComposer({
             (submitting || !text.trim()) && overlay.sendBtnDisabled,
           ]}
         >
-          <Ionicons name="paper-plane" size={16} color={c.brandTextOn} />
+          <Icon name="paper-plane" size={16} color={c.brandTextOn} />
           <Text style={overlay.sendLabel}>
             {submitting ? "Scheduling…" : "Schedule"}
           </Text>
@@ -142,11 +142,11 @@ export function ScheduledMessageComposer({
     >
       <View style={overlay.headerRowBetween}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-          <Ionicons name="calendar-outline" size={20} color={c.brand} />
+          <Icon name="calendar-outline" size={20} color={c.brand} />
           <Text style={overlay.sheetTitle}>Schedule message</Text>
         </View>
         <Pressable hitSlop={12} onPress={onClose}>
-          <Ionicons name="close" size={22} color={c.textSecondary} />
+          <Icon name="close" size={22} color={c.textSecondary} />
         </Pressable>
       </View>
 
@@ -164,11 +164,11 @@ export function ScheduledMessageComposer({
       <Text style={styles.label}>Delivery time</Text>
       <View style={styles.row}>
         <Pressable style={styles.pill} onPress={() => setPicker("date")}>
-          <Ionicons name="calendar-outline" size={16} color={c.brand} />
+          <Icon name="calendar-outline" size={16} color={c.brand} />
           <Text style={styles.pillLabel}>{formatDate(date)}</Text>
         </Pressable>
         <Pressable style={styles.pill} onPress={() => setPicker("time")}>
-          <Ionicons name="time-outline" size={16} color={c.brand} />
+          <Icon name="time-outline" size={16} color={c.brand} />
           <Text style={styles.pillLabel}>{formatTime(date)}</Text>
         </Pressable>
       </View>

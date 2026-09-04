@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Modal,
@@ -21,6 +20,7 @@ import {
   type TrainerBrowseFilters,
 } from "../lib/trainerBrowseConstants";
 import { groupCategoriesAlphabetically } from "../lib/trainerUtils";
+import { Icon } from "@/components/ui";
 
 const SORT_OPTIONS: { key: TrainerBrowseFilters["sortBy"]; label: string }[] = [
   { key: "name", label: "Name (A–Z)" },
@@ -78,7 +78,7 @@ export function TrainerBrowseFiltersSheet({ visible, value, onApply, onDismiss }
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Pressable onPress={onDismiss} hitSlop={12} accessibilityLabel="Close filters">
-            <Ionicons name="close" size={26} color={themeColors.text} />
+            <Icon name="close" size={26} color={themeColors.text} />
           </Pressable>
           <Text style={styles.headerTitle}>Filters</Text>
           <Pressable
@@ -143,7 +143,7 @@ export function TrainerBrowseFiltersSheet({ visible, value, onApply, onDismiss }
             style={[styles.onlineRow, draft.onlineOnly && styles.onlineRowActive]}
             onPress={() => setDraft((p) => ({ ...p, onlineOnly: !p.onlineOnly }))}
           >
-            <Ionicons
+            <Icon
               name={draft.onlineOnly ? "checkmark-circle" : "ellipse-outline"}
               size={22}
               color={draft.onlineOnly ? themeColors.brandNavy : themeColors.textMuted}
@@ -155,7 +155,7 @@ export function TrainerBrowseFiltersSheet({ visible, value, onApply, onDismiss }
             style={[styles.onlineRow, draft.hasOpenSlots && styles.onlineRowActive]}
             onPress={() => setDraft((p) => ({ ...p, hasOpenSlots: !p.hasOpenSlots }))}
           >
-            <Ionicons
+            <Icon
               name={draft.hasOpenSlots ? "checkmark-circle" : "ellipse-outline"}
               size={22}
               color={draft.hasOpenSlots ? themeColors.brandNavy : themeColors.textMuted}
@@ -169,7 +169,7 @@ export function TrainerBrowseFiltersSheet({ visible, value, onApply, onDismiss }
               {draft.selectedCategories.map((cat) => (
                 <Pressable key={cat} style={styles.selectedChip} onPress={() => toggleCategory(cat)}>
                   <Text style={styles.selectedChipText}>{cat}</Text>
-                  <Ionicons name="close" size={14} color={themeColors.brandNavy} />
+                  <Icon name="close" size={14} color={themeColors.brandNavy} />
                 </Pressable>
               ))}
             </View>

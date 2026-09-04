@@ -3,7 +3,6 @@ import {
   useDrawerProgress,
   type DrawerContentComponentProps,
 } from "@react-navigation/drawer";
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { localizedNavLabel } from "../i18n/navLabels";
@@ -32,6 +31,7 @@ import { getActiveNavState, isNavEntryActive } from "./activeNavState";
 import { fetchStorageInfo } from "../features/home/api/homeApi";
 import { canAccessPracticeTools } from "../lib/locker/toolsPack";
 import { AccountType } from "../constants/accountType";
+import { Icon } from "@/components/ui";
 
 /** Wordmark uses full drawer width minus horizontal padding (drawer is 300px). */
 const DRAWER_LOGO_HORIZONTAL_PAD = space.md;
@@ -201,7 +201,7 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
                 active && { backgroundColor: `${colors.sidebarActive}18` },
               ]}
             >
-              <Ionicons
+              <Icon
                 name={entry.icon}
                 size={22}
                 color={active ? colors.sidebarActive : colors.textSecondary}
@@ -235,7 +235,7 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
         }}
       >
         <View style={styles.iconWrap}>
-          <Ionicons
+          <Icon
             name={isGuest ? "log-in-outline" : "log-out-outline"}
             size={22}
             color={isGuest ? colors.brandAccent : colors.danger}

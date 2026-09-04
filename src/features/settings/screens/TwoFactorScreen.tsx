@@ -13,7 +13,6 @@
  * but renders harmlessly for trainees if linked directly.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useMemo, useState } from "react";
 import {
@@ -36,6 +35,7 @@ import {
 } from "../../../components/ui";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 import {
   disableTwoFactor,
   fetchTrustedDevices,
@@ -246,7 +246,7 @@ export function TwoFactorScreen() {
               justifyContent: "center",
             }}
           >
-            <Ionicons name="shield-checkmark" size={20} color={c.success} />
+            <Icon name="shield-checkmark" size={20} color={c.success} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[typography.titleSm, { color: c.text }]}>
@@ -281,7 +281,7 @@ export function TwoFactorScreen() {
 
       <Card variant="outlined" padding="md" style={{ marginBottom: space.md }}>
         <View style={{ flexDirection: "row", gap: space.sm }}>
-          <Ionicons name="lock-closed-outline" size={20} color={c.iconPrimary} />
+          <Icon name="lock-closed-outline" size={20} color={c.iconPrimary} />
           <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>
             {t("twoFactor.intro", {
               defaultValue: "Add an extra OTP step for expert accounts so a leaked password alone can't unlock your business profile and payouts.",
@@ -315,7 +315,7 @@ export function TwoFactorScreen() {
                   onPress={() => setMethod(m)}
                   style={[styles.methodPill, active && styles.methodPillActive]}
                 >
-                  <Ionicons
+                  <Icon
                     name={m === "email" ? "mail-outline" : "chatbubble-outline"}
                     size={16}
                     color={active ? c.brandAccent : c.textMuted}
@@ -432,7 +432,7 @@ export function TwoFactorScreen() {
                     />
                   ) : null}
                   <View style={styles.deviceRow}>
-                    <Ionicons
+                    <Icon
                       name={d.current ? "phone-portrait" : "laptop-outline"}
                       size={22}
                       color={c.iconPrimary}

@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { CoachCarouselSkeleton, Skeleton } from "../../../../components/ui";
@@ -11,6 +10,7 @@ import {
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { HomeUserAvatar } from "./HomeUserAvatar";
+import { Icon } from "@/components/ui";
 
 const TILE_WIDTH = 136;
 const AVATAR_SIZE = 58;
@@ -57,7 +57,7 @@ export function GuestSeededCoachesSection({ onSelectTrainer }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
-        <Ionicons name="eye-outline" size={15} color={c.textSecondary} />
+        <Icon name="eye-outline" size={15} color={c.textSecondary} />
         <Text style={styles.title}>{t("traineeDiscover.guestSeededTitle")}</Text>
       </View>
       <ScrollView
@@ -86,7 +86,7 @@ export function GuestSeededCoachesSection({ onSelectTrainer }: Props) {
               <HomeUserAvatar uri={item.profile_picture} name={name} size={AVATAR_SIZE} />
               <Text style={styles.name} numberOfLines={2}>{name}</Text>
               <View style={styles.ctaRow}>
-                <Ionicons name="sparkles-outline" size={11} color={c.brandNavy} />
+                <Icon name="sparkles-outline" size={11} color={c.brandNavy} />
                 <Text style={styles.ctaText}>{t("traineeDiscover.guestSeededCta")}</Text>
               </View>
             </Pressable>

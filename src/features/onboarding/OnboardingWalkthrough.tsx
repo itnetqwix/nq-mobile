@@ -50,7 +50,6 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import * as SecureStore from "expo-secure-store";
-import { Ionicons } from "@expo/vector-icons";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../auth/context/AuthContext";
@@ -63,6 +62,7 @@ import {
   type AppColors,
 } from "../../theme";
 import { haptics } from "../../lib/haptics";
+import { Icon, type IconName } from "@/components/ui";
 
 /**
  * Versioned key so the redesign re-shows for users that already saw v1.
@@ -86,7 +86,7 @@ type StepAccent = keyof Pick<
 
 type Step = {
   id: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   /** Semantic palette key for the hero accent. */
   accent: StepAccent;
   titleKey: string;
@@ -415,7 +415,7 @@ export function OnboardingWalkthrough({
             accessibilityRole="button"
             accessibilityLabel={t("common.close", { defaultValue: "Close" })}
           >
-            <Ionicons name="close" size={22} color={c.textMuted} />
+            <Icon name="close" size={22} color={c.textMuted} />
           </Pressable>
 
           {/* Pager */}
@@ -496,7 +496,7 @@ export function OnboardingWalkthrough({
                 </Text>
               ) : (
                 <>
-                  <Ionicons name="arrow-back" size={16} color={c.textSecondary} />
+                  <Icon name="arrow-back" size={16} color={c.textSecondary} />
                   <Text style={[typography.button, { color: c.textSecondary }]}>
                     {t("common.back", { defaultValue: "Back" })}
                   </Text>
@@ -537,7 +537,7 @@ export function OnboardingWalkthrough({
                   ? t("onboarding.done", { defaultValue: "Get started" })
                   : t("onboarding.next", { defaultValue: "Next" })}
               </Text>
-              {!isLast && <Ionicons name="arrow-forward" size={16} color={c.brandTextOn} />}
+              {!isLast && <Icon name="arrow-forward" size={16} color={c.brandTextOn} />}
             </Pressable>
           </View>
         </View>
@@ -655,7 +655,7 @@ function OnboardingPage({
             heroStyle,
           ]}
         >
-          <Ionicons name={step.icon} size={42} color={c.brandTextOn} />
+          <Icon name={step.icon} size={42} color={c.brandTextOn} />
         </Animated.View>
       </View>
 

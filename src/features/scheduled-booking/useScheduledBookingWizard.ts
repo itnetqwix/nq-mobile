@@ -69,6 +69,7 @@ import {
   validateWalletPinBeforeSubmit,
 } from "../wallet/security/walletPinPaymentFlow";
 import { getTrainerBookability } from "../../lib/trainer/bookability";
+import { clearPendingPayment } from "../../lib/pendingPaymentGuard";
 
 export type ScheduledTrainer = Record<string, unknown> | null;
 
@@ -770,6 +771,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
       return { bookingInfo, lessonId };
     },
     onSuccess: (result) => {
+      void clearPendingPayment("scheduled");
       const bookingInfo = result?.bookingInfo;
       const lessonId = result?.lessonId;
       if (lessonId && bookingInfo && typeof bookingInfo === "object") {

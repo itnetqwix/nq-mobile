@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { DateTime } from "luxon";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -34,6 +33,7 @@ import {
 } from "../lib/groupTimeSlots";
 import { formatDisplayTime } from "../timeSlotUtils";
 import type { OccupiedSlotChip } from "../daySlotChips";
+import { Icon, type IconName } from "@/components/ui";
 
 type Props = {
   trainerId?: string;
@@ -59,7 +59,7 @@ type Props = {
   stepTransitioning?: boolean;
 };
 
-const PERIOD_ICONS: Record<TimeOfDayGroup, keyof typeof Ionicons.glyphMap> = {
+const PERIOD_ICONS: Record<TimeOfDayGroup, IconName> = {
   morning: "sunny-outline",
   afternoon: "partly-sunny-outline",
   evening: "moon-outline",
@@ -252,7 +252,7 @@ export function ScheduleStepDateTime({
                 accessibilityLabel={t("scheduledBooking.datetime.applySuggestion")}
               >
                 <View style={styles.suggestionIcon}>
-                  <Ionicons name="sparkles" size={16} color={c.brandAccent} />
+                  <Icon name="sparkles" size={16} color={c.brandAccent} />
                 </View>
                 <Text style={styles.suggestionDay} numberOfLines={1}>
                   {s.day}
@@ -300,12 +300,12 @@ export function ScheduleStepDateTime({
           </View>
         ) : errorMessage ? (
           <View style={styles.emptyCard}>
-            <Ionicons name="alert-circle-outline" size={28} color={c.danger} />
+            <Icon name="alert-circle-outline" size={28} color={c.danger} />
             <Text style={styles.emptyTitle}>{errorMessage}</Text>
           </View>
         ) : startCandidates.length === 0 && occupiedChips.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Ionicons name="calendar-clear-outline" size={32} color={c.textMuted} />
+            <Icon name="calendar-clear-outline" size={32} color={c.textMuted} />
             <Text style={styles.emptyTitle}>{t("scheduledBooking.datetime.emptyTitle")}</Text>
             <Text style={styles.emptySub}>{t("scheduledBooking.datetime.emptySub")}</Text>
             <Text style={styles.emptyHint}>{t("scheduledBooking.datetime.tryAnotherDuration")}</Text>
@@ -326,7 +326,7 @@ export function ScheduleStepDateTime({
               return (
                 <View key={period} style={styles.periodBlock}>
                   <View style={styles.periodHeader}>
-                    <Ionicons name={PERIOD_ICONS[period]} size={16} color={c.brandNavy} />
+                    <Icon name={PERIOD_ICONS[period]} size={16} color={c.brandNavy} />
                     <Text style={styles.periodTitle}>
                       {t(`scheduledBooking.datetime.${period}`)}
                     </Text>

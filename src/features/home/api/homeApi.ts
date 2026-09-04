@@ -2,6 +2,7 @@ import { apiClient } from "../../../api/client";
 import { API_ROUTES } from "../../../config/apiRoutes";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { dedupeRowsById, dedupeTrainersById } from "../../../lib/lists/trainerListUtils";
+import { idempotencyHeaders, newIdempotencyKey, stableIdempotencyKey } from "../../../lib/idempotency";
 
 export { dedupeRowsById } from "../../../lib/lists/trainerListUtils";
 
@@ -755,12 +756,16 @@ export async function createStorageCheckout(
   periodEnd?: string;
   paymentMethod?: string;
 }> {
-  const res = await apiClient.post(API_ROUTES.user.storageCheckout, {
-    planId,
-    interval,
-    payment_method: opts?.paymentMethod ?? "card",
-    ...(opts?.pinSessionToken ? { pin_session_token: opts.pinSessionToken } : {}),
-  });
+  const res = await apiClient.post(
+    API_ROUTES.user.storageCheckout,
+    {
+      planId,
+      interval,
+      payment_method: opts?.paymentMethod ?? "card",
+      ...(opts?.pinSessionToken ? { pin_session_token: opts.pinSessionToken } : {}),
+    },
+    { headers: idempotencyHeaders(stableIdempotencyKey("storage-checkout", planId, interval)) }
+  );
   return (res.data?.data ?? res.data?.result ?? res.data) as {
     client_secret?: string;
     paymentIntentId?: string;
@@ -775,10 +780,21 @@ export async function confirmStorageCheckout(opts?: {
   paymentIntentId?: string | null;
   subscriptionId?: string | null;
 }): Promise<StoragePlanInfo & { ok?: boolean; status?: string }> {
-  const res = await apiClient.post(API_ROUTES.user.storageConfirm, {
-    payment_intent_id: opts?.paymentIntentId || undefined,
-    subscription_id: opts?.subscriptionId || undefined,
-  });
+  const res = await apiClient.post(
+    API_ROUTES.user.storageConfirm,
+    {
+      payment_intent_id: opts?.paymentIntentId || undefined,
+      subscription_id: opts?.subscriptionId || undefined,
+    },
+    {
+      headers: idempotencyHeaders(
+        stableIdempotencyKey(
+          "storage-confirm",
+          opts?.paymentIntentId || opts?.subscriptionId || newIdempotencyKey()
+        )
+      ),
+    }
+  );
   return (res.data?.data ?? res.data?.result ?? res.data) as StoragePlanInfo & {
     ok?: boolean;
     status?: string;

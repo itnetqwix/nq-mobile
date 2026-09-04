@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useStripe } from "@stripe/stripe-react-native";
 import { isStripePublishableKeyConfigured, STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../../../config/env";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -15,6 +14,8 @@ import {
 import { apiClient } from "../../../../api/client";
 import { API_ROUTES } from "../../../../config/apiRoutes";
 import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
+import { idempotencyHeaders, stableIdempotencyKey } from "../../../../lib/idempotency";
+import { stashPendingPayment, clearPendingPayment } from "../../../../lib/pendingPaymentGuard";
 import { requireOnlineForMoney } from "../../../../lib/network/requireOnlineForMoney";
 import { useNetworkOnline } from "../../../../lib/networkStatusStore";
 import {
@@ -42,6 +43,7 @@ import { useDefaultSavedCard } from "../../../wallet/hooks/useDefaultSavedCard";
 import { PricingBreakdownSummary } from "../../../payments/PricingBreakdownSummary";
 import type { PricingQuote } from "../../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../../payments/pricingTypes";
+import { Icon } from "@/components/ui";
 import {
   resolveMixedPortions,
   resolveWizardPayableAmount,
@@ -225,17 +227,25 @@ export function WizardStepPayment({
 
         const chargePortionCents = Math.round(amountDollars * 100);
 
-        const res = await apiClient.post(API_ROUTES.transaction.createPaymentIntent, {
-          amount: amountDollars,
-          destination: trainerStripeId || undefined,
-          commission,
-          couponCode: quote?.quoteId ? undefined : couponCode.trim().toLowerCase() || undefined,
-          _bookingType: resolvePaymentIntentBookingType(bookingType),
-          trainer_id: trainerId,
-          quoteId: quote?.quoteId,
-          billingAddress: billing,
-          chargePortionCents,
-        });
+        const res = await apiClient.post(
+          API_ROUTES.transaction.createPaymentIntent,
+          {
+            amount: amountDollars,
+            destination: trainerStripeId || undefined,
+            commission,
+            couponCode: quote?.quoteId ? undefined : couponCode.trim().toLowerCase() || undefined,
+            _bookingType: resolvePaymentIntentBookingType(bookingType),
+            trainer_id: trainerId,
+            quoteId: quote?.quoteId,
+            billingAddress: billing,
+            chargePortionCents,
+          },
+          {
+            headers: idempotencyHeaders(
+              stableIdempotencyKey("create-pi", bookingType, trainerId, chargePortionCents)
+            ),
+          }
+        );
         if (isStale()) return null;
         const parsed = parseCreatePaymentIntentResponse(res);
         if (parsed.skip) {
@@ -454,8 +464,10 @@ export function WizardStepPayment({
         });
         return;
       }
+      void stashPendingPayment(bookingType);
       const { error } = await presentPaymentSheet();
       if (error) {
+        void clearPendingPayment(bookingType);
         if (error.code !== "Canceled") {
           Alert.alert("Payment failed", error.message);
         }
@@ -487,6 +499,7 @@ export function WizardStepPayment({
     completePayment,
     totalToCharge,
     pricingQuote,
+    bookingType,
   ]);
 
   const handlePay = useCallback(async () => {
@@ -497,8 +510,10 @@ export function WizardStepPayment({
     }
     setPaying(true);
     try {
+      void stashPendingPayment(bookingType);
       const { error } = await presentPaymentSheet();
       if (error) {
+        void clearPendingPayment(bookingType);
         if (error.code !== "Canceled") {
           Alert.alert("Payment failed", error.message);
         }
@@ -516,7 +531,7 @@ export function WizardStepPayment({
     } finally {
       setPaying(false);
     }
-  }, [priceInfo, presentPaymentSheet, completePayment, totalToCharge, pricingQuote, payableAmount]);
+  }, [priceInfo, presentPaymentSheet, completePayment, totalToCharge, pricingQuote, payableAmount, bookingType]);
 
   const isFree = payableAmount <= 0 || priceInfo?.skip === true;
   const activePricingQuote = wallet.canPayWithWallet
@@ -534,7 +549,7 @@ export function WizardStepPayment({
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
         >
-          <Ionicons name="cloud-offline-outline" size={20} color={c.danger} />
+          <Icon name="cloud-offline-outline" size={20} color={c.danger} />
           <Text style={styles.offlineText}>
             You're offline. Connect to book or pay — we won't charge from a
             cached quote.
@@ -580,7 +595,7 @@ export function WizardStepPayment({
 
       {!loading && setupError ? (
         <View style={styles.errorBox} accessibilityRole="alert" accessibilityLiveRegion="polite">
-          <Ionicons name="alert-circle-outline" size={22} color={c.danger} />
+          <Icon name="alert-circle-outline" size={22} color={c.danger} />
           <Text style={styles.errorText}>{setupError}</Text>
           <Pressable
             style={sharedStepStyles.primaryBtn}
@@ -632,7 +647,7 @@ export function WizardStepPayment({
             {paying || paySuccess ? (
               <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.brandTextOn}>
                 <>
-                  <Ionicons name="wallet-outline" size={18} color={c.brandTextOn} />
+                  <Icon name="wallet-outline" size={18} color={c.brandTextOn} />
                   <Text style={sharedStepStyles.primaryBtnText}>
                     Pay {fmt(totalToCharge, { currency: activeCurrency })} with wallet (
                     {fmt(wallet.available, { currency: activeCurrency })} available)
@@ -641,7 +656,7 @@ export function WizardStepPayment({
               </LoadingSuccessLabel>
             ) : (
               <>
-                <Ionicons name="wallet-outline" size={18} color={c.brandTextOn} />
+                <Icon name="wallet-outline" size={18} color={c.brandTextOn} />
                 <Text style={sharedStepStyles.primaryBtnText}>
                   Pay {fmt(totalToCharge, { currency: activeCurrency })} with wallet (
                   {fmt(wallet.available, { currency: activeCurrency })} available)
@@ -664,7 +679,7 @@ export function WizardStepPayment({
             {paying || paySuccess ? (
               <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.iconPrimary}>
                 <>
-                  <Ionicons name="card-outline" size={18} color={c.iconPrimary} />
+                  <Icon name="card-outline" size={18} color={c.iconPrimary} />
                   <Text style={[sharedStepStyles.primaryBtnText, { color: c.iconPrimary }]}>
                     Pay with card
                   </Text>
@@ -672,7 +687,7 @@ export function WizardStepPayment({
               </LoadingSuccessLabel>
             ) : (
               <>
-                <Ionicons name="card-outline" size={18} color={c.iconPrimary} />
+                <Icon name="card-outline" size={18} color={c.iconPrimary} />
                 <Text style={[sharedStepStyles.primaryBtnText, { color: c.iconPrimary }]}>
                   Pay with card
                 </Text>
@@ -718,7 +733,7 @@ export function WizardStepPayment({
             {paying || paySuccess ? (
               <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.brandTextOn}>
                 <>
-                  <Ionicons name="wallet-outline" size={18} color={c.brandTextOn} />
+                  <Icon name="wallet-outline" size={18} color={c.brandTextOn} />
                   <Text style={sharedStepStyles.primaryBtnText}>
                     Pay {fmt(mixedSplit.walletPortion, { currency: activeCurrency })} wallet +{" "}
                     {fmt(mixedSplit.cardPortion, { currency: activeCurrency })} card
@@ -727,7 +742,7 @@ export function WizardStepPayment({
               </LoadingSuccessLabel>
             ) : (
               <>
-                <Ionicons name="wallet-outline" size={18} color={c.brandTextOn} />
+                <Icon name="wallet-outline" size={18} color={c.brandTextOn} />
                 <Text style={sharedStepStyles.primaryBtnText}>
                   Pay {fmt(mixedSplit.walletPortion, { currency: activeCurrency })} wallet +{" "}
                   {fmt(mixedSplit.cardPortion, { currency: activeCurrency })} card
@@ -799,7 +814,7 @@ export function WizardStepPayment({
               color={wallet.canPayWithWallet && !isFree ? c.iconPrimary : c.brandTextOn}
             >
               <>
-                <Ionicons
+                <Icon
                   name={isFree ? "checkmark-circle" : "card-outline"}
                   size={18}
                   color={wallet.canPayWithWallet && !isFree ? c.iconPrimary : c.brandTextOn}
@@ -820,7 +835,7 @@ export function WizardStepPayment({
             </LoadingSuccessLabel>
           ) : (
             <>
-              <Ionicons
+              <Icon
                 name={isFree ? "checkmark-circle" : "card-outline"}
                 size={18}
                 color={wallet.canPayWithWallet && !isFree ? c.iconPrimary : c.brandTextOn}

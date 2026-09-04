@@ -1,11 +1,11 @@
 import React, { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
+import { Icon } from "@/components/ui";
 import {
   dismissPayoutSetupBanner,
   fetchWalletBalance,
@@ -49,7 +49,7 @@ export function TrainerPayoutSetupBanner({ onSetup, onOpenWallet }: Props) {
 
   return (
     <View style={styles.banner}>
-      <Ionicons name="card-outline" size={22} color={c.brandNavy} />
+      <Icon name="card-outline" size={22} color={c.brandNavy} />
       <View style={styles.textCol}>
         <Text style={styles.title}>
           {t("trainerDashboard.payoutSetupTitle", {
@@ -91,7 +91,7 @@ export function TrainerPayoutSetupBanner({ onSetup, onOpenWallet }: Props) {
         accessibilityLabel={t("common.dismiss", { defaultValue: "Dismiss" })}
         hitSlop={8}
       >
-        <Ionicons name="close" size={18} color={c.textMuted} />
+        <Icon name="close" size={18} color={c.textMuted} />
       </Pressable>
     </View>
   );

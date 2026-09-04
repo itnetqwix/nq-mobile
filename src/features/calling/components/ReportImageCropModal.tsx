@@ -2,7 +2,6 @@
  * Crop UI with move + corner resize (web react-image-crop parity).
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import * as ImageManipulator from "expo-image-manipulator";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -18,6 +17,7 @@ import {
 } from "react-native";
 import { useThemeColors, useThemedStyles } from "../../../theme";
 import { meetingTheme } from "../meetingTheme";
+import { Icon } from "@/components/ui";
 
 type CropRect = { x: number; y: number; width: number; height: number };
 
@@ -236,7 +236,7 @@ export function ReportImageCropModal({ visible, imageUri, onClose, onCropped }: 
         <View style={styles.header}>
           <Text style={styles.title}>Crop frame</Text>
           <Pressable onPress={onClose} hitSlop={12}>
-            <Ionicons name="close" size={24} color={themeColors.text} />
+            <Icon name="close" size={24} color={themeColors.text} />
           </Pressable>
         </View>
         <Text style={styles.hint}>

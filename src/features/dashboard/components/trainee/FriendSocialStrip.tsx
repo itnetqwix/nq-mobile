@@ -1,6 +1,5 @@
 import React from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { getS3ImageUrl } from "../../../../lib/imageUtils";
 import {
   getTrainerFriendsWhoBooked,
@@ -8,6 +7,7 @@ import {
   type TrainerFriendPeer,
 } from "../../../bookexpert/lib/trainerUtils";
 import { useThemeColors, useThemedStyles } from "../../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   trainer: Record<string, unknown>;
@@ -39,7 +39,7 @@ function PeerAvatar({
       ) : (
         <View style={[styles.avatar, styles.avatarFallback]}>
           <View style={styles.initialCircle}>
-            <Ionicons name="person" size={12} color={c.brandTextOn} />
+            <Icon name="person" size={12} color={c.brandTextOn} />
           </View>
         </View>
       )}
@@ -49,7 +49,7 @@ function PeerAvatar({
           badge === "heart" ? styles.badgeHeart : styles.badgeCalendar,
         ]}
       >
-        <Ionicons
+        <Icon
           name={badge === "heart" ? "heart" : "calendar"}
           size={8}
           color={c.brandTextOn}

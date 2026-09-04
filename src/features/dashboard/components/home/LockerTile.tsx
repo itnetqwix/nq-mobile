@@ -1,9 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { radii, shadows, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import type { LockerTileConfig } from "./types";
+import { Icon } from "@/components/ui";
 
 type Props = {
   tile: LockerTileConfig;
@@ -92,7 +92,7 @@ export function LockerTile({ tile, onPress, variant = "grid" }: Props) {
     >
       <View style={styles.row}>
         <View style={styles.iconWrap}>
-          <Ionicons name={tile.icon} size={compact ? 16 : 18} color={accentFg} />
+          <Icon name={tile.icon} size={compact ? 16 : 18} color={accentFg} />
         </View>
         {compact ? (
           <View style={styles.textBlock}>
@@ -118,7 +118,7 @@ export function LockerTile({ tile, onPress, variant = "grid" }: Props) {
       )}
       <View style={styles.ctaRow}>
         <Text style={styles.cta}>{t("locker.tileOpen")}</Text>
-        <Ionicons name="arrow-forward" size={11} color={accentFg} />
+        <Icon name="arrow-forward" size={11} color={accentFg} />
       </View>
     </Pressable>
   );

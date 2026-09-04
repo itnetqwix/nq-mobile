@@ -1,11 +1,11 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { Avatar, OnlinePulseBorder } from "../../../../components/ui";
 import { getS3ImageUrl } from "../../../../lib/imageUtils";
 import { radii, space, typography, useTheme, useThemeColors, themedShadow, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { HomeUserAvatar } from "../home/HomeUserAvatar";
+import { Icon } from "@/components/ui";
 
 export const PERSON_TILE_WIDTH = 108;
 export const PERSON_TILE_AVATAR = 44;
@@ -73,7 +73,7 @@ export function DashboardPersonTile({
       </Text>
       {showRating ? (
         <View style={styles.ratingRow}>
-          <Ionicons name="star" size={11} color={c.warning} />
+          <Icon name="star" size={11} color={c.warning} />
           <Text style={styles.ratingText}>{rating!.toFixed(1)}</Text>
           {reviewCount != null && reviewCount > 0 ? (
             <Text style={styles.reviewText}>({reviewCount})</Text>
@@ -82,7 +82,7 @@ export function DashboardPersonTile({
       ) : null}
       {mostLiked ? (
         <View style={styles.mostLikedRow}>
-          <Ionicons name="heart" size={10} color={c.danger} />
+          <Icon name="heart" size={10} color={c.danger} />
           <Text style={styles.mostLikedText}>{t("traineeDiscover.mostLiked")}</Text>
         </View>
       ) : null}

@@ -1,6 +1,5 @@
 import React from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
 import {
@@ -30,6 +29,7 @@ import {
 import { MeetingTopToolButton } from "./MeetingTopToolButton";
 import { durations } from "../../../theme/motion";
 import { useReduceMotion } from "../../../lib/a11y";
+import { Icon } from "@/components/ui";
 
 type ChromeInsets = {
   top: number;
@@ -288,7 +288,7 @@ export function MeetingChrome(props: {
               onPress={openAudioOutputPicker}
               label={`Audio: ${audioRoute.routeLabel}`}
             >
-              <Ionicons name="volume-high-outline" size={16} color={meetingTheme.text} />
+              <Icon name="volume-high-outline" size={16} color={meetingTheme.text} />
             </MeetingTopToolButton>
           </View>
         ) : null}

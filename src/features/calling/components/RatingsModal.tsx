@@ -24,7 +24,6 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 
 import { AccountType } from "../../../constants/accountType";
 import { postRating } from "../postSessionApi";
@@ -33,6 +32,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useSubmitGuard } from "../../../lib/timing";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -253,7 +253,7 @@ export function RatingsModal({
                   accessibilityLabel={t("common.close")}
                   disabled={mandatorySubmit}
                 >
-                  <Ionicons
+                  <Icon
                     name="close"
                     size={22}
                     color={mandatorySubmit ? "transparent" : c.textMuted}
@@ -416,7 +416,7 @@ function StarsRow({
           const fill = Math.max(0, Math.min(1, value - (n - 1)));
           return (
             <View key={n} style={{ width: 30, height: 30 }}>
-              <Ionicons
+              <Icon
                 name="star-outline"
                 size={26}
                 color={c.neutral300}
@@ -432,7 +432,7 @@ function StarsRow({
                   overflow: "hidden",
                 }}
               >
-                <Ionicons
+                <Icon
                   name="star"
                   size={26}
                   color={c.warning}

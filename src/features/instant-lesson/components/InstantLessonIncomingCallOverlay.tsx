@@ -3,7 +3,6 @@
  * Accept confirms the session; joining happens in-app under the join timer.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -25,6 +24,7 @@ import { confirmTrainerDecline } from "../confirmTrainerDecline";
 import { useInstantLesson } from "../InstantLessonContext";
 import { useNativeIncomingCallUi } from "../useNativeIncomingCallUi";
 import { InstantLessonDeadlineChip } from "./InstantLessonDeadlineChip";
+import { Icon } from "@/components/ui";
 
 export function InstantLessonIncomingCallOverlay() {
   const { t } = useAppTranslation();
@@ -115,7 +115,7 @@ export function InstantLessonIncomingCallOverlay() {
       >
         <View style={styles.card}>
           <View style={styles.header}>
-            <Ionicons name="flash" size={22} color={c.brandAccent} />
+            <Icon name="flash" size={22} color={c.brandAccent} />
             <Text style={styles.headerTitle}>{t("instantLesson.incomingTitle")}</Text>
           </View>
 
@@ -172,7 +172,7 @@ export function InstantLessonIncomingCallOverlay() {
               disabled={accepting}
               accessibilityLabel={t("instantLesson.declineA11y")}
             >
-              <Ionicons name="close" size={36} color={c.brandTextOn} />
+              <Icon name="close" size={36} color={c.brandTextOn} />
               <Text style={styles.actionLabel}>{t("instantLesson.decline")}</Text>
             </Pressable>
             {/* ponytail: no Animated.View scale around Confirm — Android drops Pressable hits under transform. */}
@@ -190,7 +190,7 @@ export function InstantLessonIncomingCallOverlay() {
               {accepting ? (
                 <ActivityIndicator color={c.brandTextOn} />
               ) : (
-                <Ionicons name="checkmark" size={40} color={c.brandTextOn} />
+                <Icon name="checkmark" size={40} color={c.brandTextOn} />
               )}
               <Text style={styles.actionLabel}>
                 {accepting

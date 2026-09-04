@@ -1,9 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../../lib/haptics";
 import { radii, space, typography, useTheme, themedShadow, useThemeColors, useThemedStyles } from "../../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   onPress: () => void;
@@ -35,7 +35,7 @@ export function FreeIntroLessonHero({ onPress }: Props) {
       accessibilityLabel={t("guest.hero.freeIntroCta")}
     >
       <View style={styles.eyebrowPill}>
-        <Ionicons name="sparkles" size={12} color={c.brandTextOn} />
+        <Icon name="sparkles" size={12} color={c.brandTextOn} />
         <Text style={styles.eyebrow}>{t("guest.hero.freeIntroEyebrow")}</Text>
       </View>
       <Text style={styles.title}>{t("guest.hero.freeIntroTitle")}</Text>
@@ -45,7 +45,7 @@ export function FreeIntroLessonHero({ onPress }: Props) {
           <Text style={[styles.ctaText, { color: c.brandNavy }]}>
             {t("guest.hero.freeIntroCta")}
           </Text>
-          <Ionicons name="arrow-forward" size={16} color={c.brandNavy} />
+          <Icon name="arrow-forward" size={16} color={c.brandNavy} />
         </View>
       </View>
       <View style={styles.decorOne} />

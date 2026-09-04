@@ -3,7 +3,6 @@
  * Stitch Studio Court sheet: dimmed stage + bottom reason sheet (design-level only).
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -19,6 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { meetingTheme } from "../meetingTheme";
+import { Icon, type IconName } from "@/components/ui";
 import {
   earlyEndReasonsForRole,
   isValidEarlyEndReason,
@@ -43,7 +43,7 @@ type Props = {
   reportDone?: boolean;
 };
 
-const REASON_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
+const REASON_ICONS: Record<string, IconName> = {
   session_completed_early: "checkmark-done",
   technical_issue: "cloud-offline-outline",
   scheduling_conflict: "calendar-outline",
@@ -143,7 +143,7 @@ export function EarlyEndReasonModal({
                   accessibilityState={{ selected: on }}
                 >
                   <View style={[styles.reasonIcon, on && styles.reasonIconOn]}>
-                    <Ionicons
+                    <Icon
                       name={icon}
                       size={20}
                       color={on ? meetingTheme.white : "#005faf"}
@@ -152,7 +152,7 @@ export function EarlyEndReasonModal({
                   <Text style={[styles.reasonText, on && styles.reasonTextOn]} numberOfLines={2}>
                     {opt.label}
                   </Text>
-                  <Ionicons
+                  <Icon
                     name={on ? "checkmark-circle" : "ellipse-outline"}
                     size={22}
                     color={on ? "#005faf" : "#c6c5d5"}
@@ -190,7 +190,7 @@ export function EarlyEndReasonModal({
               accessibilityRole="button"
               accessibilityLabel={confirmLabel}
             >
-              <Ionicons name="stop-circle" size={20} color={meetingTheme.white} />
+              <Icon name="stop-circle" size={20} color={meetingTheme.white} />
               <Text style={styles.btnPrimaryText}>{busy ? "Working…" : confirmLabel}</Text>
             </Pressable>
             <Pressable
@@ -218,7 +218,7 @@ export function EarlyEndReasonModal({
                 accessibilityRole="button"
                 accessibilityLabel={reportLabel}
               >
-                <Ionicons name="flag-outline" size={16} color={meetingTheme.danger ?? "#ba1a1a"} />
+                <Icon name="flag-outline" size={16} color={meetingTheme.danger ?? "#ba1a1a"} />
                 <Text style={styles.btnReportText}>
                   {reportDone ? "Report sent" : reportBusy ? "Sending…" : reportLabel}
                 </Text>

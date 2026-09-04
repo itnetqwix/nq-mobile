@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
@@ -21,6 +20,7 @@ import {
 import { useMediaViewport } from "../../../components/media/useMediaViewport";
 import { immersiveMediaColors, typography, useThemedStyles } from "../../../theme";
 import type { ChatMediaItem } from "../lib/chatMediaUtils";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -178,7 +178,7 @@ export function ChatMediaViewerModal({ visible, items, initialIndex, onClose }: 
             onPress={() => goTo(index - 1)}
             accessibilityLabel={t("chatMedia.previousA11y")}
           >
-            <Ionicons name="chevron-back" size={28} color={immersiveMediaColors.brandTextOn} />
+            <Icon name="chevron-back" size={28} color={immersiveMediaColors.brandTextOn} />
           </Pressable>
         ) : null}
 
@@ -188,12 +188,12 @@ export function ChatMediaViewerModal({ visible, items, initialIndex, onClose }: 
             onPress={() => goTo(index + 1)}
             accessibilityLabel={t("chatMedia.nextA11y")}
           >
-            <Ionicons name="chevron-forward" size={28} color={immersiveMediaColors.brandTextOn} />
+            <Icon name="chevron-forward" size={28} color={immersiveMediaColors.brandTextOn} />
           </Pressable>
         ) : null}
 
         <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 10 }]}>
-          <Ionicons
+          <Icon
             name={current?.type === "video" ? "videocam" : "image"}
             size={16}
             color={immersiveMediaColors.textSecondary}
@@ -230,7 +230,7 @@ function MediaPage({
   if (failed) {
     return (
       <View style={[styles.failBox, { width, height }]}>
-        <Ionicons name="image-outline" size={40} color={immersiveMediaColors.textMuted} />
+        <Icon name="image-outline" size={40} color={immersiveMediaColors.textMuted} />
         <Text style={styles.failText}>{t("chatMedia.loadFailed")}</Text>
       </View>
     );

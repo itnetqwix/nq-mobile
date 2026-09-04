@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -20,6 +19,7 @@ import {
   useThemeColors,
 } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon } from "@/components/ui";
 
 const DAYS = [
   "monday",
@@ -394,7 +394,7 @@ export function WeeklyAvailabilityPainter({
         style={styles.clearAllBtn}
         accessibilityRole="button"
       >
-        <Ionicons name="trash-outline" size={14} color={c.textMuted} />
+        <Icon name="trash-outline" size={14} color={c.textMuted} />
         <Text style={[styles.clearAllText, { color: c.textMuted }]}>
           {t("trainerSchedule.painterClearAll")}
         </Text>

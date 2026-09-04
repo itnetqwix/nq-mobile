@@ -23,10 +23,10 @@
  * conveyed.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { useThemeColors } from "../../theme";
+import { Icon } from "./Icon";
 
 export const MORPH_THRESHOLD = 72;
 
@@ -85,10 +85,10 @@ export function MorphRefreshHeader({ pullValue, released, refreshing }: MorphRef
         ]}
       >
         {showCheck ? (
-          <Ionicons name="checkmark" size={20} color={c.successTextOn} />
+          <Icon name="checkmark" size={20} color={c.successTextOn} />
         ) : (
           <Animated.View style={{ transform: [{ rotate }] }}>
-            <Ionicons name="arrow-down" size={20} color={c.brandAccent} />
+            <Icon name="arrow-down" size={20} color={c.brandAccent} />
           </Animated.View>
         )}
       </View>

@@ -13,10 +13,10 @@
  * surfaces opt-in.
  */
 
-import type { Ionicons } from "@expo/vector-icons";
 import { AccountType, type AccountTypeValue } from "../constants/accountType";
 import type { DashboardRouteId } from "../features/dashboard/config/dashboardRoutes";
 import type { ShellSurfaceRouteId, MainTabParamList } from "./types";
+import { type IconName } from "@/components/ui";
 
 export type NavTarget =
   /** Bottom-tab destination. */
@@ -31,8 +31,8 @@ export type NavMatrixEntry = {
   id: string;
   /** Display label across every surface. */
   label: string;
-  /** Ionicons glyph name. */
-  icon: keyof typeof Ionicons.glyphMap;
+  /** Hugeicons glyph name. */
+  icon: IconName;
   /** Canonical destination. Every surface routes to the same place. */
   target: NavTarget;
   /** Which menu surfaces should render this entry. */

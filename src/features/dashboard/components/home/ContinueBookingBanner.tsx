@@ -1,9 +1,9 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { getTrainerName } from "../../../bookexpert/lib/trainerUtils";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   trainer: Record<string, unknown>;
@@ -24,7 +24,7 @@ export function ContinueBookingBanner({ trainer, mode, onContinue, onDismiss }: 
       accessibilityRole="summary"
     >
       <View style={styles.row}>
-        <Ionicons name="calendar" size={22} color={c.brandNavy} />
+        <Icon name="calendar" size={22} color={c.brandNavy} />
         <View style={styles.copy}>
           <Text style={[styles.title, { color: c.text }]}>
             {t("continueBooking.title", { defaultValue: "Finish your booking" })}

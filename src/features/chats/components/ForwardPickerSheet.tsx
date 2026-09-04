@@ -10,7 +10,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "../../../api/client";
 import { API_ROUTES } from "../../../config/apiRoutes";
@@ -21,6 +20,7 @@ import { haptics } from "../../../lib/haptics";
 import { useThemeColors } from "../../../theme";
 import { forwardChatMessage } from "../api/chatActionsApi";
 import { useChatOverlayStyles } from "../hooks/useChatOverlayStyles";
+import { Icon } from "@/components/ui";
 
 type Conversation = {
   _id: string;
@@ -130,12 +130,12 @@ export function ForwardPickerSheet({
           <View style={styles.headerRowBetween}>
             <Text style={styles.sheetTitle}>Forward to…</Text>
             <Pressable hitSlop={12} onPress={onClose}>
-              <Ionicons name="close" size={22} color={c.textSecondary} />
+              <Icon name="close" size={22} color={c.textSecondary} />
             </Pressable>
           </View>
 
           <View style={styles.searchBar}>
-            <Ionicons name="search" size={18} color={c.textMuted} />
+            <Icon name="search" size={18} color={c.textMuted} />
             <TextInput
               value={search}
               onChangeText={setSearch}
@@ -184,7 +184,7 @@ export function ForwardPickerSheet({
                     </View>
                     <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
                       {checked ? (
-                        <Ionicons name="checkmark" size={16} color={c.brandTextOn} />
+                        <Icon name="checkmark" size={16} color={c.brandTextOn} />
                       ) : null}
                     </View>
                   </Pressable>
@@ -206,7 +206,7 @@ export function ForwardPickerSheet({
               (!selectedIds.length || submitting) && styles.sendBtnDisabled,
             ]}
           >
-            <Ionicons name="paper-plane" size={16} color={c.brandTextOn} />
+            <Icon name="paper-plane" size={16} color={c.brandTextOn} />
             <Text style={styles.sendLabel}>
               {submitting
                 ? "Sending…"

@@ -14,12 +14,12 @@
  * key → visibility map and clears it after `clearAfterMs` (default 1800ms).
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef } from "react";
 import { Animated, StyleSheet, Text } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useReduceMotion } from "../../lib/a11y";
 import { space, typography, useThemeColors } from "../../theme";
+import { Icon } from "./Icon";
 
 export type InlineSavedIndicatorProps = {
   visible: boolean;
@@ -83,7 +83,7 @@ export function InlineSavedIndicator({
         },
       ]}
     >
-      <Ionicons
+      <Icon
         name={isError ? "alert-circle" : "checkmark-circle"}
         size={14}
         color={isError ? c.danger : c.success}

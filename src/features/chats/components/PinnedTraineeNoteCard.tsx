@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -24,6 +23,7 @@ import {
   setTraineeNoteCollapsed,
 } from "../lib/chatPinnedUiPrefs";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   traineeId: string;
@@ -84,7 +84,7 @@ export function PinnedTraineeNoteCard({ traineeId, traineeName }: Props) {
           accessibilityState={{ expanded: !collapsed }}
         >
           <View style={[styles.iconBubble, { backgroundColor: c.brandAccent }]}>
-            <Ionicons name="bookmark" size={12} color={c.brandTextOn} />
+            <Icon name="bookmark" size={12} color={c.brandTextOn} />
           </View>
           <Text style={[styles.title, { color: c.brandAccent }]}>
             {t("traineeNote.pinnedLabel")}
@@ -96,10 +96,10 @@ export function PinnedTraineeNoteCard({ traineeId, traineeName }: Props) {
               onPress={() => setEditorOpen(true)}
               accessibilityLabel={t("traineeNote.editA11y")}
             >
-              <Ionicons name="pencil" size={14} color={c.brandAccent} />
+              <Icon name="pencil" size={14} color={c.brandAccent} />
             </Pressable>
           ) : null}
-          <Ionicons
+          <Icon
             name={collapsed ? "chevron-down" : "chevron-up"}
             size={16}
             color={c.textMuted}
@@ -144,7 +144,7 @@ export function PinnedTraineeNoteCard({ traineeId, traineeName }: Props) {
               <Text style={[styles.emptyText, { color: c.textMuted }]}>
                 {t("traineeNote.addCta", { name: traineeName ?? "this trainee" })}
               </Text>
-              <Ionicons name="add-circle-outline" size={16} color={c.brandAccent} />
+              <Icon name="add-circle-outline" size={16} color={c.brandAccent} />
             </Pressable>
           )
         ) : note ? (
@@ -255,7 +255,7 @@ function NoteEditorSheet({
             </Text>
           </View>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={24} color={c.text} />
+            <Icon name="close" size={24} color={c.text} />
           </Pressable>
         </View>
 
@@ -298,7 +298,7 @@ function NoteEditorSheet({
               disabled={!tagInput.trim()}
               accessibilityRole="button"
             >
-              <Ionicons
+              <Icon
                 name="add"
                 size={16}
                 color={tagInput.trim() ? c.brandTextOn : c.textMuted}
@@ -314,7 +314,7 @@ function NoteEditorSheet({
                   style={[styles.tagChipEditable, { borderColor: c.brandAccent }]}
                 >
                   <Text style={[styles.tagText, { color: c.brandAccent }]}>{tag}</Text>
-                  <Ionicons name="close-circle" size={12} color={c.brandAccent} />
+                  <Icon name="close-circle" size={12} color={c.brandAccent} />
                 </Pressable>
               ))}
             </View>
@@ -341,7 +341,7 @@ function NoteEditorSheet({
               style={[styles.deleteBtn, { borderColor: c.error }]}
               accessibilityRole="button"
             >
-              <Ionicons name="trash-outline" size={16} color={c.error} />
+              <Icon name="trash-outline" size={16} color={c.error} />
               <Text style={[styles.deleteText, { color: c.error }]}>
                 {t("traineeNote.delete")}
               </Text>

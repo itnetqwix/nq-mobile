@@ -2,6 +2,7 @@ import React, { useEffect, useState, type ReactNode } from "react";
 import {
   STRIPE_APPLE_MERCHANT_IDENTIFIER,
   STRIPE_PUBLISHABLE_KEY,
+  stripePublishableKeyMode,
 } from "../config/env";
 
 type Props = {
@@ -41,6 +42,14 @@ export function LazyStripeProvider({ children }: Props) {
       );
     }
     return <>{children}</>;
+  }
+
+  if (__DEV__ && stripePublishableKeyMode() === "live") {
+    // eslint-disable-next-line no-console
+    console.warn(
+      "[nq-mobile] EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY is a LIVE key in a dev build — " +
+        "checkout will fail against any test-mode backend and any real payment sheet is a live charge."
+    );
   }
 
   if (!StripeProvider) {

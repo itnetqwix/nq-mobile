@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useNavigation } from "@react-navigation/native";
@@ -23,6 +22,7 @@ import { useShellHeaderTitle } from "../../../navigation/useShellHeaderTitle";
 import { fetchWalletLedger } from "../walletApi";
 import { formatLedgerAmount, ledgerReferenceLabel } from "../lib/ledgerLabels";
 import { FadeInView } from "../../../lib/motion/FadeInView";
+import { Icon } from "@/components/ui";
 
 const PAGE_SIZE = 25;
 
@@ -119,7 +119,7 @@ export function WalletActivityScreen() {
             }
           >
             <View style={styles.iconBox}>
-              <Ionicons name="swap-horizontal" size={18} color={c.iconPrimary} />
+              <Icon name="swap-horizontal" size={18} color={c.iconPrimary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>

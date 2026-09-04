@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -22,6 +21,7 @@ import { useAuth } from "../../auth/context/AuthContext";
 import { fetchStorageInfo } from "../../home/api/homeApi";
 import { canAccessPracticeTools } from "../../../lib/locker/toolsPack";
 import { AccountType } from "../../../constants/accountType";
+import { Icon } from "@/components/ui";
 
 /**
  * "More" surface — the second source of truth alongside the drawer. Both
@@ -121,7 +121,7 @@ export function MenuHomeScreen() {
           accessibilityLabel={t("menu.openSettings")}
           hitSlop={8}
         >
-          <Ionicons name="settings-outline" size={22} color={c.textMuted} />
+          <Icon name="settings-outline" size={22} color={c.textMuted} />
         </Pressable>
       </Card>
 
@@ -167,7 +167,7 @@ export function MenuHomeScreen() {
         accessibilityRole="button"
         accessibilityLabel={t("auth.signOutLower")}
       >
-        <Ionicons name="log-out-outline" size={20} color={c.danger} />
+        <Icon name="log-out-outline" size={20} color={c.danger} />
         <Text style={styles.logoutText}>{t("auth.signOut")}</Text>
       </Pressable>
     </ScreenContainer>

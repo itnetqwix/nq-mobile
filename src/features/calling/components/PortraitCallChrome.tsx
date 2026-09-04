@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import {
   Pressable,
@@ -11,6 +10,7 @@ import { ImageWithSkeleton } from "../../../components/ui";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import type { CallParticipant } from "../types";
 import { meetingTheme } from "../meetingTheme";
+import { Icon, type IconName } from "@/components/ui";
 
 /**
  * Native portrait-calling chrome that wraps the in-session content (WebView for now,
@@ -68,7 +68,7 @@ export function PortraitCallChrome({
       <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
         {onMinimize ? (
           <Pressable hitSlop={10} onPress={onMinimize} style={styles.iconBtn}>
-            <Ionicons name="chevron-down" size={22} color={meetingTheme.text} />
+            <Icon name="chevron-down" size={22} color={meetingTheme.text} />
           </Pressable>
         ) : (
           <View style={styles.iconBtnPlaceholder} />
@@ -107,7 +107,7 @@ export function PortraitCallChrome({
           </View>
         </View>
         <Pressable hitSlop={10} onPress={onLeavePress} style={styles.iconBtn}>
-          <Ionicons name="exit-outline" size={22} color={meetingTheme.text} />
+          <Icon name="exit-outline" size={22} color={meetingTheme.text} />
         </Pressable>
       </View>
 
@@ -151,7 +151,7 @@ function CircleBtn({
   on,
   tone,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   onPress: () => void;
   on?: boolean;
@@ -167,7 +167,7 @@ function CircleBtn({
           on === false && !danger && styles.circleBtnOff,
         ]}
       >
-        <Ionicons name={icon} size={22} color={meetingTheme.text} />
+        <Icon name={icon} size={22} color={meetingTheme.text} />
       </View>
       <Text style={styles.circleBtnLabel} numberOfLines={1}>
         {label}

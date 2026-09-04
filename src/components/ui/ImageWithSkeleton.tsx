@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Image as ExpoImage } from "expo-image";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -11,6 +10,7 @@ import {
 } from "react-native";
 import { useThemeColors, useThemedStyles } from "../../theme";
 import { Skeleton } from "./Skeleton";
+import { Icon } from "./Icon";
 
 const RESIZE_MAP: Record<string, string> = {
   cover: "cover",
@@ -109,7 +109,7 @@ export function ImageWithSkeleton({
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="image"
       >
-        <Ionicons name="image-outline" size={Math.max(14, iconSize)} color={c.textMuted} />
+        <Icon name="image-outline" size={Math.max(14, iconSize)} color={c.textMuted} />
       </View>
     );
   }

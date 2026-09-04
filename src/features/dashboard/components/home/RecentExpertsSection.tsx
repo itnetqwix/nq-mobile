@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import React, { useCallback, useMemo, useState } from "react";
@@ -14,6 +13,7 @@ import { useAuth } from "../../../auth/context/AuthContext";
 import { getRecentTrainers, type RecentTrainerRow } from "../../lib/recentlyViewedTrainers";
 import { useTrainerOnlineLookup } from "../../hooks/useTrainerOnlineLookup";
 import { DashboardPersonTile } from "../shared/DashboardPersonTile";
+import { Icon } from "@/components/ui";
 
 type ExpertRow = {
   id: string;
@@ -108,7 +108,7 @@ export function RecentExpertsSection({ onSelectTrainer }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
-        <Ionicons name="time-outline" size={15} color={c.textSecondary} />
+        <Icon name="time-outline" size={15} color={c.textSecondary} />
         <Text style={styles.title}>
           {t("traineeDiscover.recentExperts", { defaultValue: "Recent Experts" })}
         </Text>

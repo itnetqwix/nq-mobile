@@ -15,7 +15,6 @@ import {
   View,
 } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import { apiClient } from "../../../api/client";
 import {
   ChatRowSkeleton,
@@ -62,6 +61,7 @@ import {
 } from "../lib/chatMediaUpload";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import type { TFunction } from "i18next";
+import { Icon } from "@/components/ui";
 
 async function fetchConversations(): Promise<any[]> {
   const res = await apiClient.get(API_ROUTES.chat.conversations);
@@ -639,7 +639,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
         refreshing={morphRefresh.refreshing || isRefetching}
       />
       <View style={styles.searchBar}>
-        <Ionicons name="search-outline" size={18} color={c.textMuted} />
+        <Icon name="search-outline" size={18} color={c.textMuted} />
         <TextInput
           style={styles.searchInput}
           placeholder={t("chats.searchPlaceholder")}
@@ -649,7 +649,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
         />
         {!!search && (
           <Pressable onPress={() => setSearch("")}>
-            <Ionicons name="close-circle" size={18} color={c.textMuted} />
+            <Icon name="close-circle" size={18} color={c.textMuted} />
           </Pressable>
         )}
         <Pressable
@@ -659,14 +659,14 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
           })}
           hitSlop={8}
         >
-          <Ionicons name="calendar-outline" size={22} color={c.brandNavy} />
+          <Icon name="calendar-outline" size={22} color={c.brandNavy} />
         </Pressable>
         <Pressable
           onPress={() => navigation.navigate("Home", { screen: "ArchivedChats" })}
           accessibilityLabel={t("chats.archivedChatsA11y")}
           hitSlop={8}
         >
-          <Ionicons name="archive-outline" size={22} color={c.brandNavy} />
+          <Icon name="archive-outline" size={22} color={c.brandNavy} />
         </Pressable>
       </View>
 
@@ -678,7 +678,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
             const name = inv.groupName ?? t("chats.group");
             return (
               <View key={convId} style={styles.inviteRow}>
-                <Ionicons name="people-outline" size={22} color={c.brandNavy} />
+                <Icon name="people-outline" size={22} color={c.brandNavy} />
                 <Text style={styles.inviteName} numberOfLines={1}>
                   {name}
                 </Text>
@@ -806,7 +806,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
                         />
                       ) : (
                         <View style={[styles.avatarFallback, { width: 48, height: 48, borderRadius: 24 }]}>
-                          <Ionicons name="people" size={22} color={c.brandTextOn} />
+                          <Icon name="people" size={22} color={c.brandTextOn} />
                         </View>
                       )
                     ) : (
@@ -875,7 +875,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
           setShowNewChat(true);
         }}
       >
-        <Ionicons name="create-outline" size={24} color={c.brandTextOn} />
+        <Icon name="create-outline" size={24} color={c.brandTextOn} />
       </Pressable>
 
       {/* New Chat Modal — Friend Picker + Group */}
@@ -905,7 +905,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
                 setFriendSearch("");
               }
             }} hitSlop={12}>
-              <Ionicons name={showGroupCreate ? "arrow-back" : "close"} size={24} color={c.text} />
+              <Icon name={showGroupCreate ? "arrow-back" : "close"} size={24} color={c.text} />
             </Pressable>
             <Text style={styles.modalTitle}>
               {showGroupCreate ? t("chats.newGroup") : t("chats.newChat")}
@@ -922,7 +922,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
               </Pressable>
             ) : (
               <Pressable onPress={() => setShowGroupCreate(true)} hitSlop={12}>
-                <Ionicons name="people" size={24} color={c.iconPrimary} />
+                <Icon name="people" size={24} color={c.iconPrimary} />
               </Pressable>
             )}
           </View>
@@ -936,7 +936,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
                     {groupAvatarUri ? (
                       <Image source={{ uri: groupAvatarUri }} style={{ width: 44, height: 44, borderRadius: 22 }} />
                     ) : (
-                      <Ionicons name="camera-outline" size={22} color={c.brandTextOn} />
+                      <Icon name="camera-outline" size={22} color={c.brandTextOn} />
                     )}
                   </Pressable>
                   <Text style={{ fontSize: 11, color: c.textMuted, marginTop: 4, textAlign: "center" }}>
@@ -989,7 +989,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
           )}
 
           <View style={styles.modalSearch}>
-            <Ionicons name="search-outline" size={18} color={c.textMuted} />
+            <Icon name="search-outline" size={18} color={c.textMuted} />
             <TextInput
               style={styles.modalSearchInput}
               placeholder={showGroupCreate ? t("chats.addParticipants") : t("chats.searchFriends")}
@@ -999,7 +999,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
             />
             {!!friendSearch && (
               <Pressable onPress={() => setFriendSearch("")}>
-                <Ionicons name="close-circle" size={18} color={c.textMuted} />
+                <Icon name="close-circle" size={18} color={c.textMuted} />
               </Pressable>
             )}
           </View>
@@ -1032,11 +1032,11 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
                       {item.fullname}
                     </Text>
                     {showGroupCreate ? (
-                      <Ionicons name={isSelected ? "checkmark-circle" : "ellipse-outline"} size={24} color={isSelected ? c.brandNavy : c.textMuted} />
+                      <Icon name={isSelected ? "checkmark-circle" : "ellipse-outline"} size={24} color={isSelected ? c.brandNavy : c.textMuted} />
                     ) : creatingChat ? (
                       <ActivityIndicator size="small" color={c.iconPrimary} />
                     ) : (
-                      <Ionicons name="chatbubble-outline" size={20} color={c.iconPrimary} />
+                      <Icon name="chatbubble-outline" size={20} color={c.iconPrimary} />
                     )}
                   </Pressable>
                 );
@@ -1065,7 +1065,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
         <View style={styles.modalRoot}>
           <View style={styles.modalHeader}>
             <Pressable onPress={() => setShowAllSelectedMembers(false)} hitSlop={12}>
-              <Ionicons name="close" size={24} color={c.text} />
+              <Icon name="close" size={24} color={c.text} />
             </Pressable>
             <Text style={styles.modalTitle}>{t("chats.selectedMembers")}</Text>
             <View style={{ width: 24 }} />

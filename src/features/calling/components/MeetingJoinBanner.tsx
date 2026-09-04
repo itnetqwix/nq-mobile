@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { meetingTheme } from "../meetingTheme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   message: string;
@@ -25,7 +25,7 @@ export function MeetingJoinBanner({
           variant === "warning" && styles.cardWarning,
         ]}
       >
-        <Ionicons
+        <Icon
           name={
             variant === "success"
               ? "checkmark-circle"
@@ -45,7 +45,7 @@ export function MeetingJoinBanner({
         <Text style={styles.text}>{message}</Text>
         {onDismiss ? (
           <Pressable onPress={onDismiss} hitSlop={8} accessibilityLabel="Dismiss">
-            <Ionicons name="close" size={18} color={meetingTheme.textMuted} />
+            <Icon name="close" size={18} color={meetingTheme.textMuted} />
           </Pressable>
         ) : null}
       </View>

@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Ionicons } from "@expo/vector-icons";
 import { EmptyState } from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { getClipPlaybackUrl, isLikelyPdf } from "../../../lib/clipMediaUrl";
@@ -14,6 +13,7 @@ import { LockerViewerModal, type LockerViewerMode } from "../components/locker/L
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { openShellSurface } from "../../../navigation/openShellSurface";
+import { Icon } from "@/components/ui";
 
 export function SavedLessonsScreen() {
   const { t } = useAppTranslation();
@@ -112,7 +112,7 @@ export function SavedLessonsScreen() {
                 disabled={!playable}
               >
                 <View style={styles.cardIcon}>
-                  <Ionicons name="play-circle-outline" size={28} color={c.iconPrimary} />
+                  <Icon name="play-circle-outline" size={28} color={c.iconPrimary} />
                 </View>
                 <View style={styles.cardBody}>
                   <Text style={styles.cardTitle}>
@@ -132,7 +132,7 @@ export function SavedLessonsScreen() {
                   ) : null}
                 </View>
                 {playable ? (
-                  <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
+                  <Icon name="chevron-forward" size={20} color={c.textMuted} />
                 ) : null}
               </Pressable>
             );

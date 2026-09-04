@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import {
   ActivityIndicator,
@@ -10,6 +9,7 @@ import {
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getCategoryIcon } from "../../../lib/categoryIcons";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 const SKIP = new Set(["choose category"]);
 
@@ -64,7 +64,7 @@ export function SignupCategoryPicker({
             accessibilityLabel={item}
           >
             <View style={[styles.iconWrap, active && styles.iconWrapActive]}>
-              <Ionicons
+              <Icon
                 name={icon}
                 size={22}
                 color={active ? c.brandTextOn : c.brandNavy}

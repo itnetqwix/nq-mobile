@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
@@ -13,6 +12,7 @@ import {
 } from "../api/clipsShareApi";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Icon } from "@/components/ui";
 
 type Props = {
   onAccepted?: () => void;
@@ -48,7 +48,7 @@ function InboxCard({
           />
         ) : (
           <View style={styles.avatarPh}>
-            <Ionicons name="person" size={18} color={c.textMuted} />
+            <Icon name="person" size={18} color={c.textMuted} />
           </View>
         )}
         <View style={styles.headText}>
@@ -123,7 +123,7 @@ export function ClipShareInboxBanner({ onAccepted }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.bannerHead}>
-        <Ionicons name="mail-unread-outline" size={18} color={c.brandNavy} />
+        <Icon name="mail-unread-outline" size={18} color={c.brandNavy} />
         <Text style={styles.bannerTitle}>{t("locker.sharePendingBanner")}</Text>
       </View>
       {rows.map((row) => (

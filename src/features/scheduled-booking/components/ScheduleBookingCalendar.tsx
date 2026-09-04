@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { DateTime } from "luxon";
 import React, { useMemo } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -7,6 +6,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { SCHEDULE_BOOKING_HORIZON_DAYS } from "../constants";
 import type { DayAvailabilityState } from "../hooks/useMonthAvailabilityMap";
 import type { CalendarMonthCell } from "../timeSlotUtils";
+import { Icon } from "@/components/ui";
 
 const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
@@ -74,7 +74,7 @@ export function ScheduleBookingCalendar({
           accessibilityRole="button"
           accessibilityLabel={t("scheduledBooking.calendar.prevMonth")}
         >
-          <Ionicons name="chevron-back" size={20} color={canGoPrev ? c.text : c.textMuted} />
+          <Icon name="chevron-back" size={20} color={canGoPrev ? c.text : c.textMuted} />
         </Pressable>
         <View style={styles.monthTitleWrap}>
           <Text style={styles.monthTitle}>{monthLabel}</Text>
@@ -88,7 +88,7 @@ export function ScheduleBookingCalendar({
           accessibilityRole="button"
           accessibilityLabel={t("scheduledBooking.calendar.nextMonth")}
         >
-          <Ionicons name="chevron-forward" size={20} color={canGoNext ? c.text : c.textMuted} />
+          <Icon name="chevron-forward" size={20} color={canGoNext ? c.text : c.textMuted} />
         </Pressable>
       </View>
 

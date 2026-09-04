@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useMemo, useState } from "react";
 import { FlashList } from "@shopify/flash-list";
 import {
@@ -41,6 +40,7 @@ import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 export function CapturedLibraryScreen() {
   const { t } = useAppTranslation();
@@ -549,7 +549,7 @@ export function CapturedLibraryScreen() {
         >
           {selectMode ? (
             <View style={[styles.check, isSelected && styles.checkOn]}>
-              {isSelected && <Ionicons name="checkmark" size={12} color={c.brandTextOn} />}
+              {isSelected && <Icon name="checkmark" size={12} color={c.brandTextOn} />}
             </View>
           ) : (
             <Pressable
@@ -559,7 +559,7 @@ export function CapturedLibraryScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("capture.library.openSharingA11y")}
             >
-              <Ionicons name="chevron-forward" size={18} color={c.brand} />
+              <Icon name="chevron-forward" size={18} color={c.brand} />
             </Pressable>
           )}
           <View style={styles.thumb}>
@@ -569,7 +569,7 @@ export function CapturedLibraryScreen() {
               <Image source={brandImages.defaultVideoThumb} style={styles.thumbImage} resizeMode="cover" />
             )}
             <View style={styles.thumbPlay}>
-              <Ionicons name="play" size={16} color={c.brandTextOn} />
+              <Icon name="play" size={16} color={c.brandTextOn} />
             </View>
           </View>
           <View style={styles.clipMeta}>
@@ -587,7 +587,7 @@ export function CapturedLibraryScreen() {
             ) : null}
           </View>
           {!selectMode ? (
-            <Ionicons name="play-circle-outline" size={22} color={c.iconMuted} />
+            <Icon name="play-circle-outline" size={22} color={c.iconMuted} />
           ) : null}
         </Pressable>
       </FadeInView>
@@ -607,7 +607,7 @@ export function CapturedLibraryScreen() {
             accessibilityRole="button"
             accessibilityLabel={t("common.back")}
           >
-            <Ionicons name="arrow-back" size={24} color={c.brand} />
+            <Icon name="arrow-back" size={24} color={c.brand} />
           </Pressable>
         ) : (
           <View style={styles.backBtn} />
@@ -625,7 +625,7 @@ export function CapturedLibraryScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("capture.library.importVideoA11y")}
             >
-              <Ionicons name="cloud-upload-outline" size={22} color={c.brand} />
+              <Icon name="cloud-upload-outline" size={22} color={c.brand} />
             </Pressable>
             <Pressable
               style={styles.headerAction}
@@ -637,7 +637,7 @@ export function CapturedLibraryScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("capture.library.selectClipsA11y")}
             >
-              <Ionicons name="checkbox-outline" size={22} color={c.brand} />
+              <Icon name="checkbox-outline" size={22} color={c.brand} />
             </Pressable>
           </View>
         )}
@@ -664,7 +664,7 @@ export function CapturedLibraryScreen() {
             </Text>
           </View>
           <View style={styles.recordHeroCta}>
-            <Ionicons name="videocam" size={22} color="#fff" />
+            <Icon name="videocam" size={22} color="#fff" />
           </View>
         </Pressable>
       ) : null}
@@ -693,21 +693,21 @@ export function CapturedLibraryScreen() {
               style={styles.selectAction}
               onPress={() => openShareTarget("my-clips")}
             >
-              <Ionicons name="folder-outline" size={16} color={c.brand} />
+              <Icon name="folder-outline" size={16} color={c.brand} />
               <Text style={styles.selectActionTextDark}>{t("capture.library.myClips")}</Text>
             </Pressable>
             <Pressable
               style={styles.selectAction}
               onPress={() => openShareTarget("friends")}
             >
-              <Ionicons name="people-outline" size={16} color={c.brand} />
+              <Icon name="people-outline" size={16} color={c.brand} />
               <Text style={styles.selectActionTextDark}>{t("capture.library.friends")}</Text>
             </Pressable>
             <Pressable
               style={styles.selectAction}
               onPress={() => openShareTarget("email")}
             >
-              <Ionicons name="mail-outline" size={16} color={c.brand} />
+              <Icon name="mail-outline" size={16} color={c.brand} />
               <Text style={styles.selectActionTextDark}>{t("capture.library.email")}</Text>
             </Pressable>
           </View>
@@ -723,11 +723,11 @@ export function CapturedLibraryScreen() {
           />
           <View style={styles.emptyFeatures}>
             <View style={styles.emptyFeatureRow}>
-              <Ionicons name="lock-closed-outline" size={16} color={c.success} />
+              <Icon name="lock-closed-outline" size={16} color={c.success} />
               <Text style={styles.emptyFeatureText}>{t("capture.library.emptyFeaturePrivate")}</Text>
             </View>
             <View style={styles.emptyFeatureRow}>
-              <Ionicons name="cloud-upload-outline" size={16} color={c.brand} />
+              <Icon name="cloud-upload-outline" size={16} color={c.brand} />
               <Text style={styles.emptyFeatureText}>{t("capture.library.emptyFeatureImport")}</Text>
             </View>
           </View>
@@ -776,7 +776,7 @@ export function CapturedLibraryScreen() {
           accessibilityRole="button"
           accessibilityLabel={t("capture.library.recordNewClipA11y")}
         >
-          <Ionicons name="videocam" size={28} color={c.brandTextOn} />
+          <Icon name="videocam" size={28} color={c.brandTextOn} />
         </Pressable>
       ) : null}
 

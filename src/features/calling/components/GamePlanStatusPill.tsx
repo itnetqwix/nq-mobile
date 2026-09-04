@@ -1,7 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   title: string;
@@ -17,7 +17,7 @@ export function GamePlanStatusPill({ title, subtitle, onPress, onDismiss }: Prop
 
   return (
     <View style={[styles.wrap, { backgroundColor: c.brandSubtle, borderColor: c.border }]}>
-      <Ionicons name="document-text-outline" size={20} color={c.brandNavy} />
+      <Icon name="document-text-outline" size={20} color={c.brandNavy} />
       <Pressable style={styles.copy} onPress={onPress} disabled={!onPress}>
         <Text style={[styles.title, { color: c.text }]} numberOfLines={1}>
           {title}
@@ -28,7 +28,7 @@ export function GamePlanStatusPill({ title, subtitle, onPress, onDismiss }: Prop
       </Pressable>
       {onDismiss ? (
         <Pressable onPress={onDismiss} hitSlop={8} accessibilityLabel="Dismiss">
-          <Ionicons name="close" size={18} color={c.textMuted} />
+          <Icon name="close" size={18} color={c.textMuted} />
         </Pressable>
       ) : null}
     </View>

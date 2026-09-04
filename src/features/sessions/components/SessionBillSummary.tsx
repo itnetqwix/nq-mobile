@@ -4,12 +4,12 @@
  * Swiggy-style detailed bill breakdown shown to trainees after a session.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import type { AppColors } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Extension = {
   minutes: number;
@@ -160,7 +160,7 @@ export function SessionBillSummary({
 
       {hasDiscounts ? (
         <View style={styles.savingsStrip}>
-          <Ionicons name="pricetag" size={13} color={c.success} />
+          <Icon name="pricetag" size={13} color={c.success} />
           <Text style={styles.savingsText}>
             {t("sessions.bill.saved", { amount: fmt(totalDiscounts, currency) })}
           </Text>

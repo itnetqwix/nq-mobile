@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import React, { useEffect, useState } from "react";
 import { Image } from "expo-image";
@@ -11,6 +10,7 @@ import {
 } from "react-native";
 import { MediaLoadingOverlay } from "../../../components/media/MediaLoadingOverlay";
 import { brandImages } from "../../../constants/images";
+import { Icon } from "@/components/ui";
 
 type Props = {
   uri: string;
@@ -59,7 +59,7 @@ export function ChatVideoThumbnail({ uri, style, onPress }: Props) {
         </View>
       )}
       <View style={styles.playOverlay}>
-        <Ionicons name="play-circle" size={44} color="rgba(255,255,255,0.92)" />
+        <Icon name="play-circle" size={44} color="rgba(255,255,255,0.92)" />
       </View>
     </Pressable>
   );

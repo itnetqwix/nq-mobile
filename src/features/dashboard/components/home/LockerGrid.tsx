@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { UtilitySurfaceId } from "../../config/shellSurfaces";
@@ -7,6 +6,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { lockerTilesForRole } from "./lockerConfig";
 import { LockerTile } from "./LockerTile";
 import type { LockerTileId } from "./types";
+import { Icon } from "@/components/ui";
 
 const TILE_TO_SURFACE: Record<LockerTileId, UtilitySurfaceId> = {
   clips: "clips",
@@ -43,7 +43,7 @@ export function LockerGrid({ accountType, onOpenSurface }: Props) {
         ))}
       </View>
       <View style={styles.footer}>
-        <Ionicons name="lock-closed" size={14} color={c.textMuted} />
+        <Icon name="lock-closed" size={14} color={c.textMuted} />
         <Text style={styles.footerText}>
           {t("trainerDashboard.lockerSynced", {
             defaultValue: "Synced with your web locker",

@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import {
   Modal,
@@ -15,6 +14,7 @@ import { PublicSocialLinksRow } from "../../../components/social/PublicSocialLin
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors } from "../../../theme";
 import { useTraineeLockerData } from "../hooks/useTraineeLockerData";
+import { Icon } from "@/components/ui";
 
 type TabId = "profile" | "videos" | "gamePlans";
 
@@ -118,7 +118,7 @@ export function TraineeProfileModal({
       <View style={[styles.root, { paddingTop: Math.max(insets.top, 8), backgroundColor: c.surface }]}>
         <View style={[styles.header, { borderBottomColor: c.border }]}>
           <Pressable onPress={onDismiss} hitSlop={12} accessibilityRole="button">
-            <Ionicons name="chevron-down" size={28} color={c.text} />
+            <Icon name="chevron-down" size={28} color={c.text} />
           </Pressable>
           <Text style={[styles.headerTitle, { color: c.text }]}>
             {t("trainees.profileTitle", { defaultValue: "Enthusiast profile" })}
@@ -175,7 +175,7 @@ export function TraineeProfileModal({
                   )}
                   {!!joined && (
                     <View style={styles.joinedRow}>
-                      <Ionicons name="calendar-outline" size={13} color={c.textMuted} />
+                      <Icon name="calendar-outline" size={13} color={c.textMuted} />
                       <Text style={[styles.joinedText, { color: c.textMuted }]}>
                         {t("trainees.joined", { date: joined })}
                       </Text>
@@ -310,7 +310,7 @@ export function TraineeProfileModal({
                     style={[styles.mediaRow, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}
                   >
                     <View style={[styles.planIcon, { backgroundColor: c.brandSubtle }]}>
-                      <Ionicons name="document-text-outline" size={22} color={c.brandNavy} />
+                      <Icon name="document-text-outline" size={22} color={c.brandNavy} />
                     </View>
                     <View style={styles.mediaText}>
                       <Text style={[styles.mediaTitle, { color: c.text }]} numberOfLines={1}>

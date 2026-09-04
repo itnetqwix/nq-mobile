@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   FlatList,
@@ -16,6 +15,7 @@ import {
 } from "../../features/auth/lib/agePolicy";
 import { haptics } from "../../lib/haptics";
 import { radii, space, typography, useThemeColors } from "../../theme";
+import { Icon } from "./Icon";
 
 /** Default birth year on signup when the user has not picked one yet. */
 export const DEFAULT_SIGNUP_BIRTH_YEAR = "2000";
@@ -100,7 +100,7 @@ export function MonthYearDobField({
           <Text style={[typography.bodyMd, { color: month ? c.text : c.textMuted, flex: 1 }]}>
             {month ? monthLabel : t("auth.birthMonth", { defaultValue: "Month" })}
           </Text>
-          <Ionicons name="chevron-down" size={18} color={c.textMuted} />
+          <Icon name="chevron-down" size={18} color={c.textMuted} />
         </Pressable>
         <Pressable
           onPress={() => setOpen("year")}
@@ -119,7 +119,7 @@ export function MonthYearDobField({
           >
             {displayYear || t("auth.birthYear", { defaultValue: "Year" })}
           </Text>
-          <Ionicons name="chevron-down" size={18} color={c.textMuted} />
+          <Icon name="chevron-down" size={18} color={c.textMuted} />
         </Pressable>
       </View>
 

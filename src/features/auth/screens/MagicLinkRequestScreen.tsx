@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
@@ -10,6 +9,7 @@ import { postMagicLinkRequest } from "../api/magicLinkApi";
 import { AuthModalChrome } from "../components/AuthModalChrome";
 import { AuthScreenLayout } from "../components/AuthScreenLayout";
 import type { AuthScreenProps } from "../../../navigation/types";
+import { Icon, type IconName } from "@/components/ui";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -109,14 +109,14 @@ function Row({
   text,
   color,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   text: string;
   color: string;
 }) {
   const c = useThemeColors();
   return (
     <View style={styles.row}>
-      <Ionicons name={icon} size={16} color={color} />
+      <Icon name={icon} size={16} color={color} />
       <Text style={[styles.rowText, { color: c.text }]}>{text}</Text>
     </View>
   );

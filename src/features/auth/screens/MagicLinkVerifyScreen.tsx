@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation } from "@tanstack/react-query";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -23,6 +22,7 @@ import { useAuth } from "../context/AuthContext";
 import { setLastAuthMethod } from "../lib/lastAuthMethod";
 import { promptEnableAppUnlock } from "../security/appUnlock";
 import type { AuthScreenProps } from "../../../navigation/types";
+import { Icon } from "@/components/ui";
 
 const CODE_LENGTH = 6;
 const RESEND_COOLDOWN_S = 30;
@@ -181,7 +181,7 @@ export function MagicLinkVerifyScreen({
           disabled={cooldown > 0 || resendMutation.isPending}
           accessibilityRole="button"
         >
-          <Ionicons
+          <Icon
             name="refresh-outline"
             size={16}
             color={cooldown === 0 ? c.brandAccent : c.textMuted}
@@ -209,7 +209,7 @@ export function MagicLinkVerifyScreen({
         </Pressable>
 
         <View style={[styles.hintCard, { backgroundColor: c.surfaceElevated, borderColor: c.borderSubtle }]}>
-          <Ionicons name="information-circle-outline" size={16} color={c.textMuted} />
+          <Icon name="information-circle-outline" size={16} color={c.textMuted} />
           <Text style={[styles.hintText, { color: c.textMuted }]}>
             {t("auth.magicLink.checkSpamHint")}
           </Text>

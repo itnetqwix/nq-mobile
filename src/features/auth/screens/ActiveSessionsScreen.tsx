@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -26,6 +25,7 @@ import {
 } from "../api/authSessionsApi";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../context/AuthContext";
+import { Icon, type IconName } from "@/components/ui";
 
 function formatWhen(iso: string): string {
   const d = new Date(iso);
@@ -39,7 +39,7 @@ function formatWhen(iso: string): string {
   });
 }
 
-function clientIcon(session: AuthSessionRow): keyof typeof Ionicons.glyphMap {
+function clientIcon(session: AuthSessionRow): IconName {
   if (session.platform === "ios" || session.platform === "android") return "phone-portrait-outline";
   if (session.clientType === "desktop") return "laptop-outline";
   if (session.clientType === "web") return "globe-outline";
@@ -241,7 +241,7 @@ export function ActiveSessionsScreen() {
               <Card key={session.id} variant="outlined" style={styles.card} padding={0}>
                 <View style={styles.row}>
                   <View style={styles.titleRow}>
-                    <Ionicons name={clientIcon(session)} size={22} color={c.iconPrimary} />
+                    <Icon name={clientIcon(session)} size={22} color={c.iconPrimary} />
                     <Text style={styles.title}>{session.deviceLabel}</Text>
                     {session.isCurrent ? (
                       <View style={styles.badge}>

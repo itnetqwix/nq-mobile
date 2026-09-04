@@ -1,6 +1,5 @@
 import React from "react";
 import { Image, Pressable, StyleSheet, Text, View, Alert } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { OnlinePulseBorder, VerifiedBadge } from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
@@ -19,6 +18,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { FavoriteHeartButton } from "../../dashboard/components/trainee/FavoriteHeartButton";
 import { FriendSocialStrip } from "../../dashboard/components/trainee/FriendSocialStrip";
 import { getTrainerBookability } from "../../../lib/trainer/bookability";
+import { Icon } from "@/components/ui";
 
 export type TrainerBrowseCardProps = {
   trainer: Record<string, unknown>;
@@ -98,7 +98,7 @@ export function TrainerBrowseCard({
           )}
           hitSlop={6}
         >
-          <Ionicons
+          <Icon
             name={isComparePinned ? "checkmark" : "git-compare-outline"}
             size={14}
             color={isComparePinned ? themeColors.brandTextOn : themeColors.brandNavy}
@@ -146,11 +146,11 @@ export function TrainerBrowseCard({
               ) : null}
               {showMostLiked ? (
                 <View style={styles.mostLikedBadge}>
-                  <Ionicons name="heart" size={10} color={themeColors.danger} />
+                  <Icon name="heart" size={10} color={themeColors.danger} />
                   <Text style={styles.mostLikedText}>{t("traineeDiscover.mostLiked")}</Text>
                 </View>
               ) : null}
-              <Ionicons name="chevron-forward" size={18} color={themeColors.textMuted} />
+              <Icon name="chevron-forward" size={18} color={themeColors.textMuted} />
             </View>
             {!!categoryLabel && (
               <Text style={styles.trainerCat} numberOfLines={2}>
@@ -160,7 +160,7 @@ export function TrainerBrowseCard({
             <View style={styles.metaRow}>
               {rating != null ? (
                 <View style={styles.metaPill}>
-                  <Ionicons name="star" size={12} color={themeColors.warning} />
+                  <Icon name="star" size={12} color={themeColors.warning} />
                   <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
                   {reviewCount > 0 ? (
                     <Text style={styles.reviewsHint}>
@@ -199,7 +199,7 @@ export function TrainerBrowseCard({
       </Pressable>
       {!compact && nextSlots.length > 0 ? (
         <View style={styles.slotsStrip}>
-          <Ionicons name="time-outline" size={13} color={themeColors.textMuted} />
+          <Icon name="time-outline" size={13} color={themeColors.textMuted} />
           <Text style={styles.slotsStripHint}>{t("bookExpert.todayOpenLabel")}</Text>
           {nextSlots.map((slot) => (
             <Pressable
@@ -245,7 +245,7 @@ export function TrainerBrowseCard({
             }}
             disabled={!showOnline || !canBook}
           >
-            <Ionicons name="flash" size={14} color={themeColors.brandTextOn} />
+            <Icon name="flash" size={14} color={themeColors.brandTextOn} />
             <Text style={styles.actionBtnText} numberOfLines={1}>
               {t("bookExpert.instant")}
             </Text>
@@ -267,7 +267,7 @@ export function TrainerBrowseCard({
             }}
             disabled={!canBook}
           >
-            <Ionicons name="calendar-outline" size={14} color={themeColors.brandNavy} />
+            <Icon name="calendar-outline" size={14} color={themeColors.brandNavy} />
             <Text style={[styles.actionBtnText, styles.actionBtnTextOutline]} numberOfLines={1}>
               {t("traineeDiscover.bookSession")}
             </Text>

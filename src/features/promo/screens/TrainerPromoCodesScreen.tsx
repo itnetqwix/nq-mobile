@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useMemo, useState } from "react";
@@ -31,6 +30,7 @@ import { radii, space, typography, useThemeColors, useThemedStyles } from "../..
 import { queryKeys } from "../../../lib/queryKeys";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { useAuth } from "../../auth/context/AuthContext";
+import { Icon } from "@/components/ui";
 import {
   buildCoachPromoShareMessage,
   createTrainerPromoCode,
@@ -283,7 +283,7 @@ export function TrainerPromoCodesScreen() {
             {editRow ? t("trainerPromo.editTitle") : t("trainerPromo.createTitle")}
           </Text>
           <Pressable onPress={() => setFormOpen(false)} hitSlop={12}>
-            <Ionicons name="close" size={28} color={c.text} />
+            <Icon name="close" size={28} color={c.text} />
           </Pressable>
         </View>
         <Text style={styles.fieldHint}>{t("trainerPromo.fundingNote")}</Text>
@@ -471,15 +471,15 @@ function PromoCard({
       </Text>
       <View style={styles.actions}>
         <Pressable style={styles.actionBtn} onPress={onShare}>
-          <Ionicons name="share-outline" size={18} color={c.brandAccent} />
+          <Icon name="share-outline" size={18} color={c.brandAccent} />
           <Text style={styles.actionText}>{t("trainerPromo.share")}</Text>
         </Pressable>
         <Pressable style={styles.actionBtn} onPress={onEdit}>
-          <Ionicons name="create-outline" size={18} color={c.text} />
+          <Icon name="create-outline" size={18} color={c.text} />
           <Text style={styles.actionText}>{t("trainerPromo.edit")}</Text>
         </Pressable>
         <Pressable style={styles.actionBtn} onPress={onToggle} disabled={toggling}>
-          <Ionicons
+          <Icon
             name={row.is_active ? "pause-circle-outline" : "play-circle-outline"}
             size={18}
             color={c.textMuted}

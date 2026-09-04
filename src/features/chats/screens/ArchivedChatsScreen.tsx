@@ -1,5 +1,4 @@
 import { FlashList } from "@shopify/flash-list";
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useState } from "react";
@@ -30,6 +29,7 @@ import {
 } from "../api/chatActionsApi";
 import { useChatRoomChrome } from "../hooks/useChatRoomChrome";
 import { ChatRoomScreen } from "./ChatRoomScreen";
+import { Icon } from "@/components/ui";
 
 function partnerFromConversation(conv: any, myId: string) {
   const parts = conv?.participants ?? [];
@@ -157,7 +157,7 @@ export function ArchivedChatsScreen() {
                     {pic ? (
                       <Text> </Text>
                     ) : (
-                      <Ionicons name="person" size={22} color={c.textMuted} />
+                      <Icon name="person" size={22} color={c.textMuted} />
                     )}
                   </View>
                   <View style={styles.meta}>
@@ -173,7 +173,7 @@ export function ArchivedChatsScreen() {
                     onPress={() => void onUnarchive(String(item._id))}
                     accessibilityLabel={t("chats.unarchive")}
                   >
-                    <Ionicons name="arrow-undo-outline" size={22} color={c.brandNavy} />
+                    <Icon name="arrow-undo-outline" size={22} color={c.brandNavy} />
                   </Pressable>
                 </Pressable>
               </FadeInView>

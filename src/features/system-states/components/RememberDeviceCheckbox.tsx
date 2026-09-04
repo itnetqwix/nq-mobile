@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { space, typography, useThemeColors } from "../../../theme";
 import { getRememberDevice, setRememberDevice } from "../navigation/linkActions";
+import { Icon } from "@/components/ui";
 
 type Props = {
   label: string;
@@ -39,7 +39,7 @@ export function RememberDeviceCheckbox({ label }: Props) {
       accessibilityState={{ checked }}
       accessibilityLabel={label}
     >
-      <Ionicons
+      <Icon
         name={checked ? "checkbox" : "square-outline"}
         size={22}
         color={checked ? c.brandNavy : c.textMuted}

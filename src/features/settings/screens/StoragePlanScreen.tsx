@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
@@ -28,6 +27,7 @@ import { StackSwipeBackShell } from "../../../navigation/StackSwipeBackShell";
 import { AccountType } from "../../../constants/accountType";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useStorageCheckoutFlow, type StorageCheckoutInterval } from "../hooks/useStorageCheckoutFlow";
+import { Icon } from "@/components/ui";
 
 type PlanRow = StoragePlanInfo["plans"][number];
 
@@ -371,7 +371,7 @@ export function StoragePlanScreen() {
           onPress={() => navigation.goBack()}
           style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: space.lg }}
         >
-          <Ionicons name="chevron-back" size={18} color={c.brandNavy} />
+          <Icon name="chevron-back" size={18} color={c.brandNavy} />
           <Text style={{ color: c.brandNavy, fontWeight: "600" }}>{t("common.back")}</Text>
         </Pressable>
       </ScreenContainer>

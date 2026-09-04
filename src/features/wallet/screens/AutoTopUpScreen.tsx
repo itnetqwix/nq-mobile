@@ -14,7 +14,6 @@
  * success to keep the UI in sync.
  */
 
-import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -45,6 +44,7 @@ import {
 import type { WalletStackParamList } from "../navigation/WalletNavigator";
 import { pickDefaultPaymentMethod } from "../hooks/useDefaultSavedCard";
 import { WalletPinSetupBanner } from "../components/WalletPinSetupBanner";
+import { Icon } from "@/components/ui";
 
 const PRESET_THRESHOLDS = [5, 10, 20, 50];
 const PRESET_RELOADS = [25, 50, 100, 200];
@@ -309,7 +309,7 @@ export function AutoTopUpScreen() {
           accessibilityRole="button"
           onPress={() => navigation.navigate("WalletPaymentMethods")}
         >
-          <Ionicons
+          <Icon
             name={defaultMethod ? "card-outline" : "alert-circle-outline"}
             size={20}
             color={c.iconPrimary}

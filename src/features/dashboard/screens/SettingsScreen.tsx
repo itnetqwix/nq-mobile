@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -73,6 +72,7 @@ import {
 import { OnboardingWalkthrough, resetCoachMarks, ProfileCompletionPill } from "../../onboarding";
 import { fuzzySearch } from "../../../lib/search/fuzzyMatch";
 import { useDebouncedValue } from "../../../lib/search/useDebouncedValue";
+import { Icon, type IconName } from "@/components/ui";
 
 export function SettingsScreen() {
   const { t  } = useAppTranslation();
@@ -400,7 +400,7 @@ export function SettingsScreen() {
   };
 
   const supportRows = useMemo(() => {
-    const rows: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }[] = [
+    const rows: { icon: IconName; label: string; onPress: () => void }[] = [
       { icon: "mail-outline", label: t("settings.contactUs"), onPress: () => openDashboard("contact-us") },
       { icon: "help-circle-outline", label: t("settings.faq"), onPress: () => openDashboard("faq") },
       {
@@ -462,7 +462,7 @@ export function SettingsScreen() {
   const searchableRows = useMemo(() => {
     const rows: Array<{
       key: string;
-      icon: keyof typeof Ionicons.glyphMap;
+      icon: IconName;
       title: string;
       subtitle?: string;
       keywords?: string;
@@ -684,7 +684,7 @@ export function SettingsScreen() {
                 <Text style={[styles.profileHeroEditLabel, { color: c.warning }]}>
                   {t("settings.editProfile", { defaultValue: "Edit profile" })}
                 </Text>
-                <Ionicons name="chevron-forward" size={12} color={c.warning} style={{ marginLeft: 2 }} />
+                <Icon name="chevron-forward" size={12} color={c.warning} style={{ marginLeft: 2 }} />
               </View>
             </View>
           </View>
@@ -697,7 +697,7 @@ export function SettingsScreen() {
           style={({ pressed }) => [styles.balanceCard, pressed && styles.balanceCardPressed]}
         >
           <View style={[styles.balanceIconWrap, { backgroundColor: c.surfaceMuted }]}>
-            <Ionicons name="wallet-outline" size={18} color={c.warning} />
+            <Icon name="wallet-outline" size={18} color={c.warning} />
           </View>
           <View style={styles.balanceText}>
             <Text style={[styles.balanceLabel, { color: c.textMuted }]}>
@@ -714,7 +714,7 @@ export function SettingsScreen() {
           style={({ pressed }) => [styles.balanceCard, pressed && styles.balanceCardPressed]}
         >
           <View style={[styles.balanceIconWrap, { backgroundColor: c.surfaceMuted }]}>
-            <Ionicons name="gift-outline" size={18} color={c.warning} />
+            <Icon name="gift-outline" size={18} color={c.warning} />
           </View>
           <View style={styles.balanceText}>
             <Text style={[styles.balanceLabel, { color: c.textMuted }]}>
@@ -729,7 +729,7 @@ export function SettingsScreen() {
 
       <Card variant="outlined" padding="md" style={styles.searchCard}>
         <View style={[styles.searchInputWrap, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
-          <Ionicons name="search-outline" size={18} color={c.textMuted} />
+          <Icon name="search-outline" size={18} color={c.textMuted} />
           <TextInput
             value={settingsSearch}
             onChangeText={setSettingsSearch}
@@ -749,7 +749,7 @@ export function SettingsScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("common.clear", { defaultValue: "Clear search" })}
             >
-              <Ionicons name="close-circle" size={18} color={c.textMuted} />
+              <Icon name="close-circle" size={18} color={c.textMuted} />
             </Pressable>
           ) : null}
         </View>
@@ -778,7 +778,7 @@ export function SettingsScreen() {
                 ]}
                 disabled={row.interactive === false}
               >
-                <Ionicons name={row.icon} size={14} color={c.textMuted} />
+                <Icon name={row.icon} size={14} color={c.textMuted} />
                 <Text
                   style={[typography.caption, { color: c.text, flexShrink: 1 }]}
                   numberOfLines={1}
@@ -884,9 +884,9 @@ export function SettingsScreen() {
               })}
               rightAdornment={
                 themeMode === id ? (
-                  <Ionicons name="checkmark-circle" size={20} color={c.brandAccent} />
+                  <Icon name="checkmark-circle" size={20} color={c.brandAccent} />
                 ) : (
-                  <Ionicons name="ellipse-outline" size={20} color={c.neutral300} />
+                  <Icon name="ellipse-outline" size={20} color={c.neutral300} />
                 )
               }
               onPress={() => setThemeMode(id as ThemeMode)}

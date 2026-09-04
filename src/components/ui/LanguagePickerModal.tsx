@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
@@ -6,6 +5,7 @@ import { APP_LANGUAGES } from "../../i18n/languages";
 import { haptics } from "../../lib/haptics";
 import { radii, space, typography } from "../../theme";
 import { useThemeColors } from "../../theme";
+import { Icon } from "./Icon";
 
 type Props = {
   visible: boolean;
@@ -53,7 +53,7 @@ export function LanguagePickerModal({ visible, selectedCode, onClose, onSelect }
                 >
                   {lang.label}
                 </Text>
-                {on ? <Ionicons name="checkmark-circle" size={22} color={c.brandAccent} /> : null}
+                {on ? <Icon name="checkmark-circle" size={22} color={c.brandAccent} /> : null}
               </Pressable>
             );
           })}

@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fetchStorageInfo } from "../../../home/api/homeApi";
 import { radii, space, useThemeColors, useThemedStyles } from "../../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   accountType: string | null;
@@ -30,7 +30,7 @@ export function TrainerLockerSection({ accountType, onOpenFeature, onOpenSurface
           accessibilityRole="button"
           accessibilityLabel="Open Friends"
         >
-          <Ionicons name="person-add-outline" size={14} color={c.brandNavy} />
+          <Icon name="person-add-outline" size={14} color={c.brandNavy} />
           <Text style={styles.btnText}>Friends</Text>
         </Pressable>
         <Pressable
@@ -39,7 +39,7 @@ export function TrainerLockerSection({ accountType, onOpenFeature, onOpenSurface
           accessibilityRole="button"
           accessibilityLabel="Open Video Upload"
         >
-          <Ionicons name="cloud-upload-outline" size={14} color={c.brandNavy} />
+          <Icon name="cloud-upload-outline" size={14} color={c.brandNavy} />
           <Text style={styles.btnText}>Upload</Text>
         </Pressable>
         <Pressable
@@ -48,7 +48,7 @@ export function TrainerLockerSection({ accountType, onOpenFeature, onOpenSurface
           accessibilityRole="button"
           accessibilityLabel="Open Game Plans"
         >
-          <Ionicons name="document-text-outline" size={14} color={c.brandNavy} />
+          <Icon name="document-text-outline" size={14} color={c.brandNavy} />
           <Text style={styles.btnText}>Game Plans</Text>
         </Pressable>
         {allowSessionRecording ? (
@@ -58,7 +58,7 @@ export function TrainerLockerSection({ accountType, onOpenFeature, onOpenSurface
             accessibilityRole="button"
             accessibilityLabel="Open Session recordings"
           >
-            <Ionicons name="videocam-outline" size={14} color={c.brandNavy} />
+            <Icon name="videocam-outline" size={14} color={c.brandNavy} />
             <Text style={styles.btnText}>Recordings</Text>
           </Pressable>
         ) : null}

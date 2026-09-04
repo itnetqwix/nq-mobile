@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ImageWithSkeleton, OffersCarouselSkeleton } from "../../../components/ui";
@@ -10,6 +9,7 @@ import { useMarketplaceHorizontalPad } from "../layout/marketplaceLayout";
 import { type Tip } from "../../content/api/contentApi";
 import { useCmsHomeTips } from "../../content/hooks/useCmsHome";
 import { isReactNavigationDeepLink } from "../../content/lib/deepLinks";
+import { Icon } from "@/components/ui";
 
 type Props = {
   guest?: boolean;
@@ -94,7 +94,7 @@ export function HomeOffersCarousel({ guest, onDeepLink }: Props) {
                 {img ? (
                   <ImageWithSkeleton uri={img} width={48} height={48} borderRadius={radii.md} />
                 ) : (
-                  <Ionicons name="pricetag" size={22} color={c.brandAccent} />
+                  <Icon name="pricetag" size={22} color={c.brandAccent} />
                 )}
               </View>
               <View style={styles.textCol}>

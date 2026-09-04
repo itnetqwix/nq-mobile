@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -60,6 +59,7 @@ import {
   traineeBookabilityView,
 } from "../../../lib/trainer/bookability";
 import { trainerProfileViewerFlags } from "../../../lib/trainer/trainerProfileViewer";
+import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -267,7 +267,7 @@ export function TrainerProfileModal({
       <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
         <View style={styles.header}>
           <Pressable onPress={onDismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
-            <Ionicons name="chevron-down" size={28} color={themeColors.text} />
+            <Icon name="chevron-down" size={28} color={themeColors.text} />
           </Pressable>
           <Text style={styles.headerTitle}>{t("expertProfile.title")}</Text>
           {showFavoriteUi ? (
@@ -342,7 +342,7 @@ export function TrainerProfileModal({
               <View style={styles.statsGrid}>
                 {avgRating != null ? (
                   <View style={styles.statTile}>
-                    <Ionicons name="star" size={16} color={themeColors.warning} />
+                    <Icon name="star" size={16} color={themeColors.warning} />
                     <Text style={styles.statValue}>{avgRating.toFixed(1)}</Text>
                     <Text style={styles.statLabel}>
                       {t("traineeDiscover.reviewCount", { count: reviewCount || reviews.length })}
@@ -351,20 +351,20 @@ export function TrainerProfileModal({
                 ) : null}
                 {hourly != null ? (
                   <View style={styles.statTile}>
-                    <Ionicons name="cash-outline" size={16} color={themeColors.brandNavy} />
+                    <Icon name="cash-outline" size={16} color={themeColors.brandNavy} />
                     <Text style={styles.statValue}>${hourly.toFixed(0)}</Text>
                     <Text style={styles.statLabel}>/hr</Text>
                   </View>
                 ) : (
                   <View style={styles.statTile}>
-                    <Ionicons name="cash-outline" size={16} color={themeColors.textMuted} />
+                    <Icon name="cash-outline" size={16} color={themeColors.textMuted} />
                     <Text style={[styles.statValue, { color: themeColors.textMuted }]}>—</Text>
                     <Text style={styles.statLabel}>Rate not set</Text>
                   </View>
                 )}
                 {completedCount > 0 ? (
                   <View style={styles.statTile}>
-                    <Ionicons name="checkmark-circle-outline" size={16} color={themeColors.success} />
+                    <Icon name="checkmark-circle-outline" size={16} color={themeColors.success} />
                     <Text style={styles.statValue}>{completedCount}</Text>
                     <Text style={styles.statLabel}>
                       {t("traineeDiscover.sessionsCompleted", { count: completedCount })}
@@ -499,7 +499,7 @@ export function TrainerProfileModal({
                   </View>
                   <Pressable onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
                     <Text style={styles.calendarLinkText}>{t("expertProfile.openFullCalendar")}</Text>
-                    <Ionicons name="chevron-forward" size={14} color={themeColors.brandNavy} />
+                    <Icon name="chevron-forward" size={14} color={themeColors.brandNavy} />
                   </Pressable>
                 </>
               ) : todayPreviewChips.length > 0 ? (
@@ -536,7 +536,7 @@ export function TrainerProfileModal({
                   </View>
                   <Pressable onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
                     <Text style={styles.calendarLinkText}>{t("expertProfile.openFullCalendar")}</Text>
-                    <Ionicons name="chevron-forward" size={14} color={themeColors.brandNavy} />
+                    <Icon name="chevron-forward" size={14} color={themeColors.brandNavy} />
                   </Pressable>
                 </>
               ) : (
@@ -544,7 +544,7 @@ export function TrainerProfileModal({
                   <Text style={styles.bodyText}>{t("expertProfile.noSlotsToday")}</Text>
                   <Pressable onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
                     <Text style={styles.calendarLinkText}>{t("expertProfile.schedule")}</Text>
-                    <Ionicons name="calendar-outline" size={14} color={themeColors.brandNavy} />
+                    <Icon name="calendar-outline" size={14} color={themeColors.brandNavy} />
                   </Pressable>
                 </>
               )}
@@ -646,7 +646,7 @@ export function TrainerProfileModal({
             <ProfileSection title={t("expertProfile.reviews")} styles={styles}>
               {reviews.length === 0 ? (
                 <View style={styles.emptyReviewBox}>
-                  <Ionicons name="chatbubble-ellipses-outline" size={18} color={themeColors.textMuted} />
+                  <Icon name="chatbubble-ellipses-outline" size={18} color={themeColors.textMuted} />
                   <Text style={styles.emptyReviews}>{t("expertProfile.noReviews")}</Text>
                 </View>
               ) : (
@@ -662,7 +662,7 @@ export function TrainerProfileModal({
                       <View style={styles.reviewTop}>
                         <Text style={styles.reviewName}>{r.traineeName}</Text>
                         <View style={styles.reviewStars}>
-                          <Ionicons name="star" size={14} color={themeColors.warning} />
+                          <Icon name="star" size={14} color={themeColors.warning} />
                           <Text style={styles.reviewScore}>{r.sessionRating.toFixed(1)}</Text>
                         </View>
                       </View>

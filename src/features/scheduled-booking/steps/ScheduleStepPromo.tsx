@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import {
   ActivityIndicator,
@@ -15,6 +14,7 @@ import { useActiveCurrency, useCurrencyFormatter } from "../../../lib/intl";
 import { PricingBreakdownSummary } from "../../payments/PricingBreakdownSummary";
 import type { PricingQuote } from "../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../payments/pricingTypes";
+import { Icon } from "@/components/ui";
 import {
   ScheduleActionFooter,
   ScheduleSection,
@@ -157,7 +157,7 @@ export function ScheduleStepPromo({
           {couponError ? <Text style={styles.errorText}>{couponError}</Text> : null}
           {promoResult?.valid ? (
             <View style={styles.successRow}>
-              <Ionicons name="checkmark-circle" size={18} color={c.success} />
+              <Icon name="checkmark-circle" size={18} color={c.success} />
               <Text style={styles.successText}>
               {promoResult.display_label
                 ? t("scheduledBooking.promo.appliedWithLabel", {

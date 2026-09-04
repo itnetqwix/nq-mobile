@@ -4,13 +4,13 @@
 
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { haptics, type HapticKind } from "../../../lib/haptics";
 import { useCall } from "../CallContext";
 import { leaveLessonHangupLabel } from "../lessonExitCopy";
 import { meetingTheme } from "../meetingTheme";
 import { ACTION_BAR_HEIGHT } from "../useMeetingChromeInsets";
+import { Icon } from "@/components/ui";
 
 /** Local mic/camera when outside CallProvider (e.g. Practice Studio). */
 export type ActionButtonsMediaOverride = {
@@ -102,7 +102,7 @@ export function ActionButtons({
           danger={!micEnabled}
           haptic="select"
         >
-          <Ionicons
+          <Icon
             name={micEnabled ? "mic" : "mic-off"}
             size={ICON}
             color={micEnabled ? meetingTheme.text : meetingTheme.white}
@@ -115,7 +115,7 @@ export function ActionButtons({
           danger={!cameraEnabled}
           haptic="select"
         >
-          <Ionicons
+          <Icon
             name={cameraEnabled ? "videocam" : "videocam-off"}
             size={ICON}
             color={cameraEnabled ? meetingTheme.text : meetingTheme.white}
@@ -123,7 +123,7 @@ export function ActionButtons({
         </RoundButton>
 
         <RoundButton onPress={switchCamera} accessibilityLabel="Switch camera" haptic="select">
-          <Ionicons name="camera-reverse-outline" size={ICON} color={meetingTheme.text} />
+          <Icon name="camera-reverse-outline" size={ICON} color={meetingTheme.text} />
         </RoundButton>
 
         {onToggleAudioRoute ? (
@@ -132,7 +132,7 @@ export function ActionButtons({
             accessibilityLabel={`Audio route ${audioRouteLabel ?? "Auto"}`}
             haptic="tap"
           >
-            <Ionicons name="volume-high-outline" size={ICON} color={meetingTheme.text} />
+            <Icon name="volume-high-outline" size={ICON} color={meetingTheme.text} />
           </RoundButton>
         ) : null}
 
@@ -145,7 +145,7 @@ export function ActionButtons({
             active={!cameraStripCollapsed}
             haptic="select"
           >
-            <Ionicons
+            <Icon
               name={cameraStripCollapsed ? "videocam-outline" : "videocam"}
               size={ICON}
               color={!cameraStripCollapsed ? meetingTheme.onPrimary : meetingTheme.text}
@@ -160,7 +160,7 @@ export function ActionButtons({
             active={!!clipLockActive}
             haptic="select"
           >
-            <Ionicons
+            <Icon
               name={clipLockActive ? "lock-closed" : "lock-open-outline"}
               size={ICON}
               color={clipLockActive ? meetingTheme.onPrimary : meetingTheme.text}
@@ -170,7 +170,7 @@ export function ActionButtons({
 
         {isTrainer && inClipMode && onExitClipMode ? (
           <RoundButton onPress={onExitClipMode} accessibilityLabel="Close clips" haptic="tap">
-            <Ionicons name="close" size={ICON} color={meetingTheme.text} />
+            <Icon name="close" size={ICON} color={meetingTheme.text} />
           </RoundButton>
         ) : null}
 
@@ -182,7 +182,7 @@ export function ActionButtons({
             }
             haptic="tap"
           >
-            <MaterialCommunityIcons
+            <Icon
               name="play-box-multiple-outline"
               size={ICON}
               color={meetingTheme.text}
@@ -197,7 +197,7 @@ export function ActionButtons({
             active={annotationArmed}
             haptic="impact"
           >
-            <MaterialCommunityIcons
+            <Icon
               name="gesture"
               size={ICON}
               color={annotationArmed ? meetingTheme.onPrimary : meetingTheme.text}
@@ -212,7 +212,7 @@ export function ActionButtons({
             disabled={screenshotCapturing}
             haptic="tap"
           >
-            <Ionicons
+            <Icon
               name="camera-outline"
               size={ICON}
               color={screenshotCapturing ? meetingTheme.iconMuted : meetingTheme.text}
@@ -227,7 +227,7 @@ export function ActionButtons({
           large
           haptic="warning"
         >
-          <MaterialCommunityIcons name="phone-hangup" size={ICON + 2} color={meetingTheme.white} />
+          <Icon name="phone-hangup" size={ICON + 2} color={meetingTheme.white} />
         </RoundButton>
       </ScrollView>
     </View>

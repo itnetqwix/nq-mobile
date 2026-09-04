@@ -1,7 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useThemeColors } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 export type ChatDeliveryStatus = "sending" | "sent" | "delivered" | "read" | "failed";
 
@@ -23,7 +23,7 @@ export function ChatMessageStatus({ status, pending, failed, isMine = true }: Pr
   if (failed || status === "failed") {
     return (
       <View style={styles.row}>
-        <Ionicons name="alert-circle" size={14} color={c.danger} />
+        <Icon name="alert-circle" size={14} color={c.danger} />
       </View>
     );
   }
@@ -43,7 +43,7 @@ export function ChatMessageStatus({ status, pending, failed, isMine = true }: Pr
   if (!status || status === "sent") {
     return (
       <View style={styles.row}>
-        <Ionicons name="checkmark" size={15} color={sentColor} />
+        <Icon name="checkmark" size={15} color={sentColor} />
       </View>
     );
   }
@@ -51,7 +51,7 @@ export function ChatMessageStatus({ status, pending, failed, isMine = true }: Pr
   if (status === "delivered") {
     return (
       <View style={styles.row}>
-        <Ionicons name="checkmark-done" size={15} color={deliveredColor} />
+        <Icon name="checkmark-done" size={15} color={deliveredColor} />
       </View>
     );
   }
@@ -59,7 +59,7 @@ export function ChatMessageStatus({ status, pending, failed, isMine = true }: Pr
   if (status === "read") {
     return (
       <View style={styles.row}>
-        <Ionicons name="checkmark-done" size={15} color={readColor} />
+        <Icon name="checkmark-done" size={15} color={readColor} />
       </View>
     );
   }

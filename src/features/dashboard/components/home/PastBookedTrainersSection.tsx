@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -10,6 +9,7 @@ import { queryKeys } from "../../../../lib/queryKeys";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { HomeUserAvatar } from "./HomeUserAvatar";
+import { Icon } from "@/components/ui";
 
 const TILE_WIDTH = 136;
 const AVATAR_SIZE = 58;
@@ -43,7 +43,7 @@ export function PastBookedTrainersSection({ onSelectTrainer }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
-        <Ionicons name="time-outline" size={15} color={c.textSecondary} />
+        <Icon name="time-outline" size={15} color={c.textSecondary} />
         <Text style={styles.title}>{t("traineeDiscover.pastBookedTitle")}</Text>
       </View>
       <ScrollView
@@ -65,7 +65,7 @@ export function PastBookedTrainersSection({ onSelectTrainer }: Props) {
               <HomeUserAvatar uri={item?.profile_picture as string} name={name} size={AVATAR_SIZE} />
               <Text style={styles.name} numberOfLines={2}>{name}</Text>
               <View style={styles.bookAgainRow}>
-                <Ionicons name="refresh-outline" size={12} color={c.brandNavy} />
+                <Icon name="refresh-outline" size={12} color={c.brandNavy} />
                 <Text style={styles.bookAgainText}>{t("traineeDiscover.bookAgain")}</Text>
               </View>
             </Pressable>

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { AccountType } from "../../../constants/accountType";
 import { RatingsModal } from "../../calling/components/RatingsModal";
@@ -15,6 +14,7 @@ import { hasViewerRated } from "../../../lib/sessions/sessionRatingUtils";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon } from "@/components/ui";
 
 type Props = {
   session: Record<string, unknown>;
@@ -116,7 +116,7 @@ export function PostSessionRatingBanner({
   return (
     <>
       <View style={styles.banner}>
-        <Ionicons name="star" size={22} color={c.brandNavy} />
+        <Icon name="star" size={22} color={c.brandNavy} />
         <View style={styles.textCol}>
           <Text style={styles.title}>
             {t("postSessionRating.title", { defaultValue: "Rate this session" })}
@@ -147,7 +147,7 @@ export function PostSessionRatingBanner({
             hitSlop={8}
             accessibilityLabel={t("postSessionRating.dismissA11y", { defaultValue: "Dismiss" })}
           >
-            <Ionicons name="close" size={20} color={c.textMuted} />
+            <Icon name="close" size={20} color={c.textMuted} />
           </Pressable>
         )}
       </View>

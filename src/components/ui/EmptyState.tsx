@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { FadeInView } from "../../lib/motion/FadeInView";
@@ -7,9 +6,10 @@ import type { SystemStateId } from "../../features/system-states/presets/types";
 import { runSystemStateAction } from "../../features/system-states/navigation/linkActions";
 import { space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { Button } from "./Button";
+import { Icon, type IconName } from "./Icon";
 
 export type EmptyStateProps = {
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: IconName;
   title?: string;
   description?: string;
   /** Shorthand for list/search empty copy from the system-state registry. */
@@ -70,7 +70,7 @@ export function EmptyState({
   return (
     <FadeInView style={styles.wrap} direction="scale">
       <View style={styles.iconHalo}>
-        <Ionicons name={icon} size={36} color={c.brandAccent} />
+        <Icon name={icon} size={36} color={c.brandAccent} />
       </View>
       <Text style={[typography.titleSm, { color: c.text, textAlign: "center" }]}>
         {title}
