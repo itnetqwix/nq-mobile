@@ -54,6 +54,8 @@ export type NativeCallEngineConfig = {
   speakerphoneOn?: boolean;
   /** Precall "join audio-only" — start with camera disabled. */
   startWithCameraOff?: boolean;
+  /** Precall mic off — start muted. */
+  startWithMicOff?: boolean;
 };
 
 export type NativeCallEngineEvents = {
@@ -135,6 +137,7 @@ export class NativeCallEngine {
   private joinGeneration = 0;
   private networkTier: LessonNetworkTier = "normal";
   private startWithCameraOff = false;
+  private startWithMicOff = false;
   private iceDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private usingRelay = false;
 
@@ -147,6 +150,7 @@ export class NativeCallEngine {
     this.iceServers = cfg.iceServers;
     this.speakerphoneOn = cfg.speakerphoneOn ?? true;
     this.startWithCameraOff = !!cfg.startWithCameraOff;
+    this.startWithMicOff = !!cfg.startWithMicOff;
     this.events = events;
     this.peerId = `${cfg.fromUser._id}_${cfg.sessionId}_${Date.now()}_${Math.random()
       .toString(36)
@@ -163,6 +167,7 @@ export class NativeCallEngine {
       );
     }
     this.setStatus("preparing");
+    const joinT0 = __DEV__ ? performance.now() : 0;
 
     try {
       this.attachAudioRouting();
@@ -174,6 +179,9 @@ export class NativeCallEngine {
       if (this.startWithCameraOff) {
         this.setCameraEnabled(false);
       }
+      if (this.startWithMicOff) {
+        this.setMicEnabled(false);
+      }
       this.buildPeerConnection();
       if (this.pendingRemoteOffer) {
         const offer = this.pendingRemoteOffer;
@@ -182,6 +190,11 @@ export class NativeCallEngine {
       }
       this.emitJoin();
       this.setStatus("joining");
+      if (__DEV__ && joinT0 > 0) {
+        console.info(
+          `[NativeCallEngine] local stream ready in ${Math.round(performance.now() - joinT0)}ms`
+        );
+      }
     } catch (err) {
       this.emitLessonAction("stream_local_fail", {
         error: err instanceof Error ? err.message : String(err),

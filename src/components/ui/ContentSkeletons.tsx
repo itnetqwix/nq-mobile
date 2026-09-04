@@ -816,6 +816,29 @@ export function ClipSectionSkeleton({ rows = 3 }: { rows?: number }) {
 }
 
 /**
+ * Community screen — hero placeholder + N member rows.
+ * Matches the hero + list layout in `CommunityScreen`.
+ */
+export function CommunityCardSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <View style={{ gap: space.md }}>
+      <Skeleton width="100%" height={140} radius={radii.xl ?? 20} />
+      <Skeleton width="40%" height={16} />
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
+          <Skeleton width={52} height={52} radius={26} />
+          <View style={{ flex: 1, gap: 8 }}>
+            <Skeleton width="55%" height={14} />
+            <Skeleton width="35%" height={10} />
+          </View>
+          <Skeleton width={72} height={32} radius={16} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
  * Friend list row for the share modal — avatar + name + check circle.
  */
 export function FriendRowSkeleton() {

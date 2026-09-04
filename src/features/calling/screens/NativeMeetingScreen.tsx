@@ -12,7 +12,7 @@ import { CallSlotTakenOverModal } from "../components/CallSlotTakenOverModal";
 import { fetchSessionJoinReadiness } from "../sessionLiveApi";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { CallProvider } from "../CallContext";
-import { ensureCallPermissions } from "../permissions";
+import { ensureCallPermissions, ensureCallPermissionsAudioOnly } from "../permissions";
 import type { CallParticipant, SessionRole } from "../types";
 import {
   NOTIFICATION_TITLES,
@@ -29,12 +29,47 @@ import {
   useSessionLookup,
   type SessionRow,
 } from "../meeting/useSessionLookup";
+import { getCallPreferences, hydrateCallPreferences } from "../callPreferences";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Meeting">;
 
 export function NativeMeetingScreen({ navigation, route }: Props) {
-  const { lessonId, joinAudioOnly: joinAudioOnlyParam } = route.params ?? {};
-  const startWithCameraOff = Boolean(joinAudioOnlyParam);
+  const {
+    lessonId,
+    joinAudioOnly: joinAudioOnlyParam,
+    startWithMicOff: startWithMicOffParam,
+    startWithCameraOff: startWithCameraOffParam,
+    skipLobby,
+  } = route.params ?? {};
+  const [mediaPrefsReady, setMediaPrefsReady] = useState(!skipLobby);
+  const [resolvedMicOff, setResolvedMicOff] = useState(
+    () => !!startWithMicOffParam
+  );
+  const [resolvedCameraOff, setResolvedCameraOff] = useState(
+    () => !!(joinAudioOnlyParam || startWithCameraOffParam)
+  );
+
+  useEffect(() => {
+    if (!skipLobby) return;
+    let cancelled = false;
+    void hydrateCallPreferences().then((prefs) => {
+      if (cancelled) return;
+      setResolvedMicOff(!prefs.defaultMicOn);
+      setResolvedCameraOff(
+        prefs.joinAudioOnly || !prefs.defaultCameraOn
+      );
+      setMediaPrefsReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [skipLobby]);
+
+  const startWithMicOff =
+    startWithMicOffParam ?? (skipLobby ? resolvedMicOff : false);
+  const startWithCameraOff =
+    Boolean(joinAudioOnlyParam || startWithCameraOffParam) ||
+    (skipLobby ? resolvedCameraOff : false);
   const { accountType, user } = useAuth();
   const { session, isLoading } = useSessionLookup(lessonId ?? "");
   const { pushLocalToast, clearToasts } = useNotifications();
@@ -45,9 +80,14 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
 
   const requestPermissions = useCallback(async () => {
     setPermState("checking");
-    const result = await ensureCallPermissions();
+    const audioOnlyJoin =
+      Boolean(joinAudioOnlyParam || startWithCameraOffParam) ||
+      (skipLobby && getCallPreferences().joinAudioOnly);
+    const result = audioOnlyJoin
+      ? await ensureCallPermissionsAudioOnly()
+      : await ensureCallPermissions();
     setPermState(result.allGranted ? "granted" : "denied");
-  }, []);
+  }, [joinAudioOnlyParam, skipLobby, startWithCameraOffParam]);
 
   useEffect(() => {
     void requestPermissions();
@@ -189,7 +229,7 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
     peerNameRef.current = peer?.fullname ?? peer?.fullName ?? undefined;
   }, [peer]);
 
-  if (isLoading || permState === "checking" || !me) {
+  if (isLoading || permState === "checking" || !me || !mediaPrefsReady) {
     return <MeetingConnectingGate />;
   }
 
@@ -213,6 +253,7 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
         role={role}
         iceServers={iceServers}
         startWithCameraOff={startWithCameraOff}
+        startWithMicOff={startWithMicOff}
         onEnded={handleCallEnded}
         onPeerJoined={() => {
           /* Join UX: MeetingPeerJoinedToast only (deduped in CallContext). */

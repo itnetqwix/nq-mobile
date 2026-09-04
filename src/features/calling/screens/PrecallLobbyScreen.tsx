@@ -48,7 +48,12 @@ type NetworkProbe = {
 
 type Props = {
   lessonId: string;
-  onJoin: (preferences: { blurEnabled: boolean; joinAudioOnly?: boolean }) => void;
+  onJoin: (preferences: {
+    blurEnabled: boolean;
+    joinAudioOnly?: boolean;
+    startWithMicOff?: boolean;
+    startWithCameraOff?: boolean;
+  }) => void;
   onCancel: () => void;
 };
 
@@ -80,6 +85,8 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
     joinAudioOnly: savedJoinAudioOnly,
     setBlurEnabled: persistBlurEnabled,
     setJoinAudioOnly: persistJoinAudioOnly,
+    setDefaultMicOn,
+    setDefaultCameraOn,
   } = useCallPreferences();
   const [joinAudioOnly, setJoinAudioOnly] = useState(savedJoinAudioOnly);
   const [localBlurEnabled, setLocalBlurEnabled] = useState(blurEnabled);
@@ -322,7 +329,14 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
     releasePreviewTracks();
     const useAudioOnly = audioOnly || joinAudioOnly;
     void persistJoinAudioOnly(useAudioOnly);
-    onJoin({ blurEnabled: localBlurEnabled, joinAudioOnly: useAudioOnly });
+    void setDefaultMicOn(micOn);
+    void setDefaultCameraOn(cameraOn && !useAudioOnly);
+    onJoin({
+      blurEnabled: localBlurEnabled,
+      joinAudioOnly: useAudioOnly,
+      startWithMicOff: !micOn,
+      startWithCameraOff: !cameraOn || useAudioOnly,
+    });
   };
 
   const handleTakeoverAndJoin = async () => {
@@ -338,6 +352,8 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
       onJoin({
         blurEnabled: localBlurEnabled,
         joinAudioOnly: joinAudioOnly,
+        startWithMicOff: !micOn,
+        startWithCameraOff: !cameraOn || joinAudioOnly,
       });
     } catch {
       Alert.alert(

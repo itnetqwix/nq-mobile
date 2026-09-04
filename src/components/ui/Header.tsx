@@ -26,6 +26,8 @@ export type HeaderProps = {
   transparent?: boolean;
   /** Skip safe-area top padding (e.g. when inside a modal). */
   skipTopInset?: boolean;
+  /** Extra content rendered below the title row, e.g. live stats or a hero CTA. */
+  heroSlot?: React.ReactNode;
   style?: ViewStyle;
 };
 
@@ -43,6 +45,7 @@ export function Header({
   hideDivider,
   transparent,
   skipTopInset,
+  heroSlot,
   style,
 }: HeaderProps) {
   const c = useThemeColors();
@@ -90,43 +93,56 @@ export function Header({
         fontSize: 10,
         fontWeight: "700",
       },
+      heroSlot: {
+        paddingBottom: space.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: colors.border,
+      },
     })
   );
 
   return (
     <View
       style={[
-        styles.wrap,
         {
           paddingTop: topPad + (Platform.OS === "android" ? space.xs : space.xxs),
           paddingLeft: space.sm + insets.left,
           paddingRight: space.sm + insets.right,
           backgroundColor: transparent ? "transparent" : c.surface,
-          borderBottomWidth: hideDivider ? 0 : StyleSheet.hairlineWidth,
+          borderBottomWidth: hideDivider || heroSlot ? 0 : StyleSheet.hairlineWidth,
+          borderBottomColor: c.border,
         },
         style,
       ]}
     >
-      <View style={styles.leftBlock}>
-        {left ?? (onBack ? <BackButton onPress={onBack} /> : null)}
-      </View>
+      <View style={[styles.wrap, heroSlot ? { borderBottomWidth: 0 } : null]}>
+        <View style={styles.leftBlock}>
+          {left ?? (onBack ? <BackButton onPress={onBack} /> : null)}
+        </View>
 
-      <View style={styles.titleBlock} pointerEvents="none">
-        <Text style={[typography.titleSm, styles.title]} numberOfLines={1}>
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text style={[typography.caption, styles.subtitle]} numberOfLines={1}>
-            {subtitle}
+        <View style={styles.titleBlock} pointerEvents="none">
+          <Text style={[typography.titleSm, styles.title]} numberOfLines={1}>
+            {title}
           </Text>
-        ) : null}
+          {subtitle ? (
+            <Text style={[typography.caption, styles.subtitle]} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+
+        <View style={styles.actionsBlock}>
+          {(actions ?? []).map((a, idx) => (
+            <ActionBtn key={idx} action={a} />
+          ))}
+        </View>
       </View>
 
-      <View style={styles.actionsBlock}>
-        {(actions ?? []).map((a, idx) => (
-          <ActionBtn key={idx} action={a} />
-        ))}
-      </View>
+      {heroSlot ? (
+        <View style={[styles.heroSlot, hideDivider && { borderBottomWidth: 0 }]}>
+          {heroSlot}
+        </View>
+      ) : null}
     </View>
   );
 }

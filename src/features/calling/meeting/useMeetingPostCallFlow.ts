@@ -351,6 +351,11 @@ export function useMeetingPostCallFlow({
             err,
             "Could not leave the lesson. Check your connection and try again."
           );
+          console.warn(
+            `[leave-session] endSessionEarly failed for ${isTrainer ? "trainer" : "trainee"}:`,
+            msg,
+            err
+          );
           const terminal =
             /cancelled|already ended|session has ended|session not found/i.test(msg);
           if (terminal) {
@@ -361,7 +366,8 @@ export function useMeetingPostCallFlow({
             void openPostCallFlow();
             return;
           }
-          // Fallback: asymmetric departure if hard-end is rejected mid-lesson.
+          // Fallback: asymmetric departure if hard-end is rejected mid-lesson
+          // (e.g. trainee lacks permission to fully end the booking).
           try {
             const depRes = await initiateSessionDeparture(lessonId, reason);
             setLeaveReasonOpen(false);
@@ -372,9 +378,16 @@ export function useMeetingPostCallFlow({
               void openPostCallFlow();
               return;
             }
+            // Soft departure accepted — local call ends now; UI waits (up to
+            // 12s, see awaitingPartnerTimedOut below) for the partner to
+            // confirm before showing the full post-call flow.
             setAwaitingPartnerEnd(true);
             endCall();
-          } catch {
+          } catch (fallbackErr) {
+            console.warn(
+              "[leave-session] initiateSessionDeparture fallback also failed:",
+              fallbackErr
+            );
             pushLocalToast({
               title: "Couldn't leave lesson",
               description: msg,

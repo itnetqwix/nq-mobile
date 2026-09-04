@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
+import { Alert, AppState } from "react-native";
 import type { Socket } from "socket.io-client";
 
 import { INSTANT_LESSON_SOCKET_EVENTS } from "../../lib/sessions/sessionContract";
@@ -87,6 +87,7 @@ export function useInstantLessonRecording({
   const [joinOptInOpen, setJoinOptInOpen] = useState(false);
   const hadUploadedTakeRef = useRef(false);
   const [gate, setGate] = useState<RecordingGate | null>(null);
+  const [gateLoadError, setGateLoadError] = useState<string | null>(null);
   const [screenCaptureWarning, setScreenCaptureWarning] = useState(false);
   const [freezeRemoteForCapture, setFreezeRemoteForCapture] = useState(false);
   const startedRef = useRef(false);
@@ -115,7 +116,13 @@ export function useInstantLessonRecording({
             recording_quality_label?: string | null;
           }
         | undefined;
-      if (!rec) return null;
+      if (!rec) {
+        console.warn(
+          "[recording] session-join-readiness response has no `recording` field — check API contract for",
+          sessionId
+        );
+        return null;
+      }
       const next: RecordingGate = {
         can_record: !!rec.can_record,
         plan_id: String(rec.plan_id || "free"),
@@ -123,8 +130,10 @@ export function useInstantLessonRecording({
         recording_quality_label: rec.recording_quality_label ?? null,
       };
       setGate(next);
+      setGateLoadError(null);
       return next;
-    } catch {
+    } catch (err) {
+      setGateLoadError("Could not load recording options. Tap retry.");
       return null;
     }
   }, [sessionId]);
@@ -212,19 +221,20 @@ export function useInstantLessonRecording({
 
       // Warn before overwriting an already-uploaded take
       if (hadUploadedTakeRef.current) {
-        await new Promise<void>((resolve, reject) => {
-          Alert.alert(
-            "Replace existing recording?",
-            "A recording was already saved. This take will replace it.",
-            [
-              { text: "Cancel", style: "cancel", onPress: () => reject(new Error("cancelled")) },
-              { text: "Replace", style: "destructive", onPress: () => resolve() },
-            ]
-          );
-        }).catch(() => {
-          setUploading(false);
+        try {
+          await new Promise<void>((resolve, reject) => {
+            Alert.alert(
+              "Replace existing recording?",
+              "A recording was already saved. This take will replace it.",
+              [
+                { text: "Cancel", style: "cancel", onPress: () => reject(new Error("cancelled")) },
+                { text: "Replace", style: "destructive", onPress: () => resolve() },
+              ]
+            );
+          });
+        } catch {
           return;
-        });
+        }
       }
 
       pendingUploadRef.current = { localUri, format };
@@ -393,6 +403,17 @@ export function useInstantLessonRecording({
       void finalizeAndUpload();
     }
   }, [finalizeAndUpload, lessonTimerStatus]);
+
+  /** Finalize when the app backgrounds mid-recording (web: pagehide keepalive). */
+  useEffect(() => {
+    if (!localRecordingLive) return;
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next === "background" || next === "inactive") {
+        void finalizeAndUpload();
+      }
+    });
+    return () => sub.remove();
+  }, [finalizeAndUpload, localRecordingLive]);
 
   useEffect(() => {
     if (joinPromptShownRef.current) return;
@@ -668,5 +689,7 @@ export function useInstantLessonRecording({
     freezeRemoteForCapture,
     reportScreenCapture,
     dismissScreenCaptureWarning,
+    gateLoadError,
+    refreshGate,
   };
 }

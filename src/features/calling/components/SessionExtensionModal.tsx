@@ -54,6 +54,13 @@ import {
 const FALLBACK_EXTENSION_DURATIONS = [5, 10, 15, 30] as const;
 const EXTENSION_MANUAL_PAY_ONLY = true;
 
+export type ExtensionPickerPrefetch = {
+  options: ExtensionOptions | null;
+  loadingOptions: boolean;
+  loadOptions: (opts?: { force?: boolean }) => Promise<ExtensionOptions | null>;
+  getCachedQuote: (minutes: number) => ExtensionQuote | null;
+};
+
 type Props = {
   visible: boolean;
   sessionId: string;
@@ -62,6 +69,8 @@ type Props = {
   /** Initial chip selection when the modal opens (defaults to 10 min). */
   defaultMinutes?: number;
   flow: UseSessionExtensionFlow;
+  /** Warmed options/quotes from useExtensionPickerPrefetch (avoids cold open). */
+  extensionPrefetch?: ExtensionPickerPrefetch;
   onDismiss: () => void;
   /** Optional: navigate trainee to wallet top-up when balance is short. */
   onAddFunds?: (shortfallDollars: number) => void;
@@ -93,6 +102,7 @@ export function SessionExtensionModal({
   remainingSeconds,
   defaultMinutes = 10,
   flow,
+  extensionPrefetch,
   onDismiss,
   onAddFunds,
 }: Props) {
@@ -219,35 +229,63 @@ export function SessionExtensionModal({
 
   const expiryCountdown = useCountdownToIso(request?.expiresAt ?? null);
 
+  const applyExtensionOptions = useCallback(
+    (opts: ExtensionOptions) => {
+      setOptions(opts);
+      if (!opts.allowed) {
+        setQuoteError(opts.reason ?? "Extension not available right now.");
+      } else if (opts.allowedDurations?.length) {
+        setMinutes((prev) =>
+          opts.allowedDurations.includes(prev)
+            ? prev
+            : opts.allowedDurations[0] ?? defaultMinutes
+        );
+      }
+    },
+    [defaultMinutes]
+  );
+
   /** Load server-driven duration chips when the modal opens. */
   useEffect(() => {
     if (!visible) return;
     let cancelled = false;
+
+    const finish = () => {
+      if (!cancelled) setOptionsLoading(false);
+    };
+
+    if (extensionPrefetch?.options) {
+      applyExtensionOptions(extensionPrefetch.options);
+      setOptionsLoading(extensionPrefetch.loadingOptions);
+      if (!extensionPrefetch.loadingOptions) return;
+    }
+
     setOptionsLoading(true);
-    fetchSessionExtensionOptions(sessionId)
+
+    const request = extensionPrefetch
+      ? extensionPrefetch.loadOptions({ force: !extensionPrefetch.options })
+      : fetchSessionExtensionOptions(sessionId).then((opts) => opts);
+
+    void request
       .then((opts) => {
-        if (cancelled) return;
-        setOptions(opts);
-        if (!opts.allowed) {
-          setQuoteError(opts.reason ?? "Extension not available right now.");
-        } else if (opts.allowedDurations?.length) {
-          setMinutes((prev) =>
-            opts.allowedDurations.includes(prev)
-              ? prev
-              : opts.allowedDurations[0] ?? defaultMinutes
-          );
-        }
+        if (cancelled || !opts) return;
+        applyExtensionOptions(opts);
       })
       .catch(() => {
         if (!cancelled) setOptions(null);
       })
-      .finally(() => {
-        if (!cancelled) setOptionsLoading(false);
-      });
+      .finally(finish);
+
     return () => {
       cancelled = true;
     };
-  }, [visible, sessionId, defaultMinutes]);
+  }, [
+    visible,
+    sessionId,
+    defaultMinutes,
+    extensionPrefetch,
+    applyExtensionOptions,
+  ]);
 
   /** Refresh the price preview whenever the chip changes (only matters in the
    *  request phase; the server snapshot already carries the locked-in price
@@ -258,6 +296,17 @@ export function SessionExtensionModal({
     let cancelled = false;
     setQuoteLoading(true);
     setQuoteError(null);
+
+    const cached = extensionPrefetch?.getCachedQuote(minutes) ?? null;
+    if (cached) {
+      setQuote(cached);
+      if (!cached.allowed) {
+        setQuoteError(cached.reason ?? "Not available right now.");
+      }
+      setQuoteLoading(false);
+      return;
+    }
+
     fetchQuote(minutes)
       .then(async (q) => {
         if (cancelled) return;
@@ -292,7 +341,7 @@ export function SessionExtensionModal({
     return () => {
       cancelled = true;
     };
-  }, [visible, minutes, phase, fetchQuote, trainerId, user, paymentMethod]);
+  }, [visible, minutes, phase, fetchQuote, trainerId, user, paymentMethod, extensionPrefetch]);
 
   useEffect(() => {
     if (!visible) return;
@@ -923,6 +972,10 @@ const styles = StyleSheet.create({
   },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: space.sm },
   chip: {
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: radii.pill,
@@ -949,6 +1002,8 @@ const styles = StyleSheet.create({
   payRow: { flexDirection: "row", gap: 8, marginVertical: space.sm },
   payChip: {
     flex: 1,
+    minHeight: 44,
+    justifyContent: "center",
     paddingVertical: 10,
     borderRadius: radii.pill,
     borderWidth: 1,

@@ -45,6 +45,8 @@ type StartArgs = {
   iceServers?: IceServer[];
   /** Precall join audio-only — camera starts disabled. */
   startWithCameraOff?: boolean;
+  /** Precall mic toggled off — start muted. */
+  startWithMicOff?: boolean;
 };
 
 export type PeerJoinedEvent = {
@@ -189,8 +191,10 @@ export function CallProvider({
   const [peerJoined, setPeerJoined] = useState<PeerJoinedEvent | null>(null);
   const [bothJoined, setBothJoined] = useState(false);
   const [partnerDisconnected, setPartnerDisconnected] = useState(false);
-  const [micEnabled, setMicEnabled] = useState(true);
-  const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [micEnabled, setMicEnabled] = useState(!startArgs.startWithMicOff);
+  const [cameraEnabled, setCameraEnabled] = useState(
+    !startArgs.startWithCameraOff
+  );
   const [remoteMicMuted, setRemoteMicMuted] = useState(false);
   const [remoteCameraOff, setRemoteCameraOff] = useState(false);
   const [localCameraOffReason, setLocalCameraOffReason] =
@@ -244,6 +248,7 @@ export function CallProvider({
       role: startArgs.role,
       iceServers: iceServersRef.current,
       startWithCameraOff: startArgs.startWithCameraOff,
+      startWithMicOff: startArgs.startWithMicOff,
     };
   }, [
     socket,
@@ -252,6 +257,7 @@ export function CallProvider({
     startArgs.toUser?._id,
     startArgs.role,
     startArgs.startWithCameraOff,
+    startArgs.startWithMicOff,
   ]);
 
   useEffect(() => {
@@ -366,6 +372,9 @@ export function CallProvider({
       setCameraEnabled(false);
       setUserCameraOffIntent(true);
       setLocalCameraOffReason("user");
+    }
+    if (startArgs.startWithMicOff) {
+      setMicEnabled(false);
     }
 
     return () => {

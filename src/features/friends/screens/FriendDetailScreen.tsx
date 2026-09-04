@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import {
   Alert,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +12,7 @@ import {
 } from "react-native";
 import { apiClient } from "../../../api/client";
 import {
+  Avatar as SharedAvatar,
   Button,
   ClipRowSkeleton,
   ClipThumbnailImage,
@@ -21,7 +21,6 @@ import {
   SkeletonGroup,
 } from "../../../components/ui";
 import { API_ROUTES } from "../../../config/apiRoutes";
-import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, type AppColors, useThemeColors, useThemedStyles } from "../../../theme";
 import { ClipUploadModal } from "../../dashboard/components/locker/ClipUploadModal";
@@ -47,18 +46,11 @@ function friendUser(row: any) {
   return row?.receiverId ?? row?.senderId ?? row;
 }
 
+/** Thin wrapper over the shared `Avatar` that preserves this screen's exact pixel sizing. */
 function Avatar({ uri, name }: { uri?: string; name: string }) {
-  const styles = useFriendDetailStyles();
-  const [failed, setFailed] = useState(false);
-  const url = getS3ImageUrl(uri);
-  if (!url || failed) {
-    return (
-      <View style={styles.avatarFallback}>
-        <Text style={styles.avatarInitial}>{name[0]?.toUpperCase() ?? "?"}</Text>
-      </View>
-    );
-  }
-  return <Image source={{ uri: url }} style={styles.avatar} onError={() => setFailed(true)} />;
+  return (
+    <SharedAvatar uri={uri} name={name} style={{ width: 54, height: 54, borderRadius: 27 }} />
+  );
 }
 
 function storageFillColor(palette: AppColors, pct: number, isFull: boolean) {
@@ -378,16 +370,6 @@ function useFriendDetailStyles() {
         justifyContent: "center",
         backgroundColor: palette.brandSubtle,
       },
-      avatar: { width: 54, height: 54, borderRadius: 27 },
-      avatarFallback: {
-        width: 54,
-        height: 54,
-        borderRadius: 27,
-        backgroundColor: palette.brandNavy,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      avatarInitial: { color: palette.brandTextOn, fontWeight: "700", fontSize: 22 },
       headerText: { flex: 1 },
       title: { ...typography.titleLg, color: palette.text, fontWeight: "700" },
       subtitle: { ...typography.caption, color: palette.textMuted },

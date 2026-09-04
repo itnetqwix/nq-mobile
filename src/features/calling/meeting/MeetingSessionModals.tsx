@@ -24,6 +24,7 @@ import {
   type SessionWarningKind,
 } from "../components/SessionTimeWarningModal";
 import { TrainerExtensionRequestModal } from "../components/TrainerExtensionRequestModal";
+import { useExtensionPickerPrefetch } from "../hooks/useExtensionPickerPrefetch";
 import type { SessionHandoffSummary } from "../sessionLiveApi";
 import type { UseSessionExtensionFlow } from "../useSessionExtensionFlow";
 import { markSessionRatingShown, stashPendingSessionRating } from "../postSessionRatingStore";
@@ -188,6 +189,12 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
     onExit,
   } = props;
 
+  const extensionPrefetch = useExtensionPickerPrefetch(
+    lessonId,
+    !isTrainer,
+    lessonTimerRemainingSeconds ?? null
+  );
+
   const [postCallGamePlan, setPostCallGamePlan] = useState(false);
 
   // Trainer post-call: skip wrap-up sheet → open PDF game plan immediately.
@@ -312,6 +319,7 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
           trainerId={String(session?.trainer_id ?? session?.trainerId ?? "")}
           remainingSeconds={lessonTimerRemainingSeconds ?? null}
           flow={extensionFlow}
+          extensionPrefetch={extensionPrefetch}
           onDismiss={() => setTraineeExtendOpen(false)}
           onAddFunds={(shortfall) => navigateToWalletTopUp(shortfall)}
         />

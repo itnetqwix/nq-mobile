@@ -1,6 +1,7 @@
 import * as SplashScreen from "expo-splash-screen";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { requireAppUnlock } from "../../features/auth/security/appUnlock";
 import {
   markColdStartUnlockResult,
@@ -10,6 +11,7 @@ import { useAppSelector } from "../../store/hooks";
 import { selectAuthStatus } from "../../store/selectors";
 import { AppSplashScreen } from "./AppSplashScreen";
 import {
+  SPLASH_EXIT_ANIMATION_MS,
   SPLASH_MAX_WAIT_MS,
   SPLASH_MIN_DISPLAY_MS,
 } from "./splashConstants";
@@ -31,12 +33,27 @@ type Props = {
  * behind the light-blue branded screen so the white in-app loader never stacks.
  */
 export function AppBootstrapGate({ children, appInitReady = true }: Props) {
+  const { t } = useAppTranslation();
   const authStatus = useAppSelector(selectAuthStatus);
   const [phase, setPhase] = useState<BootstrapPhase>("splash");
+  const [exiting, setExiting] = useState(false);
   const [unlockHandled, setUnlockHandled] = useState(false);
   const bootStartedAt = useRef(Date.now());
   const finishTriggered = useRef(false);
   const nativeSplashHidden = useRef(false);
+
+  const statusMessage = useMemo(() => {
+    if (authStatus === "loading") {
+      return t("splash.preparing", { defaultValue: "Getting things ready" });
+    }
+    if (authStatus === "signedIn" && !unlockHandled) {
+      return t("splash.signingIn", { defaultValue: "Signing you in" });
+    }
+    if (!appInitReady) {
+      return t("splash.almostThere", { defaultValue: "Almost there" });
+    }
+    return undefined;
+  }, [authStatus, unlockHandled, appInitReady, t]);
 
   const authReady = authStatus !== "loading";
 
@@ -79,7 +96,8 @@ export function AppBootstrapGate({ children, appInitReady = true }: Props) {
   const beginExit = useCallback(() => {
     if (finishTriggered.current) return;
     finishTriggered.current = true;
-    setPhase("ready");
+    setExiting(true);
+    setTimeout(() => setPhase("ready"), SPLASH_EXIT_ANIMATION_MS);
   }, []);
 
   useEffect(() => {
@@ -102,7 +120,7 @@ export function AppBootstrapGate({ children, appInitReady = true }: Props) {
 
   return (
     <View style={styles.shell}>
-      <AppSplashScreen />
+      <AppSplashScreen exiting={exiting} message={statusMessage} />
     </View>
   );
 }

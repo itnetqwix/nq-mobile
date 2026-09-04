@@ -305,11 +305,14 @@ export function useMeetingClipStage(args: {
     if (!clipsInteractive) return;
     if (!clipSync.isPlaying) {
       const bothEnded = isClipAtEnd(0) && isClipAtEnd(1);
-      const [a0, a1] = clipSync.lockProgresses;
       if (bothEnded) {
+        // Replay: lockProgresses still holds the stale end-of-clip anchors at
+        // this point, so seeking there would just re-trigger "ended" instead
+        // of restarting — always restart both panes from 0, matching the
+        // unlocked/single-pane replay path (handleClipTogglePlay above).
         clipEndedRef.current = [false, false];
-        handleClipSeek(0, a0);
-        handleClipSeek(1, a1);
+        handleClipSeek(0, 0);
+        handleClipSeek(1, 0);
       } else {
         // Resume: revive finished panes from lock anchors; leave the other where it paused.
         for (const pane of [0, 1] as const) {

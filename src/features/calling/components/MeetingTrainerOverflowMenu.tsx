@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { meetingTheme } from "../meetingTheme";
 import { Icon, type IconName } from "@/components/ui";
 
-export type TrainerOverflowAction = "lock" | "audio" | "record";
+export type TrainerOverflowAction = "lock" | "audio" | "record" | "screenshots";
 
 type MenuItem = {
   id: TrainerOverflowAction;
@@ -73,9 +73,9 @@ export function MeetingTrainerOverflowMenu({ items, onSelect, disabled }: Props)
 
 const styles = StyleSheet.create({
   trigger: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: meetingTheme.surfaceElevated,

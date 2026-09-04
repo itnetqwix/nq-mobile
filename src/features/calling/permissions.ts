@@ -41,6 +41,19 @@ export type CallPermissions = {
   allGranted: boolean;
 };
 
+export async function ensureCallPermissionsAudioOnly(): Promise<CallPermissions> {
+  const micPerm =
+    Platform.OS === "ios"
+      ? PERMISSIONS.IOS.MICROPHONE
+      : PERMISSIONS.ANDROID.RECORD_AUDIO;
+  const microphone = await ensure(micPerm);
+  return {
+    camera: "unsupported",
+    microphone,
+    allGranted: microphone === "granted",
+  };
+}
+
 export async function ensureCallPermissions(): Promise<CallPermissions> {
   const camPerm =
     Platform.OS === "ios"

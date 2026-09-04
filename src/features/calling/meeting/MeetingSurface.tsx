@@ -141,6 +141,7 @@ import { MeetingClipAnnotationStage } from "./MeetingClipAnnotationStage";
 import { useMeetingClipStage } from "./useMeetingClipStage";
 import { useMeetingPipControllers } from "./useMeetingPipControllers";
 import { useMeetingPostCallFlow } from "./useMeetingPostCallFlow";
+import { awaitRecordingFinalize } from "../recordingFinalizeOnExit";
 import { useMeetingTimeWarnings } from "./useMeetingTimeWarnings";
 import { type SessionRow } from "./useSessionLookup";
 
@@ -1039,11 +1040,14 @@ export function MeetingSurface({
             instantRecording.toggleTrainerRecording();
           }
           break;
+        case "screenshots":
+          setScreenshotSheetOpen(true);
+          break;
         default:
           break;
       }
     },
-    [handleToggleLock, instantRecording, openAudioOutputPicker]
+    [handleToggleLock, instantRecording, openAudioOutputPicker, setScreenshotSheetOpen]
   );
 
   const {
@@ -1099,19 +1103,17 @@ export function MeetingSurface({
 
   const confirmExitWithRecording = useCallback(() => {
     void (async () => {
-      try {
-        await Promise.race([
-          instantRecording.finalizeAndUpload(),
-          new Promise<void>((resolve) => {
-            setTimeout(resolve, 20_000);
-          }),
-        ]);
-      } catch {
-        /* best effort */
-      }
+      await awaitRecordingFinalize(() => instantRecording.finalizeAndUpload());
       confirmExit();
     })();
   }, [confirmExit, instantRecording]);
+
+  const exitMeetingWithRecording = useCallback(() => {
+    void (async () => {
+      await awaitRecordingFinalize(() => instantRecording.finalizeAndUpload());
+      onExit();
+    })();
+  }, [instantRecording, onExit]);
 
   const liveLessonUx = useLiveLessonUxState({
     cameraRevoked: inCallPerms.cameraRevoked,
@@ -1373,8 +1375,8 @@ export function MeetingSurface({
 
   const handleReconnectFailedLeave = useCallback(() => {
     void endCall();
-    onExit();
-  }, [endCall, onExit]);
+    exitMeetingWithRecording();
+  }, [endCall, exitMeetingWithRecording]);
 
   useEffect(() => {
     setStatusBannerDismissed(false);
@@ -1656,7 +1658,7 @@ export function MeetingSurface({
           void stashPendingSessionRating(lessonId);
           void stashDepartedStaySession(lessonId);
           setLastInterruptedSession(null);
-          onExit();
+          exitMeetingWithRecording();
         }}
         initiatorCanSkipWaiting={initiatorCanSkipWaiting}
         skipWaitingAndEnd={skipWaitingAndEnd}

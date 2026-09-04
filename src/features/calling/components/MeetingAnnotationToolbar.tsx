@@ -49,11 +49,11 @@ const TOOLS: {
   id: AnnotationTool;
   icon: IconName | string;
 }[] = [
-  { id: "freehand", icon: "gesture" },
-  { id: "line", icon: "remove" },
+  { id: "freehand", icon: "draw" },
+  { id: "line", icon: "minus" },
   { id: "rect", icon: "square-outline" },
-  { id: "circle", icon: "ellipse-outline" },
-  { id: "arrow", icon: "arrow-forward" },
+  { id: "circle", icon: "circle-outline" },
+  { id: "arrow", icon: "arrow-up-right" },
   { id: "text", icon: "text" },
 ];
 
@@ -138,10 +138,20 @@ export function MeetingAnnotationToolbar({
                   haptics.select();
                   onToolChange(t.id);
                 }}
-                style={[styles.toolBtn, tool === t.id && styles.toolBtnActive]}
+                style={({ pressed }) => [
+                  styles.toolBtn,
+                  tool === t.id && styles.toolBtnActive,
+                  pressed && styles.toolBtnPressed,
+                ]}
+                accessibilityRole="button"
                 accessibilityLabel={t.id}
+                accessibilityState={{ selected: tool === t.id }}
               >
-                <Icon name={t.icon as any} size={20} color={meetingTheme.text} />
+                <Icon
+                  name={t.icon as any}
+                  size={20}
+                  color={tool === t.id ? meetingTheme.onPrimary : meetingTheme.text}
+                />
               </Pressable>
             ))}
 
@@ -152,13 +162,20 @@ export function MeetingAnnotationToolbar({
                   haptics.select();
                   onColorChange(c);
                 }}
-                style={[
-                  styles.colorSwatch,
-                  { backgroundColor: c },
-                  strokeColor === c && styles.colorSwatchActive,
-                ]}
+                hitSlop={11}
+                style={styles.colorSwatchHit}
+                accessibilityRole="button"
                 accessibilityLabel={`Color ${c}`}
-              />
+                accessibilityState={{ selected: strokeColor === c }}
+              >
+                <View
+                  style={[
+                    styles.colorSwatch,
+                    { backgroundColor: c },
+                    strokeColor === c && styles.colorSwatchActive,
+                  ]}
+                />
+              </Pressable>
             ))}
 
             {onUndo ? (
@@ -169,7 +186,12 @@ export function MeetingAnnotationToolbar({
                   onUndo();
                 }}
                 disabled={!canUndo}
-                style={[styles.toolBtn, !canUndo && styles.toolBtnDisabled]}
+                style={({ pressed }) => [
+                  styles.toolBtn,
+                  !canUndo && styles.toolBtnDisabled,
+                  pressed && canUndo && styles.toolBtnPressed,
+                ]}
+                accessibilityRole="button"
                 accessibilityLabel="Undo last stroke"
               >
                 <Icon name="arrow-undo-outline" size={20} color={canUndo ? meetingTheme.text : meetingTheme.hint} />
@@ -181,10 +203,11 @@ export function MeetingAnnotationToolbar({
                 haptics.warning();
                 onClear();
               }}
-              style={styles.toolBtn}
+              style={({ pressed }) => [styles.toolBtn, pressed && styles.toolBtnPressed]}
+              accessibilityRole="button"
               accessibilityLabel="Clear"
             >
-              <Icon name="trash-outline" size={20} color={meetingTheme.text} />
+              <Icon name="eraser" size={20} color={meetingTheme.text} />
             </Pressable>
           </>
         ) : null}
@@ -252,9 +275,11 @@ const styles = StyleSheet.create({
   },
   chipText: { color: meetingTheme.text, fontSize: 12, fontWeight: "600" },
   toolBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
+    // 44px tap target (workspace frontend-design rule) — was 36px, too small
+    // next to a scrolling row of similar-looking icon buttons.
+    width: 44,
+    height: 44,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: meetingTheme.controlBg,
@@ -262,13 +287,23 @@ const styles = StyleSheet.create({
   toolBtnActive: {
     backgroundColor: meetingTheme.toolActiveBlue,
   },
+  toolBtnPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.96 }],
+  },
   toolBtnDisabled: {
     opacity: 0.45,
   },
+  colorSwatchHit: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   colorSwatch: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     borderWidth: 2,
     borderColor: "transparent",
   },

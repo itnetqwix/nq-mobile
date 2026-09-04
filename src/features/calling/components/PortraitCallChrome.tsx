@@ -134,7 +134,7 @@ export function PortraitCallChrome({
           onPress={onSwitchCamera}
         />
         <CircleBtn
-          icon="call"
+          icon="phone-hangup"
           label="End"
           onPress={onLeavePress}
           tone="danger"

@@ -31,7 +31,7 @@ const GUIDE: GuideItem[] = [
     id: "clips",
     title: "Videos",
     body: "Open your locker and load up to two videos. Each video has its own play/pause timeline. Expand a video from its timeline control.",
-    icon: "play-box-multiple-outline",
+    icon: "clapperboard",
   },
   {
     id: "zoom",
@@ -49,7 +49,7 @@ const GUIDE: GuideItem[] = [
     id: "annotate",
     title: "Annotate",
     body: "Open drawing tools and draw directly on the video or live feed you touch — no need to select a video first.",
-    icon: "gesture",
+    icon: "draw",
   },
   {
     id: "camera-strip",

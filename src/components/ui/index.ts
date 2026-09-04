@@ -72,6 +72,7 @@ export {
   ClipRowSkeleton,
   ClipSectionSkeleton,
   FriendRowSkeleton,
+  CommunityCardSkeleton,
   type CoachBoxSkeletonVariant,
   type CoachCarouselSkeletonProps,
   type SkeletonGroupProps,

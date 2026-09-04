@@ -184,4 +184,47 @@ describe("live lesson architecture", () => {
     expect(src).toContain("LESSON_STATE_REQUEST");
     expect(src).toContain('next !== "active"');
   });
+
+  it("trainer overflow opens screenshot gallery sheet", () => {
+    const src = meetingBundle();
+    expect(src).toContain('"screenshots"');
+    expect(src).toContain("setScreenshotSheetOpen(true)");
+  });
+
+  it("MeetingChrome wires timer pause/resume and recording gate retry", () => {
+    const chrome = read("meeting/MeetingChrome.tsx");
+    expect(chrome).toContain("lessonTimer.requestPause");
+    expect(chrome).toContain("lessonTimer.requestResume");
+    expect(chrome).toContain("gateLoadError");
+    expect(chrome).toContain("refreshGate");
+  });
+
+  it("join path logs local stream timing in dev", () => {
+    const engine = read("NativeCallEngine.ts");
+    expect(engine).toContain("[NativeCallEngine] local stream ready");
+  });
+
+  it("all meeting exit paths await recording finalize (web parity)", () => {
+    const surface = read("meeting/MeetingSurface.tsx");
+    expect(surface).toContain("awaitRecordingFinalize");
+    expect(surface).toContain("exitMeetingWithRecording");
+    expect(surface).toContain("handleReconnectFailedLeave");
+  });
+
+  it("recording replace-cancel does not continue upload", () => {
+    const rec = read("useInstantLessonRecording.ts");
+    expect(rec).toContain("Replace existing recording?");
+    expect(rec).toMatch(/catch[\s\S]*return;/);
+  });
+
+  it("game plan publish honors game_plan_pdf_status pending", () => {
+    const modal = read("components/SessionGamePlanModal.tsx");
+    expect(modal).toContain("game_plan_pdf_status");
+    expect(modal).toContain('pdfStatus === "pending"');
+  });
+
+  it("AppState backgrounds finalize active recording", () => {
+    const rec = read("useInstantLessonRecording.ts");
+    expect(rec).toContain("AppState.addEventListener");
+  });
 });

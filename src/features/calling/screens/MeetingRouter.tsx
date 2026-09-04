@@ -162,6 +162,8 @@ export function MeetingRouter(props: Props) {
             setLastInterruptedSession(null);
             props.navigation.setParams({
               joinAudioOnly: !!prefs.joinAudioOnly,
+              startWithMicOff: !!prefs.startWithMicOff,
+              startWithCameraOff: !!prefs.startWithCameraOff,
             });
             setJoined(true);
           }}

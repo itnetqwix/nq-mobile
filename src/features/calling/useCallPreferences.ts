@@ -3,6 +3,8 @@ import {
   getCallPreferences,
   hydrateCallPreferences,
   setBackgroundBlurEnabled,
+  setDefaultCameraOnPref,
+  setDefaultMicOnPref,
   setJoinAudioOnlyPref,
   subscribeCallPreferences,
   type CallPreferences,
@@ -16,8 +18,12 @@ import {
 export function useCallPreferences(): {
   blurEnabled: boolean;
   joinAudioOnly: boolean;
+  defaultMicOn: boolean;
+  defaultCameraOn: boolean;
   setBlurEnabled: (enabled: boolean) => Promise<void>;
   setJoinAudioOnly: (enabled: boolean) => Promise<void>;
+  setDefaultMicOn: (enabled: boolean) => Promise<void>;
+  setDefaultCameraOn: (enabled: boolean) => Promise<void>;
 } {
   const [snap, setSnap] = useState<CallPreferences>(getCallPreferences());
 
@@ -38,7 +44,11 @@ export function useCallPreferences(): {
   return {
     blurEnabled: snap.blurEnabled,
     joinAudioOnly: snap.joinAudioOnly,
+    defaultMicOn: snap.defaultMicOn,
+    defaultCameraOn: snap.defaultCameraOn,
     setBlurEnabled: setBackgroundBlurEnabled,
     setJoinAudioOnly: setJoinAudioOnlyPref,
+    setDefaultMicOn: setDefaultMicOnPref,
+    setDefaultCameraOn: setDefaultCameraOnPref,
   };
 }

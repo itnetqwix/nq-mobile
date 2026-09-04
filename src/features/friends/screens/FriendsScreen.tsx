@@ -4,7 +4,6 @@ import {
   ActionSheetIOS,
   ActivityIndicator,
   Alert,
-  Image,
   Platform,
   Pressable,
   StyleSheet,
@@ -15,6 +14,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import {
+  Avatar as SharedAvatar,
   Button,
   EmptyState,
   FriendRowSkeleton,
@@ -26,7 +26,6 @@ import {
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { apiClient } from "../../../api/client";
 import { API_ROUTES } from "../../../config/apiRoutes";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
@@ -73,24 +72,13 @@ const REPORT_REASON_KEYS = [
   "friends.reportReasons.other",
 ] as const;
 
+/** Thin wrapper over the shared `Avatar` that preserves this screen's exact pixel sizing. */
 function Avatar({ uri, name, size = 48 }: { uri?: string; name?: string; size?: number }) {
-  const styles = useFriendsScreenStyles();
-  const [failed, setFailed] = React.useState(false);
-  const url = getS3ImageUrl(uri);
-  if (!url || failed) {
-    return (
-      <View style={[styles.avatarFallback, { width: size, height: size, borderRadius: size / 2 }]}>
-        <Text style={[styles.avatarInitial, { fontSize: size * 0.38 }]}>
-          {(name ?? "?")[0]?.toUpperCase()}
-        </Text>
-      </View>
-    );
-  }
   return (
-    <Image
-      source={{ uri: url }}
+    <SharedAvatar
+      uri={uri}
+      name={name}
       style={{ width: size, height: size, borderRadius: size / 2 }}
-      onError={() => setFailed(true)}
     />
   );
 }
@@ -764,13 +752,6 @@ function useFriendsScreenStyles() {
       rowSub: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
 
       reqActions: { alignItems: "flex-end", gap: 6 },
-
-      avatarFallback: {
-        backgroundColor: palette.brandNavy,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      avatarInitial: { color: palette.brandTextOn, fontWeight: "700" },
     })
   );
 }

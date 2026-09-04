@@ -93,6 +93,9 @@ export function ClipPickerModal({
   const [sharedClips, setSharedClips] = useState<ClipRow[]>([]);
   const [libraryClips, setLibraryClips] = useState<ClipRow[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [tabErrors, setTabErrors] = useState<
+    Partial<Record<"session" | "locker" | "trainee" | "shared" | "library", string>>
+  >({});
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<
     "session" | "locker" | "trainee" | "shared" | "library"
@@ -149,6 +152,7 @@ export function ClipPickerModal({
       if (opts?.showSpinner) {
         setLoading(true);
         setError(null);
+        setTabErrors({});
       }
       const [mineResult, sharedResult, libraryResult, traineeResult] =
         await Promise.allSettled([
@@ -167,33 +171,45 @@ export function ClipPickerModal({
             : Promise.resolve([] as NestedCategoryGroup[]),
         ]);
 
+      const nextTabErrors: Partial<
+        Record<"session" | "locker" | "trainee" | "shared" | "library", string>
+      > = {};
+      const loadFailed = t("calling.clipPicker.loadFailed");
+
       if (mineResult.status === "fulfilled") {
         setLockerClips(dedupeClips(flattenGroupedClips(mineResult.value)));
       } else {
         setLockerClips([]);
+        nextTabErrors.locker = loadFailed;
       }
       if (sharedResult.status === "fulfilled") {
         setSharedClips(flattenSharedGroups(sharedResult.value));
-      } else {
+      } else if (!isTraineeAudience) {
         setSharedClips([]);
+        nextTabErrors.shared = loadFailed;
       }
       if (libraryResult.status === "fulfilled") {
         setLibraryClips(flattenNestedGroups(libraryResult.value));
-      } else {
+      } else if (!isTraineeAudience) {
         setLibraryClips([]);
+        nextTabErrors.library = loadFailed;
       }
       if (traineeResult.status === "fulfilled") {
         setTraineeClips(flattenNestedGroups(traineeResult.value));
-      } else {
+      } else if (canLoadTrainee) {
         setTraineeClips([]);
+        nextTabErrors.trainee = loadFailed;
       }
+
+      setTabErrors(nextTabErrors);
 
       if (
         mineResult.status === "rejected" &&
         sharedResult.status === "rejected" &&
-        libraryResult.status === "rejected"
+        libraryResult.status === "rejected" &&
+        (!canLoadTrainee || traineeResult.status === "rejected")
       ) {
-        setError(t("calling.clipPicker.loadFailed"));
+        setError(loadFailed);
       }
       if (opts?.showSpinner) setLoading(false);
     },
@@ -349,6 +365,14 @@ export function ClipPickerModal({
         ) : allClips.length === 0 ? (
           <View style={overlay.center}>
             <Text style={overlay.muted}>{error ?? t("calling.clipPicker.emptyAll")}</Text>
+            {error ? (
+              <Pressable
+                style={{ marginTop: space.md }}
+                onPress={() => void loadLists({ showSpinner: true })}
+              >
+                <Text style={overlay.headerActionPrimary}>{t("common.tryAgain")}</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : (
           <View style={overlay.body}>
@@ -413,7 +437,17 @@ export function ClipPickerModal({
 
             {activeClips.length === 0 ? (
               <View style={overlay.center}>
-                <Text style={overlay.muted}>{t("calling.clipPicker.emptyTab")}</Text>
+                <Text style={overlay.muted}>
+                  {tabErrors[activeTab] ?? t("calling.clipPicker.emptyTab")}
+                </Text>
+                {tabErrors[activeTab] ? (
+                  <Pressable
+                    style={{ marginTop: space.md }}
+                    onPress={() => void loadLists({ showSpinner: true })}
+                  >
+                    <Text style={overlay.headerActionPrimary}>{t("common.tryAgain")}</Text>
+                  </Pressable>
+                ) : null}
               </View>
             ) : (
               <FlatList

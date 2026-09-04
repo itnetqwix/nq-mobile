@@ -117,6 +117,10 @@ export type RootStackParamList = {
     skipLobby?: boolean;
     /** Precall join audio-only — camera off at call start. */
     joinAudioOnly?: boolean;
+    /** Precall mic toggled off — start muted in the lesson. */
+    startWithMicOff?: boolean;
+    /** Precall camera toggled off (without full audio-only mode). */
+    startWithCameraOff?: boolean;
   };
   SystemState: { stateId: SystemStateId; message?: string };
 };

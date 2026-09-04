@@ -17,10 +17,11 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../../api/client";
 import {
+  Avatar as SharedAvatar,
   ChatRowSkeleton,
   EmptyState,
+  FriendRowSkeleton,
   MorphRefreshHeader,
-  Skeleton,
   SkeletonGroup,
 } from "../../../components/ui";
 import {
@@ -92,33 +93,13 @@ function timeAgo(dateStr?: string): string {
   }
 }
 
+/** Thin wrapper over the shared `Avatar` that preserves this screen's exact pixel sizing. */
 function Avatar({ uri, name, size = 48 }: { uri?: string; name?: string; size?: number }) {
-  const c = useThemeColors();
-  const [failed, setFailed] = React.useState(false);
-  const url = getS3ImageUrl(uri);
-  if (!url || failed) {
-    return (
-      <View
-        style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: c.brandAccent,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Text style={{ fontSize: size * 0.4, color: c.brandTextOn, fontWeight: "700" }}>
-          {(name ?? "?")[0]?.toUpperCase()}
-        </Text>
-      </View>
-    );
-  }
   return (
-    <Image
-      source={{ uri: url }}
+    <SharedAvatar
+      uri={uri}
+      name={name}
       style={{ width: size, height: size, borderRadius: size / 2 }}
-      onError={() => setFailed(true)}
     />
   );
 }
@@ -1005,16 +986,7 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
           </View>
 
           {loadingFriends ? (
-            <View style={{ padding: space.md }}>
-              {[0, 1, 2].map((i) => (
-                <View key={i} style={{ marginBottom: space.md, flexDirection: "row", gap: space.sm, alignItems: "center" }}>
-                  <Skeleton width={44} height={44} radius={22} />
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <Skeleton width="50%" height={14} />
-                  </View>
-                </View>
-              ))}
-            </View>
+            <SkeletonGroup count={3} renderRow={() => <FriendRowSkeleton />} />
           ) : (
             <FlashList
               data={friendsList}

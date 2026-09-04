@@ -1,7 +1,9 @@
 {
   "splash": {
     "tagline": "Quick Sessions over the 'Net",
-    "preparing": "Preparando todo…"
+    "preparing": "Preparando todo…",
+    "signingIn": "Iniciando sesión…",
+    "almostThere": "Casi listo…"
   },
   "intro": {
     "skip": "Omitir",

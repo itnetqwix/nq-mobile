@@ -13,9 +13,11 @@ import { SPLASH_EXIT_ANIMATION_MS } from "./splashConstants";
 type Props = {
   /** When true, fades out before revealing the app shell. */
   exiting?: boolean;
+  /** Overrides the default status copy, e.g. to reflect the current boot phase. */
+  message?: string;
 };
 
-export function AppSplashScreen({ exiting = false }: Props) {
+export function AppSplashScreen({ exiting = false, message }: Props) {
   const exit = useSharedValue(0);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export function AppSplashScreen({ exiting = false }: Props) {
 
   return (
     <Animated.View style={[styles.root, rootStyle]}>
-      <BrandBootScreen />
+      <BrandBootScreen message={message} />
     </Animated.View>
   );
 }

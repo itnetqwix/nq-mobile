@@ -56,20 +56,22 @@ export function MeetingRecordingUploadNotice({ top }: { top: number }) {
 
 export function MeetingRecordingUploadErrorNotice({
   top,
+  title = "Upload failed",
+  message = "Your recording couldn't be saved. Retry when you're back online.",
   onRetry,
   onDismiss,
 }: {
   top: number;
+  title?: string;
+  message?: string;
   onRetry: () => void;
   onDismiss: () => void;
 }) {
   return (
     <View style={[styles.recordNotice, { top }]}>
       <View style={styles.recordNoticeCard}>
-        <Text style={styles.recordNoticeTitle}>Upload failed</Text>
-        <Text style={styles.recordNoticeBody}>
-          Your recording couldn't be saved. Retry when you're back online.
-        </Text>
+        <Text style={styles.recordNoticeTitle}>{title}</Text>
+        <Text style={styles.recordNoticeBody}>{message}</Text>
         <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
           <Pressable onPress={onDismiss} style={[styles.recordNoticeBtn, styles.recordNoticeBtnSecondary]}>
             <Text style={[styles.recordNoticeBtnText, styles.recordNoticeBtnTextSecondary]}>Dismiss</Text>

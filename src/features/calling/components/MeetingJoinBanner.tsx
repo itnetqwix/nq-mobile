@@ -30,8 +30,8 @@ export function MeetingJoinBanner({
             variant === "success"
               ? "checkmark-circle"
               : variant === "warning"
-                ? "alert-circle"
-                : "people"
+                ? "alert-circle-outline"
+                : "people-outline"
           }
           size={18}
           color={

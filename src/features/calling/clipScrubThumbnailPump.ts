@@ -485,7 +485,10 @@ export function createScrubThumbnailPump(args: {
       pendingPrewarmDuration = durationSec;
       return;
     }
-    const times = filmstripTimes(durationSec).filter(
+    // Fill nearest the last scrub position first — if the user re-drags into
+    // a still-densifying region, the closest frames land sooner instead of
+    // waiting for chronological fill order, which is what reads as "chunky".
+    const times = filmstripTimesNearFirst(durationSec, wantedSec).filter(
       (sec) => !cache.has(scrubCacheBucket(sec))
     );
     if (times.length > 0) {

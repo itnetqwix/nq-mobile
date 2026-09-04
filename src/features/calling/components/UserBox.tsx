@@ -13,6 +13,7 @@
 
 import React, { useMemo, useRef } from "react";
 import {
+  ActivityIndicator,
   Animated,
   Image,
   PanResponder,
@@ -83,8 +84,14 @@ export function UserBox({
   );
 
   const boxStyle = [styles.box, style];
+  const hasVideo = !isStreamOff && !!streamId && videoTrackCount > 0;
+  // "Connecting" = we expect video (not explicitly toggled off) but the
+  // remote/local track hasn't arrived yet. Mirrors web's
+  // `remoteVideoOn && !remoteHasVideo` spinner overlay in MeetingLiveStage —
+  // this must show even when only one participant is in the room.
+  const isConnecting = !isStreamOff && !hasVideo;
 
-  const media = !isStreamOff && streamId && videoTrackCount > 0 ? (
+  const media = hasVideo ? (
     <RTCView
       key={rtcViewKey}
       streamURL={streamId}
@@ -105,10 +112,16 @@ export function UserBox({
         </View>
       )}
       <Text style={styles.fallbackName}>{displayName}</Text>
-      {isStreamOff ? (
+      {isConnecting ? (
+        <View style={styles.connectingRow}>
+          <ActivityIndicator size="small" color={meetingTheme.textMuted} />
+          <Text style={[styles.waitingHint, styles.connectingHint]}>
+            {streamOffHint ?? "Connecting video…"}
+          </Text>
+        </View>
+      ) : isStreamOff ? (
         <Text style={styles.waitingHint}>
-          {streamOffHint ??
-            (streamId ? "Camera off" : "Connecting video…")}
+          {streamOffHint ?? "Camera off"}
         </Text>
       ) : null}
     </View>
@@ -226,6 +239,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 4,
     textAlign: "center",
+  },
+  connectingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+  },
+  connectingHint: {
+    marginTop: 0,
   },
   miniWrap: {
     position: "absolute",

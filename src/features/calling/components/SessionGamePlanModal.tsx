@@ -652,12 +652,16 @@ export function SessionGamePlanModal({
           : {}),
       });
       const saveData = (saveRes as { data?: Record<string, unknown> })?.data ?? saveRes;
+      const pdfStatus = String(
+        (saveData as { game_plan_pdf_status?: string })?.game_plan_pdf_status ?? ""
+      );
       const stitchPending =
         !pdfAttached &&
         serverStitchFallback &&
-        Boolean(
+        (Boolean(
           (saveData as { serverPdfStitchEnqueued?: boolean })?.serverPdfStitchEnqueued
-        );
+        ) ||
+          pdfStatus === "pending");
 
       if (publish && alsoSendToChat) {
         try {

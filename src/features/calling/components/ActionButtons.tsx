@@ -47,9 +47,9 @@ type Props = {
   onLayoutHeight?: (height: number) => void;
 };
 
-const BTN = 36;
-const BTN_END = 40;
-const ICON = 18;
+const BTN = 44;
+const BTN_END = 44;
+const ICON = 20;
 
 export function ActionButtons({
   onOpenClipPicker,
@@ -183,7 +183,7 @@ export function ActionButtons({
             haptic="tap"
           >
             <Icon
-              name="play-box-multiple-outline"
+              name="clapperboard"
               size={ICON}
               color={meetingTheme.text}
             />
@@ -198,7 +198,7 @@ export function ActionButtons({
             haptic="impact"
           >
             <Icon
-              name="gesture"
+              name="draw"
               size={ICON}
               color={annotationArmed ? meetingTheme.onPrimary : meetingTheme.text}
             />

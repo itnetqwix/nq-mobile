@@ -14,7 +14,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { EmptyState, ImageWithSkeleton, MorphRefreshScrollSurface, Skeleton } from "../../../components/ui";
+import { CommunityCardSkeleton, EmptyState, ImageWithSkeleton, MorphRefreshScrollSurface } from "../../../components/ui";
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
@@ -517,19 +517,8 @@ export function CommunityScreen() {
 
   if (isLoading) {
     return (
-      <View style={[styles.root, gutter, { paddingTop: space.md, gap: space.md }]}>
-        <Skeleton width="100%" height={140} radius={radii.xl ?? 20} />
-        <Skeleton width="40%" height={16} />
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
-            <Skeleton width={52} height={52} radius={26} />
-            <View style={{ flex: 1, gap: 8 }}>
-              <Skeleton width="55%" height={14} />
-              <Skeleton width="35%" height={10} />
-            </View>
-            <Skeleton width={72} height={32} radius={16} />
-          </View>
-        ))}
+      <View style={[styles.root, gutter, { paddingTop: space.md }]}>
+        <CommunityCardSkeleton rows={3} />
       </View>
     );
   }

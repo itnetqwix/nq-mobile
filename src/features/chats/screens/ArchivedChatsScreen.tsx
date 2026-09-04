@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { EmptyState, MorphRefreshScrollSurface, Skeleton } from "../../../components/ui";
+import { ChatRowSkeleton, EmptyState, MorphRefreshScrollSurface, SkeletonGroup } from "../../../components/ui";
 import {
   FLASHLIST_PERF_DEFAULTS,
 } from "../../../lib/lists/flatListPerf";
@@ -128,7 +128,7 @@ export function ArchivedChatsScreen() {
           {...FLASHLIST_PERF_DEFAULTS}
           ListEmptyComponent={
             q.isLoading ? (
-              <Skeleton height={64} style={{ margin: space.md }} />
+              <SkeletonGroup count={5} renderRow={() => <ChatRowSkeleton />} />
             ) : (
               <EmptyState
                 icon="archive-outline"

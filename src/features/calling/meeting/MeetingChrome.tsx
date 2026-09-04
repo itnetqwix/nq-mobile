@@ -61,6 +61,8 @@ type InstantRecordingChrome = {
   canRecord: boolean;
   recordButtonDisabled?: boolean;
   recordButtonTitle?: string;
+  gateLoadError?: string | null;
+  refreshGate?: () => void;
 };
 
 type LessonTimerChrome = {
@@ -265,6 +267,14 @@ export function MeetingChrome(props: {
           onRetry={() => instantRecording.retryUpload?.()}
           onDismiss={() => {/* uploadError clears on retry — pass-through */}}
         />
+      ) : instantRecording.gateLoadError ? (
+        <MeetingRecordingUploadErrorNotice
+          top={chrome.insets.top + 100}
+          title="Recording unavailable"
+          message={instantRecording.gateLoadError}
+          onRetry={() => void instantRecording.refreshGate?.()}
+          onDismiss={() => void instantRecording.refreshGate?.()}
+        />
       ) : null}
 
       {/* Connection quality pill - overlay above the timer in top-left */}
@@ -319,8 +329,16 @@ export function MeetingChrome(props: {
             ? lessonTimer.requestStart
             : undefined
         }
-        onPause={undefined}
-        onResume={undefined}
+        onPause={
+          !isInstant && isTrainer && lessonTimer.status === "running"
+            ? lessonTimer.requestPause
+            : undefined
+        }
+        onResume={
+          !isInstant && isTrainer && lessonTimer.status === "paused"
+            ? lessonTimer.requestResume
+            : undefined
+        }
         onCrossThreshold={onTimerCrossThreshold}
         leadingTools={
           isTrainer && partnerInSession ? (
@@ -337,6 +355,11 @@ export function MeetingChrome(props: {
                     id: "audio",
                     label: `Audio · ${audioRoute.routeLabel}`,
                     icon: "volume-high-outline",
+                  },
+                  {
+                    id: "screenshots",
+                    label: "Screenshot gallery",
+                    icon: "images-outline",
                   },
                 ]}
               />
