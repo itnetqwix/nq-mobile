@@ -3,6 +3,9 @@
  */
 import { Dimensions, Platform } from "react-native";
 import type { CaptureSize } from "./recordingQuality";
+/** JPEG quality for recording frame downscale (higher than screenshot pipeline). */
+export const RECORDING_FRAME_JPEG_QUALITY = 0.92;
+
 export async function scaleFrameUrisToCaptureSize(
   uris: string[],
   size: CaptureSize
@@ -16,7 +19,7 @@ export async function scaleFrameUrisToCaptureSize(
         const resized = await manipulateAsync(
           uri,
           [{ resize: { width: size.width, height: size.height } }],
-          { compress: 0.82, format: SaveFormat.JPEG }
+          { compress: RECORDING_FRAME_JPEG_QUALITY, format: SaveFormat.JPEG }
         );
         out.push(resized.uri);
       } catch {

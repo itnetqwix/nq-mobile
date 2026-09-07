@@ -96,6 +96,11 @@ type Args = {
    *  derive a best-effort countdown from this for web parity. See
    *  `nq-frontend-main/app/components/portrait-calling/index.jsx` ~ line 2722. */
   session?: LessonTimerSessionInput;
+  /** REST join-readiness snapshot — bootstrap display until socket sync arrives. */
+  initialTimer?: {
+    remainingSeconds: number;
+    status: LessonTimerStatus;
+  } | null;
   /** Server-scheduled 5/2/1/0.5 min warnings (authoritative when connected). */
   onServerTimeWarning?: (kind: "five" | "two" | "one" | "thirty") => void;
 };
@@ -107,6 +112,7 @@ export function useLessonTimer({
   timerBufferElapsed,
   accountType,
   session,
+  initialTimer,
   onServerTimeWarning,
 }: Args) {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -143,6 +149,50 @@ export function useLessonTimer({
     }
   }, []);
 
+  const startCountdownFromRemaining = useCallback(
+    ({
+      sessionId: sid,
+      duration,
+      remainingSeconds,
+      startedAt = null,
+    }: {
+      sessionId: string;
+      duration: number;
+      remainingSeconds: number;
+      startedAt?: string | null;
+    }) => {
+      if (!sid || duration <= 0) return;
+      stopInterval();
+      const baseRemaining = Math.max(0, Math.floor(remainingSeconds));
+      const tickStart = Date.now();
+      setAuthoritativeTimer({
+        sessionId: sid,
+        startedAt,
+        duration,
+        remainingSeconds: baseRemaining,
+      });
+      intervalRef.current = setInterval(() => {
+        const current = computeTimerRemainingAtTick({
+          baseRemainingSeconds: baseRemaining,
+          tickStartMs: tickStart,
+          nowMs: Date.now(),
+        });
+        setAuthoritativeTimer((prev) =>
+          prev
+            ? { ...prev, remainingSeconds: current }
+            : {
+                sessionId: sid,
+                startedAt,
+                duration,
+                remainingSeconds: current,
+              }
+        );
+        if (current <= 0) stopInterval();
+      }, 1000);
+    },
+    [stopInterval]
+  );
+
   const startLessonTimer = useCallback(
     ({
       sessionId: sid,
@@ -172,34 +222,14 @@ export function useLessonTimer({
           )
         : remainingAtStart;
 
-      const tickStart = Date.now();
-      setAuthoritativeTimer({
+      startCountdownFromRemaining({
         sessionId: sid,
-        startedAt: startedAt ?? null,
         duration,
         remainingSeconds: baseRemaining,
+        startedAt: startedAt ?? null,
       });
-
-      intervalRef.current = setInterval(() => {
-        const current = computeTimerRemainingAtTick({
-          baseRemainingSeconds: baseRemaining,
-          tickStartMs: tickStart,
-          nowMs: Date.now(),
-        });
-        setAuthoritativeTimer((prev) =>
-          prev
-            ? { ...prev, remainingSeconds: current }
-            : {
-                sessionId: sid,
-                startedAt: startedAt ?? null,
-                duration,
-                remainingSeconds: current,
-              }
-        );
-        if (current <= 0) stopInterval();
-      }, 1000);
     },
-    [stopInterval]
+    [startCountdownFromRemaining, stopInterval]
   );
 
   const requestStart = useCallback(() => {
@@ -250,6 +280,18 @@ export function useLessonTimer({
 
       if (s === "running" && startedAt && duration) {
         startLessonTimer({ sessionId, startedAt, duration, remainingSeconds });
+      } else if (
+        s === "running" &&
+        typeof remainingSeconds === "number" &&
+        remainingSeconds >= 0
+      ) {
+        // Socket sync sometimes omits startedAt — still tick from remainingSeconds.
+        startCountdownFromRemaining({
+          sessionId,
+          duration: duration || remainingSeconds,
+          remainingSeconds,
+          startedAt: startedAt ?? null,
+        });
       } else if (s === "paused") {
         stopInterval();
         setAuthoritativeTimer({
@@ -278,6 +320,16 @@ export function useLessonTimer({
           startedAt: data.startedAt,
           duration: data.duration,
           remainingSeconds: data.remainingSeconds,
+        });
+      } else if (
+        typeof data.remainingSeconds === "number" &&
+        data.remainingSeconds >= 0
+      ) {
+        startCountdownFromRemaining({
+          sessionId,
+          duration: data.duration || data.remainingSeconds,
+          remainingSeconds: data.remainingSeconds,
+          startedAt: data.startedAt ?? null,
         });
       } else {
         socket.emit(TIMER_EVENTS.STATE_REQUEST, { sessionId });
@@ -403,7 +455,52 @@ export function useLessonTimer({
       socket.off("reconnect", handleReconnect);
       stopInterval();
     };
-  }, [socket, sessionId, startLessonTimer, stopInterval, onServerTimeWarning]);
+  }, [
+    socket,
+    sessionId,
+    startLessonTimer,
+    startCountdownFromRemaining,
+    stopInterval,
+    onServerTimeWarning,
+  ]);
+
+  /** Bootstrap from join-readiness REST snapshot until the socket catches up. */
+  useEffect(() => {
+    if (authoritativeTimer?.remainingSeconds != null) return;
+    if (!initialTimer) return;
+    const snapStatus = initialTimer.status;
+    const snapRemaining = Math.floor(initialTimer.remainingSeconds);
+    if (snapRemaining < 0) return;
+    if (snapStatus === "running" && snapRemaining > 0) {
+      setStatus("running");
+      startCountdownFromRemaining({
+        sessionId,
+        duration: snapRemaining,
+        remainingSeconds: snapRemaining,
+      });
+    } else if (snapStatus === "paused") {
+      setStatus("paused");
+      setAuthoritativeTimer({
+        sessionId,
+        startedAt: null,
+        duration: snapRemaining,
+        remainingSeconds: snapRemaining,
+      });
+    } else if (snapStatus === "ended") {
+      setStatus("ended");
+      setAuthoritativeTimer({
+        sessionId,
+        startedAt: null,
+        duration: 0,
+        remainingSeconds: 0,
+      });
+    }
+  }, [
+    authoritativeTimer?.remainingSeconds,
+    initialTimer,
+    sessionId,
+    startCountdownFromRemaining,
+  ]);
 
   useEffect(() => {
     if (!socket || !sessionId) return;

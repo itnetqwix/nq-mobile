@@ -60,7 +60,7 @@ import {
   registerActiveCall,
   unregisterActiveCall,
 } from "../activeCallRegistry";
-import { useLessonTimer } from "../useLessonTimer";
+import { useLessonTimer, type LessonTimerStatus } from "../useLessonTimer";
 import { annotationUnlocked } from "../annotationGate";
 import { useAudioRoute } from "../useAudioRoute";
 import { useClipSync } from "../useClipSync";
@@ -133,7 +133,7 @@ import { useMeetingMediaReplay } from "./useMeetingMediaReplay";
 import { useMeetingClipSelection } from "./useMeetingClipSelection";
 import { useMeetingAnnotationController } from "./useMeetingAnnotationController";
 import { MeetingStatusOverlays } from "./MeetingStatusOverlays";
-import { MeetingVideoOverlays } from "./MeetingVideoOverlays";
+import { MeetingVideoOverlays, MeetingCaptureVideoOverlays } from "./MeetingVideoOverlays";
 import { MeetingEndOverlays } from "./MeetingEndOverlays";
 import { meetingSurfaceStyles } from "./MeetingSurface.styles";
 import { buildMeetingClipAnnotationStageProps } from "./meetingClipAnnotationStageProps";
@@ -218,6 +218,7 @@ export function MeetingSurface({
 
   useEffect(() => {
     registerActiveCall({ sessionId: lessonId, onForceEnd: endCall });
+    setLastInterruptedSession(null);
     return () => unregisterActiveCall(lessonId);
   }, [lessonId, endCall]);
 
@@ -276,11 +277,73 @@ export function MeetingSurface({
   /** Small client-side unlock once backend marks the lesson LIVE (after
    *  VIDEO_READY + 10s countdown). Until then keep timerBufferElapsed false. */
   const [timerBufferElapsed, setTimerBufferElapsed] = useState(false);
-  const bothUsersForTimer =
-    (presence.trainerConnected != null && presence.traineeConnected != null
-      ? presence.trainerConnected && presence.traineeConnected
-      : !!bothJoined) &&
-    (!!remoteStream || !!bothJoined || !!peerJoined);
+
+  /** Web parity: timer only after both parties are present with media. */
+  const bothInLesson = useMemo(() => {
+    const mediaReady =
+      bothJoined ||
+      !!peerJoined ||
+      (!!remoteStream && (status === "connected" || status === "connecting"));
+    if (!mediaReady) return false;
+    const hasPresenceSync =
+      presence.trainerConnected != null && presence.traineeConnected != null;
+    if (hasPresenceSync) {
+      return (
+        presence.trainerConnected === true &&
+        presence.traineeConnected === true &&
+        (presence.partnerConnected || partnerDisconnected)
+      );
+    }
+    return !!bothJoined || !!peerJoined;
+  }, [
+    bothJoined,
+    peerJoined,
+    remoteStream,
+    status,
+    presence.trainerConnected,
+    presence.traineeConnected,
+    presence.partnerConnected,
+    partnerDisconnected,
+  ]);
+
+  const bothUsersForTimer = bothInLesson;
+
+  const timerSession = useMemo(
+    () =>
+      session
+        ? {
+            ...session,
+            is_instant: session.is_instant ?? joinReadiness?.is_instant,
+            duration_minutes:
+              session.duration_minutes ??
+              joinReadiness?.duration_minutes ??
+              undefined,
+          }
+        : joinReadiness
+          ? {
+              is_instant: joinReadiness.is_instant,
+              duration_minutes: joinReadiness.duration_minutes ?? undefined,
+            }
+          : null,
+    [session, joinReadiness]
+  );
+
+  const initialTimerFromReadiness = useMemo(() => {
+    const snap = joinReadiness?.timer;
+    if (!snap || typeof snap.remainingSeconds !== "number") return null;
+    const snapStatus = String(snap.status || "").toLowerCase();
+    const status: LessonTimerStatus =
+      snapStatus === "running" ||
+      snapStatus === "paused" ||
+      snapStatus === "ended" ||
+      snapStatus === "waiting"
+        ? snapStatus
+        : "waiting";
+    return {
+      remainingSeconds: Math.max(0, Math.floor(snap.remainingSeconds)),
+      status,
+    };
+  }, [joinReadiness?.timer]);
 
   /** Re-announce join + refresh presence when partner/video is slow to connect. */
   const bothJoinedRef = useRef(bothJoined);
@@ -309,10 +372,11 @@ export function MeetingSurface({
   const lessonTimer = useLessonTimer({
     socket,
     sessionId: lessonId,
-    bothUsersJoined: bothUsersForTimer,
+    bothUsersJoined: bothInLesson,
     timerBufferElapsed,
     accountType,
-    session,
+    session: timerSession,
+    initialTimer: initialTimerFromReadiness,
   });
 
   const lessonLive = useLessonLiveState(lessonId, isTrainer);
@@ -407,19 +471,11 @@ export function MeetingSurface({
   });
 
   useEffect(() => {
-    if (!bothUsersForTimer) {
-      setTimerBufferElapsed(false);
-      return;
-    }
     setTimerBufferElapsed(
       videoReadiness.clipsInteractive ||
         videoReadiness.sessionPhase === LESSON_SESSION_PHASE.LIVE
     );
-  }, [
-    bothUsersForTimer,
-    videoReadiness.clipsInteractive,
-    videoReadiness.sessionPhase,
-  ]);
+  }, [videoReadiness.clipsInteractive, videoReadiness.sessionPhase]);
 
   const clipPaneUrisEarly = useMemo(
     () =>
@@ -794,7 +850,7 @@ export function MeetingSurface({
     isTrainer,
     isInstantLesson: isInstant,
     lessonTimerStatus: lessonTimer.status,
-    bothInLesson: bothJoined,
+    bothInLesson: bothInLesson,
     captureStageFrame: screenshot.captureStageFrame,
     ensureMicOn,
   });
@@ -1403,6 +1459,48 @@ export function MeetingSurface({
     partnerWeak,
   });
 
+  const captureVideoOverlays =
+    inLiveFocus || (inClipMode && !annotationToolbarOpen) ? (
+      <MeetingCaptureVideoOverlays
+        inLiveFocus={inLiveFocus}
+        inClipMode={inClipMode}
+        annotationToolbarOpen={annotationToolbarOpen}
+        focusedIsLocal={focusedIsLocal}
+        peerUser={peerUser}
+        localStream={localStream}
+        remoteStream={remoteStream}
+        cameraEnabled={cameraEnabled}
+        remoteCameraOff={remoteCameraOff}
+        localStreamOffHint={localStreamOffHint}
+        remoteStreamOffHint={remoteStreamOffHint}
+        peerDisplayName={peerDisplayName}
+        isTrainer={isTrainer}
+        myId={myId}
+        peerId={peerId}
+        pipBounds={pipBounds}
+        chromeTop={chrome.topChrome}
+        chromeBottom={chrome.insets.bottom}
+        pipReservedBottom={chrome.pipSafeBottom}
+        cameraStripCollapsedBottom={chrome.cameraStripCollapsedBottom}
+        focusPipPosition={focusPipPosition}
+        focusPipSize={focusPipSize}
+        meetingLayout={meetingLayout as any}
+        isTileHidden={isTileHidden as (id: string) => boolean}
+        pipPositionPatch={pipPositionPatch}
+        clipModeLocalPipPosition={clipModeLocalPipPosition}
+        clipModeRemotePipPosition={clipModeRemotePipPosition}
+        clipModeLocalPipSize={clipModeLocalPipSize}
+        clipModeRemotePipSize={clipModeRemotePipSize}
+        handleClipModePipMove={handleClipModePipMove}
+        handleClipModePipHide={handleClipModePipHide}
+        handleClipModePipRestore={handleClipModePipRestore}
+        meetingBounds={meetingBounds}
+        authUser={authUser}
+        networkHideLocalPip={networkHideLocalPip}
+        freezePeerVisuals={instantRecording.freezeRemoteForCapture}
+      />
+    ) : null;
+
   const networkBannerVisible =
     networkAdaptive.mode !== "normal" ||
     networkAdaptive.videoPausedForNetwork ||
@@ -1542,6 +1640,7 @@ export function MeetingSurface({
             captureTargetRef: screenshot.captureTargetRef,
           }
         )}
+        captureVideoOverlays={captureVideoOverlays}
       />
 
       <MeetingVideoOverlays

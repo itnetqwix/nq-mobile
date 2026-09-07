@@ -245,23 +245,24 @@ export function WizardStepDuration({
 function useDurationStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      durationGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "center" },
+      durationGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
       durationTile: {
-        width: "47%",
-        paddingVertical: 14,
-        borderRadius: radii.md,
-        borderWidth: 2,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: radii.pill,
+        borderWidth: 1.5,
         borderColor: palette.iconPrimary,
         alignItems: "center",
         backgroundColor: palette.surfaceElevated,
+        minWidth: 56,
       },
       durationTileOn: {
-        borderColor: palette.success,
-        backgroundColor: palette.successSubtle,
+        borderColor: palette.brandNavy,
+        backgroundColor: palette.brandNavy,
       },
-      durationLabel: { fontSize: 15, fontWeight: "700", color: palette.iconPrimary },
-      durationLabelOn: { color: palette.success },
-      promoTitle: { marginTop: space.lg },
+      durationLabel: { fontSize: 13, fontWeight: "700", color: palette.iconPrimary },
+      durationLabelOn: { color: palette.brandTextOn },
+      promoTitle: { marginTop: space.md },
       promoRow: { flexDirection: "row", gap: 8, alignItems: "center" },
       input: {
         flex: 1,
@@ -346,8 +347,8 @@ function useDurationStyles() {
       eligibilityTitle: { fontWeight: "700", color: palette.danger, marginBottom: 6 },
       eligibilityReason: { fontSize: 13, color: palette.text, marginBottom: 4 },
       eligibilityOk: {
-        marginTop: space.md,
-        fontSize: 13,
+        marginTop: space.sm,
+        fontSize: 12,
         color: palette.success,
         fontWeight: "600",
       },

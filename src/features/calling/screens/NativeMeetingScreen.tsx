@@ -30,6 +30,7 @@ import {
   type SessionRow,
 } from "../meeting/useSessionLookup";
 import { getCallPreferences, hydrateCallPreferences } from "../callPreferences";
+import { startCallHeartbeat } from "../callRejoinStore";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Meeting">;
 
@@ -113,6 +114,7 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
   const peerEndedCallRef = useRef(false);
   const [peerEndedCall, setPeerEndedCall] = useState(false);
   const peerNameRef = useRef<string | undefined>(undefined);
+  const stopHeartbeatRef = useRef<(() => void) | null>(null);
   const goHome = useCallback(() => {
     postCallActiveRef.current = false;
     navigation.reset({ index: 0, routes: [{ name: "Main" }] });
@@ -149,6 +151,7 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
      * re-entry. `setLastInterruptedSession` debounces stale records on
      * its own.
      */
+    stopHeartbeatRef.current?.();
     try {
       const { setLastInterruptedSession } = require("../callRejoinStore");
       setLastInterruptedSession({
@@ -165,6 +168,7 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
   const beginPostCallFlow = useCallback(() => {
     awaitingDepartureRef.current = false;
     postCallActiveRef.current = true;
+    stopHeartbeatRef.current?.();
     try {
       const { setLastInterruptedSession } = require("../callRejoinStore");
       setLastInterruptedSession(null);
@@ -228,6 +232,22 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
   useEffect(() => {
     peerNameRef.current = peer?.fullname ?? peer?.fullName ?? undefined;
   }, [peer]);
+
+  /**
+   * Heartbeat only while the call is actually live (past loading/permission
+   * gates, peer resolved, CallProvider about to mount). Stopped on unmount
+   * as a safety net for any exit path that didn't already stop it above —
+   * left running only if the app itself dies before this cleanup can run.
+   */
+  useEffect(() => {
+    if (!peer || !lessonId) return;
+    const stop = startCallHeartbeat(String(lessonId), peerNameRef.current);
+    stopHeartbeatRef.current = stop;
+    return () => {
+      stop();
+      if (stopHeartbeatRef.current === stop) stopHeartbeatRef.current = null;
+    };
+  }, [peer, lessonId]);
 
   if (isLoading || permState === "checking" || !me || !mediaPrefsReady) {
     return <MeetingConnectingGate />;

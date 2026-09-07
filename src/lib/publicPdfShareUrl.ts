@@ -7,11 +7,11 @@
  */
 
 import { dataCdnUrl } from "./imageUtils";
+import { mediaCdnHostname } from "../config/mediaBases";
 import { s3KeyFromMediaUri } from "./pdfPathUtils";
 
-const DATA_CDN = "https://data.netqwix.com/";
 const DEFAULT_WEB_ORIGIN = "https://netqwix.com";
-const S3_HOST_RE = /netqwix-prod\.s3[.-]/i;
+const S3_HOST_RE = /netqwix-(prod|staging)\.s3[.-]/i;
 
 /** Pretty app URL when we have a report / plan id (path resolved server-side). */
 export function gamePlanShareUrl(
@@ -38,8 +38,8 @@ export function publicPdfShareUrl(uriOrKey: string | null | undefined): string |
       if (u.hostname === "netqwix.com" || u.hostname === "www.netqwix.com") {
         return `${u.origin}${u.pathname}`;
       }
-      if (u.hostname === "data.netqwix.com") {
-        return `${DATA_CDN}${u.pathname.replace(/^\/+/, "")}`;
+      if (u.hostname === mediaCdnHostname() || u.hostname === "data.netqwix.com" || u.hostname === "data-staging.netqwix.com") {
+        return dataCdnUrl(u.pathname.replace(/^\/+/, ""));
       }
       if (S3_HOST_RE.test(u.hostname)) {
         const key = u.pathname.replace(/^\/+/, "");

@@ -140,6 +140,13 @@ if (__DEV__) {
     STRIPE_PUBLISHABLE_KEY ? `${STRIPE_PUBLISHABLE_KEY.slice(0, 12)}…` : "<empty>",
     STRIPE_PUBLISHABLE_KEY.length
   );
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { MEDIA_CDN_BASE, S3_BUCKET_BASE } = require("./mediaBases") as {
+    MEDIA_CDN_BASE: string;
+    S3_BUCKET_BASE: string;
+  };
+  // eslint-disable-next-line no-console
+  console.log("[nq-mobile] MEDIA_CDN_BASE =", MEDIA_CDN_BASE, "| S3_BUCKET_BASE =", S3_BUCKET_BASE);
 }
 
 export { isLocalDevApiHost };

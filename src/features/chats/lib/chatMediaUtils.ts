@@ -1,8 +1,10 @@
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { getClipPlaybackUrl } from "../../../lib/clipMediaUrl";
-
-const CLIP_R2_BASE = "https://data.netqwix.com/";
-const DATA_CDN_BASE = "https://data.netqwix.com/";
+import {
+  dataCdnUrl,
+  mediaCdnHostname,
+  rewriteMediaUrlToConfiguredEnv,
+} from "../../../config/mediaBases";
 
 export type ChatMediaKind = "image" | "video";
 
@@ -38,16 +40,19 @@ export function resolveChatMediaUri(mediaUrl?: string | null): string | null {
   const raw = String(mediaUrl).trim();
   if (!raw) return null;
   if (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("file://")) {
-    return raw;
+    return rewriteMediaUrlToConfiguredEnv(raw);
   }
   if (MONGO_ID.test(raw)) {
-    return `${CLIP_R2_BASE}${raw}`;
+    return dataCdnUrl(`clips/${raw}`);
   }
-  if (raw.startsWith("data.netqwix.com/")) {
-    return `https://${raw}`;
+  const cdnHost = mediaCdnHostname();
+  if (raw.startsWith(`${cdnHost}/`) || raw.startsWith("data.netqwix.com/") || raw.startsWith("data-staging.netqwix.com/")) {
+    return rewriteMediaUrlToConfiguredEnv(
+      raw.startsWith("http") ? raw : `https://${raw.replace(/^\/+/, "")}`
+    );
   }
   if (raw.startsWith("/")) {
-    return `${DATA_CDN_BASE}${raw.replace(/^\//, "")}`;
+    return dataCdnUrl(raw);
   }
   const s3 = getS3ImageUrl(raw);
   if (s3) return s3;

@@ -8,6 +8,7 @@ import {
   setLastInterruptedSession,
   useLastInterruptedSession,
 } from "../callRejoinStore";
+import { useActiveCallSessionId } from "../activeCallRegistry";
 import { fetchSessionJoinReadiness } from "../sessionLiveApi";
 import { SessionRejoinBlockedModal } from "./SessionRejoinBlockedModal";
 import { Icon } from "@/components/ui";
@@ -22,10 +23,11 @@ export function CallRejoinBanner() {
   const c = useThemeColors();
   const styles = useStyles();
   const last = useLastInterruptedSession();
+  const activeCallSessionId = useActiveCallSessionId();
   const [checking, setChecking] = useState(false);
   const [blockedReason, setBlockedReason] = useState<string | null>(null);
 
-  if (!last) return null;
+  if (!last || activeCallSessionId === last.lessonId) return null;
 
   const handleRejoin = async () => {
     if (checking) return;

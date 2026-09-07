@@ -37,6 +37,7 @@ import {
   detectMobileOrientation,
   scaleFrameUrisToCaptureSize,
 } from "./scaleRecordingFrames";
+import type { StageFrameCaptureOpts } from "./useMeetingScreenshot";
 
 export const INSTANT_RECORDING_CAPTURE_ENABLED = true;
 
@@ -47,6 +48,8 @@ type RecordingGate = {
   plan_id?: string;
   recording_max_height?: number;
   recording_quality_label?: string | null;
+  recording_bitrate?: number;
+  recording_fps?: number;
 };
 
 type Args = {
@@ -59,7 +62,7 @@ type Args = {
   isInstantLesson: boolean;
   lessonTimerStatus: string;
   bothInLesson?: boolean;
-  captureStageFrame?: () => Promise<string | null>;
+  captureStageFrame?: (opts?: StageFrameCaptureOpts) => Promise<string | null>;
   ensureMicOn?: () => void;
 };
 
@@ -103,6 +106,23 @@ export function useInstantLessonRecording({
   const captureMetaRef = useRef<
     (CaptureSize & { device_class: "phone" | "tablet" | "desktop" | "unknown" }) | null
   >(null);
+  const finalizeInFlightRef = useRef(false);
+  const captureStageFrameRef = useRef(captureStageFrame);
+  captureStageFrameRef.current = captureStageFrame;
+
+  const captureRecordingFrame = useCallback(async () => {
+    const capture = captureStageFrameRef.current;
+    if (!capture) return null;
+    const meta = captureMetaRef.current;
+    if (meta && meta.width > 0) {
+      return capture({
+        width: meta.width,
+        height: meta.height > 0 ? meta.height : undefined,
+        quality: 0.92,
+      });
+    }
+    return capture({ quality: 0.92 });
+  }, []);
 
   const refreshGate = useCallback(async () => {
     if (!sessionId) return null;
@@ -114,6 +134,8 @@ export function useInstantLessonRecording({
             plan_id?: string;
             recording_max_height?: number;
             recording_quality_label?: string | null;
+            recording_bitrate?: number;
+            recording_fps?: number;
           }
         | undefined;
       if (!rec) {
@@ -128,6 +150,8 @@ export function useInstantLessonRecording({
         plan_id: String(rec.plan_id || "free"),
         recording_max_height: Number(rec.recording_max_height || 0),
         recording_quality_label: rec.recording_quality_label ?? null,
+        recording_bitrate: Number(rec.recording_bitrate || 0),
+        recording_fps: Number(rec.recording_fps || 0),
       };
       setGate(next);
       setGateLoadError(null);
@@ -172,20 +196,24 @@ export function useInstantLessonRecording({
     (fps?: number) => {
       if (
         !LESSON_STAGE_FRAME_SAMPLER_ENABLED ||
-        !captureStageFrame ||
+        !captureStageFrameRef.current ||
         frameSamplerRef.current
       ) {
         return;
       }
+      const planFps =
+        gate?.recording_fps && gate.recording_fps > 0
+          ? gate.recording_fps
+          : fps;
       // Plan fps: Plus 15 / Pro 24 / Max 30 (view-shot of full lesson stage).
-      const cappedFps = Math.min(30, Math.max(2, Math.round(fps || 15)));
+      const cappedFps = Math.min(30, Math.max(2, Math.round(planFps || 15)));
       const intervalMs = Math.round(1000 / cappedFps);
       frameSamplerRef.current = startLessonStageFrameSampler(
-        captureStageFrame,
+        captureRecordingFrame,
         intervalMs
       );
     },
-    [captureStageFrame]
+    [captureRecordingFrame, gate?.recording_fps]
   );
 
   const stopStageSampler = useCallback(async () => {
@@ -287,55 +315,62 @@ export function useInstantLessonRecording({
   }, [uploadRecordingAsset]);
 
   const finalizeAndUpload = useCallback(async () => {
-    intentionalCaptureRef.current = false;
-    const sampler = frameSamplerRef.current;
-    const frameDurationMs = sampler?.frameDurationMs;
-    const frames = await stopStageSampler();
-    const audioHandle = captureRef.current;
-    captureRef.current = null;
-    startedRef.current = false;
-    setLocalRecordingLive(false);
-    setRecordingUiState("idle");
-    accumulatedMsRef.current = 0;
-    segmentStartedAtRef.current = null;
-    setElapsedSeconds(0);
-    emitRecording(false, false);
+    if (finalizeInFlightRef.current) return;
+    finalizeInFlightRef.current = true;
+    try {
+      intentionalCaptureRef.current = false;
+      const sampler = frameSamplerRef.current;
+      const frameDurationMs = sampler?.frameDurationMs;
+      const frames = await stopStageSampler();
+      const audioHandle = captureRef.current;
+      captureRef.current = null;
+      startedRef.current = false;
+      setLocalRecordingLive(false);
+      setRecordingUiState("idle");
+      accumulatedMsRef.current = 0;
+      segmentStartedAtRef.current = null;
+      setElapsedSeconds(0);
+      emitRecording(false, false);
 
-    let audioUri: string | null = null;
-    if (audioHandle) {
-      audioUri = await audioHandle.stop();
+      let audioUri: string | null = null;
+      if (audioHandle) {
+        audioUri = await audioHandle.stop();
+      }
+
+      if (!audioUri && frames.length < 2) {
+        return;
+      }
+
+      const meta =
+        captureMetaRef.current ||
+        (() => {
+          const deviceClass = detectMobileDeviceClass();
+          const size = resolveCaptureSize({
+            planId: gate?.plan_id || "plus_5gb",
+            deviceClass,
+            orientation: detectMobileOrientation(),
+          });
+          return { ...size, device_class: deviceClass };
+        })();
+      captureMetaRef.current = meta;
+
+      const scaledFrames = await scaleFrameUrisToCaptureSize(frames, meta);
+
+      const asset = await muxLessonRecordingUpload({
+        frameUris: scaledFrames,
+        audioUri,
+        frameDurationMs,
+      });
+      if (!asset) {
+        throw new Error("Could not prepare the recording file.");
+      }
+      await uploadRecordingAsset(asset.uri, asset.format);
+    } finally {
+      finalizeInFlightRef.current = false;
     }
-
-    if (!audioUri && frames.length < 2) {
-      return;
-    }
-
-    const meta =
-      captureMetaRef.current ||
-      (() => {
-        const deviceClass = detectMobileDeviceClass();
-        const size = resolveCaptureSize({
-          planId: gate?.plan_id || "plus_5gb",
-          deviceClass,
-          orientation: detectMobileOrientation(),
-        });
-        return { ...size, device_class: deviceClass };
-      })();
-    captureMetaRef.current = meta;
-
-    const scaledFrames = await scaleFrameUrisToCaptureSize(frames, meta);
-
-    const asset = await muxLessonRecordingUpload({
-      frameUris: scaledFrames,
-      audioUri,
-      frameDurationMs,
-    });
-    if (!asset) return;
-    await uploadRecordingAsset(asset.uri, asset.format);
   }, [
     emitRecording,
     gate?.plan_id,
-    sessionId,
     stopStageSampler,
     uploadRecordingAsset,
   ]);
@@ -449,6 +484,12 @@ export function useInstantLessonRecording({
       deviceClass,
       orientation: detectMobileOrientation(),
     });
+    if (gate?.recording_fps && gate.recording_fps > 0) {
+      size.fps = gate.recording_fps;
+    }
+    if (gate?.recording_bitrate && gate.recording_bitrate > 0) {
+      size.bitrate = gate.recording_bitrate;
+    }
     if (size.width <= 0) {
       Alert.alert(
         "Recording",
@@ -647,6 +688,10 @@ export function useInstantLessonRecording({
     emitRecording(true, localRecordingLive);
   }, [emitRecording, localRecordingLive]);
 
+  const clearUploadError = useCallback(() => {
+    setUploadError(null);
+  }, []);
+
   return {
     showRecordingBar,
     showRecordingOptIn,
@@ -673,6 +718,7 @@ export function useInstantLessonRecording({
     dismissTraineeNotice: () => setTraineeNoticeOpen(false),
     uploadError,
     retryUpload,
+    clearUploadError,
     replayRecordingSocketState,
     consentOpen,
     acceptConsent,

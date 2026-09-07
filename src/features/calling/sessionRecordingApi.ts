@@ -1,6 +1,7 @@
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
 import { putFileToPresignedUrl } from "../../lib/presignedPut";
+import * as FileSystem from "expo-file-system/legacy";
 
 export type SessionRecordingFormat = "webm" | "m4a" | "mp4";
 
@@ -136,5 +137,18 @@ export async function uploadSessionRecordingFile(
 ): Promise<void> {
   const contentType =
     format === "m4a" ? "audio/mp4" : format === "mp4" ? "video/mp4" : "video/webm";
-  await putFileToPresignedUrl(presignedUrl, localUri, contentType);
+  const normalizedUri = localUri.trim().startsWith("file://")
+    ? localUri.trim()
+    : localUri.trim().startsWith("/")
+      ? `file://${localUri.trim()}`
+      : localUri.trim();
+  const filePath = normalizedUri.split("?")[0];
+  const info = await FileSystem.getInfoAsync(filePath);
+  if (!info.exists) {
+    throw new Error("Recording file is missing on this device.");
+  }
+  if ("size" in info && typeof info.size === "number" && info.size < 64) {
+    throw new Error("Recording file was empty.");
+  }
+  await putFileToPresignedUrl(presignedUrl, normalizedUri, contentType);
 }

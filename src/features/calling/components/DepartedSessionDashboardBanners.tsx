@@ -16,6 +16,7 @@ import {
   peekDepartedStaySession,
 } from "../departedStaySessionStore";
 import { setLastInterruptedSession } from "../callRejoinStore";
+import { useActiveCallSessionId } from "../activeCallRegistry";
 import { PostSessionRatingBanner } from "../../sessions/components/PostSessionRatingBanner";
 import { SessionRejoinReminderBanner } from "./SessionRejoinReminderBanner";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -41,6 +42,7 @@ export function DepartedSessionDashboardBanners({
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const myUserId = String((user as { _id?: string })?._id ?? "");
+  const activeCallSessionId = useActiveCallSessionId();
   const [pendingRatingId, setPendingRatingId] = useState<string | null>(null);
   const [bookedEndSessionIds, setBookedEndSessionIds] = useState<string[]>([]);
   const [departedStaySessionId, setDepartedStaySessionId] = useState<string | null>(null);
@@ -126,8 +128,9 @@ export function DepartedSessionDashboardBanners({
       if (id) ids.add(id);
     }
     if (departedStaySessionId) ids.add(departedStaySessionId);
+    if (activeCallSessionId) ids.delete(activeCallSessionId);
     return [...ids];
-  }, [inProgressActive, departedStaySessionId]);
+  }, [inProgressActive, departedStaySessionId, activeCallSessionId]);
 
   const ratingSessions = useMemo(() => {
     const merged = [...completedSessions, ...inProgressActive];

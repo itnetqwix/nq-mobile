@@ -2,7 +2,9 @@ import { useSyncExternalStore } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const STORAGE_KEY = "@netqwix:call.lastInterruptedSession";
+const HEARTBEAT_KEY = "@netqwix:call.activeHeartbeat";
 const STALE_AFTER_MS = 10 * 60 * 1000;
+const HEARTBEAT_INTERVAL_MS = 15 * 1000;
 
 export type LastInterruptedSession = {
   lessonId: string;
@@ -25,25 +27,78 @@ function notify() {
  *
  * Stored values are evicted automatically after 10 minutes — beyond
  * that, a rejoin would be too stale to feel relevant.
+ *
+ * `lastInterruptedSession` alone only gets written from JS-level teardown
+ * (ICE failure while the app is still alive) — a true OS force-kill never
+ * runs that code. `activeHeartbeat` covers that case: while a call is live,
+ * a small record is rewritten to disk every 15s and cleared on any graceful
+ * exit. If we find a heartbeat on boot that was never cleared, the app died
+ * mid-call — promote it into a rejoin record.
  */
 export async function bootstrapCallRejoinStore() {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw) as LastInterruptedSession | null;
-    if (
-      parsed &&
-      typeof parsed.lessonId === "string" &&
-      Date.now() - (parsed.endedAt ?? 0) < STALE_AFTER_MS
-    ) {
-      state = parsed;
-      notify();
-    } else {
+    if (raw) {
+      const parsed = JSON.parse(raw) as LastInterruptedSession | null;
+      if (
+        parsed &&
+        typeof parsed.lessonId === "string" &&
+        Date.now() - (parsed.endedAt ?? 0) < STALE_AFTER_MS
+      ) {
+        state = parsed;
+        notify();
+        await AsyncStorage.removeItem(HEARTBEAT_KEY);
+        return;
+      }
       await AsyncStorage.removeItem(STORAGE_KEY);
+    }
+
+    const heartbeatRaw = await AsyncStorage.getItem(HEARTBEAT_KEY);
+    if (!heartbeatRaw) return;
+    const heartbeat = JSON.parse(heartbeatRaw) as
+      | { lessonId: string; partnerName?: string; updatedAt: number }
+      | null;
+    await AsyncStorage.removeItem(HEARTBEAT_KEY);
+    if (
+      heartbeat &&
+      typeof heartbeat.lessonId === "string" &&
+      Date.now() - (heartbeat.updatedAt ?? 0) < STALE_AFTER_MS
+    ) {
+      setLastInterruptedSession({
+        lessonId: heartbeat.lessonId,
+        partnerName: heartbeat.partnerName,
+        endedReason: "unknown",
+        endedAt: heartbeat.updatedAt,
+      });
     }
   } catch {
     /* noop */
   }
+}
+
+/**
+ * Call once a live lesson is actually connected; call the returned stop
+ * function on any graceful exit (call ended, screen unmounted). Left
+ * running = the app died mid-call, detected on next launch by
+ * `bootstrapCallRejoinStore`.
+ */
+export function startCallHeartbeat(lessonId: string, partnerName?: string) {
+  let stopped = false;
+  const write = () => {
+    if (stopped) return;
+    AsyncStorage.setItem(
+      HEARTBEAT_KEY,
+      JSON.stringify({ lessonId, partnerName, updatedAt: Date.now() })
+    ).catch(() => {});
+  };
+  write();
+  const interval = setInterval(write, HEARTBEAT_INTERVAL_MS);
+  return function stopCallHeartbeat() {
+    if (stopped) return;
+    stopped = true;
+    clearInterval(interval);
+    AsyncStorage.removeItem(HEARTBEAT_KEY).catch(() => {});
+  };
 }
 
 export function setLastInterruptedSession(

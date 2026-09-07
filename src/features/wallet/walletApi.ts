@@ -41,6 +41,8 @@ export type WalletLedgerPage = {
     amount_minor: number;
     reference_type?: string;
     reference_id?: string;
+    is_auto_topup?: boolean;
+    metadata?: Record<string, unknown>;
     createdAt?: string;
   }>;
   total: number;
@@ -48,8 +50,14 @@ export type WalletLedgerPage = {
   limit: number;
 };
 
-export async function fetchWalletLedger(page = 1, limit = 25): Promise<WalletLedgerPage> {
-  const res = await apiClient.get(API_ROUTES.wallet.ledger, { params: { page, limit } });
+export async function fetchWalletLedger(
+  page = 1,
+  limit = 25,
+  referenceType?: string
+): Promise<WalletLedgerPage> {
+  const res = await apiClient.get(API_ROUTES.wallet.ledger, {
+    params: { page, limit, ...(referenceType ? { reference_type: referenceType } : {}) },
+  });
   return ((res.data as { data?: WalletLedgerPage })?.data ?? res.data) as WalletLedgerPage;
 }
 

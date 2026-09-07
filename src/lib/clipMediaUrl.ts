@@ -1,8 +1,13 @@
 import { dataCdnUrl, s3ProdUrl } from "./imageUtils";
+import {
+  MEDIA_CDN_BASE_SLASH,
+  rewriteMediaUrlToConfiguredEnv,
+  S3_BUCKET_BASE_SLASH,
+} from "../config/mediaBases";
 import { phase1ClipPlaybackUrl } from "./sessions/sessionContract";
 
 /** Public CDN — used for legacy clip assets on the data host. */
-export const ASSET_R2_BASE = "https://data.netqwix.com/";
+export const ASSET_R2_BASE = MEDIA_CDN_BASE_SLASH;
 
 function isHttpUrl(value: unknown): value is string {
   return (
@@ -57,9 +62,12 @@ function pickClipThumbnailKey(clip: any): string {
 
 function resolveClipThumbnailUrlFromKey(key: string): string {
   if (!key) return "";
-  if (isHttpUrl(key)) return key;
-  if (key.startsWith("data.netqwix.com/")) {
-    return `https://${key}`;
+  if (isHttpUrl(key)) return rewriteMediaUrlToConfiguredEnv(key);
+  const cdnHost = ASSET_R2_BASE.replace(/^https:\/\//, "").replace(/\/+$/, "");
+  if (key.startsWith(`${cdnHost}/`) || key.startsWith("data.netqwix.com/") || key.startsWith("data-staging.netqwix.com/")) {
+    return rewriteMediaUrlToConfiguredEnv(
+      key.startsWith("http") ? key : `https://${key.replace(/^\/+/, "")}`
+    );
   }
   const objectKey = key.startsWith("/") ? key.slice(1) : key;
   if (objectKey.startsWith("thumbnails/") || objectKey.startsWith("clips/")) {
@@ -87,7 +95,7 @@ export function getClipPlaybackUrl(clip: any): string {
   ];
   for (const direct of candidates) {
     if (!isHttpUrl(direct)) continue;
-    const gated = phase1ClipPlaybackUrl(direct);
+    const gated = phase1ClipPlaybackUrl(rewriteMediaUrlToConfiguredEnv(direct));
     if (gated) return gated;
   }
 
@@ -112,15 +120,14 @@ export function getClipPlaybackUrlFallback(clip: any): string {
 /** Swap S3 prod ↔ data CDN when only a resolved URL is available (e.g. viewer playlist). */
 export function getAlternatePlaybackUrl(uri: string): string {
   if (!uri) return "";
-  const s3Prefix = "https://netqwix-prod.s3.us-east-2.amazonaws.com/";
-  const cdnPrefix = ASSET_R2_BASE;
-  if (uri.startsWith(s3Prefix)) {
-    const alt = dataCdnUrl(uri.slice(s3Prefix.length));
-    return alt !== uri ? alt : "";
+  const rewritten = rewriteMediaUrlToConfiguredEnv(uri);
+  if (rewritten.startsWith(S3_BUCKET_BASE_SLASH)) {
+    const alt = dataCdnUrl(rewritten.slice(S3_BUCKET_BASE_SLASH.length));
+    return alt !== rewritten ? alt : "";
   }
-  if (uri.startsWith(cdnPrefix)) {
-    const alt = s3ProdUrl(uri.slice(cdnPrefix.length));
-    return alt !== uri ? alt : "";
+  if (rewritten.startsWith(MEDIA_CDN_BASE_SLASH)) {
+    const alt = s3ProdUrl(rewritten.slice(MEDIA_CDN_BASE_SLASH.length));
+    return alt !== rewritten ? alt : "";
   }
   return "";
 }
@@ -136,7 +143,11 @@ export function getClipThumbnailUrl(clip: any): string {
 /** Alternate CDN host when the S3 prod URL fails to load. */
 export function getClipThumbnailUrlFallback(clip: any): string {
   const key = pickClipThumbnailKey(clip);
-  if (!key || isHttpUrl(key) || key.startsWith("data.netqwix.com/")) return "";
+  if (!key || isHttpUrl(key)) return "";
+  const cdnHost = ASSET_R2_BASE.replace(/^https:\/\//, "").replace(/\/+$/, "");
+  if (key.startsWith(`${cdnHost}/`) || key.startsWith("data.netqwix.com/") || key.startsWith("data-staging.netqwix.com/")) {
+    return "";
+  }
   const objectKey = key.startsWith("/") ? key.slice(1) : key;
   const primary = resolveClipThumbnailUrlFromKey(key);
   const alt = dataCdnUrl(objectKey);

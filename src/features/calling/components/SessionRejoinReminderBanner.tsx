@@ -5,6 +5,7 @@ import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
 import { fetchSessionDepartureStatus } from "../../home/api/homeApi";
 import { useAuth } from "../../auth/context/AuthContext";
+import { useActiveCallSessionId } from "../activeCallRegistry";
 import { Icon } from "@/components/ui";
 
 type Props = {
@@ -27,6 +28,7 @@ export function SessionRejoinReminderBanner({ sessionId, partnerName }: Props) {
   const styles = useStyles();
   const { user } = useAuth();
   const myUserId = String((user as { _id?: string })?._id ?? "");
+  const activeCallSessionId = useActiveCallSessionId();
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -84,7 +86,7 @@ export function SessionRejoinReminderBanner({ sessionId, partnerName }: Props) {
     return () => clearInterval(id);
   }, [secondsLeft]);
 
-  if (!visible || dismissed) return null;
+  if (!visible || dismissed || activeCallSessionId === sessionId) return null;
 
   const handleRejoin = () => {
     haptics.tap();

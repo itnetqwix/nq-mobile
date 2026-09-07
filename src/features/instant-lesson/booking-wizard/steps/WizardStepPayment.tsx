@@ -28,6 +28,7 @@ import { fetchSessionPricingQuote } from "../../../payments/fetchSessionPricingQ
 import { resolveTraineeBillingAddress } from "../../../payments/resolveTraineeBillingAddress";
 import { useWalletPaymentOption } from "../../../wallet/hooks/useWalletPaymentOption";
 import { computeWalletPaymentOption } from "../../../wallet/hooks/walletPaymentOptionLogic";
+import { WalletPayMethodPicker, type CheckoutPayMethod } from "../../../wallet/components/WalletPayMethodPicker";
 import { WalletPinSetupBanner } from "../../../wallet/components/WalletPinSetupBanner";
 import { resolveWalletPinSessionForPayment } from "../../../wallet/security/walletPinPaymentFlow";
 import { navigateToWalletSecurity } from "../../../../navigation/navigationRef";
@@ -124,6 +125,7 @@ export function WizardStepPayment({
   const [paying, setPaying] = useState(false);
   const [paySuccess, setPaySuccess] = useState(false);
   const [paymentReady, setPaymentReady] = useState(false);
+  const [payMethod, setPayMethod] = useState<CheckoutPayMethod>("card");
   const [pin, setPin] = useState("");
   const [pinSessionToken, setPinSessionToken] = useState<string | undefined>();
   const [priceInfo, setPriceInfo] = useState<{
@@ -364,6 +366,15 @@ export function WizardStepPayment({
   }, [bootstrapKey]);
 
   useEffect(() => {
+    if (!wallet.walletPayEnabled || payableAmount <= 0) {
+      setPayMethod("card");
+      return;
+    }
+    if (wallet.canPayWithWallet) setPayMethod("wallet");
+    else setPayMethod("card");
+  }, [wallet.walletPayEnabled, wallet.canPayWithWallet, payableAmount]);
+
+  useEffect(() => {
     if (wallet.storedPinToken && !pinSessionToken) {
       setPinSessionToken(wallet.storedPinToken);
     }
@@ -540,9 +551,36 @@ export function WizardStepPayment({
   const quoteLoading =
     payableAmount > 0 && !isFree && !activePricingQuote && (loading || !pricingQuote);
 
+  const payWithWallet = payMethod === "wallet" && wallet.canPayWithWallet;
+  const showPinInput =
+    (payWithWallet || canPayMixed) &&
+    wallet.needsPin &&
+    !pinSessionToken &&
+    !wallet.needsPinSetup;
+  const primaryDisabled =
+    paying ||
+    paySuccess ||
+    !online ||
+    (payWithWallet
+      ? wallet.needsPinSetup
+      : !isFree && !paymentReady);
+
+  const handlePrimaryPay = payWithWallet ? handleWalletPay : handlePay;
+
   return (
     <View testID="wizard-step-payment" style={sharedStepStyles.card}>
-      <Text style={sharedStepStyles.sectionTitle}>Payment</Text>
+      <View style={styles.secureHeader}>
+        <View style={styles.secureIconWrap}>
+          <Icon name="shield-checkmark-outline" size={18} color={c.brandNavy} />
+        </View>
+        <View style={styles.secureCopy}>
+          <Text style={styles.secureTitle}>Secure payment</Text>
+          <Text style={styles.secureSubtitle}>
+            Card details are handled by Stripe — NetQwix never stores your full card number.
+          </Text>
+        </View>
+      </View>
+
       {!online ? (
         <View
           style={styles.offlineBox}
@@ -556,6 +594,13 @@ export function WizardStepPayment({
           </Text>
         </View>
       ) : null}
+
+      <View style={styles.totalDueRow}>
+        <Text style={styles.totalDueLabel}>Total due</Text>
+        <Text style={styles.totalDueValue}>
+          {fmt(isFree ? 0 : totalToCharge, { currency: activeCurrency })}
+        </Text>
+      </View>
 
       <View style={styles.summaryBox}>
         <View style={styles.summaryLine}>
@@ -608,256 +653,124 @@ export function WizardStepPayment({
         </View>
       ) : null}
 
-      {!loading && payableAmount > 0 && !isFree ? (
-        <SavedCardHint label={savedCard.label} loading={savedCard.isLoading} />
+      {!loading && !setupError && !isFree ? (
+        <WalletPayMethodPicker
+          method={payMethod}
+          onChange={setPayMethod}
+          option={wallet}
+          currency={activeCurrency}
+          payableAmount={payableAmount}
+          walletPayEnabled={wallet.walletPayEnabled}
+        />
       ) : null}
 
-      {!loading && !setupError && wallet.walletPayEnabled && !isFree && wallet.canPayWithWallet ? (
-        <>
-          {wallet.needsPinSetup ? (
-            <WalletPinSetupBanner onSetupPin={onSetupPin} />
-          ) : wallet.needsPin && !pinSessionToken ? (
-            <TextInput
-              style={styles.pinInput}
-              keyboardType="number-pad"
-              secureTextEntry
-              maxLength={6}
-              placeholder="6-digit PIN"
-              value={pin}
-              onChangeText={setPin}
-              accessibilityLabel="Wallet PIN, 6 digits"
-              maxFontSizeMultiplier={1.35}
-            />
-          ) : null}
-          <Text style={sharedStepStyles.muted}>
-            Spendable balance: {fmt(wallet.available, { currency: activeCurrency })}
-          </Text>
-          <Pressable
-            testID="wizard-payment-wallet"
-            style={[sharedStepStyles.primaryBtn, paying && sharedStepStyles.btnDisabled]}
-            onPress={handleWalletPay}
-            disabled={wallet.needsPinSetup || paying || paySuccess || !online}
-            accessibilityRole="button"
-            accessibilityLabel={`Pay ${fmt(totalToCharge, { currency: activeCurrency })} with wallet`}
-            accessibilityState={{
-              disabled: wallet.needsPinSetup || paying || paySuccess || !online,
-              busy: paying,
-            }}
-          >
-            {paying || paySuccess ? (
-              <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.brandTextOn}>
-                <>
-                  <Icon name="wallet-outline" size={18} color={c.brandTextOn} />
-                  <Text style={sharedStepStyles.primaryBtnText}>
-                    Pay {fmt(totalToCharge, { currency: activeCurrency })} with wallet (
-                    {fmt(wallet.available, { currency: activeCurrency })} available)
-                  </Text>
-                </>
-              </LoadingSuccessLabel>
-            ) : (
-              <>
-                <Icon name="wallet-outline" size={18} color={c.brandTextOn} />
-                <Text style={sharedStepStyles.primaryBtnText}>
-                  Pay {fmt(totalToCharge, { currency: activeCurrency })} with wallet (
-                  {fmt(wallet.available, { currency: activeCurrency })} available)
-                </Text>
-              </>
-            )}
-          </Pressable>
-          <Pressable
-            testID="wizard-payment-card"
-            style={[sharedStepStyles.primaryBtn, styles.cardBtn, (!paymentReady || paying) && sharedStepStyles.btnDisabled]}
-            disabled={!paymentReady || paying || !online}
-            onPress={handlePay}
-            accessibilityRole="button"
-            accessibilityLabel="Pay with card"
-            accessibilityState={{
-              disabled: !paymentReady || paying || !online,
-              busy: paying,
-            }}
-          >
-            {paying || paySuccess ? (
-              <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.iconPrimary}>
-                <>
-                  <Icon name="card-outline" size={18} color={c.iconPrimary} />
-                  <Text style={[sharedStepStyles.primaryBtnText, { color: c.iconPrimary }]}>
-                    Pay with card
-                  </Text>
-                </>
-              </LoadingSuccessLabel>
-            ) : (
-              <>
-                <Icon name="card-outline" size={18} color={c.iconPrimary} />
-                <Text style={[sharedStepStyles.primaryBtnText, { color: c.iconPrimary }]}>
-                  Pay with card
-                </Text>
-              </>
-            )}
-          </Pressable>
-        </>
+      {!loading && !setupError && wallet.needsPinSetup && payWithWallet ? (
+        <WalletPinSetupBanner onSetupPin={onSetupPin} />
       ) : null}
 
-      {!loading && !setupError && canPayMixed ? (
-        <>
-          {wallet.needsPinSetup ? (
-            <WalletPinSetupBanner onSetupPin={onSetupPin} />
-          ) : wallet.needsPin && !pinSessionToken ? (
-            <TextInput
-              style={styles.pinInput}
-              keyboardType="number-pad"
-              secureTextEntry
-              maxLength={6}
-              placeholder="6-digit PIN"
-              value={pin}
-              onChangeText={setPin}
-              accessibilityLabel="Wallet PIN, 6 digits"
-              maxFontSizeMultiplier={1.35}
-            />
-          ) : null}
-          <Text style={sharedStepStyles.muted}>
-            Spendable balance: {fmt(wallet.available, { currency: activeCurrency })}
-          </Text>
-          <Pressable
-            testID="wizard-payment-mixed"
-            style={[sharedStepStyles.primaryBtn, (loading || paying || wallet.needsPinSetup) && sharedStepStyles.btnDisabled]}
-            disabled={loading || paying || paySuccess || wallet.needsPinSetup || !online}
-            onPress={handleMixedPay}
-            accessibilityRole="button"
-            accessibilityLabel={`Pay ${fmt(mixedSplit.walletPortion, { currency: activeCurrency })} from wallet and ${fmt(mixedSplit.cardPortion, { currency: activeCurrency })} by card`}
-            accessibilityState={{
-              disabled:
-                loading || paying || paySuccess || wallet.needsPinSetup || !online,
-              busy: paying,
-            }}
-          >
-            {paying || paySuccess ? (
-              <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.brandTextOn}>
-                <>
-                  <Icon name="wallet-outline" size={18} color={c.brandTextOn} />
-                  <Text style={sharedStepStyles.primaryBtnText}>
-                    Pay {fmt(mixedSplit.walletPortion, { currency: activeCurrency })} wallet +{" "}
-                    {fmt(mixedSplit.cardPortion, { currency: activeCurrency })} card
-                  </Text>
-                </>
-              </LoadingSuccessLabel>
-            ) : (
-              <>
-                <Icon name="wallet-outline" size={18} color={c.brandTextOn} />
-                <Text style={sharedStepStyles.primaryBtnText}>
-                  Pay {fmt(mixedSplit.walletPortion, { currency: activeCurrency })} wallet +{" "}
-                  {fmt(mixedSplit.cardPortion, { currency: activeCurrency })} card
-                </Text>
-              </>
-            )}
-          </Pressable>
-        </>
-      ) : null}
-
-      {!loading && !setupError && wallet.walletPayEnabled && !isFree && !wallet.canPayWithWallet && wallet.shortfall > 0 && !canPayMixed ? (
-        <View style={styles.shortfallBox}>
-          <Text style={sharedStepStyles.muted}>
-            Need {fmt(wallet.shortfall, { currency: activeCurrency })} more in your wallet.
-          </Text>
-          {onAddFunds ? (
-            <Pressable
-              onPress={() => onAddFunds(wallet.shortfall)}
-              style={styles.addFundsLink}
-              accessibilityRole="button"
-              accessibilityLabel={`Add funds, need ${fmt(wallet.shortfall, { currency: activeCurrency })} more`}
-            >
-              <Text style={styles.addFundsText}>Add funds</Text>
-            </Pressable>
-          ) : null}
+      {!loading && !setupError && showPinInput ? (
+        <View style={styles.pinBox}>
+          <Text style={styles.pinLabel}>Enter wallet PIN</Text>
+          <TextInput
+            style={styles.pinInput}
+            keyboardType="number-pad"
+            secureTextEntry
+            maxLength={6}
+            placeholder="6-digit PIN"
+            value={pin}
+            onChangeText={setPin}
+            accessibilityLabel="Wallet PIN, 6 digits"
+            maxFontSizeMultiplier={1.35}
+          />
         </View>
       ) : null}
 
-      {!loading && !setupError && (
+      {!loading && !setupError && payMethod === "card" && !isFree && !wallet.needsPinSetup ? (
+        <SavedCardHint label={savedCard.label} loading={savedCard.isLoading} />
+      ) : null}
+
+      {!loading && !setupError && canPayMixed ? (
         <Pressable
-          testID="wizard-payment-primary"
-          style={[
-            sharedStepStyles.primaryBtn,
-            ((!paymentReady && !isFree && !(wallet.canPayWithWallet && wallet.walletPayEnabled)) ||
-              paying) &&
-              sharedStepStyles.btnDisabled,
-            wallet.canPayWithWallet && wallet.walletPayEnabled && !isFree && styles.cardBtn,
-          ]}
-          disabled={
-            paying ||
-            paySuccess ||
-            !online ||
-            (!paymentReady && !isFree && !(wallet.canPayWithWallet && wallet.walletPayEnabled))
-          }
-          onPress={handlePay}
+          testID="wizard-payment-mixed"
+          style={[sharedStepStyles.secondaryBtn, (loading || paying || wallet.needsPinSetup) && sharedStepStyles.btnDisabled]}
+          disabled={loading || paying || paySuccess || wallet.needsPinSetup || !online}
+          onPress={handleMixedPay}
+          accessibilityRole="button"
+          accessibilityLabel={`Pay ${fmt(mixedSplit.walletPortion, { currency: activeCurrency })} from wallet and ${fmt(mixedSplit.cardPortion, { currency: activeCurrency })} by card`}
+        >
+          <Text style={sharedStepStyles.secondaryBtnText}>
+            Pay {fmt(mixedSplit.walletPortion, { currency: activeCurrency })} wallet +{" "}
+            {fmt(mixedSplit.cardPortion, { currency: activeCurrency })} card
+          </Text>
+        </Pressable>
+      ) : null}
+
+      {!loading && !setupError && wallet.walletPayEnabled && !isFree && !wallet.canPayWithWallet && wallet.shortfall > 0 && !canPayMixed && onAddFunds ? (
+        <Pressable
+          onPress={() => onAddFunds(wallet.shortfall)}
+          style={styles.addFundsLink}
+          accessibilityRole="button"
+          accessibilityLabel={`Add funds, need ${fmt(wallet.shortfall, { currency: activeCurrency })} more`}
+        >
+          <Text style={styles.addFundsText}>
+            Need {fmt(wallet.shortfall, { currency: activeCurrency })} more — Add funds
+          </Text>
+        </Pressable>
+      ) : null}
+
+      {!loading && !setupError ? (
+        <Pressable
+          testID={payWithWallet ? "wizard-payment-wallet" : "wizard-payment-primary"}
+          style={[sharedStepStyles.primaryBtn, primaryDisabled && sharedStepStyles.btnDisabled]}
+          disabled={primaryDisabled}
+          onPress={handlePrimaryPay}
           accessibilityRole="button"
           accessibilityLabel={
             isFree
               ? "Continue, free"
-              : wallet.canPayWithWallet && wallet.walletPayEnabled
-                ? "Pay with card"
-                : `Pay ${fmt(payableAmount, { currency: activeCurrency })}`
+              : payWithWallet
+                ? `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with wallet`
+                : `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with card`
           }
-          accessibilityState={{
-            disabled:
-              paying ||
-              paySuccess ||
-              !online ||
-              (!paymentReady &&
-                !isFree &&
-                !(wallet.canPayWithWallet && wallet.walletPayEnabled)),
-            busy: paying,
-          }}
+          accessibilityState={{ disabled: primaryDisabled, busy: paying }}
         >
           {paying || paySuccess ? (
-            <LoadingSuccessLabel
-              loading={paying && !paySuccess}
-              success={paySuccess}
-              color={wallet.canPayWithWallet && !isFree ? c.iconPrimary : c.brandTextOn}
-            >
+            <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.brandTextOn}>
               <>
                 <Icon
-                  name={isFree ? "checkmark-circle" : "card-outline"}
+                  name={isFree ? "checkmark-circle" : payWithWallet ? "wallet-outline" : "card-outline"}
                   size={18}
-                  color={wallet.canPayWithWallet && !isFree ? c.iconPrimary : c.brandTextOn}
+                  color={c.brandTextOn}
                 />
-                <Text
-                  style={[
-                    sharedStepStyles.primaryBtnText,
-                    wallet.canPayWithWallet && !isFree && { color: c.iconPrimary },
-                  ]}
-                >
+                <Text style={sharedStepStyles.primaryBtnText}>
                   {isFree
                     ? "Continue (free)"
-                    : wallet.canPayWithWallet && wallet.walletPayEnabled
-                      ? "Pay with card"
-                      : `Pay ${fmt(payableAmount, { currency: activeCurrency })}`}
+                    : payWithWallet
+                      ? `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with wallet`
+                      : `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with card`}
                 </Text>
               </>
             </LoadingSuccessLabel>
           ) : (
             <>
               <Icon
-                name={isFree ? "checkmark-circle" : "card-outline"}
+                name={isFree ? "checkmark-circle" : payWithWallet ? "wallet-outline" : "card-outline"}
                 size={18}
-                color={wallet.canPayWithWallet && !isFree ? c.iconPrimary : c.brandTextOn}
+                color={c.brandTextOn}
               />
-              <Text
-                style={[
-                  sharedStepStyles.primaryBtnText,
-                  wallet.canPayWithWallet && !isFree && { color: c.iconPrimary },
-                ]}
-              >
+              <Text style={sharedStepStyles.primaryBtnText}>
                 {isFree
                   ? "Continue (free)"
-                  : wallet.canPayWithWallet && wallet.walletPayEnabled
-                    ? "Pay with card"
-                    : `Pay ${fmt(payableAmount, { currency: activeCurrency })}`}
+                  : payWithWallet
+                    ? `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with wallet`
+                    : `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with card`}
               </Text>
             </>
           )}
         </Pressable>
-      )}
+      ) : null}
 
-      {!loading && !setupError && !isFree && priceInfo?.clientSecret && online && !canPayMixed ? (
+      {!loading && !setupError && !isFree && payMethod === "card" && priceInfo?.clientSecret && online ? (
         <PlatformPayButtonRow
           clientSecret={priceInfo.clientSecret}
           amount={totalToCharge}
@@ -883,6 +796,40 @@ export function WizardStepPayment({
 function usePaymentStyles() {
   return useStaticStyles((palette) =>
     StyleSheet.create({
+      secureHeader: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: space.sm,
+        padding: space.md,
+        borderRadius: radii.lg,
+        backgroundColor: palette.brandSubtle,
+        borderWidth: 1,
+        borderColor: palette.brandNavy + "22",
+      },
+      secureIconWrap: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.brandNavy + "18",
+      },
+      secureCopy: { flex: 1, gap: 2 },
+      secureTitle: { fontSize: 14, fontWeight: "700", color: palette.text },
+      secureSubtitle: { fontSize: 11, color: palette.textMuted, lineHeight: 16 },
+      totalDueRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: space.md,
+        paddingVertical: 10,
+        borderRadius: radii.md,
+        backgroundColor: palette.surfaceElevated,
+        borderWidth: 1,
+        borderColor: palette.border,
+      },
+      totalDueLabel: { fontSize: 13, fontWeight: "600", color: palette.textMuted },
+      totalDueValue: { fontSize: 18, fontWeight: "800", color: palette.brandNavy },
       summaryBox: {
         backgroundColor: palette.surfaceMuted,
         borderRadius: radii.md,
@@ -944,14 +891,26 @@ function usePaymentStyles() {
         borderWidth: 1,
         borderColor: palette.border,
       },
+      pinBox: {
+        padding: space.md,
+        borderRadius: radii.md,
+        backgroundColor: palette.surfaceMuted,
+        borderWidth: 1,
+        borderColor: palette.border,
+        gap: space.sm,
+      },
+      pinLabel: { fontSize: 12, fontWeight: "700", color: palette.text },
       pinInput: {
         borderWidth: 1,
         borderColor: palette.border,
         borderRadius: radii.md,
         padding: space.md,
-        marginBottom: space.sm,
         backgroundColor: palette.input,
         color: palette.text,
+        textAlign: "center",
+        letterSpacing: 4,
+        fontSize: 18,
+        fontWeight: "700",
       },
       shortfallBox: { marginBottom: space.sm, gap: 4 },
       addFundsLink: { alignSelf: "flex-start" },

@@ -75,6 +75,11 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
       onViewMore();
       return;
     }
+    const uri = getClipPlaybackUrl(clip);
+    if (!uri) {
+      onViewMore();
+      return;
+    }
     const clipId = clip._id != null ? String(clip._id) : "";
     const idx = allClips.findIndex((row) => String(row._id ?? "") === clipId);
     setViewerIndex(idx >= 0 ? idx : 0);

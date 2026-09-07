@@ -107,6 +107,7 @@ export type MeetingClipAnnotationStageProps = {
   annotationTargetUserId: string | undefined;
   liveContentAspect?: { width: number; height: number };
   emitAnnotationStroke: (stroke: any, size: any) => void;
+  captureVideoOverlays?: React.ReactNode;
 };
 
 export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
@@ -381,6 +382,11 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
             targetUserId={p.annotationTargetUserId}
             onStrokeComplete={p.emitAnnotationStroke}
           />
+        ) : null}
+        {p.captureVideoOverlays ? (
+          <View pointerEvents="box-none" style={styles.captureVideoOverlayLayer}>
+            {p.captureVideoOverlays}
+          </View>
         ) : null}
         </View>
       </View>

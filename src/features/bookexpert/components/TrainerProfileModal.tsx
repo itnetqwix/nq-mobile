@@ -309,68 +309,70 @@ export function TrainerProfileModal({
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.heroCard}>
-              <OnlinePulseBorder active={online} borderRadius={radii.xl}>
-                <View style={[styles.heroInner, online && styles.heroInnerLive]}>
-                  <ProfileAvatar user={data} name={name} size={96} />
+              <View style={styles.heroRow}>
+                <OnlinePulseBorder active={online} borderRadius={radii.xl}>
+                  <View style={[styles.heroInner, online && styles.heroInnerLive]}>
+                    <ProfileAvatar user={data} name={name} size={96} />
+                  </View>
+                </OnlinePulseBorder>
+
+                <View style={styles.heroInfo}>
                   <View style={[styles.presencePill, online ? styles.presencePillLive : styles.presencePillOffline]}>
                     {online ? <View style={styles.liveDot} /> : null}
                     <Text style={[styles.presenceText, online ? styles.presenceTextLive : styles.presenceTextOffline]}>
                       {online ? t("expertProfile.onlineNow") : t("expertProfile.offline")}
                     </Text>
                   </View>
+
+                  <View style={styles.nameRow}>
+                    <Text style={styles.name} numberOfLines={2}>
+                      {name}
+                    </Text>
+                    {verified ? (
+                      <View style={styles.verifiedBadge}>
+                        <VerifiedBadge size={14} tint={themeColors.success} />
+                        <Text style={styles.verifiedText}>{t("traineeDiscover.verified")}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  {categories.length > 0 ? (
+                    <Text style={styles.categoryLine} numberOfLines={2}>
+                      {categories.slice(0, 3).join(" · ")}
+                    </Text>
+                  ) : null}
+
+                  <View style={styles.statsRow}>
+                    {avgRating != null ? (
+                      <View style={styles.statChip}>
+                        <Icon name="star" size={13} color={themeColors.warning} />
+                        <Text style={styles.statChipValue}>{avgRating.toFixed(1)}</Text>
+                        <Text style={styles.statChipLabel}>
+                          ({reviewCount || reviews.length})
+                        </Text>
+                      </View>
+                    ) : null}
+                    {hourly != null ? (
+                      <View style={styles.statChip}>
+                        <Icon name="videocam-outline" size={13} color={themeColors.brandNavy} />
+                        <Text style={styles.statChipValue}>${hourly.toFixed(0)}</Text>
+                        <Text style={styles.statChipLabel}>/hr</Text>
+                      </View>
+                    ) : (
+                      <View style={styles.statChip}>
+                        <Icon name="cash-outline" size={13} color={themeColors.textMuted} />
+                        <Text style={[styles.statChipValue, { color: themeColors.textMuted }]}>—</Text>
+                      </View>
+                    )}
+                    {completedCount > 0 ? (
+                      <View style={styles.statChip}>
+                        <Icon name="checkmark-circle-outline" size={13} color={themeColors.success} />
+                        <Text style={styles.statChipValue}>{completedCount}</Text>
+                        <Text style={styles.statChipLabel}>sessions</Text>
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
-              </OnlinePulseBorder>
-
-              <View style={styles.nameRow}>
-                <Text style={styles.name} numberOfLines={2}>
-                  {name}
-                </Text>
-                {verified ? (
-                  <View style={styles.verifiedBadge}>
-                    <VerifiedBadge size={14} tint={themeColors.success} />
-                    <Text style={styles.verifiedText}>{t("traineeDiscover.verified")}</Text>
-                  </View>
-                ) : null}
-              </View>
-
-              {categories.length > 0 ? (
-                <Text style={styles.categoryLine} numberOfLines={2}>
-                  {categories.slice(0, 3).join(" · ")}
-                </Text>
-              ) : null}
-
-              <View style={styles.statsGrid}>
-                {avgRating != null ? (
-                  <View style={styles.statTile}>
-                    <Icon name="star" size={16} color={themeColors.warning} />
-                    <Text style={styles.statValue}>{avgRating.toFixed(1)}</Text>
-                    <Text style={styles.statLabel}>
-                      {t("traineeDiscover.reviewCount", { count: reviewCount || reviews.length })}
-                    </Text>
-                  </View>
-                ) : null}
-                {hourly != null ? (
-                  <View style={styles.statTile}>
-                    <Icon name="cash-outline" size={16} color={themeColors.brandNavy} />
-                    <Text style={styles.statValue}>${hourly.toFixed(0)}</Text>
-                    <Text style={styles.statLabel}>/hr</Text>
-                  </View>
-                ) : (
-                  <View style={styles.statTile}>
-                    <Icon name="cash-outline" size={16} color={themeColors.textMuted} />
-                    <Text style={[styles.statValue, { color: themeColors.textMuted }]}>—</Text>
-                    <Text style={styles.statLabel}>Rate not set</Text>
-                  </View>
-                )}
-                {completedCount > 0 ? (
-                  <View style={styles.statTile}>
-                    <Icon name="checkmark-circle-outline" size={16} color={themeColors.success} />
-                    <Text style={styles.statValue}>{completedCount}</Text>
-                    <Text style={styles.statLabel}>
-                      {t("traineeDiscover.sessionsCompleted", { count: completedCount })}
-                    </Text>
-                  </View>
-                ) : null}
               </View>
 
               {showBooking && hideForMissingPin ? (
@@ -739,30 +741,41 @@ function makeStyles(colors: AppColors) {
     scroll: { flex: 1 },
     scrollContent: { paddingHorizontal: space.md, paddingTop: space.md, gap: space.sm },
     heroCard: {
-      alignItems: "center",
       padding: space.md,
       marginBottom: space.xs,
       backgroundColor: colors.surfaceElevated,
       borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.border,
+      gap: space.sm,
+    },
+    heroRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: space.md,
     },
     heroInner: {
       alignItems: "center",
-      padding: space.md,
+      justifyContent: "center",
+      padding: space.sm,
       borderRadius: radii.xl,
       backgroundColor: colors.surface,
     },
     heroInnerLive: {
       backgroundColor: colors.surface,
     },
+    heroInfo: {
+      flex: 1,
+      gap: 4,
+      paddingTop: 2,
+    },
     presencePill: {
       flexDirection: "row",
       alignItems: "center",
+      alignSelf: "flex-start",
       gap: 5,
-      marginTop: space.sm,
-      paddingHorizontal: 10,
-      paddingVertical: 5,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
       borderRadius: radii.pill,
     },
     presencePillLive: { backgroundColor: `${colors.success}18` },
@@ -775,15 +788,14 @@ function makeStyles(colors: AppColors) {
       flexDirection: "row",
       flexWrap: "wrap",
       alignItems: "center",
-      justifyContent: "center",
-      gap: 8,
-      marginTop: space.md,
+      gap: 6,
+      marginTop: 2,
     },
     name: {
-      ...typography.titleMd,
+      ...typography.titleSm,
       color: colors.text,
       fontWeight: "800",
-      textAlign: "center",
+      flexShrink: 1,
     },
     verifiedBadge: {
       flexDirection: "row",
@@ -796,37 +808,29 @@ function makeStyles(colors: AppColors) {
     },
     verifiedText: { ...typography.caption, color: colors.success, fontWeight: "700" },
     categoryLine: {
-      ...typography.bodySm,
+      ...typography.caption,
       color: colors.textMuted,
-      textAlign: "center",
-      marginTop: 4,
+      marginTop: 2,
     },
-    statsGrid: {
+    statsRow: {
       flexDirection: "row",
       flexWrap: "wrap",
-      justifyContent: "center",
-      gap: space.sm,
-      marginTop: space.md,
-      width: "100%",
+      gap: 6,
+      marginTop: space.sm,
     },
-    statTile: {
+    statChip: {
+      flexDirection: "row",
       alignItems: "center",
-      minWidth: 88,
-      paddingHorizontal: space.sm,
-      paddingVertical: space.sm,
-      borderRadius: radii.md,
+      gap: 3,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: radii.pill,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.borderSubtle,
     },
-    statValue: { ...typography.bodyMd, color: colors.text, fontWeight: "800", marginTop: 4 },
-    statLabel: {
-      ...typography.caption,
-      color: colors.textMuted,
-      textAlign: "center",
-      marginTop: 2,
-      fontSize: 10,
-    },
+    statChipValue: { ...typography.caption, color: colors.text, fontWeight: "700" },
+    statChipLabel: { ...typography.caption, color: colors.textMuted, fontSize: 10 },
     section: {
       padding: space.md,
       backgroundColor: colors.surfaceElevated,

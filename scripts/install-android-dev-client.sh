@@ -34,11 +34,7 @@ fi
 echo "Installing NetQwix development build (NOT Expo Go)..."
 adb install -r "$APK"
 echo ""
-echo "Done. Open the NetQwix app on your phone (your app icon, not Expo Go)."
-echo ""
-echo "After a fresh native rebuild, enable Android CallKeep in JS:"
-echo "  src/features/instant-lesson/instantLessonCallKeep.ts → ANDROID_CALLKEEP_ENABLED = true"
-echo "Then reload Metro (press r) for lock-screen incoming calls on Android."
-echo ""
-echo "If Metro is already running from iPhone (npm start / expo run:ios), the dev client will connect automatically."
-echo "Otherwise run: cd $ROOT && npm start"
+bash "$ROOT/scripts/android-connect-dev.sh" || {
+  echo ""
+  echo "APK installed. Start Metro (npm start), then run: npm run android:connect"
+}

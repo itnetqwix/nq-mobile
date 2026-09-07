@@ -11,7 +11,6 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import * as ScreenOrientation from "expo-screen-orientation";
 import PagerView from "react-native-pager-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -38,6 +37,20 @@ import {
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Icon } from "@/components/ui";
+
+/** Lazy load — avoids startup crash when Android dev client predates expo-screen-orientation. */
+async function lockScreenOrientation(landscape: boolean): Promise<void> {
+  try {
+    const ScreenOrientation = await import("expo-screen-orientation");
+    await ScreenOrientation.lockAsync(
+      landscape
+        ? ScreenOrientation.OrientationLock.LANDSCAPE
+        : ScreenOrientation.OrientationLock.PORTRAIT_UP,
+    );
+  } catch {
+    // Native module missing until Android dev client is rebuilt.
+  }
+}
 
 export type LockerViewerMode = "video" | "pdf" | "image" | "audio";
 
@@ -210,17 +223,13 @@ export function LockerViewerModal({
   // orientation (app.json) — always restore portrait on toggle-off or modal close.
   useEffect(() => {
     if (!visible) return;
-    if (isLandscape) {
-      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
-    } else {
-      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
-    }
+    void lockScreenOrientation(isLandscape);
   }, [visible, isLandscape]);
 
   useEffect(() => {
     if (!visible) {
       setIsLandscape(false);
-      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+      void lockScreenOrientation(false);
     }
   }, [visible]);
 

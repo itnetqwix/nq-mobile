@@ -27,6 +27,7 @@ import { useInstantLesson } from "./InstantLessonContext";
 import { InstantLessonDeadlineChip } from "./components/InstantLessonDeadlineChip";
 import { radii, typography, useTheme, useThemeColors, useThemedStyles, themedShadow } from "../../theme";
 import { Icon } from "@/components/ui";
+import { useActiveCallSessionId } from "../calling/activeCallRegistry";
 
 export function InstantLessonStatusBanner() {
   const { t } = useAppTranslation();
@@ -48,6 +49,9 @@ export function InstantLessonStatusBanner() {
     declineRequest,
     clearTrainerIncoming,
   } = useInstantLesson();
+  const activeCallSessionId = useActiveCallSessionId();
+  const isActiveLesson = (lessonId: string | undefined | null) =>
+    !!lessonId && activeCallSessionId === String(lessonId);
 
   const { data: sessions = [] } = useQuery({
     queryKey: queryKeys.sessions.upcoming,
@@ -60,7 +64,11 @@ export function InstantLessonStatusBanner() {
   const rejoinLessonId = rejoinSession
     ? String(rejoinSession._id ?? rejoinSession.id ?? "")
     : "";
-  const showRejoinPillBase = isTrainer && !!rejoinLessonId && !trainerIncoming;
+  const showRejoinPillBase =
+    isTrainer &&
+    !!rejoinLessonId &&
+    !trainerIncoming &&
+    !isActiveLesson(rejoinLessonId);
   const [dismissedRejoin, setDismissedRejoin] = useState(false);
   const showRejoinPill = showRejoinPillBase && !dismissedRejoin;
 
@@ -106,8 +114,21 @@ export function InstantLessonStatusBanner() {
   const trainerWaiting =
     trainerIncoming?.step === "incoming" && !!trainerIncoming.minimized;
 
+  const traineeAcceptedVisible =
+    traineeAccepted && traineeBooking && !isActiveLesson(traineeBooking.lessonId);
+  const traineeWaitingVisible =
+    traineeWaiting && traineeBooking && !isActiveLesson(traineeBooking.lessonId);
+  const trainerAcceptedVisible =
+    trainerAccepted && trainerIncoming && !isActiveLesson(trainerIncoming.lessonId);
+  const trainerWaitingVisible =
+    trainerWaiting && trainerIncoming && !isActiveLesson(trainerIncoming.lessonId);
+
   const visible =
-    traineeAccepted || traineeWaiting || trainerAccepted || trainerWaiting || showRejoinPill;
+    traineeAcceptedVisible ||
+    traineeWaitingVisible ||
+    trainerAcceptedVisible ||
+    trainerWaitingVisible ||
+    showRejoinPill;
 
   useEffect(() => {
     if (visible) {
@@ -210,7 +231,7 @@ export function InstantLessonStatusBanner() {
         { opacity: fade, transform: [{ translateY: slide }] },
       ]}
     >
-      {trainerAccepted && trainerIncoming ? (
+      {trainerAcceptedVisible && trainerIncoming ? (
         <Animated.View style={[styles.acceptedBanner, { transform: [{ scale: pulse }] }]}>
           <View style={styles.acceptedIcon}>
             <Icon name="checkmark" size={18} color={c.brandTextOn} />
@@ -239,7 +260,7 @@ export function InstantLessonStatusBanner() {
             <Icon name="close" size={16} color={c.brandTextOn} />
           </Pressable>
         </Animated.View>
-      ) : traineeAccepted && traineeBooking ? (
+      ) : traineeAcceptedVisible && traineeBooking ? (
         <Animated.View style={[styles.acceptedBanner, { transform: [{ scale: pulse }] }]}>
           <View style={styles.acceptedIcon}>
             <Icon name="checkmark" size={18} color={c.brandTextOn} />
@@ -268,7 +289,7 @@ export function InstantLessonStatusBanner() {
             <Icon name="close" size={16} color={c.brandTextOn} />
           </Pressable>
         </Animated.View>
-      ) : trainerWaiting && trainerIncoming ? (
+      ) : trainerWaitingVisible && trainerIncoming ? (
         <View style={styles.pillColumn}>
           <Pressable style={styles.pill} onPress={restoreTrainerIncoming}>
             <Icon name="flash" size={16} color={c.brandNavy} />
@@ -298,7 +319,7 @@ export function InstantLessonStatusBanner() {
             </Pressable>
           </View>
         </View>
-      ) : traineeWaiting && traineeBooking ? (
+      ) : traineeWaitingVisible && traineeBooking ? (
         <Pressable style={styles.pillColumn} onPress={restoreBooking}>
           <View style={styles.pill}>
             <Icon name="time-outline" size={16} color={c.brandNavy} />

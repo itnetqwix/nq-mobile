@@ -279,9 +279,9 @@ function useTransactionStyles() {
 
 /**
  * Preset date windows. We don't ship a full calendar picker — for finance
- * UX, "this week / month / last 30 days / custom" handles ~95% of intents
- * and keeps the sheet lightweight. Custom is enabled by tapping the range
- * row and entering ISO dates inline (planned follow-up).
+ * UX, "this week / month / last 30 days" handles the common cases and
+ * keeps the sheet lightweight (matches the website, which has no date
+ * filter at all).
  */
 const DATE_PRESETS = ["all", "thisWeek", "thisMonth", "last30", "last90"] as const;
 type DatePresetId = typeof DATE_PRESETS[number];

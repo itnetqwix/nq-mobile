@@ -52,7 +52,7 @@ import {
 } from "../../promo/validatePromoApi";
 
 const FALLBACK_EXTENSION_DURATIONS = [5, 10, 15, 30] as const;
-const EXTENSION_MANUAL_PAY_ONLY = true;
+const EXTENSION_MANUAL_PAY_ONLY = false;
 
 export type ExtensionPickerPrefetch = {
   options: ExtensionOptions | null;

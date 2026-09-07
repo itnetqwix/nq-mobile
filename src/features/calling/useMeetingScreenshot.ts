@@ -39,6 +39,12 @@ export type ScreenshotCapturedPayload = {
 
 export type CaptureStage = "idle" | "capturing";
 
+export type StageFrameCaptureOpts = {
+  width?: number;
+  height?: number;
+  quality?: number;
+};
+
 type Args = {
   sessionId: string;
   trainerId: string;
@@ -156,12 +162,27 @@ export function useMeetingScreenshot({
     async (ref: RefObject<View | null>, extra?: Record<string, unknown>) => {
       if (!ref.current) return null;
       try {
-        const uri = await captureRef(ref, {
+        const captureWidth =
+          typeof extra?.width === "number" && extra.width > 0
+            ? Math.round(extra.width)
+            : SCREEN_CAPTURE_WIDTH;
+        const captureQuality =
+          typeof extra?.quality === "number" && extra.quality > 0
+            ? extra.quality
+            : CAPTURE_JPEG_QUALITY;
+        const captureOptions: Record<string, unknown> = {
           format: "jpg",
-          quality: CAPTURE_JPEG_QUALITY,
+          quality: captureQuality,
           result: "tmpfile",
-          width: SCREEN_CAPTURE_WIDTH,
-          ...extra,
+          width: captureWidth,
+        };
+        if (typeof extra?.height === "number" && extra.height > 0) {
+          captureOptions.height = Math.round(extra.height);
+        }
+        const { width: _w, height: _h, quality: _q, ...restExtra } = extra ?? {};
+        const uri = await captureRef(ref, {
+          ...restExtra,
+          ...captureOptions,
         });
         const normalized = uri.split("?")[0];
         const info = await FileSystem.getInfoAsync(normalized);
@@ -407,8 +428,15 @@ export function useMeetingScreenshot({
     ]
   );
 
-  const captureStageFrame = useCallback(async () => {
-    return captureViewShot(captureTargetRef);
+  const captureStageFrame = useCallback(async (opts?: StageFrameCaptureOpts) => {
+    const extra: Record<string, unknown> = {};
+    if (opts?.width) extra.width = opts.width;
+    if (opts?.height) extra.height = opts.height;
+    if (opts?.quality) extra.quality = opts.quality;
+    return captureViewShot(
+      captureTargetRef,
+      Object.keys(extra).length ? extra : undefined
+    );
   }, [captureViewShot]);
 
   const replacePendingUpload = useCallback(

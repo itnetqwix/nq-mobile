@@ -70,6 +70,7 @@ enum LessonRecordingComposer {
       AVVideoCodecKey: AVVideoCodecType.h264,
       AVVideoWidthKey: width,
       AVVideoHeightKey: height,
+      AVVideoAverageBitRateKey: max(width * height * 4, 1_500_000),
     ]
     let input = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
     input.expectsMediaDataInRealTime = false

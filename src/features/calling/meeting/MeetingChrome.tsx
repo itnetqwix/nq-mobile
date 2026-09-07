@@ -52,6 +52,7 @@ type InstantRecordingChrome = {
   uploading: boolean;
   uploadError?: string | null;
   retryUpload?: () => void;
+  clearUploadError?: () => void;
   showRecordingOptIn: boolean;
   showTrainerRecordingOptIn: boolean;
   trainerRecordingEnabled: boolean;
@@ -195,32 +196,45 @@ export function MeetingChrome(props: {
       ? joinReadinessExtensionAllowed
       : lessonTimer.remainingSeconds <= EXTEND_PROMPT_SECONDS;
 
-  const showTraineeExtend =
+  const showTraineeExtendIdle =
     !isTrainer &&
     lessonTimer.status !== "ended" &&
     withinExtendWindow &&
-    (extensionInProgress ||
-      extensionPhase === "idle" ||
+    (extensionPhase === "idle" ||
       extensionPhase === "cancelled" ||
       extensionPhase === "rejected" ||
       extensionPhase === "expired" ||
       extensionPhase === "error" ||
       extensionPhase === "applied");
 
-  // Show recording bar when own opt-in is available OR when peer is recording
-  const traineeRecordingVisible =
+  const showTraineeExtend =
     !isTrainer &&
-    (instantRecording.showRecordingOptIn ||
-      instantRecording.showTrainerRecordingOptIn ||
-      !!instantRecording.peerRecordingLive);
+    lessonTimer.status !== "ended" &&
+    (extensionInProgress || showTraineeExtendIdle);
+
+  const recordingUiState =
+    instantRecording.recordingUiState ??
+    (instantRecording.localRecordingLive ? "recording" : "idle");
+
+  const showRecordingOptIn =
+    !!instantRecording.showRecordingOptIn ||
+    !!instantRecording.showTrainerRecordingOptIn;
+
+  const showRecordingActive =
+    instantRecording.localRecordingLive ||
+    recordingUiState === "recording" ||
+    recordingUiState === "paused";
+
+  const showRecordingPeerOnly =
+    !!instantRecording.peerRecordingLive && recordingUiState === "idle";
+
+  const showRecordingControls =
+    showRecordingOptIn || showRecordingActive || showRecordingPeerOnly;
 
   const recordingBar = (
     <RecordingBar
-      visible
-      uiState={
-        instantRecording.recordingUiState ??
-        (instantRecording.localRecordingLive ? "recording" : "idle")
-      }
+      visible={showRecordingOptIn || showRecordingActive}
+      uiState={recordingUiState}
       elapsedSeconds={instantRecording.elapsedSeconds ?? 0}
       uploading={instantRecording.uploading}
       disabled={
@@ -265,7 +279,7 @@ export function MeetingChrome(props: {
         <MeetingRecordingUploadErrorNotice
           top={chrome.insets.top + 100}
           onRetry={() => instantRecording.retryUpload?.()}
-          onDismiss={() => {/* uploadError clears on retry — pass-through */}}
+          onDismiss={() => instantRecording.clearUploadError?.()}
         />
       ) : instantRecording.gateLoadError ? (
         <MeetingRecordingUploadErrorNotice
@@ -343,10 +357,7 @@ export function MeetingChrome(props: {
         leadingTools={
           isTrainer && partnerInSession ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              {instantRecording.showTrainerRecordingOptIn ||
-              instantRecording.showRecordingOptIn
-                ? recordingBar
-                : null}
+              {showRecordingControls ? recordingBar : null}
               <MeetingTrainerOverflowMenu
                 disabled={screenshotCapturing}
                 onSelect={handleTrainerOverflow}
@@ -367,9 +378,9 @@ export function MeetingChrome(props: {
           ) : undefined
         }
         toolbarSlot={
-          !isTrainer && (traineeRecordingVisible || showTraineeExtend) ? (
+          !isTrainer && (showRecordingControls || showTraineeExtend) ? (
             <>
-              {traineeRecordingVisible ? recordingBar : null}
+              {showRecordingControls ? recordingBar : null}
               {showTraineeExtend ? (
                 <MeetingExtendChip
                   phase={extensionPhase}
@@ -381,6 +392,7 @@ export function MeetingChrome(props: {
             </>
           ) : undefined
         }
+        stackToolbarBelowTimer={!isTrainer}
       />
       </Animated.View>
 

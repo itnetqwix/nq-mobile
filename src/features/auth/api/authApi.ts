@@ -36,6 +36,12 @@ function isTransientNetworkError(e: unknown): boolean {
   return msg.includes("network request failed") || msg.includes("failed to fetch");
 }
 
+/** Server responded (4xx/5xx) — do not treat as a transport failure or retry another stack. */
+function isHttpResponseError(e: unknown): boolean {
+  const status = (e as { status?: number })?.status;
+  return typeof status === "number" && status >= 400;
+}
+
 function loginHeaders(): Record<string, string> {
   return {
     Accept: "application/json",
@@ -104,6 +110,11 @@ async function postLoginOnce(
       }
       return parseLoginJson(result.text, result.status);
     } catch (e) {
+      // Wrong password and other API errors must surface immediately — falling
+      // back to native fetch turns a 400 into a misleading connection error.
+      if (isHttpResponseError(e) || !isTransientNetworkError(e)) {
+        throw e;
+      }
       if (__DEV__) {
         // eslint-disable-next-line no-console
         console.warn(

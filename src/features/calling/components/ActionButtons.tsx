@@ -47,9 +47,9 @@ type Props = {
   onLayoutHeight?: (height: number) => void;
 };
 
-const BTN = 44;
-const BTN_END = 44;
-const ICON = 20;
+const BTN = 38;
+const BTN_END = 38;
+const ICON = 18;
 
 export function ActionButtons({
   onOpenClipPicker,
@@ -296,9 +296,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    gap: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    gap: 6,
     borderRadius: 999,
     backgroundColor: meetingTheme.barBg,
     borderWidth: 1,

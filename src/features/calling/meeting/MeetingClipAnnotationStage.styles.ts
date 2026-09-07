@@ -23,6 +23,10 @@ export const meetingClipAnnotationStageStyles = StyleSheet.create({
     position: "relative",
     overflow: "hidden",
   },
+  captureVideoOverlayLayer: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 25,
+  },
   captureBlackout: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "#000",

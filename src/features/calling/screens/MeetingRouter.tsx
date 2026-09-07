@@ -101,6 +101,7 @@ export function MeetingRouter(props: Props) {
           props.navigation.goBack();
           return;
         }
+        setLastInterruptedSession(null);
         setJoined(true);
       })
       .catch(() => {

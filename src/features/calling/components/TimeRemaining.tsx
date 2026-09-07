@@ -57,6 +57,8 @@ type Props = {
   leadingTools?: React.ReactNode;
   /** Trainee toolbar chips (record, extend) shown beside the timer pill on the right. */
   toolbarSlot?: React.ReactNode;
+  /** When true, timer pill sits above toolbar chips (trainee layout). */
+  stackToolbarBelowTimer?: boolean;
   /** Shown under the timer when paused/running due to partner disconnect. */
   statusHint?: string | null;
   /** Pre-LIVE shared countdown (after both VIDEO_READY). */
@@ -79,6 +81,7 @@ export function TimeRemaining({
   alignRight = false,
   leadingTools,
   toolbarSlot,
+  stackToolbarBelowTimer = false,
   statusHint,
   startingInSeconds = null,
 }: Props) {
@@ -141,6 +144,33 @@ export function TimeRemaining({
   const hasLeading = !!leadingTools;
   const hasToolbar = !!toolbarSlot;
 
+  const timerPill = (
+    <View style={[styles.pill, hasLeading && alignRight && styles.pillRight, styles.pillCompact]}>
+      <Text style={styles.label}>{waitingForStart ? "Starting" : timerLabel}</Text>
+      <Text style={[styles.value, { color }]}>{display}</Text>
+      {!isAuthoritative && remainingSeconds != null && (
+        <Text style={styles.syncHint} accessibilityLabel="Matching server time">
+          syncing…
+        </Text>
+      )}
+      {statusHint ? <Text style={styles.statusHint}>{statusHint}</Text> : null}
+
+      {showCoachControls && status === "waiting" && (
+        <CoachBtn label="Start" color={meetingTheme.success} onPress={onStart} />
+      )}
+      {showCoachControls && status === "running" && (
+        <CoachBtn
+          label={variant === "instant" ? "Stop" : "Pause"}
+          color={variant === "instant" ? meetingTheme.timerStop : meetingTheme.warning}
+          onPress={onPause}
+        />
+      )}
+      {showCoachControls && status === "paused" && (
+        <CoachBtn label="Resume" color={meetingTheme.infoBlue} onPress={onResume} />
+      )}
+    </View>
+  );
+
   return (
     <View
       style={[
@@ -148,63 +178,25 @@ export function TimeRemaining({
         { top: topInset },
         alignRight && !hasLeading && !hasToolbar && styles.wrapRight,
         (hasLeading || hasToolbar) && styles.wrapSplit,
+        stackToolbarBelowTimer && hasToolbar && styles.wrapStacked,
       ]}
       pointerEvents="box-none"
     >
       {hasLeading ? <View style={styles.leading}>{leadingTools}</View> : null}
-      {hasToolbar ? (
-        <View style={[styles.toolbar, alignRight && styles.toolbarRight]}>
-          {toolbarSlot}
-          <View style={[styles.pill, styles.pillCompact]}>
-            <Text style={styles.label}>{waitingForStart ? "Starting" : timerLabel}</Text>
-            <Text style={[styles.value, { color }]}>{display}</Text>
-            {!isAuthoritative && remainingSeconds != null && (
-              <Text style={styles.syncHint} accessibilityLabel="Matching server time">
-                syncing…
-              </Text>
-            )}
-            {statusHint ? <Text style={styles.statusHint}>{statusHint}</Text> : null}
-
-            {showCoachControls && status === "waiting" && (
-              <CoachBtn label="Start" color={meetingTheme.success} onPress={onStart} />
-            )}
-            {showCoachControls && status === "running" && (
-              <CoachBtn
-                label={variant === "instant" ? "Stop" : "Pause"}
-                color={variant === "instant" ? meetingTheme.timerStop : meetingTheme.warning}
-                onPress={onPause}
-              />
-            )}
-            {showCoachControls && status === "paused" && (
-              <CoachBtn label="Resume" color={meetingTheme.infoBlue} onPress={onResume} />
-            )}
+      {hasToolbar && stackToolbarBelowTimer ? (
+        <View style={[styles.stackedToolbarColumn, alignRight && styles.stackedToolbarColumnRight]}>
+          {timerPill}
+          <View style={[styles.toolbar, styles.toolbarBelowTimer, alignRight && styles.toolbarRight]}>
+            {toolbarSlot}
           </View>
         </View>
+      ) : hasToolbar ? (
+        <View style={[styles.toolbar, alignRight && styles.toolbarRight]}>
+          {toolbarSlot}
+          {timerPill}
+        </View>
       ) : (
-      <View style={[styles.pill, hasLeading && alignRight && styles.pillRight]}>
-        <Text style={styles.label}>{waitingForStart ? "Starting" : timerLabel}</Text>
-        <Text style={[styles.value, { color }]}>{display}</Text>
-        {!isAuthoritative && remainingSeconds != null && (
-          <Text style={styles.syncHint} accessibilityLabel="Matching server time">
-            syncing…
-          </Text>
-        )}
-        {statusHint ? <Text style={styles.statusHint}>{statusHint}</Text> : null}
-
-        {showCoachControls && status === "waiting" && (
-          <CoachBtn label="Start" color={meetingTheme.success} onPress={onStart} />
-        )}
-        {showCoachControls && status === "running" && (
-          <CoachBtn
-            label={variant === "instant" ? "Stop" : "Pause"}
-            color={variant === "instant" ? meetingTheme.timerStop : meetingTheme.warning}
-            onPress={onPause}
-          />
-        )}
-        {showCoachControls && status === "paused" && (
-          <CoachBtn label="Resume" color={meetingTheme.infoBlue} onPress={onResume} />
-        )}
-      </View>
+      timerPill
       )}
 
       {warning === "thirty" && (
@@ -256,6 +248,21 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 10,
   },
+  wrapStacked: {
+    alignItems: "flex-end",
+  },
+  stackedToolbarColumn: {
+    flex: 1,
+    alignItems: "flex-start",
+    gap: 6,
+  },
+  stackedToolbarColumnRight: {
+    alignItems: "flex-end",
+  },
+  toolbarBelowTimer: {
+    flex: 0,
+    paddingHorizontal: 0,
+  },
   leading: {
     flexDirection: "row",
     alignItems: "center",
@@ -264,7 +271,8 @@ const styles = StyleSheet.create({
   toolbar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    flexWrap: "wrap",
+    gap: 6,
     paddingHorizontal: 10,
     flex: 1,
   },
