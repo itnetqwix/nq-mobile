@@ -84,27 +84,3 @@ export function decryptChatPayload(ciphertext: string, mySecret: Uint8Array, the
 export function isEncryptedChatContent(content: string | undefined | null): boolean {
   return typeof content === "string" && content.startsWith(CHAT_ENC_PREFIX);
 }
-
-/** Encrypt binary media before upload. */
-export function encryptChatBytes(bytes: Uint8Array, mySecret: Uint8Array, theirPublic: Uint8Array): Uint8Array {
-  const shared = sharedKey(mySecret, theirPublic);
-  if (!shared) throw new Error("Could not establish secure channel.");
-  const nonce = nacl.randomBytes(nacl.box.nonceLength);
-  const boxed = nacl.box.after(bytes, nonce, shared);
-  const packed = new Uint8Array(nonce.length + boxed.length);
-  packed.set(nonce);
-  packed.set(boxed, nonce.length);
-  return packed;
-}
-
-export function decryptChatBytes(packed: Uint8Array, mySecret: Uint8Array, theirPublic: Uint8Array): Uint8Array | null {
-  const shared = sharedKey(mySecret, theirPublic);
-  if (!shared) return null;
-  try {
-    const nonce = packed.slice(0, nacl.box.nonceLength);
-    const boxed = packed.slice(nacl.box.nonceLength);
-    return nacl.box.open.after(boxed, nonce, shared);
-  } catch {
-    return null;
-  }
-}

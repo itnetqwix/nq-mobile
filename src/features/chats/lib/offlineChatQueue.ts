@@ -34,6 +34,7 @@ import {
 } from "../../../lib/networkStatusStore";
 
 const STORAGE_KEY = "nq.offline.chat.queue.v1";
+const FAILED_STORAGE_KEY = "nq.offline.chat.failed.v1";
 
 export type QueuedChatMessage = {
   /** Stable client-side id matching the optimistic bubble in the chat. */
@@ -61,13 +62,33 @@ export type OfflineChatQueueEvent =
   | { type: "sent"; clientId: string; message: Record<string, unknown> }
   | { type: "failed"; clientId: string; attempts: number };
 
+/**
+ * A send that exhausted its retries. Persisted (not just emitted as an
+ * event) so it survives the chat room screen being unmounted — a message
+ * that fails while the user isn't looking at that conversation previously
+ * just vanished with no trace once the in-memory queue dropped it.
+ */
+export type FailedChatSend = {
+  clientId: string;
+  conversationId?: string | null;
+  receiverId?: string | null;
+  content: string;
+  type: QueuedChatMessage["type"];
+  mediaUrl?: string | null;
+  replyToMessageId?: string | null;
+  failedAt: number;
+};
+
 type Listener = () => void;
 type EventListener = (event: OfflineChatQueueEvent) => void;
 
 const listeners = new Set<Listener>();
 const eventListeners = new Set<EventListener>();
+const failedListeners = new Set<Listener>();
 let queue: QueuedChatMessage[] = [];
+let failedSends: FailedChatSend[] = [];
 let hydrated = false;
+let failedHydrated = false;
 let flushing = false;
 
 function emit() {
@@ -114,6 +135,81 @@ async function persist() {
   }
 }
 
+function emitFailed() {
+  for (const l of failedListeners) l();
+}
+
+function subscribeFailed(l: Listener) {
+  failedListeners.add(l);
+  return () => failedListeners.delete(l);
+}
+
+async function persistFailed() {
+  try {
+    await writeJsonToMmkv(FAILED_STORAGE_KEY, failedSends);
+  } catch {
+    /* storage failures are non-blocking */
+  }
+}
+
+async function hydrateFailedChatSends(): Promise<void> {
+  if (failedHydrated) return;
+  try {
+    failedSends = await readJsonFromMmkv<FailedChatSend[]>(FAILED_STORAGE_KEY, []);
+  } catch {
+    failedSends = [];
+  } finally {
+    failedHydrated = true;
+    emitFailed();
+  }
+}
+
+async function recordFailedChatSend(item: FailedChatSend): Promise<void> {
+  await hydrateFailedChatSends();
+  failedSends = failedSends.filter((f) => f.clientId !== item.clientId).concat(item);
+  await persistFailed();
+  emitFailed();
+}
+
+/** Called on retry, or once the send is confirmed delivered — either way the
+ *  stale "failed" bubble should stop being reconstructed from storage. */
+export async function clearFailedChatSend(clientId: string): Promise<void> {
+  await hydrateFailedChatSends();
+  const next = failedSends.filter((f) => f.clientId !== clientId);
+  if (next.length === failedSends.length) return;
+  failedSends = next;
+  await persistFailed();
+  emitFailed();
+}
+
+function failedSendsSnapshotFor(
+  conversationId: string | undefined,
+  receiverId: string | undefined
+): FailedChatSend[] {
+  if (!conversationId && !receiverId) return [];
+  return failedSends.filter((f) => {
+    if (conversationId && f.conversationId === conversationId) return true;
+    if (receiverId && f.receiverId === receiverId) return true;
+    return false;
+  });
+}
+
+/** Persisted failed sends for a conversation — read once on chat room mount
+ *  to reconstruct "failed, tap to retry" bubbles the server never saw. */
+export function useFailedChatSends(
+  conversationId: string | undefined,
+  receiverId: string | undefined
+): FailedChatSend[] {
+  useEffect(() => {
+    void hydrateFailedChatSends();
+  }, []);
+  return useSyncExternalStore(
+    subscribeFailed,
+    () => failedSendsSnapshotFor(conversationId, receiverId),
+    () => failedSendsSnapshotFor(conversationId, receiverId)
+  );
+}
+
 async function migrateLegacyQueue(): Promise<void> {
   if (mmkvHotStorage.getString(STORAGE_KEY)) return;
   try {
@@ -150,6 +246,10 @@ export async function enqueueChatMessage(item: QueuedChatMessage): Promise<void>
   queue = queue.filter((q) => q.clientId !== item.clientId).concat(item);
   await persist();
   emit();
+  // A manual retry re-queues a previously-failed send — drop the stale
+  // "failed" record so it doesn't reappear if this attempt fails too before
+  // the new failure overwrites it.
+  await clearFailedChatSend(item.clientId);
 }
 
 export async function removeFromOfflineChatQueue(clientId: string): Promise<void> {
@@ -197,6 +297,7 @@ export async function flushOfflineChatQueue(): Promise<{ sent: number; failed: n
         const data = (res as any)?.data?.data ?? (res as any)?.data;
         const message = data?.message ?? data;
         await removeFromOfflineChatQueue(item.clientId);
+        await clearFailedChatSend(item.clientId);
         if (message && typeof message === "object") {
           emitQueueEvent({ type: "sent", clientId: item.clientId, message });
         }
@@ -217,6 +318,16 @@ export async function flushOfflineChatQueue(): Promise<{ sent: number; failed: n
         const nextAttempts = (item.attempts ?? 0) + 1;
         if (nextAttempts >= 3) {
           await removeFromOfflineChatQueue(item.clientId);
+          await recordFailedChatSend({
+            clientId: item.clientId,
+            conversationId: item.conversationId,
+            receiverId: item.receiverId,
+            content: item.content,
+            type: item.type,
+            mediaUrl: item.mediaUrl,
+            replyToMessageId: item.replyToMessageId,
+            failedAt: Date.now(),
+          });
           emitQueueEvent({ type: "failed", clientId: item.clientId, attempts: nextAttempts });
         } else {
           await enqueueChatMessage({ ...item, attempts: nextAttempts });

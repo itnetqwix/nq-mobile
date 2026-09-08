@@ -103,6 +103,7 @@ import {
   enqueueChatMessage,
   flushOfflineChatQueue,
   usePendingChatQueueCountForConversation,
+  useFailedChatSends,
   type QueuedChatMessage,
 } from "../lib/offlineChatQueue";
 
@@ -714,11 +715,14 @@ export function ChatRoomScreen({
         enqueuedAt: Date.now(),
         attempts: 0,
       });
-      setLocalMessages((prev) =>
-        prev.map((m) =>
-          m._id === item._id ? { ...m, status: "sending" as const, pending: true } : m
-        )
-      );
+      setLocalMessages((prev) => {
+        const patched = { ...item, status: "sending" as const, pending: true };
+        // The failed bubble may have been synthesized from the persisted
+        // failed-sends store (not `localMessages` at all) when this screen
+        // remounted after the failure happened elsewhere — add it if so.
+        if (!prev.some((m) => m._id === item._id)) return [...prev, patched];
+        return prev.map((m) => (m._id === item._id ? patched : m));
+      });
       void flushOfflineChatQueue();
     },
     [conversationId, isGroup, partner?._id]
@@ -850,19 +854,33 @@ export function ChatRoomScreen({
   // Typing indicators
   useEffect(() => {
     if (!socket || !conversationId) return;
+    // The sender auto-stops after 3s of inactivity (see `emitTyping` below),
+    // but that STOP_TYPING event can be lost (dropped frame, socket hiccup,
+    // sender backgrounded mid-type). Without a receiver-side expiry, "typing"
+    // sticks forever until *any* other typing event arrives — mirror the
+    // sender's own timeout here so a missed stop can't wedge the indicator.
+    let expiryTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearExpiry = () => {
+      if (expiryTimer) clearTimeout(expiryTimer);
+      expiryTimer = null;
+    };
     const handleTyping = (data: any) => {
       if (data?.conversationId === conversationId && data?.userId !== currentUserId) {
         setPartnerTyping(true);
+        clearExpiry();
+        expiryTimer = setTimeout(() => setPartnerTyping(false), 5000);
       }
     };
     const handleStopTyping = (data: any) => {
       if (data?.conversationId === conversationId && data?.userId !== currentUserId) {
+        clearExpiry();
         setPartnerTyping(false);
       }
     };
     socket.on("CHAT_TYPING", handleTyping);
     socket.on("CHAT_STOP_TYPING", handleStopTyping);
     return () => {
+      clearExpiry();
       socket.off("CHAT_TYPING", handleTyping);
       socket.off("CHAT_STOP_TYPING", handleStopTyping);
     };
@@ -933,6 +951,14 @@ export function ChatRoomScreen({
     })();
   }, [conversationId, isGroup, queryClient]);
 
+  // Reconstructs "failed, tap to retry" bubbles for sends that exhausted
+  // their retries while this screen wasn't mounted — otherwise those
+  // messages just silently vanished with no trace in the thread.
+  const persistedFailedSends = useFailedChatSends(
+    conversationId,
+    isGroup ? undefined : partner?._id
+  );
+
   const allMessages = useMemo(() => {
     const seen = new Set<string>();
     const merged: Message[] = [];
@@ -942,8 +968,25 @@ export function ChatRoomScreen({
     for (const m of localMessages) {
       if (!seen.has(m._id)) { seen.add(m._id); merged.push(m); }
     }
+    for (const f of persistedFailedSends) {
+      if (seen.has(f.clientId)) continue;
+      seen.add(f.clientId);
+      merged.push({
+        _id: f.clientId,
+        conversationId: f.conversationId ?? conversationId,
+        senderId: currentUserId,
+        receiverId: isGroup ? "" : (partner?._id ?? f.receiverId ?? ""),
+        content: f.content,
+        type: f.type,
+        mediaUrl: f.mediaUrl ?? null,
+        replyToMessageId: f.replyToMessageId ?? null,
+        status: "failed",
+        createdAt: new Date(f.failedAt).toISOString(),
+        pending: false,
+      } as Message);
+    }
     return sortMessagesAsc(merged);
-  }, [serverMessages, localMessages]);
+  }, [serverMessages, localMessages, persistedFailedSends, conversationId, currentUserId, isGroup, partner?._id]);
 
   useEffect(() => {
     setLocalMessages((prev) => {
@@ -1619,6 +1662,11 @@ export function ChatRoomScreen({
       })()
     : "";
 
+  // Older history now loads automatically as the user scrolls to the top
+  // (`onStartReached` below) — this header is just the loading spinner while
+  // that fetch is in flight, plus a tap-to-retry fallback if it ever stalls
+  // (e.g. `onStartReached` didn't fire because the list never got tall
+  // enough to scroll).
   const loadEarlierHeader = useMemo(
     () =>
       hasMoreOlder ? (
@@ -1636,6 +1684,10 @@ export function ChatRoomScreen({
       ) : null,
     [hasMoreOlder, loadEarlierMessages, loadingOlder, styles.loadEarlierBtn, styles.loadEarlierText, themeColors.brandNavy, t]
   );
+
+  const onStartReached = useCallback(() => {
+    if (hasMoreOlder && !loadingOlder) void loadEarlierMessages();
+  }, [hasMoreOlder, loadingOlder, loadEarlierMessages]);
 
   // ─── Profile actions ──────────────────────────────────────────────────────
 
@@ -2289,9 +2341,8 @@ export function ChatRoomScreen({
                 </View>
               }
               ListHeaderComponent={loadEarlierHeader}
-              onScrollToIndexFailed={() => {
-                /* FlashList scroll recovery */
-              }}
+              onStartReached={onStartReached}
+              onStartReachedThreshold={0.3}
               style={styles.messageArea}
               keyboardDismissMode="interactive"
               keyboardShouldPersistTaps="handled"

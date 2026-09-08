@@ -276,6 +276,16 @@ export function GroupMembersSheet({
           <Text style={styles.description}>{groupDescription}</Text>
         )}
 
+        {/* Group messages only travel over TLS to the server, never
+            end-to-end encrypted — unlike 1:1 chats. State that plainly so
+            nobody assumes the padlock behavior of a DM applies here. */}
+        <View style={styles.encryptionNotice}>
+          <Icon name="lock-open-outline" size={14} color={c.textMuted} />
+          <Text style={styles.encryptionNoticeText}>
+            Group messages aren't end-to-end encrypted
+          </Text>
+        </View>
+
         <View style={styles.actionsRow}>
           <Pressable style={styles.actionChip} onPress={() => setShowInvite(true)}>
             <Icon name="person-add-outline" size={18} color={c.brandNavy} />
@@ -478,6 +488,17 @@ function useSheetStyles() {
         paddingHorizontal: space.md,
         paddingTop: space.sm,
         textAlign: "center",
+      },
+      encryptionNotice: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 4,
+        paddingTop: 6,
+      },
+      encryptionNoticeText: {
+        fontSize: 11,
+        color: palette.textMuted,
       },
       actionsRow: {
         flexDirection: "row",

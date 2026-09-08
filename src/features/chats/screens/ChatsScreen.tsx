@@ -1,5 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { FlashList } from "@shopify/flash-list";
 import {
   ActivityIndicator,
@@ -63,6 +63,7 @@ import {
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import type { TFunction } from "i18next";
 import { Icon } from "@/components/ui";
+import { isEncryptedChatContent } from "../crypto/chatEncryption";
 
 async function fetchConversations(): Promise<any[]> {
   const res = await apiClient.get(API_ROUTES.chat.conversations);
@@ -75,6 +76,10 @@ function formatLastMessagePreview(raw: string, t: TFunction): string {
   if (s === "[video]" || s === "[clip]") return t("chats.video");
   if (s === "[image]") return t("chats.photo");
   if (s === "[voice]") return t("chats.voiceMessage");
+  // `conversation.lastMessage` is the raw stored content — for an E2E 1:1
+  // chat that's the `NQENC1:...` ciphertext blob, which this list has no
+  // key to decrypt (only the open ChatRoomScreen does). Never show it raw.
+  if (isEncryptedChatContent(s)) return t("chats.encryptedMessagePreview");
   return s;
 }
 
@@ -110,7 +115,7 @@ type ChatPartner = {
   profile_picture?: string;
 };
 
-export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
+export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) {
   const { t } = useAppTranslation();
   const homeScroll = useHomeScrollHandler();
   const c = useThemeColors();
@@ -349,6 +354,26 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
   } | null>(null);
   useChatRoomChrome(!!activeChat);
 
+  // Deep-link entry point: a push-notification tap or any other screen can
+  // ask this tab to jump straight into a conversation via `route.params.open`
+  // (see `openChatInTab`/`openChatWithUser`). Without this, that param was
+  // silently ignored and the user just landed on the chat list.
+  const pendingOpen = route?.params?.open;
+  useEffect(() => {
+    if (!pendingOpen?.conversationId) return;
+    setActiveChat({
+      conversationId: pendingOpen.conversationId,
+      partner: pendingOpen.partner,
+      isGroup: pendingOpen.isGroup,
+      memberCount: pendingOpen.memberCount,
+      groupAdminId: pendingOpen.groupAdminId,
+      groupDescription: pendingOpen.groupDescription,
+      highlightMessageId: pendingOpen.targetMessageId,
+    });
+    // Consume the param so re-focusing this tab doesn't reopen the same chat.
+    navigation.setParams({ open: undefined } as never);
+  }, [pendingOpen, navigation]);
+
   // Clear drawer/root headers left on by older builds that toggled parent navigators.
   useFocusEffect(
     useCallback(() => {
@@ -373,7 +398,10 @@ export function ChatsScreen({ navigation }: MainTabScreenProps<"Chats">) {
     queryKey: queryKeys.chats.conversations,
     queryFn: fetchConversations,
     staleTime: 15_000,
-    refetchInterval: 25_000,
+    // `ChatNotificationBridge` now patches this cache directly from
+    // CHAT_MESSAGE/read events — this interval is just a reconciliation
+    // fallback for missed events, not the primary unread-badge driver.
+    refetchInterval: 60_000,
   });
 
   const morphRefresh = useMorphRefresh({

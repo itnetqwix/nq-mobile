@@ -57,6 +57,7 @@ import { LogRocketAuthBridge } from "./LogRocketAuthBridge";
 import { ClarityAuthBridge } from "./ClarityAuthBridge";
 import { PostBootBridges } from "./PostBootBridges";
 import { ChatNotificationBridge } from "../features/notifications/ChatNotificationBridge";
+import { ChatBadgeBridge } from "../features/notifications/ChatBadgeBridge";
 import { LegalReconsentGate } from "../features/content/LegalReconsentGate";
 import { isIntroOnboardingComplete } from "../features/intro-onboarding";
 import { hydrateHotStorageFallback } from "../lib/storage/mmkvHotStorage";
@@ -176,6 +177,7 @@ export function AppRoot() {
                       <AuthSessionSocketBridge />
                       <NotificationProvider>
                         <ChatNotificationBridge />
+                        <ChatBadgeBridge />
                         <SessionBookingProvider>
                           <InstantLessonProvider onNavigateToMeeting={navigateToMeeting}>
                             <CoachMarkProvider>

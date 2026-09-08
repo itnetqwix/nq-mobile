@@ -168,18 +168,28 @@ export function useChatRoomSocketSync({
         onDisappearingTtlChange?.(data.disappearingTtlMinutes);
       }
     };
+    const handleTranscriptReady = (data: any) => {
+      if (data?.conversationId !== conversationId || !data?.messageId) return;
+      patchMessages((m) =>
+        m._id === String(data.messageId)
+          ? { ...m, transcript: data.transcript ?? m.transcript, transcriptStatus: "done" }
+          : m
+      );
+    };
 
     socket.on("CHAT_MESSAGE_EDITED", handleEdited);
     socket.on("CHAT_MESSAGE_DELETED", handleDeleted);
     socket.on("CHAT_REACTION_UPDATED", handleReaction);
     socket.on("CHAT_PINNED", handlePinned);
     socket.on("CHAT_CONVERSATION_UPDATED", handleConversationUpdated);
+    socket.on("CHAT_TRANSCRIPT_READY", handleTranscriptReady);
     return () => {
       socket.off("CHAT_MESSAGE_EDITED", handleEdited);
       socket.off("CHAT_MESSAGE_DELETED", handleDeleted);
       socket.off("CHAT_REACTION_UPDATED", handleReaction);
       socket.off("CHAT_PINNED", handlePinned);
       socket.off("CHAT_CONVERSATION_UPDATED", handleConversationUpdated);
+      socket.off("CHAT_TRANSCRIPT_READY", handleTranscriptReady);
     };
   }, [
     conversationId,

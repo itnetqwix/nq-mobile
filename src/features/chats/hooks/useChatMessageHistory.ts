@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { isNetworkOnline } from "../../../lib/networkStatusStore";
 import { queryKeys } from "../../../lib/queryKeys";
+import { zeroConversationUnreadInCache } from "../lib/chatUnreadCache";
 import {
   CHAT_MESSAGES_PAGE_SIZE,
   fetchChatMessagesPage,
@@ -28,6 +29,10 @@ export function useChatMessageHistory(conversationId: string) {
         await writeCachedChatMessages(conversationId, rows);
         setPage(1);
         setHasMoreOlder(rows.length >= CHAT_MESSAGES_PAGE_SIZE);
+        // The REST call above already marked these messages read server-side
+        // — reflect that in the chat-list badge immediately instead of
+        // waiting for the next 25s conversations poll.
+        zeroConversationUnreadInCache(queryClient, conversationId);
         return rows as ChatMessage[];
       } catch {
         if (!isNetworkOnline()) {

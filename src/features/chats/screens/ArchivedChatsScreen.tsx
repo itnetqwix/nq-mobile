@@ -5,6 +5,7 @@ import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -155,7 +156,10 @@ export function ArchivedChatsScreen() {
                 >
                   <View style={styles.avatar}>
                     {pic ? (
-                      <Text> </Text>
+                      <Image
+                        source={{ uri: pic }}
+                        style={{ width: 48, height: 48, borderRadius: 24 }}
+                      />
                     ) : (
                       <Icon name="person" size={22} color={c.textMuted} />
                     )}

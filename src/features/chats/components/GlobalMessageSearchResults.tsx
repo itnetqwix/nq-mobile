@@ -15,6 +15,7 @@ import { useThemeColors } from "../../../theme";
 import { searchAllMessages } from "../api/chatActionsApi";
 import { useChatOverlayStyles } from "../hooks/useChatOverlayStyles";
 import { Icon } from "@/components/ui";
+import { isEncryptedChatContent } from "../crypto/chatEncryption";
 
 type Props = {
   query: string;
@@ -133,7 +134,9 @@ export function GlobalMessageSearchResults({
                     {item.title}
                   </Text>
                   <Text style={styles.listSub} numberOfLines={1}>
-                    {item.content || "(no preview)"}
+                    {isEncryptedChatContent(item.content)
+                      ? "🔒 Encrypted message"
+                      : item.content || "(no preview)"}
                   </Text>
                 </View>
                 <Icon name="chevron-forward" size={16} color={c.textMuted} />

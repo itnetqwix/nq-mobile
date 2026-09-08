@@ -1,10 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { AppState } from "react-native";
 import { useAuth } from "../auth/context/AuthContext";
 import { useNotifications, NOTIFICATION_TYPES } from "./NotificationContext";
 import { queryKeys } from "../../lib/queryKeys";
 import { useSocket } from "../socket/SocketContext";
 import { getActiveChatConversation } from "../chats/lib/activeChatConversation";
+import { bumpConversationOnIncoming } from "../chats/lib/chatUnreadCache";
+import { isEncryptedChatContent } from "../chats/crypto/chatEncryption";
 
 function resolveSenderId(msg: Record<string, unknown>): string {
   const sender = msg.senderId;
@@ -18,7 +21,10 @@ function resolveSenderId(msg: Record<string, unknown>): string {
 
 function messagePreview(msg: Record<string, unknown>): string {
   const content = String(msg.content ?? "").trim();
-  if (content) {
+  // This global bridge has no decryption context for an arbitrary sender's
+  // conversation (only the open ChatRoomScreen holds that key pair) — never
+  // surface the raw `NQENC1:...` ciphertext blob in a toast.
+  if (content && !isEncryptedChatContent(content)) {
     return content.length > 80 ? `${content.slice(0, 77)}...` : content;
   }
   const type = String(msg.type ?? "text");
@@ -46,6 +52,16 @@ export function ChatNotificationBridge() {
       const senderId = resolveSenderId(msg);
       if (!conversationId || !senderId || senderId === currentUserId) return;
 
+      // Patch the badge/preview in place immediately — the socket event is
+      // the source of truth here, not the 25s conversations poll. We still
+      // invalidate below so a full refetch reconciles anything the patch
+      // couldn't express (e.g. a conversation this cache page hadn't seen).
+      bumpConversationOnIncoming(queryClient, {
+        conversationId,
+        senderId,
+        lastMessage: messagePreview(msg),
+        createdAt: String(msg.createdAt ?? ""),
+      });
       void queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
       if (messageId) {
         void queryClient.invalidateQueries({
@@ -53,7 +69,18 @@ export function ChatNotificationBridge() {
         });
       }
 
-      if (getActiveChatConversation() === conversationId) return;
+      // Only suppress the in-app toast when this conversation is *actually*
+      // on screen right now. `activeChatConversation` is set for the
+      // lifetime of the mounted ChatRoomScreen, which survives backgrounding
+      // — without the AppState check, a backgrounded app with a stale
+      // "active" conversation would swallow the socket-side notification
+      // and the user would never learn a message arrived.
+      if (
+        AppState.currentState === "active" &&
+        getActiveChatConversation() === conversationId
+      ) {
+        return;
+      }
 
       const dedupeKey = messageId || `${conversationId}:${String(msg.createdAt ?? "")}`;
       const now = Date.now();
