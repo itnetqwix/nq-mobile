@@ -1,5 +1,5 @@
 /**
- * Coverage status for LIVE_LESSON_QA_MATRIX (26 scenarios).
+ * Coverage status for LIVE_LESSON_QA_MATRIX (28 scenarios).
  *
  * - code: mobile + backend wiring covered by automated smoke tests
  * - device: requires two physical devices (Android + iOS) — last phase checklist
@@ -137,7 +137,7 @@ export const LIVE_LESSON_QA_STATUS: QaMatrixStatusRow[] = [
   {
     id: 21,
     coverage: "device",
-    mobile: "clipSeekSync 80ms trainer / 100ms trainee debounce",
+    mobile: "clipSeekSync 16ms trainer scrub emit; trainee seekHint includes lockProgresses",
     backend: "clip scrub socket relay",
   },
   {
@@ -170,7 +170,31 @@ export const LIVE_LESSON_QA_STATUS: QaMatrixStatusRow[] = [
     mobile: "useSessionDeparture AppState + 4s poll → recoverPendingPrompt",
     backend: "GET session-departure-status returns pendingForUserId",
   },
+  {
+    id: 27,
+    coverage: "device",
+    mobile:
+      "VIDEO_READY gated on buffer (evaluatePaneStatesForReady); empty ready waits for booking clips; no timer under Loading/Video Syncing at start",
+    backend: "applyVideoReady + beginReadyCountdown — bothVideoReady same clipKey",
+  },
+  {
+    id: 28,
+    coverage: "device",
+    mobile:
+      "DualLiveStage + DualVideoStrip always show self PIP (hideLocalPipInClipMode false; bounds fallback); live-focus overlay keeps other camera",
+    backend: "N/A (client layout)",
+  },
 ];
+
+/**
+ * Manual E2E QA (timer + self-view parity with web):
+ * 1. With clips: clock waits / countdown until both buffered — not running under "Loading videos…" / "Video Syncing…" at start.
+ * 2. Without clips: timer still starts after both join (empty VIDEO_READY).
+ * 3. Live cameras: partner full-screen + self in PIP.
+ * 4. Clip review: both camera PIPs visible (incl. fair/slow network).
+ * 5. Live-focus a tile: the other camera stays in overlay PIP.
+ * 6. Optional mixed mobile+web room: shared clock only after both truly ready.
+ */
 
 export function qaRowsPendingDevicePass(): QaMatrixStatusRow[] {
   return LIVE_LESSON_QA_STATUS.filter((r) => r.coverage === "device");

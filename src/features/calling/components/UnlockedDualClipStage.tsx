@@ -115,24 +115,28 @@ export function UnlockedDualClipStage({
                   />
                 ) : null}
               </View>
-              {isTrainer && !capturing ? (
+              {!capturing ? (
                 <View style={styles.controlsDock}>
                   <ClipPlaybackControls
                     variant="inline"
                     size="slim"
-                    hideTimeLabels
-                    onLightBackground
+                    readOnly={!isTrainer}
                     isPlaying={isPlayingByPane[paneIndex]}
                     onTogglePlay={() => onTogglePlay(paneIndex)}
                     progressSeconds={progressSecondsByPane[paneIndex]}
                     durationSeconds={durationSecondsByPane[paneIndex]}
                     onSeek={(sec, commit) => onSeek(paneIndex, sec, commit)}
-                    disabled={!uri || !clipsInteractive}
+                    seekEnabled={isTrainer && clipsInteractive}
+                    disabled={
+                      isTrainer ? !uri || !clipsInteractive : !uri
+                    }
                     bufferedFraction={bufferedFractions?.[paneIndex]}
-                    showExpand={!!onToggleExpand}
+                    showExpand={isTrainer && !!onToggleExpand}
                     isExpanded={clipFocusIndex === paneIndex}
                     onToggleExpand={
-                      onToggleExpand ? () => onToggleExpand(paneIndex) : undefined
+                      isTrainer && onToggleExpand
+                        ? () => onToggleExpand(paneIndex)
+                        : undefined
                     }
                   />
                 </View>
@@ -175,11 +179,10 @@ const styles = StyleSheet.create({
   },
   controlsDock: {
     flexShrink: 0,
-    paddingTop: 3,
-    paddingBottom: 3,
-    paddingHorizontal: 4,
-    backgroundColor: meetingTheme.clipStage,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: meetingTheme.clipStageBorder,
+    paddingTop: 0,
+    paddingBottom: 0,
+    paddingHorizontal: 0,
+    backgroundColor: "transparent",
+    borderTopWidth: 0,
   },
 });

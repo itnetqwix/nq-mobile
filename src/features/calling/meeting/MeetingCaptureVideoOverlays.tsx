@@ -64,6 +64,8 @@ export type MeetingCaptureVideoOverlaysProps = {
 
 /** Live PIPs rendered inside the stage capture ref so session recording includes both cameras. */
 export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps) {
+  const pipTopSafe = p.chromeTop + 44;
+
   if (p.inLiveFocus) {
     return (
       <DraggableVideoPip
@@ -80,7 +82,7 @@ export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps)
         fallbackLabel={p.focusedIsLocal ? p.peerDisplayName : "You"}
         tabLabel={p.focusedIsLocal ? p.peerDisplayName.split(" ")[0] || "Partner" : "You"}
         bounds={p.pipBounds}
-        safeTop={p.chromeTop}
+        safeTop={pipTopSafe}
         safeBottom={p.chromeBottom}
         pipReservedBottom={p.pipReservedBottom}
         position={p.focusPipPosition}
@@ -108,6 +110,7 @@ export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps)
           }
         }}
         zIndex={46}
+        rtcZOrder={2}
       />
     );
   }
@@ -127,13 +130,13 @@ export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps)
         remoteUser={p.peerUser}
         localStream={p.localStream}
         remoteStream={p.remoteStream}
-        localStreamOff={!p.cameraEnabled || !p.localStream || p.networkHideLocalPip}
+        localStreamOff={!p.cameraEnabled || !p.localStream}
         remoteStreamOff={p.freezePeerVisuals || !p.remoteStream || p.remoteCameraOff}
         localStreamOffHint={p.localStreamOffHint}
         remoteStreamOffHint={p.remoteStreamOffHint}
         peerDisplayName={p.peerDisplayName}
-        bounds={p.meetingBounds}
-        safeTop={p.chromeTop}
+        bounds={p.meetingBounds ?? p.pipBounds}
+        safeTop={pipTopSafe}
         pipReservedBottom={p.pipReservedBottom}
         collapsedBottom={p.cameraStripCollapsedBottom}
         collapsed={p.meetingLayout.cameraStripCollapsed}

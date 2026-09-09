@@ -5,8 +5,11 @@ import {
   buildPlayPauseEmitPayload,
   clipIdFromPayload,
   isBothClipsPayload,
+  MAX_PLAY_SKEW_SEC,
   playStateFromPayload,
   seekProgressFromPayload,
+  sentAtFromPayload,
+  skewSeconds,
 } from "../clipSocketParity";
 
 const userInfo = { from_user: "a", to_user: "b" };
@@ -51,5 +54,14 @@ describe("clipSocketParity (web flow match)", () => {
     expect(playStateFromPayload({ action: "play" })).toBe(true);
     expect(seekProgressFromPayload({ progress: 12.5 })).toBe(12.5);
     expect(seekProgressFromPayload({})).toBeNull();
+  });
+
+  it("caps play skew like web MAX_PLAY_SKEW_SEC", () => {
+    expect(MAX_PLAY_SKEW_SEC).toBeCloseTo(0.35);
+    expect(sentAtFromPayload({ sentAt: 100 })).toBe(100);
+    expect(sentAtFromPayload({})).toBeUndefined();
+    expect(skewSeconds(undefined)).toBe(0);
+    expect(skewSeconds(Date.now())).toBeLessThanOrEqual(MAX_PLAY_SKEW_SEC);
+    expect(skewSeconds(Date.now() - 5000)).toBeCloseTo(MAX_PLAY_SKEW_SEC);
   });
 });

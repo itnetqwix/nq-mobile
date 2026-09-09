@@ -61,6 +61,17 @@ describe("useLiveLessonUxState", () => {
     expect(state.rejoinBlockedReason).toContain("another session");
   });
 
+  it("suppresses rejoin blocked during ending / post-call", () => {
+    const state = useLiveLessonUxState({
+      ...baseArgs,
+      joinCode: "departure_rejoin_blocked",
+      joinBlockReason: "You have another session during this time.",
+      suppressRejoinBlockedModal: true,
+    });
+    expect(state.activeModal).toBeNull();
+    expect(state.rejoinBlockedReason).toBeNull();
+  });
+
   it("surfaces extension waiting for coach when trainer offline", () => {
     const state = useLiveLessonUxState({
       ...baseArgs,

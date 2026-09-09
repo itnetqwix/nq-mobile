@@ -4,8 +4,15 @@
  * trainees mirror the same corner placement across screen sizes.
  */
 
-import React from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutRectangle } from "react-native";
+import React, { useMemo } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type LayoutRectangle,
+} from "react-native";
 import type { MediaStream } from "react-native-webrtc";
 
 import { meetingTheme } from "../meetingTheme";
@@ -70,8 +77,21 @@ export function DualLiveStage({
   pipDragDisabled = false,
   freezePeerVisuals = false,
 }: Props) {
+  const { width: winW, height: winH } = useWindowDimensions();
+  // Never skip self PIP — layout may not have measured meetingBounds yet.
+  const pipBounds = useMemo(
+    () => bounds ?? { width: winW, height: winH },
+    [bounds, winW, winH]
+  );
   const pipW = localPipSize?.w ?? PIP_WIDTH;
   const pipH = localPipSize?.h ?? PIP_HEIGHT;
+  const pipPosition =
+    localPipPosition.x === 0 && localPipPosition.y === 0 && !bounds
+      ? {
+          x: Math.max(12, pipBounds.width - pipW - 12),
+          y: Math.max(safeTop + 12, 72),
+        }
+      : localPipPosition;
 
   return (
     <View style={styles.root}>
@@ -90,41 +110,40 @@ export function DualLiveStage({
           // Above LiveVideoCaptureHost (zOrder 0) — Android SurfaceViews ignore View zIndex.
           zOrder={1}
         />
-        {freezePeerVisuals ? (
-          <View pointerEvents="none" style={styles.remoteBlackout} />
-        ) : null}
       </Pressable>
       <Text style={[styles.nameTag, styles.nameTagRemote]}>{remoteLabel}</Text>
 
-      {bounds ? (
-        <DraggableVideoPip
-          tileId="local"
-          user={localUser}
-          stream={localStream}
-          isStreamOff={localStreamOff}
-          streamOffHint={localStreamOffHint}
-          muted
-          fallbackLabel={localLabel}
-          bounds={bounds}
-          safeTop={safeTop}
-          pipReservedBottom={pipReservedBottom}
-          position={localPipPosition}
-          isHidden={localPipHidden}
-          hiddenEdge={localPipHiddenEdge}
-          tabLabel={localLabel}
-          width={pipW}
-          height={pipH}
-          disabled={pipDragDisabled}
-          focusOnTap={!!onSelectLocal}
-          onFocus={onSelectLocal}
-          onPositionChange={(pos) => onLocalPipPositionChange?.(pos)}
-          onHide={(edge, last) => onLocalPipHide?.(edge, last)}
-          onRestore={() => onLocalPipRestore?.()}
-          onToggleHidden={() =>
-            onLocalPipHide?.(localPipHiddenEdge, localPipPosition)
-          }
-          zIndex={52}
-        />
+      <DraggableVideoPip
+        tileId="local"
+        user={localUser}
+        stream={localStream}
+        isStreamOff={localStreamOff || freezePeerVisuals}
+        streamOffHint={localStreamOffHint}
+        muted
+        fallbackLabel={localLabel}
+        bounds={pipBounds}
+        safeTop={safeTop}
+        pipReservedBottom={pipReservedBottom}
+        position={pipPosition}
+        isHidden={localPipHidden || freezePeerVisuals}
+        hiddenEdge={localPipHiddenEdge}
+        tabLabel={localLabel}
+        width={pipW}
+        height={pipH}
+        disabled={pipDragDisabled || freezePeerVisuals}
+        focusOnTap={!!onSelectLocal && !freezePeerVisuals}
+        onFocus={onSelectLocal}
+        onPositionChange={(pos) => onLocalPipPositionChange?.(pos)}
+        onHide={(edge, last) => onLocalPipHide?.(edge, last)}
+        onRestore={() => onLocalPipRestore?.()}
+        onToggleHidden={() =>
+          onLocalPipHide?.(localPipHiddenEdge, pipPosition)
+        }
+        zIndex={52}
+        rtcZOrder={2}
+      />
+      {freezePeerVisuals ? (
+        <View pointerEvents="none" style={styles.stageBlackout} />
       ) : null}
     </View>
   );
@@ -140,10 +159,10 @@ const styles = StyleSheet.create({
   remotePressable: {
     ...StyleSheet.absoluteFillObject,
   },
-  remoteBlackout: {
+  stageBlackout: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "#000",
-    zIndex: 2,
+    zIndex: 200,
   },
   remoteFill: {
     flex: 1,

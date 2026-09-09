@@ -24,7 +24,7 @@ describe("clipSeekSync", () => {
     expect(TRAINEE_SEEK_DEBOUNCE_MS).toBe(100);
     expect(CLIP_PLAYER_TIME_UPDATE_SEC).toBe(0.1);
     expect(TRAINER_SCRUB_EMIT_MS).toBe(16);
-    expect(SCRUB_SEEK_TOLERANCE_SEC).toBeCloseTo(0.25);
+    expect(SCRUB_SEEK_TOLERANCE_SEC).toBeCloseTo(0.12);
     expect(ANDROID_SCRUB_CHASE_MS).toBe(64);
   });
 

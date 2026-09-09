@@ -37,14 +37,15 @@ type ControlMetrics = {
   playIconSize: number;
 };
 
+/** Web MeetingClipControls: 28px play, 3px scrub, ~18px scrub row. */
 function getControlMetrics(size: "default" | "compact" | "slim"): ControlMetrics {
   if (size === "slim") {
     return {
-      trackHeight: 6,
-      trackRowHeight: 32,
-      thumbSize: 16,
-      playBtnSize: 34,
-      playIconSize: 16,
+      trackHeight: 3,
+      trackRowHeight: 18,
+      thumbSize: 12,
+      playBtnSize: 28,
+      playIconSize: 14,
     };
   }
   const compact = size === "compact";
@@ -69,8 +70,10 @@ type Props = {
   /** `commit` false while scrubbing; true on release / tap. */
   onSeek: (seconds: number, commit?: boolean) => void;
   disabled?: boolean;
-  /** When false, timeline is display-only (locked dual-clip playback). */
+  /** When false, timeline is display-only (locked dual-clip / trainee follow). */
   seekEnabled?: boolean;
+  /** Web `meeting-clip-pane-controls--ro`: hide play, visual timeline only. */
+  readOnly?: boolean;
   bottomOffset?: number;
   /** `inline` anchors to parent pane; `floating` uses absolute bottom on meeting surface. */
   variant?: "floating" | "inline";
@@ -84,7 +87,7 @@ type Props = {
   bufferedFraction?: number;
 };
 
-/** Trainer-only clip timeline (play/pause/replay + scrub). Trainee follows via socket. */
+/** Clip timeline (play/pause/replay + scrub). Trainee uses readOnly / seekEnabled=false. */
 export function ClipPlaybackControls({
   isPlaying,
   progressSeconds,
@@ -93,6 +96,7 @@ export function ClipPlaybackControls({
   onSeek,
   disabled,
   seekEnabled = true,
+  readOnly = false,
   bottomOffset = 108,
   variant = "floating",
   showExpand,
@@ -104,7 +108,8 @@ export function ClipPlaybackControls({
   bufferedFraction,
 }: Props) {
   const metrics = useMemo(() => getControlMetrics(size), [size]);
-  const light = onLightBackground;
+  const light = onLightBackground && variant !== "inline";
+  const webDock = variant === "inline" && size === "slim";
   const atClipEnd =
     !isPlaying &&
     durationSeconds > 0 &&
@@ -117,7 +122,10 @@ export function ClipPlaybackControls({
   /** Label/a11y only — not updated per pan move (that was the re-render storm). */
   const [scrubSeconds, setScrubSeconds] = useState<number | null>(null);
   const max = Math.max(durationSeconds, 0.01);
-  const canSeek = !disabled && seekEnabled;
+  const canSeek = !disabled && seekEnabled && !readOnly;
+  const showPlay = !readOnly;
+  const showTimes = !hideTimeLabels;
+  const flankingTimes = webDock || (variant === "inline" && size === "slim");
 
   const scrubSecSV = useSharedValue(progressSeconds);
   const scrubbingSV = useSharedValue(0);
@@ -233,7 +241,6 @@ export function ClipPlaybackControls({
     setScrubSeconds(null);
   }, [scrubbingSV]);
 
-  /** Tap timeline (no drag) → jump thumb + video to that time. */
   const tapSeekAt = useCallback(
     (pageX: number) => {
       scrubDebugResetSession("timeline-tap");
@@ -285,7 +292,6 @@ export function ClipPlaybackControls({
     ]
   );
 
-  // Pan for drag; Tap for click-to-seek (pan alone fails taps via activeOffsetX / finalize cancel).
   const scrubGesture = useMemo(() => {
     if (!canSeek) {
       return Gesture.Pan().enabled(false);
@@ -321,7 +327,6 @@ export function ClipPlaybackControls({
       .onFinalize((_e, success) => {
         if (!success) runOnJS(cancelScrub)();
       });
-    // Exclusive: drag wins once pan activates; quick press uses tap → commit seek.
     return Gesture.Exclusive(pan, tap);
   }, [
     beginScrub,
@@ -357,6 +362,106 @@ export function ClipPlaybackControls({
   });
 
   const isInline = variant === "inline";
+  const useOrangeFill = webDock || light;
+
+  const timeLabel = (muted: boolean, value: number) => (
+    <Text
+      style={[
+        styles.timeText,
+        muted && styles.timeMuted,
+        (size === "compact" || size === "slim") && styles.timeTextCompact,
+        webDock && styles.timeTextWeb,
+        muted && webDock && styles.timeMutedWeb,
+        light && !webDock && styles.timeTextLight,
+        muted && light && !webDock && styles.timeMutedLight,
+      ]}
+      accessibilityElementsHidden
+    >
+      {formatTime(value)}
+    </Text>
+  );
+
+  const scrubTrack = (
+    <GestureDetector gesture={scrubGesture}>
+      <View
+        ref={trackRef}
+        onLayout={(e: LayoutChangeEvent) => {
+          const w = e.nativeEvent.layout.width;
+          trackWidthRef.current = w;
+          trackWidthSV.value = w;
+          setTrackWidthPx((prev) => (prev === w ? prev : w));
+          measureTrack();
+        }}
+        style={[
+          styles.trackRow,
+          {
+            height: metrics.trackRowHeight,
+            minHeight: size === "slim" ? 18 : 44,
+          },
+          flankingTimes && styles.trackRowFlex,
+        ]}
+        accessibilityRole="adjustable"
+        accessibilityLabel="Clip timeline"
+        accessibilityValue={{
+          min: 0,
+          max: Math.round(max),
+          now: Math.round(labelSec),
+        }}
+      >
+        <View style={[styles.trackLane, { height: metrics.trackRowHeight }]}>
+          <View style={styles.trackCenter}>
+            <View
+              style={[
+                styles.track,
+                { height: metrics.trackHeight },
+                light && !webDock && styles.trackLight,
+                webDock && styles.trackWeb,
+              ]}
+            >
+              {bufferedFraction != null && bufferedFraction > 0 ? (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.bufferFill,
+                    {
+                      width: `${Math.min(1, Math.max(0, bufferedFraction)) * 100}%`,
+                    },
+                    light && !webDock && styles.bufferFillLight,
+                    webDock && styles.bufferFillWeb,
+                  ]}
+                />
+              ) : null}
+              <Animated.View
+                style={[
+                  styles.fill,
+                  useOrangeFill && styles.fillLight,
+                  fillStyle,
+                ]}
+              />
+            </View>
+          </View>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.thumb,
+              {
+                width: metrics.thumbSize,
+                height: metrics.thumbSize,
+                borderRadius: metrics.thumbSize / 2,
+                top: metrics.trackRowHeight / 2,
+                marginTop: -metrics.thumbSize / 2,
+                borderColor: useOrangeFill
+                  ? meetingTheme.clipAccent
+                  : meetingTheme.navy,
+                borderWidth: webDock ? 1.5 : 2,
+              },
+              thumbStyle,
+            ]}
+          />
+        </View>
+      </View>
+    </GestureDetector>
+  );
 
   return (
     <View
@@ -364,6 +469,7 @@ export function ClipPlaybackControls({
         styles.bar,
         !isInline && { bottom: bottomOffset },
         isInline && styles.barInline,
+        readOnly && styles.barReadOnly,
       ]}
       pointerEvents="box-none"
     >
@@ -373,140 +479,65 @@ export function ClipPlaybackControls({
           (size === "compact" || size === "slim") && styles.timelineCardCompact,
           size === "slim" && styles.timelineCardSlim,
           isInline && styles.timelineCardInline,
-          light && styles.timelineCardLight,
-          scrubbing && styles.timelineCardScrubbing,
+          webDock && styles.timelineCardWeb,
+          light && !webDock && styles.timelineCardLight,
+          scrubbing && !webDock && styles.timelineCardScrubbing,
         ]}
       >
-        <Pressable
-          style={({ pressed }) => [
-            styles.playBtn,
-            {
-              width: metrics.playBtnSize,
-              height: metrics.playBtnSize,
-              borderRadius: metrics.playBtnSize / 2,
-            },
-            disabled && styles.btnDisabled,
-            pressed && !disabled && styles.playBtnPressed,
-          ]}
-          onPress={onTogglePlay}
-          disabled={disabled}
-          accessibilityLabel={
-            isPlaying ? "Pause clip" : atClipEnd ? "Replay clip" : "Play clip"
-          }
-          accessibilityRole="button"
-        >
-          <Icon
-            name={isPlaying ? "pause" : atClipEnd ? "refresh" : "play"}
-            size={metrics.playIconSize}
-            color={meetingTheme.onPrimary}
-            style={!isPlaying && !atClipEnd ? styles.playIconOffset : undefined}
-          />
-        </Pressable>
+        {showPlay ? (
+          <Pressable
+            style={({ pressed }) => [
+              styles.playBtn,
+              webDock && styles.playBtnWeb,
+              {
+                width: metrics.playBtnSize,
+                height: metrics.playBtnSize,
+                borderRadius: metrics.playBtnSize / 2,
+              },
+              disabled && styles.btnDisabled,
+              pressed && !disabled && styles.playBtnPressed,
+            ]}
+            onPress={onTogglePlay}
+            disabled={disabled}
+            accessibilityLabel={
+              isPlaying ? "Pause clip" : atClipEnd ? "Replay clip" : "Play clip"
+            }
+            accessibilityRole="button"
+          >
+            <Icon
+              name={isPlaying ? "pause" : atClipEnd ? "refresh" : "play"}
+              size={metrics.playIconSize}
+              color={meetingTheme.onPrimary}
+              style={!isPlaying && !atClipEnd ? styles.playIconOffset : undefined}
+            />
+          </Pressable>
+        ) : null}
 
         <View style={styles.timelineCol}>
-          <GestureDetector gesture={scrubGesture}>
-            <View
-              ref={trackRef}
-              onLayout={(e: LayoutChangeEvent) => {
-                const w = e.nativeEvent.layout.width;
-                trackWidthRef.current = w;
-                trackWidthSV.value = w;
-                setTrackWidthPx((prev) => (prev === w ? prev : w));
-                measureTrack();
-              }}
-              style={[
-                styles.trackRow,
-                {
-                  height: metrics.trackRowHeight,
-                  minHeight: size === "slim" ? 28 : 44,
-                },
-              ]}
-              accessibilityRole="adjustable"
-              accessibilityLabel="Clip timeline"
-              accessibilityValue={{
-                min: 0,
-                max: Math.round(max),
-                now: Math.round(labelSec),
-              }}
-            >
-              <View style={[styles.trackLane, { height: metrics.trackRowHeight }]}>
-                <View style={styles.trackCenter}>
-                  <View
-                    style={[
-                      styles.track,
-                      { height: metrics.trackHeight },
-                      light && styles.trackLight,
-                    ]}
-                  >
-                    {bufferedFraction != null && bufferedFraction > 0 ? (
-                      <View
-                        pointerEvents="none"
-                        style={[
-                          styles.bufferFill,
-                          {
-                            width: `${Math.min(1, Math.max(0, bufferedFraction)) * 100}%`,
-                          },
-                          light && styles.bufferFillLight,
-                        ]}
-                      />
-                    ) : null}
-                    <Animated.View
-                      style={[
-                        styles.fill,
-                        light && styles.fillLight,
-                        fillStyle,
-                      ]}
-                    />
-                  </View>
+          {flankingTimes && showTimes ? (
+            <View style={styles.scrubWrap}>
+              {timeLabel(false, labelSec)}
+              {scrubTrack}
+              {timeLabel(true, max)}
+            </View>
+          ) : (
+            <>
+              {scrubTrack}
+              {showTimes ? (
+                <View style={styles.timeRow}>
+                  {timeLabel(false, labelSec)}
+                  {timeLabel(true, max)}
                 </View>
-                <Animated.View
-                  pointerEvents="none"
-                  style={[
-                    styles.thumb,
-                    {
-                      width: metrics.thumbSize,
-                      height: metrics.thumbSize,
-                      borderRadius: metrics.thumbSize / 2,
-                      top: metrics.trackRowHeight / 2,
-                      marginTop: -metrics.thumbSize / 2,
-                      borderColor: light
-                        ? meetingTheme.clipAccent
-                        : meetingTheme.navy,
-                    },
-                    thumbStyle,
-                  ]}
-                />
-              </View>
-            </View>
-          </GestureDetector>
-          {!hideTimeLabels ? (
-            <View style={styles.timeRow}>
-              <Text
-                style={[
-                  styles.timeText,
-                  (size === "compact" || size === "slim") && styles.timeTextCompact,
-                  light && styles.timeTextLight,
-                ]}
-              >
-                {formatTime(labelSec)}
-              </Text>
-              <Text
-                style={[
-                  styles.timeMuted,
-                  (size === "compact" || size === "slim") && styles.timeTextCompact,
-                  light && styles.timeMutedLight,
-                ]}
-              >
-                {formatTime(max)}
-              </Text>
-            </View>
-          ) : null}
+              ) : null}
+            </>
+          )}
         </View>
 
-        {showExpand && onToggleExpand ? (
+        {showExpand && onToggleExpand && !readOnly ? (
           <Pressable
             style={({ pressed }) => [
               styles.expandBtn,
+              webDock && styles.expandBtnWeb,
               isExpanded && styles.expandBtnActive,
               (size === "compact" || size === "slim") && styles.expandBtnCompact,
               pressed && { opacity: 0.85 },
@@ -517,7 +548,13 @@ export function ClipPlaybackControls({
             <Icon
               name={isExpanded ? "contract-outline" : "expand-outline"}
               size={size === "slim" ? 14 : size === "compact" ? 16 : 18}
-              color={isExpanded ? meetingTheme.onPrimary : meetingTheme.text}
+              color={
+                isExpanded
+                  ? meetingTheme.onPrimary
+                  : webDock
+                    ? meetingTheme.white
+                    : meetingTheme.text
+              }
             />
           </Pressable>
         ) : null}
@@ -542,6 +579,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
     alignSelf: "stretch",
   },
+  barReadOnly: {
+    opacity: 0.85,
+  },
   timelineCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -565,6 +605,20 @@ const styles = StyleSheet.create({
     elevation: 0,
     marginHorizontal: 4,
     borderRadius: 12,
+  },
+  /** Web `.meeting-clip-pane-controls` parity. */
+  timelineCardWeb: {
+    backgroundColor: "rgba(15, 23, 42, 0.92)",
+    borderColor: "rgba(255, 255, 255, 0.08)",
+    borderWidth: 0,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderRadius: 0,
+    marginHorizontal: 0,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    gap: 8,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   timelineCardLight: {
     backgroundColor: meetingTheme.clipTimelineLightBg,
@@ -591,6 +645,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     flexShrink: 0,
   },
+  playBtnWeb: {
+    backgroundColor: "rgba(0, 0, 0, 0.65)",
+  },
   playBtnPressed: {
     opacity: 0.88,
     transform: [{ scale: 0.96 }],
@@ -600,9 +657,20 @@ const styles = StyleSheet.create({
   },
   btnDisabled: { opacity: 0.4 },
   timelineCol: { flex: 1, minWidth: 0 },
+  scrubWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 18,
+  },
   trackRow: {
     width: "100%",
     justifyContent: "center",
+  },
+  trackRowFlex: {
+    flex: 1,
+    minWidth: 48,
+    width: undefined,
   },
   trackLane: {
     width: "100%",
@@ -619,6 +687,10 @@ const styles = StyleSheet.create({
     backgroundColor: meetingTheme.trackBg,
     overflow: "hidden",
   },
+  trackWeb: {
+    backgroundColor: "rgba(255, 255, 255, 0.22)",
+    borderRadius: 2,
+  },
   trackLight: {
     backgroundColor: meetingTheme.trackBgLight,
   },
@@ -629,6 +701,10 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: "rgba(255,255,255,0.28)",
     borderRadius: 3,
+  },
+  bufferFillWeb: {
+    backgroundColor: "rgba(255,255,255,0.35)",
+    borderRadius: 2,
   },
   bufferFillLight: {
     backgroundColor: "rgba(15,23,42,0.22)",
@@ -675,6 +751,18 @@ const styles = StyleSheet.create({
   timeTextCompact: {
     fontSize: 9,
   },
+  timeTextWeb: {
+    color: "rgba(255, 255, 255, 0.92)",
+    fontSize: 10,
+    fontWeight: "600",
+    minWidth: 28,
+  },
+  timeMutedWeb: {
+    color: "rgba(255, 255, 255, 0.55)",
+    fontSize: 10,
+    fontWeight: "600",
+    minWidth: 28,
+  },
   timeTextLight: {
     color: meetingTheme.clipTimeLight,
   },
@@ -689,6 +777,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
+  },
+  expandBtnWeb: {
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
   },
   expandBtnActive: {
     backgroundColor: meetingTheme.navy,

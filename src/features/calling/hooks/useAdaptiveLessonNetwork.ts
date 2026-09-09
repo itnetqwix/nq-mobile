@@ -31,6 +31,8 @@ type Args = {
 
 const DEFAULT_POOR_SAMPLES = 3;
 const MANUAL_VIDEO_OVERRIDE_MS = 120_000;
+const FAIR_SAMPLES_BEFORE_BANNER = 2;
+const POOR_SAMPLES_BEFORE_SLOW_MODE = 2;
 
 export function useAdaptiveLessonNetwork({
   enabled,
@@ -52,6 +54,7 @@ export function useAdaptiveLessonNetwork({
     AppState.currentState === "active"
   );
   const poorStreakRef = useRef(0);
+  const fairStreakRef = useRef(0);
   const manualVideoOverrideUntilRef = useRef(0);
   const pollMsRef = useRef(pollMsGood);
 
@@ -90,6 +93,7 @@ export function useAdaptiveLessonNetwork({
       setMode("normal");
       setLocalBucket("unknown");
       poorStreakRef.current = 0;
+      fairStreakRef.current = 0;
       return;
     }
 
@@ -97,6 +101,7 @@ export function useAdaptiveLessonNetwork({
       setMode("offline");
       setLocalBucket("poor");
       poorStreakRef.current = 0;
+      fairStreakRef.current = 0;
       pollMsRef.current = pollMsDegraded;
       return;
     }
@@ -135,7 +140,10 @@ export function useAdaptiveLessonNetwork({
 
       if (isPoorNetwork(stats)) {
         poorStreakRef.current += 1;
-        setMode("slow");
+        fairStreakRef.current = 0;
+        if (poorStreakRef.current >= POOR_SAMPLES_BEFORE_SLOW_MODE) {
+          setMode("slow");
+        }
         pollMsRef.current = pollMsDegraded;
 
         const mayAutoOff =
@@ -151,10 +159,14 @@ export function useAdaptiveLessonNetwork({
         }
       } else if (bucket === "fair") {
         poorStreakRef.current = 0;
-        setMode("fair");
+        fairStreakRef.current += 1;
+        if (fairStreakRef.current >= FAIR_SAMPLES_BEFORE_BANNER) {
+          setMode("fair");
+        }
         pollMsRef.current = pollMsDegraded;
       } else {
         poorStreakRef.current = 0;
+        fairStreakRef.current = 0;
         setMode("normal");
         pollMsRef.current = pollMsGood;
       }

@@ -9,8 +9,8 @@ import {
 } from "../liveLessonDeviceGeoMatrix";
 
 describe("live lesson QA matrix coverage map", () => {
-  it("maps all 26 scenarios to a status row", () => {
-    expect(LIVE_LESSON_QA_STATUS).toHaveLength(26);
+  it("maps all 28 scenarios to a status row", () => {
+    expect(LIVE_LESSON_QA_STATUS).toHaveLength(28);
     const matrixIds = LIVE_LESSON_QA_MATRIX.map((r) => r.id).sort((a, b) => a - b);
     const statusIds = LIVE_LESSON_QA_STATUS.map((r) => r.id).sort((a, b) => a - b);
     expect(statusIds).toEqual(matrixIds);

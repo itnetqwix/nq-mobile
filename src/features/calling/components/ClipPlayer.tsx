@@ -49,7 +49,7 @@ import { ClipSpeedBadge } from "./ClipSpeedBadge";
 import { Icon } from "@/components/ui";
 
 /** Filmstrip owns paint once enough ~10fps cells exist; else Exo chase. */
-const STILL_ONLY_MIN_STRIP = 4;
+const STILL_ONLY_MIN_STRIP = 8;
 
 export type ClipPlayerHandle = {
   play: () => Promise<void> | void;

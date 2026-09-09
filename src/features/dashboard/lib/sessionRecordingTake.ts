@@ -13,6 +13,8 @@ export type ViewerRecordingTake = {
   capture_mode?: string | null;
   /** Quality labels only (e.g. "720p") — no S3 keys, see sessionRecordingPrivacy.ts. */
   qualities?: string[];
+  share_expires_at?: string | null;
+  share_password_required?: boolean;
 };
 
 export function pickViewerRecordingTake<T extends ViewerRecordingTake>(

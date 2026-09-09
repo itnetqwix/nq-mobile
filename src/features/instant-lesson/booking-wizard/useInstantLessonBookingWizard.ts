@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { apiClient } from "../../../api/client";
 import { API_ROUTES } from "../../../config/apiRoutes";
@@ -62,6 +62,8 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { startBooking } = useInstantLesson();
+  /** One key per wizard open — retries reuse it instead of minting a new lock race. */
+  const bookIdempotencyKeyRef = useRef<string | null>(null);
 
   const [step, setStep] = useState<WizardStep>("duration");
   const [durationMinutes, setDurationMinutesState] = useState(30);
@@ -125,6 +127,7 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     setCouponCode("");
     setCouponError("");
     setSelectedClipIds([]);
+    bookIdempotencyKeyRef.current = null;
     setPaymentIntentId(null);
     setPaymentMethod(undefined);
     setPinSessionToken(undefined);
@@ -366,8 +369,11 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
       }
       if (couponCode.trim()) bookingPayload.coupon_code = couponCode.trim();
       if (resolvedQuoteId) bookingPayload.quote_id = resolvedQuoteId;
+      if (!bookIdempotencyKeyRef.current) {
+        bookIdempotencyKeyRef.current = newIdempotencyKey("book-instant");
+      }
       const res = await apiClient.post(API_ROUTES.trainee.bookInstantMeeting, bookingPayload, {
-        headers: idempotencyHeaders(newIdempotencyKey("book-instant")),
+        headers: idempotencyHeaders(bookIdempotencyKeyRef.current),
       });
       const { lessonId, acceptDeadlineAt } = parseInstantBookingMeta(res);
       if (!lessonId) throw new Error("Server did not return a booking id.");
@@ -396,12 +402,23 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
       resetWizard();
     },
     onError: (err: unknown) => {
-      Alert.alert("Booking failed", getApiErrorMessage(err, "Could not book the instant lesson."));
+      const msg = getApiErrorMessage(err, "Could not book the instant lesson.");
+      if (/already handling another request/i.test(msg)) {
+        Alert.alert(
+          "Request status",
+          "Your request may already be with the coach. Check Sessions."
+        );
+        onDismiss();
+        resetWizard();
+        return;
+      }
+      Alert.alert("Booking failed", msg);
     },
   });
 
   const runSubmit = useCallback(
     (paymentOverride?: PaymentCompletePayload) => {
+      if (submitMutation.isPending) return;
       if (!bookability.ok || trainerHourlyRate <= 0) {
         Alert.alert(
           "Not bookable yet",

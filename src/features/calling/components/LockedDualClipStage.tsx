@@ -91,19 +91,23 @@ export function LockedDualClipStage({
           );
         })}
       </View>
-      {isTrainer && !capturing && !hideTimeline ? (
+      {!capturing && !hideTimeline ? (
         <View style={styles.controlsFooter}>
           <ClipPlaybackControls
             variant="inline"
             size="slim"
-            onLightBackground
+            readOnly={!isTrainer}
             isPlaying={isPlaying}
             onTogglePlay={onTogglePlay}
             progressSeconds={progressSeconds}
             durationSeconds={durationSeconds}
             onSeek={onSeek}
-            seekEnabled={seekEnabled && clipsInteractive}
-            disabled={!uris[0] || !uris[1] || !clipsInteractive}
+            seekEnabled={isTrainer && seekEnabled && clipsInteractive}
+            disabled={
+              isTrainer
+                ? !uris[0] || !uris[1] || !clipsInteractive
+                : !uris[0] || !uris[1]
+            }
             bufferedFraction={bufferedFraction}
           />
         </View>
@@ -149,11 +153,10 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   controlsFooter: {
-    backgroundColor: meetingTheme.clipStage,
-    paddingTop: 3,
-    paddingBottom: 3,
-    paddingHorizontal: 6,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: meetingTheme.clipStageBorder,
+    backgroundColor: "transparent",
+    paddingTop: 0,
+    paddingBottom: 0,
+    paddingHorizontal: 0,
+    borderTopWidth: 0,
   },
 });

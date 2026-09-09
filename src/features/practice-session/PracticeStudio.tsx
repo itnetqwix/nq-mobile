@@ -1062,7 +1062,7 @@ export function PracticeStudio({ onExit }: Props) {
         onEndCall={confirmExit}
         inClipMode={inClipMode}
         onExitClipMode={inClipMode ? exitClipMode : undefined}
-        onOpenClipPicker={!inClipMode ? () => setPickerOpen(true) : undefined}
+        onOpenClipPicker={() => setPickerOpen(true)}
         annotationArmed={annotationArmed}
         onToggleDrawing={handleAnnotationToggle}
         onScreenshot={() => void takeScreenshot()}

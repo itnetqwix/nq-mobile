@@ -18,7 +18,7 @@ export type LessonNetworkTierConfig = {
   clipDriftResyncSec: number;
   /** Min ms between DRAW emits (trainer); 0 = no extra throttle. */
   drawingEmitMinMs: number;
-  /** Auto-hide local PIP in clip mode to reduce decode/upload pressure. */
+  /** Prefer keeping self-preview (web parity). Bitrate already drops on fair/slow. */
   hideLocalPipInClipMode: boolean;
   /** Suggested ICE restart / full reconnect after sustained disconnect (ms). */
   iceRecoveryMs: number;
@@ -28,14 +28,16 @@ export const LESSON_NETWORK_TIER_CONFIG: Record<
   LessonNetworkTier,
   LessonNetworkTierConfig
 > = {
+  // Clip progress / heartbeat floors match web PLAY_PROGRESS_EMIT_MIN_MS (400)
+  // so play sync stays under ~0.5s instead of the old ~2.5–3s cellular tiers.
   normal: {
     maxVideoBitrate: 900_000,
     videoWidth: 720,
     videoHeight: 1280,
     maxFps: 24,
-    clipProgressEmitMs: 2500,
-    clipHeartbeatEmitMs: 3000,
-    clipDriftResyncSec: 1.2,
+    clipProgressEmitMs: 400,
+    clipHeartbeatEmitMs: 800,
+    clipDriftResyncSec: 0.35,
     drawingEmitMinMs: 16,
     hideLocalPipInClipMode: false,
     iceRecoveryMs: 28_000,
@@ -45,11 +47,11 @@ export const LESSON_NETWORK_TIER_CONFIG: Record<
     videoWidth: 480,
     videoHeight: 640,
     maxFps: 20,
-    clipProgressEmitMs: 3500,
-    clipHeartbeatEmitMs: 2500,
-    clipDriftResyncSec: 0.85,
+    clipProgressEmitMs: 800,
+    clipHeartbeatEmitMs: 1200,
+    clipDriftResyncSec: 0.5,
     drawingEmitMinMs: 48,
-    hideLocalPipInClipMode: true,
+    hideLocalPipInClipMode: false,
     iceRecoveryMs: 14_000,
   },
   slow: {
@@ -57,11 +59,11 @@ export const LESSON_NETWORK_TIER_CONFIG: Record<
     videoWidth: 320,
     videoHeight: 480,
     maxFps: 15,
-    clipProgressEmitMs: 4500,
-    clipHeartbeatEmitMs: 2000,
+    clipProgressEmitMs: 1200,
+    clipHeartbeatEmitMs: 1500,
     clipDriftResyncSec: 0.65,
     drawingEmitMinMs: 120,
-    hideLocalPipInClipMode: true,
+    hideLocalPipInClipMode: false,
     iceRecoveryMs: 10_000,
   },
   offline: {
@@ -69,11 +71,11 @@ export const LESSON_NETWORK_TIER_CONFIG: Record<
     videoWidth: 320,
     videoHeight: 480,
     maxFps: 12,
-    clipProgressEmitMs: 6000,
+    clipProgressEmitMs: 1500,
     clipHeartbeatEmitMs: 2000,
-    clipDriftResyncSec: 0.55,
+    clipDriftResyncSec: 0.65,
     drawingEmitMinMs: 200,
-    hideLocalPipInClipMode: true,
+    hideLocalPipInClipMode: false,
     iceRecoveryMs: 8_000,
   },
 };

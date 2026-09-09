@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 type NetQwixMeetingNative = {
   isPipSupported: () => boolean;
   isScreenCaptured?: () => boolean;
+  setLessonCaptureSecure?: (enabled: boolean) => void;
   addListener?: (
     event: string,
     listener: (payload: { captured?: boolean }) => void
@@ -18,6 +19,10 @@ type NetQwixMeetingNative = {
 
 let native: NetQwixMeetingNative | null = null;
 
+/** Desired FLAG_SECURE while live; in-app shot/record may temporarily clear it. */
+let lessonSecureDesired = false;
+let insecureHoldCount = 0;
+
 try {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { requireNativeModule } = require("expo-modules-core") as {
@@ -26,6 +31,55 @@ try {
   native = requireNativeModule("NetQwixMeeting");
 } catch {
   native = null;
+}
+
+function applySecureFlag(enabled: boolean): void {
+  if (Platform.OS !== "android") return;
+  try {
+    native?.setLessonCaptureSecure?.(enabled);
+  } catch {
+    /* ignore */
+  }
+}
+
+function syncSecureFlag(): void {
+  applySecureFlag(lessonSecureDesired && insecureHoldCount === 0);
+}
+
+/**
+ * Banking-style Android block for OS/third-party recorders during live lessons.
+ * No-op on iOS (uses UIScreen.isCaptured + UI blackout instead).
+ */
+export function setLessonCaptureSecureDesired(enabled: boolean): void {
+  lessonSecureDesired = enabled;
+  syncSecureFlag();
+}
+
+/** Temporarily allow pixels for in-app view-shot / Plus+ Record. */
+export async function withLessonCaptureInsecure<T>(
+  fn: () => Promise<T>
+): Promise<T> {
+  insecureHoldCount += 1;
+  syncSecureFlag();
+  // Let SurfaceFlinger drop the secure surface before PixelCopy/view-shot.
+  await new Promise((r) => setTimeout(r, 48));
+  try {
+    return await fn();
+  } finally {
+    insecureHoldCount = Math.max(0, insecureHoldCount - 1);
+    syncSecureFlag();
+  }
+}
+
+/** Hold insecure for Plus+ recording duration (pair with releaseLessonCaptureInsecureHold). */
+export function acquireLessonCaptureInsecureHold(): void {
+  insecureHoldCount += 1;
+  syncSecureFlag();
+}
+
+export function releaseLessonCaptureInsecureHold(): void {
+  insecureHoldCount = Math.max(0, insecureHoldCount - 1);
+  syncSecureFlag();
 }
 
 export function isScreenCaptured(): boolean {
@@ -46,7 +100,7 @@ export function subscribeScreenCaptureChanged(
   return () => sub.remove();
 }
 
-/** Android uses native PiP; iOS uses react-native-webrtc `iosPIP` on `MeetingIosPipHost`. */
+/** Android uses native PiP; iOS uses react-native-webrtc `iosPIP` on MeetingIosPipHost. */
 export function isMeetingPipSupported(): boolean {
   if (Platform.OS === "ios") {
     if (typeof Platform.Version === "string") {

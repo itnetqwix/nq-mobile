@@ -75,3 +75,29 @@ export function currentPlanRecordingCopy(opts: {
     ? "Upgrade to Plus for a larger teaching locker and live lesson recording."
     : "Upgrade to Plus to record live lessons into your locker.";
 }
+
+export const RECOMMENDED_STORAGE_PLAN_ID = "pro_10gb";
+
+export function storageUsageWarning(pct: number): string | null {
+  if (pct >= 95) return "Locker almost full — free space or upgrade soon.";
+  if (pct >= 80) return "Locker is getting full — consider upgrading.";
+  return null;
+}
+
+const PLAN_RANK: Record<string, number> = {
+  free: 0,
+  plus_5gb: 1,
+  pro_10gb: 2,
+  max_25gb: 3,
+};
+
+export function planChangeCta(
+  currentPlanId: string | null | undefined,
+  targetPlanId: string
+): string {
+  const cur = PLAN_RANK[String(currentPlanId || "free")] ?? 0;
+  const next = PLAN_RANK[String(targetPlanId || "free")] ?? 0;
+  if (next > cur) return "Upgrade";
+  if (next < cur) return "Switch to this plan";
+  return "Current plan";
+}

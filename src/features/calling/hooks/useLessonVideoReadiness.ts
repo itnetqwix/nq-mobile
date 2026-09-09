@@ -17,8 +17,13 @@ import {
   type LessonSessionPhase,
 } from "@/lib/sessions/sessionContract";
 import { clipIdOf, type ClipRecord } from "../clipSyncUtils";
+import {
+  computeClipsInteractive,
+  evaluatePaneStatesForReady,
+  shouldEmitEmptyVideoReady,
+} from "../lessonVideoReadyUtils";
 
-const MIN_BUFFER_SECONDS = 2.5;
+const EMPTY_READY_GRACE_MS = 12_000;
 
 function clipKeyOf(clips: ClipRecord[]): string {
   return clips
@@ -68,6 +73,7 @@ export function useLessonVideoReadiness({
   );
   const [trainerVideoReady, setTrainerVideoReady] = useState(false);
   const [traineeVideoReady, setTraineeVideoReady] = useState(false);
+  const [bothVideoReady, setBothVideoReady] = useState(false);
   const [localReady, setLocalReady] = useState(false);
 
   const lastEmitRef = useRef<{ key: string; ready: boolean }>({
@@ -86,6 +92,7 @@ export function useLessonVideoReadiness({
       countdownEndsAt?: number | null;
       trainerVideoReady?: boolean;
       traineeVideoReady?: boolean;
+      bothVideoReady?: boolean;
     }) => {
       if (payload?.sessionId && String(payload.sessionId) !== String(sessionId))
         return;
@@ -103,6 +110,16 @@ export function useLessonVideoReadiness({
       if (typeof payload.traineeVideoReady === "boolean") {
         setTraineeVideoReady(payload.traineeVideoReady);
       }
+      if (typeof payload.bothVideoReady === "boolean") {
+        setBothVideoReady(payload.bothVideoReady);
+      } else if (
+        typeof payload.trainerVideoReady === "boolean" ||
+        typeof payload.traineeVideoReady === "boolean"
+      ) {
+        setBothVideoReady(
+          !!(payload.trainerVideoReady && payload.traineeVideoReady)
+        );
+      }
     };
 
     const onSync = (payload: {
@@ -111,6 +128,7 @@ export function useLessonVideoReadiness({
       countdownEndsAt?: number | null;
       trainerVideoReady?: boolean;
       traineeVideoReady?: boolean;
+      bothVideoReady?: boolean;
       status?: string;
     }) => {
       if (payload?.sessionId && String(payload.sessionId) !== String(sessionId))
@@ -195,30 +213,67 @@ export function useLessonVideoReadiness({
     [socket, sessionId, selectedClips]
   );
 
+  // New clip set → reset. Camera-only empty ready; booking clips wait for real panes
+  // (grace only if they never arrive — never leave a stale empty ready after clips load).
+  const prevClipKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    lastEmitRef.current = { key: clipKey, ready: false };
-    lastBufferingAtRef.current = 0;
-    setLocalReady(false);
+    const clipChanged = prevClipKeyRef.current !== clipKey;
+    prevClipKeyRef.current = clipKey;
+    if (clipChanged) {
+      lastEmitRef.current = { key: clipKey, ready: false };
+      lastBufferingAtRef.current = 0;
+      setLocalReady(false);
+      setBothVideoReady(false);
+    }
     if (!bothInLesson) return;
     if (!selectedClips.length) {
-      const emitEmptyReady = () => {
-        if (!socket?.connected || !sessionId) return;
-        lastEmitRef.current = { key: "", ready: true };
-        socket.emit(LESSON_SOCKET_EVENTS.VIDEO_READY, {
-          sessionId,
-          clipIds: [],
-          bufferedSeconds: 0,
-        });
-        setLocalReady(true);
-      };
-      if (!expectSharedClips) {
-        emitEmptyReady();
+      if (
+        !shouldEmitEmptyVideoReady({
+          selectedClipCount: 0,
+          expectSharedClips,
+          graceElapsed: false,
+        })
+      ) {
+        // expectSharedClips: wait for clips to hydrate; only empty-ready after grace.
+        const id = setTimeout(() => {
+          if (
+            !shouldEmitEmptyVideoReady({
+              selectedClipCount: 0,
+              expectSharedClips,
+              graceElapsed: true,
+            })
+          ) {
+            return;
+          }
+          if (!socket?.connected || !sessionId) return;
+          // Clips may have arrived during the grace window — bail.
+          if (prevClipKeyRef.current) return;
+          lastEmitRef.current = { key: "", ready: true };
+          socket.emit(LESSON_SOCKET_EVENTS.VIDEO_READY, {
+            sessionId,
+            clipIds: [],
+            bufferedSeconds: 0,
+          });
+          setLocalReady(true);
+        }, EMPTY_READY_GRACE_MS);
+        return () => clearTimeout(id);
+      }
+      if (!clipChanged && lastEmitRef.current.ready && lastEmitRef.current.key === "") {
         return;
       }
-      const id = setTimeout(emitEmptyReady, 12_000);
-      return () => clearTimeout(id);
+      if (!socket?.connected || !sessionId) return;
+      lastEmitRef.current = { key: "", ready: true };
+      socket.emit(LESSON_SOCKET_EVENTS.VIDEO_READY, {
+        sessionId,
+        clipIds: [],
+        bufferedSeconds: 0,
+      });
+      setLocalReady(true);
+      return;
     }
-    emitLoading();
+    if (clipChanged || !lastEmitRef.current.ready) {
+      emitLoading();
+    }
   }, [
     clipKey,
     bothInLesson,
@@ -251,32 +306,42 @@ export function useLessonVideoReadiness({
       if (lastEmitRef.current.ready && lastEmitRef.current.key === clipKey) {
         return;
       }
+      const soft =
+        timerStatus === "running" ||
+        timerStatus === "paused" ||
+        sessionPhase === LESSON_SESSION_PHASE.LIVE;
       const needed = Math.min(selectedClips.length, 2);
-      let minBuf = Infinity;
-      for (let i = 0; i < needed; i += 1) {
-        const s = states[i];
-        if (!s?.ready) {
-          setLocalReady(false);
-          lastEmitRef.current = {
-            key: lastEmitRef.current.key,
-            ready: false,
-          };
-          emitBuffering(s?.bufferedAhead ?? 0);
-          return;
-        }
-        minBuf = Math.min(minBuf, s.bufferedAhead ?? MIN_BUFFER_SECONDS);
+      const verdict = evaluatePaneStatesForReady({ states, needed, soft });
+      if (!verdict.ok) {
+        setLocalReady(false);
+        lastEmitRef.current = {
+          key: lastEmitRef.current.key,
+          ready: false,
+        };
+        emitBuffering(verdict.bufferedAhead);
+        return;
       }
-      emitReady(Number.isFinite(minBuf) ? minBuf : MIN_BUFFER_SECONDS);
+      emitReady(verdict.minBufferedAhead);
     },
-    [bothInLesson, selectedClips.length, clipKey, emitReady, emitBuffering]
+    [
+      bothInLesson,
+      selectedClips.length,
+      clipKey,
+      emitReady,
+      emitBuffering,
+      timerStatus,
+      sessionPhase,
+    ]
   );
 
   // Web parity: LIVE alone is not enough when clips are selected.
-  // Require both peers + local to be ready before unlocking controls.
-  const bothPeerReady = trainerVideoReady && traineeVideoReady;
-  const clipsInteractive =
-    sessionPhase === LESSON_SESSION_PHASE.LIVE &&
-    (clipKey === "" || (bothPeerReady && localReady));
+  // Require server same-clipKey bothVideoReady + local frame before unlock.
+  const clipsInteractive = computeClipsInteractive({
+    sessionPhaseLive: sessionPhase === LESSON_SESSION_PHASE.LIVE,
+    clipKey,
+    bothVideoReady,
+    localReady,
+  });
 
   return {
     sessionPhase,

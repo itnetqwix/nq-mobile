@@ -2,6 +2,8 @@ import {
   canInitiatorSkipWaiting,
   shouldConfirmExtensionDismiss,
   shouldDeferPostCallOnLessonEnd,
+  shouldShowInMeetingRejoinBlocked,
+  shouldSuppressReadinessBanner,
 } from "../liveLessonPostCallLogic";
 
 describe("liveLessonPostCallLogic", () => {
@@ -52,6 +54,69 @@ describe("liveLessonPostCallLogic", () => {
           postCallAlreadyStarted: false,
         })
       ).toBe(true);
+    });
+  });
+
+  describe("shouldSuppressReadinessBanner", () => {
+    const idle = {
+      timerStatus: "running",
+      postCallFlowStarted: false,
+      awaitingPartnerEnd: false,
+      hasEndedNotice: false,
+      ratingsOpen: false,
+      wrapUpOpen: false,
+      handoffOpen: false,
+    };
+
+    it("stays visible during an active lesson", () => {
+      expect(shouldSuppressReadinessBanner(idle)).toBe(false);
+    });
+
+    it("hides Video Syncing after end / post-call / waiting", () => {
+      expect(shouldSuppressReadinessBanner({ ...idle, timerStatus: "ended" })).toBe(
+        true
+      );
+      expect(
+        shouldSuppressReadinessBanner({ ...idle, postCallFlowStarted: true })
+      ).toBe(true);
+      expect(
+        shouldSuppressReadinessBanner({ ...idle, awaitingPartnerEnd: true })
+      ).toBe(true);
+      expect(shouldSuppressReadinessBanner({ ...idle, hasEndedNotice: true })).toBe(
+        true
+      );
+      expect(shouldSuppressReadinessBanner({ ...idle, ratingsOpen: true })).toBe(
+        true
+      );
+    });
+  });
+
+  describe("shouldShowInMeetingRejoinBlocked", () => {
+    it("only shows while still in an active meeting", () => {
+      expect(
+        shouldShowInMeetingRejoinBlocked({
+          joinCode: "departure_rejoin_blocked",
+          postCallFlowStarted: false,
+          awaitingPartnerEnd: false,
+          timerStatus: "running",
+        })
+      ).toBe(true);
+      expect(
+        shouldShowInMeetingRejoinBlocked({
+          joinCode: "departure_rejoin_blocked",
+          postCallFlowStarted: true,
+          awaitingPartnerEnd: false,
+          timerStatus: "running",
+        })
+      ).toBe(false);
+      expect(
+        shouldShowInMeetingRejoinBlocked({
+          joinCode: "departure_rejoin_blocked",
+          postCallFlowStarted: false,
+          awaitingPartnerEnd: false,
+          timerStatus: "ended",
+        })
+      ).toBe(false);
     });
   });
 

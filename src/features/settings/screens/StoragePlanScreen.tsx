@@ -20,6 +20,9 @@ import {
   currentPlanRecordingCopy,
   formatPlanSubtitle,
   planBullets,
+  planChangeCta,
+  RECOMMENDED_STORAGE_PLAN_ID,
+  storageUsageWarning,
   type PlanDisplayRole,
 } from "../../../lib/locker/planDisplay";
 import { formatStorageGb } from "../../../lib/storageLimits";
@@ -28,6 +31,7 @@ import { AccountType } from "../../../constants/accountType";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useStorageCheckoutFlow, type StorageCheckoutInterval } from "../hooks/useStorageCheckoutFlow";
 import { Icon } from "@/components/ui";
+import { openShellSurface } from "../../../navigation/openShellSurface";
 
 type PlanRow = StoragePlanInfo["plans"][number];
 
@@ -65,13 +69,25 @@ export function StoragePlanScreen() {
   const pct = quota > 0 ? Math.min(100, Math.round((used / quota) * 100)) : 0;
   const walletEnabled = (info?.paymentMethods ?? ["card"]).includes("wallet");
   const periodLabel = formatPeriod(info?.periodEnd);
+  const intervalLabel =
+    info?.billingInterval === "yearly"
+      ? "Yearly"
+      : info?.billingInterval === "monthly"
+        ? "Monthly"
+        : info?.billingInterval === "one_time"
+          ? "Prepaid"
+          : null;
   const periodCopy = periodLabel
-    ? info?.renews
-      ? `Renews on ${periodLabel}`
-      : info?.willRevertToFree
-        ? `Expires on ${periodLabel} — reverts to Free`
-        : `Current period ends ${periodLabel}`
-    : null;
+    ? info?.billingStatus === "past_due"
+      ? `Payment failed — update your card. Access continues until ${periodLabel}`
+      : info?.renews
+        ? `Auto-renews ${intervalLabel ? `(${intervalLabel}) ` : ""}on ${periodLabel}`
+        : info?.willRevertToFree
+          ? `Expires on ${periodLabel} — reverts to Free`
+          : `Current period ends ${periodLabel}`
+    : info?.billingStatus === "past_due"
+      ? "Payment failed — update your card to keep your Locker plan"
+      : null;
 
   const displayRole: PlanDisplayRole =
     info?.role === "trainer" || isTrainer ? "trainer" : "trainee";
@@ -214,14 +230,63 @@ export function StoragePlanScreen() {
             <View style={styles.barTrack}>
               <View style={[styles.barFill, { width: `${pct}%` }]} />
             </View>
+            {storageUsageWarning(pct) || info?.fairUse?.message ? (
+              <Text
+                style={[
+                  typography.caption,
+                  {
+                    color:
+                      pct >= 95 || info?.fairUse?.level === "critical"
+                        ? c.danger
+                        : c.warning,
+                    marginTop: 6,
+                    fontWeight: "600",
+                  },
+                ]}
+              >
+                {info?.fairUse?.message || storageUsageWarning(pct)}
+              </Text>
+            ) : null}
             <Text style={[typography.caption, { color: c.textMuted, marginTop: 6 }]}>
               {t("storage.currentPlan", { plan: info?.planLabel ?? "Free" })}
               {info?.billingInterval ? ` · ${info.billingInterval}` : ""}
             </Text>
+            {isTrainer ? (
+              <Text style={[typography.caption, { color: c.textMuted, marginTop: 4 }]}>
+                Trainer benefits:{" "}
+                {info?.entitlements?.featuredByNetqwix ? "Featured listing" : "Standard listing"}
+                {" · "}
+                {String(info?.entitlements?.analyticsLevel || "basic")} analytics
+                {" · "}
+                {String(info?.entitlements?.toolsPack || "basic")} tools pack
+              </Text>
+            ) : null}
             {periodCopy ? (
-              <Text style={[typography.caption, { color: c.text, marginTop: 4, fontWeight: "600" }]}>
+              <Text
+                style={[
+                  typography.caption,
+                  {
+                    color: info?.billingStatus === "past_due" ? c.danger : c.text,
+                    marginTop: 4,
+                    fontWeight: "600",
+                  },
+                ]}
+              >
                 {periodCopy}
               </Text>
+            ) : null}
+            {info?.billingStatus === "past_due" ? (
+              <Button
+                title={t("storage.updateCardCta", {
+                  defaultValue: "Update payment method",
+                })}
+                variant="secondary"
+                size="sm"
+                style={{ marginTop: space.sm }}
+                onPress={() =>
+                  openShellSurface(navigation as any, { surfaceId: "wallet" })
+                }
+              />
             ) : null}
             <Text style={[typography.caption, { color: c.textMuted, marginTop: 6 }]}>
               {currentPlanRecordingCopy({
@@ -236,7 +301,7 @@ export function StoragePlanScreen() {
         {allPlans.length > 0 ? (
           <View style={styles.compareTable}>
             <View style={styles.compareHead}>
-              {["Plan", "Storage", "Rec.", "Price"].map((h) => (
+              {["Plan", "Storage", "Recording", "Price"].map((h) => (
                 <Text key={h} style={[styles.compareCell, { fontWeight: "700", color: c.textMuted }]}>
                   {h}
                 </Text>
@@ -247,10 +312,10 @@ export function StoragePlanScreen() {
                 interval === "yearly"
                   ? p.yearlyPrice <= 0
                     ? "Free"
-                    : `$${p.yearlyPrice.toFixed(0)}/yr`
+                    : `$${p.yearlyPrice.toFixed(2)}/yr`
                   : p.monthlyPrice <= 0
                     ? "Free"
-                    : `$${p.monthlyPrice.toFixed(0)}/mo`;
+                    : `$${p.monthlyPrice.toFixed(2)}/mo`;
               const rec =
                 p.recordingEnabled && p.recordingQualityLabel
                   ? p.recordingQualityLabel
@@ -308,6 +373,7 @@ export function StoragePlanScreen() {
         {paidPlans.map((plan) => {
           const price = planPrice(plan);
           const isCurrent = info?.planId === plan.id;
+          const cta = planChangeCta(info?.planId, plan.id);
           return (
             <View
               key={plan.id}
@@ -315,7 +381,24 @@ export function StoragePlanScreen() {
             >
               <View style={styles.planRow}>
                 <View style={{ flex: 1, paddingRight: space.sm }}>
-                  <Text style={[typography.titleSm, { color: c.text }]}>{plan.label}</Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+                    <Text style={[typography.titleSm, { color: c.text }]}>{plan.label}</Text>
+                    {plan.id === RECOMMENDED_STORAGE_PLAN_ID ? (
+                      <Text
+                        style={[
+                          typography.caption,
+                          {
+                            color: c.brandNavy,
+                            fontWeight: "700",
+                            textTransform: "uppercase",
+                            fontSize: 10,
+                          },
+                        ]}
+                      >
+                        Recommended
+                      </Text>
+                    ) : null}
+                  </View>
                   <Text style={[typography.caption, { color: c.textMuted }]}>
                     {formatPlanSubtitle(plan)}
                   </Text>
@@ -336,11 +419,7 @@ export function StoragePlanScreen() {
                 {!isCurrent && plan.id !== "free" ? (
                   <>
                     <Button
-                      label={
-                        busyPlanId === plan.id
-                          ? t("common.loading")
-                          : t("storage.subscribe")
-                      }
+                      label={busyPlanId === plan.id ? t("common.loading") : cta}
                       onPress={() => void onSelectPlan(plan.id, "card")}
                       disabled={busyPlanId === plan.id}
                       size="sm"
@@ -419,7 +498,7 @@ export function StoragePlanScreen() {
                 ))}
                 {info?.planId !== detailsPlan.id ? (
                   <Button
-                    label={t("storage.subscribe")}
+                    label={planChangeCta(info?.planId, detailsPlan.id)}
                     onPress={() => void onSelectPlan(detailsPlan.id, "card")}
                     disabled={busyPlanId === detailsPlan.id}
                     style={{ marginTop: space.lg }}

@@ -310,11 +310,15 @@ export function DraggableVideoPip({
   if (isHidden) {
     const sideEdge = hiddenEdge === "left" || hiddenEdge === "right";
     const firstName = tabLabel.trim().split(/\s+/)[0] ?? tabLabel;
+    const sideTop = Math.min(
+      Math.max(safeTop + 8, releasePos.current.y),
+      Math.max(safeTop + 8, bounds.height - reservedBottom - 44)
+    );
     const tabPosStyle =
       hiddenEdge === "left"
-        ? { left: 4, top: bounds.height * 0.38 }
+        ? { left: 4, top: sideTop }
         : hiddenEdge === "right"
-          ? { right: 4, top: bounds.height * 0.38 }
+          ? { right: 4, top: sideTop }
           : hiddenEdge === "top"
             ? { top: safeTop + 6, left: (bounds.width - 72) / 2 }
             : { bottom: reservedBottom + 8, left: (bounds.width - 72) / 2 };
@@ -328,7 +332,7 @@ export function DraggableVideoPip({
         accessibilityLabel={`Show ${tabLabel} camera`}
       >
         <View style={[styles.edgeTab, sideEdge && styles.edgeTabSide]}>
-          <Icon name="eye-outline" size={14} color={meetingTheme.white} />
+          <Icon name="videocam-outline" size={14} color={meetingTheme.white} />
           <Text style={styles.edgeTabText} numberOfLines={1}>
             {firstName}
           </Text>
@@ -368,7 +372,7 @@ export function DraggableVideoPip({
           hitSlop={8}
           accessibilityLabel={`Hide ${tabLabel} camera`}
         >
-          <Icon name="eye-off-outline" size={16} color={meetingTheme.white} />
+          <Icon name="videocam-off-outline" size={16} color={meetingTheme.white} />
         </Pressable>
       ) : null}
       {onExpand ? (

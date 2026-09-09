@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigation } from "@react-navigation/native";
 import {
   activateKeepAwakeAsync,
   deactivateKeepAwake,
@@ -27,6 +28,7 @@ import { MeetingJoinBanner } from "../components/MeetingJoinBanner";
 import {
   navigateToMyLocker,
 } from "../../../navigation/navigationRef";
+import { openHomeStackScreen } from "../../../navigation/openShellSurface";
 import { GamePlanStatusPill } from "../components/GamePlanStatusPill";
 import { useLessonLiveState } from "../hooks/useLessonLiveState";
 import { useLessonVideoReadiness } from "../hooks/useLessonVideoReadiness";
@@ -39,6 +41,7 @@ import { buildReadinessBanner } from "../lib/meetingBanner";
 import {
   clampSeekToBufferedEnd,
   REMOTE_SEEK_BUFFER_HEADROOM_SECONDS,
+  shouldMarkPaneBufferedReady,
 } from "../lessonVideoReadyUtils";
 import {
   fetchSessionJoinReadiness,
@@ -103,11 +106,13 @@ import { ClipMiniPip } from "../components/ClipMiniPip";
 import { MeetingPeerJoinedToast } from "../components/MeetingPeerJoinedToast";
 import { NetworkLessonBanner } from "../components/NetworkLessonBanner";
 import { SessionEndedNoticeSheet } from "../components/SessionEndedNoticeSheet";
+import { RecordingUpgradeSheet } from "../components/RecordingUpgradeSheet";
 import type { ContentRect } from "../annotationCoords";
 import { DualVideoStrip } from "../components/DualVideoStrip";
 import { useInstantLessonRecording } from "../useInstantLessonRecording";
 import {
   isScreenCaptured,
+  setLessonCaptureSecureDesired,
   subscribeScreenCaptureChanged,
 } from "netqwix-meeting-native";
 import { persistTraineeClipsOnBooking } from "../traineeMidLessonClips";
@@ -116,7 +121,11 @@ import { useSessionPresence } from "../useSessionPresence";
 import { useLiveLessonUxState } from "../useLiveLessonUxState";
 import { meetingTheme } from "../meetingTheme";
 import { useSessionExtensionFlow } from "../useSessionExtensionFlow";
-import { shouldDeferPostCallOnLessonEnd } from "../liveLessonPostCallLogic";
+import {
+  shouldDeferPostCallOnLessonEnd,
+  shouldShowInMeetingRejoinBlocked,
+  shouldSuppressReadinessBanner,
+} from "../liveLessonPostCallLogic";
 import {
   MeetingErrorBanner,
   MeetingInitiatorWaitingOverlay,
@@ -175,6 +184,7 @@ export function MeetingSurface({
   peerId: string;
   peerDisplayName: string;
 }) {
+  const navigation = useNavigation<any>();
   const { user: authUser } = useAuth();
   const audioRoute = useAudioRoute();
 
@@ -860,23 +870,6 @@ export function MeetingSurface({
   }, [instantRecording.replayRecordingSocketState]);
 
   useEffect(() => {
-    if (postCallFlowStarted) {
-      instantRecording.dismissScreenCaptureWarning();
-      return;
-    }
-    const unsub = subscribeScreenCaptureChanged((captured) => {
-      if (captured) instantRecording.reportScreenCapture();
-      else instantRecording.dismissScreenCaptureWarning();
-    });
-    if (isScreenCaptured()) instantRecording.reportScreenCapture();
-    return unsub;
-  }, [
-    postCallFlowStarted,
-    instantRecording.dismissScreenCaptureWarning,
-    instantRecording.reportScreenCapture,
-  ]);
-
-  useEffect(() => {
     if (!instantRecording.joinOptInOpen) return;
     const quality = instantRecording.qualityLabel
       ? ` (${instantRecording.qualityLabel})`
@@ -922,17 +915,20 @@ export function MeetingSurface({
 
   useEffect(() => {
     if (!instantRecording.screenCaptureWarning) return;
-    Alert.alert(
-      "Screen recording isn’t allowed",
-      "Screen recording isn’t allowed on NetQwix lessons.",
-      [
-        {
-          text: "OK",
-          onPress: instantRecording.dismissScreenCaptureWarning,
-        },
-      ]
-    );
-  }, [instantRecording.screenCaptureWarning]);
+    const body = instantRecording.peerCaptureNotice
+      ? "Your partner’s device reported screen recording. Their lesson view is hidden until they stop."
+      : "Screen recording isn’t allowed on NetQwix lessons. The lesson stays hidden until screen recording stops. In-app game-plan screenshots and Plus+ Record still work.";
+    Alert.alert("Screen recording isn’t allowed", body, [
+      {
+        text: "OK",
+        onPress: instantRecording.dismissScreenCaptureWarning,
+      },
+    ]);
+  }, [
+    instantRecording.screenCaptureWarning,
+    instantRecording.peerCaptureNotice,
+    instantRecording.dismissScreenCaptureWarning,
+  ]);
 
   const {
     annotationLayerKey,
@@ -1023,7 +1019,19 @@ export function MeetingSurface({
     clipsInteractive: videoReadiness.clipsInteractive,
     clipBufferedEndsRef,
     onPaneReady: (paneIndex) => {
-      paneReadyRef.current[paneIndex] = true;
+      // readyToPlay alone must not mark VIDEO_READY — wait for buffer ahead
+      // (same gate as onPaneBuffered / web isElementBufferReady).
+      const ahead = paneBufferedAheadRef.current[paneIndex] ?? 0;
+      if (
+        shouldMarkPaneBufferedReady({
+          bufferedAhead: ahead,
+          timerRunningOrPaused:
+            lessonTimer.status === "running" ||
+            lessonTimer.status === "paused",
+        })
+      ) {
+        paneReadyRef.current[paneIndex] = true;
+      }
       reportPaneStates([
         {
           ready: paneReadyRef.current[0],
@@ -1046,9 +1054,12 @@ export function MeetingSurface({
         return next;
       });
       if (
-        ahead >= 2.5 ||
-        lessonTimer.status === "running" ||
-        lessonTimer.status === "paused"
+        shouldMarkPaneBufferedReady({
+          bufferedAhead: ahead,
+          timerRunningOrPaused:
+            lessonTimer.status === "running" ||
+            lessonTimer.status === "paused",
+        })
       ) {
         paneReadyRef.current[paneIndex] = true;
       }
@@ -1155,6 +1166,33 @@ export function MeetingSurface({
     onPartnerAcceptedEndExtra: () => setTraineeExtendOpen(false),
   });
 
+  // Android FLAG_SECURE while live — blocks OS/third-party recorders (banking-style).
+  useEffect(() => {
+    if (postCallFlowStarted) {
+      setLessonCaptureSecureDesired(false);
+      return;
+    }
+    setLessonCaptureSecureDesired(true);
+    return () => setLessonCaptureSecureDesired(false);
+  }, [postCallFlowStarted]);
+
+  useEffect(() => {
+    if (postCallFlowStarted) {
+      instantRecording.clearCaptureLock();
+      return;
+    }
+    const unsub = subscribeScreenCaptureChanged((captured) => {
+      if (captured) instantRecording.reportScreenCapture();
+      else instantRecording.clearCaptureLock();
+    });
+    if (isScreenCaptured()) instantRecording.reportScreenCapture();
+    return unsub;
+  }, [
+    postCallFlowStarted,
+    instantRecording.clearCaptureLock,
+    instantRecording.reportScreenCapture,
+  ]);
+
   const confirmExitWithRecording = useCallback(() => {
     void (async () => {
       await awaitRecordingFinalize(() => instantRecording.finalizeAndUpload());
@@ -1192,20 +1230,36 @@ export function MeetingSurface({
     socketReconnectFailed: reconnectFailed,
     joinBlockReason: joinReadiness?.join_block_reason,
     joinCode: joinReadiness?.join_code,
+    suppressRejoinBlockedModal: !shouldShowInMeetingRejoinBlocked({
+      joinCode: joinReadiness?.join_code,
+      postCallFlowStarted,
+      awaitingPartnerEnd,
+      timerStatus: lessonTimer.status,
+    }),
   });
 
   const meetingStatusBanner = liveLessonUx.statusBanner;
   const timerStatusHint = liveLessonUx.timerHint;
   const hasSharedClips =
     clipSync.selectedClips.length > 0 || sessionBookingClips.length > 0;
-  const readinessBanner = buildReadinessBanner({
-    clipsInteractive: videoReadiness.clipsInteractive,
-    bothInLesson: bothUsersForTimer,
-    sessionPhase: videoReadiness.sessionPhase,
-    countdownSecondsLeft: videoReadiness.countdownSecondsLeft,
-    localReady: videoReadiness.localReady,
-    hasClips: hasSharedClips,
-  });
+  const readinessBanner = shouldSuppressReadinessBanner({
+    timerStatus: lessonTimer.status,
+    postCallFlowStarted,
+    awaitingPartnerEnd,
+    hasEndedNotice: !!endedNotice,
+    ratingsOpen,
+    wrapUpOpen,
+    handoffOpen,
+  })
+    ? null
+    : buildReadinessBanner({
+        clipsInteractive: videoReadiness.clipsInteractive,
+        bothInLesson: bothUsersForTimer,
+        sessionPhase: videoReadiness.sessionPhase,
+        countdownSecondsLeft: videoReadiness.countdownSecondsLeft,
+        localReady: videoReadiness.localReady,
+        hasClips: hasSharedClips,
+      });
 
   const {
     pipBounds,
@@ -1501,7 +1555,7 @@ export function MeetingSurface({
 
   const networkBannerTop =
     chrome.insets.top +
-    (meetingStatusBanner || readinessBanner ? 108 : 56) +
+    (meetingStatusBanner || readinessBanner ? 124 : 72) +
     (meetingStatusBanner && readinessBanner ? 52 : 0) +
     8;
 
@@ -1803,6 +1857,20 @@ export function MeetingSurface({
         handoffLoading={handoffLoading}
         handoffSummary={handoffSummary}
         ratingDoneThisSession={ratingDoneThisSession}
+        recordingSaving={!!instantRecording.uploading}
+        hadRecording={
+          !!instantRecording.hadRecordingThisSession ||
+          !!instantRecording.uploading ||
+          !!instantRecording.localRecordingLive
+        }
+      />
+      <RecordingUpgradeSheet
+        visible={!!instantRecording.upgradePromptOpen}
+        onClose={() => instantRecording.dismissUpgradePrompt()}
+        onViewPlans={() => {
+          instantRecording.dismissUpgradePrompt();
+          openHomeStackScreen(navigation, "StoragePlan");
+        }}
       />
     </View>
   );

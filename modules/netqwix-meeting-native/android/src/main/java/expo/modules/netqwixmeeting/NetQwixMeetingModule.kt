@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.PictureInPictureParams
 import android.os.Build
 import android.util.Rational
+import android.view.WindowManager
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -13,9 +14,22 @@ class NetQwixMeetingModule : Module() {
 
     Events("onScreenCaptureChanged")
 
-    // ponytail: no FLAG_SECURE on the meeting Activity (in-app screenshots must keep working).
+    // FLAG_SECURE blocks OS/third-party screen recorders. JS clears it briefly for
+    // in-app game-plan screenshots and for the duration of Plus+ in-app Record
+    // (view-shot needs pixels).
     Function("isScreenCaptured") {
       false
+    }
+
+    Function("setLessonCaptureSecure") { enabled: Boolean ->
+      val activity: Activity = appContext.currentActivity ?: return@Function
+      activity.runOnUiThread {
+        if (enabled) {
+          activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+          activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+      }
     }
 
     Function("isPipSupported") {

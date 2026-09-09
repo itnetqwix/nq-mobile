@@ -125,6 +125,7 @@ import {
   Linkedin01Icon,
   LockIcon,
   LockKeyIcon,
+  LockOpenIcon,
   LockPasswordIcon,
   Login03Icon,
   Logout03Icon,
@@ -376,10 +377,12 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
   "ticket-outline": Ticket01Icon,
   "save-outline": HardDriveIcon,
 
-  // Security / lock
+  // Security / lock — LockOpen padlock pair (web Lucide Lock / LockOpen); LockKey kept for key metaphors elsewhere
   "lock-closed": LockIcon,
   "lock-closed-outline": LockIcon,
-  "lock-open-outline": LockKeyIcon,
+  "lock-open": LockOpenIcon,
+  "lock-open-outline": LockOpenIcon,
+  "lock-key": LockKeyIcon,
   "shield-checkmark": ShieldEnergyIcon,
   "shield-checkmark-outline": ShieldEnergyIcon,
   "shield-outline": Shield01Icon,

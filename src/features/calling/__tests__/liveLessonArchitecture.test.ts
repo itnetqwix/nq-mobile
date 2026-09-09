@@ -31,9 +31,9 @@ function meetingBundle(): string {
 }
 
 describe("live lesson architecture", () => {
-  it("documents 26 QA scenarios covering payments, extensions, departure", () => {
+  it("documents 28 QA scenarios covering payments, extensions, departure", () => {
     const ids = LIVE_LESSON_QA_MATRIX.map((r) => r.id);
-    expect(ids).toEqual([...Array(26)].map((_, i) => i + 1));
+    expect(ids).toEqual([...Array(28)].map((_, i) => i + 1));
     expect(LIVE_LESSON_QA_MATRIX.some((r) => r.scenario.includes("Extension"))).toBe(true);
     expect(LIVE_LESSON_QA_MATRIX.some((r) => r.scenario.includes("payment"))).toBe(true);
   });
@@ -137,6 +137,8 @@ describe("live lesson architecture", () => {
     expect(src).toContain("extensionDismissPrompt");
     expect(src).toContain('cancelRequest("user_dismissed_modal")');
     expect(src).toContain("Timer paused");
+    expect(src).toContain("payChipTextActive");
+    expect(src).toContain("placeholderTextColor={meetingTheme.placeholderOnDark}");
   });
 
   it("useSessionDeparture polls booked end while partner stayed", () => {

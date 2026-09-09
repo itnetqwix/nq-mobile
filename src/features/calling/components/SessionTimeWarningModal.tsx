@@ -157,6 +157,13 @@ const styles = StyleSheet.create({
     padding: space.lg,
     alignItems: "center",
     gap: space.sm,
+    borderWidth: 1,
+    borderColor: meetingTheme.borderOnDark25,
+    shadowColor: meetingTheme.black,
+    shadowOpacity: 0.22,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 14,
   },
   closeBtn: {
     position: "absolute",
@@ -174,7 +181,7 @@ const styles = StyleSheet.create({
     marginBottom: space.xs,
   },
   title: { ...typography.titleSm, color: meetingTheme.text, textAlign: "center" },
-  body: { ...typography.bodySm, color: meetingTheme.textMuted, textAlign: "center" },
+  body: { ...typography.bodySm, color: meetingTheme.textMuted, textAlign: "center", lineHeight: 20 },
   actionRow: {
     flexDirection: "row",
     gap: space.sm,
@@ -188,6 +195,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: radii.pill,
     backgroundColor: meetingTheme.buttonSecondary,
+    borderWidth: 1,
+    borderColor: meetingTheme.borderOnDark25,
   },
   dismissText: { ...typography.label, color: meetingTheme.text },
 });

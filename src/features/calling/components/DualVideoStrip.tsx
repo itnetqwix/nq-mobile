@@ -3,8 +3,8 @@
  * MEETING_TILE_LAYOUT (normalized nx/ny) so iOS ↔ Android stay aligned.
  */
 
-import React from "react";
-import { StyleSheet, View } from "react-native";
+import React, { useMemo } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import type { MediaStream } from "react-native-webrtc";
 
 import type { CallParticipant } from "../types";
@@ -79,13 +79,16 @@ export function DualVideoStrip({
   onTapRemote,
   pipZIndex = 46,
 }: Props) {
+  const { width: winW, height: winH } = useWindowDimensions();
+  const pipBounds = useMemo(
+    () => bounds ?? { width: winW, height: winH },
+    [bounds, winW, winH]
+  );
   const remoteLabel = peerDisplayName.split(" ")[0] ?? "Partner";
   const localW = localPip.size?.w ?? CLIP_MODE_PIP.w;
   const localH = localPip.size?.h ?? CLIP_MODE_PIP.h;
   const remoteW = remotePip.size?.w ?? CLIP_MODE_PIP.w;
   const remoteH = remotePip.size?.h ?? CLIP_MODE_PIP.h;
-
-  if (!bounds) return null;
 
   const restoreRemote = () => {
     if (collapsed) onCollapsedChange(false);
@@ -105,7 +108,7 @@ export function DualVideoStrip({
         isStreamOff={remoteStreamOff}
         streamOffHint={remoteStreamOffHint}
         fallbackLabel={remoteLabel}
-        bounds={bounds}
+        bounds={pipBounds}
         safeTop={safeTop}
         pipReservedBottom={pipReservedBottom}
         position={remotePip.position}
@@ -126,6 +129,7 @@ export function DualVideoStrip({
           remotePip.onHide?.(remotePip.hiddenEdge ?? "left", remotePip.position)
         }
         zIndex={pipZIndex}
+        rtcZOrder={2}
       />
 
       <DraggableVideoPip
@@ -136,7 +140,7 @@ export function DualVideoStrip({
         streamOffHint={localStreamOffHint}
         muted
         fallbackLabel="You"
-        bounds={bounds}
+        bounds={pipBounds}
         safeTop={safeTop}
         pipReservedBottom={pipReservedBottom}
         position={localPip.position}
@@ -157,6 +161,7 @@ export function DualVideoStrip({
           localPip.onHide?.(localPip.hiddenEdge ?? "right", localPip.position)
         }
         zIndex={pipZIndex + 1}
+        rtcZOrder={3}
       />
 
     </View>

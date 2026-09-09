@@ -418,6 +418,8 @@ export type AutoTopUpRule = {
   lastTriggeredAt?: string | null;
   /** "succeeded" | "failed" | "pending" for the last attempt. */
   lastStatus?: "succeeded" | "failed" | "pending" | null;
+  /** Machine/reason code when lastStatus is failed (e.g. card_declined). */
+  lastError?: string | null;
   currency?: string;
 };
 

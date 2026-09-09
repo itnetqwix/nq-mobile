@@ -97,10 +97,17 @@ export function InstantBookingScreen() {
   });
 
   const onlineTrainers = Array.isArray(onlineUsers)
-    ? onlineUsers.filter((u: any) => {
-        const at = String(u?.account_type ?? u?.accountType ?? "").toLowerCase();
-        return at === "trainer";
-      })
+    ? onlineUsers
+        .filter((u: any) => {
+          const at = String(u?.account_type ?? u?.accountType ?? "").toLowerCase();
+          return at === "trainer";
+        })
+        .slice()
+        .sort((a: any, b: any) => {
+          const af = a?.featured_by_netqwix === true ? 1 : 0;
+          const bf = b?.featured_by_netqwix === true ? 1 : 0;
+          return bf - af;
+        })
     : [];
 
   return (
@@ -135,7 +142,22 @@ export function InstantBookingScreen() {
               <View style={styles.trainerCard}>
                 <TrainerAvatar uri={item?.profile_picture} name={name} size={56} />
                 <View style={styles.trainerInfo}>
-                  <Text style={styles.trainerName}>{name}</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Text style={styles.trainerName}>{name}</Text>
+                    {item?.featured_by_netqwix === true ? (
+                      <Text
+                        style={{
+                          ...typography.caption,
+                          color: c.brandNavy,
+                          fontWeight: "700",
+                          fontSize: 10,
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        Featured
+                      </Text>
+                    ) : null}
+                  </View>
                   <View style={styles.onlineRow}>
                     <View style={styles.onlineDot} />
                     <Text style={styles.onlineText}>{t("instantBooking.onlineNow")}</Text>

@@ -715,6 +715,12 @@ export type StoragePlanInfo = {
   usedBytes: number;
   maxClipFileBytes?: number;
   entitlements?: Record<string, unknown>;
+  practiceToolsAllowed?: boolean;
+  fairUse?: {
+    level?: "ok" | "warning" | "critical";
+    message?: string | null;
+    oversizedCandidate?: boolean;
+  };
   marketingFeatures?: string[];
   role?: string;
   billingInterval: string | null;
@@ -723,6 +729,8 @@ export type StoragePlanInfo = {
   cancelAtPeriodEnd?: boolean;
   renews?: boolean;
   willRevertToFree?: boolean;
+  /** Locker Stripe status: active | past_due | canceled | null */
+  billingStatus?: "active" | "past_due" | "canceled" | null;
   paymentMethods?: Array<"card" | "wallet">;
   plans: {
     id: string;

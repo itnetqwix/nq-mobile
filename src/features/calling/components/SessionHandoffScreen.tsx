@@ -19,6 +19,9 @@ import { radii, space, typography, useThemedStyles, useThemeColors } from "../..
 import { escrowMilestoneCopy, type EscrowMilestone } from "../escrowMilestone";
 import type { SessionHandoffSummary } from "../sessionLiveApi";
 import { Icon, type IconName } from "@/components/ui";
+import { fetchStorageInfo } from "../../home/api/homeApi";
+import { openHomeStackScreen } from "../../../navigation/openShellSurface";
+import { useNavigation } from "@react-navigation/native";
 
 type Props = {
   visible: boolean;
@@ -27,6 +30,8 @@ type Props = {
   isTrainer: boolean;
   /** When true, hide Rate — rating already completed this session. */
   ratingAlreadyDone?: boolean;
+  recordingSaving?: boolean;
+  hadRecording?: boolean;
   onRate: () => void;
   onRebook?: () => void;
   onRetry?: () => void;
@@ -39,6 +44,8 @@ export function SessionHandoffScreen({
   summary,
   isTrainer,
   ratingAlreadyDone = false,
+  recordingSaving = false,
+  hadRecording = false,
   onRate,
   onRebook,
   onRetry,
@@ -47,10 +54,28 @@ export function SessionHandoffScreen({
   const c = useThemeColors();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
   const [burst, setBurst] = useState(false);
+  const [canDownload, setCanDownload] = useState(false);
+  const [canShare, setCanShare] = useState(false);
+  const [canPasswordShare, setCanPasswordShare] = useState(false);
 
   useEffect(() => {
     if (visible) setBurst(true);
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
+    void fetchStorageInfo()
+      .then((info) => {
+        const e = info.entitlements || {};
+        setCanDownload(e.recordingDownloadEnabled === true);
+        setCanShare(e.sharableRecordingEnabled === true);
+        setCanPasswordShare(e.sharableRecordingPasswordAllowed === true);
+      })
+      .catch(() => {
+        /* keep defaults */
+      });
   }, [visible]);
 
   return (
@@ -75,6 +100,39 @@ export function SessionHandoffScreen({
             ? `Lesson with ${summary.peer.fullname}`
             : "Here’s a quick summary of your lesson."}
         </Text>
+
+        <View
+          style={[
+            styles.notesCard,
+            { borderColor: c.border, backgroundColor: c.surfaceElevated, marginTop: space.md },
+          ]}
+        >
+          <Text style={[styles.notesTitle, { color: c.text }]}>Session recordings</Text>
+          <Text style={[styles.noteLine, { color: c.textMuted }]}>
+            {recordingSaving
+              ? "Your take is saving privately to Session recordings…"
+              : hadRecording
+                ? "Your take is in Session recordings (private until you share)."
+                : "Plus+ can record the lesson into Session recordings."}
+          </Text>
+          <Text style={[styles.noteLine, { color: c.textMuted }]}>
+            · Download: {canDownload ? "unlocked" : "Pro / Max"}
+          </Text>
+          <Text style={[styles.noteLine, { color: c.textMuted }]}>
+            · Share with partner: {canShare ? "unlocked" : "Pro / Max"}
+          </Text>
+          <Text style={[styles.noteLine, { color: c.textMuted }]}>
+            · Password-protect share: {canPasswordShare ? "unlocked on Max" : "Max only"}
+          </Text>
+          <Pressable
+            onPress={() => openHomeStackScreen(navigation as any, "StoragePlan")}
+            style={{ marginTop: 8 }}
+          >
+            <Text style={[typography.caption, { color: c.brandNavy, fontWeight: "700" }]}>
+              View locker plans
+            </Text>
+          </Pressable>
+        </View>
 
         {loading ? (
           <ActivityIndicator color={c.brandNavy} style={{ marginTop: 24 }} />

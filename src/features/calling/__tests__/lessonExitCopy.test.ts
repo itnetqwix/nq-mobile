@@ -12,9 +12,9 @@ import {
 } from "../lessonExitCopy";
 
 describe("lessonExitCopy", () => {
-  it("labels hangup as End for both roles", () => {
-    expect(leaveLessonHangupLabel(false)).toBe("End");
-    expect(leaveLessonHangupLabel(true)).toBe("End");
+  it("labels hangup as Leave lesson for both roles", () => {
+    expect(leaveLessonHangupLabel(false)).toBe("Leave lesson");
+    expect(leaveLessonHangupLabel(true)).toBe("Leave lesson");
     expect(leaveLessonConfirmTitle()).toBe("Leave lesson?");
     expect(leaveLessonConfirmPrimary()).toBe("Leave");
   });

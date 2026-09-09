@@ -63,4 +63,16 @@ export const LIVE_LESSON_QA_MATRIX = [
     scenario: "Missed SESSION_DEPARTURE_PROMPT",
     expected: "Status poll on AppState active shows SessionDepartureModal",
   },
+  {
+    id: 27,
+    scenario: "Timer vs clip buffer at lesson start",
+    expected:
+      "Clock stays waiting / shows countdown until both sides buffered; never running under Loading videos / Video Syncing at start; camera-only still starts after empty VIDEO_READY",
+  },
+  {
+    id: 28,
+    scenario: "Self + partner camera PIPs",
+    expected:
+      "Live: partner full-screen + self PIP; clip review: both PIPs visible on fair/slow; live-focus keeps the other camera in overlay PIP",
+  },
 ] as const;

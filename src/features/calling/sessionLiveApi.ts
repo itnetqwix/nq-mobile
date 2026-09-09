@@ -63,6 +63,7 @@ export type SessionJoinReadiness = {
     requested?: boolean;
     status?: string;
     can_record?: boolean;
+    can_record_reason?: "ok" | "plan" | "quota";
     both_consented?: boolean;
     my_consented?: boolean;
     failed_reason?: string | null;

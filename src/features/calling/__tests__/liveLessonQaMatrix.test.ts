@@ -4,8 +4,8 @@
 import { LIVE_LESSON_QA_MATRIX } from "../liveLessonQaMatrix";
 
 describe("live lesson QA matrix", () => {
-  it("documents 26 E2E scenarios", () => {
-    expect(LIVE_LESSON_QA_MATRIX).toHaveLength(26);
+  it("documents 28 E2E scenarios", () => {
+    expect(LIVE_LESSON_QA_MATRIX).toHaveLength(28);
     expect(LIVE_LESSON_QA_MATRIX[7].expected).toContain("SessionRejoinBlockedModal");
     expect(LIVE_LESSON_QA_MATRIX[18].expected).toContain("reconnect");
     expect(LIVE_LESSON_QA_MATRIX[19].expected).toContain("pane switcher");
@@ -109,6 +109,11 @@ describe("live lesson structural smoke", () => {
     const src = read("components/ClipPlaybackControls.tsx");
     expect(src).toContain('"slim"');
     expect(src).toContain("hideTimeLabels");
+    expect(src).toContain("playBtnSize: 28");
+    expect(src).toContain("trackHeight: 3");
+    expect(src).toContain("timelineCardWeb");
+    expect(src).toContain("scrubWrap");
+    expect(src).toContain("readOnly");
   });
 
   it("useSessionDeparture recovers missed prompt on AppState active", () => {
@@ -215,9 +220,13 @@ describe("live lesson structural smoke", () => {
     expect(strip).not.toMatch(/if \(collapsed\) \{\s*return null/);
     expect(strip).toContain("onCollapsedChange(false)");
     expect(strip).toContain("onToggleHidden");
+    const math = read("pipDragMath.ts");
+    expect(math).toContain("HIDE_VISIBLE_RATIO = 0.35");
     const pip = read("components/DraggableVideoPip.tsx");
-    expect(pip).toContain("HIDE_VISIBLE_RATIO = 0.35");
-    expect(pip).toContain("eye-off-outline");
+    expect(pip).toContain("videocam-off-outline");
+    expect(pip).toContain("videocam-outline");
     expect(pip).toContain("Show ${tabLabel} camera");
+    const clipMini = read("components/ClipMiniPip.tsx");
+    expect(clipMini).toContain("film-outline");
   });
 });

@@ -1,0 +1,62 @@
+import {
+  CLIP_TIMELINE_HEIGHT,
+  computeMeetingChromeInsets,
+} from "../meetingChromeInsets";
+import {
+  CLIP_MODE_PIP,
+  defaultClipModeLocalPipLayout,
+  defaultClipModeRemotePipLayout,
+} from "../meetingTileUtils";
+
+describe("computeMeetingChromeInsets PIP clearance", () => {
+  it("uses web-parity timeline height", () => {
+    expect(CLIP_TIMELINE_HEIGHT).toBeGreaterThanOrEqual(48);
+  });
+
+  it("reserves timeline in pipSafeBottom even with inline clip controls", () => {
+    const withInline = computeMeetingChromeInsets({
+      safeTop: 47,
+      safeBottom: 34,
+      inClipMode: true,
+      inlineClipControls: true,
+      actionBarHeight: 38,
+    });
+    const withoutClips = computeMeetingChromeInsets({
+      safeTop: 47,
+      safeBottom: 34,
+      inClipMode: false,
+      inlineClipControls: false,
+      actionBarHeight: 38,
+    });
+    expect(withInline.clipTimelineReserve).toBe(CLIP_TIMELINE_HEIGHT + 8);
+    expect(withInline.pipSafeBottom).toBeGreaterThan(withoutClips.pipSafeBottom);
+    expect(withInline.pipSafeBottom).toBe(
+      withoutClips.pipSafeBottom + withInline.clipTimelineReserve
+    );
+  });
+
+  it("seeds clip-mode PIPs above the reserved timeline dock", () => {
+    const bounds = { width: 400, height: 800 };
+    const chrome = computeMeetingChromeInsets({
+      safeTop: 47,
+      safeBottom: 34,
+      inClipMode: true,
+      inlineClipControls: true,
+      actionBarHeight: 38,
+    });
+    const local = defaultClipModeLocalPipLayout(
+      bounds,
+      chrome.topChrome,
+      chrome.pipSafeBottom
+    );
+    const remote = defaultClipModeRemotePipLayout(
+      bounds,
+      chrome.topChrome,
+      chrome.pipSafeBottom
+    );
+    const dockTop = bounds.height - chrome.pipSafeBottom;
+    expect(local.position.y + CLIP_MODE_PIP.h).toBeLessThanOrEqual(dockTop + 0.5);
+    expect(remote.position.y + CLIP_MODE_PIP.h).toBeLessThanOrEqual(dockTop + 0.5);
+    expect(local.position.x).toBeGreaterThan(remote.position.x);
+  });
+});

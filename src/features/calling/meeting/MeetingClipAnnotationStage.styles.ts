@@ -30,7 +30,7 @@ export const meetingClipAnnotationStageStyles = StyleSheet.create({
   captureBlackout: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "#000",
-    zIndex: 40,
+    zIndex: 200,
   },
   liveStage: {
     flex: 1,
@@ -73,12 +73,11 @@ export const meetingClipAnnotationStageStyles = StyleSheet.create({
   },
   singleClipControlsDock: {
     flexShrink: 0,
-    paddingHorizontal: 4,
-    paddingTop: 4,
-    paddingBottom: 4,
-    backgroundColor: meetingTheme.clipStage,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: meetingTheme.clipStageBorder,
+    paddingHorizontal: 0,
+    paddingTop: 0,
+    paddingBottom: 0,
+    backgroundColor: "transparent",
+    borderTopWidth: 0,
   },
   dualColumn: {
     flex: 1,
@@ -159,24 +158,6 @@ export const meetingClipAnnotationStageStyles = StyleSheet.create({
   },
   coachChipRowDraw: {
     top: 40,
-  },
-  traineeClipSyncRow: {
-    position: "absolute",
-    top: 8,
-    left: 16,
-    right: 16,
-    zIndex: 12,
-  },
-  traineeClipSyncTrack: {
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: meetingTheme.syncTrackBg,
-    overflow: "hidden",
-  },
-  traineeClipSyncFill: {
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: meetingTheme.syncTrackFill,
   },
   departureWaitOverlay: {
     ...StyleSheet.absoluteFillObject,

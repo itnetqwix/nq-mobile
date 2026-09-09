@@ -264,6 +264,46 @@ export function MeetingChrome(props: {
     />
   );
 
+  const topToolbar = (
+    <>
+      {showRecordingControls ? recordingBar : null}
+      {showTraineeExtend ? (
+        <MeetingExtendChip
+          phase={extensionPhase}
+          requestedMinutes={extensionRequestedMinutes}
+          onPress={() => setTraineeExtendOpen(true)}
+          onResetFlow={onResetExtensionFlow}
+        />
+      ) : null}
+      {!isTrainer ? (
+        <MeetingTopToolButton
+          onPress={openAudioOutputPicker}
+          label={`Audio: ${audioRoute.routeLabel}`}
+        >
+          <Icon name="volume-high-outline" size={16} color={meetingTheme.text} />
+        </MeetingTopToolButton>
+      ) : null}
+      {isTrainer && partnerInSession ? (
+        <MeetingTrainerOverflowMenu
+          disabled={screenshotCapturing}
+          onSelect={handleTrainerOverflow}
+          items={[
+            {
+              id: "audio",
+              label: `Audio · ${audioRoute.routeLabel}`,
+              icon: "volume-high-outline",
+            },
+            {
+              id: "screenshots",
+              label: "Screenshot gallery",
+              icon: "images-outline",
+            },
+          ]}
+        />
+      ) : null}
+    </>
+  );
+
   return (
     <>
       {!isTrainer && instantRecording.traineeNoticeOpen ? (
@@ -291,13 +331,13 @@ export function MeetingChrome(props: {
         />
       ) : null}
 
-      {/* Connection quality pill - overlay above the timer in top-left */}
+      {/* Website parity: network quality sits on its own left row under the top tools. */}
       <Animated.View
         entering={topEnter}
         pointerEvents="box-none"
         style={{
           position: "absolute",
-          top: chrome.topChrome,
+          top: chrome.topChrome + 44,
           left: 12,
           zIndex: 50,
           elevation: 10,
@@ -306,19 +346,9 @@ export function MeetingChrome(props: {
         <ConnectionQualityPill
           videoPausedForNetwork={networkAdaptive.videoPausedForNetwork}
         />
-        {!isTrainer ? (
-          <View style={{ marginTop: 8 }}>
-            <MeetingTopToolButton
-              onPress={openAudioOutputPicker}
-              label={`Audio: ${audioRoute.routeLabel}`}
-            >
-              <Icon name="volume-high-outline" size={16} color={meetingTheme.text} />
-            </MeetingTopToolButton>
-          </View>
-        ) : null}
       </Animated.View>
 
-      {/* Top chrome — wrapper must be absolute; TimeRemaining uses top: inset inside it */}
+      {/* Top chrome mirrors web: tool cluster + timer on the top-right lane. */}
       <Animated.View
         entering={topEnter}
         pointerEvents="box-none"
@@ -341,7 +371,7 @@ export function MeetingChrome(props: {
         showCoachControls={isTrainer && !isInstant}
         variant={isInstant ? "instant" : "scheduled"}
         timerLabel={isInstant ? "Lesson time" : "Time remaining"}
-        topInset={chrome.topChrome}
+        topInset={chrome.topChrome + 6}
         alignRight
         onStart={
           !isInstant &&
@@ -365,39 +395,7 @@ export function MeetingChrome(props: {
             : undefined
         }
         onCrossThreshold={onTimerCrossThreshold}
-        toolbarSlot={
-          showRecordingControls || showTraineeExtend || (isTrainer && partnerInSession) ? (
-            <>
-              {showRecordingControls ? recordingBar : null}
-              {showTraineeExtend ? (
-                <MeetingExtendChip
-                  phase={extensionPhase}
-                  requestedMinutes={extensionRequestedMinutes}
-                  onPress={() => setTraineeExtendOpen(true)}
-                  onResetFlow={onResetExtensionFlow}
-                />
-              ) : null}
-              {isTrainer && partnerInSession ? (
-                <MeetingTrainerOverflowMenu
-                  disabled={screenshotCapturing}
-                  onSelect={handleTrainerOverflow}
-                  items={[
-                    {
-                      id: "audio",
-                      label: `Audio · ${audioRoute.routeLabel}`,
-                      icon: "volume-high-outline",
-                    },
-                    {
-                      id: "screenshots",
-                      label: "Screenshot gallery",
-                      icon: "images-outline",
-                    },
-                  ]}
-                />
-              ) : null}
-            </>
-          ) : undefined
-        }
+        toolbarSlot={showRecordingControls || showTraineeExtend || partnerInSession ? topToolbar : undefined}
         stackToolbarBelowTimer={false}
       />
       </Animated.View>

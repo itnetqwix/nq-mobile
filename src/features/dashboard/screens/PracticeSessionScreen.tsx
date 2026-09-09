@@ -12,6 +12,7 @@ import { useAuth } from "../../auth/context/AuthContext";
 import { PracticeStudio } from "../../practice-session/PracticeStudio";
 import { fetchStorageInfo } from "../../home/api/homeApi";
 import { canAccessPracticeTools } from "../../../lib/locker/toolsPack";
+import { openHomeStackScreen } from "../../../navigation/openShellSurface";
 import { space, typography, useThemeColors } from "../../../theme";
 
 export function PracticeSessionScreen() {
@@ -28,9 +29,11 @@ export function PracticeSessionScreen() {
     void fetchStorageInfo()
       .then((info) => {
         setAllowed(
-          canAccessPracticeTools(
-            (info.entitlements as { toolsPack?: string } | undefined)?.toolsPack
-          )
+          info.practiceToolsAllowed === true ||
+            (info.practiceToolsAllowed !== false &&
+              canAccessPracticeTools(
+                (info.entitlements as { toolsPack?: string } | undefined)?.toolsPack
+              ))
         );
       })
       .catch(() => setAllowed(false));
@@ -61,7 +64,7 @@ export function PracticeSessionScreen() {
           Solo Practice Session unlocks on Plus locker and above.
         </Text>
         <Pressable
-          onPress={() => navigation.goBack()}
+          onPress={() => openHomeStackScreen(navigation as any, "StoragePlan")}
           style={{
             marginTop: space.lg,
             alignSelf: "flex-start",
@@ -71,7 +74,7 @@ export function PracticeSessionScreen() {
             backgroundColor: c.brand,
           }}
         >
-          <Text style={{ color: "#fff", fontWeight: "700" }}>Go back</Text>
+          <Text style={{ color: "#fff", fontWeight: "700" }}>View locker plans</Text>
         </Pressable>
       </View>
     );

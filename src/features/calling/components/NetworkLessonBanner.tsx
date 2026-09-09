@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { meetingTheme } from "../meetingTheme";
 import { clipsMayLagMessage } from "../lessonNetworkTier";
 import type { LessonNetworkMode } from "../hooks/useAdaptiveLessonNetwork";
+import { shouldShowNetworkBanner } from "../networkLessonBannerLogic";
 import { Icon } from "@/components/ui";
 
 type Props = {
@@ -28,7 +29,13 @@ export function NetworkLessonBanner({
   onDismiss,
   topOffset = 108,
 }: Props) {
-  if (mode === "normal" && !videoPausedForNetwork && !partnerQualityLabel) {
+  if (
+    !shouldShowNetworkBanner({
+      mode,
+      videoPausedForNetwork,
+      partnerQualityLabel,
+    })
+  ) {
     return null;
   }
 

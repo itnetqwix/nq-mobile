@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Pressable,
@@ -14,10 +14,11 @@ import { Avatar, EmptyState, GamePlanCardSkeleton, ImageWithSkeleton, Pill } fro
 import { radii, shadows, space, typography, useThemeColors, useThemedStyles, type AppColors } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { isLikelyPdf } from "../../../lib/clipMediaUrl";
-import { postReportsGetAll } from "../../home/api/homeApi";
+import { postReportsGetAll, fetchStorageInfo } from "../../home/api/homeApi";
 import { LockerListShell } from "../components/locker/LockerListShell";
 import { LockerBrandFooter } from "../components/locker/LockerBrandFooter";
 import { LockerViewerModal, type LockerViewerMode } from "../components/locker/LockerViewerModal";
+import { SessionRecordingPasswordSheet } from "../components/locker/SessionRecordingPasswordSheet";
 import { SessionGamePlanModal } from "../../calling/components/SessionGamePlanModal";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
@@ -239,7 +240,21 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [planFilter, setPlanFilter] = useState<PlanFilter>("all");
+  const [canPasswordShare, setCanPasswordShare] = useState(false);
   const debouncedSearch = useDebouncedValue(searchQuery, SEARCH_LOCAL_DEBOUNCE_MS);
+
+  useEffect(() => {
+    void fetchStorageInfo()
+      .then((info) => {
+        setCanPasswordShare(
+          (info.entitlements as { sharableRecordingPasswordAllowed?: boolean } | undefined)
+            ?.sharableRecordingPasswordAllowed === true
+        );
+      })
+      .catch(() => {
+        /* keep default */
+      });
+  }, []);
 
   const reportsQ = useInfiniteQuery({
     queryKey: [...queryKeys.locker.reports, mode] as const,
@@ -280,6 +295,16 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     recordingQuality?: RecordingQuality | null;
   } | null>(null);
 
+  const [passwordFlow, setPasswordFlow] = useState<{
+    mode: "open" | "share";
+    sessionId: string;
+    item: Record<string, unknown>;
+    title: string;
+    take: SessionRecordingTake | null;
+  } | null>(null);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+
   const [editPlan, setEditPlan] = useState<{
     sessionId: string;
     trainerId: string;
@@ -315,6 +340,28 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     reportsQ.data?.pages?.[0]?.pagination?.total ??
     reportSections.reduce((n, s) => n + s.data.length, 0);
 
+  const openRecordingWithPassword = async (
+    sessionId: string,
+    item: Record<string, unknown>,
+    title: string,
+    sharePassword?: string
+  ) => {
+    const playback = await resolveSessionRecordingPlaybackUrl(
+      sessionId,
+      undefined,
+      sharePassword ? { sharePassword } : undefined
+    );
+    setViewer({
+      uri: playback.url,
+      title,
+      mode: "video",
+      planId: String(item._id ?? "").trim() || undefined,
+      watermarkSessionId: sessionId,
+      recordingRenditions: playback.renditions,
+      recordingQuality: playback.quality,
+    });
+  };
+
   const openPlan = async (item: Record<string, unknown>) => {
     const reportData = (item.reportData as { imageUrl?: string; title?: string }[] | undefined)?.[0];
     const img = reportData?.imageUrl;
@@ -340,16 +387,12 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
       }
       try {
         if (!sessionId) throw new Error("Missing session");
-        const playback = await resolveSessionRecordingPlaybackUrl(sessionId);
-        setViewer({
-          uri: playback.url,
-          title,
-          mode: "video",
-          planId: String(item._id ?? "").trim() || undefined,
-          watermarkSessionId: sessionId,
-          recordingRenditions: playback.renditions,
-          recordingQuality: playback.quality,
-        });
+        if (take?.share_password_required && !take?.is_owner) {
+          setPasswordError(null);
+          setPasswordFlow({ mode: "open", sessionId, item, title, take });
+          return;
+        }
+        await openRecordingWithPassword(sessionId, item, title);
       } catch (e: unknown) {
         Alert.alert(
           t("gamePlans.nothingToPreviewTitle"),
@@ -388,6 +431,17 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     ).trim();
     const take = visibleTake(item, myId);
     if (!sessionId || take?.status !== "ready") return;
+    if (canPasswordShare) {
+      setPasswordError(null);
+      setPasswordFlow({
+        mode: "share",
+        sessionId,
+        item,
+        title: "Share recording",
+        take,
+      });
+      return;
+    }
     Alert.alert(
       "Share with lesson partner?",
       "They will get access in their locker (uses their storage).",
@@ -411,6 +465,41 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         },
       ]
     );
+  };
+
+  const submitPasswordFlow = async (rawPassword: string) => {
+    if (!passwordFlow) return;
+    const password = rawPassword.trim();
+    setPasswordBusy(true);
+    setPasswordError(null);
+    try {
+      if (passwordFlow.mode === "open") {
+        await openRecordingWithPassword(
+          passwordFlow.sessionId,
+          passwordFlow.item,
+          passwordFlow.title,
+          password
+        );
+        setPasswordFlow(null);
+      } else {
+        await shareSessionRecordingWithPartner(
+          passwordFlow.sessionId,
+          password ? { sharePassword: password } : undefined
+        );
+        setPasswordFlow(null);
+        void reportsQ.refetch();
+      }
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Request failed.";
+      if (passwordFlow.mode === "open") {
+        setPasswordError(msg);
+      } else {
+        Alert.alert("Share failed", msg);
+        setPasswordFlow(null);
+      }
+    } finally {
+      setPasswordBusy(false);
+    }
   };
 
   const onRefresh = useCallback(() => { void reportsQ.refetch(); }, [reportsQ]);
@@ -975,6 +1064,18 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         watermarkEmail={(user as { email?: string } | null)?.email}
         recordingRenditions={viewer?.recordingRenditions}
         recordingQuality={viewer?.recordingQuality}
+      />
+      <SessionRecordingPasswordSheet
+        visible={!!passwordFlow}
+        mode={passwordFlow?.mode ?? "open"}
+        busy={passwordBusy}
+        error={passwordError}
+        onClose={() => {
+          if (passwordBusy) return;
+          setPasswordFlow(null);
+          setPasswordError(null);
+        }}
+        onSubmit={(pw) => void submitPasswordFlow(pw)}
       />
     </>
   );

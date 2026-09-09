@@ -701,6 +701,7 @@ export function SessionExtensionModal({
               autoCapitalize="characters"
               editable={!promoApplied && !promoValidating}
               placeholder="ENTER CODE"
+              placeholderTextColor={meetingTheme.placeholderOnDark}
               onChangeText={(t) => {
                 setCouponCode(t.toUpperCase());
                 if (promoError) setPromoError(null);
@@ -743,7 +744,12 @@ export function SessionExtensionModal({
               style={[styles.payChip, paymentMethod === "wallet" && styles.payChipActive]}
               onPress={() => setPaymentMethod("wallet")}
             >
-              <Text style={styles.payChipText}>
+              <Text
+                style={[
+                  styles.payChipText,
+                  paymentMethod === "wallet" && styles.payChipTextActive,
+                ]}
+              >
                 Wallet{wallet.canPayWithWallet ? " · Recommended" : ""}
               </Text>
             </Pressable>
@@ -751,7 +757,12 @@ export function SessionExtensionModal({
               style={[styles.payChip, paymentMethod === "card" && styles.payChipActive]}
               onPress={() => setPaymentMethod("card")}
             >
-              <Text style={styles.payChipText}>
+              <Text
+                style={[
+                  styles.payChipText,
+                  paymentMethod === "card" && styles.payChipTextActive,
+                ]}
+              >
                 Card{!wallet.canPayWithWallet ? " · Recommended" : ""}
               </Text>
             </Pressable>
@@ -771,6 +782,7 @@ export function SessionExtensionModal({
                 secureTextEntry
                 maxLength={6}
                 placeholder="6-digit wallet PIN"
+                placeholderTextColor={meetingTheme.placeholderOnDark}
                 value={pin}
                 onChangeText={setPin}
               />
@@ -818,7 +830,7 @@ export function SessionExtensionModal({
                 ? `Pay $${mixedSplit.walletPortion.toFixed(2)} wallet + $${mixedSplit.cardPortion.toFixed(2)} card`
                 : `Pay $${extensionChargeTotal.toFixed(2)}`
           }
-          onPress={handlePay}
+          onPress={() => void handlePay()}
           disabled={payDisabled}
           fullWidth
         />
@@ -950,10 +962,17 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radii.xl,
     padding: space.lg,
     gap: space.sm,
+    borderWidth: 1,
+    borderColor: meetingTheme.borderOnDark25,
+    shadowColor: meetingTheme.black,
+    shadowOpacity: 0.28,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: -6 },
+    elevation: 16,
   },
   header: { flexDirection: "row", alignItems: "center", gap: space.sm },
   title: { ...typography.titleSm, color: meetingTheme.text, flex: 1 },
-  sub: { ...typography.bodySm, color: meetingTheme.textMuted },
+  sub: { ...typography.bodySm, color: meetingTheme.textMuted, lineHeight: 20 },
   timerPausedBanner: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -980,9 +999,17 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: meetingTheme.border,
+    borderColor: meetingTheme.borderOnDark25,
+    backgroundColor: meetingTheme.buttonSecondary,
   },
-  chipActive: { backgroundColor: meetingTheme.primary, borderColor: meetingTheme.primary },
+  chipActive: {
+    backgroundColor: meetingTheme.primary,
+    borderColor: meetingTheme.primary,
+    shadowColor: meetingTheme.white,
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 0 },
+  },
   chipText: { ...typography.label, color: meetingTheme.textSecondary },
   chipTextActive: { color: meetingTheme.textOnPrimary },
   price: { ...typography.titleMd, color: meetingTheme.primary, textAlign: "center" },
@@ -1007,11 +1034,20 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: meetingTheme.border,
+    borderColor: meetingTheme.borderOnDark25,
+    backgroundColor: meetingTheme.buttonSecondary,
     alignItems: "center",
   },
-  payChipActive: { backgroundColor: meetingTheme.primary, borderColor: meetingTheme.primary },
+  payChipActive: {
+    backgroundColor: meetingTheme.primary,
+    borderColor: meetingTheme.primary,
+    shadowColor: meetingTheme.white,
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 0 },
+  },
   payChipText: { ...typography.label, color: meetingTheme.textSecondary },
+  payChipTextActive: { color: meetingTheme.textOnPrimary },
   planDiscountHint: {
     ...typography.bodySm,
     color: meetingTheme.success ?? "#15803d",
@@ -1023,12 +1059,13 @@ const styles = StyleSheet.create({
   promoInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: meetingTheme.border,
+    borderColor: meetingTheme.inputBorderOnDark,
     borderRadius: radii.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
     ...typography.bodySm,
     color: meetingTheme.text,
+    backgroundColor: meetingTheme.surfaceElevated,
   },
   promoBtn: {
     paddingHorizontal: 14,
@@ -1040,16 +1077,25 @@ const styles = StyleSheet.create({
   promoBtnText: { ...typography.label, color: meetingTheme.textOnPrimary },
   pinInput: {
     borderWidth: 1,
-    borderColor: meetingTheme.border,
+    borderColor: meetingTheme.inputBorderOnDark,
     borderRadius: radii.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginTop: space.xs,
     color: meetingTheme.text,
+    backgroundColor: meetingTheme.surfaceElevated,
   },
   walletHint: { ...typography.caption, color: meetingTheme.textMuted },
   shortfallRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   shortfallText: { ...typography.caption, color: meetingTheme.danger },
   addFundsLink: { ...typography.caption, color: meetingTheme.primary, fontWeight: "700" },
-  recoveryBanner: { gap: space.sm, marginTop: space.xs },
+  recoveryBanner: {
+    gap: space.sm,
+    marginTop: space.xs,
+    padding: space.sm,
+    borderRadius: radii.md,
+    backgroundColor: meetingTheme.overlaySoft,
+    borderWidth: 1,
+    borderColor: meetingTheme.dangerMuted,
+  },
 });

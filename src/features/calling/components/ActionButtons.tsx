@@ -3,7 +3,7 @@
  */
 
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { haptics, type HapticKind } from "../../../lib/haptics";
 import { useCall } from "../CallContext";
@@ -48,7 +48,7 @@ type Props = {
 };
 
 const BTN = 38;
-const BTN_END = 38;
+const BTN_END_H = 38;
 const ICON = 18;
 
 export function ActionButtons({
@@ -88,7 +88,7 @@ export function ActionButtons({
         if (h > 0) onLayoutHeight?.(h);
       }}
     >
-      {/* ponytail: horizontal scroll so End doesn't wrap onto a 2nd row on narrow phones */}
+      {/* ponytail: horizontal scroll so Leave lesson doesn't wrap onto a 2nd row on narrow phones */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -224,10 +224,10 @@ export function ActionButtons({
           onPress={hangUp}
           accessibilityLabel={leaveLessonHangupLabel(!!isTrainer)}
           danger
-          large
+          wide
           haptic="warning"
         >
-          <Icon name="phone-hangup" size={ICON + 2} color={meetingTheme.white} />
+          <Text style={styles.endLabel}>{leaveLessonHangupLabel(!!isTrainer)}</Text>
         </RoundButton>
       </ScrollView>
     </View>
@@ -239,7 +239,7 @@ function RoundButton({
   onPress,
   accessibilityLabel,
   danger,
-  large,
+  wide,
   active,
   disabled,
   haptic = "tap",
@@ -248,7 +248,7 @@ function RoundButton({
   onPress: () => void;
   accessibilityLabel: string;
   danger?: boolean;
-  large?: boolean;
+  wide?: boolean;
   active?: boolean;
   disabled?: boolean;
   haptic?: HapticKind;
@@ -268,7 +268,7 @@ function RoundButton({
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [
         styles.btn,
-        large && styles.btnLarge,
+        wide && styles.btnWide,
         danger ? styles.btnDanger : styles.btnDefault,
         active && styles.btnActive,
         disabled && styles.btnDisabled,
@@ -315,12 +315,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: meetingTheme.border,
   },
-  btnLarge: {
-    width: BTN_END,
-    height: BTN_END,
-    borderRadius: BTN_END / 2,
+  btnWide: {
+    width: "auto",
+    minWidth: 72,
+    height: BTN_END_H,
+    paddingHorizontal: 10,
+    borderRadius: BTN_END_H / 2,
     backgroundColor: meetingTheme.danger,
     borderColor: meetingTheme.danger,
+  },
+  endLabel: {
+    color: meetingTheme.white,
+    fontSize: 11,
+    fontWeight: "700",
   },
   btnDefault: {},
   btnDanger: {

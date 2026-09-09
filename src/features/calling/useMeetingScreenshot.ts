@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type RefObject } from "react";
 import { Alert, Dimensions, PixelRatio, Platform, View } from "react-native";
 import { captureRef } from "react-native-view-shot";
 import * as FileSystem from "expo-file-system/legacy";
+import { withLessonCaptureInsecure } from "netqwix-meeting-native";
 import { putFileToPresignedUrl } from "../../lib/presignedPut";
 import {
   extractPresignedPutUrl,
@@ -161,38 +162,40 @@ export function useMeetingScreenshot({
   const tryViewShot = useCallback(
     async (ref: RefObject<View | null>, extra?: Record<string, unknown>) => {
       if (!ref.current) return null;
-      try {
-        const captureWidth =
-          typeof extra?.width === "number" && extra.width > 0
-            ? Math.round(extra.width)
-            : SCREEN_CAPTURE_WIDTH;
-        const captureQuality =
-          typeof extra?.quality === "number" && extra.quality > 0
-            ? extra.quality
-            : CAPTURE_JPEG_QUALITY;
-        const captureOptions: Record<string, unknown> = {
-          format: "jpg",
-          quality: captureQuality,
-          result: "tmpfile",
-          width: captureWidth,
-        };
-        if (typeof extra?.height === "number" && extra.height > 0) {
-          captureOptions.height = Math.round(extra.height);
+      return withLessonCaptureInsecure(async () => {
+        try {
+          const captureWidth =
+            typeof extra?.width === "number" && extra.width > 0
+              ? Math.round(extra.width)
+              : SCREEN_CAPTURE_WIDTH;
+          const captureQuality =
+            typeof extra?.quality === "number" && extra.quality > 0
+              ? extra.quality
+              : CAPTURE_JPEG_QUALITY;
+          const captureOptions: Record<string, unknown> = {
+            format: "jpg",
+            quality: captureQuality,
+            result: "tmpfile",
+            width: captureWidth,
+          };
+          if (typeof extra?.height === "number" && extra.height > 0) {
+            captureOptions.height = Math.round(extra.height);
+          }
+          const { width: _w, height: _h, quality: _q, ...restExtra } = extra ?? {};
+          const uri = await captureRef(ref, {
+            ...restExtra,
+            ...captureOptions,
+          });
+          const normalized = uri.split("?")[0];
+          const info = await FileSystem.getInfoAsync(normalized);
+          if (info.exists && "size" in info && typeof info.size === "number") {
+            if (info.size >= MIN_CAPTURE_BYTES) return uri;
+          }
+        } catch (e) {
+          if (__DEV__) console.warn("[meeting] view-shot capture failed", e);
         }
-        const { width: _w, height: _h, quality: _q, ...restExtra } = extra ?? {};
-        const uri = await captureRef(ref, {
-          ...restExtra,
-          ...captureOptions,
-        });
-        const normalized = uri.split("?")[0];
-        const info = await FileSystem.getInfoAsync(normalized);
-        if (info.exists && "size" in info && typeof info.size === "number") {
-          if (info.size >= MIN_CAPTURE_BYTES) return uri;
-        }
-      } catch (e) {
-        if (__DEV__) console.warn("[meeting] view-shot capture failed", e);
-      }
-      return null;
+        return null;
+      });
     },
     []
   );
@@ -241,12 +244,14 @@ export function useMeetingScreenshot({
         delay(COMPOSITE_LAYOUT_DELAY_MS).then(() => undefined),
       ]);
       await delay(40);
-      const raw = await captureRef(compositeHostRef, {
-        format: "jpg",
-        quality: CAPTURE_JPEG_QUALITY,
-        result: "tmpfile",
-        width: 1923,
-      });
+      const raw = await withLessonCaptureInsecure(() =>
+        captureRef(compositeHostRef, {
+          format: "jpg",
+          quality: CAPTURE_JPEG_QUALITY,
+          result: "tmpfile",
+          width: 1923,
+        })
+      );
       setCompositeFrameUris([]);
       framesReadyPromiseRef.current = null;
       return acceptNonBlankCapture(raw);

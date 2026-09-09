@@ -239,6 +239,40 @@ export function AutoTopUpScreen() {
           />
         ) : null}
 
+        {rule?.lastStatus === "failed" ? (
+          <Card
+            variant="outlined"
+            padding="md"
+            style={[styles.card, { borderColor: c.danger, backgroundColor: c.dangerSubtle }]}
+          >
+            <Text style={[styles.rowLabel, { color: c.dangerText }]}>
+              {t("wallet.autoTopUp.lastFailedTitle", {
+                defaultValue: "Last auto top-up failed",
+              })}
+            </Text>
+            <Text style={[styles.rowSub, { color: c.dangerText }]}>
+              {rule.lastError
+                ? t(`wallet.autoTopUp.error.${rule.lastError}`, {
+                    defaultValue: rule.lastError.replace(/_/g, " "),
+                  })
+                : t("wallet.autoTopUp.lastFailedBody", {
+                    defaultValue: "Update your card and try again, or top up manually.",
+                  })}
+            </Text>
+            <Pressable
+              onPress={() => navigation.navigate("WalletPaymentMethods")}
+              style={{ marginTop: space.sm }}
+              accessibilityRole="button"
+            >
+              <Text style={{ color: c.brandNavy, fontWeight: "700", fontSize: 13 }}>
+                {t("wallet.autoTopUp.updateCardCta", {
+                  defaultValue: "Update payment method",
+                })}
+              </Text>
+            </Pressable>
+          </Card>
+        ) : null}
+
         <Card variant="outlined" padding="md" style={styles.card}>
           <View style={styles.switchRow}>
             <View style={{ flex: 1 }}>
@@ -347,13 +381,24 @@ export function AutoTopUpScreen() {
           </View>
         </Pressable>
 
-        {rule?.lastTriggeredAt ? (
+        {rule?.lastTriggeredAt || rule?.lastStatus ? (
           <Card variant="outlined" padding="md" style={styles.card}>
             <Text style={styles.rowLabel}>
               {t("wallet.autoTopUp.lastFired", { defaultValue: "Last reload" })}
             </Text>
-            <Text style={styles.rowSub}>
-              {new Date(rule.lastTriggeredAt).toLocaleString()} ·{" "}
+            <Text
+              style={[
+                styles.rowSub,
+                rule.lastStatus === "failed"
+                  ? { color: c.danger, fontWeight: "600" }
+                  : rule.lastStatus === "succeeded"
+                    ? { color: c.success, fontWeight: "600" }
+                    : null,
+              ]}
+            >
+              {rule.lastTriggeredAt
+                ? `${new Date(rule.lastTriggeredAt).toLocaleString()} · `
+                : ""}
               {rule.lastStatus
                 ? t(`wallet.autoTopUp.status.${rule.lastStatus}`, {
                     defaultValue: rule.lastStatus,

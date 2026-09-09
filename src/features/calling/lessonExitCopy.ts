@@ -8,7 +8,7 @@ import { ROLE_LABEL, yourPartnerRole } from "../../lib/intl/terminology";
 export type DepartureRole = "trainer" | "trainee";
 
 export function leaveLessonHangupLabel(_isTrainer: boolean): string {
-  return "End";
+  return "Leave lesson";
 }
 
 export function leaveLessonConfirmTitle(): string {

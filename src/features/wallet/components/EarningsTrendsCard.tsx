@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import * as FileSystem from "expo-file-system/legacy";
 import React, { useMemo, useState } from "react";
 import { Alert, Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { apiClient } from "../../../api/client";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -13,8 +14,23 @@ import {
   buildTrainerEarningsCsvUrl,
   fetchTrainerEarningsSeries,
 } from "../walletApi";
+import { fetchStorageInfo } from "../../home/api/homeApi";
+import { openHomeStackScreen } from "../../../navigation/openShellSurface";
 
 type Range = "weekly" | "monthly";
+
+function analyticsRank(level: string | undefined): number {
+  switch (String(level || "basic")) {
+    case "full":
+      return 3;
+    case "advanced":
+      return 2;
+    case "standard":
+      return 1;
+    default:
+      return 0;
+  }
+}
 
 /**
  * Trainer-side earnings trends with a lightweight bar chart and a CSV
@@ -27,13 +43,29 @@ export function EarningsTrendsCard() {
   const c = useThemeColors();
   const styles = useStyles();
   const fmt = useCurrencyFormatter();
+  const navigation = useNavigation();
   const [range, setRange] = useState<Range>("weekly");
   const [downloading, setDownloading] = useState(false);
+
+  const storageQ = useQuery({
+    queryKey: queryKeys.storage.info,
+    queryFn: fetchStorageInfo,
+    staleTime: 60_000,
+  });
+  const analyticsLevel = String(
+    (storageQ.data?.entitlements as { analyticsLevel?: string } | undefined)
+      ?.analyticsLevel || "basic"
+  );
+  const levelRank = analyticsRank(analyticsLevel);
+  const canTrends = levelRank >= 1;
+  const canCsv = levelRank >= 2;
+  const canMonthly = levelRank >= 1;
 
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.wallet.trainerEarningsSeries(range),
     queryFn: () => fetchTrainerEarningsSeries(range),
     staleTime: 5 * 60_000,
+    enabled: canTrends,
   });
 
   const series = data?.series ?? [];
@@ -43,6 +75,13 @@ export function EarningsTrendsCard() {
   );
 
   const handleExport = async () => {
+    if (!canCsv) {
+      Alert.alert(
+        t("earningsTrends.exportTitle"),
+        "CSV export is included with Pro and Max locker plans."
+      );
+      return;
+    }
     try {
       setDownloading(true);
       const csvPath = buildTrainerEarningsCsvUrl(range);
@@ -78,6 +117,26 @@ export function EarningsTrendsCard() {
     }
   };
 
+  if (!canTrends) {
+    return (
+      <View style={[styles.card, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
+        <Text style={[styles.title, { color: c.text }]}>{t("earningsTrends.title")}</Text>
+        <Text style={[typography.bodySm, { color: c.textMuted, marginTop: 8 }]}>
+          Earnings trends unlock on Plus locker and above.
+        </Text>
+        <Pressable
+          onPress={() => openHomeStackScreen(navigation as any, "StoragePlan")}
+          style={[
+            styles.exportBtn,
+            { borderColor: c.brandNavy, marginTop: space.md, alignSelf: "flex-start" },
+          ]}
+        >
+          <Text style={[styles.exportText, { color: c.brandNavy }]}>View locker plans</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.card, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
       <View style={styles.headerRow}>
@@ -96,10 +155,10 @@ export function EarningsTrendsCard() {
         </View>
         <Pressable
           onPress={handleExport}
-          disabled={downloading || isLoading}
+          disabled={downloading || isLoading || !canCsv}
           style={[
             styles.exportBtn,
-            { borderColor: c.brandNavy, opacity: downloading ? 0.5 : 1 },
+            { borderColor: c.brandNavy, opacity: downloading || !canCsv ? 0.5 : 1 },
           ]}
           accessibilityRole="button"
           accessibilityLabel={t("earningsTrends.exportA11y")}
@@ -113,6 +172,7 @@ export function EarningsTrendsCard() {
 
       <View style={styles.segments}>
         {(["weekly", "monthly"] as const).map((opt) => {
+          if (opt === "monthly" && !canMonthly) return null;
           const active = range === opt;
           return (
             <Pressable

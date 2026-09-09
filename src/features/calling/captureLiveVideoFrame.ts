@@ -3,6 +3,7 @@ import { captureRef } from "react-native-view-shot";
 import type { View } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import type { MediaStream } from "react-native-webrtc";
+import { withLessonCaptureInsecure } from "netqwix-meeting-native";
 
 import { acceptNonBlankCapture } from "./captureQuality";
 
@@ -57,24 +58,26 @@ export async function captureLiveVideoFrame(
   ref: RefObject<View | null>,
   options?: { maxAttempts?: number; settleMs?: number }
 ): Promise<string | null> {
-  const maxAttempts = options?.maxAttempts ?? (Platform.OS === "android" ? 6 : 4);
-  const settleMs = options?.settleMs ?? (Platform.OS === "android" ? 120 : 72);
+  return withLessonCaptureInsecure(async () => {
+    const maxAttempts = options?.maxAttempts ?? (Platform.OS === "android" ? 6 : 4);
+    const settleMs = options?.settleMs ?? (Platform.OS === "android" ? 120 : 72);
 
-  const strategies: Record<string, unknown>[] =
-    Platform.OS === "ios"
-      ? [
-          { snapshotContent: "texture" },
-          { snapshotContent: "renderInContext" },
-          {},
-        ]
-      : [{}, { snapshotContent: "texture" }, { snapshotContent: "renderInContext" }];
+    const strategies: Record<string, unknown>[] =
+      Platform.OS === "ios"
+        ? [
+            { snapshotContent: "texture" },
+            { snapshotContent: "renderInContext" },
+            {},
+          ]
+        : [{}, { snapshotContent: "texture" }, { snapshotContent: "renderInContext" }];
 
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    await delay(settleMs + attempt * 60);
-    for (const strategy of strategies) {
-      const uri = await tryCaptureRef(ref, strategy);
-      if (uri) return uri;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      await delay(settleMs + attempt * 60);
+      for (const strategy of strategies) {
+        const uri = await tryCaptureRef(ref, strategy);
+        if (uri) return uri;
+      }
     }
-  }
-  return null;
+    return null;
+  });
 }

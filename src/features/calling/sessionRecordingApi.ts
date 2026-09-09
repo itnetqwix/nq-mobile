@@ -84,12 +84,14 @@ export type SessionRecordingPlaybackResult = {
 
 export async function resolveSessionRecordingPlaybackUrl(
   sessions: string,
-  quality?: RecordingQuality
+  quality?: RecordingQuality,
+  opts?: { sharePassword?: string | null }
 ): Promise<SessionRecordingPlaybackResult> {
   const res = await apiClient.post(API_ROUTES.report.sessionRecordingUrl, {
     sessions,
     disposition: "inline",
     ...(quality ? { quality } : {}),
+    ...(opts?.sharePassword ? { share_password: String(opts.sharePassword) } : {}),
   });
   const body = unwrap(res.data);
   const url = body?.url;
@@ -106,11 +108,13 @@ export async function resolveSessionRecordingPlaybackUrl(
 }
 
 export async function resolveSessionRecordingDownloadUrl(
-  sessions: string
+  sessions: string,
+  opts?: { sharePassword?: string | null }
 ): Promise<string> {
   const res = await apiClient.post(API_ROUTES.report.sessionRecordingUrl, {
     sessions,
     disposition: "attachment",
+    ...(opts?.sharePassword ? { share_password: String(opts.sharePassword) } : {}),
   });
   const body = unwrap(res.data);
   const url = body?.url;
@@ -121,9 +125,13 @@ export async function resolveSessionRecordingDownloadUrl(
 }
 
 export async function shareSessionRecordingWithPartner(
-  sessions: string
+  sessions: string,
+  opts?: { sharePassword?: string | null }
 ): Promise<void> {
-  await apiClient.post(API_ROUTES.report.shareSessionRecording, { sessions });
+  await apiClient.post(API_ROUTES.report.shareSessionRecording, {
+    sessions,
+    ...(opts?.sharePassword ? { share_password: String(opts.sharePassword) } : {}),
+  });
 }
 
 export async function hideSessionRecording(sessions: string): Promise<void> {

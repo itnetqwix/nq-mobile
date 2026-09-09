@@ -9,6 +9,10 @@ import type { Socket } from "socket.io-client";
 
 import { INSTANT_LESSON_SOCKET_EVENTS } from "../../lib/sessions/sessionContract";
 import {
+  acquireLessonCaptureInsecureHold,
+  releaseLessonCaptureInsecureHold,
+} from "netqwix-meeting-native";
+import {
   startInstantLessonAudioCapture,
   type InstantRecordingCaptureHandle,
 } from "./instantLessonRecordingCapture";
@@ -45,6 +49,7 @@ export type RecordingUiState = "idle" | "recording" | "paused";
 
 type RecordingGate = {
   can_record: boolean;
+  can_record_reason?: "ok" | "plan" | "quota";
   plan_id?: string;
   recording_max_height?: number;
   recording_quality_label?: string | null;
@@ -89,14 +94,20 @@ export function useInstantLessonRecording({
   const [consentOpen, setConsentOpen] = useState(false);
   const [joinOptInOpen, setJoinOptInOpen] = useState(false);
   const hadUploadedTakeRef = useRef(false);
+  const [hadRecordingThisSession, setHadRecordingThisSession] = useState(false);
   const [gate, setGate] = useState<RecordingGate | null>(null);
   const [gateLoadError, setGateLoadError] = useState<string | null>(null);
   const [screenCaptureWarning, setScreenCaptureWarning] = useState(false);
+  const [upgradePromptOpen, setUpgradePromptOpen] = useState(false);
   const [freezeRemoteForCapture, setFreezeRemoteForCapture] = useState(false);
+  /** Peer was notified that this device is being OS-captured (vs local lock). */
+  const [peerCaptureNotice, setPeerCaptureNotice] = useState(false);
   const startedRef = useRef(false);
   const joinPromptShownRef = useRef(false);
   const pendingRecordOnStartRef = useRef(false);
   const intentionalCaptureRef = useRef(false);
+  const insecureHoldActiveRef = useRef(false);
+  const osCaptureActiveRef = useRef(false);
   const captureRef = useRef<InstantRecordingCaptureHandle | null>(null);
   const frameSamplerRef = useRef<LessonStageFrameSamplerHandle | null>(null);
   const captureBurstRef = useRef(0);
@@ -131,6 +142,7 @@ export function useInstantLessonRecording({
       const rec = readiness?.recording as
         | {
             can_record?: boolean;
+            can_record_reason?: "ok" | "plan" | "quota";
             plan_id?: string;
             recording_max_height?: number;
             recording_quality_label?: string | null;
@@ -147,6 +159,7 @@ export function useInstantLessonRecording({
       }
       const next: RecordingGate = {
         can_record: !!rec.can_record,
+        can_record_reason: rec.can_record_reason,
         plan_id: String(rec.plan_id || "free"),
         recording_max_height: Number(rec.recording_max_height || 0),
         recording_quality_label: rec.recording_quality_label ?? null,
@@ -169,6 +182,10 @@ export function useInstantLessonRecording({
   }, [refreshGate]);
 
   const canRecord = !!gate?.can_record;
+  const recordBlockedMessage =
+    gate?.can_record_reason === "quota"
+      ? "Free up locker space (need ~200 MB free) to record this lesson."
+      : "Needs a Locker & recording plan (Plus, Pro, or Max) — saved only in your locker.";
   const qualityLabel =
     gate?.recording_quality_label ||
     recordingQualityLabelFromLongEdge(gate?.recording_max_height) ||
@@ -289,6 +306,7 @@ export function useInstantLessonRecording({
           });
         }
         hadUploadedTakeRef.current = true;
+        setHadRecordingThisSession(true);
         pendingUploadRef.current = null;
         Alert.alert(
           "Recording saved",
@@ -322,6 +340,10 @@ export function useInstantLessonRecording({
       const sampler = frameSamplerRef.current;
       const frameDurationMs = sampler?.frameDurationMs;
       const frames = await stopStageSampler();
+      if (insecureHoldActiveRef.current) {
+        releaseLessonCaptureInsecureHold();
+        insecureHoldActiveRef.current = false;
+      }
       const audioHandle = captureRef.current;
       captureRef.current = null;
       startedRef.current = false;
@@ -422,6 +444,8 @@ export function useInstantLessonRecording({
         return;
       }
       if (intentionalCaptureRef.current || startedRef.current) return;
+      // Partner's device is being captured — notice only (they black out locally).
+      setPeerCaptureNotice(true);
       setScreenCaptureWarning(true);
     };
 
@@ -466,10 +490,7 @@ export function useInstantLessonRecording({
 
   const beginRecording = useCallback(async () => {
     if (!canRecord) {
-      Alert.alert(
-        "Recording",
-        "Upgrade to Plus to record this lesson into your locker."
-      );
+      setUpgradePromptOpen(true);
       return;
     }
     if (lessonTimerStatus !== "running" || !bothInLesson) {
@@ -491,15 +512,16 @@ export function useInstantLessonRecording({
       size.bitrate = gate.recording_bitrate;
     }
     if (size.width <= 0) {
-      Alert.alert(
-        "Recording",
-        "Upgrade to Plus to record this lesson into your locker."
-      );
+      Alert.alert("Recording", recordBlockedMessage);
       return;
     }
     captureMetaRef.current = { ...size, device_class: deviceClass };
     startedRef.current = true;
     intentionalCaptureRef.current = true;
+    if (!insecureHoldActiveRef.current) {
+      acquireLessonCaptureInsecureHold();
+      insecureHoldActiveRef.current = true;
+    }
     const cap = await startInstantLessonAudioCapture();
     if (!cap) {
       Alert.alert(
@@ -508,6 +530,10 @@ export function useInstantLessonRecording({
       );
       startedRef.current = false;
       intentionalCaptureRef.current = false;
+      if (insecureHoldActiveRef.current) {
+        releaseLessonCaptureInsecureHold();
+        insecureHoldActiveRef.current = false;
+      }
       captureMetaRef.current = null;
       return;
     }
@@ -519,6 +545,7 @@ export function useInstantLessonRecording({
     setElapsedSeconds(0);
     startStageSamplerIfNeeded(size.fps);
     setLocalRecordingLive(true);
+    setHadRecordingThisSession(true);
     setRecordingUiState("recording");
     emitRecording(true, true);
   }, [
@@ -527,7 +554,10 @@ export function useInstantLessonRecording({
     emitRecording,
     ensureMicOn,
     gate?.plan_id,
+    gate?.recording_bitrate,
+    gate?.recording_fps,
     lessonTimerStatus,
+    recordBlockedMessage,
     startStageSamplerIfNeeded,
   ]);
 
@@ -621,14 +651,11 @@ export function useInstantLessonRecording({
   const openStartFlow = useCallback(() => {
     if (localRecordingLive || startedRef.current) return;
     if (!canRecord) {
-      Alert.alert(
-        "Recording",
-        "Upgrade to Plus — saved only in your locker."
-      );
+      setUpgradePromptOpen(true);
       return;
     }
     setConsentOpen(true);
-  }, [canRecord, localRecordingLive]);
+  }, [canRecord, localRecordingLive, recordBlockedMessage]);
 
   const toggleRecording = useCallback(() => {
     if (localRecordingLive || startedRef.current) {
@@ -647,7 +674,9 @@ export function useInstantLessonRecording({
     const now = Date.now();
     if (now - captureBurstRef.current < 5000) return;
     captureBurstRef.current = now;
+    osCaptureActiveRef.current = true;
     setFreezeRemoteForCapture(true);
+    setPeerCaptureNotice(false);
     setScreenCaptureWarning(true);
     socket?.emit(INSTANT_LESSON_SOCKET_EVENTS.SCREEN_CAPTURE_DETECTED, {
       userInfo: { from_user: myId, to_user: peerId },
@@ -655,10 +684,21 @@ export function useInstantLessonRecording({
     });
   }, [myId, peerId, sessionId, socket]);
 
+  /** Acknowledge the notice only — keep blackout while OS capture is still active. */
   const dismissScreenCaptureWarning = useCallback(() => {
     setScreenCaptureWarning(false);
+    setPeerCaptureNotice(false);
+  }, []);
+
+  /** Clear lock when OS capture ends or the live call leaves. */
+  const clearCaptureLock = useCallback(() => {
+    osCaptureActiveRef.current = false;
+    setScreenCaptureWarning(false);
+    setPeerCaptureNotice(false);
     setFreezeRemoteForCapture(false);
   }, []);
+
+  const captureLockActive = freezeRemoteForCapture;
 
   const showRecordingBar =
     INSTANT_RECORDING_CAPTURE_ENABLED &&
@@ -674,7 +714,7 @@ export function useInstantLessonRecording({
 
   const recordButtonDisabled = !canRecord || uploading;
   const recordButtonTitle = !canRecord
-    ? "Upgrade to Plus — saved only in your locker."
+    ? recordBlockedMessage
     : uploading
       ? "Saving…"
       : recordingUiState === "recording"
@@ -713,6 +753,7 @@ export function useInstantLessonRecording({
     resumeRecording,
     peerRecordingLive,
     uploading,
+    hadRecordingThisSession,
     finalizeAndUpload,
     traineeNoticeOpen,
     dismissTraineeNotice: () => setTraineeNoticeOpen(false),
@@ -732,10 +773,15 @@ export function useInstantLessonRecording({
     recordButtonDisabled,
     recordButtonTitle,
     screenCaptureWarning,
+    peerCaptureNotice,
     freezeRemoteForCapture,
+    captureLockActive,
     reportScreenCapture,
     dismissScreenCaptureWarning,
+    clearCaptureLock,
     gateLoadError,
     refreshGate,
+    upgradePromptOpen,
+    dismissUpgradePrompt: () => setUpgradePromptOpen(false),
   };
 }

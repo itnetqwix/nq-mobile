@@ -400,8 +400,10 @@ export function CommunityScreen() {
     const trainers = members.filter(
       (m: any) => String(m._id) !== currentUserId && isCommunityTrainer(m)
     );
+    const featured = trainers.filter((m: any) => m?.featured_by_netqwix === true);
     const live = trainers.filter((m) => isMemberLive(m));
-    const pool = live.length > 0 ? live : trainers;
+    const pool =
+      featured.length > 0 ? featured : live.length > 0 ? live : trainers;
     return pool.slice(0, 5);
   }, [members, currentUserId, isMemberLive]);
 

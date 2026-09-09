@@ -58,7 +58,7 @@ export function MeetingStatusOverlays({
   meetingStatusBannerVisible,
 }: MeetingStatusOverlaysProps) {
   const joinBannerVisible = !!(meetingStatusBanner && !statusBannerDismissed);
-  const readinessTop = chromeTop + 48;
+  const readinessTop = chromeTop + 62;
   const joinBannerTop = readinessBanner ? readinessTop + 52 : readinessTop;
 
   return (
@@ -78,8 +78,8 @@ export function MeetingStatusOverlays({
       {!isTrainer && peerCapturing ? (
         <View
           pointerEvents="none"
-          // Offset below the connection-quality pill (~38px) so they don't collide
-          style={[meetingSurfaceStyles.peerScreenshotChip, { top: chromeTop + 46 }]}
+          // Keep this below the top tool row and quality chip.
+          style={[meetingSurfaceStyles.peerScreenshotChip, { top: chromeTop + 92 }]}
           accessibilityRole="text"
           accessibilityLiveRegion="polite"
         >
@@ -122,7 +122,7 @@ export function MeetingStatusOverlays({
       ) : null}
 
       <MeetingPeerJoinedToast
-        topOffset={chromeTop + (meetingStatusBannerVisible ? 108 : 48)}
+        topOffset={chromeTop + (meetingStatusBannerVisible ? 124 : 62)}
       />
     </>
   );

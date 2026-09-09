@@ -121,6 +121,8 @@ export type MeetingSessionModalsProps = {
   handoffSummary: SessionHandoffSummary | null;
   ratingDoneThisSession: boolean;
   onExit: () => void;
+  recordingSaving?: boolean;
+  hadRecording?: boolean;
 };
 
 export function MeetingSessionModals(props: MeetingSessionModalsProps) {
@@ -187,6 +189,8 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
     handoffSummary,
     ratingDoneThisSession,
     onExit,
+    recordingSaving = false,
+    hadRecording = false,
   } = props;
 
   const extensionPrefetch = useExtensionPickerPrefetch(
@@ -482,6 +486,8 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
         summary={handoffSummary}
         isTrainer={isTrainer}
         ratingAlreadyDone={ratingDoneThisSession}
+        recordingSaving={recordingSaving}
+        hadRecording={hadRecording || recordingSaving}
         onRate={() => {
           setHandoffOpen(false);
           setRatingsOpen(true);

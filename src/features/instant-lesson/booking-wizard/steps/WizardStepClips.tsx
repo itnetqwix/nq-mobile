@@ -15,7 +15,7 @@ import { space, useThemeColors } from "../../../../theme";
 import type { ClipRow } from "../../instantLessonClipsApi";
 import { MAX_CLIPS } from "../constants";
 import { useSharedStepStyles } from "../sharedStepStyles";
-import { ClipPickerRow } from "../../components/ClipPickerRow";
+import { LockerClipTile } from "../../components/LockerClipTile";
 import { Icon } from "@/components/ui";
 
 type Props = {
@@ -44,7 +44,12 @@ export function WizardStepClips({
 
   return (
     <View testID="wizard-step-clips" style={sharedStepStyles.card}>
-      <Text style={sharedStepStyles.sectionTitle}>Videos (optional)</Text>
+      <View style={styles.headerRow}>
+        <Text style={sharedStepStyles.sectionTitle}>Videos (optional)</Text>
+        <Text style={sharedStepStyles.mutedSmall}>
+          {selectedClipIds.length}/{MAX_CLIPS}
+        </Text>
+      </View>
       <Text style={sharedStepStyles.muted}>
         Pick up to {MAX_CLIPS} clips from your locker, including videos shared with you.
       </Text>
@@ -74,20 +79,25 @@ export function WizardStepClips({
               />
             }
           >
-            {flatClips.map((clip, index) => (
-              <ClipPickerRow
-                key={`wizard-clip-${String(clip._id ?? "row")}-${index}`}
-                clip={clip}
-                selected={selectedClipIds.includes(clip._id)}
-                onToggle={onToggleClip}
-              />
-            ))}
+            <View style={styles.grid}>
+              {flatClips.map((clip, index) => {
+                const id = String(clip._id);
+                const selected = selectedClipIds.includes(id);
+                const atMax = selectedClipIds.length >= MAX_CLIPS && !selected;
+                return (
+                  <LockerClipTile
+                    key={`wizard-clip-${id}-${index}`}
+                    clip={clip}
+                    selected={selected}
+                    disabled={atMax}
+                    onToggle={onToggleClip}
+                  />
+                );
+              })}
+            </View>
           </ScrollView>
         </View>
       )}
-      <Text style={sharedStepStyles.mutedSmall}>
-        Selected: {selectedClipIds.length} / {MAX_CLIPS}
-      </Text>
 
       <View style={sharedStepStyles.rowGap}>
         <Pressable testID="wizard-clips-skip" style={sharedStepStyles.secondaryBtn} onPress={onSkip}>
@@ -103,6 +113,19 @@ export function WizardStepClips({
 }
 
 const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+  },
   clipScrollWrap: { marginTop: space.sm },
-  clipScroll: { maxHeight: 260 },
+  clipScroll: { maxHeight: 320 },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: space.sm,
+    paddingBottom: space.sm,
+  },
 });

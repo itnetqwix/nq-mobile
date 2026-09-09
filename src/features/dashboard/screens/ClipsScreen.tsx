@@ -30,6 +30,7 @@ import { lockerMutated } from "../../../store/actions/cacheInvalidation";
 import { useAppDispatch } from "../../../store/hooks";
 import { LockerListShell } from "../components/locker/LockerListShell";
 import { LockerBrandFooter } from "../components/locker/LockerBrandFooter";
+import { LockerPlanUpgradeStrip } from "../components/locker/LockerPlanUpgradeStrip";
 import { LockerViewerModal, type LockerViewerMode, type LockerViewerPlaylistItem } from "../components/locker/LockerViewerModal";
 import { ClipUploadModal } from "../components/locker/ClipUploadModal";
 import { LibrarySubmissionSheet } from "../../clips/components/LibrarySubmissionSheet";
@@ -934,6 +935,7 @@ export function ClipsScreen() {
         renderSkeletonRow={() => <ClipSectionSkeleton rows={3} />}
         listFooter={<LockerBrandFooter />}
       >
+        <LockerPlanUpgradeStrip />
         <TrainerReviewHubCard />
         {tab === "mine" && shareMode ? (
           <View style={styles.shareBar}>

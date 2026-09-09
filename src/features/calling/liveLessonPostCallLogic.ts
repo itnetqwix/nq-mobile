@@ -13,6 +13,41 @@ export function shouldDeferPostCallOnLessonEnd(args: {
   return false;
 }
 
+/**
+ * Hide "Video Syncing…" / loading banners once the lesson is ending or
+ * post-call UI owns the screen — endCall() drops peer ready flags and would
+ * otherwise resurrect readiness copy on the meeting surface.
+ */
+export function shouldSuppressReadinessBanner(args: {
+  timerStatus: string;
+  postCallFlowStarted: boolean;
+  awaitingPartnerEnd: boolean;
+  hasEndedNotice: boolean;
+  ratingsOpen: boolean;
+  wrapUpOpen: boolean;
+  handoffOpen: boolean;
+}): boolean {
+  if (args.timerStatus === "ended") return true;
+  if (args.postCallFlowStarted) return true;
+  if (args.awaitingPartnerEnd) return true;
+  if (args.hasEndedNotice) return true;
+  if (args.ratingsOpen || args.wrapUpOpen || args.handoffOpen) return true;
+  return false;
+}
+
+/** Rejoin-blocked is lobby/rejoin-entry only — never mid-meeting post-call. */
+export function shouldShowInMeetingRejoinBlocked(args: {
+  joinCode: string | null | undefined;
+  postCallFlowStarted: boolean;
+  awaitingPartnerEnd: boolean;
+  timerStatus: string;
+}): boolean {
+  if (args.joinCode !== "departure_rejoin_blocked") return false;
+  if (args.postCallFlowStarted || args.awaitingPartnerEnd) return false;
+  if (args.timerStatus === "ended") return false;
+  return true;
+}
+
 /** QA #25: initiator cannot skip to post-call until the wait timeout, and never when partner chose Stay. */
 export function canInitiatorSkipWaiting(args: {
   awaitingPartnerTimedOut: boolean;

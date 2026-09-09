@@ -27,7 +27,7 @@ import {
   fetchMyClipsGrouped,
   flattenGroupedClips,
 } from "./instantLessonClipsApi";
-import { ClipPickerRow } from "./components/ClipPickerRow";
+import { LockerClipTile } from "./components/LockerClipTile";
 import { InstantLessonDeadlineChip } from "./components/InstantLessonDeadlineChip";
 import { Icon } from "@/components/ui";
 import {
@@ -175,14 +175,22 @@ export function InstantLessonTraineeModal() {
                 />
               }
             >
-              {flatClips.map((clip, index) => (
-                <ClipPickerRow
-                  key={`il-clip-${String(clip._id ?? "row")}-${index}`}
-                  clip={clip}
-                  selected={selectedIds.includes(clip._id)}
-                  onToggle={toggleClip}
-                />
-              ))}
+              <View style={styles.clipGrid}>
+                {flatClips.map((clip, index) => {
+                  const id = String(clip._id);
+                  const selected = selectedIds.includes(id);
+                  const atMax = selectedIds.length >= MAX_CLIPS && !selected;
+                  return (
+                    <LockerClipTile
+                      key={`il-clip-${id}-${index}`}
+                      clip={clip}
+                      selected={selected}
+                      disabled={atMax}
+                      onToggle={toggleClip}
+                    />
+                  );
+                })}
+              </View>
             </ScrollView>
           </>
         )}
@@ -367,7 +375,14 @@ function useStyles() {
         paddingVertical: 6,
       },
       uploadLinkText: { ...typography.bodyMd, fontWeight: "600", color: c.sidebarActive },
-      clipList: { maxHeight: 220 },
+      clipList: { maxHeight: 280 },
+      clipGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+        gap: space.sm,
+        paddingBottom: space.xs,
+      },
       emptyClips: { ...typography.bodySm, color: c.textMuted, fontStyle: "italic" },
       selectedCount: { ...typography.caption, color: c.textMuted },
       attachBtn: {

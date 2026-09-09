@@ -378,6 +378,13 @@ export function useMeetingPostCallFlow({
               void openPostCallFlow();
               return;
             }
+            // Soft departure accepted — if the lesson timer already ended (both
+            // peers hard-ended near-simultaneously), skip the wait overlay.
+            if (lessonTimerStatus === "ended") {
+              endCall();
+              void openPostCallFlow();
+              return;
+            }
             // Soft departure accepted — local call ends now; UI waits (up to
             // 12s, see awaitingPartnerTimedOut below) for the partner to
             // confirm before showing the full post-call flow.
@@ -405,7 +412,9 @@ export function useMeetingPostCallFlow({
       departure.clearPrompt,
       endCall,
       finishSessionWithReason,
+      isTrainer,
       lessonId,
+      lessonTimerStatus,
       onDepartureInitiated,
       openPostCallFlow,
       pushLocalToast,

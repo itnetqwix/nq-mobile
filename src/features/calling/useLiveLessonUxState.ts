@@ -43,6 +43,8 @@ type Args = {
   socketReconnectFailed: boolean;
   joinBlockReason?: string | null;
   joinCode?: string | null;
+  /** When true, skip in-meeting rejoin_blocked (lobby/rejoin entry still uses it). */
+  suppressRejoinBlockedModal?: boolean;
 };
 
 function formatCountdown(seconds: number): string {
@@ -72,6 +74,7 @@ export function useLiveLessonUxState(input: Args): LiveLessonUxState {
     socketReconnectFailed,
     joinBlockReason,
     joinCode,
+    suppressRejoinBlockedModal = false,
   } = input;
 
   const extensionPausedHint =
@@ -162,7 +165,11 @@ export function useLiveLessonUxState(input: Args): LiveLessonUxState {
     activeModal = null;
   } else if (departurePrompt) {
     activeModal = "departure_prompt";
-  } else if (joinCode === "departure_rejoin_blocked" && joinBlockReason) {
+  } else if (
+    !suppressRejoinBlockedModal &&
+    joinCode === "departure_rejoin_blocked" &&
+    joinBlockReason
+  ) {
     activeModal = "rejoin_blocked";
     rejoinBlockedReason = joinBlockReason;
   } else if (showExtensionWaitingCoach) {

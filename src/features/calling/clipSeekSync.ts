@@ -9,10 +9,10 @@ export const TRAINEE_SEEK_DEBOUNCE_MS = 100;
 export const TRAINER_SCRUB_EMIT_MS = 16;
 /**
  * Scrub seek tolerance (seconds) while dragging.
- * expo-video: raise tolerance during scrub for throughput; commit uses 0 for accuracy.
- * Web HTML5 `currentTime = progress` is effectively unconstrained mid-drag.
+ * expo-video: modest tolerance mid-scrub for throughput; commit uses 0 for accuracy.
+ * Tighter than 0.25 so remote scrub frames land closer to the trainer thumb.
  */
-export const SCRUB_SEEK_TOLERANCE_SEC = 0.25;
+export const SCRUB_SEEK_TOLERANCE_SEC = 0.12;
 /**
  * Android ExoPlayer `seekTo` is async. Coalesce mid-drag seeks (~15fps) when
  * filmstrip is still cold; warm strip uses still-only path instead.

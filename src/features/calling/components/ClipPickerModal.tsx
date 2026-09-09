@@ -80,9 +80,12 @@ export function ClipPickerModal({
         position: "absolute",
         top: 6,
         right: 6,
-        backgroundColor: palette.overlay,
-        borderRadius: space.xs,
-        padding: 2,
+        width: 22,
+        height: 22,
+        borderRadius: 11,
+        backgroundColor: palette.brandNavy,
+        alignItems: "center",
+        justifyContent: "center",
       },
     })
   );
@@ -486,13 +489,11 @@ export function ClipPickerModal({
                           borderRadius={radii.sm}
                           resizeMode="cover"
                         />
-                        <View style={local.checkWrap}>
-                          <Icon
-                            name={selected ? "checkbox" : "square-outline"}
-                            size={22}
-                            color={c.brandTextOn}
-                          />
-                        </View>
+                        {selected ? (
+                          <View style={local.checkWrap}>
+                            <Icon name="checkmark" size={14} color={c.brandTextOn} />
+                          </View>
+                        ) : null}
                       </View>
                       <Text style={overlay.title} numberOfLines={2}>
                         {clip.title || clip.name || t("calling.clipPicker.untitled")}

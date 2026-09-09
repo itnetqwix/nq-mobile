@@ -142,30 +142,6 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
           p.clipFullscreen && styles.mainPaneFullscreen,
         ]}
       >
-        {!p.isTrainer && p.hasClipStage ? (
-          <View style={styles.traineeClipSyncRow} pointerEvents="none">
-            <View style={styles.traineeClipSyncTrack}>
-              <View
-                style={[
-                  styles.traineeClipSyncFill,
-                  {
-                    width: `${Math.min(
-                      100,
-                      p.lockedDualClip
-                        ? p.lockedDuration > 0
-                          ? (p.lockedProgress / p.lockedDuration) * 100
-                          : 0
-                        : p.clipDurations[p.activePaneIndex] > 0
-                          ? (p.clipProgresses[p.activePaneIndex] / p.clipDurations[p.activePaneIndex]) *
-                            100
-                          : 0
-                    )}%`,
-                  },
-                ]}
-              />
-            </View>
-          </View>
-        ) : null}
         {p.isTrainer && p.annotationArmed && !p.annotationToolbarOpen && !p.hasClipStage ? (
           <View style={[styles.coachChipRow, styles.coachChipRowDraw]} pointerEvents="none">
             <MeetingCoachChip icon="brush-outline" label="Drawing on" tone="danger" />
@@ -292,12 +268,12 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                           />
                         ) : null}
                       </View>
-                      {p.isTrainer && !p.capturing ? (
+                      {!p.capturing ? (
                         <View style={styles.singleClipControlsDock}>
                           <ClipPlaybackControls
                             variant="inline"
                             size="slim"
-                            onLightBackground
+                            readOnly={!p.isTrainer}
                             isPlaying={p.isClipPlaying(
                               p.selectedClips[0]
                                 ? clipIdOf(p.selectedClips[0])
@@ -307,7 +283,12 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                             progressSeconds={p.clipProgresses[0]}
                             durationSeconds={p.clipDurations[0]}
                             onSeek={(sec, commit) => p.onClipSeek(0, sec, commit)}
-                            disabled={!p.activeClipUri || p.clipsInteractive === false}
+                            seekEnabled={p.isTrainer && p.clipsInteractive !== false}
+                            disabled={
+                              p.isTrainer
+                                ? !p.activeClipUri || p.clipsInteractive === false
+                                : !p.activeClipUri
+                            }
                             bufferedFraction={p.clipBufferedFractions?.[0]}
                           />
                         </View>
