@@ -20,7 +20,10 @@ import { postClipShareRequests } from "../api/clipsShareApi";
 import { shareClipExternally } from "../lib/shareClipExternally";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import {
+  pageSheetPaddingTop,
+  useOverlaySheetStyles,
+} from "../../../lib/ui/useOverlaySheetStyles";
 import { Icon } from "@/components/ui";
 
 type FriendRow = {
@@ -135,7 +138,7 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View style={[overlay.root, { paddingTop: Math.max(insets.top, space.md) }]}>
+      <View style={[overlay.root, { paddingTop: pageSheetPaddingTop(insets, space.sm) }]}>
         <View style={overlay.header}>
           <View style={overlay.headerSide} />
           <Text style={overlay.headerTitle}>{t("locker.shareClipTitle")}</Text>

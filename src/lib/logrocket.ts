@@ -141,6 +141,7 @@ export function clearLogRocketUser(): void {
 export async function attachLogRocketSessionHeader(
   headers: Record<string, unknown>
 ): Promise<void> {
+  if (!shouldInitLogRocket()) return;
   const sessionUrl = await resolveLogRocketSessionUrl();
   if (sessionUrl) {
     headers[LOGROCKET_SESSION_HEADER] = sessionUrl;

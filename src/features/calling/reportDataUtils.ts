@@ -208,6 +208,19 @@ export function reportScreenshotUrl(key: string): string {
   return getProfileImageUrl(key);
 }
 
+/** CDN URL with direct-bucket fallback for in-call screenshot previews. */
+export function reportScreenshotPreviewUrls(key: string): {
+  primary: string;
+  fallback?: string;
+} {
+  const primary = reportScreenshotUrl(key);
+  const alt = getProfileImageUrlFallback(key);
+  return {
+    primary,
+    fallback: alt && alt !== primary ? alt : undefined,
+  };
+}
+
 async function resolveOneKeyToDataUrl(key: string): Promise<string | null> {
   const primary = reportScreenshotUrl(key);
   if (!primary) return null;

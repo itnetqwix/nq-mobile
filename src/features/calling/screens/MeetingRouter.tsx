@@ -32,13 +32,17 @@ const LazyNativeMeetingScreen = React.lazy(() =>
       return { default: Component };
     })
     .catch((err) => {
+      const message = err instanceof Error ? err.message : String(err);
       if (__DEV__) {
-        console.warn(
-          "[MeetingRouter] Native meeting failed to load:",
-          err?.message ?? err
-        );
+        console.warn("[MeetingRouter] Native meeting failed to load:", message, err);
       }
-      return { default: NativeCallRequiredScreen };
+      return {
+        default: function NativeMeetingLoadFailed(
+          props: NativeStackScreenProps<RootStackParamList, "Meeting">
+        ) {
+          return <NativeCallRequiredScreen {...props} loadError={message} />;
+        },
+      };
     })
 );
 

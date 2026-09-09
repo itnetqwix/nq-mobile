@@ -25,7 +25,6 @@ import { apiClient } from "../../../api/client";
 import { fetchStorageInfo } from "../../home/api/homeApi";
 import { API_ROUTES } from "../../../config/apiRoutes";
 import { useAuth } from "../../auth/context/AuthContext";
-import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { pickProfileImageKey } from "../../../lib/profileImage";
 import { putFileToPresignedUrl } from "../../../lib/presignedPut";
 import {
@@ -50,6 +49,8 @@ import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
 import {
   parseReportScreenshotItems,
   PDF_FRAME_IMAGE_MISSING_PLACEHOLDER,
+  reportScreenshotPreviewUrls,
+  reportScreenshotUrl,
   resolveBase64DataUrlsForPdf,
   type ReportScreenshotItem,
   toReportDataPayload,
@@ -59,7 +60,11 @@ import { shouldGenerateClientGamePlanPdf, shouldUseServerGamePlanPdfStitch } fro
 import { isPdfPrintAvailable, printHtmlToPdfFile } from "../pdfPrint";
 import { sendChatTextMessage } from "../../chats/lib/sendChatText";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import {
+  pageSheetKeyboardOffset,
+  pageSheetPaddingTop,
+  useOverlaySheetStyles,
+} from "../../../lib/ui/useOverlaySheetStyles";
 import { keyboardAvoidingBehavior } from "../../../lib/keyboard";
 import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";
 import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
@@ -186,6 +191,7 @@ export function SessionGamePlanModal({
       shotImage: {
         width: "100%",
         aspectRatio: 16 / 10,
+        minHeight: 96,
         borderRadius: radii.sm + 2,
         backgroundColor: palette.overlayVideo,
       },
@@ -736,10 +742,10 @@ export function SessionGamePlanModal({
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={keyboardAvoidingBehavior()}
-        keyboardVerticalOffset={insets.top + 8}
+        keyboardVerticalOffset={pageSheetKeyboardOffset(insets)}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View style={[overlay.root, { paddingTop: insets.top }]}>
+          <View style={[overlay.root, { paddingTop: pageSheetPaddingTop(insets) }]}>
             <View style={styles.header}>
               <View style={styles.headerText}>
                 <Text style={styles.heading}>{t("calling.gamePlan.title")}</Text>
@@ -809,7 +815,9 @@ export function SessionGamePlanModal({
                 </View>
               ) : (
                 <View style={styles.shotGrid}>
-                  {reportItems.map((item, index) => (
+                  {reportItems.map((item, index) => {
+                    const preview = reportScreenshotPreviewUrls(item.imageUrl);
+                    return (
                     <View
                       key={`${item.imageUrl}-${index}`}
                       style={[overlay.card, styles.shotCard]}
@@ -845,7 +853,7 @@ export function SessionGamePlanModal({
                         <Pressable
                           onPress={() => {
                             setCropIndex(index);
-                            setCropUri(getS3ImageUrl(item.imageUrl));
+                            setCropUri(reportScreenshotUrl(item.imageUrl));
                           }}
                           hitSlop={8}
                         >
@@ -856,7 +864,8 @@ export function SessionGamePlanModal({
                         </Pressable>
                       </View>
                       <ScreenshotPdfPreview
-                        uri={getS3ImageUrl(item.imageUrl)}
+                        uri={preview.primary}
+                        fallbackUri={preview.fallback}
                         style={styles.shotImage}
                       />
                       <Text style={styles.shotIndex}>
@@ -880,7 +889,8 @@ export function SessionGamePlanModal({
                         multiline
                       />
                     </View>
-                  ))}
+                    );
+                  })}
                 </View>
               )}
             </ScrollView>

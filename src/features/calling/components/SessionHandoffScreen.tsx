@@ -9,6 +9,10 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  pageSheetPaddingBottom,
+  pageSheetPaddingTop,
+} from "../../../lib/ui/useOverlaySheetStyles";
 import { Button } from "../../../components/ui";
 import { SuccessBurst } from "../../../lib/motion/FadeInView";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
@@ -51,7 +55,15 @@ export function SessionHandoffScreen({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
-      <View style={[styles.shell, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
+      <View
+        style={[
+          styles.shell,
+          {
+            paddingTop: pageSheetPaddingTop(insets, 12),
+            paddingBottom: pageSheetPaddingBottom(insets, 12),
+          },
+        ]}
+      >
         <SuccessBurst
           visible={burst}
           label="Session complete"

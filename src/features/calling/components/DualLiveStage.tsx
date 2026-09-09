@@ -40,6 +40,7 @@ type Props = {
   onLocalPipPositionChange?: (pos: { x: number; y: number }) => void;
   onLocalPipHide?: (edge: PipEdge, lastPosition: { x: number; y: number }) => void;
   onLocalPipRestore?: () => void;
+  /** When true, disables drag. Live stage keeps this false for both roles. */
   pipDragDisabled?: boolean;
   freezePeerVisuals?: boolean;
 };

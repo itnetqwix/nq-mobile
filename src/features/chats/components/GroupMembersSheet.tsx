@@ -19,6 +19,7 @@ import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useDebouncedValue, SEARCH_API_DEBOUNCE_MS, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
+import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { fetchFriends } from "../../home/api/homeApi";
 import {
@@ -239,7 +240,7 @@ export function GroupMembersSheet({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.root, { paddingTop: insets.top }]}>
+      <View style={[styles.root, { paddingTop: pageSheetPaddingTop(insets) }]}>
         <View style={styles.header}>
           <Pressable onPress={onClose} hitSlop={12}>
             <Icon name="close" size={26} color={c.text} />
@@ -369,7 +370,7 @@ export function GroupMembersSheet({
       </View>
 
       <Modal visible={showInvite} animationType="slide" presentationStyle="pageSheet">
-        <View style={[styles.root, { paddingTop: insets.top }]}>
+        <View style={[styles.root, { paddingTop: pageSheetPaddingTop(insets) }]}>
           <View style={styles.header}>
             <Pressable onPress={() => setShowInvite(false)} hitSlop={12}>
               <Icon name="arrow-back" size={26} color={c.text} />

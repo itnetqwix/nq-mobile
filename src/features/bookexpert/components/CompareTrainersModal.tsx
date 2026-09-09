@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../lib/haptics";
+import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors } from "../../../theme";
 import { Icon } from "@/components/ui";
 import {
@@ -54,7 +55,7 @@ export function CompareTrainersModal({
       onRequestClose={onDismiss}
     >
       <View
-        style={[styles.shell, { backgroundColor: c.surface, paddingTop: insets.top + 4 }]}
+        style={[styles.shell, { backgroundColor: c.surface, paddingTop: pageSheetPaddingTop(insets) }]}
       >
         <View style={styles.header}>
           <View style={styles.headerText}>

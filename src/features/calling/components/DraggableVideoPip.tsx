@@ -3,7 +3,7 @@
  * PanResponder drag (no Reanimated worklets) to avoid ref/worklet crashes.
  */
 
-import React, { useMemo, useRef } from "react";
+import React, { useCallback, useMemo, useRef } from "react";
 import {
   Animated,
   PanResponder,
@@ -19,18 +19,27 @@ import type { CallParticipant } from "../types";
 import { meetingTheme } from "../meetingTheme";
 import { UserBox } from "./UserBox";
 import { Icon } from "@/components/ui";
+import {
+  clampPipPosition,
+  defaultPipPosition as defaultPipPositionFromMath,
+  detectHideEdge,
+  PIP_HEIGHT as MATH_PIP_HEIGHT,
+  PIP_WIDTH as MATH_PIP_WIDTH,
+  type PipEdge,
+} from "../pipDragMath";
 
-export type PipEdge = "left" | "right" | "top" | "bottom";
-
-export const PIP_WIDTH = 88;
-export const PIP_HEIGHT = 124;
+export type { PipEdge };
+export {
+  clampPipPosition,
+  detectHideEdge,
+} from "../pipDragMath";
+export const PIP_WIDTH = MATH_PIP_WIDTH;
+export const PIP_HEIGHT = MATH_PIP_HEIGHT;
 export const PIP_MIN_WIDTH = 72;
 /** Allow dragging the frame larger into unused stage space. */
 export const PIP_MAX_WIDTH = 240;
 const PIP_ASPECT = PIP_HEIGHT / PIP_WIDTH;
 const DRAG_ACTIVATION_PX = 6;
-/** Drag past ~35% off-screen → hide into wall (web pipLayout parity). */
-const HIDE_VISIBLE_RATIO = 0.35;
 
 export type DraggableVideoPipProps = {
   tileId: "local" | "remote";
@@ -68,99 +77,16 @@ export type DraggableVideoPipProps = {
   rtcZOrder?: number;
 };
 
-function clampPipPosition(
-  x: number,
-  y: number,
-  bounds: Pick<LayoutRectangle, "width" | "height">,
-  safeTop: number,
-  reservedBottom: number,
-  pipW = PIP_WIDTH,
-  pipH = PIP_HEIGHT
+function readAnimatedXY(
+  pan: Animated.ValueXY,
+  fallback: { x: number; y: number }
 ): { x: number; y: number } {
-  const maxX = Math.max(0, bounds.width - pipW);
-  const maxY = Math.max(safeTop, bounds.height - reservedBottom - pipH);
+  const x = (pan.x as Animated.Value & { _value?: number })._value;
+  const y = (pan.y as Animated.Value & { _value?: number })._value;
   return {
-    x: Math.min(Math.max(0, x), maxX),
-    y: Math.min(Math.max(safeTop, y), maxY),
+    x: typeof x === "number" && Number.isFinite(x) ? x : fallback.x,
+    y: typeof y === "number" && Number.isFinite(y) ? y : fallback.y,
   };
-}
-
-/** Magnetize near corners so tiles settle predictably after drag. */
-function snapPipToCorner(
-  x: number,
-  y: number,
-  bounds: Pick<LayoutRectangle, "width" | "height">,
-  safeTop: number,
-  reservedBottom: number,
-  pipW = PIP_WIDTH,
-  pipH = PIP_HEIGHT
-): { x: number; y: number } {
-  const margin = 12;
-  const corners = [
-    { x: margin, y: safeTop + margin },
-    { x: bounds.width - pipW - margin, y: safeTop + margin },
-    { x: margin, y: bounds.height - reservedBottom - pipH - margin },
-    {
-      x: bounds.width - pipW - margin,
-      y: bounds.height - reservedBottom - pipH - margin,
-    },
-  ];
-  let best = corners[0];
-  let bestDist = Number.POSITIVE_INFINITY;
-  for (const c of corners) {
-    const d = (c.x - x) ** 2 + (c.y - y) ** 2;
-    if (d < bestDist) {
-      bestDist = d;
-      best = c;
-    }
-  }
-  if (bestDist <= 96 * 96) {
-    return clampPipPosition(
-      best.x,
-      best.y,
-      bounds,
-      safeTop,
-      reservedBottom,
-      pipW,
-      pipH
-    );
-  }
-  return clampPipPosition(x, y, bounds, safeTop, reservedBottom, pipW, pipH);
-}
-
-/**
- * Hide PIP only when dragged off the screen (visible area drops below 50%).
- * Edge picked by which boundary the tile crossed (left/right/top/bottom).
- */
-function detectHideEdge(
-  x: number,
-  y: number,
-  bounds: Pick<LayoutRectangle, "width" | "height">,
-  safeTop: number,
-  reservedBottom: number,
-  pipW = PIP_WIDTH,
-  pipH = PIP_HEIGHT
-): PipEdge | null {
-  const w = bounds.width;
-  const h = bounds.height;
-  const playBottom = h - reservedBottom;
-
-  const visibleW = Math.max(0, Math.min(x + pipW, w) - Math.max(x, 0));
-  const visibleH = Math.max(0, Math.min(y + pipH, playBottom) - Math.max(y, safeTop));
-  const visibleArea = visibleW * visibleH;
-  const tileArea = pipW * pipH;
-  if (tileArea <= 0) return null;
-  if (visibleArea / tileArea >= HIDE_VISIBLE_RATIO) return null;
-
-  const offLeft = Math.max(0, -x);
-  const offRight = Math.max(0, x + pipW - w);
-  const offTop = Math.max(0, safeTop - y);
-  const offBottom = Math.max(0, y + pipH - playBottom);
-  const min = Math.min(offLeft, offRight, offTop, offBottom);
-  if (min === offLeft) return "left";
-  if (min === offRight) return "right";
-  if (min === offTop) return "top";
-  return "bottom";
 }
 
 export function defaultPipPosition(
@@ -169,11 +95,7 @@ export function defaultPipPosition(
   safeTop: number,
   reservedBottom: number
 ): { x: number; y: number } {
-  const y = Math.max(safeTop + 8, bounds.height - reservedBottom - PIP_HEIGHT);
-  if (tileId === "local") {
-    return { x: bounds.width - PIP_WIDTH - 16, y };
-  }
-  return { x: 16, y };
+  return defaultPipPositionFromMath(tileId, bounds, safeTop, reservedBottom);
 }
 
 export function DraggableVideoPip({
@@ -213,13 +135,46 @@ export function DraggableVideoPip({
   const dragStart = useRef({ x: position.x, y: position.y });
   const releasePos = useRef(position);
   const didDragRef = useRef(false);
+  const draggingRef = useRef(false);
   const sizeStart = useRef({ w: width, h: height });
 
   React.useEffect(() => {
+    // Don't fight the finger — parent re-renders mid-drag must not reset pan.
+    if (draggingRef.current) return;
     pan.setValue({ x: position.x, y: position.y });
     dragStart.current = position;
     releasePos.current = position;
   }, [position.x, position.y, pan]);
+
+  const settleTo = useCallback(
+    (rawX: number, rawY: number, notify: boolean) => {
+      if (!bounds) {
+        draggingRef.current = false;
+        if (notify) onPositionChange({ x: rawX, y: rawY });
+        return;
+      }
+      const clamped = clampPipPosition(
+        rawX,
+        rawY,
+        bounds,
+        safeTop,
+        reservedBottom,
+        width,
+        height
+      );
+      releasePos.current = clamped;
+      Animated.spring(pan, {
+        toValue: clamped,
+        friction: 7,
+        tension: 90,
+        useNativeDriver: false,
+      }).start(() => {
+        draggingRef.current = false;
+        if (notify) onPositionChange(clamped);
+      });
+    },
+    [bounds, height, onPositionChange, pan, reservedBottom, safeTop, width]
+  );
 
   const responder = useMemo(
     () =>
@@ -231,8 +186,10 @@ export function DraggableVideoPip({
           (Math.abs(gesture.dx) > DRAG_ACTIVATION_PX ||
             Math.abs(gesture.dy) > DRAG_ACTIVATION_PX),
         onPanResponderGrant: () => {
+          draggingRef.current = true;
           didDragRef.current = false;
-          dragStart.current = { ...position };
+          pan.stopAnimation();
+          dragStart.current = readAnimatedXY(pan, releasePos.current);
         },
         onPanResponderMove: (_, gesture) => {
           if (
@@ -252,12 +209,14 @@ export function DraggableVideoPip({
           const moved = didDragRef.current;
 
           if (!moved && focusOnTap && onFocus) {
-            pan.setValue({ x: position.x, y: position.y });
+            draggingRef.current = false;
+            pan.setValue({ x: releasePos.current.x, y: releasePos.current.y });
             onFocus();
             return;
           }
 
           if (!bounds) {
+            draggingRef.current = false;
             onPositionChange({ x: rawX, y: rawY });
             return;
           }
@@ -272,47 +231,18 @@ export function DraggableVideoPip({
             height
           );
           if (edge) {
+            draggingRef.current = false;
             onHide(edge, releasePos.current);
             pan.setValue({ x: releasePos.current.x, y: releasePos.current.y });
             return;
           }
 
-          const clamped = snapPipToCorner(
-            rawX,
-            rawY,
-            bounds,
-            safeTop,
-            reservedBottom,
-            width,
-            height
-          );
-          releasePos.current = clamped;
-          Animated.spring(pan, {
-            toValue: clamped,
-            friction: 7,
-            tension: 90,
-            useNativeDriver: false,
-          }).start(() => onPositionChange(clamped));
+          settleTo(rawX, rawY, true);
         },
         onPanResponderTerminate: (_, gesture) => {
           const rawX = dragStart.current.x + gesture.dx;
           const rawY = dragStart.current.y + gesture.dy;
-          if (!bounds) return;
-          const clamped = snapPipToCorner(
-            rawX,
-            rawY,
-            bounds,
-            safeTop,
-            reservedBottom,
-            width,
-            height
-          );
-          Animated.spring(pan, {
-            toValue: clamped,
-            friction: 7,
-            tension: 90,
-            useNativeDriver: false,
-          }).start(() => onPositionChange(clamped));
+          settleTo(rawX, rawY, true);
         },
       }),
     [
@@ -325,10 +255,9 @@ export function DraggableVideoPip({
       onHide,
       onPositionChange,
       pan,
-      position.x,
-      position.y,
       reservedBottom,
       safeTop,
+      settleTo,
       width,
     ]
   );

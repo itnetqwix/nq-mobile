@@ -1,4 +1,6 @@
 import {
+  checkoutCtaPhaseLabel,
+  resolveCheckoutCtaPhase,
   resolveMixedPortions,
   resolveWizardChargeTotal,
   resolveWizardPayableAmount,
@@ -74,6 +76,32 @@ describe("wizardPaymentLogic", () => {
 
     it("returns no mixed pay when wallet covers full charge", () => {
       expect(resolveMixedPortions(40, 100).canPayMixed).toBe(false);
+    });
+  });
+
+  describe("resolveCheckoutCtaPhase", () => {
+    it("prioritizes requesting over the paid checkmark flash", () => {
+      expect(
+        resolveCheckoutCtaPhase({ paying: false, paySuccess: true, confirming: true })
+      ).toBe("requesting");
+      expect(
+        checkoutCtaPhaseLabel("requesting", { isFree: false, idleLabel: "Pay" })
+      ).toBe("Requesting live lesson…");
+    });
+
+    it("shows paid after payment before the booking request starts", () => {
+      expect(
+        resolveCheckoutCtaPhase({ paying: true, paySuccess: true, confirming: false })
+      ).toBe("paid");
+      expect(
+        checkoutCtaPhaseLabel("paid", { isFree: false, idleLabel: "Pay" })
+      ).toBe("Payment processed");
+    });
+
+    it("shows paying while charge is in flight", () => {
+      expect(
+        resolveCheckoutCtaPhase({ paying: true, paySuccess: false, confirming: false })
+      ).toBe("paying");
     });
   });
 });

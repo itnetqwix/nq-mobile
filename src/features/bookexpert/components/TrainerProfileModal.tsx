@@ -46,6 +46,7 @@ import {
 import { useAuth } from "../../auth/context/AuthContext";
 import { useGuestMode } from "../../auth/hooks/useGuestMode";
 import { resolveTraineeTimeZone } from "../../../lib/user/resolveTraineeTimeZone";
+import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 import { useRequireAuth } from "../../auth/hooks/useRequireAuth";
 import { useFavoriteTrainers } from "../../dashboard/hooks/useFavoriteTrainers";
 import { FavoriteHeartButton } from "../../dashboard/components/trainee/FavoriteHeartButton";
@@ -60,6 +61,7 @@ import {
 } from "../../../lib/trainer/bookability";
 import { trainerProfileViewerFlags } from "../../../lib/trainer/trainerProfileViewer";
 import { Icon } from "@/components/ui";
+import { CalendarDayIcon } from "../../../components/ui/CalendarDayIcon";
 
 type Props = {
   visible: boolean;
@@ -264,7 +266,7 @@ export function TrainerProfileModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onDismiss}>
-      <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
+      <View style={[styles.root, { paddingTop: pageSheetPaddingTop(insets) }]}>
         <View style={styles.header}>
           <Pressable onPress={onDismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
             <Icon name="chevron-down" size={28} color={themeColors.text} />
@@ -710,7 +712,9 @@ export function TrainerProfileModal({
               <Button
                 label={t("expertProfile.schedule")}
                 variant="secondary"
-                leftIcon="calendar-outline"
+                leftIconElement={
+                  <CalendarDayIcon size={18} color={themeColors.brand} timeZone={traineeTimeZone} />
+                }
                 disabled={!canBook}
                 onPress={openSchedule}
                 accessibilityState={{ disabled: !canBook }}
@@ -731,7 +735,7 @@ function makeStyles(colors: AppColors) {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      paddingHorizontal: space.md,
+      paddingHorizontal: space.sm,
       paddingVertical: 8,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
@@ -739,13 +743,14 @@ function makeStyles(colors: AppColors) {
     headerTitle: { ...typography.titleSm, color: colors.text, fontWeight: "700" },
     loading: { flex: 1, alignItems: "center", justifyContent: "center" },
     scroll: { flex: 1 },
-    scrollContent: { paddingHorizontal: space.md, paddingTop: space.md, gap: space.sm },
+    scrollContent: { paddingTop: 0, gap: 0 },
     heroCard: {
       padding: space.md,
-      marginBottom: space.xs,
+      marginBottom: 0,
       backgroundColor: colors.surfaceElevated,
-      borderRadius: radii.lg,
-      borderWidth: 1,
+      borderRadius: 0,
+      borderWidth: 0,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderColor: colors.border,
       gap: space.sm,
     },
@@ -834,8 +839,9 @@ function makeStyles(colors: AppColors) {
     section: {
       padding: space.md,
       backgroundColor: colors.surfaceElevated,
-      borderRadius: radii.lg,
-      borderWidth: 1,
+      borderRadius: 0,
+      borderWidth: 0,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderColor: colors.border,
     },
     sectionTitle: {
@@ -954,7 +960,7 @@ function makeStyles(colors: AppColors) {
       left: 0,
       right: 0,
       bottom: 0,
-      paddingHorizontal: space.md,
+      paddingHorizontal: space.sm,
       paddingTop: 8,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.border,

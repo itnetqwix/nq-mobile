@@ -46,6 +46,8 @@ import type { PricingQuote } from "../../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../../payments/pricingTypes";
 import { Icon } from "@/components/ui";
 import {
+  checkoutCtaPhaseLabel,
+  resolveCheckoutCtaPhase,
   resolveMixedPortions,
   resolveWizardPayableAmount,
   shouldSkipPaymentIntent,
@@ -83,9 +85,13 @@ type Props = {
   promoSponsorType?: "platform" | "trainer";
   promoLabel?: string;
   onPaymentComplete: (payload: PaymentCompletePayload) => void;
+  /** Called after pay succeeds — instant lesson submits the booking here (no separate confirm step). */
+  onPayAndConfirm?: (payload: PaymentCompletePayload) => void;
   onNext: () => void;
   onAddFunds?: (shortfallDollars: number) => void;
   onSetupPin?: () => void;
+  /** True while the booking request is being sent after payment. */
+  confirming?: boolean;
 };
 
 export function WizardStepPayment({
@@ -102,9 +108,11 @@ export function WizardStepPayment({
   promoSponsorType,
   promoLabel,
   onPaymentComplete,
+  onPayAndConfirm,
   onNext,
   onAddFunds,
   onSetupPin,
+  confirming = false,
 }: Props) {
   const c = useThemeColors();
   const sharedStepStyles = useSharedStepStyles();
@@ -183,7 +191,8 @@ export function WizardStepPayment({
 
   const setupCardPayment = useCallback(
     async (
-      amountDollars: number
+      amountDollars: number,
+      options?: { chargePortionCents?: number }
     ): Promise<{
       clientSecret?: string;
       paymentIntentId?: string;
@@ -227,8 +236,6 @@ export function WizardStepPayment({
         if (isStale()) return null;
         setPricingQuote(quote);
 
-        const chargePortionCents = Math.round(amountDollars * 100);
-
         const res = await apiClient.post(
           API_ROUTES.transaction.createPaymentIntent,
           {
@@ -240,11 +247,18 @@ export function WizardStepPayment({
             trainer_id: trainerId,
             quoteId: quote?.quoteId,
             billingAddress: billing,
-            chargePortionCents,
+            ...(options?.chargePortionCents != null
+              ? { chargePortionCents: options.chargePortionCents }
+              : {}),
           },
           {
             headers: idempotencyHeaders(
-              stableIdempotencyKey("create-pi", bookingType, trainerId, chargePortionCents)
+              stableIdempotencyKey(
+                "create-pi",
+                bookingType,
+                trainerId,
+                options?.chargePortionCents ?? quote?.chargeTotalCents ?? Math.round(amountDollars * 100)
+              )
             ),
           }
         );
@@ -386,9 +400,13 @@ export function WizardStepPayment({
       haptics.success();
       await new Promise((resolve) => setTimeout(resolve, 420));
       onPaymentComplete(payload);
-      onNext();
+      if (onPayAndConfirm) {
+        onPayAndConfirm(payload);
+      } else {
+        onNext();
+      }
     },
-    [onPaymentComplete, onNext]
+    [onPaymentComplete, onNext, onPayAndConfirm]
   );
 
   const handleWalletPay = useCallback(async () => {
@@ -461,7 +479,19 @@ export function WizardStepPayment({
         setPin("");
       }
       setPaymentReady(false);
-      const setup = await setupCardPayment(mixedSplit.cardPortion);
+      const cardQuote = pricingQuote ?? walletPricingQuote;
+      const cardChargePortionCents =
+        cardQuote && totalToCharge > 0
+          ? Math.max(
+              1,
+              Math.round(
+                cardQuote.chargeTotalCents * (mixedSplit.cardPortion / totalToCharge)
+              )
+            )
+          : Math.round(mixedSplit.cardPortion * 100);
+      const setup = await setupCardPayment(mixedSplit.cardPortion, {
+        chargePortionCents: cardChargePortionCents,
+      });
       if (!setup) return;
       if (setup.skip) {
         await completePayment({
@@ -560,12 +590,33 @@ export function WizardStepPayment({
   const primaryDisabled =
     paying ||
     paySuccess ||
+    confirming ||
     !online ||
     (payWithWallet
       ? wallet.needsPinSetup
       : !isFree && !paymentReady);
 
   const handlePrimaryPay = payWithWallet ? handleWalletPay : handlePay;
+
+  const instantCheckout = bookingType === "instant" && !!onPayAndConfirm;
+  const primaryCtaLabel = isFree
+    ? instantCheckout
+      ? "Send request to coach"
+      : "Continue (free)"
+    : payWithWallet
+      ? instantCheckout
+        ? `Pay ${fmt(totalToCharge, { currency: activeCurrency })} & send request`
+        : `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with wallet`
+      : instantCheckout
+        ? `Pay ${fmt(totalToCharge, { currency: activeCurrency })} & send request`
+        : `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with card`;
+
+  const checkoutPhase = resolveCheckoutCtaPhase({ paying, paySuccess, confirming });
+  const checkoutPhaseLabel = checkoutCtaPhaseLabel(checkoutPhase, {
+    isFree,
+    idleLabel: primaryCtaLabel,
+  });
+  const checkoutBusy = checkoutPhase !== "idle";
 
   return (
     <View testID="wizard-step-payment" style={sharedStepStyles.card}>
@@ -725,46 +776,26 @@ export function WizardStepPayment({
           disabled={primaryDisabled}
           onPress={handlePrimaryPay}
           accessibilityRole="button"
-          accessibilityLabel={
-            isFree
-              ? "Continue, free"
-              : payWithWallet
-                ? `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with wallet`
-                : `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with card`
-          }
-          accessibilityState={{ disabled: primaryDisabled, busy: paying }}
+          accessibilityLabel={checkoutBusy ? checkoutPhaseLabel : primaryCtaLabel}
+          accessibilityState={{ disabled: primaryDisabled, busy: checkoutBusy }}
         >
-          {paying || paySuccess ? (
-            <LoadingSuccessLabel loading={paying && !paySuccess} success={paySuccess} color={c.brandTextOn}>
-              <>
-                <Icon
-                  name={isFree ? "checkmark-circle" : payWithWallet ? "wallet-outline" : "card-outline"}
-                  size={18}
-                  color={c.brandTextOn}
-                />
-                <Text style={sharedStepStyles.primaryBtnText}>
-                  {isFree
-                    ? "Continue (free)"
-                    : payWithWallet
-                      ? `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with wallet`
-                      : `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with card`}
-                </Text>
-              </>
+          {checkoutBusy ? (
+            <LoadingSuccessLabel
+              loading={checkoutPhase === "paying" || checkoutPhase === "requesting"}
+              success={checkoutPhase === "paid"}
+              label={checkoutPhaseLabel}
+              color={c.brandTextOn}
+            >
+              <Text style={sharedStepStyles.primaryBtnText}>{primaryCtaLabel}</Text>
             </LoadingSuccessLabel>
           ) : (
             <>
               <Icon
-                name={isFree ? "checkmark-circle" : payWithWallet ? "wallet-outline" : "card-outline"}
+                name={isFree ? "flash" : payWithWallet ? "wallet-outline" : "card-outline"}
                 size={18}
                 color={c.brandTextOn}
               />
-              <Text style={sharedStepStyles.primaryBtnText}>
-                {isFree
-                  ? "Continue (free)"
-                  : payWithWallet
-                    ? `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with wallet`
-                    : `Pay ${fmt(totalToCharge, { currency: activeCurrency })} with card`}
-              </Text>
+              <Text style={sharedStepStyles.primaryBtnText}>{primaryCtaLabel}</Text>
             </>
           )}
         </Pressable>

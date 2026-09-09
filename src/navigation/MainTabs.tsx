@@ -10,7 +10,8 @@ import { BookExpertScreen } from "../features/bookexpert/screens/BookExpertScree
 import { SoftGateLockedScreen } from "../features/verification/softGate/SoftGateLockedScreen";
 import { useTrainerSoftGate } from "../features/verification/softGate/TrainerSoftGateContext";
 import { useThemeColors } from "../theme";
-import { AnimatedTabIcon, AnimatedTabLabel } from "./AnimatedTabIcon";
+import { AnimatedTabIcon, AnimatedTabLabel, AnimatedCalendarTabIcon } from "./AnimatedTabIcon";
+import { resolveTraineeTimeZone } from "../lib/user/resolveTraineeTimeZone";
 import { AppScreenHeader } from "./AppScreenHeader";
 import { FloatingTabBar } from "./FloatingTabBar";
 import { HapticTabBarButton } from "./HapticTabBarButton";
@@ -51,9 +52,10 @@ function tabLabel(label: string) {
 export function MainTabs() {
   const c = useThemeColors();
   const isGuest = useGuestMode();
-  const { accountType } = useAuth();
+  const { accountType, user } = useAuth();
   const { softGate } = useTrainerSoftGate();
   const showBookNowTab = accountType !== AccountType.TRAINER;
+  const traineeTimeZone = resolveTraineeTimeZone(user ?? undefined);
 
   return (
     <TabBarScrollProvider>
@@ -144,7 +146,14 @@ export function MainTabs() {
           name="BookNow"
           options={{
             ...tabHeaderOptions(i18n.t("tabs.bookNow", { defaultValue: "Book now" })),
-            tabBarIcon: tabIcon("calendar-outline"),
+            tabBarIcon: ({ color, size, focused }) => (
+              <AnimatedCalendarTabIcon
+                color={color}
+                size={size}
+                focused={focused}
+                timeZone={traineeTimeZone}
+              />
+            ),
             tabBarLabel: tabLabel(i18n.t("tabs.bookNow", { defaultValue: "Book now" })),
           }}
         >

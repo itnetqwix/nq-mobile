@@ -23,6 +23,7 @@ import {
   keyboardScrollExtraInset,
   useKeyboardSheetInsets,
 } from "../../lib/keyboard";
+import { pageSheetKeyboardOffset } from "../../lib/ui/useOverlaySheetStyles";
 import { space } from "../../theme";
 
 export type KeyboardFormModalProps = {
@@ -56,7 +57,10 @@ export function KeyboardFormModal({
 }: KeyboardFormModalProps) {
   const insets = useSafeAreaInsets();
   const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
-  const kavOffset = keyboardVerticalOffset ?? insets.top + 8;
+  const isPageSheet = presentationStyle === "pageSheet";
+  const kavOffset =
+    keyboardVerticalOffset ??
+    (isPageSheet ? pageSheetKeyboardOffset(insets) : insets.top + 8);
   const footerSlot = footer ? 88 : 0;
 
   const bottomPad = useMemo(() => {
@@ -101,6 +105,7 @@ export function KeyboardFormModal({
             automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
             contentContainerStyle={[
               styles.scrollContent,
+              isPageSheet ? styles.scrollContentPageSheet : null,
               { paddingBottom: bottomPad },
               contentContainerStyle,
             ]}
@@ -125,6 +130,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: space.lg,
     paddingTop: space.md,
+  },
+  scrollContentPageSheet: {
+    paddingTop: space.sm,
   },
   footer: {
     paddingHorizontal: space.lg,

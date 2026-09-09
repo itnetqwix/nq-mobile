@@ -3,11 +3,9 @@ import { Text, View } from "react-native";
 
 import { GamePlanStatusPill } from "../components/GamePlanStatusPill";
 import { MeetingJoinBanner } from "../components/MeetingJoinBanner";
-import { MeetingPaymentSummaryChip } from "../components/MeetingPaymentSummaryChip";
 import { MeetingPeerJoinedToast } from "../components/MeetingPeerJoinedToast";
 import { NetworkLessonBanner } from "../components/NetworkLessonBanner";
 import { navigateToMyLocker } from "../../../navigation/navigationRef";
-import type { EscrowMilestone } from "../escrowMilestone";
 import { meetingSurfaceStyles } from "./MeetingSurface.styles";
 
 type MeetingStatusOverlaysProps = {
@@ -35,10 +33,7 @@ type MeetingStatusOverlaysProps = {
   setNetworkBannerDismissed: (v: boolean) => void;
   cameraEnabled: boolean;
   toggleCamera: () => void;
-  lessonId: string;
-  escrowMilestone: EscrowMilestone | null;
   meetingStatusBannerVisible: boolean;
-  stackedBannerExtra: number;
 };
 
 export function MeetingStatusOverlays({
@@ -60,10 +55,7 @@ export function MeetingStatusOverlays({
   setNetworkBannerDismissed,
   cameraEnabled,
   toggleCamera,
-  lessonId,
-  escrowMilestone,
   meetingStatusBannerVisible,
-  stackedBannerExtra,
 }: MeetingStatusOverlaysProps) {
   const joinBannerVisible = !!(meetingStatusBanner && !statusBannerDismissed);
   const readinessTop = chromeTop + 48;
@@ -126,20 +118,6 @@ export function MeetingStatusOverlays({
             networkAdaptive.markManualVideoRestore();
             if (!cameraEnabled) toggleCamera();
           }}
-        />
-      ) : null}
-
-      {!isTrainer && partnerInSession ? (
-        <MeetingPaymentSummaryChip
-          sessionId={lessonId}
-          enabled={partnerInSession}
-          escrowMilestone={escrowMilestone}
-          topOffset={
-            chromeTop +
-            (meetingStatusBannerVisible ? 108 : 56) +
-            stackedBannerExtra +
-            44
-          }
         />
       ) : null}
 

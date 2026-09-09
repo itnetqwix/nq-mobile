@@ -99,7 +99,6 @@ import {
 } from "../postSessionRatingStore";
 import { stashDepartedStaySession } from "../departedStaySessionStore";
 import { setLastInterruptedSession } from "../callRejoinStore";
-import { MeetingPaymentSummaryChip } from "../components/MeetingPaymentSummaryChip";
 import { ClipMiniPip } from "../components/ClipMiniPip";
 import { MeetingPeerJoinedToast } from "../components/MeetingPeerJoinedToast";
 import { NetworkLessonBanner } from "../components/NetworkLessonBanner";
@@ -403,7 +402,6 @@ export function MeetingSurface({
     setTraineeExtendOpen,
     activeWarning,
     setActiveWarning,
-    escrowMilestone,
     setEscrowMilestone,
     extensionUiBlocking,
     timeWarningVisible,
@@ -1501,19 +1499,11 @@ export function MeetingSurface({
       />
     ) : null;
 
-  const networkBannerVisible =
-    networkAdaptive.mode !== "normal" ||
-    networkAdaptive.videoPausedForNetwork ||
-    !!partnerQualityLabel;
-
   const networkBannerTop =
     chrome.insets.top +
     (meetingStatusBanner || readinessBanner ? 108 : 56) +
     (meetingStatusBanner && readinessBanner ? 52 : 0) +
     8;
-
-  const stackedBannerExtra =
-    networkBannerVisible && partnerInSession && bothJoined ? 52 : 0;
 
   return (
     <View
@@ -1550,10 +1540,7 @@ export function MeetingSurface({
         setNetworkBannerDismissed={setNetworkBannerDismissed}
         cameraEnabled={cameraEnabled}
         toggleCamera={toggleCamera}
-        lessonId={lessonId}
-        escrowMilestone={escrowMilestone}
         meetingStatusBannerVisible={!!meetingStatusBanner || !!readinessBanner}
-        stackedBannerExtra={stackedBannerExtra}
       />
 
       <MeetingClipAnnotationStage

@@ -47,6 +47,7 @@ type Props = {
   showCollapseControl?: boolean;
   localPip: SyncedPip;
   remotePip: SyncedPip;
+  /** When true, disable resize only — drag/hide stay enabled for both roles. */
   pipDragDisabled?: boolean;
   onTapLocal?: () => void;
   onTapRemote?: () => void;

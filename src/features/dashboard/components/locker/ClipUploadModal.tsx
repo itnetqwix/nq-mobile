@@ -39,6 +39,7 @@ import { FLOATING_TAB_BAR_HEIGHT } from "../../../../navigation/FloatingTabBar";
 import { keyboardAvoidingBehavior } from "../../../../lib/keyboard";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../../lib/haptics";
+import { pageSheetPaddingTop } from "../../../../lib/ui/useOverlaySheetStyles";
 import { AnimatedProgressBar } from "../../../../lib/motion/AnimatedProgressBar";
 import { useKeyboardSheetInsets } from "../../../../lib/keyboard/useKeyboardSheetInsets";
 import {
@@ -1089,7 +1090,7 @@ export function ClipUploadModal({
         behavior={keyboardAvoidingBehavior()}
         keyboardVerticalOffset={keyboardVerticalOffset}
       >
-        <View style={[styles.header, { paddingTop: Math.max(insets.top, space.md) }]}>
+        <View style={[styles.header, { paddingTop: pageSheetPaddingTop(insets, space.sm) }]}>
           {renderAsScreen ? (
             <Pressable onPress={handleClose} hitSlop={12} disabled={uploadBusy} style={styles.backIcon}>
               <Icon name="arrow-back" size={24} color={c.text} />

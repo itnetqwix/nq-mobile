@@ -13,6 +13,7 @@ import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
 import { PublicSocialLinksRow } from "../../../components/social/PublicSocialLinksRow";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors } from "../../../theme";
+import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 import { useTraineeLockerData } from "../hooks/useTraineeLockerData";
 import { Icon } from "@/components/ui";
 
@@ -115,7 +116,7 @@ export function TraineeProfileModal({
       presentationStyle="pageSheet"
       onRequestClose={onDismiss}
     >
-      <View style={[styles.root, { paddingTop: Math.max(insets.top, 8), backgroundColor: c.surface }]}>
+      <View style={[styles.root, { paddingTop: pageSheetPaddingTop(insets), backgroundColor: c.surface }]}>
         <View style={[styles.header, { borderBottomColor: c.border }]}>
           <Pressable onPress={onDismiss} hitSlop={12} accessibilityRole="button">
             <Icon name="chevron-down" size={28} color={c.text} />

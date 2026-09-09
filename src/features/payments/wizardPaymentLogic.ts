@@ -52,3 +52,33 @@ export function resolveMixedPortions(
     canPayMixed: walletPortion > 0 && cardPortion > 0.009,
   };
 }
+
+/** CTA phases after Pay & send — requesting must outrank the paid checkmark flash. */
+export type CheckoutCtaPhase = "idle" | "paying" | "paid" | "requesting";
+
+export function resolveCheckoutCtaPhase(opts: {
+  paying: boolean;
+  paySuccess: boolean;
+  confirming: boolean;
+}): CheckoutCtaPhase {
+  if (opts.confirming) return "requesting";
+  if (opts.paySuccess) return "paid";
+  if (opts.paying) return "paying";
+  return "idle";
+}
+
+export function checkoutCtaPhaseLabel(
+  phase: CheckoutCtaPhase,
+  opts: { isFree: boolean; idleLabel: string }
+): string {
+  switch (phase) {
+    case "paying":
+      return opts.isFree ? "Preparing request…" : "Processing payment…";
+    case "paid":
+      return opts.isFree ? "Ready" : "Payment processed";
+    case "requesting":
+      return "Requesting live lesson…";
+    default:
+      return opts.idleLabel;
+  }
+}

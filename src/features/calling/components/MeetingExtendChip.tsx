@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 
 import { meetingTheme } from "../meetingTheme";
 import type { ExtensionPhase } from "../sessionExtensionFlowLogic";
@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui";
 type Props = {
   phase: ExtensionPhase;
   requestedMinutes?: number | null;
+  pickerOpen?: boolean;
   onPress: () => void;
   onResetFlow?: () => void;
 };
@@ -26,8 +27,20 @@ function chipLabel(phase: ExtensionPhase, requestedMinutes?: number | null): str
   }
 }
 
-/** Trainee extend CTA — matches RecordingBar / timer chip height. Web-parity labels. */
-export function MeetingExtendChip({ phase, requestedMinutes = null, onPress, onResetFlow }: Props) {
+function chipTone(phase: ExtensionPhase): "idle" | "pending" | "payment" {
+  if (phase === "awaiting_trainer" || phase === "requesting") return "pending";
+  if (phase === "awaiting_payment" || phase === "paying") return "payment";
+  return "idle";
+}
+
+/** Trainee extend CTA — web `MeetingExtendChip` chrome parity. */
+export function MeetingExtendChip({
+  phase,
+  requestedMinutes = null,
+  pickerOpen = false,
+  onPress,
+  onResetFlow,
+}: Props) {
   const inProgress =
     phase === "awaiting_trainer" ||
     phase === "awaiting_payment" ||
@@ -52,24 +65,37 @@ export function MeetingExtendChip({ phase, requestedMinutes = null, onPress, onR
   };
 
   const label = chipLabel(phase, requestedMinutes);
+  const tone = chipTone(phase);
+  const labelColor =
+    tone === "pending" ? "#fef3c7" : tone === "payment" ? "#eff6ff" : meetingTheme.white;
 
   return (
     <Pressable
       onPress={handlePress}
       accessibilityRole="button"
-      accessibilityLabel="Extend session — request more time from your Expert"
+      accessibilityState={{ expanded: pickerOpen }}
+      accessibilityLabel={
+        inProgress ? `${label} — extension in progress` : `${label} session`
+      }
       style={({ pressed }) => [
         styles.chip,
-        inProgress && styles.chipPending,
+        tone === "pending" && styles.chipPending,
+        tone === "payment" && styles.chipPayment,
         pressed && styles.pressed,
       ]}
     >
-      <Icon
-        name={inProgress ? "time-outline" : "help-circle-outline"}
-        size={15}
-        color={meetingTheme.text}
-      />
-      <Text style={styles.label}>{label}</Text>
+      {phase === "requesting" ? (
+        <ActivityIndicator size="small" color={labelColor} />
+      ) : (
+        <Icon
+          name={inProgress ? "time-outline" : "help-circle-outline"}
+          size={14}
+          color={labelColor}
+        />
+      )}
+      <Text style={[styles.label, { color: labelColor }]} maxFontSizeMultiplier={1.2}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -78,24 +104,33 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    minHeight: 30,
-    paddingHorizontal: 10,
+    gap: 6,
+    minHeight: 34,
+    paddingHorizontal: 12,
     borderRadius: 999,
-    backgroundColor: meetingTheme.barBg,
+    backgroundColor: "rgba(0, 0, 0, 0.72)",
     borderWidth: 1,
-    borderColor: meetingTheme.barBorder,
+    borderColor: "rgba(255, 255, 255, 0.18)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+    elevation: 2,
   },
   chipPending: {
-    borderColor: meetingTheme.infoBlue ?? meetingTheme.barBorder,
-    opacity: 0.9,
+    borderColor: "rgba(251, 191, 36, 0.55)",
+    backgroundColor: "rgba(120, 53, 15, 0.82)",
+  },
+  chipPayment: {
+    borderColor: "rgba(96, 165, 250, 0.55)",
+    backgroundColor: "rgba(30, 58, 138, 0.88)",
   },
   pressed: {
     opacity: 0.88,
   },
   label: {
-    color: meetingTheme.text,
     fontSize: 12,
     fontWeight: "700",
+    letterSpacing: 0.2,
   },
 });

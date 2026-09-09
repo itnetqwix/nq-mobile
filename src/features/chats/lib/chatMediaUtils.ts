@@ -18,27 +18,30 @@ export type ChatMediaItem = {
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|quicktime)(\?|$)/i;
 const IMAGE_EXT = /\.(jpg|jpeg|png|gif|webp|heic)(\?|$)/i;
 const MONGO_ID = /^[a-f0-9]{24}$/i;
+const CHAT_MEDIA_PREFIX = "chat-media/";
 
-/** Normalize chat `type` + URL into image vs video (handles legacy `clip` messages). */
-export function inferChatMediaKind(
-  type: string,
-  mediaUrl?: string | null
-): ChatMediaKind | null {
-  const t = String(type ?? "").toLowerCase();
-  if (t === "image") return "image";
-  if (t === "video" || t === "clip") return "video";
+/** Extract S3/CDN object key from a stored chat media URL or key fragment. */
+export function chatMediaObjectKey(mediaUrl?: string | null): string | null {
   if (!mediaUrl) return null;
-  const url = mediaUrl.toLowerCase();
-  if (VIDEO_EXT.test(url)) return "video";
-  if (IMAGE_EXT.test(url)) return "image";
-  if (MONGO_ID.test(mediaUrl)) return "video";
-  return null;
+  const raw = String(mediaUrl).trim();
+  if (!raw) return null;
+  if (raw.startsWith(CHAT_MEDIA_PREFIX)) return raw.split("?")[0] ?? null;
+  const idx = raw.indexOf(CHAT_MEDIA_PREFIX);
+  if (idx < 0) return null;
+  return raw.slice(idx).split("?")[0] || null;
 }
 
+/** Normalize chat media URLs to the configured CDN (S3 bucket GETs are often private). */
 export function resolveChatMediaUri(mediaUrl?: string | null): string | null {
   if (!mediaUrl) return null;
   const raw = String(mediaUrl).trim();
   if (!raw) return null;
+
+  const chatKey = chatMediaObjectKey(raw);
+  if (chatKey) {
+    return dataCdnUrl(chatKey);
+  }
+
   if (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("file://")) {
     return rewriteMediaUrlToConfiguredEnv(raw);
   }
@@ -57,6 +60,22 @@ export function resolveChatMediaUri(mediaUrl?: string | null): string | null {
   const s3 = getS3ImageUrl(raw);
   if (s3) return s3;
   return getClipPlaybackUrl({ _id: raw, file_name: raw }) || null;
+}
+
+/** Normalize chat `type` + URL into image vs video (handles legacy `clip` messages). */
+export function inferChatMediaKind(
+  type: string,
+  mediaUrl?: string | null
+): ChatMediaKind | null {
+  const t = String(type ?? "").toLowerCase();
+  if (t === "image") return "image";
+  if (t === "video" || t === "clip") return "video";
+  if (!mediaUrl) return null;
+  const url = mediaUrl.toLowerCase();
+  if (VIDEO_EXT.test(url)) return "video";
+  if (IMAGE_EXT.test(url)) return "image";
+  if (MONGO_ID.test(mediaUrl)) return "video";
+  return null;
 }
 
 export function buildChatMediaList(

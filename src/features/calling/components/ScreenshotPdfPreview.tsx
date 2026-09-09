@@ -1,10 +1,17 @@
-import React from "react";
-import { Image, StyleSheet, View, type ImageStyle, type StyleProp, type ViewStyle } from "react-native";
+import { Image } from "expo-image";
+import React, { useEffect, useState } from "react";
+import {
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
 type Props = {
   uri: string;
+  /** Second URL (e.g. direct S3) when CDN GET fails. */
+  fallbackUri?: string;
   style?: StyleProp<ViewStyle>;
-  imageStyle?: StyleProp<ImageStyle>;
   resizeMode?: "contain" | "cover";
 };
 
@@ -14,13 +21,33 @@ type Props = {
  */
 export function ScreenshotPdfPreview({
   uri,
+  fallbackUri,
   style,
-  imageStyle,
   resizeMode = "contain",
 }: Props) {
+  const [activeUri, setActiveUri] = useState(uri);
+
+  useEffect(() => {
+    setActiveUri(uri);
+  }, [uri]);
+
+  if (!activeUri?.trim()) {
+    return <View style={[styles.singleWrap, styles.empty, style]} />;
+  }
+
   return (
     <View style={[styles.singleWrap, style]}>
-      <Image source={{ uri }} style={[styles.singleImg, imageStyle]} resizeMode={resizeMode} />
+      <Image
+        source={{ uri: activeUri }}
+        style={StyleSheet.absoluteFillObject}
+        contentFit={resizeMode}
+        cachePolicy="disk"
+        onError={() => {
+          if (fallbackUri && activeUri !== fallbackUri) {
+            setActiveUri(fallbackUri);
+          }
+        }}
+      />
     </View>
   );
 }
@@ -32,8 +59,7 @@ const styles = StyleSheet.create({
     borderColor: "#000",
     overflow: "hidden",
   },
-  singleImg: {
-    width: "100%",
-    height: "100%",
+  empty: {
+    minHeight: 72,
   },
 });

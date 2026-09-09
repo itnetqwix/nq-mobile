@@ -9,7 +9,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardFormModal } from "../../../components/ui/KeyboardFormModal";
 import {
   deleteTraineeNote,
@@ -31,7 +30,6 @@ export function StudentNoteSheet({ visible, traineeId, traineeName, onClose }: P
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useNoteSheetStyles();
-  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const queryKey = ["trainee-note", traineeId];
 
@@ -69,7 +67,6 @@ export function StudentNoteSheet({ visible, traineeId, traineeName, onClose }: P
       visible={visible}
       onClose={onClose}
       presentationStyle="pageSheet"
-      contentContainerStyle={{ paddingTop: insets.top + 12 }}
       footer={
         <View style={styles.actions}>
           {note?.text ? (

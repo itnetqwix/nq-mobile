@@ -17,6 +17,9 @@ const IGNORED_LOG_SUBSTR = [
   "SafeAreaView has been deprecated",
   "ProgressBarAndroid has been extracted",
   "InteractionManager has been deprecated",
+  "LogRocket: acceptance task queue has reached maximum size",
+  "Cannot connect to Expo CLI",
+  "getSnapshot should be cached",
   "ref.measureLayout must be called with a ref to a native component",
 ];
 

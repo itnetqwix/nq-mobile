@@ -881,7 +881,7 @@
       "members_one": "{{count}} member",
       "members_other": "{{count}} members",
       "e2eEncrypted": "🔒 Text messages end-to-end encrypted",
-      "notEncrypted": "Not encrypted — partner secure chat not set up",
+      "notEncrypted": "E2E encrypted — partner secure chat not set up",
       "composerPlaceholder": "Message...",
       "replyingTo": "Replying to",
       "emptyChat": "Say hello — your messages are private and secure.",

@@ -20,7 +20,10 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import {
+  pageSheetPaddingTop,
+  useOverlaySheetStyles,
+} from "../../../lib/ui/useOverlaySheetStyles";
 import { Icon } from "@/components/ui";
 
 type Props = {
@@ -121,7 +124,7 @@ export function LibrarySubmissionSheet({ visible, clip, onClose, onSubmitted }: 
         style={overlay.root}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View style={[overlay.header, { paddingTop: Math.max(insets.top, space.md) }]}>
+        <View style={[overlay.header, { paddingTop: pageSheetPaddingTop(insets, space.sm) }]}>
           <View style={styles.headerText}>
             <Text style={overlay.headerTitle}>{t("locker.libraryRequestTitle")}</Text>
             <Text style={overlay.headerSubtitle} numberOfLines={1}>

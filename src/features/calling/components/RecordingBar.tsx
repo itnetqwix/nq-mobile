@@ -1,5 +1,5 @@
 /**
- * Recording control cluster for live lessons (chrome, not over video tiles).
+ * Recording control cluster — web `MeetingRecordControl` chrome parity.
  */
 
 import React, { useEffect, useRef, useState } from "react";
@@ -71,8 +71,10 @@ export function RecordingBar({
   return (
     <View style={styles.wrap} pointerEvents="box-none">
       {peerRecording && uiState === "idle" ? (
-        <View style={[styles.chip, styles.peerChip]}>
-          <Text style={styles.label}>They’re recording</Text>
+        <View style={[styles.chromeChip, styles.peerChip]} accessibilityRole="text">
+          <Text style={styles.peerLabel} maxFontSizeMultiplier={1.2}>
+            They’re recording
+          </Text>
         </View>
       ) : null}
 
@@ -84,17 +86,19 @@ export function RecordingBar({
           accessibilityRole="button"
           accessibilityLabel="Record lesson"
         >
-          <Icon name="radio-button-on" size={16} color={meetingTheme.white} />
-          <Text style={styles.startLabel}>{uploading ? "Saving…" : "Record"}</Text>
+          <Icon name="radio-button-on" size={14} color={meetingTheme.white} />
+          <Text style={styles.startLabel} maxFontSizeMultiplier={1.2}>
+            {uploading ? "Saving…" : "Record"}
+          </Text>
         </Pressable>
       ) : null}
 
       {visible && (uiState === "recording" || uiState === "paused") ? (
         <View
-          style={[
-            styles.liveChip,
-            uiState === "paused" ? styles.livePaused : null,
-          ]}
+          style={[styles.liveChip, uiState === "paused" ? styles.livePaused : null]}
+          accessibilityLabel={
+            uiState === "paused" ? "Recording paused" : "Recording in progress"
+          }
         >
           <Animated.View
             style={[
@@ -103,20 +107,38 @@ export function RecordingBar({
               uiState === "recording" ? { opacity: pulse } : null,
             ]}
           />
-          <Text style={styles.label}>
+          <Text style={styles.timerLabel} maxFontSizeMultiplier={1.2}>
             {uiState === "paused" ? `REC paused ${time}` : `REC ${time}`}
           </Text>
           {uiState === "recording" ? (
-            <Pressable onPress={onPause} hitSlop={6} style={styles.iconBtn}>
+            <Pressable
+              onPress={onPause}
+              hitSlop={6}
+              style={styles.iconBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Pause recording"
+            >
               <Icon name="pause" size={14} color={meetingTheme.white} />
             </Pressable>
           ) : (
-            <Pressable onPress={onResume} hitSlop={6} style={[styles.iconBtn, styles.resumeBtn]}>
+            <Pressable
+              onPress={onResume}
+              hitSlop={6}
+              style={[styles.iconBtn, styles.resumeBtn]}
+              accessibilityRole="button"
+              accessibilityLabel="Resume recording"
+            >
               <Icon name="play" size={14} color={meetingTheme.white} />
             </Pressable>
           )}
-          <Pressable onPress={onStop} hitSlop={6} style={[styles.iconBtn, styles.stopBtn]}>
-            <Icon name="stop" size={14} color={meetingTheme.white} />
+          <Pressable
+            onPress={onStop}
+            hitSlop={6}
+            style={[styles.iconBtn, styles.stopBtn]}
+            accessibilityRole="button"
+            accessibilityLabel="Stop recording"
+          >
+            <Icon name="stop" size={12} color={meetingTheme.white} />
           </Pressable>
         </View>
       ) : null}
@@ -165,77 +187,94 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  chip: {
+  chromeChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
+    minHeight: 34,
     paddingHorizontal: 12,
-    paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: meetingTheme.overlayMedium,
+    backgroundColor: "rgba(0, 0, 0, 0.72)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.14)",
   },
   peerChip: {
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
+  },
+  peerLabel: {
+    color: "rgba(255, 255, 255, 0.85)",
+    fontSize: 11,
+    fontWeight: "700",
   },
   startBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    minHeight: 30,
+    gap: 6,
+    minHeight: 34,
     paddingHorizontal: 12,
     borderRadius: 999,
     backgroundColor: "#dc2626",
     borderWidth: 1,
-    borderColor: "rgba(239,68,68,0.55)",
+    borderColor: "rgba(239, 68, 68, 0.55)",
+    shadowColor: "#dc2626",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.35,
+    shadowRadius: 4,
+    elevation: 3,
   },
   disabled: { opacity: 0.55 },
   startLabel: {
     color: meetingTheme.white,
     fontSize: 13,
     fontWeight: "800",
+    letterSpacing: 0.2,
   },
   liveChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    minHeight: 30,
-    paddingLeft: 10,
-    paddingRight: 6,
+    gap: 8,
+    minHeight: 34,
+    paddingLeft: 12,
+    paddingRight: 8,
     borderRadius: 999,
-    backgroundColor: "rgba(0,0,0,0.72)",
+    backgroundColor: "rgba(0, 0, 0, 0.72)",
     borderWidth: 1,
-    borderColor: "rgba(239,68,68,0.45)",
+    borderColor: "rgba(239, 68, 68, 0.45)",
   },
   livePaused: {
-    borderColor: "rgba(250,204,21,0.5)",
+    borderColor: "rgba(250, 204, 21, 0.5)",
   },
   dot: {
     width: 10,
     height: 10,
     borderRadius: 999,
-    backgroundColor: meetingTheme.recordingDot,
+    backgroundColor: "#ef4444",
   },
   dotPaused: {
     backgroundColor: "#facc15",
   },
-  label: {
+  timerLabel: {
     color: meetingTheme.white,
     fontSize: 12,
-    fontFamily: "Menlo",
-    fontWeight: "700",
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
   },
   iconBtn: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.2)",
     alignItems: "center",
     justifyContent: "center",
   },
   resumeBtn: {
-    backgroundColor: "rgba(34,197,94,0.35)",
+    backgroundColor: "rgba(34, 197, 94, 0.35)",
+    borderColor: "rgba(34, 197, 94, 0.55)",
   },
   stopBtn: {
-    backgroundColor: meetingTheme.noticeBanner,
+    backgroundColor: "#b91c1c",
+    borderColor: "rgba(255, 255, 255, 0.2)",
   },
 });

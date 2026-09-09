@@ -21,6 +21,7 @@ import {
 } from "../lib/trainerBrowseConstants";
 import { groupCategoriesAlphabetically } from "../lib/trainerUtils";
 import { Icon } from "@/components/ui";
+import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 
 const SORT_OPTIONS: { key: TrainerBrowseFilters["sortBy"]; label: string }[] = [
   { key: "name", label: "Name (A–Z)" },
@@ -75,7 +76,7 @@ export function TrainerBrowseFiltersSheet({ visible, value, onApply, onDismiss }
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onDismiss}>
-      <View style={[styles.root, { paddingTop: insets.top }]}>
+      <View style={[styles.root, { paddingTop: pageSheetPaddingTop(insets) }]}>
         <View style={styles.header}>
           <Pressable onPress={onDismiss} hitSlop={12} accessibilityLabel="Close filters">
             <Icon name="close" size={26} color={themeColors.text} />

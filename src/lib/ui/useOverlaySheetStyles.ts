@@ -1,5 +1,19 @@
 import { Platform, StyleSheet } from "react-native";
+import type { EdgeInsets } from "react-native-safe-area-context";
 import { radii, space, themedShadow, typography, useTheme, useThemedStyles } from "../../theme";
+
+/** iOS pageSheet already clears the status bar — don't stack full insets.top (~59pt). */
+export function pageSheetPaddingTop(insets: EdgeInsets, extra = 0): number {
+  return (Platform.OS === "ios" ? space.sm : insets.top) + extra;
+}
+
+export function pageSheetPaddingBottom(insets: EdgeInsets, extra = 0): number {
+  return insets.bottom + extra;
+}
+
+export function pageSheetKeyboardOffset(insets: EdgeInsets, extra = 8): number {
+  return pageSheetPaddingTop(insets, extra);
+}
 
 /** Shared bottom-sheet / modal chrome for feature overlays (calling, capture, etc.). */
 export function useOverlaySheetStyles() {

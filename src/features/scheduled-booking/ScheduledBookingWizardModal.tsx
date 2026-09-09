@@ -4,6 +4,10 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { space, useThemedStyles } from "../../theme";
 import { keyboardAvoidingBehavior, useKeyboardScrollPadding } from "../../lib/keyboard";
+import {
+  pageSheetKeyboardOffset,
+  pageSheetPaddingTop,
+} from "../../lib/ui/useOverlaySheetStyles";
 import { WizardHeader } from "../instant-lesson/booking-wizard/WizardHeader";
 import { WizardStepClips } from "../instant-lesson/booking-wizard/steps/WizardStepClips";
 import { WizardStepPayment } from "../instant-lesson/booking-wizard/steps/WizardStepPayment";
@@ -55,12 +59,12 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onDismiss}>
       <View
         testID="scheduled-booking-wizard"
-        style={[styles.shell, { paddingTop: insets.top + 8 }]}
+        style={[styles.shell, { paddingTop: pageSheetPaddingTop(insets) }]}
       >
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={keyboardAvoidingBehavior()}
-          keyboardVerticalOffset={insets.top + 8}
+          keyboardVerticalOffset={pageSheetKeyboardOffset(insets)}
         >
           <WizardHeader
             step={w.step as any}

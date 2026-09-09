@@ -91,7 +91,7 @@ function useAiAssistantStyles() {
       header: {
         flexDirection: "row",
         alignItems: "center",
-        paddingHorizontal: space.md,
+        paddingHorizontal: space.sm,
         paddingBottom: 12,
         backgroundColor: palette.brand,
       },
@@ -102,28 +102,33 @@ function useAiAssistantStyles() {
         width: 36,
         height: 36,
         borderRadius: 18,
-        backgroundColor: palette.brandTextOn,
-        opacity: 0.2,
+        backgroundColor: palette.brandAccentSubtle,
         alignItems: "center",
         justifyContent: "center",
         marginRight: 10,
       },
       headerTitle: { ...typography.titleSm, color: palette.brandTextOn },
       headerSubtitle: { ...typography.caption, color: palette.brandTextOn, opacity: 0.7 },
-      messageList: { padding: space.md, paddingBottom: space.sm },
-      messageBubble: {
-        maxWidth: "82%",
-        padding: 12,
-        borderRadius: radii.lg,
+      messageList: { paddingHorizontal: space.sm, paddingTop: space.sm, paddingBottom: space.sm },
+      messageRow: {
+        maxWidth: "92%",
         marginBottom: space.sm,
       },
-      userBubble: {
+      messageRowUser: {
         alignSelf: "flex-end",
+      },
+      messageRowAssistant: {
+        alignSelf: "flex-start",
+      },
+      messageBubble: {
+        padding: 12,
+        borderRadius: radii.lg,
+      },
+      userBubble: {
         borderBottomRightRadius: 4,
         backgroundColor: palette.brand,
       },
       assistantBubble: {
-        alignSelf: "flex-start",
         borderBottomLeftRadius: 4,
         borderWidth: 1,
         backgroundColor: palette.surface,
@@ -131,7 +136,7 @@ function useAiAssistantStyles() {
       },
       userMessageText: { color: palette.brandTextOn },
       assistantMessageText: { color: palette.text },
-      userTimestamp: { color: palette.brandTextOn, opacity: 0.6 },
+      userTimestamp: { color: palette.textMuted },
       assistantTimestamp: { color: palette.textMuted },
       aiIconRow: {
         flexDirection: "row",
@@ -149,8 +154,10 @@ function useAiAssistantStyles() {
         flexDirection: "row",
         flexWrap: "wrap",
         gap: 8,
-        marginTop: -space.xs,
+        marginTop: 6,
         marginBottom: space.sm,
+        alignSelf: "flex-start",
+        maxWidth: "92%",
       },
       actionChip: {
         flexDirection: "row",
@@ -195,7 +202,7 @@ function useAiAssistantStyles() {
         flexDirection: "row",
         alignItems: "flex-end",
         gap: 8,
-        paddingHorizontal: space.md,
+        paddingHorizontal: space.sm,
         paddingTop: 8,
         borderTopWidth: 1,
         backgroundColor: palette.surface,
@@ -431,29 +438,46 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
   const renderMessage = useCallback(
     ({ item }: { item: Message }) => {
       const isUser = item.role === "user";
+      const timeLabel = item.timestamp.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+
+      if (isUser) {
+        return (
+          <View style={[styles.messageRow, styles.messageRowUser]}>
+            <View style={[styles.messageBubble, styles.userBubble]}>
+              <Text style={[typography.bodyMd, styles.userMessageText]}>{item.content}</Text>
+            </View>
+            <Text
+              style={[
+                typography.caption,
+                styles.userTimestamp,
+                { alignSelf: "flex-end", marginTop: 4 },
+              ]}
+            >
+              {timeLabel}
+            </Text>
+          </View>
+        );
+      }
+
       return (
-        <View>
-          <View
-            style={[
-              styles.messageBubble,
-              isUser ? styles.userBubble : styles.assistantBubble,
-            ]}
-          >
-            {!isUser && (
-              <View style={styles.aiIconRow}>
-                <View style={styles.aiIcon}>
-                  <Icon name="sparkles" size={14} color={colors.brandAccent} />
-                </View>
-                <Text style={[typography.label, { color: colors.brandAccent, marginLeft: 6 }]}>
-                  {t("ai.label")}
-                </Text>
+        <View style={[styles.messageRow, styles.messageRowAssistant]}>
+          <View style={[styles.messageBubble, styles.assistantBubble]}>
+            <View style={styles.aiIconRow}>
+              <View style={styles.aiIcon}>
+                <Icon name="sparkles" size={14} color={colors.brandAccent} />
               </View>
-            )}
+              <Text style={[typography.label, { color: colors.brandAccent, marginLeft: 6 }]}>
+                {t("ai.label")}
+              </Text>
+            </View>
             <Text
               style={[
                 typography.bodyMd,
-                isUser ? styles.userMessageText : styles.assistantMessageText,
-                { marginTop: isUser ? 0 : 6 },
+                styles.assistantMessageText,
+                { marginTop: 6 },
               ]}
             >
               {item.content}
@@ -461,17 +485,14 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
             <Text
               style={[
                 typography.caption,
-                isUser ? styles.userTimestamp : styles.assistantTimestamp,
-                {
-                  alignSelf: isUser ? "flex-end" : "flex-start",
-                  marginTop: 4,
-                },
+                styles.assistantTimestamp,
+                { alignSelf: "flex-start", marginTop: 4 },
               ]}
             >
-              {item.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              {timeLabel}
             </Text>
           </View>
-          {!isUser ? renderActions(item.actions) : null}
+          {renderActions(item.actions)}
         </View>
       );
     },
@@ -534,7 +555,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
         </Pressable>
         <View style={styles.headerCenter}>
           <View style={styles.headerIconWrap}>
-            <Icon name="sparkles" size={20} color={colors.brandTextOn} />
+            <Icon name="sparkles" size={20} color={colors.brandAccent} />
           </View>
           <View>
             <Text style={styles.headerTitle}>{t("ai.title")}</Text>

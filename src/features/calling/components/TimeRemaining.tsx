@@ -1,34 +1,34 @@
 /**
- * TimeRemaining — RN port of
- * `nq-frontend-main/app/components/portrait-calling/time-remaining.jsx`.
+ * TimeRemaining — RN port of web `MeetingTimeRemaining`.
  *
- * Reads `useLessonTimer` (backend-authoritative seconds) and renders a
- * monospace mm:ss pill with the same colour transitions as the web:
+ * Compact chrome chip matching website live-lesson timer:
  *   > 5 min  → green
  *   1–5 min  → orange
  *   < 1 min  → red
- *
- * Coach (trainer) gets inline Start/Pause/Resume controls. For instant lessons
- * the pause action label flips to "Stop" — same web ux.
+ * Coach gets icon-only Start/Pause/Resume (Stop on instant). Label text is
+ * hidden except the “Starting” countdown state — same as web CSS.
  */
 
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 
+import { Icon } from "@/components/ui";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import type { LessonTimerStatus } from "../useLessonTimer";
 import { meetingTheme } from "../meetingTheme";
-
-const FIVE_MIN = 5 * 60;
-const TWO_MIN = 2 * 60;
-const ONE_MIN = 60;
-const ALMOST_DONE = 30;
-
-function format(seconds: number | null): string {
-  if (seconds == null || Number.isNaN(seconds) || seconds < 0) return "--:--";
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
+import {
+  formatTimerSeconds,
+  resolveTimerDisplay,
+  timerThresholdColor,
+} from "./timeRemainingLogic";
 
 type Warning = null | "five" | "two" | "one" | "thirty";
 
@@ -36,32 +36,23 @@ type Props = {
   remainingSeconds: number | null;
   status: LessonTimerStatus;
   bothUsersJoined: boolean;
-  /** True when the displayed value is server-authoritative. When false we're
-   *  on the local fallback countdown and show a tiny "syncing…" hint. */
+  /** True when the displayed value is server-authoritative. */
   isAuthoritative?: boolean;
   showCoachControls?: boolean;
   variant?: "scheduled" | "instant";
   onStart?: () => void;
   onPause?: () => void;
   onResume?: () => void;
-  /** Optional callback fired when the timer crosses 5 / 2 / 1 / 0.5 minute marks.
-   *  Wired by the meeting screen so we can emit in-app notifications or modals. */
   onCrossThreshold?: (key: "five" | "two" | "one" | "thirty") => void;
-  /** Safe-area top offset for floating chrome. */
   topInset?: number;
-  /** Pill label (default "Time remaining"; instant lessons use "Lesson time"). */
+  /** Kept for a11y / callers; not painted on the pill (web hides it). */
   timerLabel?: string;
-  /** When true, anchor pill to top-right (meeting screen). */
   alignRight?: boolean;
-  /** Icons placed on the left of the timer row (lock, screenshot, …). */
   leadingTools?: React.ReactNode;
-  /** Trainee toolbar chips (record, extend) shown beside the timer pill on the right. */
   toolbarSlot?: React.ReactNode;
-  /** When true, timer pill sits above toolbar chips (trainee layout). */
   stackToolbarBelowTimer?: boolean;
-  /** Shown under the timer when paused/running due to partner disconnect. */
+  /** Partner-disconnect copy — shown under the pill, not inside it. */
   statusHint?: string | null;
-  /** Pre-LIVE shared countdown (after both VIDEO_READY). */
   startingInSeconds?: number | null;
 };
 
@@ -85,39 +76,82 @@ export function TimeRemaining({
   statusHint,
   startingInSeconds = null,
 }: Props) {
+  const reduceMotion = useReduceMotion();
   const [color, setColor] = useState(meetingTheme.success);
   const [warning, setWarning] = useState<Warning>(null);
+  const [justStarted, setJustStarted] = useState(false);
   const lastSeconds = useRef<number | null>(null);
+  const prevStatusRef = useRef(status);
+
+  const pulse = useSharedValue(1);
+  const startedScale = useSharedValue(1);
 
   useEffect(() => {
-    const hasAuth =
-      typeof remainingSeconds === "number" && !Number.isNaN(remainingSeconds);
-    if (!hasAuth) {
-      setColor(bothUsersJoined ? meetingTheme.success : meetingTheme.timerWaiting);
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = status;
+    if (prev === status || status !== "running") return;
+    setJustStarted(true);
+    const t = setTimeout(() => setJustStarted(false), 1800);
+    return () => clearTimeout(t);
+  }, [status]);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      pulse.value = 1;
       return;
     }
-    const s = Math.max(0, Math.floor(remainingSeconds!));
-    if (s > FIVE_MIN) setColor(meetingTheme.success);
-    else if (s > ONE_MIN) setColor(meetingTheme.warning);
-    else setColor(meetingTheme.danger);
+    if (!(bothUsersJoined && status === "waiting" && remainingSeconds == null && (startingInSeconds ?? 0) > 0)) {
+      pulse.value = withTiming(1, { duration: 160 });
+      return;
+    }
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1.04, { duration: 500, easing: Easing.inOut(Easing.ease) }),
+        withTiming(1, { duration: 500, easing: Easing.inOut(Easing.ease) })
+      ),
+      -1,
+      false
+    );
+  }, [bothUsersJoined, status, remainingSeconds, startingInSeconds, reduceMotion, pulse]);
 
+  useEffect(() => {
+    if (reduceMotion || !justStarted) {
+      startedScale.value = 1;
+      return;
+    }
+    startedScale.value = withSequence(
+      withTiming(1.12, { duration: 0 }),
+      withTiming(1, { duration: 550, easing: Easing.out(Easing.ease) })
+    );
+  }, [justStarted, reduceMotion, startedScale]);
+
+  useEffect(() => {
+    setColor(timerThresholdColor(remainingSeconds, bothUsersJoined, meetingTheme));
+
+    const hasAuth =
+      typeof remainingSeconds === "number" && !Number.isNaN(remainingSeconds);
+    if (!hasAuth) return;
+
+    const s = Math.max(0, Math.floor(remainingSeconds!));
     const prev = lastSeconds.current;
     lastSeconds.current = s;
-    if (prev != null && prev > FIVE_MIN && s <= FIVE_MIN && s > 0) {
+    if (prev == null || !onCrossThreshold) return;
+
+    if (prev > 5 * 60 && s <= 5 * 60 && s > 0) {
       setWarning("five");
-      onCrossThreshold?.("five");
+      onCrossThreshold("five");
       setTimeout(() => setWarning(null), 5000);
-    } else if (prev != null && prev > TWO_MIN && s <= TWO_MIN && s > 0) {
+    } else if (prev > 2 * 60 && s <= 2 * 60 && s > 0) {
       setWarning("two");
-      onCrossThreshold?.("two");
+      onCrossThreshold("two");
       setTimeout(() => setWarning(null), 5000);
-    } else if (prev != null && prev > ONE_MIN && s <= ONE_MIN && s > 0) {
+    } else if (prev > 60 && s <= 60 && s > 0) {
       setWarning("one");
-      onCrossThreshold?.("one");
+      onCrossThreshold("one");
       setTimeout(() => setWarning(null), 5000);
-    } else if (prev != null && prev > ALMOST_DONE && s <= ALMOST_DONE && s > 0) {
+    } else if (prev > 30 && s <= 30 && s > 0) {
       setWarning("thirty");
-      onCrossThreshold?.("thirty");
+      onCrossThreshold("thirty");
       setTimeout(() => setWarning(null), 3000);
     }
   }, [remainingSeconds, bothUsersJoined, onCrossThreshold]);
@@ -129,46 +163,75 @@ export function TimeRemaining({
     startingInSeconds != null &&
     startingInSeconds > 0;
 
-  const display = waitingForStart
-    ? `0:${String(startingInSeconds).padStart(2, "0")}`
-    : !bothUsersJoined && remainingSeconds == null && status === "waiting"
-      ? "00:00"
-      : format(remainingSeconds);
+  const display = resolveTimerDisplay({
+    waitingForStart,
+    startingInSeconds,
+    bothUsersJoined,
+    remainingSeconds,
+    status,
+  });
 
-  /**
-   * `leadingTools` is `React.ReactNode` which TS treats as potentially
-   * `0 | ""` — both of those are invalid as RN style array entries (they
-   * pass through and trip the View overload check). Coerce to a strict
-   * boolean before using as a short-circuit guard.
-   */
+  const ariaLabel = waitingForStart
+    ? `Lesson starts in ${startingInSeconds} seconds`
+    : `${timerLabel}: ${display}`;
+
   const hasLeading = !!leadingTools;
   const hasToolbar = !!toolbarSlot;
 
-  const timerPill = (
-    <View style={[styles.pill, hasLeading && alignRight && styles.pillRight, styles.pillCompact]}>
-      <Text style={styles.label}>{waitingForStart ? "Starting" : timerLabel}</Text>
-      <Text style={[styles.value, { color }]}>{display}</Text>
-      {!isAuthoritative && remainingSeconds != null && (
-        <Text style={styles.syncHint} accessibilityLabel="Matching server time">
-          syncing…
-        </Text>
-      )}
-      {statusHint ? <Text style={styles.statusHint}>{statusHint}</Text> : null}
+  const pillAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulse.value * startedScale.value }],
+  }));
 
-      {showCoachControls && status === "waiting" && (
-        <CoachBtn label="Start" color={meetingTheme.success} onPress={onStart} />
-      )}
-      {showCoachControls && status === "running" && (
-        <CoachBtn
-          label={variant === "instant" ? "Stop" : "Pause"}
+  const timerPill = (
+    <Animated.View
+      accessibilityLabel={ariaLabel}
+      style={[
+        styles.pill,
+        hasLeading && alignRight && styles.pillRight,
+        waitingForStart && styles.pillStarting,
+        justStarted && styles.pillStarted,
+        pillAnimStyle,
+      ]}
+    >
+      {waitingForStart ? (
+        <Text style={styles.startingLabel} maxFontSizeMultiplier={1.2}>
+          Starting
+        </Text>
+      ) : null}
+      <Text style={[styles.value, { color }]} maxFontSizeMultiplier={1.2}>
+        {display}
+      </Text>
+      {!isAuthoritative && remainingSeconds != null ? (
+        <Text style={styles.syncHint} accessibilityLabel="Matching server time">
+          …
+        </Text>
+      ) : null}
+
+      {showCoachControls && status === "waiting" && onStart ? (
+        <CoachIconBtn
+          icon="play"
+          color={meetingTheme.success}
+          label="Start lesson timer"
+          onPress={onStart}
+        />
+      ) : null}
+      {showCoachControls && status === "running" && onPause ? (
+        <CoachIconBtn
+          icon="pause"
           color={variant === "instant" ? meetingTheme.timerStop : meetingTheme.warning}
+          label={variant === "instant" ? "Stop timer" : "Pause timer"}
           onPress={onPause}
         />
-      )}
-      {showCoachControls && status === "paused" && (
-        <CoachBtn label="Resume" color={meetingTheme.infoBlue} onPress={onResume} />
-      )}
-    </View>
+      ) : null}
+      {showCoachControls && status === "paused" && onResume ? (
+        <CoachIconBtn
+          icon="play"
+          color={meetingTheme.infoBlue}
+          label="Resume timer"
+          onPress={onResume}
+        />
+      ) : null}
+    </Animated.View>
   );
 
   return (
@@ -178,6 +241,7 @@ export function TimeRemaining({
         { top: topInset },
         alignRight && !hasLeading && !hasToolbar && styles.wrapRight,
         (hasLeading || hasToolbar) && styles.wrapSplit,
+        alignRight && !hasLeading && hasToolbar && styles.wrapToolsRight,
         stackToolbarBelowTimer && hasToolbar && styles.wrapStacked,
       ]}
       pointerEvents="box-none"
@@ -186,6 +250,7 @@ export function TimeRemaining({
       {hasToolbar && stackToolbarBelowTimer ? (
         <View style={[styles.stackedToolbarColumn, alignRight && styles.stackedToolbarColumnRight]}>
           {timerPill}
+          {statusHint ? <Text style={styles.statusHintBelow}>{statusHint}</Text> : null}
           <View style={[styles.toolbar, styles.toolbarBelowTimer, alignRight && styles.toolbarRight]}>
             {toolbarSlot}
           </View>
@@ -193,10 +258,16 @@ export function TimeRemaining({
       ) : hasToolbar ? (
         <View style={[styles.toolbar, alignRight && styles.toolbarRight]}>
           {toolbarSlot}
-          {timerPill}
+          <View>
+            {timerPill}
+            {statusHint ? <Text style={styles.statusHintBelow}>{statusHint}</Text> : null}
+          </View>
         </View>
       ) : (
-      timerPill
+        <View>
+          {timerPill}
+          {statusHint ? <Text style={styles.statusHintBelow}>{statusHint}</Text> : null}
+        </View>
       )}
 
       {warning === "thirty" && (
@@ -208,23 +279,26 @@ export function TimeRemaining({
   );
 }
 
-function CoachBtn({
-  label,
+function CoachIconBtn({
+  icon,
   color,
+  label,
   onPress,
 }: {
-  label: string;
+  icon: "play" | "pause";
   color: string;
-  onPress?: () => void;
+  label: string;
+  onPress: () => void;
 }) {
-  if (!onPress) return null;
   return (
     <Pressable
       onPress={onPress}
       style={[styles.coachBtn, { backgroundColor: color }]}
       accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
     >
-      <Text style={styles.coachBtnText}>{label}</Text>
+      <Icon name={icon} size={12} color={meetingTheme.white} />
     </Pressable>
   );
 }
@@ -247,6 +321,9 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     justifyContent: "space-between",
     paddingHorizontal: 10,
+  },
+  wrapToolsRight: {
+    justifyContent: "flex-end",
   },
   wrapStacked: {
     alignItems: "flex-end",
@@ -271,21 +348,17 @@ const styles = StyleSheet.create({
   toolbar: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
-    gap: 6,
+    flexWrap: "nowrap",
+    gap: 8,
     paddingHorizontal: 10,
-    flex: 1,
+    flexShrink: 1,
   },
   toolbarRight: {
+    marginLeft: "auto",
     justifyContent: "flex-end",
   },
   pillRight: {
     marginLeft: "auto",
-  },
-  pillCompact: {
-    minHeight: 34,
-    paddingVertical: 0,
-    paddingHorizontal: 12,
   },
   pill: {
     flexDirection: "row",
@@ -295,50 +368,59 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     paddingHorizontal: 12,
     borderRadius: 999,
-    backgroundColor: meetingTheme.barBg,
+    backgroundColor: "rgba(0, 0, 0, 0.72)",
     borderWidth: 1,
-    borderColor: meetingTheme.barBorder,
-    shadowColor: meetingTheme.pipShadow,
+    borderColor: "rgba(255, 255, 255, 0.14)",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 1,
-    shadowRadius: 4,
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
     elevation: 2,
   },
-  label: {
-    fontSize: 12,
-    color: meetingTheme.textMuted,
-    fontWeight: "600",
+  pillStarting: {
+    borderColor: "rgba(46, 204, 113, 0.55)",
+  },
+  pillStarted: {
+    borderColor: "rgba(46, 204, 113, 0.85)",
+    shadowColor: "#22C55E",
+    shadowOpacity: 0.45,
+    shadowRadius: 10,
+  },
+  startingLabel: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+    color: "rgba(46, 204, 113, 0.95)",
   },
   value: {
-    fontSize: 16,
+    fontSize: 13,
     fontFamily: "Menlo",
     fontWeight: "700",
-    letterSpacing: 1,
-    minWidth: 52,
+    letterSpacing: 0.5,
+    minWidth: 40,
     textAlign: "center",
+    fontVariant: ["tabular-nums"],
   },
   syncHint: {
-    fontSize: 11,
-    color: meetingTheme.syncHint,
+    fontSize: 10,
+    color: "rgba(255, 255, 255, 0.45)",
     fontStyle: "italic",
-    marginLeft: 4,
   },
-  statusHint: {
+  statusHintBelow: {
+    marginTop: 4,
     fontSize: 10,
     color: meetingTheme.textMuted,
-    marginLeft: 4,
-    maxWidth: 140,
+    maxWidth: 180,
+    textAlign: "right",
   },
   coachBtn: {
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 14,
-    marginLeft: 6,
-  },
-  coachBtnText: {
-    color: meetingTheme.white,
-    fontWeight: "700",
-    fontSize: 12,
+    marginLeft: 2,
+    width: 22,
+    height: 22,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
   },
   toast: {
     marginTop: 8,
@@ -351,3 +433,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
 });
+
+export { formatTimerSeconds };

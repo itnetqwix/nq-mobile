@@ -91,6 +91,26 @@ let hydrated = false;
 let failedHydrated = false;
 let flushing = false;
 
+/** Stable empty snapshot — useSyncExternalStore requires referential equality. */
+const EMPTY_FAILED_SENDS: FailedChatSend[] = [];
+let failedStoreVersion = 0;
+const failedSnapshotCache = new Map<
+  string,
+  { version: number; snapshot: FailedChatSend[] }
+>();
+
+function conversationSnapshotKey(
+  conversationId: string | undefined,
+  receiverId: string | undefined
+): string {
+  return `${conversationId ?? ""}\0${receiverId ?? ""}`;
+}
+
+function bumpFailedStoreVersion() {
+  failedStoreVersion += 1;
+  failedSnapshotCache.clear();
+}
+
 function emit() {
   for (const l of listeners) l();
 }
@@ -136,6 +156,7 @@ async function persist() {
 }
 
 function emitFailed() {
+  bumpFailedStoreVersion();
   for (const l of failedListeners) l();
 }
 
@@ -186,12 +207,21 @@ function failedSendsSnapshotFor(
   conversationId: string | undefined,
   receiverId: string | undefined
 ): FailedChatSend[] {
-  if (!conversationId && !receiverId) return [];
-  return failedSends.filter((f) => {
+  if (!conversationId && !receiverId) return EMPTY_FAILED_SENDS;
+
+  const key = conversationSnapshotKey(conversationId, receiverId);
+  const cached = failedSnapshotCache.get(key);
+  if (cached && cached.version === failedStoreVersion) {
+    return cached.snapshot;
+  }
+
+  const snapshot = failedSends.filter((f) => {
     if (conversationId && f.conversationId === conversationId) return true;
     if (receiverId && f.receiverId === receiverId) return true;
     return false;
   });
+  failedSnapshotCache.set(key, { version: failedStoreVersion, snapshot });
+  return snapshot;
 }
 
 /** Persisted failed sends for a conversation — read once on chat room mount

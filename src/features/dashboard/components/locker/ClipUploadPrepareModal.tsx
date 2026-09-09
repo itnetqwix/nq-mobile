@@ -15,7 +15,10 @@ import {
 } from "react-native";
 import { Button } from "../../../../components/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useOverlaySheetStyles } from "../../../../lib/ui/useOverlaySheetStyles";
+import {
+  pageSheetPaddingTop,
+  useOverlaySheetStyles,
+} from "../../../../lib/ui/useOverlaySheetStyles";
 import { ReportImageCropModal } from "../../../calling/components/ReportImageCropModal";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -95,7 +98,7 @@ export function ClipUploadPrepareModal({
     <>
       <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
         <View style={sheet.root}>
-        <View style={[sheet.header, { paddingTop: Math.max(insets.top, space.md) }]}>
+        <View style={[sheet.header, { paddingTop: pageSheetPaddingTop(insets, space.sm) }]}>
           <View style={sheet.headerSide} />
           <Text style={sheet.headerTitle}>{t("locker.prepareClipTitle")}</Text>
           <Pressable onPress={onClose} hitSlop={12} style={sheet.headerSide}>

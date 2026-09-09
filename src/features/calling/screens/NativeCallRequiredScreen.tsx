@@ -13,12 +13,17 @@ import { getNativeCallUnavailableMessage } from "../nativeCallAvailability";
 import { meetingTheme } from "../meetingTheme";
 import { Icon } from "@/components/ui";
 
-type Props = NativeStackScreenProps<RootStackParamList, "Meeting">;
+type Props = NativeStackScreenProps<RootStackParamList, "Meeting"> & {
+  /** Set when NativeMeetingScreen lazy-import failed (stale binary vs JS bundle). */
+  loadError?: string | null;
+};
 
-export function NativeCallRequiredScreen({ navigation }: Props) {
-  const { title, body, hint } = getNativeCallUnavailableMessage();
+export function NativeCallRequiredScreen({ navigation, loadError }: Props) {
+  const { title, body, hint, reason, rebuildRequired } =
+    getNativeCallUnavailableMessage(loadError);
   const iosCmd = "npx expo run:ios";
   const androidCmd = "npx expo run:android";
+  const showDevBuildCard = rebuildRequired;
 
   return (
     <View style={styles.root}>
@@ -33,23 +38,51 @@ export function NativeCallRequiredScreen({ navigation }: Props) {
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.body}>{body}</Text>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Install the NetQwix dev app (required)</Text>
-          <Text style={styles.cardBody}>
-            Live video only works in the NetQwix native app (your app icon), not Expo Go and not
-            iPhone Camera / QR scan alone. If you already installed via{" "}
-            <Text style={styles.bold}>expo run:ios --device</Text> or{" "}
-            <Text style={styles.bold}>expo run:android</Text>, reload Metro (
-            <Text style={styles.bold}>r</Text>) and open the NetQwix icon again.
-          </Text>
-          <Text style={styles.cmdLabel}>First-time setup on your Mac:</Text>
-          <Text style={styles.cmd}>{Platform.OS === "ios" ? iosCmd + " --device" : androidCmd}</Text>
-          <Text style={styles.cmdHint}>
-            Then run <Text style={styles.bold}>npm start</Text>, connect from the in-app dev
-            launcher (USB + <Text style={styles.bold}>npm run android:reverse</Text> helps on
-            Android).
-          </Text>
-        </View>
+        {showDevBuildCard ? (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>
+              {reason === "expo_go"
+                ? "Install the NetQwix dev app (required)"
+                : "Rebuild the NetQwix app (required)"}
+            </Text>
+            <Text style={styles.cardBody}>
+              {reason === "expo_go" ? (
+                <>
+                  Live video only works in the NetQwix native app (your app icon), not Expo Go and
+                  not iPhone Camera / QR scan alone.
+                </>
+              ) : reason === "webrtc_missing" ? (
+                <>
+                  Your current install was built without native video (or is an old binary). OTA /
+                  Metro updates cannot add WebRTC — you must install a new native build.
+                </>
+              ) : (
+                <>
+                  The meeting module failed to load in this install. Rebuild and reinstall, then
+                  reload Metro (<Text style={styles.bold}>r</Text>) and open the NetQwix icon again.
+                </>
+              )}
+            </Text>
+            {__DEV__ ? (
+              <>
+                <Text style={styles.cmdLabel}>First-time setup on your Mac:</Text>
+                <Text style={styles.cmd}>
+                  {Platform.OS === "ios" ? iosCmd + " --device" : androidCmd}
+                </Text>
+                <Text style={styles.cmdHint}>
+                  Then run <Text style={styles.bold}>npm start</Text>, connect from the in-app dev
+                  launcher (USB + <Text style={styles.bold}>npm run android:reverse</Text> helps on
+                  Android).
+                </Text>
+              </>
+            ) : (
+              <Text style={styles.cmdHint}>
+                Install the latest build from TestFlight or Play internal testing, then try joining
+                again.
+              </Text>
+            )}
+          </View>
+        ) : null}
 
         {hint ? <Text style={styles.hint}>{hint}</Text> : null}
 

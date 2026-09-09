@@ -27,6 +27,10 @@ import type { ReportScreenshotItem } from "../calling/reportDataUtils";
 import { resolveBase64DataUrlsForPdf } from "../calling/reportDataUtils";
 import { keyboardAvoidingBehavior } from "../../lib/keyboard";
 import { useKeyboardSheetInsets } from "../../lib/keyboard/useKeyboardSheetInsets";
+import {
+  pageSheetKeyboardOffset,
+  pageSheetPaddingTop,
+} from "../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { Icon } from "@/components/ui";
 import {
@@ -270,9 +274,9 @@ export function PracticeGamePlanSheet({
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <KeyboardAvoidingView
-        style={[styles.root, { backgroundColor: c.surface, paddingTop: insets.top }]}
+        style={[styles.root, { backgroundColor: c.surface, paddingTop: pageSheetPaddingTop(insets) }]}
         behavior={keyboardAvoidingBehavior()}
-        keyboardVerticalOffset={insets.top + 8}
+        keyboardVerticalOffset={pageSheetKeyboardOffset(insets)}
       >
         <View style={styles.header}>
           <View style={{ flex: 1 }}>

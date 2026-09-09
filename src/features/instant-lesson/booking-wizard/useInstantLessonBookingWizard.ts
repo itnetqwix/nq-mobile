@@ -12,6 +12,7 @@ import {
 import { MAX_CLIPS, WIZARD_STEPS, wizardStepIndex } from "./constants";
 import { parseInstantBookingMeta } from "./parseInstantBookingLessonId";
 import type { WizardStep, WizardTrainer } from "./types";
+import type { PaymentCompletePayload } from "./steps/WizardStepPayment";
 import { idempotencyHeaders, newIdempotencyKey } from "../../../lib/idempotency";
 import { clearPendingPayment } from "../../../lib/pendingPaymentGuard";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -163,7 +164,7 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
   const clipsQuery = useQuery({
     queryKey: queryKeys.instant.wizardClips,
     queryFn: fetchMyClipsForBooking,
-    enabled: visible && (step === "clips" || step === "confirm"),
+    enabled: visible && step === "clips",
     staleTime: 30_000,
   });
 
@@ -308,97 +309,63 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
       user: user as Record<string, unknown>,
     });
 
-  const { quote: confirmFetchedQuote, quoteLoading: confirmQuoteLoading } =
-    useSessionPricingQuote({
-      enabled: visible && step === "confirm" && !!tid && !pricingQuote,
-      productType: "instant_lesson",
-      trainerId: tid,
-      expectedPrice,
-      preQuoteAmount,
-      promoDiscountAmount,
-      promoSponsorType,
-      walletAvailable,
-      user: user as Record<string, unknown>,
-    });
-
-  useEffect(() => {
-    if (!confirmFetchedQuote || pricingQuote) return;
-    setPricingQuote(confirmFetchedQuote);
-    if (chargingPrice <= 0 || chargingPrice === payableAmount) {
-      setChargingPrice(confirmFetchedQuote.chargeTotalCents / 100);
-    }
-  }, [confirmFetchedQuote, pricingQuote, chargingPrice, payableAmount]);
-
   useEffect(() => {
     setPricingQuote(null);
     setQuoteId(undefined);
   }, [promoDiscountAmount, promoSponsorType]);
 
-  const goNext = useCallback(() => {
-    const i = wizardStepIndex(step);
-    if (step === "duration" && !validateCoupon()) return;
-    if (step === "clips") {
-      if (requiresPayment && payableAmount > 0) {
-        void (async () => {
-          const quoteTotal = chargeTotalDollars(durationPreviewQuote) ?? payableAmount;
-          const ok = await confirmProceedToPaymentIfWalletShort(quoteTotal, (shortfall) => {
-            navigateToWalletTopUp(shortfall);
-          });
-          if (ok) setStep("payment");
-        })();
-        return;
-      }
-      setStep("confirm");
-      return;
-    }
-    if (i < WIZARD_STEPS.length - 1) setStep(WIZARD_STEPS[i + 1]!);
-  }, [step, validateCoupon, requiresPayment, payableAmount, durationPreviewQuote]);
-
-  const goBack = useCallback(() => {
-    const i = wizardStepIndex(step);
-    if (i <= 0) {
-      onDismiss();
-      return;
-    }
-    setStep(WIZARD_STEPS[i - 1]!);
-  }, [step, onDismiss]);
-
   const submitMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (paymentOverride?: PaymentCompletePayload) => {
       assertOnlineForMoney();
       if (!tid) throw new Error("Missing trainer.");
+
+      const resolvedPaymentIntentId =
+        paymentOverride?.paymentIntentId ?? paymentIntentId;
+      const resolvedChargingPrice =
+        paymentOverride?.chargingPrice ?? chargingPrice;
+      const resolvedPaymentMethod =
+        paymentOverride?.paymentMethod ?? paymentMethod;
+      const resolvedWalletAmount =
+        paymentOverride?.walletAmount ?? walletAmount;
+      const resolvedPinSessionToken =
+        paymentOverride?.pinSessionToken ?? pinSessionToken;
+      const resolvedQuoteId =
+        paymentOverride?.quoteId ??
+        paymentOverride?.pricingQuote?.quoteId ??
+        quoteId;
+
       const bookingPayload: Record<string, unknown> = {
         trainer_id: tid,
         booked_date: new Date().toISOString(),
         duration: durationMinutes,
         charging_price: expectedPrice,
       };
-      if (requiresPayment && chargingPrice > 0) {
-        const pinToken = await resolvePinSessionTokenForSubmit(pinSessionToken);
+      if (requiresPayment && resolvedChargingPrice > 0) {
+        const pinToken = await resolvePinSessionTokenForSubmit(resolvedPinSessionToken);
         const pinErr = validateWalletPinBeforeSubmit({
-          paymentMethod,
-          chargingPrice,
-          walletAmount,
+          paymentMethod: resolvedPaymentMethod,
+          chargingPrice: resolvedChargingPrice,
+          walletAmount: resolvedWalletAmount,
           pinSet: walletBalance?.pinSet,
           pinSessionToken: pinToken,
         });
         if (pinErr) throw new Error(pinErr);
-        if (paymentMethod === "wallet") {
+        if (resolvedPaymentMethod === "wallet") {
           bookingPayload.payment_method = "wallet";
           if (pinToken) bookingPayload.pin_session_token = pinToken;
-        } else if (paymentMethod === "mixed") {
+        } else if (resolvedPaymentMethod === "mixed") {
           bookingPayload.payment_method = "mixed";
-          bookingPayload.wallet_amount = walletAmount ?? 0;
-          bookingPayload.payment_intent_id = paymentIntentId;
+          bookingPayload.wallet_amount = resolvedWalletAmount ?? 0;
+          bookingPayload.payment_intent_id = resolvedPaymentIntentId;
           if (pinToken) bookingPayload.pin_session_token = pinToken;
-        } else if (paymentIntentId) {
-          bookingPayload.payment_intent_id = paymentIntentId;
+        } else if (resolvedPaymentIntentId) {
+          bookingPayload.payment_intent_id = resolvedPaymentIntentId;
         } else {
           throw new Error("Complete payment before sending your request.");
         }
       }
       if (couponCode.trim()) bookingPayload.coupon_code = couponCode.trim();
-      if (quoteId) bookingPayload.quote_id = quoteId;
+      if (resolvedQuoteId) bookingPayload.quote_id = resolvedQuoteId;
       const res = await apiClient.post(API_ROUTES.trainee.bookInstantMeeting, bookingPayload, {
         headers: idempotencyHeaders(newIdempotencyKey("book-instant")),
       });
@@ -422,8 +389,6 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
         durationMinutes,
         acceptDeadlineAt,
       });
-
-      /** Trainer notification is persisted by the backend in `emitBookingCreated`. */
     },
     onSuccess: () => {
       void clearPendingPayment("instant");
@@ -435,49 +400,91 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     },
   });
 
-  const handleSendRequest = useCallback(() => {
-    if (!bookability.ok || trainerHourlyRate <= 0) {
-      Alert.alert(
-        "Not bookable yet",
-        bookability.message ||
-          "This expert needs to finish their profile before you can book."
-      );
-      return;
-    }
-    if (!validateCoupon()) return;
-    if (requiresPayment && payableAmount > 0 && chargingPrice > 0) {
-      const paid =
-        paymentMethod === "wallet" || paymentMethod === "mixed" || !!paymentIntentId;
-      if (!paid) {
+  const runSubmit = useCallback(
+    (paymentOverride?: PaymentCompletePayload) => {
+      if (!bookability.ok || trainerHourlyRate <= 0) {
         Alert.alert(
-          "Payment required",
-          "Go back and pay with your wallet or card before sending the request."
+          "Not bookable yet",
+          bookability.message ||
+            "This expert needs to finish their profile before you can book."
         );
         return;
       }
-    }
-    if (eligibilityQuery.data && !eligibilityQuery.data.eligible) {
-      Alert.alert(
-        "Cannot book now",
-        eligibilityQuery.data.reasons.join("\n") ||
-          "This coach is not available for an instant lesson."
-      );
+      if (!validateCoupon()) return;
+      const charge = paymentOverride?.chargingPrice ?? chargingPrice;
+      const method = paymentOverride?.paymentMethod ?? paymentMethod;
+      const intentId = paymentOverride?.paymentIntentId ?? paymentIntentId;
+      if (requiresPayment && payableAmount > 0 && charge > 0) {
+        const paid = method === "wallet" || method === "mixed" || !!intentId;
+        if (!paid) {
+          Alert.alert(
+            "Payment required",
+            "Pay with your wallet or card before sending the request."
+          );
+          return;
+        }
+      }
+      if (eligibilityQuery.data && !eligibilityQuery.data.eligible) {
+        Alert.alert(
+          "Cannot book now",
+          eligibilityQuery.data.reasons.join("\n") ||
+            "This coach is not available for an instant lesson."
+        );
+        return;
+      }
+      if (!requireOnlineForMoney()) return;
+      submitMutation.mutate(paymentOverride);
+    },
+    [
+      bookability,
+      trainerHourlyRate,
+      validateCoupon,
+      submitMutation,
+      eligibilityQuery.data,
+      requiresPayment,
+      payableAmount,
+      chargingPrice,
+      paymentMethod,
+      paymentIntentId,
+    ]
+  );
+
+  const handlePayAndConfirm = useCallback(
+    (payload: PaymentCompletePayload) => {
+      handlePaymentComplete(payload);
+      runSubmit(payload);
+    },
+    [handlePaymentComplete, runSubmit]
+  );
+
+  const goNext = useCallback(() => {
+    const i = wizardStepIndex(step);
+    if (step === "duration" && !validateCoupon()) return;
+    if (step === "clips") {
+      if (requiresPayment && payableAmount > 0) {
+        void (async () => {
+          const quoteTotal = chargeTotalDollars(durationPreviewQuote) ?? payableAmount;
+          const ok = await confirmProceedToPaymentIfWalletShort(quoteTotal, (shortfall) => {
+            navigateToWalletTopUp(shortfall);
+          });
+          if (ok) setStep("payment");
+        })();
+        return;
+      }
+      runSubmit();
       return;
     }
-    if (!requireOnlineForMoney()) return;
-    submitMutation.mutate();
-  }, [
-    bookability,
-    trainerHourlyRate,
-    validateCoupon,
-    submitMutation,
-    eligibilityQuery.data,
-    requiresPayment,
-    payableAmount,
-    chargingPrice,
-    paymentMethod,
-    paymentIntentId,
-  ]);
+    if (i < WIZARD_STEPS.length - 1) setStep(WIZARD_STEPS[i + 1]!);
+  }, [step, validateCoupon, requiresPayment, payableAmount, durationPreviewQuote, runSubmit]);
+
+  const goBack = useCallback(() => {
+    const i = wizardStepIndex(step);
+    if (i <= 0) {
+      onDismiss();
+      return;
+    }
+    setStep(WIZARD_STEPS[i - 1]!);
+  }, [step, onDismiss]);
 
   const stepNum = wizardStepIndex(step) + 1;
   const totalSteps = WIZARD_STEPS.length;
@@ -500,7 +507,7 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     flatClips,
     goNext,
     goBack,
-    handleSendRequest,
+    handlePayAndConfirm,
     submitIsPending: submitMutation.isPending,
     userStripeId,
     handlePaymentComplete,
@@ -509,7 +516,6 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     pricingQuote,
     durationPreviewQuote,
     durationQuoteLoading,
-    confirmQuoteLoading,
     hourlyRate: trainerHourlyRate,
     payableAmount,
     promoValidating,

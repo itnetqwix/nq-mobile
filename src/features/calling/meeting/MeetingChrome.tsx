@@ -318,8 +318,19 @@ export function MeetingChrome(props: {
         ) : null}
       </Animated.View>
 
-      {/* Top chrome */}
-      <Animated.View entering={topEnter}>
+      {/* Top chrome — wrapper must be absolute; TimeRemaining uses top: inset inside it */}
+      <Animated.View
+        entering={topEnter}
+        pointerEvents="box-none"
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 50,
+          elevation: 10,
+        }}
+      >
       <TimeRemaining
         remainingSeconds={lessonTimer.remainingSeconds}
         isAuthoritative={lessonTimer.isAuthoritative}
@@ -354,31 +365,8 @@ export function MeetingChrome(props: {
             : undefined
         }
         onCrossThreshold={onTimerCrossThreshold}
-        leadingTools={
-          isTrainer && partnerInSession ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              {showRecordingControls ? recordingBar : null}
-              <MeetingTrainerOverflowMenu
-                disabled={screenshotCapturing}
-                onSelect={handleTrainerOverflow}
-                items={[
-                  {
-                    id: "audio",
-                    label: `Audio · ${audioRoute.routeLabel}`,
-                    icon: "volume-high-outline",
-                  },
-                  {
-                    id: "screenshots",
-                    label: "Screenshot gallery",
-                    icon: "images-outline",
-                  },
-                ]}
-              />
-            </View>
-          ) : undefined
-        }
         toolbarSlot={
-          !isTrainer && (showRecordingControls || showTraineeExtend) ? (
+          showRecordingControls || showTraineeExtend || (isTrainer && partnerInSession) ? (
             <>
               {showRecordingControls ? recordingBar : null}
               {showTraineeExtend ? (
@@ -389,10 +377,28 @@ export function MeetingChrome(props: {
                   onResetFlow={onResetExtensionFlow}
                 />
               ) : null}
+              {isTrainer && partnerInSession ? (
+                <MeetingTrainerOverflowMenu
+                  disabled={screenshotCapturing}
+                  onSelect={handleTrainerOverflow}
+                  items={[
+                    {
+                      id: "audio",
+                      label: `Audio · ${audioRoute.routeLabel}`,
+                      icon: "volume-high-outline",
+                    },
+                    {
+                      id: "screenshots",
+                      label: "Screenshot gallery",
+                      icon: "images-outline",
+                    },
+                  ]}
+                />
+              ) : null}
             </>
           ) : undefined
         }
-        stackToolbarBelowTimer={!isTrainer}
+        stackToolbarBelowTimer={false}
       />
       </Animated.View>
 

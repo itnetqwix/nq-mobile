@@ -52,6 +52,8 @@ export type ButtonProps = Omit<PressableProps, "children"> & {
   /** Brief success checkmark after loading (pay / submit flows). */
   success?: boolean;
   leftIcon?: IconName;
+  /** Overrides `leftIcon` when both are set — use for dynamic glyphs (e.g. calendar day). */
+  leftIconElement?: React.ReactNode;
   rightIcon?: IconName;
   /** Full width by default — pass false to shrink to content. */
   fullWidth?: boolean;
@@ -74,6 +76,7 @@ export function Button({
   success,
   disabled,
   leftIcon,
+  leftIconElement,
   rightIcon,
   fullWidth = true,
   haptic = "auto",
@@ -157,7 +160,9 @@ export function Button({
         <ActivityIndicator color={labelColor} />
       ) : (
         <View style={styles.content}>
-          {leftIcon ? (
+          {leftIconElement ? (
+            <View style={{ marginRight: 6 }}>{leftIconElement}</View>
+          ) : leftIcon ? (
             <Icon
               name={leftIcon}
               size={sizing.iconSize}

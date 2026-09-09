@@ -19,7 +19,7 @@ import {
   View,
 } from "react-native";
 
-import { getS3ImageUrl } from "../../../lib/imageUtils";
+
 import { fetchSessionReport, requestCropImageUpload, saveScreenshotToReport } from "../meetingReportApi";
 import { putFileToPresignedUrl } from "../../../lib/presignedPut";
 import {
@@ -28,6 +28,7 @@ import {
 } from "../../../lib/http/extractPresignedUrl";
 import {
   parseReportScreenshotItems,
+  reportScreenshotPreviewUrls,
   toReportDataPayload,
   upsertReportScreenshotCaptions,
   type ReportScreenshotItem,
@@ -36,11 +37,16 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { ReportImageCropModal } from "./ReportImageCropModal";
 import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import {
+  pageSheetPaddingTop,
+  useOverlaySheetStyles,
+} from "../../../lib/ui/useOverlaySheetStyles";
 import {
   keyboardAvoidingBehavior,
 } from "../../../lib/keyboard";
+import { useKeyboardScrollPadding } from "../../../lib/keyboard/useKeyboardScrollPadding";
 import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { Icon } from "@/components/ui";
 
@@ -84,7 +90,9 @@ export function SessionScreenshotDetailsModal({
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const overlay = useOverlaySheetStyles();
+  const insets = useSafeAreaInsets();
   const { keyboardOpen } = useKeyboardSheetInsets();
+  const scrollBottomPad = useKeyboardScrollPadding(space.md + insets.bottom);
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       flex: { flex: 1 },
@@ -104,19 +112,15 @@ export function SessionScreenshotDetailsModal({
         backgroundColor: palette.surfaceElevated,
         borderRadius: radii.md,
         padding: space.md,
-        maxHeight: "85%",
-        alignSelf: "center",
         width: "100%",
         maxWidth: 420,
+        alignSelf: "center",
       },
       preview: {
         width: "100%",
-        height: 200,
+        height: 160,
         backgroundColor: palette.overlayVideo,
         borderRadius: radii.sm,
-      },
-      previewCompact: {
-        height: 72,
       },
       toolRow: {
         flexDirection: "row",
@@ -174,7 +178,6 @@ export function SessionScreenshotDetailsModal({
       uploadHint: { ...typography.caption, color: palette.textMuted },
       scrollContent: {
         flexGrow: 1,
-        justifyContent: "center",
       },
     })
   );
@@ -283,10 +286,13 @@ export function SessionScreenshotDetailsModal({
     };
   }, [visible, sessionId, trainerId, traineeId]);
 
+  const remotePreview = imageKey ? reportScreenshotPreviewUrls(imageKey) : null;
   const previewUri =
-    localPreview ||
-    previewUriProp ||
-    (imageKey ? getS3ImageUrl(imageKey) : null);
+    localPreview || previewUriProp || remotePreview?.primary || null;
+  const previewFallback =
+    imageKey && !localPreview && !previewUriProp
+      ? remotePreview?.fallback
+      : undefined;
 
   const handleClose = () => {
     Keyboard.dismiss();
@@ -327,21 +333,29 @@ export function SessionScreenshotDetailsModal({
             style={[
               overlay.backdrop,
               {
-                justifyContent: "center",
-                padding: space.md,
+                justifyContent: "flex-start",
+                paddingHorizontal: space.md,
+                paddingBottom: space.md,
+                paddingTop: pageSheetPaddingTop(insets, 44),
               },
             ]}
           >
-            <Pressable style={styles.closeBtn} onPress={handleClose} hitSlop={12}>
+            <Pressable
+              style={[styles.closeBtn, { top: pageSheetPaddingTop(insets) }]}
+              onPress={handleClose}
+              hitSlop={12}
+            >
               <Icon name="close" size={22} color={c.brandTextOn} />
             </Pressable>
 
             <ScrollView
+              style={styles.flex}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
+              automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
               contentContainerStyle={[
                 styles.scrollContent,
-                { paddingBottom: space.md },
+                { paddingBottom: scrollBottomPad },
               ]}
             >
               <View style={styles.body}>
@@ -349,7 +363,8 @@ export function SessionScreenshotDetailsModal({
                   <>
                     <ScreenshotPdfPreview
                       uri={previewUri}
-                      style={[styles.preview, keyboardOpen && styles.previewCompact]}
+                      fallbackUri={previewFallback}
+                      style={styles.preview}
                       resizeMode="contain"
                     />
                     {!keyboardOpen ? (

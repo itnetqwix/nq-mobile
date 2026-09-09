@@ -93,7 +93,6 @@ export function TrainerLessonWrapUpSheet({
       visible={visible}
       onClose={finish}
       presentationStyle="pageSheet"
-      contentContainerStyle={{ paddingTop: insets.top + 8 }}
       footer={
         <View style={styles.footer}>
           <Pressable
