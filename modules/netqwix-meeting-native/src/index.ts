@@ -156,7 +156,7 @@ export type ComposeLessonRecordingOptions = {
 export async function composeLessonRecording(
   options: ComposeLessonRecordingOptions
 ): Promise<string | null> {
-  const { frameUris, audioUri = null, frameDurationMs = 12_000 } = options;
+  const { frameUris, audioUri = null, frameDurationMs = 100 } = options;
   if (!native?.composeLessonRecording || frameUris.length < 2) {
     return null;
   }

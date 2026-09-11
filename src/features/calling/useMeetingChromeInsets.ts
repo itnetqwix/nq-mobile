@@ -7,6 +7,7 @@ export {
   ANNOTATION_TOOLBAR_HEIGHT,
   CLIP_TIMELINE_HEIGHT,
   DUAL_VIDEO_STRIP_HEIGHT,
+  STAGE_TOP_CLEARANCE,
   TOP_CHROME_HEIGHT,
   computeMeetingChromeInsets,
   type MeetingChromeInsetInput,

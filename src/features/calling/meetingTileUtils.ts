@@ -1,11 +1,19 @@
-import type { PipEdge } from "./components/DraggableVideoPip";
+import {
+  midStagePipY,
+  PIP_HEIGHT,
+  PIP_WIDTH,
+  type PipEdge,
+} from "./pipDragMath";
 import type { TileLayout } from "./useMeetingLayout";
-
-const PIP_WIDTH = 88;
-const PIP_HEIGHT = 124;
 
 /** Same footprint as live PIP / web strip (88×124). */
 export const CLIP_MODE_PIP = { w: PIP_WIDTH, h: PIP_HEIGHT };
+
+/** Unset DEFAULT_TILE is (0,0) without nx/ny — never treat that as intentional. */
+export function isUnsetTilePosition(tile: Pick<TileLayout, "x" | "y" | "nx" | "ny">): boolean {
+  if (tile.nx != null && tile.ny != null) return false;
+  return tile.x === 0 && tile.y === 0;
+}
 
 export function resolveTilePosition(
   tile: TileLayout,
@@ -14,6 +22,9 @@ export function resolveTilePosition(
 ): { x: number; y: number } {
   if (bounds && tile.nx != null && tile.ny != null) {
     return { x: tile.nx * bounds.width, y: tile.ny * bounds.height };
+  }
+  if (isUnsetTilePosition(tile)) {
+    return fallback;
   }
   if (typeof tile.x === "number" && typeof tile.y === "number") {
     return { x: tile.x, y: tile.y };
@@ -40,7 +51,7 @@ export function defaultLocalPipLayout(
   safeTop: number,
   pipReservedBottom: number
 ): { position: { x: number; y: number }; size: { w: number; h: number }; hiddenEdge: PipEdge } {
-  const y = Math.max(safeTop + 8, bounds.height - pipReservedBottom - PIP_HEIGHT);
+  const y = midStagePipY(bounds, safeTop, pipReservedBottom, PIP_HEIGHT);
   return {
     position: { x: bounds.width - PIP_WIDTH - 16, y },
     size: { w: PIP_WIDTH, h: PIP_HEIGHT },
@@ -53,10 +64,7 @@ export function defaultClipModeLocalPipLayout(
   safeTop: number,
   pipReservedBottom: number
 ): { position: { x: number; y: number }; size: { w: number; h: number }; hiddenEdge: PipEdge } {
-  const y = Math.max(
-    safeTop + 8,
-    bounds.height - pipReservedBottom - CLIP_MODE_PIP.h
-  );
+  const y = midStagePipY(bounds, safeTop, pipReservedBottom, CLIP_MODE_PIP.h);
   return {
     position: { x: bounds.width - CLIP_MODE_PIP.w - 14, y },
     size: { ...CLIP_MODE_PIP },
@@ -69,10 +77,7 @@ export function defaultClipModeRemotePipLayout(
   safeTop: number,
   pipReservedBottom: number
 ): { position: { x: number; y: number }; size: { w: number; h: number }; hiddenEdge: PipEdge } {
-  const y = Math.max(
-    safeTop + 8,
-    bounds.height - pipReservedBottom - CLIP_MODE_PIP.h
-  );
+  const y = midStagePipY(bounds, safeTop, pipReservedBottom, CLIP_MODE_PIP.h);
   return {
     position: { x: 14, y },
     size: { ...CLIP_MODE_PIP },

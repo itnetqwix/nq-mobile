@@ -43,6 +43,7 @@ import {
   REMOTE_SEEK_BUFFER_HEADROOM_SECONDS,
   shouldMarkPaneBufferedReady,
 } from "../lessonVideoReadyUtils";
+import { computeTimerBufferElapsed } from "../lessonTimerLogic";
 import {
   fetchSessionJoinReadiness,
 } from "../sessionLiveApi";
@@ -479,11 +480,22 @@ export function MeetingSurface({
   });
 
   useEffect(() => {
+    const hasClips =
+      clipSync.selectedClips.length > 0 || sessionBookingClips.length > 0;
     setTimerBufferElapsed(
-      videoReadiness.clipsInteractive ||
-        videoReadiness.sessionPhase === LESSON_SESSION_PHASE.LIVE
+      computeTimerBufferElapsed({
+        clipsInteractive: videoReadiness.clipsInteractive,
+        sessionPhaseLive:
+          videoReadiness.sessionPhase === LESSON_SESSION_PHASE.LIVE,
+        hasSharedClips: hasClips,
+      })
     );
-  }, [videoReadiness.clipsInteractive, videoReadiness.sessionPhase]);
+  }, [
+    videoReadiness.clipsInteractive,
+    videoReadiness.sessionPhase,
+    clipSync.selectedClips.length,
+    sessionBookingClips.length,
+  ]);
 
   const clipPaneUrisEarly = useMemo(
     () =>
@@ -1572,7 +1584,11 @@ export function MeetingSurface({
 
       <MeetingIosPipHost
         stream={remoteStream}
-        enabled={partnerInSession && !!remoteStream}
+        enabled={
+          partnerInSession &&
+          !!remoteStream &&
+          !instantRecording.freezeRemoteForCapture
+        }
       />
 
       <MeetingStatusOverlays

@@ -14,9 +14,9 @@ export function shouldDeferPostCallOnLessonEnd(args: {
 }
 
 /**
- * Hide "Video Syncing…" / loading banners once the lesson is ending or
- * post-call UI owns the screen — endCall() drops peer ready flags and would
- * otherwise resurrect readiness copy on the meeting surface.
+ * Hide "Video Syncing…" / loading banners once the lesson timer is already
+ * running (or ending / post-call owns the screen). Avoids perpetual Loading
+ * while the clock ticks after backend LIVE / VIDEO_READY timeout.
  */
 export function shouldSuppressReadinessBanner(args: {
   timerStatus: string;
@@ -28,6 +28,7 @@ export function shouldSuppressReadinessBanner(args: {
   handoffOpen: boolean;
 }): boolean {
   if (args.timerStatus === "ended") return true;
+  if (args.timerStatus === "running" || args.timerStatus === "paused") return true;
   if (args.postCallFlowStarted) return true;
   if (args.awaitingPartnerEnd) return true;
   if (args.hasEndedNotice) return true;

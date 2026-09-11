@@ -97,6 +97,22 @@ describe("lessonVideoReadyUtils", () => {
     ).toBe(true);
   });
 
+  it("marks pane ready from buffer report without requiring playback", () => {
+    // Simulates ClipPlayer readyToPlay + bufferedPosition while paused.
+    expect(
+      shouldMarkPaneBufferedReady({
+        bufferedAhead: MIN_BUFFER_SECONDS,
+        timerRunningOrPaused: false,
+      })
+    ).toBe(true);
+    const verdict = evaluatePaneStatesForReady({
+      states: [{ ready: true, bufferedAhead: MIN_BUFFER_SECONDS }],
+      needed: 1,
+      soft: false,
+    });
+    expect(verdict.ok).toBe(true);
+  });
+
   it("shouldEmitEmptyVideoReady waits for booking clips until grace", () => {
     expect(
       shouldEmitEmptyVideoReady({

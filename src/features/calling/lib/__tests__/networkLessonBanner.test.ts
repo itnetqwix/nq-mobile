@@ -1,7 +1,7 @@
 import { shouldShowNetworkBanner } from "../../networkLessonBannerLogic";
 
 describe("shouldShowNetworkBanner", () => {
-  it("suppresses fair local warnings when video is still on", () => {
+  it("never shows (banner UX removed)", () => {
     expect(
       shouldShowNetworkBanner({
         mode: "fair",
@@ -9,42 +9,33 @@ describe("shouldShowNetworkBanner", () => {
         partnerQualityLabel: null,
       })
     ).toBe(false);
-  });
-
-  it("shows when local video was actually paused for network", () => {
     expect(
       shouldShowNetworkBanner({
         mode: "fair",
         videoPausedForNetwork: true,
         partnerQualityLabel: null,
       })
-    ).toBe(true);
-  });
-
-  it("shows for real slow or offline modes", () => {
+    ).toBe(false);
     expect(
       shouldShowNetworkBanner({
         mode: "slow",
         videoPausedForNetwork: false,
         partnerQualityLabel: null,
       })
-    ).toBe(true);
+    ).toBe(false);
     expect(
       shouldShowNetworkBanner({
         mode: "offline",
         videoPausedForNetwork: false,
         partnerQualityLabel: null,
       })
-    ).toBe(true);
-  });
-
-  it("shows when the partner quality label is weak", () => {
+    ).toBe(false);
     expect(
       shouldShowNetworkBanner({
         mode: "normal",
         videoPausedForNetwork: false,
         partnerQualityLabel: "Weak",
       })
-    ).toBe(true);
+    ).toBe(false);
   });
 });

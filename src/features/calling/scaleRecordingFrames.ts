@@ -3,8 +3,8 @@
  */
 import { Dimensions, Platform } from "react-native";
 import type { CaptureSize } from "./recordingQuality";
-/** JPEG quality for recording frame downscale (higher than screenshot pipeline). */
-export const RECORDING_FRAME_JPEG_QUALITY = 0.92;
+/** JPEG quality for recording frame downscale (balance size vs jetsam). */
+export const RECORDING_FRAME_JPEG_QUALITY = 0.72;
 
 export async function scaleFrameUrisToCaptureSize(
   uris: string[],

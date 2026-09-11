@@ -73,9 +73,10 @@ export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps)
         user={p.focusedIsLocal ? p.peerUser : null}
         stream={p.focusedIsLocal ? p.remoteStream : p.localStream}
         isStreamOff={
-          p.focusedIsLocal
-            ? p.freezePeerVisuals || !p.remoteStream || p.remoteCameraOff
-            : !p.cameraEnabled || !p.localStream
+          p.freezePeerVisuals ||
+          (p.focusedIsLocal
+            ? !p.remoteStream || p.remoteCameraOff
+            : !p.cameraEnabled || !p.localStream)
         }
         streamOffHint={p.focusedIsLocal ? p.remoteStreamOffHint : p.localStreamOffHint}
         muted={!p.focusedIsLocal}
@@ -130,7 +131,9 @@ export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps)
         remoteUser={p.peerUser}
         localStream={p.localStream}
         remoteStream={p.remoteStream}
-        localStreamOff={!p.cameraEnabled || !p.localStream}
+        localStreamOff={
+          p.freezePeerVisuals || !p.cameraEnabled || !p.localStream
+        }
         remoteStreamOff={p.freezePeerVisuals || !p.remoteStream || p.remoteCameraOff}
         localStreamOffHint={p.localStreamOffHint}
         remoteStreamOffHint={p.remoteStreamOffHint}

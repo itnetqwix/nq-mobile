@@ -1,5 +1,6 @@
 /**
  * Capture-lock policy: dismiss warning keeps blackout; only clearCaptureLock lifts it.
+ * Hard-detach RTCViews under freeze so iOS ReplayKit cannot sample Metal layers.
  */
 import { readFileSync } from "fs";
 import { join } from "path";
@@ -9,8 +10,17 @@ const nativePath = join(
   __dirname,
   "../../../../modules/netqwix-meeting-native/src/index.ts"
 );
+const dualPath = join(__dirname, "../components/DualLiveStage.tsx");
+const hostPath = join(__dirname, "../components/LiveVideoCaptureHost.tsx");
+const stagePath = join(__dirname, "../meeting/MeetingClipAnnotationStage.tsx");
+const surfacePath = join(__dirname, "../meeting/MeetingSurface.tsx");
+
 const rec = readFileSync(recPath, "utf8");
 const native = readFileSync(nativePath, "utf8");
+const dual = readFileSync(dualPath, "utf8");
+const host = readFileSync(hostPath, "utf8");
+const stage = readFileSync(stagePath, "utf8");
+const surface = readFileSync(surfacePath, "utf8");
 
 describe("live lesson capture lock", () => {
   it("dismisses warning without clearing freeze lock", () => {
@@ -36,5 +46,22 @@ describe("live lesson capture lock", () => {
     expect(native).toMatch(/withLessonCaptureInsecure/);
     expect(native).toMatch(/acquireLessonCaptureInsecureHold/);
     expect(native).toMatch(/releaseLessonCaptureInsecureHold/);
+  });
+
+  it("DualLiveStage ORs freeze into remote and local stream-off", () => {
+    expect(dual).toMatch(/remoteOff = !!remoteStreamOff \|\| freezePeerVisuals/);
+    expect(dual).toMatch(/localOff = !!localStreamOff \|\| freezePeerVisuals/);
+    expect(dual).toMatch(/isStreamOff=\{remoteOff\}/);
+    expect(dual).toMatch(/isStreamOff=\{localOff\}/);
+  });
+
+  it("LiveVideoCaptureHost can detach stream under capture lock", () => {
+    expect(host).toMatch(/detachStream/);
+    expect(host).toMatch(/detachStream\s*\?\s*null/);
+    expect(stage).toMatch(/detachStream=\{!!p\.freezePeerVisuals\}/);
+  });
+
+  it("MeetingIosPipHost disables while freeze lock is active", () => {
+    expect(surface).toMatch(/!instantRecording\.freezeRemoteForCapture/);
   });
 });

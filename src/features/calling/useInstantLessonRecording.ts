@@ -16,8 +16,9 @@ import {
   startInstantLessonAudioCapture,
   type InstantRecordingCaptureHandle,
 } from "./instantLessonRecordingCapture";
-import { muxLessonRecordingUpload } from "./lessonRecordingCompose";
+import { muxLessonRecordingUpload, composeLessonRecordingSegment } from "./lessonRecordingCompose";
 import {
+  LESSON_STAGE_FRAME_FPS_CAP,
   LESSON_STAGE_FRAME_SAMPLER_ENABLED,
   startLessonStageFrameSampler,
   type LessonStageFrameSamplerHandle,
@@ -39,9 +40,9 @@ import {
 import {
   detectMobileDeviceClass,
   detectMobileOrientation,
-  scaleFrameUrisToCaptureSize,
 } from "./scaleRecordingFrames";
 import type { StageFrameCaptureOpts } from "./useMeetingScreenshot";
+import * as FileSystem from "expo-file-system/legacy";
 
 export const INSTANT_RECORDING_CAPTURE_ENABLED = true;
 
@@ -110,6 +111,7 @@ export function useInstantLessonRecording({
   const osCaptureActiveRef = useRef(false);
   const captureRef = useRef<InstantRecordingCaptureHandle | null>(null);
   const frameSamplerRef = useRef<LessonStageFrameSamplerHandle | null>(null);
+  const videoSegmentsRef = useRef<string[]>([]);
   const captureBurstRef = useRef(0);
   const captureStartedAtRef = useRef<number | null>(null);
   const segmentStartedAtRef = useRef<number | null>(null);
@@ -129,10 +131,10 @@ export function useInstantLessonRecording({
       return capture({
         width: meta.width,
         height: meta.height > 0 ? meta.height : undefined,
-        quality: 0.92,
+        quality: 0.72,
       });
     }
-    return capture({ quality: 0.92 });
+    return capture({ quality: 0.72 });
   }, []);
 
   const refreshGate = useCallback(async () => {
@@ -222,12 +224,42 @@ export function useInstantLessonRecording({
         gate?.recording_fps && gate.recording_fps > 0
           ? gate.recording_fps
           : fps;
-      // Plan fps: Plus 15 / Pro 24 / Max 30 (view-shot of full lesson stage).
-      const cappedFps = Math.min(30, Math.max(2, Math.round(planFps || 15)));
+      const cappedFps = Math.min(
+        LESSON_STAGE_FRAME_FPS_CAP,
+        Math.max(2, Math.round(planFps || 10))
+      );
       const intervalMs = Math.round(1000 / cappedFps);
+      // eslint-disable-next-line no-console
+      console.warn("[recording] sampler start", { fps: cappedFps, intervalMs });
       frameSamplerRef.current = startLessonStageFrameSampler(
         captureRecordingFrame,
-        intervalMs
+        intervalMs,
+        {
+          onSegment: async (frameUris) => {
+            const mp4 = await composeLessonRecordingSegment({
+              frameUris,
+              frameDurationMs: intervalMs,
+            });
+            for (const uri of frameUris) {
+              const normalized = uri.startsWith("file://")
+                ? uri
+                : uri.startsWith("/")
+                  ? `file://${uri}`
+                  : uri;
+              await FileSystem.deleteAsync(normalized, {
+                idempotent: true,
+              }).catch(() => undefined);
+            }
+            if (mp4) {
+              videoSegmentsRef.current.push(mp4);
+              // eslint-disable-next-line no-console
+              console.warn("[recording] segment flushed", {
+                segments: videoSegmentsRef.current.length,
+                frames: frameUris.length,
+              });
+            }
+          },
+        }
       );
     },
     [captureRecordingFrame, gate?.recording_fps]
@@ -340,6 +372,14 @@ export function useInstantLessonRecording({
       const sampler = frameSamplerRef.current;
       const frameDurationMs = sampler?.frameDurationMs;
       const frames = await stopStageSampler();
+      const segments = [...videoSegmentsRef.current];
+      videoSegmentsRef.current = [];
+      // eslint-disable-next-line no-console
+      console.warn("[recording] finalize", {
+        remainingFrames: frames.length,
+        segments: segments.length,
+        frameDurationMs,
+      });
       if (insecureHoldActiveRef.current) {
         releaseLessonCaptureInsecureHold();
         insecureHoldActiveRef.current = false;
@@ -359,7 +399,7 @@ export function useInstantLessonRecording({
         audioUri = await audioHandle.stop();
       }
 
-      if (!audioUri && frames.length < 2) {
+      if (!audioUri && frames.length < 2 && segments.length === 0) {
         return;
       }
 
@@ -376,16 +416,18 @@ export function useInstantLessonRecording({
         })();
       captureMetaRef.current = meta;
 
-      const scaledFrames = await scaleFrameUrisToCaptureSize(frames, meta);
-
+      // view-shot already sized to plan capture; skip re-scale (loads every JPEG).
       const asset = await muxLessonRecordingUpload({
-        frameUris: scaledFrames,
+        frameUris: frames,
         audioUri,
         frameDurationMs,
+        segmentUris: segments,
       });
       if (!asset) {
         throw new Error("Could not prepare the recording file.");
       }
+      // eslint-disable-next-line no-console
+      console.warn("[recording] upload start", { format: asset.format });
       await uploadRecordingAsset(asset.uri, asset.format);
     } finally {
       finalizeInFlightRef.current = false;
@@ -463,11 +505,13 @@ export function useInstantLessonRecording({
     }
   }, [finalizeAndUpload, lessonTimerStatus]);
 
-  /** Finalize when the app backgrounds mid-recording (web: pagehide keepalive). */
+  /** Finalize when the app backgrounds mid-recording (web: pagehide keepalive).
+   * iOS Control Center / OS screen-record UI uses `inactive` — do not finalize there
+   * or Record silently stops mid-lesson. */
   useEffect(() => {
     if (!localRecordingLive) return;
     const sub = AppState.addEventListener("change", (next) => {
-      if (next === "background" || next === "inactive") {
+      if (next === "background") {
         void finalizeAndUpload();
       }
     });
@@ -481,17 +525,14 @@ export function useInstantLessonRecording({
     setJoinOptInOpen(true);
   }, [bothInLesson, canRecord]);
 
-  useEffect(() => {
-    if (!pendingRecordOnStartRef.current) return;
-    if (lessonTimerStatus !== "running" || !bothInLesson) return;
-    pendingRecordOnStartRef.current = false;
-    setConsentOpen(true);
-  }, [bothInLesson, lessonTimerStatus]);
-
   const beginRecording = useCallback(async () => {
-    if (!canRecord) {
-      setUpgradePromptOpen(true);
-      return;
+    let gateSnap = gate;
+    if (!gateSnap?.can_record) {
+      gateSnap = await refreshGate();
+      if (!gateSnap?.can_record) {
+        setUpgradePromptOpen(true);
+        return;
+      }
     }
     if (lessonTimerStatus !== "running" || !bothInLesson) {
       pendingRecordOnStartRef.current = true;
@@ -501,21 +542,29 @@ export function useInstantLessonRecording({
     ensureMicOn?.();
     const deviceClass = detectMobileDeviceClass();
     const size = resolveCaptureSize({
-      planId: gate?.plan_id || "plus_5gb",
+      planId: gateSnap.plan_id || "plus_5gb",
       deviceClass,
       orientation: detectMobileOrientation(),
     });
-    if (gate?.recording_fps && gate.recording_fps > 0) {
-      size.fps = gate.recording_fps;
+    if (gateSnap.recording_fps && gateSnap.recording_fps > 0) {
+      size.fps = gateSnap.recording_fps;
     }
-    if (gate?.recording_bitrate && gate.recording_bitrate > 0) {
-      size.bitrate = gate.recording_bitrate;
+    if (gateSnap.recording_bitrate && gateSnap.recording_bitrate > 0) {
+      size.bitrate = gateSnap.recording_bitrate;
     }
     if (size.width <= 0) {
       Alert.alert("Recording", recordBlockedMessage);
       return;
     }
+    if (!captureStageFrameRef.current) {
+      Alert.alert(
+        "Recording",
+        "Lesson screen capture is not ready yet. Try Record again in a moment."
+      );
+      return;
+    }
     captureMetaRef.current = { ...size, device_class: deviceClass };
+    videoSegmentsRef.current = [];
     startedRef.current = true;
     intentionalCaptureRef.current = true;
     if (!insecureHoldActiveRef.current) {
@@ -550,19 +599,16 @@ export function useInstantLessonRecording({
     emitRecording(true, true);
   }, [
     bothInLesson,
-    canRecord,
     emitRecording,
     ensureMicOn,
-    gate?.plan_id,
-    gate?.recording_bitrate,
-    gate?.recording_fps,
+    gate,
     lessonTimerStatus,
     recordBlockedMessage,
+    refreshGate,
     startStageSamplerIfNeeded,
   ]);
 
-  const acceptConsent = useCallback(async () => {
-    setConsentOpen(false);
+  const autoStartFromJoinOptIn = useCallback(async () => {
     try {
       await postRecordingConsent({ sessions: sessionId, accept: true });
     } catch {
@@ -570,6 +616,19 @@ export function useInstantLessonRecording({
     }
     await beginRecording();
   }, [beginRecording, sessionId]);
+
+  // Arm → auto-start when lesson is running (join opt-in already accepted).
+  useEffect(() => {
+    if (!pendingRecordOnStartRef.current) return;
+    if (lessonTimerStatus !== "running" || !bothInLesson) return;
+    pendingRecordOnStartRef.current = false;
+    void autoStartFromJoinOptIn();
+  }, [autoStartFromJoinOptIn, bothInLesson, lessonTimerStatus]);
+
+  const acceptConsent = useCallback(async () => {
+    setConsentOpen(false);
+    await autoStartFromJoinOptIn();
+  }, [autoStartFromJoinOptIn]);
 
   const declineConsent = useCallback(() => {
     setConsentOpen(false);
@@ -579,12 +638,11 @@ export function useInstantLessonRecording({
   const acceptJoinOptIn = useCallback(() => {
     setJoinOptInOpen(false);
     if (lessonTimerStatus === "running" && bothInLesson) {
-      setConsentOpen(true);
+      void autoStartFromJoinOptIn();
     } else {
       pendingRecordOnStartRef.current = true;
-      Alert.alert("Recording", "Recording will start when the lesson is running.");
     }
-  }, [bothInLesson, lessonTimerStatus]);
+  }, [autoStartFromJoinOptIn, bothInLesson, lessonTimerStatus]);
 
   const declineJoinOptIn = useCallback(() => {
     setJoinOptInOpen(false);

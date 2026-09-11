@@ -127,8 +127,13 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
       />
       {p.isTrainer ? <AnnotationBurnInHost ref={p.burnInHostRef} /> : null}
       {/* Gate off during clip stage — always-on RTC SurfaceView blacks dual composites (practice does the same). */}
+      {/* Capture lock: detach RTCView so iOS ReplayKit cannot sample the ghost host. */}
       {p.isTrainer && (!p.hasClipStage || p.inLiveFocus) ? (
-        <LiveVideoCaptureHost stream={p.screenshotLiveStream} captureRef={p.liveCaptureRef} />
+        <LiveVideoCaptureHost
+          stream={p.screenshotLiveStream}
+          captureRef={p.liveCaptureRef}
+          detachStream={!!p.freezePeerVisuals}
+        />
       ) : null}
 
       {/* Remote video / clip pane */}
@@ -158,9 +163,10 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
             user={p.focusedIsRemote ? p.peerUser : null}
             stream={p.focusedIsLocal ? (p.localStream ?? null) : (p.remoteStream ?? null)}
             isStreamOff={
-              p.focusedIsLocal
+              p.freezePeerVisuals ||
+              (p.focusedIsLocal
                 ? !p.cameraEnabled || !p.localStream
-                : p.freezePeerVisuals || !p.remoteStream || p.remoteCameraOff
+                : !p.remoteStream || p.remoteCameraOff)
             }
             muted={p.focusedIsLocal}
             label={p.focusedIsLocal ? "You" : p.peerDisplayName}

@@ -76,13 +76,28 @@ export function detectHideEdge(
   return bestOff > 0 ? best : null;
 }
 
+/**
+ * Default PIP Y: ~35% down the usable stage so tiles clear top timer chrome
+ * and stay above the clip timeline / action bar reserve.
+ */
+export function midStagePipY(
+  bounds: { height: number },
+  safeTop: number,
+  reservedBottom: number,
+  pipH = PIP_HEIGHT
+): number {
+  const maxY = Math.max(safeTop, bounds.height - reservedBottom - pipH);
+  const usable = Math.max(0, maxY - safeTop);
+  return safeTop + usable * 0.35;
+}
+
 export function defaultPipPosition(
   tileId: "local" | "remote",
   bounds: { width: number; height: number },
   safeTop: number,
   reservedBottom: number
 ): { x: number; y: number } {
-  const y = Math.max(safeTop + 8, bounds.height - reservedBottom - PIP_HEIGHT);
+  const y = midStagePipY(bounds, safeTop, reservedBottom);
   if (tileId === "local") {
     return { x: bounds.width - PIP_WIDTH - 16, y };
   }

@@ -5,8 +5,10 @@ export async function muxLessonRecordingUpload(params: {
   frameUris: string[];
   audioUri: string | null;
   frameDurationMs?: number;
+  /** Already-composed video segments from mid-lesson flushes (no audio). */
+  segmentUris?: string[];
 }): Promise<{ uri: string; format: "mp4" | "m4a" } | null> {
-  const { frameUris, audioUri } = params;
+  const { frameUris, audioUri, segmentUris = [] } = params;
   const frameDurationMs =
     params.frameDurationMs ?? LESSON_STAGE_FRAME_INTERVAL_MS;
 
@@ -21,9 +23,37 @@ export async function muxLessonRecordingUpload(params: {
     }
   }
 
+  // Mid-lesson flushes produced video-only segments; prefer the last one over
+  // audio-only so locker still gets lesson visuals (ponytail: no MP4 concat yet).
+  const lastSegment = segmentUris.length
+    ? segmentUris[segmentUris.length - 1]
+    : null;
+  if (lastSegment) {
+    // eslint-disable-next-line no-console
+    console.warn("[recording] using flushed segment", {
+      segments: segmentUris.length,
+      remainingFrames: frameUris.length,
+    });
+    return { uri: lastSegment, format: "mp4" };
+  }
+
   if (audioUri) {
     return { uri: audioUri, format: "m4a" };
   }
 
   return null;
+}
+
+/** Compose a mid-lesson frame batch to MP4 (no audio) so JPEGs can be freed. */
+export async function composeLessonRecordingSegment(params: {
+  frameUris: string[];
+  frameDurationMs?: number;
+}): Promise<string | null> {
+  if (params.frameUris.length < 2) return null;
+  return nativeCompose({
+    frameUris: params.frameUris,
+    audioUri: null,
+    frameDurationMs:
+      params.frameDurationMs ?? LESSON_STAGE_FRAME_INTERVAL_MS,
+  });
 }

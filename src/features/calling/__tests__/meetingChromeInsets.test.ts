@@ -1,5 +1,6 @@
 import {
   CLIP_TIMELINE_HEIGHT,
+  STAGE_TOP_CLEARANCE,
   computeMeetingChromeInsets,
 } from "../meetingChromeInsets";
 import {
@@ -11,6 +12,15 @@ import {
 describe("computeMeetingChromeInsets PIP clearance", () => {
   it("uses web-parity timeline height", () => {
     expect(CLIP_TIMELINE_HEIGHT).toBeGreaterThanOrEqual(48);
+  });
+
+  it("reserves web-parity stage top clearance for timer chrome", () => {
+    expect(STAGE_TOP_CLEARANCE).toBe(52);
+    const chrome = computeMeetingChromeInsets({
+      safeTop: 47,
+      safeBottom: 34,
+    });
+    expect(chrome.mainPaneTop).toBe(47 + STAGE_TOP_CLEARANCE);
   });
 
   it("reserves timeline in pipSafeBottom even with inline clip controls", () => {
@@ -35,7 +45,7 @@ describe("computeMeetingChromeInsets PIP clearance", () => {
     );
   });
 
-  it("seeds clip-mode PIPs above the reserved timeline dock", () => {
+  it("seeds clip-mode PIPs mid-stage above the reserved timeline dock", () => {
     const bounds = { width: 400, height: 800 };
     const chrome = computeMeetingChromeInsets({
       safeTop: 47,
@@ -55,6 +65,8 @@ describe("computeMeetingChromeInsets PIP clearance", () => {
       chrome.pipSafeBottom
     );
     const dockTop = bounds.height - chrome.pipSafeBottom;
+    expect(local.position.y).toBeGreaterThan(chrome.topChrome);
+    expect(remote.position.y).toBeGreaterThan(chrome.topChrome);
     expect(local.position.y + CLIP_MODE_PIP.h).toBeLessThanOrEqual(dockTop + 0.5);
     expect(remote.position.y + CLIP_MODE_PIP.h).toBeLessThanOrEqual(dockTop + 0.5);
     expect(local.position.x).toBeGreaterThan(remote.position.x);

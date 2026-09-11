@@ -111,3 +111,14 @@ export function shouldAutoStartInstantTimer(args: {
     !args.alreadyAutoStarted
   );
 }
+
+/** Client unlock for local fallback / instant auto-start — clips need interactive. */
+export function computeTimerBufferElapsed(args: {
+  clipsInteractive: boolean;
+  sessionPhaseLive: boolean;
+  hasSharedClips: boolean;
+}): boolean {
+  if (args.clipsInteractive) return true;
+  if (args.sessionPhaseLive && !args.hasSharedClips) return true;
+  return false;
+}

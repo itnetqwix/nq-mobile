@@ -1,18 +1,33 @@
 /**
  * Phase 1 of composited lesson video on mobile: periodic stage snapshots via view-shot.
  * Frames are collected locally during recording; native MP4 mux is Phase 2.
+ *
+ * Memory: keep the in-memory URI list small. Flush completed segments to a native
+ * MP4 via `onSegment` so a long lesson cannot accumulate tens of thousands of JPEGs
+ * (jetsam / LMK). Ceiling: segment videos are concatenated at finalize only if
+ * multiple segments exist — see muxLessonRecordingUpload.
  */
 
 export const LESSON_STAGE_FRAME_SAMPLER_ENABLED = true;
 
-/** Fallback interval when caller omits fps (≈15 fps). Prefer plan fps from resolveCaptureSize. */
-export const LESSON_STAGE_FRAME_INTERVAL_MS = Math.round(1000 / 15);
+/** Fallback interval when caller omits fps (≈10 fps — safer than 15 under WebRTC). */
+export const LESSON_STAGE_FRAME_INTERVAL_MS = Math.round(1000 / 10);
 
-// ponytail: cap total frames so a 90-min lesson at 15fps doesn't exhaust
-// temp storage. At 15fps: 90min × 60s × 15 = 81 000 frames — far too many.
-// Cap at ~30min equivalent. Upgrade path: flush completed segments to native
-// media file, reset frame buffer.
-export const LESSON_STAGE_FRAME_MAX = 27_000;
+/** Hard cap on view-shot fps (plan may ask for 15/24/30; those heat + OOM devices). */
+export const LESSON_STAGE_FRAME_FPS_CAP = 10;
+
+/**
+ * Flush to native compose every N frames (~12s at 10fps).
+ * Native composers load all bitmaps into RAM — keep batches small to avoid jetsam.
+ * Upgrade path: continuous native encoder (no JPEG ring).
+ */
+export const LESSON_STAGE_FRAME_SEGMENT = 120;
+
+/**
+ * Absolute stop — ~7.5 min at 10fps across segments.
+ * Longer lessons keep audio; video stops sampling (ponytail ceiling).
+ */
+export const LESSON_STAGE_FRAME_MAX = 4_500;
 
 export type LessonStageFrameSamplerHandle = {
   stop: () => Promise<string[]>;
@@ -24,27 +39,67 @@ export type LessonStageFrameSamplerHandle = {
 
 export function startLessonStageFrameSampler(
   captureFrame: () => Promise<string | null>,
-  intervalMs = LESSON_STAGE_FRAME_INTERVAL_MS
+  intervalMs = LESSON_STAGE_FRAME_INTERVAL_MS,
+  opts?: {
+    maxFrames?: number;
+    segmentSize?: number;
+    /** Called with a full segment of frame URIs; should compose + free JPEGs. */
+    onSegment?: (frameUris: string[]) => Promise<void>;
+  }
 ): LessonStageFrameSamplerHandle {
   const frames: string[] = [];
+  const maxFrames = opts?.maxFrames ?? LESSON_STAGE_FRAME_MAX;
+  const segmentSize = opts?.segmentSize ?? LESSON_STAGE_FRAME_SEGMENT;
+  let totalCaptured = 0;
   let stopped = false;
   let paused = false;
   // ponytail: prevent overlapping view-shots; if a capture is already running
   // we simply skip the tick — ceiling: at high FPS this can reduce actual
   // frame count; upgrade path is a native continuous encoder.
   let capturing = false;
+  let flushing = false;
+
+  const flushSegmentIfNeeded = async (force = false) => {
+    if (flushing || !opts?.onSegment) return;
+    if (!force && frames.length < segmentSize) return;
+    if (frames.length < 2) return;
+    flushing = true;
+    const batch = frames.splice(0, frames.length);
+    try {
+      await opts.onSegment(batch);
+    } catch (e) {
+      // Put frames back so finalize can still try a last mux.
+      frames.unshift(...batch);
+      if (__DEV__) {
+        // eslint-disable-next-line no-console
+        console.warn("[recording] segment flush failed", e);
+      }
+    } finally {
+      flushing = false;
+    }
+  };
 
   const tick = async () => {
     if (stopped || paused || capturing) return;
     capturing = true;
     try {
-      if (frames.length >= LESSON_STAGE_FRAME_MAX) {
+      if (totalCaptured >= maxFrames) {
         stopped = true;
         clearInterval(timer);
+        // eslint-disable-next-line no-console
+        console.warn("[recording] frame sampler hit maxFrames", maxFrames);
         return;
       }
       const uri = await captureFrame();
-      if (uri && !stopped) frames.push(uri);
+      if (uri && !stopped) {
+        frames.push(uri);
+        totalCaptured += 1;
+        if (totalCaptured === 1 || totalCaptured % 50 === 0) {
+          // eslint-disable-next-line no-console
+          console.warn("[recording] frames", totalCaptured);
+        }
+        await flushSegmentIfNeeded(false);
+      }
     } finally {
       capturing = false;
     }
@@ -66,6 +121,10 @@ export function startLessonStageFrameSampler(
     stop: async () => {
       stopped = true;
       clearInterval(timer);
+      // Wait for in-flight capture/flush briefly.
+      for (let i = 0; i < 40 && (capturing || flushing); i += 1) {
+        await new Promise((r) => setTimeout(r, 25));
+      }
       return [...frames];
     },
   };

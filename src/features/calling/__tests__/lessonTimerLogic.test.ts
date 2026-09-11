@@ -1,5 +1,6 @@
 import {
   computeFallbackRemainingSeconds,
+  computeTimerBufferElapsed,
   computeTimerRemainingAtTick,
   deriveDurationSeconds,
   parseHHMMToMinutes,
@@ -78,5 +79,29 @@ describe("lessonTimerLogic", () => {
     expect(
       shouldAutoStartInstantTimer({ ...base, hasAuthoritativeRemaining: true })
     ).toBe(false);
+  });
+
+  it("gates timerBufferElapsed on clipsInteractive when shared clips exist", () => {
+    expect(
+      computeTimerBufferElapsed({
+        clipsInteractive: false,
+        sessionPhaseLive: true,
+        hasSharedClips: true,
+      })
+    ).toBe(false);
+    expect(
+      computeTimerBufferElapsed({
+        clipsInteractive: true,
+        sessionPhaseLive: true,
+        hasSharedClips: true,
+      })
+    ).toBe(true);
+    expect(
+      computeTimerBufferElapsed({
+        clipsInteractive: false,
+        sessionPhaseLive: true,
+        hasSharedClips: false,
+      })
+    ).toBe(true);
   });
 });

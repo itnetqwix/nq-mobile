@@ -19,11 +19,24 @@ const HOST_HEIGHT = 720;
 type Props = {
   stream: MediaStream | null;
   captureRef: React.RefObject<View | null>;
+  /**
+   * OS/third-party capture lock: unmount RTCView entirely. Opacity alone still
+   * leaks video into iOS ReplayKit (Metal layers ignore RN opacity overlays).
+   */
+  detachStream?: boolean;
 };
 
-export function LiveVideoCaptureHost({ stream, captureRef }: Props) {
-  const streamId = (stream as { toURL?: () => string } | null)?.toURL?.() ?? null;
-  const videoTracks = stream?.getVideoTracks?.()?.length ?? 0;
+export function LiveVideoCaptureHost({
+  stream,
+  captureRef,
+  detachStream = false,
+}: Props) {
+  const streamId = detachStream
+    ? null
+    : ((stream as { toURL?: () => string } | null)?.toURL?.() ?? null);
+  const videoTracks = detachStream
+    ? 0
+    : (stream?.getVideoTracks?.()?.length ?? 0);
   const rtcKey = streamId ? `${streamId}-v${videoTracks}` : "idle";
 
   return (

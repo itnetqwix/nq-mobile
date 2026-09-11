@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import {
   defaultPipPosition,
+  midStagePipY,
   PIP_HEIGHT,
   PIP_WIDTH,
   type PipEdge,
@@ -11,6 +12,7 @@ import {
   defaultClipModeLocalPipLayout,
   defaultClipModeRemotePipLayout,
   defaultLocalPipLayout,
+  isUnsetTilePosition,
   resolveTilePosition,
   resolveTileSize,
 } from "../meetingTileUtils";
@@ -27,6 +29,7 @@ type MeetingLayoutApi = {
 
 type ChromeApi = {
   insets: { top: number };
+  topChrome: number;
   pipSafeBottom: number;
 };
 
@@ -36,8 +39,20 @@ type ClipSyncApi = {
   togglePlay: (playing: boolean) => void;
 };
 
+function defaultFocusPipPosition(
+  bounds: { width: number; height: number },
+  safeTop: number,
+  reservedBottom: number,
+  size: { w: number; h: number }
+): { x: number; y: number } {
+  return {
+    x: Math.max(0, bounds.width - size.w - 12),
+    y: midStagePipY(bounds, safeTop, reservedBottom, size.h),
+  };
+}
+
 export function useMeetingPipControllers({
-  isTrainer,
+  isTrainer: _isTrainer,
   winW,
   winH,
   meetingBounds,
@@ -75,6 +90,7 @@ export function useMeetingPipControllers({
   restoreTile: (tile: "local" | "remote") => void;
 }) {
   const pipBounds = meetingBounds ?? { width: winW, height: winH };
+  const safeTop = chrome.topChrome ?? chrome.insets.top;
 
   const focusPipSize = useMemo(() => {
     const fp = meetingLayout.focusPip;
@@ -95,19 +111,22 @@ export function useMeetingPipControllers({
     if (fp.nx != null && fp.ny != null && meetingBounds) {
       return { x: fp.nx * meetingBounds.width, y: fp.ny * meetingBounds.height };
     }
-    if (typeof fp.x === "number" && typeof fp.y === "number") {
+    if (!isUnsetTilePosition(fp) && typeof fp.x === "number" && typeof fp.y === "number") {
       return { x: fp.x, y: fp.y };
     }
-    return {
-      x: Math.max(0, pipBounds.width - focusPipSize.w - 12),
-      y: chrome.topChrome + 48,
-    };
+    return defaultFocusPipPosition(
+      pipBounds,
+      safeTop,
+      chrome.pipSafeBottom,
+      focusPipSize
+    );
   }, [
     meetingLayout.focusPip,
     meetingBounds,
-    pipBounds.width,
-    focusPipSize.w,
-    chrome.topChrome,
+    pipBounds,
+    focusPipSize,
+    safeTop,
+    chrome.pipSafeBottom,
   ]);
 
   const inClipMode = hasClipStage;
@@ -124,22 +143,27 @@ export function useMeetingPipControllers({
   }, [activeClipUri, clipSync.activeClipId, setClipNaturalSize]);
 
   useEffect(() => {
-    if (!isTrainer || !inLiveFocus || !meetingBounds) return;
+    if (!inLiveFocus || !meetingBounds) return;
     if (meetingLayout.focusPip.nx != null) return;
-    const pos = {
-      x: Math.max(0, meetingBounds.width - focusPipSize.w - 12),
-      y: chrome.topChrome + 48,
-    };
+    if (!isUnsetTilePosition(meetingLayout.focusPip)) return;
+    const pos = defaultFocusPipPosition(
+      meetingBounds,
+      safeTop,
+      chrome.pipSafeBottom,
+      focusPipSize
+    );
     meetingLayout.updateFocusPip(pipPositionPatch(pos, focusPipSize));
   }, [
-    isTrainer,
     inLiveFocus,
     meetingBounds,
     meetingLayout.focusPip.nx,
+    meetingLayout.focusPip.x,
+    meetingLayout.focusPip.y,
     meetingLayout.updateFocusPip,
     pipPositionPatch,
     focusPipSize,
-    chrome.topChrome,
+    safeTop,
+    chrome.pipSafeBottom,
   ]);
 
   const defaultLiveLocalPipFallback = useMemo(() => {
@@ -172,9 +196,10 @@ export function useMeetingPipControllers({
   );
 
   useEffect(() => {
-    if (!isTrainer || !meetingBounds || inLiveFocus || inClipMode) return;
+    if (!meetingBounds || inLiveFocus || inClipMode) return;
     const tile = meetingLayout.tiles.local;
     if (tile.nx != null && tile.ny != null) return;
+    if (!isUnsetTilePosition(tile)) return;
     const seeded = defaultLocalPipLayout(
       meetingBounds,
       chrome.insets.top,
@@ -186,12 +211,13 @@ export function useMeetingPipControllers({
       hiddenEdge: tile.hiddenEdge ?? seeded.hiddenEdge,
     });
   }, [
-    isTrainer,
     meetingBounds,
     inLiveFocus,
     inClipMode,
     meetingLayout.tiles.local.nx,
     meetingLayout.tiles.local.ny,
+    meetingLayout.tiles.local.x,
+    meetingLayout.tiles.local.y,
     meetingLayout.tiles.local.hiddenEdge,
     meetingLayout.updateTile,
     pipPositionPatch,
@@ -237,19 +263,19 @@ export function useMeetingPipControllers({
     if (!meetingBounds) return { x: 0, y: 0 };
     return defaultClipModeLocalPipLayout(
       meetingBounds,
-      chrome.topChrome,
+      safeTop,
       chrome.pipSafeBottom
     ).position;
-  }, [meetingBounds, chrome.topChrome, chrome.pipSafeBottom]);
+  }, [meetingBounds, safeTop, chrome.pipSafeBottom]);
 
   const clipModeRemotePipFallback = useMemo(() => {
     if (!meetingBounds) return { x: 0, y: 0 };
     return defaultClipModeRemotePipLayout(
       meetingBounds,
-      chrome.topChrome,
+      safeTop,
       chrome.pipSafeBottom
     ).position;
-  }, [meetingBounds, chrome.topChrome, chrome.pipSafeBottom]);
+  }, [meetingBounds, safeTop, chrome.pipSafeBottom]);
 
   const clipModeLocalPipPosition = useMemo(
     () =>
@@ -284,13 +310,13 @@ export function useMeetingPipControllers({
   );
 
   useEffect(() => {
-    if (!isTrainer || !meetingBounds || !inClipMode || inLiveFocus) return;
+    if (!meetingBounds || !inClipMode || inLiveFocus) return;
     const localTile = meetingLayout.tiles.local;
     const remoteTile = meetingLayout.tiles.remote;
     if (localTile.nx == null || localTile.ny == null) {
       const seeded = defaultClipModeLocalPipLayout(
         meetingBounds,
-        chrome.topChrome,
+        safeTop,
         chrome.pipSafeBottom
       );
       meetingLayout.updateTile("local", {
@@ -302,7 +328,7 @@ export function useMeetingPipControllers({
     if (remoteTile.nx == null || remoteTile.ny == null) {
       const seeded = defaultClipModeRemotePipLayout(
         meetingBounds,
-        chrome.topChrome,
+        safeTop,
         chrome.pipSafeBottom
       );
       meetingLayout.updateTile("remote", {
@@ -312,7 +338,6 @@ export function useMeetingPipControllers({
       });
     }
   }, [
-    isTrainer,
     meetingBounds,
     inClipMode,
     inLiveFocus,
@@ -320,13 +345,17 @@ export function useMeetingPipControllers({
     meetingLayout.tiles.local.ny,
     meetingLayout.tiles.remote.nx,
     meetingLayout.tiles.remote.ny,
+    meetingLayout.tiles.local.x,
+    meetingLayout.tiles.local.y,
+    meetingLayout.tiles.remote.x,
+    meetingLayout.tiles.remote.y,
     meetingLayout.tiles.local.hidden,
     meetingLayout.tiles.local.hiddenEdge,
     meetingLayout.tiles.remote.hidden,
     meetingLayout.tiles.remote.hiddenEdge,
     meetingLayout.updateTile,
     pipPositionPatch,
-    chrome.topChrome,
+    safeTop,
     chrome.pipSafeBottom,
   ]);
 

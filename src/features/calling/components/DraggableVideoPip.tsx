@@ -32,6 +32,7 @@ export type { PipEdge };
 export {
   clampPipPosition,
   detectHideEdge,
+  midStagePipY,
 } from "../pipDragMath";
 export const PIP_WIDTH = MATH_PIP_WIDTH;
 export const PIP_HEIGHT = MATH_PIP_HEIGHT;
@@ -329,10 +330,10 @@ export function DraggableVideoPip({
         onPress={onRestore}
         hitSlop={10}
         accessibilityRole="button"
-        accessibilityLabel={`Show ${tabLabel} camera`}
+        accessibilityLabel={`Show ${tabLabel}`}
       >
         <View style={[styles.edgeTab, sideEdge && styles.edgeTabSide]}>
-          <Icon name="videocam-outline" size={14} color={meetingTheme.white} />
+          <Icon name="eye-outline" size={14} color={meetingTheme.white} />
           <Text style={styles.edgeTabText} numberOfLines={1}>
             {firstName}
           </Text>
@@ -370,9 +371,9 @@ export function DraggableVideoPip({
           style={styles.hideBtn}
           onPress={onToggleHidden}
           hitSlop={8}
-          accessibilityLabel={`Hide ${tabLabel} camera`}
+          accessibilityLabel={`Hide ${tabLabel} into wall`}
         >
-          <Icon name="videocam-off-outline" size={16} color={meetingTheme.white} />
+          <Icon name="eye-off-outline" size={16} color={meetingTheme.white} />
         </Pressable>
       ) : null}
       {onExpand ? (

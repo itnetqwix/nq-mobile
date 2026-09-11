@@ -58,8 +58,8 @@ describe("liveLessonPostCallLogic", () => {
   });
 
   describe("shouldSuppressReadinessBanner", () => {
-    const idle = {
-      timerStatus: "running",
+    const waiting = {
+      timerStatus: "waiting",
       postCallFlowStarted: false,
       awaitingPartnerEnd: false,
       hasEndedNotice: false,
@@ -68,24 +68,33 @@ describe("liveLessonPostCallLogic", () => {
       handoffOpen: false,
     };
 
-    it("stays visible during an active lesson", () => {
-      expect(shouldSuppressReadinessBanner(idle)).toBe(false);
+    it("stays visible while waiting for VIDEO_READY / countdown", () => {
+      expect(shouldSuppressReadinessBanner(waiting)).toBe(false);
+    });
+
+    it("hides Loading/Syncing once the lesson timer is running or paused", () => {
+      expect(
+        shouldSuppressReadinessBanner({ ...waiting, timerStatus: "running" })
+      ).toBe(true);
+      expect(
+        shouldSuppressReadinessBanner({ ...waiting, timerStatus: "paused" })
+      ).toBe(true);
     });
 
     it("hides Video Syncing after end / post-call / waiting", () => {
-      expect(shouldSuppressReadinessBanner({ ...idle, timerStatus: "ended" })).toBe(
+      expect(shouldSuppressReadinessBanner({ ...waiting, timerStatus: "ended" })).toBe(
         true
       );
       expect(
-        shouldSuppressReadinessBanner({ ...idle, postCallFlowStarted: true })
+        shouldSuppressReadinessBanner({ ...waiting, postCallFlowStarted: true })
       ).toBe(true);
       expect(
-        shouldSuppressReadinessBanner({ ...idle, awaitingPartnerEnd: true })
+        shouldSuppressReadinessBanner({ ...waiting, awaitingPartnerEnd: true })
       ).toBe(true);
-      expect(shouldSuppressReadinessBanner({ ...idle, hasEndedNotice: true })).toBe(
+      expect(shouldSuppressReadinessBanner({ ...waiting, hasEndedNotice: true })).toBe(
         true
       );
-      expect(shouldSuppressReadinessBanner({ ...idle, ratingsOpen: true })).toBe(
+      expect(shouldSuppressReadinessBanner({ ...waiting, ratingsOpen: true })).toBe(
         true
       );
     });

@@ -20,6 +20,7 @@ import type { CallParticipant } from "../types";
 import { UserBox } from "./UserBox";
 import {
   DraggableVideoPip,
+  midStagePipY,
   PIP_HEIGHT,
   PIP_WIDTH,
   type PipEdge,
@@ -86,25 +87,30 @@ export function DualLiveStage({
   const pipW = localPipSize?.w ?? PIP_WIDTH;
   const pipH = localPipSize?.h ?? PIP_HEIGHT;
   const pipPosition =
-    localPipPosition.x === 0 && localPipPosition.y === 0 && !bounds
+    localPipPosition.x === 0 && localPipPosition.y === 0
       ? {
           x: Math.max(12, pipBounds.width - pipW - 12),
-          y: Math.max(safeTop + 12, 72),
+          y: midStagePipY(pipBounds, safeTop, pipReservedBottom, pipH),
         }
       : localPipPosition;
+
+  // Capture lock: always detach BOTH RTCViews inside this component so callers
+  // cannot forget remoteStreamOff (ReplayKit ignores RN zIndex overlays).
+  const remoteOff = !!remoteStreamOff || freezePeerVisuals;
+  const localOff = !!localStreamOff || freezePeerVisuals;
 
   return (
     <View style={styles.root}>
       <Pressable
         style={styles.remotePressable}
         onPress={onSelectRemote}
-        disabled={!onSelectRemote}
+        disabled={!onSelectRemote || freezePeerVisuals}
         accessibilityLabel={remoteLabel}
       >
         <UserBox
           user={remoteUser}
           stream={remoteStream}
-          isStreamOff={remoteStreamOff}
+          isStreamOff={remoteOff}
           fallbackLabel={remoteLabel}
           style={styles.remoteFill}
           // Above LiveVideoCaptureHost (zOrder 0) — Android SurfaceViews ignore View zIndex.
@@ -117,7 +123,7 @@ export function DualLiveStage({
         tileId="local"
         user={localUser}
         stream={localStream}
-        isStreamOff={localStreamOff || freezePeerVisuals}
+        isStreamOff={localOff}
         streamOffHint={localStreamOffHint}
         muted
         fallbackLabel={localLabel}

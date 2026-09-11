@@ -811,6 +811,16 @@ export function ClipPlayer({
     };
   }, []);
 
+  const onBufferedSecondsRef = useRef(onBufferedSeconds);
+  onBufferedSecondsRef.current = onBufferedSeconds;
+
+  const reportBuffered = useCallback(() => {
+    const buffered = player.bufferedPosition;
+    if (typeof buffered === "number" && buffered >= 0 && player.duration > 0) {
+      onBufferedSecondsRef.current?.(buffered, player.duration);
+    }
+  }, [player]);
+
   useEventListener(player, "statusChange", ({ status }) => {
     if (status === "error") {
       setInitialLoading(false);
@@ -834,6 +844,8 @@ export function ClipPlayer({
         onDurationSeconds?.(player.duration);
         scrubThumbPumpRef.current?.prewarm(player.duration);
       }
+      // Paused start: timeUpdate may not fire — report buffer so VIDEO_READY can unlock.
+      reportBuffered();
       const size = player.videoTrack?.size;
       if (size && size.width > 0 && size.height > 0) {
         applyNaturalSize(size.width, size.height);
@@ -865,24 +877,31 @@ export function ClipPlayer({
     return () => clearInterval(id);
   }, [applyNaturalSize, playbackError, player, retryKey, mediaUri]);
 
+  // Buffer can grow while paused — keep reporting until we have a usable ahead window.
+  useEffect(() => {
+    if (playbackError || !onBufferedSeconds) return;
+    let ticks = 0;
+    const id = setInterval(() => {
+      ticks += 1;
+      reportBuffered();
+      if (ticks >= 40) clearInterval(id);
+    }, 250);
+    return () => clearInterval(id);
+  }, [playbackError, player, retryKey, mediaUri, onBufferedSeconds, reportBuffered]);
+
   const onProgressSecondsRef = useRef(onProgressSeconds);
   onProgressSecondsRef.current = onProgressSeconds;
   const onDurationSecondsRef = useRef(onDurationSeconds);
   onDurationSecondsRef.current = onDurationSeconds;
   const onEndedRef = useRef(onEnded);
   onEndedRef.current = onEnded;
-  const onBufferedSecondsRef = useRef(onBufferedSeconds);
-  onBufferedSecondsRef.current = onBufferedSeconds;
 
   useEventListener(player, "timeUpdate", ({ currentTime }) => {
     // Don't fight the scrub thumb / remote scrub with stale decoder timestamps.
     if (scrubbingRef.current) return;
     onProgressSecondsRef.current?.(currentTime || 0);
     if (player.duration > 0) onDurationSecondsRef.current?.(player.duration);
-    const buffered = player.bufferedPosition;
-    if (typeof buffered === "number" && buffered >= 0 && player.duration > 0) {
-      onBufferedSecondsRef.current?.(buffered, player.duration);
-    }
+    reportBuffered();
   });
 
   useEventListener(player, "playToEnd", () => {
