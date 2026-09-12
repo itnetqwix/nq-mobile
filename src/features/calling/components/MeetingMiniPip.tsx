@@ -8,7 +8,7 @@ import type { MediaStream } from "react-native-webrtc";
 
 import { meetingTheme } from "../meetingTheme";
 import type { CallParticipant } from "../types";
-import { UserBox } from "./UserBox";
+import { UserBox, pipFirstName } from "./UserBox";
 import { useCallPreferences } from "../useCallPreferences";
 import { BackgroundBlurBadge } from "./BackgroundBlurBadge";
 
@@ -50,14 +50,17 @@ export function MeetingMiniPip({
         isStreamOff={isStreamOff}
         muted={muted}
         fallbackLabel={label}
+        compact
         style={styles.box}
       />
       <BackgroundBlurBadge visible={!!isLocal && blurEnabled} position="top-right" />
-      <View style={styles.labelChip}>
-        <Text style={styles.labelText} numberOfLines={1}>
-          {label}
-        </Text>
-      </View>
+      {isStreamOff ? null : (
+        <View style={styles.labelChip}>
+          <Text style={styles.labelText} numberOfLines={1}>
+            {pipFirstName(label)}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }

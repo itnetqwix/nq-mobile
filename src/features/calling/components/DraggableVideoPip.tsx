@@ -330,7 +330,7 @@ export function DraggableVideoPip({
         onPress={onRestore}
         hitSlop={10}
         accessibilityRole="button"
-        accessibilityLabel={`Show ${tabLabel}`}
+        accessibilityLabel={`Show ${tabLabel} camera`}
       >
         <View style={[styles.edgeTab, sideEdge && styles.edgeTabSide]}>
           <Icon name="eye-outline" size={14} color={meetingTheme.white} />
@@ -346,6 +346,7 @@ export function DraggableVideoPip({
     <Animated.View
       style={[
         styles.tile,
+        isStreamOff && styles.tileCameraOff,
         {
           width,
           height,
@@ -363,6 +364,7 @@ export function DraggableVideoPip({
         muted={muted}
         fallbackLabel={fallbackLabel}
         streamOffHint={streamOffHint}
+        compact
         style={styles.tileInner}
         zOrder={rtcZOrder}
       />
@@ -371,8 +373,9 @@ export function DraggableVideoPip({
           style={styles.hideBtn}
           onPress={onToggleHidden}
           hitSlop={8}
-          accessibilityLabel={`Hide ${tabLabel} into wall`}
+          accessibilityLabel={`Hide ${tabLabel} camera`}
         >
+          {/* Eye-off = tuck into wall — distinct from videocam-off (camera pause). */}
           <Icon name="eye-off-outline" size={16} color={meetingTheme.white} />
         </Pressable>
       ) : null}
@@ -404,6 +407,10 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 0,
     top: 0,
+  },
+  tileCameraOff: {
+    overflow: "hidden",
+    borderRadius: 12,
   },
   tileInner: {
     flex: 1,

@@ -162,8 +162,9 @@ export function PushNotificationBridge() {
       if (!payload) return;
       emitInstantLessonIncomingRequest(payload);
       void (async () => {
+        if (AppState.currentState === "active") return;
         const nativeShown = await presentNativeInstantLessonIncoming(payload);
-        if (!nativeShown && AppState.currentState !== "active") {
+        if (!nativeShown) {
           void presentInstantLessonIncomingCall(payload);
         }
       })();

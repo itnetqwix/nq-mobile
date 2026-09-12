@@ -81,8 +81,14 @@ export function resolveCaptureSize(opts: {
   orientation?: RecordingOrientation;
   sourceW?: number;
   sourceH?: number;
+  /** Server entitlement long-edge override (from join-readiness). */
+  maxLongEdge?: number;
 }): CaptureSize {
-  const planLong = recordingMaxLongEdge(opts.planId);
+  const entitlementLong = Math.max(0, Math.round(Number(opts.maxLongEdge) || 0));
+  const planLong =
+    entitlementLong > 0
+      ? entitlementLong
+      : recordingMaxLongEdge(opts.planId);
   const bitrate = recordingTargetBitrate(opts.planId);
   const fps = recordingTargetFps(opts.planId);
   if (planLong <= 0) {

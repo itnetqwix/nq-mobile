@@ -201,13 +201,13 @@ export function useMeetingScreenshot({
   );
 
   const captureViewShot = useCallback(
-    async (ref: RefObject<View | null>) => {
+    async (ref: RefObject<View | null>, extra?: Record<string, unknown>) => {
       const strategies =
         Platform.OS === "ios"
           ? [{ snapshotContent: "texture" as const }, { snapshotContent: "renderInContext" as const }, {}]
           : [{}, { snapshotContent: "texture" as const }];
       for (const strategy of strategies) {
-        const uri = await tryViewShot(ref, strategy);
+        const uri = await tryViewShot(ref, { ...strategy, ...extra });
         if (uri) return uri;
       }
       return null;

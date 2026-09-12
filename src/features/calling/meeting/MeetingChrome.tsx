@@ -415,6 +415,11 @@ export function MeetingChrome(props: {
             drawingSync.undoLastStroke();
           }}
           canUndo={drawingSync.canUndo}
+          lockMode={clipLockMode}
+          canLock={!!(inClipMode && dualClip)}
+          onToggleLock={
+            inClipMode && dualClip ? handleToggleClipLock : undefined
+          }
           bottomOffset={chrome.annotationToolbarBottom}
           onLayoutHeight={setMeasuredAnnotationToolbarHeight}
         />

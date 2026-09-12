@@ -31,6 +31,7 @@ import {
   type InstantLessonPhasePayload,
 } from "./instantLessonBridge";
 import {
+  dismissInstantLessonCallUi,
   endAllInstantLessonCalls,
   endInstantLessonCall,
   shouldUseNativeIncomingCallUi,
@@ -280,12 +281,21 @@ export function InstantLessonProvider({
       });
 
       void (async () => {
+        // App already open: confirmation modal owns accept/decline. CallKit is background only.
+        if (AppState.currentState === "active") {
+          void stopRinging();
+          return;
+        }
         const nativeShown = await presentNativeInstantLessonIncoming(payload);
+        if (AppState.currentState === "active") {
+          void dismissInstantLessonIncomingCall(payload.lessonId);
+          void dismissInstantLessonCallUi(payload.lessonId);
+          void stopRinging();
+          return;
+        }
         if (!nativeShown) {
           void startRinging();
-          if (AppState.currentState !== "active") {
-            void presentInstantLessonIncomingCall(payload);
-          }
+          void presentInstantLessonIncomingCall(payload);
         } else {
           void stopRinging();
         }
@@ -514,16 +524,38 @@ export function InstantLessonProvider({
   }, [socket, clearExpiryTimer, scheduleExpiry, startRinging, markLessonDismissed, invalidateSessionLists, applyInstantAcceptToSessionCache, userId]);
 
   useEffect(() => {
-    if (
-      trainerIncoming?.step === "incoming" &&
-      !trainerIncoming.minimized &&
-      !shouldUseNativeIncomingCallUi()
-    ) {
+    const incomingVisible =
+      trainerIncoming?.step === "incoming" && !trainerIncoming.minimized;
+
+    const syncRing = (state: string) => {
+      if (
+        !incomingVisible ||
+        state === "active" ||
+        shouldUseNativeIncomingCallUi()
+      ) {
+        void stopRinging();
+        return;
+      }
       void startRinging();
-      return;
-    }
-    void stopRinging();
+    };
+
+    syncRing(AppState.currentState);
+    const sub = AppState.addEventListener("change", syncRing);
+    return () => sub.remove();
   }, [trainerIncoming?.step, trainerIncoming?.minimized, startRinging, stopRinging]);
+
+  // Opening the app replaces an already-up CallKit card with the confirmation modal.
+  useEffect(() => {
+    if (trainerIncoming?.step !== "incoming") return;
+    const lessonId = trainerIncoming.lessonId;
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next !== "active") return;
+      void dismissInstantLessonIncomingCall(lessonId);
+      void dismissInstantLessonCallUi(lessonId);
+      void stopRinging();
+    });
+    return () => sub.remove();
+  }, [trainerIncoming?.step, trainerIncoming?.lessonId, stopRinging]);
 
   const emitAccept = useCallback(
     (
@@ -652,6 +684,7 @@ export function InstantLessonProvider({
         lessonId,
         coachId,
         traineeId,
+        durationMinutes: durationMin,
         step: "waiting",
         acceptDeadlineAt,
       });
@@ -831,11 +864,14 @@ export function InstantLessonProvider({
         : Date.now() + INSTANT_ACCEPT_WINDOW_MS;
 
       if (step === "waiting") {
+        const durationRaw = session.duration_minutes ?? session.duration;
+        const durationMinutes = Number(durationRaw);
         setTraineeBooking({
           lessonId,
           coachId,
           traineeId,
           trainerName,
+          durationMinutes: Number.isFinite(durationMinutes) ? durationMinutes : undefined,
           step: "waiting",
           acceptDeadlineAt: acceptMs,
           minimized: false,
@@ -855,12 +891,15 @@ export function InstantLessonProvider({
         : session.accepted_at
           ? new Date(String(session.accepted_at)).getTime() + INSTANT_JOIN_AFTER_ACCEPT_MS
           : Date.now() + INSTANT_JOIN_AFTER_ACCEPT_MS;
+      const durationRaw = session.duration_minutes ?? session.duration;
+      const durationMinutes = Number(durationRaw);
 
       setTraineeBooking({
         lessonId,
         coachId,
         traineeId,
         trainerName,
+        durationMinutes: Number.isFinite(durationMinutes) ? durationMinutes : undefined,
         step: "accepted",
         joinDeadlineAt: joinMs,
         minimized: false,

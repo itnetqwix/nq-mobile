@@ -53,11 +53,13 @@ class NetQwixMeetingModule : Module() {
       // User expands PiP to return; no explicit Android API required here.
     }
 
-    AsyncFunction("composeLessonRecording") { framePaths: List<String>, audioPath: String?, frameDurationMs: Double ->
+    AsyncFunction("composeLessonRecording") { framePaths: List<String>, audioPath: String?, frameDurationMs: Double, bitrate: Double? ->
+      val bitrateInt = bitrate?.takeIf { it > 0 }?.toInt()
       LessonRecordingComposer.compose(
         framePaths = framePaths,
         audioPath = audioPath,
-        frameDurationMs = frameDurationMs.toInt()
+        frameDurationMs = frameDurationMs.toInt(),
+        bitrate = bitrateInt
       )
     }
   }

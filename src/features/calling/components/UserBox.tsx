@@ -27,6 +27,7 @@ import {
 } from "react-native";
 import { RTCView, type MediaStream } from "react-native-webrtc";
 
+import { Avatar } from "@/components/ui";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import type { CallParticipant } from "../types";
 import { meetingTheme } from "../meetingTheme";
@@ -59,7 +60,15 @@ export type UserBoxProps = {
   fallbackLabel?: string;
   /** Overrides default "Camera off" / "Connecting…" when stream is off. */
   streamOffHint?: string;
+  /** PIP tile: camera-off avatar + first name must fit without clipping. */
+  compact?: boolean;
 };
+
+/** First word only — PIP tiles are too short for a wrapped full name. */
+export function pipFirstName(name: string): string {
+  const token = name.trim().split(/\s+/)[0];
+  return token || name;
+}
 
 export function UserBox({
   user,
@@ -71,6 +80,7 @@ export function UserBox({
   style,
   fallbackLabel,
   streamOffHint,
+  compact = false,
   onPress,
 }: UserBoxProps) {
   const streamId = (stream as any)?.toURL?.() ?? null;
@@ -78,6 +88,7 @@ export function UserBox({
   const rtcViewKey = streamId ? `${streamId}-v${videoTrackCount}` : "no-stream";
   const displayName =
     user?.fullname || user?.fullName || fallbackLabel || "Waiting…";
+  const shownName = compact ? pipFirstName(displayName) : displayName;
   const avatarUri = useMemo(
     () => resolveAvatarUri(user?.profile_picture),
     [user?.profile_picture]
@@ -101,18 +112,30 @@ export function UserBox({
       style={StyleSheet.absoluteFill}
     />
   ) : (
-    <View style={styles.avatarWrap}>
-      {avatarUri ? (
-        <Image source={{ uri: avatarUri }} style={styles.avatar} />
+    <View style={[styles.avatarWrap, compact && styles.avatarWrapPip]}>
+      {compact ? (
+        <Avatar uri={user?.profile_picture} name={shownName} size="lg" />
+      ) : avatarUri ? (
+        <Image
+          source={{ uri: avatarUri }}
+          style={styles.avatar}
+          resizeMode="cover"
+        />
       ) : (
         <View style={[styles.avatar, styles.avatarPlaceholder]}>
           <Text style={styles.avatarInitial}>
-            {(displayName?.[0] ?? "?").toUpperCase()}
+            {(shownName?.[0] ?? "?").toUpperCase()}
           </Text>
         </View>
       )}
-      <Text style={styles.fallbackName}>{displayName}</Text>
-      {isConnecting ? (
+      <Text
+        style={[styles.fallbackName, compact && styles.fallbackNamePip]}
+        numberOfLines={compact ? 1 : undefined}
+        ellipsizeMode="tail"
+      >
+        {shownName}
+      </Text>
+      {compact ? null : isConnecting ? (
         <View style={styles.connectingRow}>
           <ActivityIndicator size="small" color={meetingTheme.textMuted} />
           <Text style={[styles.waitingHint, styles.connectingHint]}>
@@ -133,7 +156,7 @@ export function UserBox({
         onPress={onPress}
         style={boxStyle}
         accessibilityRole="button"
-        accessibilityLabel={displayName}
+        accessibilityLabel={shownName}
       >
         {media}
       </Pressable>
@@ -217,6 +240,11 @@ const styles = StyleSheet.create({
     height: 88,
     borderRadius: 999,
   },
+  avatarWrapPip: {
+    gap: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 8,
+  },
   avatarPlaceholder: {
     backgroundColor: meetingTheme.navy,
     alignItems: "center",
@@ -233,6 +261,12 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     textAlign: "center",
     paddingHorizontal: 12,
+  },
+  fallbackNamePip: {
+    fontSize: 12,
+    fontWeight: "700",
+    paddingHorizontal: 2,
+    width: "100%",
   },
   waitingHint: {
     color: meetingTheme.textMuted,

@@ -41,6 +41,8 @@ type Props = {
   /** Trainer-only: expand/collapse synced live-camera strip during clip review. */
   onToggleCameraStrip?: () => void;
   cameraStripCollapsed?: boolean;
+  /** @deprecated Cleared via clip picker — kept optional so callers can omit. */
+  onExitClipMode?: () => void;
   /** Prefer over CallContext — practice / solo rehearsal. */
   mediaOverride?: ActionButtonsMediaOverride;
   /** Measured bar height (absolute layout — parent cannot measure this). */
@@ -55,7 +57,6 @@ export function ActionButtons({
   onOpenClipPicker,
   isTrainer,
   inClipMode,
-  onExitClipMode,
   onToggleClipLock,
   clipLockActive,
   annotationArmed,
@@ -145,8 +146,9 @@ export function ActionButtons({
             active={!cameraStripCollapsed}
             haptic="select"
           >
+            {/* Eye icons — distinct from camera on/off (videocam) and clip pause. */}
             <Icon
-              name={cameraStripCollapsed ? "videocam-outline" : "videocam"}
+              name={cameraStripCollapsed ? "eye-outline" : "eye-off-outline"}
               size={ICON}
               color={!cameraStripCollapsed ? meetingTheme.onPrimary : meetingTheme.text}
             />
@@ -168,24 +170,21 @@ export function ActionButtons({
           </RoundButton>
         ) : null}
 
-        {isTrainer && inClipMode && onExitClipMode ? (
-          <RoundButton onPress={onExitClipMode} accessibilityLabel="Close clips" haptic="tap">
-            <Icon name="close" size={ICON} color={meetingTheme.text} />
-          </RoundButton>
-        ) : null}
-
-        {!inClipMode && onOpenClipPicker ? (
+        {/* Web parity: clapperboard stays available in clip mode to replace videos
+            (no X that drops back to full live before picking again). */}
+        {onOpenClipPicker ? (
           <RoundButton
             onPress={onOpenClipPicker}
             accessibilityLabel={
               isTrainer ? "Open clip library" : "Share clips with coach"
             }
+            active={!!inClipMode}
             haptic="tap"
           >
             <Icon
               name="clapperboard"
               size={ICON}
-              color={meetingTheme.text}
+              color={inClipMode ? meetingTheme.onPrimary : meetingTheme.text}
             />
           </RoundButton>
         ) : null}

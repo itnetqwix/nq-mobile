@@ -16,6 +16,7 @@ export type TraineeBooking = {
   coachId: string;
   traineeId: string;
   trainerName: string;
+  durationMinutes?: number;
   step: "waiting" | "accepted" | "declined" | "expired";
   acceptDeadlineAt?: number;
   joinDeadlineAt?: number;

@@ -28,6 +28,7 @@ import type { Socket } from "socket.io-client";
 import InCallManager from "react-native-incall-manager";
 
 import { CALL_EVENTS } from "./callEvents";
+import { peerJoinAction } from "./rejoinHandshake";
 import { reportOpsEvent } from "../ops/opsEventsApi";
 import { buildIceConfig, DEFAULT_ICE_SERVERS, sanitizeIceServers } from "./iceServers";
 import { isWebRTCModuleLinked } from "./nativeCallAvailability";
@@ -140,6 +141,8 @@ export class NativeCallEngine {
   private startWithMicOff = false;
   private iceDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private usingRelay = false;
+  /** Explicit End / remote end — do not announce a rejoinable leave. */
+  private suppressLeaveNotice = false;
 
   constructor(cfg: NativeCallEngineConfig, events: NativeCallEngineEvents = {}) {
     this.socket = cfg.socket;
@@ -270,6 +273,7 @@ export class NativeCallEngine {
    */
   endCall(): void {
     if (this.disposed) return;
+    this.suppressLeaveNotice = true;
     try {
       this.socket.emit(CALL_EVENTS.ON_CLOSE, {
         userInfo: this.buildUserInfo(),
@@ -283,9 +287,20 @@ export class NativeCallEngine {
 
   /**
    * Tear down all native resources. Idempotent.
+   * Leaving the meeting (not End) tells the partner to expect a rejoin.
    */
   dispose(): void {
     if (this.disposed) return;
+    if (!this.suppressLeaveNotice) {
+      try {
+        this.socket.emit(CALL_EVENTS.ON_CALL_LEAVE, {
+          sessionId: this.sessionId,
+          userId: this.fromUser._id,
+        });
+      } catch {
+        /* socket may already be gone */
+      }
+    }
     this.disposed = true;
     this.setStatus("ended");
     this.clearIceDisconnectTimer();
@@ -582,35 +597,28 @@ export class NativeCallEngine {
         typeof ui.joinGeneration === "number" && Number.isFinite(ui.joinGeneration)
           ? ui.joinGeneration
           : 0;
-      const isReconnectHandshake =
-        this.status === "reconnecting" ||
-        !this.remoteJoined ||
-        joinGen > this.lastHandledJoinGeneration;
-      if (
-        joinPeerId &&
-        joinPeerId === this.lastHandledJoinPeerId &&
-        !isReconnectHandshake
-      ) {
-        return;
-      }
+      const action = peerJoinAction({
+        reason: ui.reason,
+        joinGeneration: joinGen,
+        lastHandledJoinGeneration: this.lastHandledJoinGeneration,
+        joinPeerId,
+        lastHandledJoinPeerId: this.lastHandledJoinPeerId,
+        status: this.status,
+        remoteJoined: this.remoteJoined,
+        hasDescription: !!(this.pc?.localDescription || this.pc?.remoteDescription),
+      });
+      if (action === "ignore") return;
       if (joinPeerId) this.lastHandledJoinPeerId = joinPeerId;
-      if (joinGen > 0) this.lastHandledJoinGeneration = joinGen;
+      if (joinGen > this.lastHandledJoinGeneration) {
+        this.lastHandledJoinGeneration = joinGen;
+      }
 
-      log("ON_CALL_JOIN received from peer", ui);
-      const wasReconnecting = this.status === "reconnecting";
+      log("ON_CALL_JOIN received from peer", ui, action);
       this.remoteJoined = true;
-      if (wasReconnecting && this.localStream) {
-        try {
-          this.pc?.close();
-        } catch {
-          /* noop */
-        }
-        this.pc = null;
-        this.pendingRemoteIce = [];
-        this.pendingRemoteOffer = null;
-        this.offerInFlight = false;
-        this.buildPeerConnection();
-        this.setStatus("connecting");
+      if (action === "renegotiate" && this.localStream) {
+        this.resetPeerConnectionForRenegotiation();
+        // Echo so the rejoiner (fresh PC, waiting to offer) hears us.
+        this.emitJoin();
       }
       this.events.onPeerJoined?.({
         from_user: ui.from_user,
@@ -692,6 +700,7 @@ export class NativeCallEngine {
 
     const onClose = () => {
       /** Remote peer tapped End — tear down media; partner decides via departure flow. */
+      this.suppressLeaveNotice = true;
       this.events.onPeerLeft?.();
       this.dispose();
     };
@@ -710,6 +719,7 @@ export class NativeCallEngine {
     };
 
     const onCallEnd = () => {
+      this.suppressLeaveNotice = true;
       this.events.onPeerLeft?.();
       this.events.onClose?.();
       this.dispose();
@@ -869,6 +879,26 @@ export class NativeCallEngine {
     /** Keep last frame visible until ontrack delivers fresh media (avoid blank partner tile). */
   }
 
+  /** Drop a dead connection so the next join can offer/answer. Keep local media. */
+  private resetPeerConnectionForRenegotiation(): void {
+    try {
+      this.pc?.close();
+    } catch {
+      /* noop */
+    }
+    this.pc = null;
+    this.remoteTrackIds.clear();
+    this.pendingRemoteIce = [];
+    this.pendingRemoteOffer = null;
+    this.offerInFlight = false;
+    this.remoteStream = null;
+    if (this.localStream) {
+      this.buildPeerConnection();
+      void this.applyVideoAdaptation(this.networkTier);
+    }
+    this.setStatus("connecting");
+  }
+
   private async drainPendingIce() {
     if (!this.pc) return;
     const pending = this.pendingRemoteIce.splice(0);
@@ -881,11 +911,24 @@ export class NativeCallEngine {
     }
   }
 
-  private async applyRemoteOffer(offer: RTCSessionDescriptionInit) {
-    if (!this.pc || this.disposed) return;
+  private async applyRemoteOffer(
+    offer: RTCSessionDescriptionInit,
+    allowRebuild = true
+  ) {
+    if (this.disposed) return;
+    const blocked =
+      !!this.pc &&
+      (this.pc.signalingState === "have-local-offer" || !!this.pc.remoteDescription);
+    if (blocked) {
+      if (!allowRebuild || !this.localStream) return;
+      this.resetPeerConnectionForRenegotiation();
+      return this.applyRemoteOffer(offer, false);
+    }
+    if (!this.pc) {
+      this.pendingRemoteOffer = offer;
+      return;
+    }
     const pc = this.pc;
-    if (pc.signalingState === "have-local-offer") return;
-    if (pc.remoteDescription) return;
     try {
       await pc.setRemoteDescription(new RTCSessionDescription(offer as any));
       await this.drainPendingIce();
@@ -983,7 +1026,8 @@ export class NativeCallEngine {
           iceConnectionState: this.pc?.iceConnectionState ?? "unknown",
           signalingState: this.pc?.signalingState ?? "unknown",
         },
-        correlation_id: this.sessionId,
+        // Unique — a session-only key makes later crashes duplicate the first reconnect.
+        correlation_id: `${this.sessionId}:${status}:${Date.now()}`,
       });
     }
     this.events.onStatus?.(status);

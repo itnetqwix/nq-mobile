@@ -1,5 +1,7 @@
 /** Matrix: P4, B8 — instant vs scheduled join windows */
 import {
+  formatHm12,
+  formatSessionWhen,
   canEnterLesson,
   canJoinSession,
   canPromptEarlySessionEnd,
@@ -34,6 +36,15 @@ describe("sessionUtils", () => {
     join_deadline_at: "2026-06-15T12:05:00.000Z",
     instant_phase: "pending_join",
   };
+
+  it("shows session times in 12-hour format like the website", () => {
+    expect(formatHm12("14:00")).toBe("2:00 PM");
+    expect(formatHm12("00:05")).toBe("12:05 AM");
+    expect(formatHm12("12:00")).toBe("12:00 PM");
+    expect(formatHm12("9:30 AM")).toBe("9:30 AM");
+    const when = formatSessionWhen({ session_start_time: "15:30", session_end_time: "16:00" });
+    expect(when.timeLabel).toBe("3:30 PM – 4:00 PM");
+  });
 
   it("detects instant vs scheduled", () => {
     expect(isInstantLesson({ is_instant: true })).toBe(true);

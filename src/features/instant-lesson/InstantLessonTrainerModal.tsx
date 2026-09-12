@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useInstantLesson } from "./InstantLessonContext";
 import { getS3ImageUrl } from "../../lib/imageUtils";
 import { Button, ImageWithSkeleton } from "../../components/ui";
 import { InstantLessonDeadlineChip } from "./components/InstantLessonDeadlineChip";
+import { confirmTrainerDecline } from "./confirmTrainerDecline";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
@@ -20,15 +21,15 @@ export function InstantLessonTrainerModal() {
     declineRequest,
     joinTrainerLesson,
     minimizeTrainerAccepted,
+    minimizeTrainerIncoming,
   } = useInstantLesson();
   const [avatarFailed, setAvatarFailed] = useState(false);
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const pulseRef = useRef<Animated.CompositeAnimation | null>(null);
+  const [accepting, setAccepting] = useState(false);
 
   const showModal =
     !!trainerIncoming &&
-    trainerIncoming.step === "accepted" &&
-    !trainerIncoming.minimized;
+    !trainerIncoming.minimized &&
+    (trainerIncoming.step === "incoming" || trainerIncoming.step === "accepted");
 
   const avatarUrl = trainerIncoming
     ? getS3ImageUrl(trainerIncoming.traineeInfo?.profile_picture)
@@ -39,36 +40,44 @@ export function InstantLessonTrainerModal() {
   }, [avatarUrl]);
 
   useEffect(() => {
-    if (!showModal) {
-      pulseRef.current?.stop();
-      return;
-    }
-
-    pulseRef.current = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.08, duration: 600, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
-      ])
-    );
-    pulseRef.current.start();
-
-    return () => {
-      pulseRef.current?.stop();
-    };
-  }, [showModal, pulseAnim]);
+    if (!showModal) setAccepting(false);
+  }, [showModal]);
 
   if (!trainerIncoming || !showModal) return null;
 
   const trainee = trainerIncoming.traineeInfo;
   const traineeName = trainee?.fullname || t("instantLesson.traineeDefault");
   const accepted = trainerIncoming.step === "accepted";
+  const minutes = trainerIncoming.duration ?? 30;
+  const lessonLabel =
+    trainerIncoming.lessonType?.trim() || t("instantLesson.lessonLabel", { minutes });
+
+  const promptDecline = () => {
+    if (accepting) return;
+    confirmTrainerDecline(traineeName, declineRequest);
+  };
+
+  const onAccept = () => {
+    if (accepting) return;
+    setAccepting(true);
+    void acceptRequest().finally(() => setAccepting(false));
+  };
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent>
+    <Modal
+      visible
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={accepted ? minimizeTrainerAccepted : promptDecline}
+    >
       <View style={[overlay.backdrop, styles.backdropCentered]}>
         <View style={styles.card}>
           {accepted ? (
             <>
+              <Pressable style={styles.closeBtn} onPress={minimizeTrainerAccepted} hitSlop={12}>
+                <Icon name="chevron-down" size={22} color={c.textMuted} />
+              </Pressable>
               <View style={styles.successBadge}>
                 <Icon name="checkmark-circle" size={64} color={c.success} />
               </View>
@@ -76,13 +85,21 @@ export function InstantLessonTrainerModal() {
               <Text style={styles.sub}>
                 {t("instantLesson.trainerWaitingBody", { name: traineeName })}
               </Text>
-              <InstantLessonDeadlineChip
-                deadlineMs={
-                  trainerIncoming.joinDeadlineAt ?? trainerIncoming.expiresAt
-                }
-                label={t("instantLesson.joinWithin")}
-                variant="urgent"
-              />
+              <View style={styles.sessionInfoCard}>
+                <Text style={styles.sessionInfoTitle}>{t("instantLesson.sessionWindow")}</Text>
+                <View style={styles.factRow}>
+                  <View style={styles.factChip}>
+                    <Icon name="time-outline" size={14} color={c.brandNavy} />
+                    <Text style={styles.factChipText}>{lessonLabel}</Text>
+                  </View>
+                </View>
+                <InstantLessonDeadlineChip
+                  deadlineMs={trainerIncoming.joinDeadlineAt ?? trainerIncoming.expiresAt}
+                  label={t("instantLesson.joinWithin")}
+                  variant="urgent"
+                />
+                <Text style={styles.sessionInfoHint}>{t("instantLesson.minimizeAcceptedHint")}</Text>
+              </View>
               <Pressable
                 style={({ pressed }) => [
                   styles.joinNowBtn,
@@ -101,18 +118,27 @@ export function InstantLessonTrainerModal() {
             </>
           ) : (
             <>
+              <Pressable
+                style={styles.closeBtn}
+                onPress={minimizeTrainerIncoming}
+                hitSlop={12}
+                disabled={accepting}
+                accessibilityLabel={t("instantLesson.notNowA11y")}
+              >
+                <Icon name="chevron-down" size={22} color={c.textMuted} />
+              </Pressable>
               <View style={styles.header}>
                 <Icon name="flash" size={22} color={c.brandNavy} />
                 <Text style={styles.headerTitle}>{t("instantLesson.requestTitle")}</Text>
               </View>
 
-              <Animated.View style={[styles.avatarWrap, { transform: [{ scale: pulseAnim }] }]}>
+              <View style={styles.avatarWrap}>
                 {avatarUrl && !avatarFailed ? (
                   <ImageWithSkeleton
                     uri={avatarUrl}
-                    width={88}
-                    height={88}
-                    borderRadius={44}
+                    width={72}
+                    height={72}
+                    borderRadius={36}
                     resizeMode="cover"
                     style={styles.avatarRing}
                     onLoadError={() => setAvatarFailed(true)}
@@ -123,34 +149,64 @@ export function InstantLessonTrainerModal() {
                     <Text style={styles.avatarInitial}>{traineeName[0]?.toUpperCase()}</Text>
                   </View>
                 )}
-                <View style={styles.onlineDot} />
-              </Animated.View>
+              </View>
 
               <Text style={styles.traineeName}>{traineeName}</Text>
               <Text style={styles.subtitle}>{t("instantLesson.wantsLessonWithYou")}</Text>
+              <Text style={styles.incomingBody}>{t("instantLesson.incomingBody")}</Text>
 
-              <InstantLessonDeadlineChip
-                deadlineMs={trainerIncoming.expiresAt}
-                label={t("instantLesson.respondWithin")}
-              />
+              <View style={styles.sessionInfoCard}>
+                <View style={styles.factRow}>
+                  <View style={styles.factChip}>
+                    <Icon name="time-outline" size={14} color={c.brandNavy} />
+                    <Text style={styles.factChipText}>
+                      {t("instantLesson.durationChip", { minutes })}
+                    </Text>
+                  </View>
+                  <View style={styles.factChip}>
+                    <Icon name="flash" size={14} color={c.brandNavy} />
+                    <Text style={styles.factChipText}>{t("instantLesson.title")}</Text>
+                  </View>
+                </View>
+                <InstantLessonDeadlineChip
+                  deadlineMs={trainerIncoming.expiresAt}
+                  label={t("instantLesson.respondWithin")}
+                  variant="urgent"
+                />
+              </View>
 
               <View style={styles.btnRow}>
                 <Button
                   label={t("instantLesson.decline")}
                   leftIcon="close-circle-outline"
                   variant="danger"
-                  onPress={declineRequest}
+                  onPress={promptDecline}
+                  disabled={accepting}
                   size="md"
                   style={styles.flex1}
                 />
                 <Button
-                  label={t("instantLesson.accept")}
-                  leftIcon="checkmark-circle-outline"
-                  onPress={acceptRequest}
+                  label={
+                    accepting
+                      ? t("instantLesson.confirming")
+                      : t("instantLesson.accept")
+                  }
+                  leftIcon={accepting ? undefined : "checkmark-circle-outline"}
+                  onPress={onAccept}
+                  disabled={accepting}
+                  loading={accepting}
                   size="md"
                   style={styles.flex1}
                 />
               </View>
+              <Pressable
+                style={styles.secondaryBtn}
+                onPress={minimizeTrainerIncoming}
+                disabled={accepting}
+                accessibilityLabel={t("instantLesson.notNowA11y")}
+              >
+                <Text style={styles.secondaryBtnText}>{t("instantLesson.notNow")}</Text>
+              </Pressable>
             </>
           )}
         </View>
@@ -175,6 +231,7 @@ function useStyles() {
         padding: space.lg,
         alignItems: "center",
       },
+      closeBtn: { position: "absolute", top: space.sm, right: space.sm, padding: 4, zIndex: 1 },
       header: {
         flexDirection: "row",
         alignItems: "center",
@@ -192,31 +249,63 @@ function useStyles() {
         marginBottom: space.md,
         lineHeight: 22,
       },
-      bold: { fontWeight: "700" },
+      incomingBody: {
+        ...typography.bodySm,
+        color: c.textMuted,
+        textAlign: "center",
+        marginTop: space.xs,
+      },
       avatarWrap: { marginBottom: space.sm, position: "relative" },
       avatarRing: { borderWidth: 3, borderColor: c.brandAccent },
       avatarFallback: {
-        width: 88,
-        height: 88,
-        borderRadius: 44,
+        width: 72,
+        height: 72,
+        borderRadius: 36,
         backgroundColor: c.surfaceMuted,
         alignItems: "center",
         justifyContent: "center",
       },
-      avatarInitial: { fontSize: 32, fontWeight: "700", color: c.brandNavy },
-      onlineDot: {
-        position: "absolute",
-        right: 4,
-        bottom: 4,
-        width: 14,
-        height: 14,
-        borderRadius: 7,
-        backgroundColor: c.success,
-        borderWidth: 2,
-        borderColor: c.surfaceElevated,
-      },
+      avatarInitial: { fontSize: 28, fontWeight: "700", color: c.brandNavy },
       traineeName: { ...typography.titleMd, fontWeight: "800", color: c.text },
-      subtitle: { ...typography.bodyMd, color: c.textMuted, marginTop: 4, marginBottom: space.sm },
+      subtitle: { ...typography.bodyMd, color: c.textMuted, marginTop: 4, textAlign: "center" },
+      sessionInfoCard: {
+        width: "100%",
+        marginTop: space.md,
+        padding: space.md,
+        borderRadius: radii.md,
+        backgroundColor: c.surfaceMuted,
+        gap: space.sm,
+        alignItems: "center",
+      },
+      sessionInfoTitle: {
+        ...typography.label,
+        color: c.brandNavy,
+        fontWeight: "800",
+        textTransform: "uppercase",
+        letterSpacing: 0.4,
+      },
+      sessionInfoHint: {
+        ...typography.caption,
+        color: c.textMuted,
+        textAlign: "center",
+        lineHeight: 18,
+      },
+      factRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        gap: space.xs,
+      },
+      factChip: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        backgroundColor: c.surfaceElevated,
+        borderRadius: radii.pill,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+      },
+      factChipText: { ...typography.caption, fontWeight: "700", color: c.brandNavy },
       btnRow: { flexDirection: "row", gap: space.sm, marginTop: space.md, width: "100%" },
       flex1: { flex: 1 },
       joinNowBtn: {

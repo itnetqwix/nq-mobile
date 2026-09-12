@@ -11,7 +11,6 @@ import {
   AudioModule,
   RecordingPresets,
   requestRecordingPermissionsAsync,
-  setAudioModeAsync,
 } from "expo-audio";
 
 export type InstantRecordingCaptureHandle = {
@@ -25,11 +24,9 @@ export async function startInstantLessonAudioCapture(): Promise<InstantRecording
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) return null;
 
-    await setAudioModeAsync({
-      allowsRecording: true,
-      playsInSilentMode: true,
-      shouldPlayInBackground: false,
-    });
+    // Do not call setAudioModeAsync({ allowsRecording: true }) here. The live
+    // lesson already owns the audio session via WebRTC; flipping it is a known
+    // iOS kill when Record starts.
 
     const recording = new AudioModule.AudioRecorder(RecordingPresets.HIGH_QUALITY);
     await recording.prepareToRecordAsync();
@@ -57,15 +54,6 @@ export async function startInstantLessonAudioCapture(): Promise<InstantRecording
           return recording.uri;
         } catch {
           return null;
-        } finally {
-          try {
-            await setAudioModeAsync({
-              allowsRecording: false,
-              playsInSilentMode: true,
-            });
-          } catch {
-            /* ignore */
-          }
         }
       },
     };

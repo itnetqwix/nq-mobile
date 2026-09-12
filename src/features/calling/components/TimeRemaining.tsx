@@ -298,7 +298,7 @@ function CoachIconBtn({
       accessibilityLabel={label}
       hitSlop={8}
     >
-      <Icon name={icon} size={12} color={meetingTheme.white} />
+      <Icon name={icon} size={13} color={meetingTheme.white} strokeWidth={2.4} />
     </Pressable>
   );
 }
@@ -421,6 +421,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.85)",
   },
   toast: {
     marginTop: 8,

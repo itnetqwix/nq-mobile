@@ -189,6 +189,13 @@ export async function endInstantLessonCall(lessonId: string): Promise<void> {
   answeredCallUuids.delete(callUuid);
 }
 
+/** Hide CallKit without declining — used when the in-app confirmation modal takes over. */
+export async function dismissInstantLessonCallUi(lessonId: string): Promise<void> {
+  const callUuid = lessonIdToCallUuid.get(lessonId);
+  if (callUuid) markCallUuidAnswered(callUuid);
+  await endInstantLessonCall(lessonId);
+}
+
 export async function endAllInstantLessonCalls(): Promise<void> {
   const ck = loadCallKeep();
   if (!ck) return;

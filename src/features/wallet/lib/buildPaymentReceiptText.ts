@@ -1,3 +1,4 @@
+import { formatHm12 } from "../../../lib/sessions/sessionUtils";
 import type { TrainerEarningsHoldLeg } from "../../payments/TrainerEarningsBreakdown";
 import type { TraineeChargeData } from "../../payments/TraineeChargeBreakdown";
 
@@ -61,7 +62,9 @@ export function buildPaymentReceiptText(
       lines.push(`  Date: ${new Date(session.booked_date).toLocaleDateString()}`);
     }
     if (session.session_start_time && session.session_end_time) {
-      lines.push(`  Time: ${session.session_start_time} – ${session.session_end_time}`);
+      lines.push(
+        `  Time: ${formatHm12(session.session_start_time)} – ${formatHm12(session.session_end_time)}`
+      );
     }
     if (session.status) lines.push(`  Status: ${session.status}`);
     lines.push("");

@@ -336,7 +336,12 @@ export function ClipPickerModal({
                 ? t("calling.clipPicker.titleTrainee")
                 : t("calling.clipPicker.titleTrainer")}
             </Text>
-            <Text style={overlay.headerSubtitle}>{selectionLabel}</Text>
+            <Text style={overlay.headerSubtitle}>
+              {selectionLabel}
+              {selectedClipIds.length > 0
+                ? ` · replaces ${selectedClipIds.length} currently on stage`
+                : ""}
+            </Text>
           </View>
           <Pressable
             onPress={confirm}

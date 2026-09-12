@@ -478,6 +478,8 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     const i = wizardStepIndex(step);
     if (step === "duration" && !validateCoupon()) return;
     if (step === "clips") {
+      // Always show the price breakup, including 100% promo (payable is $0).
+      // Send only from the payment CTA — never from this step.
       if (requiresPayment && payableAmount > 0) {
         void (async () => {
           const quoteTotal = chargeTotalDollars(durationPreviewQuote) ?? payableAmount;
@@ -488,11 +490,11 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
         })();
         return;
       }
-      runSubmit();
+      setStep("payment");
       return;
     }
     if (i < WIZARD_STEPS.length - 1) setStep(WIZARD_STEPS[i + 1]!);
-  }, [step, validateCoupon, requiresPayment, payableAmount, durationPreviewQuote, runSubmit]);
+  }, [step, validateCoupon, requiresPayment, payableAmount, durationPreviewQuote]);
 
   const goBack = useCallback(() => {
     const i = wizardStepIndex(step);

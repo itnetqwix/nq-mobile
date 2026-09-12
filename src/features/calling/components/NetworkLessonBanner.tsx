@@ -1,10 +1,10 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { meetingTheme } from "../meetingTheme";
-import { clipsMayLagMessage } from "../lessonNetworkTier";
 import type { LessonNetworkMode } from "../hooks/useAdaptiveLessonNetwork";
 import { shouldShowNetworkBanner } from "../networkLessonBannerLogic";
 import { Icon } from "@/components/ui";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 type Props = {
   mode: LessonNetworkMode;
@@ -16,77 +16,64 @@ type Props = {
   topOffset?: number;
 };
 
+const VIDEO_PAUSED_AUTO_DISMISS_MS = 6000;
+
 /**
- * Meet/Zoom-style strip when the link is slow or offline. Audio can continue;
- * video may be paused locally to save data.
+ * Meet/Zoom-style one-line toast when video was auto-paused or the link is offline.
+ * Fair/slow and partner-weak stay in the quality pill / tile only.
  */
 export function NetworkLessonBanner({
   mode,
   videoPausedForNetwork,
   partnerQualityLabel,
-  usingRelay,
   onTurnVideoBackOn,
   onDismiss,
   topOffset = 108,
 }: Props) {
-  if (
-    !shouldShowNetworkBanner({
-      mode,
-      videoPausedForNetwork,
-      partnerQualityLabel,
-    })
-  ) {
-    return null;
-  }
-
+  const { t } = useAppTranslation();
+  const visible = shouldShowNetworkBanner({
+    mode,
+    videoPausedForNetwork,
+    partnerQualityLabel,
+  });
   const isOffline = mode === "offline";
-  const isSlow = mode === "slow" || mode === "fair" || isOffline;
 
-  let title = "Slow connection";
-  let body =
-    "We're keeping your lesson going. Audio stays on; video may pause to save data.";
+  useEffect(() => {
+    if (!visible || !onDismiss || isOffline || !videoPausedForNetwork) return;
+    const id = setTimeout(onDismiss, VIDEO_PAUSED_AUTO_DISMISS_MS);
+    return () => clearTimeout(id);
+  }, [visible, isOffline, videoPausedForNetwork, onDismiss]);
 
-  if (isOffline) {
-    title = "No internet";
-    body =
-      "Reconnect when you can — your lesson timer won't stop for brief drops, but video needs a connection.";
-  } else if (videoPausedForNetwork) {
-    title = "Video paused to save data";
-    body =
-      "Your camera was turned off because the connection is weak. Tap below when your network is better.";
-  } else if (partnerQualityLabel && partnerQualityLabel.toLowerCase().includes("weak")) {
-    title = "Partner connection is weak";
-    body = `Their link looks unstable (${partnerQualityLabel}). Clips and audio should still work.`;
-  }
+  if (!visible) return null;
 
-  const clipsHint = clipsMayLagMessage(mode);
-  if (clipsHint && !videoPausedForNetwork && !isOffline) {
-    body = `${body} ${clipsHint}`;
-  }
-  if (usingRelay) {
-    body = `${body} Using relay server — video may use more data.`;
-  }
+  const label = isOffline
+    ? t("calling.network.noConnection")
+    : t("calling.network.videoPaused");
 
   return (
     <View style={[styles.wrap, { top: topOffset }]} pointerEvents="box-none">
-      <View style={[styles.card, isOffline ? styles.cardOffline : styles.cardSlow]}>
+      <View style={styles.chip} accessibilityRole="text" accessibilityLiveRegion="polite">
         <Icon
-          name={isOffline ? "cloud-offline-outline" : "speedometer-outline"}
-          size={20}
-          color={isOffline ? meetingTheme.bannerOfflineIcon : meetingTheme.bannerSlowIcon}
+          name={isOffline ? "cloud-offline-outline" : "videocam-off-outline"}
+          size={16}
+          color={meetingTheme.white}
         />
-        <View style={styles.textCol}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.body}>{body}</Text>
-          {videoPausedForNetwork && onTurnVideoBackOn ? (
-            <Pressable style={styles.cta} onPress={onTurnVideoBackOn}>
-              <Text style={styles.ctaText}>Turn camera back on</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        <Text style={styles.label} numberOfLines={1}>
+          {label}
+        </Text>
+        {videoPausedForNetwork && onTurnVideoBackOn ? (
+          <Pressable
+            onPress={onTurnVideoBackOn}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t("calling.network.turnOn")}
+          >
+            <Text style={styles.action}>{t("calling.network.turnOn")}</Text>
+          </Pressable>
+        ) : null}
         {onDismiss ? (
-          <Pressable onPress={onDismiss} hitSlop={8} accessibilityLabel="Dismiss">
-            <Icon name="close" size={18} color={meetingTheme.bannerDismiss} />
+          <Pressable onPress={onDismiss} hitSlop={8} accessibilityLabel={t("calling.network.dismiss")}>
+            <Icon name="close" size={16} color={meetingTheme.textOnDark70} />
           </Pressable>
         ) : null}
       </View>
@@ -100,45 +87,30 @@ const styles = StyleSheet.create({
     left: 12,
     right: 12,
     zIndex: 22,
+    alignItems: "center",
   },
-  card: {
+  chip: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    padding: 12,
-    borderRadius: 12,
+    alignItems: "center",
+    gap: 8,
+    maxWidth: "100%",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: meetingTheme.pillBgExpanded,
     borderWidth: 1,
+    borderColor: meetingTheme.borderOnDark25,
   },
-  cardSlow: {
-    backgroundColor: meetingTheme.bannerSlowBg,
-    borderColor: meetingTheme.bannerSlowBorder,
+  label: {
+    flexShrink: 1,
+    color: meetingTheme.white,
+    fontSize: 13,
+    fontWeight: "600",
   },
-  cardOffline: {
-    backgroundColor: meetingTheme.bannerOfflineBg,
-    borderColor: meetingTheme.bannerOfflineBorder,
-  },
-  textCol: { flex: 1, gap: 4 },
-  title: {
-    color: meetingTheme.bannerTitle,
+  action: {
+    color: meetingTheme.white,
     fontSize: 13,
     fontWeight: "800",
-  },
-  body: {
-    color: meetingTheme.bannerBody,
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  cta: {
-    marginTop: 6,
-    alignSelf: "flex-start",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: meetingTheme.navy,
-  },
-  ctaText: {
-    color: meetingTheme.onPrimary,
-    fontSize: 12,
-    fontWeight: "700",
+    textDecorationLine: "underline",
   },
 });

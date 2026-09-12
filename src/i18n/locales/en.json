@@ -2754,6 +2754,11 @@
     "selectedCount": "Selected: {{current}} / {{max}}",
     "attachClipsCta": "Attach videos to this lesson",
     "waitingForAccept": "Waiting for {{name}} to accept…",
+    "waitingRoomTitle": "Waiting room",
+    "waitingRoomBody": "{{name}} has a few minutes to accept this lesson.",
+    "durationChip": "{{minutes}} min",
+    "lessonLabel": "{{minutes}}-min instant lesson",
+    "incomingBody": "Review the request, then accept or decline.",
     "coachHas": "Expert has",
     "minimizeHint": "Tap the down-arrow to keep browsing the app while you wait. You'll get a notification when the expert confirms.",
     "waitInBackground": "Wait in background",
@@ -2790,6 +2795,7 @@
     "declineA11y": "Decline instant lesson",
     "confirm": "Confirm",
     "confirmA11y": "Confirm instant lesson",
+    "confirming": "Confirming…",
     "notNow": "Not now",
     "notNowA11y": "Respond later from dashboard",
     "trainerWaitingBody": "{{name}} is waiting. Tap below to enter the live lesson when you are ready.",
@@ -3333,6 +3339,7 @@
     "fair": "Okay",
     "poor": "Weak",
     "unknown": "—",
+    "audioOnly": "Audio only",
     "detail": "RTT {{rtt}} ms · loss {{loss}}%",
     "a11y": "Connection quality {{label}}"
   },
@@ -3479,6 +3486,12 @@
       "pausedExpertDisconnected": "Paused — {{expert}} disconnected",
       "partnerStayedRejoin": "Partner stayed — rejoin in {{time}}",
       "weakConnection": "Weak connection — lesson continues"
+    },
+    "network": {
+      "videoPaused": "Video paused",
+      "noConnection": "No connection",
+      "turnOn": "Turn on",
+      "dismiss": "Dismiss"
     }
   },
   "deleteAccount": {

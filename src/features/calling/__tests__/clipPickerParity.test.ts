@@ -4,7 +4,7 @@
  * Manual live-lesson QA (device):
  * - Instant/scheduled booking video step: 2-col grid, no X on unselected tiles
  * - Waiting modal attach clips: same grid
- * - Live: clapperboard → pick → stage; X clears both sides; pick again after clear
+ * - Live: clapperboard always available → pick/replace on stage; clear via picker row
  * - Dual lock/unlock are padlocks; Leave lesson text opens confirm
  * - Trainee mid-lesson picker badges match trainer
  */
@@ -54,16 +54,17 @@ describe("clip picker parity", () => {
     expect(modal).toContain("clearAndReturn");
   });
 
-  it("ActionButtons clear-first: X in clip mode, clapperboard when live, Leave lesson text", () => {
+  it("ActionButtons: clapperboard always available; clear via picker (web parity)", () => {
     const actions = read("components/ActionButtons.tsx");
-    expect(actions).toContain('name="close"');
-    expect(actions).toContain("inClipMode && onExitClipMode");
-    expect(actions).toContain("!inClipMode && onOpenClipPicker");
+    expect(actions).toContain("onOpenClipPicker");
     expect(actions).toContain('name="clapperboard"');
+    expect(actions).toContain("active={!!inClipMode}");
+    expect(actions).not.toContain("inClipMode && onExitClipMode");
+    expect(actions).toContain('name={clipLockActive ? "lock-closed" : "lock-open-outline"}');
     expect(actions).toContain("endLabel");
     expect(actions).toContain("leaveLessonHangupLabel");
     expect(actions).not.toContain("phone-hangup");
-    expect(actions).toContain('name={clipLockActive ? "lock-closed" : "lock-open-outline"}');
+    expect(actions).toContain('name={cameraStripCollapsed ? "eye-outline" : "eye-off-outline"}');
   });
 
   it("lock-open maps to LockOpenIcon padlock (not LockKey)", () => {

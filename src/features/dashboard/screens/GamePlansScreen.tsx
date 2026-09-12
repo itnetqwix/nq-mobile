@@ -18,6 +18,7 @@ import { postReportsGetAll, fetchStorageInfo } from "../../home/api/homeApi";
 import { LockerListShell } from "../components/locker/LockerListShell";
 import { LockerBrandFooter } from "../components/locker/LockerBrandFooter";
 import { LockerViewerModal, type LockerViewerMode } from "../components/locker/LockerViewerModal";
+import { PdfFirstPageThumb, SessionRecordingThumb } from "../components/locker/ListingHeroPreview";
 import { SessionRecordingPasswordSheet } from "../components/locker/SessionRecordingPasswordSheet";
 import { SessionGamePlanModal } from "../../calling/components/SessionGamePlanModal";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -121,12 +122,13 @@ function formatLessonDate(raw: unknown): string | null {
   try {
     const d = new Date(String(raw));
     if (Number.isNaN(d.getTime())) return null;
-    return d.toLocaleDateString(undefined, {
+    return d.toLocaleString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
       hour: "numeric",
       minute: "2-digit",
+      hour12: true,
     });
   } catch {
     return null;
@@ -775,7 +777,6 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                     mode === "recordings"
                       ? t("sessionRecordings.cardTitle", { defaultValue: "Session recording" })
                       : reportData?.title ?? String(item.title ?? t("gamePlans.planDefault", { defaultValue: "Game Plan" }));
-                  const hasPdf = !!session?.report;
                   const pdfPending = session?.game_plan_pdf_status === "pending";
                   const isDraft = item.publish_status === "draft";
                   const lessonDate = formatLessonDate(session?.start_time ?? item.updatedAt);
@@ -789,12 +790,17 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                       (item.trainer as { fullName?: string })?.fullName ?? ""
                   );
                   const take = visibleTake(item, myId);
-                  const uri =
-                    mode === "recordings"
+                  const previewShot = (
+                    (item.reportData as { imageUrl?: string }[] | undefined) ?? []
+                  ).find((row) => !!row?.imageUrl?.trim());
+                  const screenshotUri =
+                    mode === "recordings" || !previewShot?.imageUrl
                       ? ""
-                      : !hasPdf && reportData?.imageUrl
-                        ? getS3ImageUrl(reportData.imageUrl)
-                        : "";
+                      : getS3ImageUrl(previewShot.imageUrl);
+                  const pdfKey =
+                    mode === "recordings" || !session?.report
+                      ? ""
+                      : String(session.report).trim();
                   const kind = planKind(item);
                   const km =
                     mode === "recordings"
@@ -810,6 +816,11 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                   const sessionId = String(
                     item.sessions ?? (item.session as { _id?: string } | undefined)?._id ?? ""
                   );
+                  const recordingReady =
+                    mode === "recordings" &&
+                    take?.status === "ready" &&
+                    !!sessionId &&
+                    !(take?.share_password_required && take?.is_owner !== true);
                   const trainerId = String((item.trainer as { _id?: string })?._id ?? item.trainer ?? "");
                   const traineeId = String((item.trainee as { _id?: string })?._id ?? item.trainee ?? "");
                   const canEdit =
@@ -820,7 +831,8 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                     !!traineeId;
                   const showUpdated = !isTrainer && !isDraft && isRecentlyUpdated(item.updatedAt);
 
-                  const showPlayAffordance = kind === "video" || kind === "audio";
+                  const showPlayAffordance =
+                    kind === "video" || kind === "audio" || recordingReady;
                   const showPreviewAffordance = kind === "image";
                   const previewIcon: IconName =
                     kind === "pdf" ? "document-text-outline" : "expand-outline";
@@ -842,19 +854,45 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                       accessibilityHint={t("gamePlans.tapToPreview")}
                     >
                       <View style={styles.planHero}>
-                        {uri ? (
-                          <ImageWithSkeleton
-                            uri={uri}
-                            width={cardWidth}
-                            height={PLAN_HERO_HEIGHT}
-                            borderRadius={0}
-                            resizeMode="cover"
-                          />
-                        ) : (
-                          <View style={[styles.planHeroPlaceholder, { backgroundColor: km.bg }]}>
-                            <Icon name={km.icon} size={44} color={km.color} />
-                          </View>
-                        )}
+                        {(() => {
+                          const placeholder = (
+                            <View style={[styles.planHeroPlaceholder, { backgroundColor: km.bg }]}>
+                              <Icon name={km.icon} size={44} color={km.color} />
+                            </View>
+                          );
+                          const shot = screenshotUri ? (
+                            <ImageWithSkeleton
+                              uri={screenshotUri}
+                              width={cardWidth}
+                              height={PLAN_HERO_HEIGHT}
+                              borderRadius={0}
+                              resizeMode="cover"
+                            />
+                          ) : (
+                            placeholder
+                          );
+                          if (pdfKey) {
+                            return (
+                              <PdfFirstPageThumb
+                                pdfSource={pdfKey}
+                                width={cardWidth}
+                                height={PLAN_HERO_HEIGHT}
+                                fallback={shot}
+                              />
+                            );
+                          }
+                          if (recordingReady) {
+                            return (
+                              <SessionRecordingThumb
+                                sessionId={sessionId}
+                                width={cardWidth}
+                                height={PLAN_HERO_HEIGHT}
+                                fallback={placeholder}
+                              />
+                            );
+                          }
+                          return shot;
+                        })()}
                         <View style={styles.heroBadgeRow}>
                           {isTrainer && isDraft ? (
                             <View style={styles.badgeDraft}>

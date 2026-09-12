@@ -13,13 +13,14 @@ export function formatDualTimezoneLine(
 
   const fmt = (tz: string, prefix: string) => {
     try {
-      const label = new Intl.DateTimeFormat(undefined, {
+      const label = new Intl.DateTimeFormat("en-US", {
         timeZone: tz,
         weekday: "short",
         month: "short",
         day: "numeric",
-        hour: "2-digit",
+        hour: "numeric",
         minute: "2-digit",
+        hour12: true,
       }).format(d);
       return `${prefix}: ${label}`;
     } catch {

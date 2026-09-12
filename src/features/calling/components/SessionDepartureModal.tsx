@@ -25,7 +25,11 @@ type Props = {
 function formatTime(iso: string | null): string | null {
   if (!iso) return null;
   try {
-    return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return new Date(iso).toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
   } catch {
     return null;
   }

@@ -41,6 +41,35 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
       >
         <WizardHeader step={w.step} stepNum={w.stepNum} totalSteps={w.totalSteps} onGoBack={w.goBack} />
 
+        {w.step === "duration" ? (
+          <View style={overlay.body}>
+            <WizardTitleBlock trainerName={w.trainerName} compact />
+            <WizardStepMotion stepKey={w.step} style={{ flex: 1 }}>
+              <WizardStepDuration
+                durationMinutes={w.durationMinutes}
+                onDurationChange={w.setDurationMinutes}
+                couponCode={w.couponCode}
+                onCouponCodeChange={w.setCouponCode}
+                couponError={w.couponError}
+                onCouponErrorClear={() => w.setCouponError("")}
+                onNext={w.goNext}
+                promoValidating={w.promoValidating}
+                promoResult={w.promoResult}
+                onApplyPromo={w.handleApplyPromo}
+                onRemovePromo={w.handleRemovePromo}
+                visiblePromos={w.visiblePromos}
+                expectedPrice={w.expectedPrice}
+                durationPreviewQuote={w.durationPreviewQuote}
+                durationQuoteLoading={w.durationQuoteLoading}
+                hourlyRate={w.hourlyRate}
+                payableAmount={w.payableAmount}
+                eligibility={w.eligibility}
+                eligibilityLoading={w.eligibilityLoading}
+                fitScreen
+              />
+            </WizardStepMotion>
+          </View>
+        ) : (
         <ScrollView
           style={overlay.body}
           contentContainerStyle={{ paddingBottom: space.xl }}
@@ -49,30 +78,6 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
           <WizardTitleBlock trainerName={w.trainerName} />
 
           <WizardStepMotion stepKey={w.step}>
-          {w.step === "duration" && (
-            <WizardStepDuration
-              durationMinutes={w.durationMinutes}
-              onDurationChange={w.setDurationMinutes}
-              couponCode={w.couponCode}
-              onCouponCodeChange={w.setCouponCode}
-              couponError={w.couponError}
-              onCouponErrorClear={() => w.setCouponError("")}
-              onNext={w.goNext}
-              promoValidating={w.promoValidating}
-              promoResult={w.promoResult}
-              onApplyPromo={w.handleApplyPromo}
-              onRemovePromo={w.handleRemovePromo}
-              visiblePromos={w.visiblePromos}
-              expectedPrice={w.expectedPrice}
-              durationPreviewQuote={w.durationPreviewQuote}
-              durationQuoteLoading={w.durationQuoteLoading}
-              hourlyRate={w.hourlyRate}
-              payableAmount={w.payableAmount}
-              eligibility={w.eligibility}
-              eligibilityLoading={w.eligibilityLoading}
-            />
-          )}
-
           {w.step === "clips" && (
             <WizardStepClips
               clipsQuery={w.clipsQuery}
@@ -110,6 +115,7 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
           )}
           </WizardStepMotion>
         </ScrollView>
+        )}
       </View>
     </Modal>
   );

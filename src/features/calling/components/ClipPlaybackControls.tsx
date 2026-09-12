@@ -507,7 +507,8 @@ export function ClipPlaybackControls({
             <Icon
               name={isPlaying ? "pause" : atClipEnd ? "refresh" : "play"}
               size={metrics.playIconSize}
-              color={meetingTheme.onPrimary}
+              color={webDock ? meetingTheme.white : meetingTheme.onPrimary}
+              strokeWidth={2.2}
               style={!isPlaying && !atClipEnd ? styles.playIconOffset : undefined}
             />
           </Pressable>

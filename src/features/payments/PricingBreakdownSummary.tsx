@@ -28,6 +28,8 @@ type Props = {
   durationMinutes?: number;
   hourlyRate?: number | null;
   quoteLoading?: boolean;
+  /** Tighter rows so a one-screen checkout step can show every line. */
+  dense?: boolean;
 };
 
 export function PricingBreakdownSummary({
@@ -43,6 +45,7 @@ export function PricingBreakdownSummary({
   durationMinutes,
   hourlyRate,
   quoteLoading = false,
+  dense = false,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -98,7 +101,7 @@ export function PricingBreakdownSummary({
   if (sessionSubtotal <= 0 && !hasPromo && (total ?? 0) <= 0 && !quoteLoading) return null;
 
   return (
-    <View style={styles.box} accessibilityLiveRegion="polite">
+    <View style={[styles.box, dense && styles.boxDense]} accessibilityLiveRegion="polite">
       {durationMinutes != null && durationMinutes > 0 ? (
         <Line
           label={t("pricing.breakdown.lessonDuration")}
@@ -211,7 +214,7 @@ export function PricingBreakdownSummary({
         infoKey={awaitingQuote ? undefined : "totalCharged"}
         onInfo={showChargeInfo}
       />
-      {hasFees && !awaitingQuote ? (
+      {hasFees && !awaitingQuote && !dense ? (
         <Text style={styles.hint}>{t("pricing.breakdown.feesHint")}</Text>
       ) : null}
     </View>
@@ -283,6 +286,10 @@ function useStyles() {
         borderRadius: radii.md,
         padding: space.md,
         gap: 8,
+      },
+      boxDense: {
+        padding: space.sm,
+        gap: 4,
       },
       divider: {
         height: StyleSheet.hairlineWidth,

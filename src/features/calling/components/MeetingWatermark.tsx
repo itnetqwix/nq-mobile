@@ -25,7 +25,7 @@ export function MeetingWatermark({
   const label = [
     email?.trim() || "NetQwix",
     sessionLabel,
-    now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
+    now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }),
   ]
     .filter(Boolean)
     .join(" · ");

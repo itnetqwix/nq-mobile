@@ -50,11 +50,12 @@ export function formatRefundTransferLabel(transfer: RefundTransfer | null | unde
   }
 
   const expected = transfer.expected_by
-    ? new Date(transfer.expected_by).toLocaleDateString(undefined, {
+    ? new Date(transfer.expected_by).toLocaleString("en-US", {
         month: "short",
         day: "numeric",
-        hour: "2-digit",
+        hour: "numeric",
         minute: "2-digit",
+        hour12: true,
       })
     : null;
 

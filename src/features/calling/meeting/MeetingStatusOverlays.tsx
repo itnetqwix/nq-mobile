@@ -25,7 +25,6 @@ type MeetingStatusOverlaysProps = {
   networkAdaptive: {
     mode: string;
     videoPausedForNetwork: boolean;
-    usingRelay: boolean;
     markManualVideoRestore: () => void;
   };
   partnerQualityLabel: string | undefined;
@@ -111,7 +110,6 @@ export function MeetingStatusOverlays({
           mode={networkAdaptive.mode as any}
           videoPausedForNetwork={networkAdaptive.videoPausedForNetwork}
           partnerQualityLabel={partnerQualityLabel}
-          usingRelay={networkAdaptive.usingRelay}
           topOffset={networkBannerTop}
           onDismiss={() => setNetworkBannerDismissed(true)}
           onTurnVideoBackOn={() => {

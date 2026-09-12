@@ -14,7 +14,8 @@ object LessonRecordingComposer {
   fun compose(
     framePaths: List<String>,
     audioPath: String?,
-    frameDurationMs: Int
+    frameDurationMs: Int,
+    bitrate: Int? = null
   ): String {
     val paths = framePaths
       .map { stripFilePrefix(it) }
@@ -29,7 +30,7 @@ object LessonRecordingComposer {
     val frameDurationUs = frameDurationMs.coerceAtLeast(250) * 1000L
 
     val videoFile = File.createTempFile("lesson-rec-v-", ".mp4")
-    encodeVideo(bitmaps, width, height, frameDurationUs, videoFile)
+    encodeVideo(bitmaps, width, height, frameDurationUs, videoFile, bitrate)
 
     val audioClean = audioPath?.trim()?.let { stripFilePrefix(it) }?.takeIf { it.isNotEmpty() }
     val finalFile = if (audioClean != null && File(audioClean).exists()) {
@@ -46,11 +47,13 @@ object LessonRecordingComposer {
     width: Int,
     height: Int,
     frameDurationUs: Long,
-    outFile: File
+    outFile: File,
+    bitrate: Int?
   ) {
+    val targetBitrate = if (bitrate != null && bitrate > 0) bitrate else 2_500_000
     val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
       setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
-      setInteger(MediaFormat.KEY_BIT_RATE, 2_500_000)
+      setInteger(MediaFormat.KEY_BIT_RATE, targetBitrate)
       setInteger(MediaFormat.KEY_FRAME_RATE, 30)
       setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
     }

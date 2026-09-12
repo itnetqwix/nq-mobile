@@ -16,6 +16,7 @@ import { hydrateLastAuthMethod } from "../features/auth/lib/lastAuthMethod";
 import { hydratePendingAuthIntent } from "../features/auth/lib/pendingAuthIntent";
 import { hydrateCompareTrainersStore } from "../features/bookexpert/lib/compareTrainersStore";
 import { bootstrapCallRejoinStore } from "../features/calling/callRejoinStore";
+import { installLiveLessonCrashReporter } from "../features/calling/reportLiveLessonIncident";
 import {
   SystemGateProvider,
   SystemStateProvider,
@@ -101,6 +102,7 @@ export function AppRoot() {
     })();
     void hydratePendingAuthIntent();
     void hydrateLastAuthMethod();
+    installLiveLessonCrashReporter();
     void bootstrapCallRejoinStore();
     void hydrateOfflineChatQueue();
     void hydrateCompareTrainersStore();

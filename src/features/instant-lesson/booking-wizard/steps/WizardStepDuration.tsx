@@ -53,6 +53,8 @@ type Props = {
   payableAmount?: number;
   eligibility?: { eligible: boolean; reasons: string[]; totalWindowMinutes?: number } | null;
   eligibilityLoading?: boolean;
+  /** First step fills the sheet — no page scroll, Next stays on screen. */
+  fitScreen?: boolean;
 };
 
 export function WizardStepDuration({
@@ -75,25 +77,49 @@ export function WizardStepDuration({
   payableAmount,
   eligibility,
   eligibilityLoading,
+  fitScreen = false,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const sharedStepStyles = useSharedStepStyles();
   const styles = useDurationStyles();
 
+  const nextButton = (
+    <Pressable
+      style={[
+        sharedStepStyles.primaryBtn,
+        fitScreen && styles.fitNext,
+        eligibility && !eligibility.eligible ? sharedStepStyles.btnDisabled : null,
+      ]}
+      onPress={onNext}
+      disabled={Boolean(eligibility && !eligibility.eligible)}
+    >
+      <Text style={sharedStepStyles.primaryBtnText}>{t("instantLesson.wizard.next")}</Text>
+      <Icon name="arrow-forward" size={18} color={c.brandTextOn} />
+    </Pressable>
+  );
+
   return (
-    <View style={sharedStepStyles.card}>
+    <View style={[sharedStepStyles.card, fitScreen && styles.fitCard]}>
+      <View style={fitScreen ? styles.fitBody : styles.formBody}>
       <Text style={sharedStepStyles.sectionTitle}>{t("instantLesson.wizard.durationTitle")}</Text>
-      <View style={styles.durationGrid}>
+      <View style={[styles.durationGrid, fitScreen && styles.durationGridFit]}>
         {INSTANT_LESSON_DURATIONS.map((opt) => {
           const on = durationMinutes === opt.minutes;
           return (
             <Pressable
               key={opt.minutes}
-              style={[styles.durationTile, on && styles.durationTileOn]}
+              style={[styles.durationTile, fitScreen && styles.durationTileFit, on && styles.durationTileOn]}
               onPress={() => onDurationChange(opt.minutes)}
             >
-              <Text style={[styles.durationLabel, on && styles.durationLabelOn]}>{opt.label}</Text>
+              <Text
+                style={[styles.durationLabel, on && styles.durationLabelOn]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
+                {opt.label}
+              </Text>
             </Pressable>
           );
         })}
@@ -116,7 +142,7 @@ export function WizardStepDuration({
         </Text>
       ) : null}
 
-      <Text style={[sharedStepStyles.sectionTitle, styles.promoTitle]}>
+      <Text style={[sharedStepStyles.sectionTitle, fitScreen ? styles.promoTitleFit : styles.promoTitle]}>
         {t("instantLesson.wizard.promoTitle")}
       </Text>
       <View style={styles.promoRow}>
@@ -132,6 +158,7 @@ export function WizardStepDuration({
           style={[
             styles.input,
             { flex: 1 },
+            fitScreen && styles.inputFit,
             couponError ? styles.inputError : null,
             promoResult ? styles.inputSuccess : null,
           ]}
@@ -159,7 +186,7 @@ export function WizardStepDuration({
       </View>
       {!!couponError && <Text style={styles.errorText}>{couponError}</Text>}
 
-      {promoResult && (
+      {promoResult && !fitScreen && (
         <View style={styles.discountCard}>
           <View style={styles.discountRow}>
             <Text style={styles.discountLabel}>{t("instantLesson.wizard.originalPrice")}</Text>
@@ -188,7 +215,7 @@ export function WizardStepDuration({
       )}
 
       {visiblePromos.length > 0 && !promoResult && (
-        <View style={styles.availableSection}>
+        <View style={[styles.availableSection, fitScreen && styles.availableSectionFit]}>
           <Text style={styles.availableTitle}>{t("instantLesson.wizard.availablePromos")}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.availableScroll}>
             {visiblePromos.map((p) => (
@@ -224,20 +251,12 @@ export function WizardStepDuration({
           durationMinutes={durationMinutes}
           hourlyRate={hourlyRate}
           quoteLoading={durationQuoteLoading || !!promoValidating}
+          dense={fitScreen}
         />
       ) : null}
 
-      <Pressable
-        style={[
-          sharedStepStyles.primaryBtn,
-          eligibility && !eligibility.eligible ? sharedStepStyles.btnDisabled : null,
-        ]}
-        onPress={onNext}
-        disabled={Boolean(eligibility && !eligibility.eligible)}
-      >
-        <Text style={sharedStepStyles.primaryBtnText}>{t("instantLesson.wizard.next")}</Text>
-        <Icon name="arrow-forward" size={18} color={c.brandTextOn} />
-      </Pressable>
+      </View>
+      {nextButton}
     </View>
   );
 }
@@ -246,6 +265,11 @@ function useDurationStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       durationGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+      durationGridFit: { flexWrap: "nowrap" },
+      fitCard: { flex: 1, padding: space.md, gap: space.xs },
+      formBody: { gap: space.sm },
+      fitBody: { flex: 1, justifyContent: "flex-start", gap: space.sm },
+      fitNext: { marginTop: space.sm },
       durationTile: {
         paddingHorizontal: 14,
         paddingVertical: 8,
@@ -256,6 +280,13 @@ function useDurationStyles() {
         backgroundColor: palette.surfaceElevated,
         minWidth: 56,
       },
+      durationTileFit: {
+        flex: 1,
+        minWidth: 0,
+        minHeight: 44,
+        paddingHorizontal: 6,
+        paddingVertical: 10,
+      },
       durationTileOn: {
         borderColor: palette.brandNavy,
         backgroundColor: palette.brandNavy,
@@ -263,6 +294,7 @@ function useDurationStyles() {
       durationLabel: { fontSize: 13, fontWeight: "700", color: palette.iconPrimary },
       durationLabelOn: { color: palette.brandTextOn },
       promoTitle: { marginTop: space.md },
+      promoTitleFit: { marginTop: space.sm },
       promoRow: { flexDirection: "row", gap: 8, alignItems: "center" },
       input: {
         flex: 1,
@@ -275,6 +307,7 @@ function useDurationStyles() {
         color: palette.text,
         backgroundColor: palette.input,
       },
+      inputFit: { paddingVertical: 8, minHeight: 44 },
       inputError: { borderColor: palette.danger },
       inputSuccess: { borderColor: palette.success },
       errorText: { color: palette.danger, fontSize: 13, marginTop: 4 },
@@ -318,6 +351,7 @@ function useDurationStyles() {
       divider: { height: 1, backgroundColor: palette.success, marginVertical: 6 },
       discountFinal: { color: palette.iconPrimary, fontSize: 16, fontWeight: "700" },
       availableSection: { marginTop: 12 },
+      availableSectionFit: { marginTop: space.xs },
       availableTitle: {
         fontSize: 13,
         color: palette.textMuted,

@@ -26,6 +26,7 @@ import { TraineeChargeBreakdown } from "../../payments/TraineeChargeBreakdown";
 import { TrainerEarningsBreakdown } from "../../payments/TrainerEarningsBreakdown";
 import { formatExtensionBreakdownLine, holdLegsWithMinutes } from "../../payments/extensionHistory";
 import { formatRefundTransferLabel } from "../../../lib/sessions/refundTransferLabel";
+import { formatHm12 } from "../../../lib/sessions/sessionUtils";
 import { formatRefundStatusLabel } from "../../../lib/payments/paymentStatusLabels";
 import { buildPaymentReceiptText } from "../../wallet/lib/buildPaymentReceiptText";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -285,7 +286,7 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
           label={t("transactionDetail.time")}
           value={
             session?.session_start_time && session?.session_end_time
-              ? `${session.session_start_time} – ${session.session_end_time}`
+              ? `${formatHm12(String(session.session_start_time))} – ${formatHm12(String(session.session_end_time))}`
               : undefined
           }
         />

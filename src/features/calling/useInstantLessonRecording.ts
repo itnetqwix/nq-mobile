@@ -40,6 +40,7 @@ import {
 import {
   detectMobileDeviceClass,
   detectMobileOrientation,
+  scaleFrameUrisToCaptureSize,
 } from "./scaleRecordingFrames";
 import type { StageFrameCaptureOpts } from "./useMeetingScreenshot";
 import * as FileSystem from "expo-file-system/legacy";
@@ -236,9 +237,14 @@ export function useInstantLessonRecording({
         intervalMs,
         {
           onSegment: async (frameUris) => {
+            const meta = captureMetaRef.current;
+            const sized = meta
+              ? await scaleFrameUrisToCaptureSize(frameUris, meta)
+              : frameUris;
             const mp4 = await composeLessonRecordingSegment({
-              frameUris,
+              frameUris: sized,
               frameDurationMs: intervalMs,
+              bitrate: meta?.bitrate && meta.bitrate > 0 ? meta.bitrate : undefined,
             });
             for (const uri of frameUris) {
               const normalized = uri.startsWith("file://")
@@ -249,6 +255,19 @@ export function useInstantLessonRecording({
               await FileSystem.deleteAsync(normalized, {
                 idempotent: true,
               }).catch(() => undefined);
+            }
+            if (sized !== frameUris) {
+              for (const uri of sized) {
+                if (frameUris.includes(uri)) continue;
+                const normalized = uri.startsWith("file://")
+                  ? uri
+                  : uri.startsWith("/")
+                    ? `file://${uri}`
+                    : uri;
+                await FileSystem.deleteAsync(normalized, {
+                  idempotent: true,
+                }).catch(() => undefined);
+              }
             }
             if (mp4) {
               videoSegmentsRef.current.push(mp4);
@@ -411,17 +430,23 @@ export function useInstantLessonRecording({
             planId: gate?.plan_id || "plus_5gb",
             deviceClass,
             orientation: detectMobileOrientation(),
+            maxLongEdge:
+              gate?.recording_max_height && gate.recording_max_height > 0
+                ? gate.recording_max_height
+                : undefined,
           });
           return { ...size, device_class: deviceClass };
         })();
       captureMetaRef.current = meta;
 
-      // view-shot already sized to plan capture; skip re-scale (loads every JPEG).
+      // Safety net when view-shot fell back to screen width above plan target.
+      const sizedFrames = await scaleFrameUrisToCaptureSize(frames, meta);
       const asset = await muxLessonRecordingUpload({
-        frameUris: frames,
+        frameUris: sizedFrames,
         audioUri,
         frameDurationMs,
         segmentUris: segments,
+        bitrate: meta.bitrate > 0 ? meta.bitrate : undefined,
       });
       if (!asset) {
         throw new Error("Could not prepare the recording file.");
@@ -435,6 +460,7 @@ export function useInstantLessonRecording({
   }, [
     emitRecording,
     gate?.plan_id,
+    gate?.recording_max_height,
     stopStageSampler,
     uploadRecordingAsset,
   ]);
@@ -545,6 +571,10 @@ export function useInstantLessonRecording({
       planId: gateSnap.plan_id || "plus_5gb",
       deviceClass,
       orientation: detectMobileOrientation(),
+      maxLongEdge:
+        gateSnap.recording_max_height && gateSnap.recording_max_height > 0
+          ? gateSnap.recording_max_height
+          : undefined,
     });
     if (gateSnap.recording_fps && gateSnap.recording_fps > 0) {
       size.fps = gateSnap.recording_fps;
@@ -573,10 +603,6 @@ export function useInstantLessonRecording({
     }
     const cap = await startInstantLessonAudioCapture();
     if (!cap) {
-      Alert.alert(
-        "Recording",
-        "Microphone permission is required to record this lesson."
-      );
       startedRef.current = false;
       intentionalCaptureRef.current = false;
       if (insecureHoldActiveRef.current) {
@@ -584,9 +610,43 @@ export function useInstantLessonRecording({
         insecureHoldActiveRef.current = false;
       }
       captureMetaRef.current = null;
+      Alert.alert(
+        "Recording",
+        "Couldn't start the lesson recording. The call is still on — try Record again."
+      );
       return;
     }
     captureRef.current = cap;
+    let firstFrame: string | null = null;
+    try {
+      firstFrame = await captureRecordingFrame();
+    } catch {
+      firstFrame = null;
+    }
+    if (firstFrame) {
+      const probe = firstFrame.startsWith("file://")
+        ? firstFrame
+        : firstFrame.startsWith("/")
+          ? `file://${firstFrame}`
+          : firstFrame;
+      await FileSystem.deleteAsync(probe, { idempotent: true }).catch(() => undefined);
+    }
+    if (!firstFrame) {
+      await cap.stop().catch(() => null);
+      captureRef.current = null;
+      startedRef.current = false;
+      intentionalCaptureRef.current = false;
+      if (insecureHoldActiveRef.current) {
+        releaseLessonCaptureInsecureHold();
+        insecureHoldActiveRef.current = false;
+      }
+      captureMetaRef.current = null;
+      Alert.alert(
+        "Recording",
+        "Couldn't start the lesson recording. The call is still on — try Record again."
+      );
+      return;
+    }
     const now = Date.now();
     captureStartedAtRef.current = now;
     accumulatedMsRef.current = 0;
@@ -604,6 +664,7 @@ export function useInstantLessonRecording({
     gate,
     lessonTimerStatus,
     recordBlockedMessage,
+    captureRecordingFrame,
     refreshGate,
     startStageSamplerIfNeeded,
   ]);

@@ -234,6 +234,31 @@ export function isLessonEffectivelyEnded(session: any, now = new Date()): boolea
   return false;
 }
 
+/** Website session clocks are 12-hour (`en-US`). Don't follow the phone's 24-hour setting. */
+const SESSION_CLOCK_12: Intl.DateTimeFormatOptions = {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+};
+
+export function formatClock12(d: Date): string {
+  return d.toLocaleTimeString("en-US", SESSION_CLOCK_12);
+}
+
+/** Display "14:00" / "14:00:00" as "2:00 PM". Leaves AM/PM labels unchanged. */
+export function formatHm12(label: string): string {
+  const s = String(label ?? "").trim();
+  if (!s || /[ap]m/i.test(s)) return s;
+  const m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (!m) return s;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (!Number.isFinite(h) || !Number.isFinite(min) || h > 23 || min > 59) return s;
+  const d = new Date();
+  d.setHours(h, min, 0, 0);
+  return formatClock12(d);
+}
+
 export function formatSessionWhen(session: any): { dateLabel: string; timeLabel: string } {
   const start = getSessionStart(session);
   const end = getSessionEnd(session);
@@ -243,7 +268,7 @@ export function formatSessionWhen(session: any): { dateLabel: string; timeLabel:
       dateLabel: raw ? String(raw).slice(0, 10) : "—",
       timeLabel:
         session?.session_start_time && session?.session_end_time
-          ? `${session.session_start_time} – ${session.session_end_time}`
+          ? `${formatHm12(String(session.session_start_time))} – ${formatHm12(String(session.session_end_time))}`
           : "",
     };
   }
@@ -253,8 +278,8 @@ export function formatSessionWhen(session: any): { dateLabel: string; timeLabel:
     day: "numeric",
   });
   const timeLabel = end
-    ? `${start.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })} – ${end.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`
-    : start.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    ? `${formatClock12(start)} – ${formatClock12(end)}`
+    : formatClock12(start);
   return { dateLabel, timeLabel };
 }
 
@@ -663,7 +688,7 @@ export function getJoinDisabledReason(session: any, now = new Date()): string {
   const openMs = start.getTime() - EARLY_JOIN_MS;
   if (nowMs < openMs) {
     const openAt = new Date(openMs);
-    return `Join opens at ${openAt.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })} (15 min before start).`;
+    return `Join opens at ${formatClock12(openAt)} (15 min before start).`;
   }
 
   const end = getSessionEnd(session);

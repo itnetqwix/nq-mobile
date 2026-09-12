@@ -1,16 +1,31 @@
 /**
  * Downscale stage snapshot URIs to the plan/device capture target before mux.
  */
-import { Dimensions, Platform } from "react-native";
+import { Dimensions, Image, Platform } from "react-native";
 import type { CaptureSize } from "./recordingQuality";
 /** JPEG quality for recording frame downscale (balance size vs jetsam). */
 export const RECORDING_FRAME_JPEG_QUALITY = 0.72;
+
+function probeImageSize(uri: string): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    Image.getSize(
+      uri,
+      (width, height) => resolve({ width, height }),
+      () => resolve(null)
+    );
+  });
+}
 
 export async function scaleFrameUrisToCaptureSize(
   uris: string[],
   size: CaptureSize
 ): Promise<string[]> {
   if (!uris.length || size.width <= 0 || size.height <= 0) return uris;
+  const targetLong = Math.max(size.width, size.height);
+  const first = await probeImageSize(uris[0]!);
+  if (first && Math.max(first.width, first.height) <= targetLong + 2) {
+    return uris;
+  }
   try {
     const { manipulateAsync, SaveFormat } = await import("expo-image-manipulator");
     const out: string[] = [];

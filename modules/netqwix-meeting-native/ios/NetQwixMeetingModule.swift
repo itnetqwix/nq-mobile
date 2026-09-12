@@ -54,12 +54,18 @@ public class NetQwixMeetingModule: Module {
     AsyncFunction("composeLessonRecording") { (
       framePaths: [String],
       audioPath: String?,
-      frameDurationMs: Double
+      frameDurationMs: Double,
+      bitrate: Double?
     ) -> String in
+      let bitrateInt: Int? = {
+        guard let bitrate, bitrate > 0 else { return nil }
+        return Int(bitrate)
+      }()
       let url = try LessonRecordingComposer.compose(
         framePaths: framePaths,
         audioPath: audioPath,
-        frameDurationMs: Int(frameDurationMs)
+        frameDurationMs: Int(frameDurationMs),
+        bitrate: bitrateInt
       )
       return url.absoluteString
     }

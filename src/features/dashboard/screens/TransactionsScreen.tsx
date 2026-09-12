@@ -36,6 +36,7 @@ import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTab
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { useHapticRefresh } from "../../../lib/refresh/useHapticRefresh";
 import { formatCurrency, useCurrencyFormatter } from "../../../lib/intl";
+import { formatHm12 } from "../../../lib/sessions/sessionUtils";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { Icon } from "@/components/ui";
 
@@ -151,7 +152,7 @@ function TransactionRow({
   const dateLabel = formatBookedDate(booking?.booked_date);
   const timeRange =
     booking?.session_start_time && booking?.session_end_time
-      ? `${booking.session_start_time} – ${booking.session_end_time}`
+      ? `${formatHm12(booking.session_start_time)} – ${formatHm12(booking.session_end_time)}`
       : "";
 
   return (

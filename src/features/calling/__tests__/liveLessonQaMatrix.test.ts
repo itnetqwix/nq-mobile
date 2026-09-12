@@ -223,9 +223,10 @@ describe("live lesson structural smoke", () => {
     const math = read("pipDragMath.ts");
     expect(math).toContain("HIDE_VISIBLE_RATIO = 0.35");
     const pip = read("components/DraggableVideoPip.tsx");
-    expect(pip).toContain("videocam-off-outline");
-    expect(pip).toContain("videocam-outline");
+    expect(pip).toContain("eye-off-outline");
+    expect(pip).toContain("eye-outline");
     expect(pip).toContain("Show ${tabLabel} camera");
+    expect(pip).not.toContain("videocam-off-outline");
     const clipMini = read("components/ClipMiniPip.tsx");
     expect(clipMini).toContain("film-outline");
   });

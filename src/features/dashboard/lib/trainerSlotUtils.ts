@@ -14,7 +14,11 @@ export function formatNextOpenSlot(slots: TrainerScheduleDay[]): string | null {
       if (Number.isFinite(ms) && ms > now) {
         const d = new Date(ms);
         const weekday = d.toLocaleDateString(undefined, { weekday: "short" });
-        const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+        const time = d.toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+          hour12: true,
+        });
         return `${weekday} ${time}`;
       }
     }

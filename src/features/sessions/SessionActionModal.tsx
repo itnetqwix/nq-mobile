@@ -272,9 +272,13 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
     viewerTz
   );
   const requestedLabel = viewSession?.requested_at || viewSession?.createdAt
-    ? new Date(viewSession.requested_at || viewSession.createdAt).toLocaleString(undefined, {
-        dateStyle: "medium",
-        timeStyle: "short",
+    ? new Date(viewSession.requested_at || viewSession.createdAt).toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
       })
     : null;
   const price =

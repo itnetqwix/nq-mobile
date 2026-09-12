@@ -214,7 +214,7 @@ export function SessionHandoffScreen({
                 <Text style={[styles.noteLine, { color: c.textMuted }]}>
                   Your Expert will update your game plan within 30 minutes after this lesson.
                   {summary.game_plan_expected_by
-                    ? ` Expected by ${new Date(summary.game_plan_expected_by).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`
+                    ? ` Expected by ${new Date(summary.game_plan_expected_by).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })}.`
                     : ""}
                 </Text>
               </View>

@@ -12,12 +12,12 @@ export function streamOffHintForTile(args: {
   if (!args.isStreamOff) return undefined;
   if (args.isLocal) {
     if (args.localCameraOffReason === "network" || args.videoPausedForNetwork) {
-      return "Audio only (slow network)";
+      return "Paused";
     }
     return "Camera off";
   }
   if (args.remoteCameraOffReason === "network" || args.partnerWeak) {
-    return "Audio only (partner network)";
+    return "Poor connection";
   }
   return "Camera off";
 }

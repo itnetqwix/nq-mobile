@@ -12,7 +12,8 @@ enum LessonRecordingComposer {
   static func compose(
     framePaths: [String],
     audioPath: String?,
-    frameDurationMs: Int
+    frameDurationMs: Int,
+    bitrate: Int? = nil
   ) throws -> URL {
     let cleaned = framePaths
       .map { stripFilePrefix($0) }
@@ -41,7 +42,14 @@ enum LessonRecordingComposer {
     let videoOnlyURL = FileManager.default.temporaryDirectory
       .appendingPathComponent("lesson-rec-\(UUID().uuidString).mp4")
 
-    try writeVideo(images: images, width: evenW, height: evenH, frameDurationMs: frameDurationMs, outputURL: videoOnlyURL)
+    try writeVideo(
+      images: images,
+      width: evenW,
+      height: evenH,
+      frameDurationMs: frameDurationMs,
+      bitrate: bitrate,
+      outputURL: videoOnlyURL
+    )
 
     if let audio = audioPath {
       let withAudio = audio.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -61,16 +69,20 @@ enum LessonRecordingComposer {
     width: Int,
     height: Int,
     frameDurationMs: Int,
+    bitrate: Int?,
     outputURL: URL
   ) throws {
     try? FileManager.default.removeItem(at: outputURL)
+
+    let defaultBitrate = max(width * height * 4, 1_500_000)
+    let averageBitrate = max(bitrate ?? 0, 0) > 0 ? bitrate! : defaultBitrate
 
     let writer = try AVAssetWriter(outputURL: outputURL, fileType: .mp4)
     let videoSettings: [String: Any] = [
       AVVideoCodecKey: AVVideoCodecType.h264,
       AVVideoWidthKey: width,
       AVVideoHeightKey: height,
-      AVVideoAverageBitRateKey: max(width * height * 4, 1_500_000),
+      AVVideoAverageBitRateKey: averageBitrate,
     ]
     let input = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
     input.expectsMediaDataInRealTime = false

@@ -7,8 +7,10 @@ export async function muxLessonRecordingUpload(params: {
   frameDurationMs?: number;
   /** Already-composed video segments from mid-lesson flushes (no audio). */
   segmentUris?: string[];
+  /** Plan target bitrate (bps) for native H.264 encode. */
+  bitrate?: number;
 }): Promise<{ uri: string; format: "mp4" | "m4a" } | null> {
-  const { frameUris, audioUri, segmentUris = [] } = params;
+  const { frameUris, audioUri, segmentUris = [], bitrate } = params;
   const frameDurationMs =
     params.frameDurationMs ?? LESSON_STAGE_FRAME_INTERVAL_MS;
 
@@ -17,6 +19,7 @@ export async function muxLessonRecordingUpload(params: {
       frameUris,
       audioUri,
       frameDurationMs,
+      bitrate,
     });
     if (mp4) {
       return { uri: mp4, format: "mp4" };
@@ -48,6 +51,7 @@ export async function muxLessonRecordingUpload(params: {
 export async function composeLessonRecordingSegment(params: {
   frameUris: string[];
   frameDurationMs?: number;
+  bitrate?: number;
 }): Promise<string | null> {
   if (params.frameUris.length < 2) return null;
   return nativeCompose({
@@ -55,5 +59,6 @@ export async function composeLessonRecordingSegment(params: {
     audioUri: null,
     frameDurationMs:
       params.frameDurationMs ?? LESSON_STAGE_FRAME_INTERVAL_MS,
+    bitrate: params.bitrate,
   });
 }

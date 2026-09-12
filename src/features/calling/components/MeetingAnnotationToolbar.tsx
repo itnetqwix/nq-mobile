@@ -1,5 +1,6 @@
 /**
- * Trainer annotation toolbar — shapes, color picker, text tool (web menubar parity).
+ * Trainer annotation toolbar — shapes, color picker, text tool (web MeetingAnnotationToolbar parity).
+ * Order matches web: eraser → draw toggle → tools → undo → lock → colors.
  */
 
 import React from "react";
@@ -35,6 +36,10 @@ type Props = {
   onClear: () => void;
   onUndo?: () => void;
   canUndo?: boolean;
+  /** Dual-clip lock scrub (web annotation toolbar lock). */
+  lockMode?: boolean;
+  canLock?: boolean;
+  onToggleLock?: () => void;
   bottomOffset?: number;
   onLayoutHeight?: (height: number) => void;
   /** Locked dual-clip: switch which pane receives annotations. */
@@ -47,14 +52,15 @@ type Props = {
 
 const TOOLS: {
   id: AnnotationTool;
-  icon: IconName | string;
+  icon: IconName;
+  label: string;
 }[] = [
-  { id: "freehand", icon: "draw" },
-  { id: "line", icon: "minus" },
-  { id: "rect", icon: "square-outline" },
-  { id: "circle", icon: "circle-outline" },
-  { id: "arrow", icon: "arrow-up-right" },
-  { id: "text", icon: "text" },
+  { id: "freehand", icon: "draw", label: "Freehand" },
+  { id: "line", icon: "minus", label: "Line" },
+  { id: "rect", icon: "square-outline", label: "Rectangle" },
+  { id: "circle", icon: "circle-outline", label: "Circle" },
+  { id: "arrow", icon: "arrow-up-right", label: "Arrow" },
+  { id: "text", icon: "text", label: "Text" },
 ];
 
 export function MeetingAnnotationToolbar({
@@ -67,6 +73,9 @@ export function MeetingAnnotationToolbar({
   onClear,
   onUndo,
   canUndo = false,
+  lockMode = false,
+  canLock = false,
+  onToggleLock,
   bottomOffset = 160,
   onLayoutHeight,
   clipPaneSwitcher,
@@ -113,16 +122,30 @@ export function MeetingAnnotationToolbar({
         contentContainerStyle={styles.scrollContent}
         style={styles.scroll}
       >
+        {drawingEnabled ? (
+          <Pressable
+            onPress={() => {
+              haptics.warning();
+              onClear();
+            }}
+            style={({ pressed }) => [styles.toolBtn, pressed && styles.toolBtnPressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Eraser / clear drawings"
+          >
+            <Icon name="eraser" size={20} color={meetingTheme.text} />
+          </Pressable>
+        ) : null}
+
         <Pressable
           onPress={() => {
             haptics.impact();
             onToggleDrawing();
           }}
           style={[styles.chip, drawingEnabled && styles.chipActive]}
-          accessibilityLabel={drawingEnabled ? "Turn drawing off" : "Turn drawing on"}
+          accessibilityLabel={drawingEnabled ? "Stop drawing" : "Draw"}
         >
           <Icon
-            name="draw"
+            name={drawingEnabled ? "draw" : "pen-off"}
             size={18}
             color={drawingEnabled ? meetingTheme.text : meetingTheme.textMuted}
           />
@@ -144,16 +167,63 @@ export function MeetingAnnotationToolbar({
                   pressed && styles.toolBtnPressed,
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel={t.id}
+                accessibilityLabel={t.label}
                 accessibilityState={{ selected: tool === t.id }}
               >
                 <Icon
-                  name={t.icon as any}
+                  name={t.icon}
                   size={20}
                   color={tool === t.id ? meetingTheme.onPrimary : meetingTheme.text}
                 />
               </Pressable>
             ))}
+
+            {onUndo ? (
+              <Pressable
+                onPress={() => {
+                  if (!canUndo) return;
+                  haptics.tap();
+                  onUndo();
+                }}
+                disabled={!canUndo}
+                style={({ pressed }) => [
+                  styles.toolBtn,
+                  !canUndo && styles.toolBtnDisabled,
+                  pressed && canUndo && styles.toolBtnPressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Undo last stroke"
+              >
+                <Icon
+                  name="arrow-undo-outline"
+                  size={20}
+                  color={canUndo ? meetingTheme.text : meetingTheme.hint}
+                />
+              </Pressable>
+            ) : null}
+
+            {canLock && onToggleLock ? (
+              <Pressable
+                onPress={() => {
+                  haptics.select();
+                  onToggleLock();
+                }}
+                style={({ pressed }) => [
+                  styles.toolBtn,
+                  lockMode && styles.toolBtnActive,
+                  pressed && styles.toolBtnPressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={lockMode ? "Unlock dual scrub" : "Lock dual scrub"}
+                accessibilityState={{ selected: lockMode }}
+              >
+                <Icon
+                  name={lockMode ? "lock-closed" : "lock-open-outline"}
+                  size={20}
+                  color={lockMode ? meetingTheme.onPrimary : meetingTheme.text}
+                />
+              </Pressable>
+            ) : null}
 
             {STROKE_COLORS.map((c) => (
               <Pressable
@@ -177,38 +247,6 @@ export function MeetingAnnotationToolbar({
                 />
               </Pressable>
             ))}
-
-            {onUndo ? (
-              <Pressable
-                onPress={() => {
-                  if (!canUndo) return;
-                  haptics.tap();
-                  onUndo();
-                }}
-                disabled={!canUndo}
-                style={({ pressed }) => [
-                  styles.toolBtn,
-                  !canUndo && styles.toolBtnDisabled,
-                  pressed && canUndo && styles.toolBtnPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Undo last stroke"
-              >
-                <Icon name="arrow-undo-outline" size={20} color={canUndo ? meetingTheme.text : meetingTheme.hint} />
-              </Pressable>
-            ) : null}
-
-            <Pressable
-              onPress={() => {
-                haptics.warning();
-                onClear();
-              }}
-              style={({ pressed }) => [styles.toolBtn, pressed && styles.toolBtnPressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Clear"
-            >
-              <Icon name="eraser" size={20} color={meetingTheme.text} />
-            </Pressable>
           </>
         ) : null}
       </ScrollView>
@@ -275,8 +313,6 @@ const styles = StyleSheet.create({
   },
   chipText: { color: meetingTheme.text, fontSize: 12, fontWeight: "600" },
   toolBtn: {
-    // 44px tap target (workspace frontend-design rule) — was 36px, too small
-    // next to a scrolling row of similar-looking icon buttons.
     width: 44,
     height: 44,
     borderRadius: 10,

@@ -150,6 +150,7 @@ import {
   PaintBrush01Icon,
   PauseIcon,
   PauseCircleIcon,
+  PenOffIcon,
   PencilEdit01Icon,
   PhoneOff02Icon,
   PinIcon,
@@ -337,6 +338,8 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
   "crop-outline": CropIcon,
   "cut-outline": ScissorIcon,
   draw: PaintBrush01Icon,
+  /** Web PenOff — draw mode disarmed. */
+  "pen-off": PenOffIcon,
   /** Web annotation eraser / clear drawings. */
   eraser: Eraser01Icon,
   "eraser-outline": Eraser01Icon,

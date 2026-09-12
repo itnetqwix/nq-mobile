@@ -31,6 +31,8 @@ import {
 } from "../meeting/useSessionLookup";
 import { getCallPreferences, hydrateCallPreferences } from "../callPreferences";
 import { startCallHeartbeat } from "../callRejoinStore";
+import { reportLiveLessonIncident } from "../reportLiveLessonIncident";
+import { useSocket } from "../../socket/SocketContext";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Meeting">;
 
@@ -72,6 +74,10 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
     Boolean(joinAudioOnlyParam || startWithCameraOffParam) ||
     (skipLobby ? resolvedCameraOff : false);
   const { accountType, user } = useAuth();
+  const { socket } = useSocket();
+  const socketRef = useRef(socket);
+  socketRef.current = socket;
+  const roleRef = useRef<SessionRole>("Trainee");
   const { session, isLoading } = useSessionLookup(lessonId ?? "");
   const { pushLocalToast, clearToasts } = useNotifications();
   const [permState, setPermState] = useState<
@@ -152,6 +158,13 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
      * its own.
      */
     stopHeartbeatRef.current?.();
+    reportLiveLessonIncident({
+      sessionId: String(lessonId),
+      reason: "drop",
+      message: "Call ended without a clean end — app crash, force-close, or peer drop",
+      role: roleRef.current,
+      socket: socketRef.current,
+    });
     try {
       const { setLastInterruptedSession } = require("../callRejoinStore");
       setLastInterruptedSession({
@@ -191,6 +204,7 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
     }
     return "Trainee";
   }, [accountType, session, user]);
+  roleRef.current = role;
 
   const me: CallParticipant | null = useMemo(() => {
     if (!user) return null;

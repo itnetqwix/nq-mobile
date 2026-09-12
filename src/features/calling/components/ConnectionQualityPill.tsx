@@ -16,9 +16,8 @@ type Quality = QualityBucket;
  * Tiny pill that overlays the in-call chrome and surfaces real-time
  * network quality. Pulls stats from the call engine every two seconds,
  * collapses them into a red/yellow/green bucket, and lets the user tap
- * for the raw RTT/packet-loss numbers in a tooltip. The pill should
- * never fight for screen real estate — single line, slim, and
- * dismissable visually by tapping (just toggles the tooltip).
+ * for the raw RTT/packet-loss numbers. Meet/Zoom-style: icon + label only;
+ * no always-on prose hints.
  */
 type Props = {
   videoPausedForNetwork?: boolean;
@@ -59,7 +58,7 @@ export function ConnectionQualityPill({ videoPausedForNetwork }: Props = {}) {
     };
   }, [getNetworkStats]);
 
-  const { dot, label, icon } = qualityVisual(quality, t);
+  const { dot, label, icon } = qualityVisual(quality, t, videoPausedForNetwork);
 
   return (
     <Pressable
@@ -90,10 +89,6 @@ export function ConnectionQualityPill({ videoPausedForNetwork }: Props = {}) {
             {stats.usingRelay ? " · relay" : ""}
           </Text>
         </View>
-      ) : quality === "poor" ? (
-        <Text style={styles.hintText}>
-          {videoPausedForNetwork ? "Audio only — video paused" : "Try Wi‑Fi or turn off video"}
-        </Text>
       ) : null}
     </Pressable>
   );
@@ -101,8 +96,16 @@ export function ConnectionQualityPill({ videoPausedForNetwork }: Props = {}) {
 
 function qualityVisual(
   quality: Quality,
-  t: (k: string) => string
+  t: (k: string) => string,
+  videoPausedForNetwork?: boolean
 ): { dot: string; label: string; icon: IconName } {
+  if (videoPausedForNetwork) {
+    return {
+      dot: meetingTheme.qualityPoor,
+      label: t("callQuality.audioOnly"),
+      icon: "videocam-off-outline",
+    };
+  }
   switch (quality) {
     case "good":
       return { dot: meetingTheme.qualityGood, label: t("callQuality.good"), icon: "cellular" };
@@ -135,7 +138,6 @@ function useStyles() {
       label: { fontSize: 10, fontWeight: "800", color: meetingTheme.white, letterSpacing: 0.4 },
       detailRow: { marginLeft: 4 },
       detailText: { fontSize: 9, fontWeight: "700", color: meetingTheme.detailOnDark },
-      hintText: { fontSize: 9, fontWeight: "700", color: meetingTheme.bannerOfflineIcon, marginLeft: 2 },
     })
   );
 }

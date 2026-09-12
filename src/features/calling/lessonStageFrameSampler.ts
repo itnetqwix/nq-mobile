@@ -90,7 +90,12 @@ export function startLessonStageFrameSampler(
         console.warn("[recording] frame sampler hit maxFrames", maxFrames);
         return;
       }
-      const uri = await captureFrame();
+      let uri: string | null = null;
+      try {
+        uri = await captureFrame();
+      } catch {
+        uri = null;
+      }
       if (uri && !stopped) {
         frames.push(uri);
         totalCaptured += 1;

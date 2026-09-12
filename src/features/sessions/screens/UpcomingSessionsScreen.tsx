@@ -144,7 +144,7 @@ function getBadgeTone(status?: string): React.ComponentProps<typeof Pill>["tone"
   }
 }
 
-/** Stitch agenda time tile — “14:00” / “PM”. */
+/** Agenda time tile — “2:00” / “PM”, same 12-hour clock as the website. */
 function sessionTimeTile(session: any): { clock: string; period: string } | null {
   const start = getSessionStart(session);
   if (!start || !Number.isFinite(start.getTime())) return null;

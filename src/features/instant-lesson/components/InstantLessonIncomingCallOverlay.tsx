@@ -1,12 +1,13 @@
 /**
- * Full-screen incoming instant lesson UI (call-style accept / decline).
- * Accept confirms the session; joining happens in-app under the join timer.
+ * Background fallback incoming UI (call-style).
+ * When the app is open, InstantLessonTrainerModal is the confirmation card instead.
  */
 
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
+  AppState,
   Modal,
   Pressable,
   StyleSheet,
@@ -40,11 +41,21 @@ export function InstantLessonIncomingCallOverlay() {
     minimizeTrainerIncoming,
   } = useInstantLesson();
   const [accepting, setAccepting] = useState(false);
+  const [appActive, setAppActive] = useState(AppState.currentState === "active");
   const pulse = useRef(new Animated.Value(1)).current;
   const ring = useRef(new Animated.Value(0)).current;
   const reduceMotion = useReduceMotion();
 
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (next) => {
+      setAppActive(next === "active");
+    });
+    return () => sub.remove();
+  }, []);
+
+  // Foreground uses InstantLessonTrainerModal. This overlay is the background fallback.
   const visible =
+    !appActive &&
     !nativeCallUi &&
     !!trainerIncoming &&
     trainerIncoming.step === "incoming" &&

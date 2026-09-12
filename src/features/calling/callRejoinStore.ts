@@ -15,6 +15,7 @@ export type LastInterruptedSession = {
 
 let state: LastInterruptedSession | null = null;
 const listeners = new Set<() => void>();
+let activeLesson: { lessonId: string; partnerName?: string } | null = null;
 
 function notify() {
   for (const cb of listeners) cb();
@@ -70,6 +71,17 @@ export async function bootstrapCallRejoinStore() {
         endedReason: "unknown",
         endedAt: heartbeat.updatedAt,
       });
+      try {
+        const { reportLiveLessonIncident } = require("./reportLiveLessonIncident");
+        reportLiveLessonIncident({
+          sessionId: heartbeat.lessonId,
+          reason: "process_killed",
+          message:
+            "App process died during a live lesson (heartbeat left behind — crash or force-close)",
+        });
+      } catch {
+        /* next launch must still show the rejoin banner if telemetry fails */
+      }
     }
   } catch {
     /* noop */
@@ -82,8 +94,14 @@ export async function bootstrapCallRejoinStore() {
  * running = the app died mid-call, detected on next launch by
  * `bootstrapCallRejoinStore`.
  */
+/** Live lesson currently on screen. Used to attach a crash to the right session. */
+export function getActiveCallLesson(): { lessonId: string; partnerName?: string } | null {
+  return activeLesson;
+}
+
 export function startCallHeartbeat(lessonId: string, partnerName?: string) {
   let stopped = false;
+  activeLesson = { lessonId, partnerName };
   const write = () => {
     if (stopped) return;
     AsyncStorage.setItem(
@@ -96,6 +114,7 @@ export function startCallHeartbeat(lessonId: string, partnerName?: string) {
   return function stopCallHeartbeat() {
     if (stopped) return;
     stopped = true;
+    if (activeLesson?.lessonId === lessonId) activeLesson = null;
     clearInterval(interval);
     AsyncStorage.removeItem(HEARTBEAT_KEY).catch(() => {});
   };
