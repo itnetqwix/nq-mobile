@@ -1,0 +1,28 @@
+import { isBenignWebRtcSignalingError } from "../webrtcSignalingErrors";
+
+describe("isBenignWebRtcSignalingError", () => {
+  it("suppresses peer connection not found / closed races", () => {
+    expect(isBenignWebRtcSignalingError("Peer connection not found")).toBe(true);
+    expect(isBenignWebRtcSignalingError("peerconnection not found")).toBe(true);
+    expect(isBenignWebRtcSignalingError("No PeerConnection")).toBe(true);
+    expect(isBenignWebRtcSignalingError("PeerConnection is closed")).toBe(true);
+    expect(isBenignWebRtcSignalingError("pc is closed")).toBe(true);
+  });
+
+  it("still suppresses classic SDP / state races", () => {
+    expect(isBenignWebRtcSignalingError("InvalidStateError: setRemoteDescription")).toBe(
+      true
+    );
+    expect(
+      isBenignWebRtcSignalingError("Failed to set remote answer sdp")
+    ).toBe(true);
+  });
+
+  it("keeps real user-facing failures visible", () => {
+    expect(
+      isBenignWebRtcSignalingError("This lesson is already active on another device.")
+    ).toBe(false);
+    expect(isBenignWebRtcSignalingError("Failed to start call")).toBe(false);
+    expect(isBenignWebRtcSignalingError("Camera permission denied")).toBe(false);
+  });
+});

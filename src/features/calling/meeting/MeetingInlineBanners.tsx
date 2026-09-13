@@ -28,7 +28,7 @@ export function MeetingRecordingTraineeNotice({
 }) {
   return (
     <View style={[styles.recordNotice, { top }]} pointerEvents="box-none">
-      <View style={styles.recordNoticeCard}>
+      <View style={styles.recordNoticeCard} pointerEvents="auto">
         <Text style={styles.recordNoticeTitle}>Recording in progress</Text>
         <Text style={styles.recordNoticeBody}>
           They're recording a private copy of this session into their locker.
@@ -43,8 +43,8 @@ export function MeetingRecordingTraineeNotice({
 
 export function MeetingRecordingUploadNotice({ top }: { top: number }) {
   return (
-    <View style={[styles.recordNotice, { top }]}>
-      <View style={styles.recordNoticeCard}>
+    <View style={[styles.recordNotice, { top }]} pointerEvents="box-none">
+      <View style={styles.recordNoticeCard} pointerEvents="auto">
         <ActivityIndicator color={meetingTheme.text} />
         <Text style={[styles.recordNoticeBody, { marginTop: 8 }]}>
           Saving your recording…
@@ -68,8 +68,8 @@ export function MeetingRecordingUploadErrorNotice({
   onDismiss: () => void;
 }) {
   return (
-    <View style={[styles.recordNotice, { top }]}>
-      <View style={styles.recordNoticeCard}>
+    <View style={[styles.recordNotice, { top }]} pointerEvents="box-none">
+      <View style={styles.recordNoticeCard} pointerEvents="auto">
         <Text style={styles.recordNoticeTitle}>{title}</Text>
         <Text style={styles.recordNoticeBody}>{message}</Text>
         <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
@@ -154,7 +154,7 @@ export function MeetingInitiatorWaitingOverlay({
   onContinue: () => void;
 }) {
   return (
-    <View style={styles.departureWaitOverlay} pointerEvents="box-none">
+    <View style={styles.departureWaitOverlay} pointerEvents="auto">
       <View style={styles.departureWaitCard}>
         <Text style={styles.departureWaitTitle}>{initiatorWaitingTitle()}</Text>
         <Text style={styles.departureWaitBody}>{initiatorWaitingBody(isTrainer)}</Text>
@@ -170,7 +170,7 @@ export function MeetingInitiatorWaitingOverlay({
           }}
         >
           <Text style={styles.departureConcernBtnText}>
-            {canSkipWaiting ? "Continue without partner" : "Skip waiting (12s)"}
+            {canSkipWaiting ? "Continue without partner" : "Preparing…"}
           </Text>
         </Pressable>
       </View>
@@ -279,7 +279,9 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 16,
     right: 16,
-    zIndex: 26,
+    // Above top chrome (zIndex 50) so Dismiss/Retry receive touches.
+    zIndex: 60,
+    elevation: 12,
     alignItems: "center",
   },
   recordNoticeCard: {

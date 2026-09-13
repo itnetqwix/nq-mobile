@@ -27,7 +27,6 @@ import { gamePlanShareUrl } from "../../../../lib/publicPdfShareUrl";
 import { WEB_APP_ORIGIN } from "../../../../config/env";
 import { resolvePdfForViewing } from "../../../../lib/resolvePdfForViewing";
 import { LockerAudioPlayer } from "./LockerAudioPlayer";
-import { MeetingWatermark } from "../../../calling/components/MeetingWatermark";
 import { nextViewerPlaybackRate } from "../../../../components/media/NetQwixVideoControls";
 import {
   resolveSessionRecordingPlaybackUrl,
@@ -88,12 +87,12 @@ type Props = {
   planId?: string;
   /** Capture library: require explicit play tap instead of auto-playing on open. */
   videoStartPaused?: boolean;
-  /** Session recording playback — watermark overlay. */
-  watermarkSessionId?: string | null;
-  watermarkEmail?: string | null;
+  /** Session id for recording quality switch API (no on-screen watermark). */
+  recordingSessionId?: string | null;
   /** Session recording quality picker — omitted/empty hides the quality button. */
   recordingRenditions?: RecordingRendition[];
   recordingQuality?: RecordingQuality | null;
+  recordingTakeId?: string | null;
 };
 
 type LockerVideoSurfaceProps = Omit<NativeMediaSurfaceProps, "mode" | "onError"> & {
@@ -150,10 +149,10 @@ export function LockerViewerModal({
   shareFriendsAccessibilityLabel,
   planId,
   videoStartPaused = false,
-  watermarkSessionId,
-  watermarkEmail,
+  recordingSessionId,
   recordingRenditions,
   recordingQuality,
+  recordingTakeId = null,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -242,7 +241,7 @@ export function LockerViewerModal({
   }, []);
 
   const cycleQuality = useCallback(async () => {
-    if (!watermarkSessionId || availableQualities.length < 2 || qualitySwitching) return;
+    if (!recordingSessionId || availableQualities.length < 2 || qualitySwitching) return;
     const order: RecordingQuality[] = ["360p", "720p", "1080p", "2k"];
     const present = order.filter((q) => availableQualities.includes(q));
     if (present.length < 2) return;
@@ -250,7 +249,11 @@ export function LockerViewerModal({
     const next = present[(idx + 1) % present.length]!;
     setQualitySwitching(true);
     try {
-      const result = await resolveSessionRecordingPlaybackUrl(watermarkSessionId, next);
+      const result = await resolveSessionRecordingPlaybackUrl(
+        recordingSessionId,
+        next,
+        recordingTakeId ? { takeId: recordingTakeId } : undefined
+      );
       setSelectedQuality(result.quality ?? next);
       setQualityOverrideUri(result.url);
     } catch {
@@ -261,7 +264,7 @@ export function LockerViewerModal({
     } finally {
       setQualitySwitching(false);
     }
-  }, [watermarkSessionId, availableQualities, qualitySwitching, selectedQuality, t]);
+  }, [recordingSessionId, availableQualities, qualitySwitching, selectedQuality, t, recordingTakeId]);
 
   useEffect(() => {
     if (visible) {
@@ -737,13 +740,6 @@ export function LockerViewerModal({
                   : t("locker.viewer.loadingPreview")
               }
               variant={resolvedMode === "video" ? "minimal" : "branded"}
-            />
-          ) : null}
-          {(resolvedMode === "video" || resolvedMode === "audio") &&
-          watermarkSessionId ? (
-            <MeetingWatermark
-              email={watermarkEmail}
-              sessionId={watermarkSessionId}
             />
           ) : null}
         </View>

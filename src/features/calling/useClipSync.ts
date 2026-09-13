@@ -455,9 +455,6 @@ export function useClipSync({
           };
           return;
         }
-        if (lockModeRef.current && pendingPlayAfterLockRef.current == null) {
-          pendingPlayAfterLockRef.current = nextPlaying;
-        }
         // Seek + clear scrub before toggling play so expo-video doesn't stall.
         if (lockFromPlay) {
           setLockProgresses(lockFromPlay);
@@ -493,6 +490,8 @@ export function useClipSync({
             prev ? { ...prev, scrubbing: false, receivedAt: Date.now() } : prev
           );
         }
+        // Don't leave a stale pending play after applying while already locked.
+        pendingPlayAfterLockRef.current = null;
         setIsPlaying(nextPlaying);
         if (!nextPlaying) {
           setPlayingByClipId({});
@@ -554,6 +553,14 @@ export function useClipSync({
       if (!matchesSession(payload) || !isFromPeer(payload)) return;
       const progressRaw = seekProgressFromPayload(payload ?? {});
       if (progressRaw == null) return;
+      const lockFromPayload =
+        Array.isArray(payload?.lockProgresses) && payload.lockProgresses.length >= 2
+          ? ([
+              Number(payload.lockProgresses[0]) || 0,
+              Number(payload.lockProgresses[1]) || 0,
+            ] as [number, number])
+          : undefined;
+      const both = payload?.both === true || !!lockFromPayload;
       let vid = clipIdFromPayload(payload ?? {});
       if (!vid) {
         const idx = clipIndexFromLegacyNumber(payload ?? {});
@@ -562,25 +569,19 @@ export function useClipSync({
           if (clip) vid = clipIdOf(clip);
         }
       }
-      if (!vid) return;
-      lastProgressByClipId.current[vid] = progressRaw;
+      // Locked dual can omit / blank videoId — still apply both panes.
+      if (!vid && !both) return;
+      if (vid) lastProgressByClipId.current[vid] = progressRaw;
       const isScrubbing = payload?.scrubbing === true;
       const playingHeartbeat = payload?.playing === true || payload?.heartbeat === true;
-      const lockFromPayload =
-        Array.isArray(payload?.lockProgresses) && payload.lockProgresses.length >= 2
-          ? ([
-              Number(payload.lockProgresses[0]) || 0,
-              Number(payload.lockProgresses[1]) || 0,
-            ] as [number, number])
-          : undefined;
       // Honor explicit scrubbing. Only invent scrub for peers that omit the flag
       // (legacy web) so expo-video paints frames while the trainer drags.
       const scrubLikeWeb =
         typeof payload?.scrubbing === "boolean"
           ? isScrubbing
           : !isTrainer && !playingHeartbeat;
-      const both = payload?.both === true || !!lockFromPayload;
-      if (!isTrainer) {
+      // Locked dual scrub: always apply both panes — do not drop on single-clip drift.
+      if (!isTrainer && !both && vid) {
         const localProgress = lastLocalProgressRef.current[vid];
         const driftSec =
           LESSON_NETWORK_TIER_CONFIG[networkTierRef.current].clipDriftResyncSec;
@@ -596,15 +597,22 @@ export function useClipSync({
           return;
         }
       }
+      if (lockFromPayload) {
+        for (let i = 0; i < 2; i++) {
+          const clip = selectedClipsRef.current[i];
+          const id = clip ? clipIdOf(clip) : null;
+          if (id) lastProgressByClipId.current[String(id)] = lockFromPayload[i];
+        }
+      }
       publishClipScrub({
-        videoId: vid,
+        videoId: both ? "" : vid ?? "",
         progressSec: progressRaw,
         scrubbing: scrubLikeWeb,
         lockProgresses: lockFromPayload,
         both,
       });
       setSeekHint({
-        videoId: vid,
+        videoId: both ? "" : vid ?? "",
         progress: progressRaw,
         receivedAt: Date.now(),
         scrubbing: scrubLikeWeb,
@@ -675,11 +683,21 @@ export function useClipSync({
         progress: lockFromPayload[0],
         receivedAt: Date.now(),
         lockProgresses: lockFromPayload,
+        scrubbing: false,
+      });
+      publishClipScrub({
+        videoId: "",
+        progressSec: lockFromPayload[0],
+        scrubbing: false,
+        lockProgresses: lockFromPayload,
+        both: true,
       });
       const pending = pendingPlayAfterLockRef.current;
       if (pending != null) {
         pendingPlayAfterLockRef.current = null;
         setIsPlaying(pending);
+        if (pending) applyPlayingMapForAllClips(true);
+        else setPlayingByClipId({});
       }
     };
 

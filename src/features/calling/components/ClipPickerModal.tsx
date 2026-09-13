@@ -27,6 +27,7 @@ import {
   clipPlaybackStatusOf,
   isPlayableVideoClip,
 } from "../clipSyncUtils";
+import { nextClipSelection } from "../clipPickerSelection";
 import {
   postLibraryClipsNested,
   postSessionTraineeClipsNested,
@@ -99,7 +100,7 @@ export function ClipPickerModal({
   const [tabErrors, setTabErrors] = useState<
     Partial<Record<"session" | "locker" | "trainee" | "shared" | "library", string>>
   >({});
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<
     "session" | "locker" | "trainee" | "shared" | "library"
   >("locker");
@@ -229,7 +230,8 @@ export function ClipPickerModal({
 
   useEffect(() => {
     if (!visible) return;
-    setPicked(new Set(selectedClipIds.map(String)));
+    // Preserve stage order so FIFO replace drops the oldest first.
+    setPicked(selectedClipIds.map(String).filter(Boolean));
     setActiveTab(sessionClips.length > 0 ? "session" : "locker");
     void loadLists({ showSpinner: true });
     // Snapshot the current broadcast selection only when the sheet opens.
@@ -261,19 +263,12 @@ export function ClipPickerModal({
     [sessionClips, lockerClips, traineeClips, sharedClips, libraryClips, dedupeClips]
   );
 
+  const pickedSet = useMemo(() => new Set(picked), [picked]);
+
   const toggleClip = useCallback((clip: ClipRow) => {
     if (clipPlaybackStatusOf(clip) !== "ready" || !isPlayableVideoClip(clip)) return;
     const id = String(clip._id);
-    setPicked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-        return next;
-      }
-      if (next.size >= MAX_CLIPS) return prev;
-      next.add(id);
-      return next;
-    });
+    setPicked((prev) => nextClipSelection(prev, id, MAX_CLIPS));
   }, []);
 
   const clearAll = useCallback(() => {
@@ -282,7 +277,11 @@ export function ClipPickerModal({
   }, [onClose, onDone]);
 
   const confirm = useCallback(() => {
-    const selected = allClips.filter((c) => picked.has(String(c._id))).slice(0, MAX_CLIPS);
+    const byId = new Map(allClips.map((c) => [String(c._id), c]));
+    const selected = picked
+      .map((id) => byId.get(id))
+      .filter((c): c is ClipRow => !!c)
+      .slice(0, MAX_CLIPS);
     if (selected.length === 0) return;
     const playable = selected.filter((c) => isPlayableVideoClip(c));
     if (playable.length === 0) {
@@ -319,7 +318,7 @@ export function ClipPickerModal({
   }, [activeTab, sessionClips, traineeClips, lockerClips, sharedClips, libraryClips]);
 
   const selectionLabel = t("calling.clipPicker.selection", {
-    selected: picked.size,
+    selected: picked.length,
     max: MAX_CLIPS,
   });
 
@@ -346,13 +345,13 @@ export function ClipPickerModal({
           <Pressable
             onPress={confirm}
             hitSlop={12}
-            disabled={picked.size === 0}
+            disabled={picked.length === 0}
             style={overlay.headerSide}
           >
             <Text
               style={[
                 overlay.headerActionPrimary,
-                picked.size === 0 && overlay.headerActionMuted,
+                picked.length === 0 && overlay.headerActionMuted,
               ]}
             >
               {t("common.done")}
@@ -466,8 +465,7 @@ export function ClipPickerModal({
                 columnWrapperStyle={local.gridRow}
                 renderItem={({ item: clip }) => {
                   const id = String(clip._id);
-                  const selected = picked.has(id);
-                  const atMax = picked.size >= MAX_CLIPS && !selected;
+                  const selected = pickedSet.has(id);
                   const playbackStatus = clipPlaybackStatusOf(clip);
                   const converting = playbackStatus !== "ready";
                   const clipName = String(
@@ -481,10 +479,10 @@ export function ClipPickerModal({
                         overlay.card,
                         local.clipCard,
                         selected && overlay.cardActive,
-                        (atMax || isPdf || converting) && overlay.cardDisabled,
+                        (isPdf || converting) && overlay.cardDisabled,
                       ]}
                       onPress={() => toggleClip(clip)}
-                      disabled={atMax || isPdf || converting}
+                      disabled={isPdf || converting}
                     >
                       <View style={local.thumbWrap}>
                         <ClipThumbnailImage

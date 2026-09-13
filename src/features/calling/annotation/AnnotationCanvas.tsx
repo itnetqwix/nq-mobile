@@ -364,20 +364,29 @@ export function AnnotationCanvas({
       const t = toolRef.current;
       const size = canvasSizeRef.current;
       const aspect = contentAspectRef.current;
-      if (
-        aspect &&
-        aspect.width > 0 &&
-        aspect.height > 0 &&
-        !isOverlayPointInContent(
+      // Inverse zoom/pan before the contain gate — raw overlay coords reject
+      // touches on the zoomed picture that still map into content UV.
+      if (aspect && aspect.width > 0 && aspect.height > 0) {
+        const local = overlayPointToLocalVideoPoint(
           x,
           y,
-          size.width,
-          size.height,
+          overlayFrame(size),
           aspect,
-          contentFitRef.current
-        )
-      ) {
-        return;
+          contentFitRef.current,
+          zoomPanRef.current
+        );
+        if (
+          !isOverlayPointInContent(
+            local.x,
+            local.y,
+            size.width,
+            size.height,
+            aspect,
+            contentFitRef.current
+          )
+        ) {
+          return;
+        }
       }
       if (t === "text") {
         openTextModal(x, y);

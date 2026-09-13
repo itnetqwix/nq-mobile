@@ -1,13 +1,12 @@
 /**
- * Trainer annotation toolbar — shapes, color picker, text tool (web MeetingAnnotationToolbar parity).
- * Order matches web: eraser → draw toggle → tools → undo → lock → colors.
+ * Trainer annotation toolbar — compact centered wrapping row (thumb-friendly).
+ * Draw chip + tools + undo/lock/clear + color dots (earlier mobile layout).
  */
 
 import React from "react";
 import {
   LayoutChangeEvent,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -116,26 +115,8 @@ export function MeetingAnnotationToolbar({
           })}
         </View>
       ) : null}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-        style={styles.scroll}
-      >
-        {drawingEnabled ? (
-          <Pressable
-            onPress={() => {
-              haptics.warning();
-              onClear();
-            }}
-            style={({ pressed }) => [styles.toolBtn, pressed && styles.toolBtnPressed]}
-            accessibilityRole="button"
-            accessibilityLabel="Eraser / clear drawings"
-          >
-            <Icon name="eraser" size={20} color={meetingTheme.text} />
-          </Pressable>
-        ) : null}
 
+      <View style={styles.row}>
         <Pressable
           onPress={() => {
             haptics.impact();
@@ -225,6 +206,18 @@ export function MeetingAnnotationToolbar({
               </Pressable>
             ) : null}
 
+            <Pressable
+              onPress={() => {
+                haptics.warning();
+                onClear();
+              }}
+              style={({ pressed }) => [styles.toolBtn, pressed && styles.toolBtnPressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Eraser / clear drawings"
+            >
+              <Icon name="eraser" size={20} color={meetingTheme.text} />
+            </Pressable>
+
             {STROKE_COLORS.map((c) => (
               <Pressable
                 key={c}
@@ -232,7 +225,7 @@ export function MeetingAnnotationToolbar({
                   haptics.select();
                   onColorChange(c);
                 }}
-                hitSlop={11}
+                hitSlop={8}
                 style={styles.colorSwatchHit}
                 accessibilityRole="button"
                 accessibilityLabel={`Color ${c}`}
@@ -249,7 +242,7 @@ export function MeetingAnnotationToolbar({
             ))}
           </>
         ) : null}
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -287,17 +280,17 @@ const styles = StyleSheet.create({
   paneTabTextActive: {
     color: meetingTheme.text,
   },
-  scroll: {
-    maxWidth: "96%",
-    borderRadius: 14,
-    backgroundColor: meetingTheme.toolbarBg,
-  },
-  scrollContent: {
+  row: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
     alignItems: "center",
     gap: 8,
+    maxWidth: "96%",
     paddingHorizontal: 12,
     paddingVertical: 8,
+    borderRadius: 14,
+    backgroundColor: meetingTheme.toolbarBg,
   },
   chip: {
     flexDirection: "row",
@@ -313,9 +306,9 @@ const styles = StyleSheet.create({
   },
   chipText: { color: meetingTheme.text, fontSize: 12, fontWeight: "600" },
   toolBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: meetingTheme.controlBg,
@@ -331,15 +324,15 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   colorSwatchHit: {
-    width: 32,
-    height: 32,
+    width: 28,
+    height: 28,
     alignItems: "center",
     justifyContent: "center",
   },
   colorSwatch: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     borderWidth: 2,
     borderColor: "transparent",
   },

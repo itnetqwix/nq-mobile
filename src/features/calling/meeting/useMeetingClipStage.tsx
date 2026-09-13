@@ -36,7 +36,7 @@ export function useMeetingClipStage(args: {
   clipProgressRefs: React.MutableRefObject<[number, number]>;
   clipNaturalSizeByPaneRef: React.MutableRefObject<any>;
   clipLocalRectRef: React.MutableRefObject<any>;
-  canDrawRef: React.MutableRefObject<boolean>;
+  canDraw: boolean;
   annotationTargetUserIdRef: React.MutableRefObject<any>;
   emitAnnotationStrokeRef: React.MutableRefObject<any>;
   clipsInteractive?: boolean;
@@ -71,7 +71,7 @@ export function useMeetingClipStage(args: {
     clipProgressRefs,
     clipNaturalSizeByPaneRef,
     clipLocalRectRef,
-    canDrawRef,
+    canDraw,
     annotationTargetUserIdRef,
     emitAnnotationStrokeRef,
     clipsInteractive = true,
@@ -114,7 +114,7 @@ export function useMeetingClipStage(args: {
       scrubPaneIndex: paneIndex,
       zoom: zoomPan?.zoom,
       pan: zoomPan?.pan,
-      zoomGesturesEnabled: isTrainer && !!clipId && !canDrawRef.current,
+      zoomGesturesEnabled: isTrainer && !!clipId && !canDraw,
       onZoomPanChange: clipId
         ? (nextZoom: number, nextPan: { x: number; y: number }, emit?: ZoomPanEmitMode) => {
             clipSync.setZoomPan(String(clipId), nextZoom, nextPan, {
@@ -222,7 +222,7 @@ export function useMeetingClipStage(args: {
       annotationOverlay:
         hasClipStage && !inLiveFocus ? (
           <AnnotationLayer
-            enabled={canDrawRef.current}
+            enabled={canDraw}
             showRemoteLayer
             commitToRemoteLayer={isTrainer}
             tool={annotationTool}

@@ -2,7 +2,7 @@
 export function isBenignWebRtcSignalingError(message: string | null | undefined): boolean {
   const m = String(message ?? "").toLowerCase();
   if (!m) return false;
-  return (
+  if (
     m.includes("setremote") ||
     m.includes("setlocal") ||
     m.includes("remote answer") ||
@@ -11,5 +11,19 @@ export function isBenignWebRtcSignalingError(message: string | null | undefined)
     m.includes("invalidstateerror") ||
     m.includes("have-local-offer") ||
     (m.includes("sdp") && (m.includes("failed") || m.includes("error")))
-  );
+  ) {
+    return true;
+  }
+  // PeerConnection teardown / renegotiation races (ICE after dispose, late answer).
+  const peerConn =
+    m.includes("peer connection") ||
+    m.includes("peerconnection") ||
+    /\bpc\b/.test(m);
+  if (peerConn && (m.includes("not found") || m.includes("is closed") || m.includes("closed"))) {
+    return true;
+  }
+  if (m.includes("no peerconnection") || m.includes("no peer connection")) {
+    return true;
+  }
+  return false;
 }

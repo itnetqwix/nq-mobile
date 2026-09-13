@@ -34,9 +34,11 @@ import {
 } from "../../calling/sessionRecordingApi";
 import { Icon, type IconName } from "@/components/ui";
 import {
+  listViewerRecordingTakes,
   pickViewerRecordingTake,
   recordingCardKind,
   recordingStatusLabel,
+  recordingTakeLabel,
   type ViewerRecordingTake,
 } from "../lib/sessionRecordingTake";
 
@@ -200,6 +202,14 @@ function visibleTake(
   return pickViewerRecordingTake(takes, viewerId);
 }
 
+function visibleTakes(
+  item: Record<string, unknown>,
+  viewerId?: string | null
+): SessionRecordingTake[] {
+  const takes = item.session_recordings as SessionRecordingTake[] | undefined;
+  return listViewerRecordingTakes(takes, viewerId);
+}
+
 function hasSessionRecording(
   item: Record<string, unknown>,
   viewerId?: string | null
@@ -292,9 +302,10 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     title: string;
     mode: LockerViewerMode;
     planId?: string;
-    watermarkSessionId?: string;
+    recordingSessionId?: string;
     recordingRenditions?: RecordingRendition[];
     recordingQuality?: RecordingQuality | null;
+    recordingTakeId?: string | null;
   } | null>(null);
 
   const [passwordFlow, setPasswordFlow] = useState<{
@@ -346,25 +357,35 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     sessionId: string,
     item: Record<string, unknown>,
     title: string,
-    sharePassword?: string
+    sharePassword?: string,
+    take?: SessionRecordingTake | null
   ) => {
+    const takeId = take?._id ? String(take._id) : null;
     const playback = await resolveSessionRecordingPlaybackUrl(
       sessionId,
       undefined,
-      sharePassword ? { sharePassword } : undefined
+      {
+        ...(sharePassword ? { sharePassword } : {}),
+        ...(takeId ? { takeId } : {}),
+      }
     );
+    const takeTag = take ? recordingTakeLabel(take) : null;
     setViewer({
       uri: playback.url,
-      title,
+      title: takeTag ? `${title} · ${takeTag}` : title,
       mode: "video",
       planId: String(item._id ?? "").trim() || undefined,
-      watermarkSessionId: sessionId,
+      recordingSessionId: sessionId,
       recordingRenditions: playback.renditions,
       recordingQuality: playback.quality,
+      recordingTakeId: takeId,
     });
   };
 
-  const openPlan = async (item: Record<string, unknown>) => {
+  const openPlan = async (
+    item: Record<string, unknown>,
+    takeOverride?: SessionRecordingTake | null
+  ) => {
     const reportData = (item.reportData as { imageUrl?: string; title?: string }[] | undefined)?.[0];
     const img = reportData?.imageUrl;
     const title =
@@ -375,7 +396,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     const session = item.session as SessionPlanMeta | undefined;
     const pdfName = session?.report;
     const sessionId = String(session?._id ?? item.sessions ?? item.session_id ?? "").trim();
-    const take = visibleTake(item, myId);
+    const take = takeOverride ?? visibleTake(item, myId);
 
     if (mode === "recordings") {
       if (take && take.status !== "ready") {
@@ -394,7 +415,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
           setPasswordFlow({ mode: "open", sessionId, item, title, take });
           return;
         }
-        await openRecordingWithPassword(sessionId, item, title);
+        await openRecordingWithPassword(sessionId, item, title, undefined, take);
       } catch (e: unknown) {
         Alert.alert(
           t("gamePlans.nothingToPreviewTitle"),
@@ -427,11 +448,14 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     });
   };
 
-  const shareRecording = (item: Record<string, unknown>) => {
+  const shareRecording = (
+    item: Record<string, unknown>,
+    takeOverride?: SessionRecordingTake | null
+  ) => {
     const sessionId = String(
       (item.session as SessionPlanMeta | undefined)?._id ?? item.sessions ?? ""
     ).trim();
-    const take = visibleTake(item, myId);
+    const take = takeOverride ?? visibleTake(item, myId);
     if (!sessionId || take?.status !== "ready") return;
     if (canPasswordShare) {
       setPasswordError(null);
@@ -454,7 +478,9 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
           onPress: () => {
             void (async () => {
               try {
-                await shareSessionRecordingWithPartner(sessionId);
+                await shareSessionRecordingWithPartner(sessionId, {
+                  ...(take?._id ? { takeId: String(take._id) } : {}),
+                });
                 void reportsQ.refetch();
               } catch (e: unknown) {
                 Alert.alert(
@@ -480,14 +506,17 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
           passwordFlow.sessionId,
           passwordFlow.item,
           passwordFlow.title,
-          password
+          password,
+          passwordFlow.take
         );
         setPasswordFlow(null);
       } else {
-        await shareSessionRecordingWithPartner(
-          passwordFlow.sessionId,
-          password ? { sharePassword: password } : undefined
-        );
+        await shareSessionRecordingWithPartner(passwordFlow.sessionId, {
+          ...(password ? { sharePassword: password } : {}),
+          ...(passwordFlow.take?._id
+            ? { takeId: String(passwordFlow.take._id) }
+            : {}),
+        });
         setPasswordFlow(null);
         void reportsQ.refetch();
       }
@@ -523,9 +552,28 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
   const flatPlans = useMemo(
     () =>
       reportSections.flatMap((section) =>
-        section.data.map((item) => ({ item, sectionDate: section.date }))
+        section.data.flatMap((item) => {
+          if (mode !== "recordings") {
+            return [{ item, sectionDate: section.date, take: null as SessionRecordingTake | null }];
+          }
+          const takes = visibleTakes(item, myId);
+          if (!takes.length) {
+            return [
+              {
+                item,
+                sectionDate: section.date,
+                take: visibleTake(item, myId),
+              },
+            ];
+          }
+          return takes.map((take) => ({
+            item,
+            sectionDate: section.date,
+            take,
+          }));
+        })
       ),
-    [reportSections]
+    [reportSections, mode, myId]
   );
 
   const filteredPlans = useMemo(() => {
@@ -769,13 +817,15 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
               </View>
             ) : (
               <View style={styles.planList}>
-                {filteredPlans.map(({ item, sectionDate }, index) => {
+                {filteredPlans.map(({ item, sectionDate, take: rowTake }, index) => {
                   const reportData = (item.reportData as { imageUrl?: string; title?: string }[] | undefined)?.[0];
                   const session = item.session as SessionPlanMeta | undefined;
                   const durationLabel = recordingDurationLabel(session);
+                  const take = mode === "recordings" ? rowTake ?? visibleTake(item, myId) : visibleTake(item, myId);
+                  const takeTag = mode === "recordings" && take ? recordingTakeLabel(take) : null;
                   const title =
                     mode === "recordings"
-                      ? t("sessionRecordings.cardTitle", { defaultValue: "Session recording" })
+                      ? `${t("sessionRecordings.cardTitle", { defaultValue: "Session recording" })}${takeTag ? ` · ${takeTag}` : ""}`
                       : reportData?.title ?? String(item.title ?? t("gamePlans.planDefault", { defaultValue: "Game Plan" }));
                   const pdfPending = session?.game_plan_pdf_status === "pending";
                   const isDraft = item.publish_status === "draft";
@@ -789,7 +839,6 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                     (item.trainer as { fullname?: string; fullName?: string })?.fullname ??
                       (item.trainer as { fullName?: string })?.fullName ?? ""
                   );
-                  const take = visibleTake(item, myId);
                   const previewShot = (
                     (item.reportData as { imageUrl?: string }[] | undefined) ?? []
                   ).find((row) => !!row?.imageUrl?.trim());
@@ -801,7 +850,10 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                     mode === "recordings" || !session?.report
                       ? ""
                       : String(session.report).trim();
-                  const kind = planKind(item);
+                  const kind =
+                    mode === "recordings"
+                      ? recordingCardKind(take)
+                      : planKind(item);
                   const km =
                     mode === "recordings"
                       ? {
@@ -810,7 +862,9 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                             c,
                             t
                           ),
-                          label: recordingStatusLabel(take),
+                          label: takeTag
+                            ? `${takeTag} · ${recordingStatusLabel(take)}`
+                            : recordingStatusLabel(take),
                         }
                       : getKindMeta(kind, c, t);
                   const sessionId = String(
@@ -839,13 +893,13 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
 
                   return (
                     <Pressable
-                      key={`plan-${String(item._id ?? "row")}-${index}`}
+                      key={`plan-${String(item._id ?? "row")}-${take?._id || take?.take_index || index}`}
                       style={({ pressed }) => [
                         styles.planCard,
                         { width: cardWidth },
                         pressed && styles.planCardPressed,
                       ]}
-                      onPress={() => void openPlan(item)}
+                      onPress={() => void openPlan(item, take)}
                       accessibilityRole="button"
                       accessibilityLabel={t("gamePlans.openPlanA11y", {
                         title,
@@ -885,6 +939,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                             return (
                               <SessionRecordingThumb
                                 sessionId={sessionId}
+                                takeId={take?._id ? String(take._id) : null}
                                 width={cardWidth}
                                 height={PLAN_HERO_HEIGHT}
                                 fallback={placeholder}
@@ -1029,7 +1084,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                                 (take?.is_owner === true ||
                                   String(take?.owner_id || "") === myId) ? (
                                   <Pressable
-                                    onPress={() => shareRecording(item)}
+                                    onPress={() => shareRecording(item, take)}
                                     hitSlop={8}
                                     style={styles.shareLink}
                                     accessibilityRole="button"
@@ -1098,10 +1153,10 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         title={viewer?.title}
         mode={viewer?.mode ?? "pdf"}
         planId={viewer?.planId}
-        watermarkSessionId={viewer?.watermarkSessionId}
-        watermarkEmail={(user as { email?: string } | null)?.email}
+        recordingSessionId={viewer?.recordingSessionId}
         recordingRenditions={viewer?.recordingRenditions}
         recordingQuality={viewer?.recordingQuality}
+        recordingTakeId={viewer?.recordingTakeId}
       />
       <SessionRecordingPasswordSheet
         visible={!!passwordFlow}

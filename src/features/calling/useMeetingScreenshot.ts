@@ -71,8 +71,8 @@ type Args = {
   onUploadRestart?: () => void;
 };
 
-const CAPTURE_SETTLE_MS = 32;
-const COMPOSITE_LAYOUT_DELAY_MS = 280;
+const CAPTURE_SETTLE_MS = 16;
+const COMPOSITE_LAYOUT_DELAY_MS = 80;
 const MIN_CAPTURE_BYTES = 6_000;
 const UPLOAD_MIME = "image/jpeg";
 const CAPTURE_JPEG_QUALITY = 0.96;
@@ -369,9 +369,21 @@ export function useMeetingScreenshot({
             : undefined;
 
         let localUri: string | null = null;
+        /** Stage view-shot already shows both panes — skip per-pane thumbnail path. */
+        let usedVisibleStageShot = false;
 
         if (clipSources?.length) {
-          localUri = await captureFromClipSources(clipSources);
+          // Fast path (web-like): snapshot the on-screen stage when VideoView
+          // captures cleanly. Falls through on black frames.
+          const stageShot = await acceptNonBlankCapture(
+            await captureViewShot(captureTargetRef)
+          );
+          if (stageShot) {
+            localUri = stageShot;
+            usedVisibleStageShot = true;
+          } else {
+            localUri = await captureFromClipSources(clipSources);
+          }
         }
 
         if (!localUri && captureLiveFrame && isLiveVideoReady?.()) {
@@ -388,8 +400,9 @@ export function useMeetingScreenshot({
           );
         }
 
-        // Clip path already burns per-pane inside captureFromClipSources.
-        if (!clipSources?.length && applyAnnotationBurnIn) {
+        // Clip thumbnail path burns per-pane inside captureFromClipSources.
+        // Stage shot / live still need burn-in (Skia rarely appears in view-shot).
+        if ((!clipSources?.length || usedVisibleStageShot) && applyAnnotationBurnIn) {
           try {
             const burned = await applyAnnotationBurnIn(localUri, null);
             const ok = await acceptNonBlankCapture(burned);
@@ -421,6 +434,7 @@ export function useMeetingScreenshot({
     [
       captureFromClipSources,
       captureLiveFrame,
+      captureViewShot,
       isLiveVideoReady,
       disposePendingPreview,
       isTrainer,

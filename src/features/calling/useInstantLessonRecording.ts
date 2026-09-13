@@ -98,7 +98,10 @@ export function useInstantLessonRecording({
   const hadUploadedTakeRef = useRef(false);
   const [hadRecordingThisSession, setHadRecordingThisSession] = useState(false);
   const [gate, setGate] = useState<RecordingGate | null>(null);
+  const gateRef = useRef<RecordingGate | null>(null);
   const [gateLoadError, setGateLoadError] = useState<string | null>(null);
+  const recordingDeclinedRef = useRef(false);
+  const autoStartArmedRef = useRef(false);
   const [screenCaptureWarning, setScreenCaptureWarning] = useState(false);
   const [upgradePromptOpen, setUpgradePromptOpen] = useState(false);
   const [freezeRemoteForCapture, setFreezeRemoteForCapture] = useState(false);
@@ -169,14 +172,24 @@ export function useInstantLessonRecording({
         recording_bitrate: Number(rec.recording_bitrate || 0),
         recording_fps: Number(rec.recording_fps || 0),
       };
+      gateRef.current = next;
       setGate(next);
       setGateLoadError(null);
       return next;
     } catch (err) {
-      setGateLoadError("Could not load recording options. Tap retry.");
+      // Soft-fail mid-lesson polls — only surface the banner on initial load.
+      if (gateRef.current == null) {
+        setGateLoadError("Could not load recording options. Tap retry.");
+      } else if (__DEV__) {
+        console.warn("[recording] gate refresh failed (kept last good gate)", err);
+      }
       return null;
     }
   }, [sessionId]);
+
+  const clearGateLoadError = useCallback(() => {
+    setGateLoadError(null);
+  }, []);
 
   useEffect(() => {
     void refreshGate();
@@ -315,24 +328,7 @@ export function useInstantLessonRecording({
         return;
       }
 
-      // Warn before overwriting an already-uploaded take
-      if (hadUploadedTakeRef.current) {
-        try {
-          await new Promise<void>((resolve, reject) => {
-            Alert.alert(
-              "Replace existing recording?",
-              "A recording was already saved. This take will replace it.",
-              [
-                { text: "Cancel", style: "cancel", onPress: () => reject(new Error("cancelled")) },
-                { text: "Replace", style: "destructive", onPress: () => resolve() },
-              ]
-            );
-          });
-        } catch {
-          return;
-        }
-      }
-
+      // Multi-take: each finalize uploads a new take (backend appends; no replace).
       pendingUploadRef.current = { localUri, format };
       setUploadError(null);
       setUploading(true);
@@ -551,19 +547,19 @@ export function useInstantLessonRecording({
     setJoinOptInOpen(true);
   }, [bothInLesson, canRecord]);
 
-  const beginRecording = useCallback(async () => {
+  const beginRecording = useCallback(async (): Promise<boolean> => {
     let gateSnap = gate;
     if (!gateSnap?.can_record) {
       gateSnap = await refreshGate();
       if (!gateSnap?.can_record) {
         setUpgradePromptOpen(true);
-        return;
+        return false;
       }
     }
     if (lessonTimerStatus !== "running" || !bothInLesson) {
       pendingRecordOnStartRef.current = true;
       Alert.alert("Recording", "Recording starts when the lesson is running.");
-      return;
+      return false;
     }
     ensureMicOn?.();
     const deviceClass = detectMobileDeviceClass();
@@ -584,14 +580,14 @@ export function useInstantLessonRecording({
     }
     if (size.width <= 0) {
       Alert.alert("Recording", recordBlockedMessage);
-      return;
+      return false;
     }
     if (!captureStageFrameRef.current) {
       Alert.alert(
         "Recording",
         "Lesson screen capture is not ready yet. Try Record again in a moment."
       );
-      return;
+      return false;
     }
     captureMetaRef.current = { ...size, device_class: deviceClass };
     videoSegmentsRef.current = [];
@@ -614,7 +610,7 @@ export function useInstantLessonRecording({
         "Recording",
         "Couldn't start the lesson recording. The call is still on — try Record again."
       );
-      return;
+      return false;
     }
     captureRef.current = cap;
     let firstFrame: string | null = null;
@@ -622,6 +618,15 @@ export function useInstantLessonRecording({
       firstFrame = await captureRecordingFrame();
     } catch {
       firstFrame = null;
+    }
+    // One short retry — transient view-shot blanks shouldn't strand auto-start.
+    if (!firstFrame) {
+      await new Promise<void>((r) => setTimeout(r, 80));
+      try {
+        firstFrame = await captureRecordingFrame();
+      } catch {
+        firstFrame = null;
+      }
     }
     if (firstFrame) {
       const probe = firstFrame.startsWith("file://")
@@ -645,7 +650,7 @@ export function useInstantLessonRecording({
         "Recording",
         "Couldn't start the lesson recording. The call is still on — try Record again."
       );
-      return;
+      return false;
     }
     const now = Date.now();
     captureStartedAtRef.current = now;
@@ -657,6 +662,7 @@ export function useInstantLessonRecording({
     setHadRecordingThisSession(true);
     setRecordingUiState("recording");
     emitRecording(true, true);
+    return true;
   }, [
     bothInLesson,
     emitRecording,
@@ -675,7 +681,13 @@ export function useInstantLessonRecording({
     } catch {
       /* best effort */
     }
-    await beginRecording();
+    setJoinOptInOpen(false);
+    const ok = await beginRecording();
+    if (!ok && !recordingDeclinedRef.current) {
+      // Allow a later timer/eligibility tick to retry once capture is ready.
+      autoStartArmedRef.current = false;
+      pendingRecordOnStartRef.current = true;
+    }
   }, [beginRecording, sessionId]);
 
   // Arm → auto-start when lesson is running (join opt-in already accepted).
@@ -686,18 +698,39 @@ export function useInstantLessonRecording({
     void autoStartFromJoinOptIn();
   }, [autoStartFromJoinOptIn, bothInLesson, lessonTimerStatus]);
 
+  // Timer started → auto-record for eligible users (no manual Record tap).
+  useEffect(() => {
+    if (lessonTimerStatus !== "running" || !bothInLesson) return;
+    if (!canRecord || recordingDeclinedRef.current) return;
+    if (startedRef.current || localRecordingLive) return;
+    if (autoStartArmedRef.current) return;
+    autoStartArmedRef.current = true;
+    pendingRecordOnStartRef.current = false;
+    void autoStartFromJoinOptIn();
+  }, [
+    autoStartFromJoinOptIn,
+    bothInLesson,
+    canRecord,
+    lessonTimerStatus,
+    localRecordingLive,
+  ]);
+
   const acceptConsent = useCallback(async () => {
     setConsentOpen(false);
+    recordingDeclinedRef.current = false;
     await autoStartFromJoinOptIn();
   }, [autoStartFromJoinOptIn]);
 
   const declineConsent = useCallback(() => {
     setConsentOpen(false);
     pendingRecordOnStartRef.current = false;
+    recordingDeclinedRef.current = true;
+    autoStartArmedRef.current = true;
   }, []);
 
   const acceptJoinOptIn = useCallback(() => {
     setJoinOptInOpen(false);
+    recordingDeclinedRef.current = false;
     if (lessonTimerStatus === "running" && bothInLesson) {
       void autoStartFromJoinOptIn();
     } else {
@@ -707,6 +740,9 @@ export function useInstantLessonRecording({
 
   const declineJoinOptIn = useCallback(() => {
     setJoinOptInOpen(false);
+    recordingDeclinedRef.current = true;
+    autoStartArmedRef.current = true;
+    pendingRecordOnStartRef.current = false;
   }, []);
 
   const pauseRecording = useCallback(async () => {
@@ -900,6 +936,7 @@ export function useInstantLessonRecording({
     clearCaptureLock,
     gateLoadError,
     refreshGate,
+    clearGateLoadError,
     upgradePromptOpen,
     dismissUpgradePrompt: () => setUpgradePromptOpen(false),
   };

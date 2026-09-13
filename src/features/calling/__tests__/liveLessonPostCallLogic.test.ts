@@ -1,5 +1,7 @@
 import {
   canInitiatorSkipWaiting,
+  LEAVE_REASON_POST_CALL_DEFER_MS,
+  runAfterLeaveReasonModalClose,
   shouldConfirmExtensionDismiss,
   shouldDeferPostCallOnLessonEnd,
   shouldShowInMeetingRejoinBlocked,
@@ -130,7 +132,7 @@ describe("liveLessonPostCallLogic", () => {
   });
 
   describe("canInitiatorSkipWaiting (QA #25)", () => {
-    it("blocks skip until the 12s wait timeout", () => {
+    it("allows skip once wait timeout has fired", () => {
       expect(
         canInitiatorSkipWaiting({
           awaitingPartnerTimedOut: false,
@@ -152,6 +154,31 @@ describe("liveLessonPostCallLogic", () => {
           partnerStayedAfterDeparture: true,
         })
       ).toBe(false);
+    });
+  });
+
+  describe("runAfterLeaveReasonModalClose", () => {
+    it("defers work so ratings Modal does not race leave-reason teardown", () => {
+      jest.useFakeTimers();
+      const run = jest.fn();
+      const cancel = runAfterLeaveReasonModalClose(run);
+      expect(run).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(LEAVE_REASON_POST_CALL_DEFER_MS - 1);
+      expect(run).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(1);
+      expect(run).toHaveBeenCalledTimes(1);
+      cancel();
+      jest.useRealTimers();
+    });
+
+    it("cancel prevents the deferred run", () => {
+      jest.useFakeTimers();
+      const run = jest.fn();
+      const cancel = runAfterLeaveReasonModalClose(run);
+      cancel();
+      jest.advanceTimersByTime(LEAVE_REASON_POST_CALL_DEFER_MS + 20);
+      expect(run).not.toHaveBeenCalled();
+      jest.useRealTimers();
     });
   });
 

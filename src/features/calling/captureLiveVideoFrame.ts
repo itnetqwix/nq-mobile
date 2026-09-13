@@ -6,10 +6,26 @@ import type { MediaStream } from "react-native-webrtc";
 import { withLessonCaptureInsecure } from "netqwix-meeting-native";
 
 import { acceptNonBlankCapture } from "./captureQuality";
+import {
+  LIVE_CAPTURE_MAX_ATTEMPTS_ANDROID,
+  LIVE_CAPTURE_MAX_ATTEMPTS_IOS,
+  LIVE_CAPTURE_SETTLE_MS_ANDROID,
+  LIVE_CAPTURE_SETTLE_MS_IOS,
+} from "./screenshotCaptureBudgets";
 
 const MIN_CAPTURE_BYTES = 6_000;
 const LIVE_CAPTURE_WIDTH = 1080;
 const LIVE_CAPTURE_JPEG_QUALITY = 0.96;
+
+/** Lean defaults — web canvas capture is one frame; don't spin for seconds. */
+export const LIVE_CAPTURE_MAX_ATTEMPTS =
+  Platform.OS === "android"
+    ? LIVE_CAPTURE_MAX_ATTEMPTS_ANDROID
+    : LIVE_CAPTURE_MAX_ATTEMPTS_IOS;
+export const LIVE_CAPTURE_SETTLE_MS =
+  Platform.OS === "android"
+    ? LIVE_CAPTURE_SETTLE_MS_ANDROID
+    : LIVE_CAPTURE_SETTLE_MS_IOS;
 
 function delay(ms: number) {
   return new Promise<void>((r) => setTimeout(r, ms));
@@ -50,17 +66,16 @@ async function tryCaptureRef(
 }
 
 /**
- * Multi-strategy capture for RTCView — iOS often needs several attempts and
- * `renderInContext` when `texture` returns a white frame.
- * Rejects solid-black frames so callers can fall back cleanly.
+ * Multi-strategy capture for RTCView — try known-good strategies first with
+ * minimal settle; bail as soon as a non-blank frame lands.
  */
 export async function captureLiveVideoFrame(
   ref: RefObject<View | null>,
   options?: { maxAttempts?: number; settleMs?: number }
 ): Promise<string | null> {
   return withLessonCaptureInsecure(async () => {
-    const maxAttempts = options?.maxAttempts ?? (Platform.OS === "android" ? 6 : 4);
-    const settleMs = options?.settleMs ?? (Platform.OS === "android" ? 120 : 72);
+    const maxAttempts = options?.maxAttempts ?? LIVE_CAPTURE_MAX_ATTEMPTS;
+    const settleMs = options?.settleMs ?? LIVE_CAPTURE_SETTLE_MS;
 
     const strategies: Record<string, unknown>[] =
       Platform.OS === "ios"
@@ -72,7 +87,7 @@ export async function captureLiveVideoFrame(
         : [{}, { snapshotContent: "texture" }, { snapshotContent: "renderInContext" }];
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      await delay(settleMs + attempt * 60);
+      await delay(settleMs + attempt * 24);
       for (const strategy of strategies) {
         const uri = await tryCaptureRef(ref, strategy);
         if (uri) return uri;

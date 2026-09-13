@@ -63,7 +63,8 @@ type InstantRecordingChrome = {
   recordButtonDisabled?: boolean;
   recordButtonTitle?: string;
   gateLoadError?: string | null;
-  refreshGate?: () => void;
+  refreshGate?: () => void | Promise<unknown>;
+  clearGateLoadError?: () => void;
 };
 
 type LessonTimerChrome = {
@@ -327,7 +328,7 @@ export function MeetingChrome(props: {
           title="Recording unavailable"
           message={instantRecording.gateLoadError}
           onRetry={() => void instantRecording.refreshGate?.()}
-          onDismiss={() => void instantRecording.refreshGate?.()}
+          onDismiss={() => instantRecording.clearGateLoadError?.()}
         />
       ) : null}
 
@@ -453,7 +454,7 @@ export function MeetingChrome(props: {
           onToggleDrawing={isTrainer ? handleAnnotationToggle : undefined}
           onScreenshot={isTrainer ? handleTakeScreenshot : undefined}
           screenshotCapturing={screenshotCapturing}
-          onOpenClipPicker={() => setPickerOpen(true)}
+          onOpenClipPicker={isTrainer ? () => setPickerOpen(true) : undefined}
           cameraStripCollapsed={cameraStripCollapsed}
           onToggleCameraStrip={
             inClipMode

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { InteractionManager } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Socket } from "socket.io-client";
 
@@ -19,7 +20,11 @@ import {
   partnerChoseStayToastBody,
   stayedActiveToastBody,
 } from "../lessonExitCopy";
-import { canInitiatorSkipWaiting } from "../liveLessonPostCallLogic";
+import {
+  canInitiatorSkipWaiting,
+  INITIATOR_SKIP_WAIT_MS,
+  runAfterLeaveReasonModalClose,
+} from "../liveLessonPostCallLogic";
 import { hasShownSessionRating } from "../postSessionRatingStore";
 import {
   fetchSessionHandoffSummary,
@@ -293,7 +298,15 @@ export function useMeetingPostCallFlow({
       setAwaitingPartnerTimedOut(false);
       return;
     }
-    const id = setTimeout(() => setAwaitingPartnerTimedOut(true), 12_000);
+    // Confirm & End soft path: Continue available immediately when wait ms is 0.
+    if (INITIATOR_SKIP_WAIT_MS <= 0) {
+      setAwaitingPartnerTimedOut(true);
+      return;
+    }
+    const id = setTimeout(
+      () => setAwaitingPartnerTimedOut(true),
+      INITIATOR_SKIP_WAIT_MS
+    );
     return () => clearTimeout(id);
   }, [awaitingPartnerEnd, postCallFlowStarted]);
 
@@ -305,6 +318,24 @@ export function useMeetingPostCallFlow({
   const confirmExit = useCallback(() => {
     setLeaveReasonOpen(true);
   }, []);
+
+  /**
+   * Close leave-reason Modal first, then endCall + post-call after interactions
+   * so RatingsModal does not race Android Modal teardown.
+   */
+  const endCallThenOpenPostCall = useCallback(() => {
+    endCall();
+    let cancelDefer: (() => void) | null = null;
+    const task = InteractionManager.runAfterInteractions(() => {
+      cancelDefer = runAfterLeaveReasonModalClose(() => {
+        void openPostCallFlow();
+      });
+    });
+    return () => {
+      task.cancel?.();
+      cancelDefer?.();
+    };
+  }, [endCall, openPostCallFlow]);
 
   /** After leave-and-wait fallback: force full end so "Session in progress" clears. */
   const skipWaitingAndEnd = useCallback(() => {
@@ -343,8 +374,7 @@ export function useMeetingPostCallFlow({
           departure.clearPrompt();
           setEndPartnerReasonOpen(false);
           setAwaitingPartnerEnd(false);
-          endCall();
-          void openPostCallFlow();
+          endCallThenOpenPostCall();
         } catch (err: unknown) {
           setAwaitingPartnerEnd(false);
           const msg = getApiErrorMessage(
@@ -362,8 +392,7 @@ export function useMeetingPostCallFlow({
             setLeaveReasonOpen(false);
             clearTraineeBooking();
             clearTrainerIncoming();
-            endCall();
-            void openPostCallFlow();
+            endCallThenOpenPostCall();
             return;
           }
           // Fallback: asymmetric departure if hard-end is rejected mid-lesson
@@ -374,20 +403,17 @@ export function useMeetingPostCallFlow({
             departure.clearPrompt();
             setEndPartnerReasonOpen(false);
             if (isSessionEndedFromDeparture(depRes)) {
-              endCall();
-              void openPostCallFlow();
+              endCallThenOpenPostCall();
               return;
             }
             // Soft departure accepted — if the lesson timer already ended (both
             // peers hard-ended near-simultaneously), skip the wait overlay.
             if (lessonTimerStatus === "ended") {
-              endCall();
-              void openPostCallFlow();
+              endCallThenOpenPostCall();
               return;
             }
-            // Soft departure accepted — local call ends now; UI waits (up to
-            // 12s, see awaitingPartnerTimedOut below) for the partner to
-            // confirm before showing the full post-call flow.
+            // Soft departure: local call ends; wait overlay shows with Continue
+            // available immediately (see INITIATOR_SKIP_WAIT_MS).
             setAwaitingPartnerEnd(true);
             endCall();
           } catch (fallbackErr) {
@@ -411,12 +437,12 @@ export function useMeetingPostCallFlow({
       clearTrainerIncoming,
       departure.clearPrompt,
       endCall,
+      endCallThenOpenPostCall,
       finishSessionWithReason,
       isTrainer,
       lessonId,
       lessonTimerStatus,
       onDepartureInitiated,
-      openPostCallFlow,
       pushLocalToast,
     ]
   );

@@ -2,10 +2,12 @@ import * as VideoThumbnails from "expo-video-thumbnails";
 import { ImageFormat, Skia } from "@shopify/react-native-skia";
 import * as FileSystem from "expo-file-system/legacy";
 import { visibleContainZoomCrop } from "./clipZoomPanUtils";
+import {
+  THUMBNAIL_RETRY_TIMEOUT_MS,
+  THUMBNAIL_TIMEOUT_MS,
+} from "./screenshotCaptureBudgets";
 
-/** Per-clip frame grab; parallel for dual-clip. Slower CDN needs more time on cellular. */
-const THUMBNAIL_TIMEOUT_MS = 4_500;
-const THUMBNAIL_RETRY_TIMEOUT_MS = 6_500;
+export { THUMBNAIL_RETRY_TIMEOUT_MS, THUMBNAIL_TIMEOUT_MS } from "./screenshotCaptureBudgets";
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   return Promise.race([
@@ -25,7 +27,7 @@ export async function captureClipFrameUri(
       const result = await withTimeout(
         VideoThumbnails.getThumbnailAsync(videoUri, {
           time: ms,
-          quality: 0.96,
+          quality: 0.92,
         }),
         timeoutMs
       );

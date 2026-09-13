@@ -199,6 +199,32 @@ describe("live lesson architecture", () => {
     expect(chrome).toContain("lessonTimer.requestResume");
     expect(chrome).toContain("gateLoadError");
     expect(chrome).toContain("refreshGate");
+    expect(chrome).toContain("clearGateLoadError");
+    expect(chrome).not.toMatch(
+      /onDismiss=\{\(\) => void instantRecording\.refreshGate/
+    );
+  });
+
+  it("recording gate soft-fails mid-lesson polls and auto-starts on timer", () => {
+    const rec = read("useInstantLessonRecording.ts");
+    expect(rec).toContain("gateRef.current == null");
+    expect(rec).toContain("clearGateLoadError");
+    expect(rec).toContain("recordingDeclinedRef");
+    expect(rec).toContain("autoStartArmedRef");
+    expect(rec).toMatch(
+      /lessonTimerStatus !== "running"[\s\S]*?canRecord[\s\S]*?autoStartFromJoinOptIn/
+    );
+  });
+
+  it("locked dual-clip onLockMode publishes scrubbing false both panes", () => {
+    const sync = read("useClipSync.ts");
+    expect(sync).toMatch(
+      /onLockMode[\s\S]*?scrubbing:\s*false[\s\S]*?publishClipScrub/
+    );
+    expect(sync).toMatch(
+      /!isTrainer && !both[\s\S]*?shouldApplyTraineeRemoteSeek/
+    );
+    expect(sync).toContain("pendingPlayAfterLockRef.current = null");
   });
 
   it("join path logs local stream timing in dev", () => {
@@ -215,7 +241,8 @@ describe("live lesson architecture", () => {
 
   it("recording replace-cancel does not continue upload", () => {
     const rec = read("useInstantLessonRecording.ts");
-    expect(rec).toContain("Replace existing recording?");
+    expect(rec).not.toContain("Replace existing recording?");
+    expect(rec).toContain("Multi-take");
     expect(rec).toMatch(/catch[\s\S]*return;/);
   });
 

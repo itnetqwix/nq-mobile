@@ -1025,7 +1025,7 @@ export function MeetingSurface({
     clipProgressRefs,
     clipNaturalSizeByPaneRef,
     clipLocalRectRef,
-    canDrawRef,
+    canDraw,
     annotationTargetUserIdRef,
     emitAnnotationStrokeRef,
     clipsInteractive: videoReadiness.clipsInteractive,

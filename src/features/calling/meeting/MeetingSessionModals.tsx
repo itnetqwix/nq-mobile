@@ -361,45 +361,50 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
         }}
       />
 
-      <EarlyEndReasonModal
-        visible={leaveReasonOpen}
-        role={isTrainer ? "trainer" : "trainee"}
-        title="End Session Early?"
-        subtitle="Please let us know why you're stopping."
-        confirmLabel="Confirm & End Session"
-        cancelLabel="Continue Session"
-        busy={leaveBusy}
-        onCancel={() => setLeaveReasonOpen(false)}
-        onConfirm={submitLeaveReason}
-      />
+      {/* Unmount when closed — Android can leave an invisible Modal touch blocker. */}
+      {leaveReasonOpen ? (
+        <EarlyEndReasonModal
+          visible
+          role={isTrainer ? "trainer" : "trainee"}
+          title="End Session Early?"
+          subtitle="Please let us know why you're stopping."
+          confirmLabel="Confirm & End Session"
+          cancelLabel="Continue Session"
+          busy={leaveBusy}
+          onCancel={() => setLeaveReasonOpen(false)}
+          onConfirm={submitLeaveReason}
+        />
+      ) : null}
 
-      <EarlyEndReasonModal
-        visible={endPartnerReasonOpen}
-        role={isTrainer ? "trainer" : "trainee"}
-        title="End Session Early?"
-        subtitle="Please let us know why you're stopping."
-        confirmLabel="Confirm & End Session"
-        cancelLabel="Continue Session"
-        busy={departure.responding}
-        onCancel={() => {
-          if (departure.responding) return;
-          setEndPartnerReasonOpen(false);
-        }}
-        onConfirm={(reason) => {
-          reportOpsEvent({
-            event_type: "SESSION_DEPARTURE_ENDED",
-            category: "call",
-            session_id: lessonId,
-            title: "Partner chose to end lesson",
-          });
-          setPartnerStayedAfterDeparture(false);
-          // Keep this modal open until respond settles — closing early re-shows
-          // SessionDepartureModal and looks like End is stuck (Android Modal race).
-          void Promise.resolve(departure.respond(true, reason)).then((ok) => {
-            if (ok !== false) setEndPartnerReasonOpen(false);
-          });
-        }}
-      />
+      {endPartnerReasonOpen ? (
+        <EarlyEndReasonModal
+          visible
+          role={isTrainer ? "trainer" : "trainee"}
+          title="End Session Early?"
+          subtitle="Please let us know why you're stopping."
+          confirmLabel="Confirm & End Session"
+          cancelLabel="Continue Session"
+          busy={departure.responding}
+          onCancel={() => {
+            if (departure.responding) return;
+            setEndPartnerReasonOpen(false);
+          }}
+          onConfirm={(reason) => {
+            reportOpsEvent({
+              event_type: "SESSION_DEPARTURE_ENDED",
+              category: "call",
+              session_id: lessonId,
+              title: "Partner chose to end lesson",
+            });
+            setPartnerStayedAfterDeparture(false);
+            // Keep this modal open until respond settles — closing early re-shows
+            // SessionDepartureModal and looks like End is stuck (Android Modal race).
+            void Promise.resolve(departure.respond(true, reason)).then((ok) => {
+              if (ok !== false) setEndPartnerReasonOpen(false);
+            });
+          }}
+        />
+      ) : null}
 
       <SessionRejoinBlockedModal
         visible={

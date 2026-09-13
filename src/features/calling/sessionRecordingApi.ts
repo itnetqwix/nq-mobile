@@ -85,12 +85,13 @@ export type SessionRecordingPlaybackResult = {
 export async function resolveSessionRecordingPlaybackUrl(
   sessions: string,
   quality?: RecordingQuality,
-  opts?: { sharePassword?: string | null }
+  opts?: { sharePassword?: string | null; takeId?: string | null }
 ): Promise<SessionRecordingPlaybackResult> {
   const res = await apiClient.post(API_ROUTES.report.sessionRecordingUrl, {
     sessions,
     disposition: "inline",
     ...(quality ? { quality } : {}),
+    ...(opts?.takeId ? { take_id: String(opts.takeId) } : {}),
     ...(opts?.sharePassword ? { share_password: String(opts.sharePassword) } : {}),
   });
   const body = unwrap(res.data);
@@ -109,11 +110,12 @@ export async function resolveSessionRecordingPlaybackUrl(
 
 export async function resolveSessionRecordingDownloadUrl(
   sessions: string,
-  opts?: { sharePassword?: string | null }
+  opts?: { sharePassword?: string | null; takeId?: string | null }
 ): Promise<string> {
   const res = await apiClient.post(API_ROUTES.report.sessionRecordingUrl, {
     sessions,
     disposition: "attachment",
+    ...(opts?.takeId ? { take_id: String(opts.takeId) } : {}),
     ...(opts?.sharePassword ? { share_password: String(opts.sharePassword) } : {}),
   });
   const body = unwrap(res.data);
@@ -126,16 +128,23 @@ export async function resolveSessionRecordingDownloadUrl(
 
 export async function shareSessionRecordingWithPartner(
   sessions: string,
-  opts?: { sharePassword?: string | null }
+  opts?: { sharePassword?: string | null; takeId?: string | null }
 ): Promise<void> {
   await apiClient.post(API_ROUTES.report.shareSessionRecording, {
     sessions,
+    ...(opts?.takeId ? { take_id: String(opts.takeId) } : {}),
     ...(opts?.sharePassword ? { share_password: String(opts.sharePassword) } : {}),
   });
 }
 
-export async function hideSessionRecording(sessions: string): Promise<void> {
-  await apiClient.post(API_ROUTES.report.hideSessionRecording, { sessions });
+export async function hideSessionRecording(
+  sessions: string,
+  opts?: { takeId?: string | null }
+): Promise<void> {
+  await apiClient.post(API_ROUTES.report.hideSessionRecording, {
+    sessions,
+    ...(opts?.takeId ? { take_id: String(opts.takeId) } : {}),
+  });
 }
 
 export async function uploadSessionRecordingFile(

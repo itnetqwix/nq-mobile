@@ -6,11 +6,15 @@ import {
   type ExtensionOptions,
   type ExtensionQuote,
 } from "../sessionExtensionApi";
-import { EXTEND_PROMPT_SECONDS } from "../sessionExtensionWindows";
+import {
+  EXTEND_PREFETCH_LEAD_SECONDS,
+  EXTEND_PROMPT_SECONDS,
+  shouldWarmExtensionPicker,
+} from "../sessionExtensionWindows";
 
 type LoadOpts = { force?: boolean };
 
-/** Warm extension options + quotes once the trainee is inside the extend window. */
+/** Warm extension options + quotes once the trainee nears the extend window. */
 export function useExtensionPickerPrefetch(
   sessionId: string,
   enabled: boolean,
@@ -119,25 +123,23 @@ export function useExtensionPickerPrefetch(
     const prev = lastRemainingRef.current;
     lastRemainingRef.current = remainingSeconds;
 
-    if (
-      remainingSeconds != null &&
-      remainingSeconds > EXTEND_PROMPT_SECONDS
-    ) {
+    if (!shouldWarmExtensionPicker(remainingSeconds)) {
       return;
     }
 
-    const crossedIntoWindow =
+    const warmThreshold = EXTEND_PROMPT_SECONDS + EXTEND_PREFETCH_LEAD_SECONDS;
+    const crossedIntoWarmWindow =
       prev != null &&
-      prev > EXTEND_PROMPT_SECONDS &&
+      prev > warmThreshold &&
       remainingSeconds != null &&
-      remainingSeconds <= EXTEND_PROMPT_SECONDS;
+      remainingSeconds <= warmThreshold;
 
     const hasCachedForSession =
       optionsSessionRef.current === sessionId && optionsRef.current != null;
 
-    if (hasCachedForSession && !crossedIntoWindow) return;
+    if (hasCachedForSession && !crossedIntoWarmWindow) return;
 
-    void loadOptions({ force: crossedIntoWindow });
+    void loadOptions({ force: crossedIntoWarmWindow });
   }, [enabled, sessionId, remainingSeconds, loadOptions]);
 
   const fetchQuote = useCallback(

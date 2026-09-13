@@ -1107,13 +1107,21 @@ export function ClipPlayer({
               />
             </View>
           </View>
-          {/* Outside scale: zoomed overlay hit-tests leak onto the other dual-clip pane. */}
-          {annotationOverlay ? (
+          {/* Outside scale: size to the painted contain box so dual top/expand
+              hit targets match VideoView (not a stuck letterbox / hidden overlay). */}
+          {annotationOverlay && frameRect.width > 0 && frameRect.height > 0 ? (
             <View
               style={[
-                StyleSheet.absoluteFillObject,
-                { zIndex: 4 },
-                !baseContainRect ? { display: "none" } : null,
+                baseContainRect
+                  ? {
+                      position: "absolute" as const,
+                      left: baseContainRect.x,
+                      top: baseContainRect.y,
+                      width: baseContainRect.width,
+                      height: baseContainRect.height,
+                      zIndex: 4,
+                    }
+                  : [StyleSheet.absoluteFillObject, { zIndex: 4 }],
               ]}
               pointerEvents="box-none"
               collapsable={false}

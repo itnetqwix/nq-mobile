@@ -296,16 +296,18 @@ function releaseVideo() {
 
 export function SessionRecordingThumb({
   sessionId,
+  takeId,
   width,
   height,
   fallback,
 }: {
   sessionId: string;
+  takeId?: string | null;
   width: number;
   height: number;
   fallback: React.ReactNode;
 }) {
-  const key = `rec:${sessionId}`;
+  const key = `rec:${sessionId}:${takeId || "latest"}`;
   const [uri, setUri] = useState<string | null>(mem.get(key) ?? null);
 
   useEffect(() => {
@@ -317,14 +319,18 @@ export function SessionRecordingThumb({
     void (async () => {
       await acquireVideo();
       try {
-        const dest = cacheFile("rec-thumb", sessionId);
+        const dest = cacheFile("rec-thumb", `${sessionId}-${takeId || "latest"}`);
         const existing = await FileSystem.getInfoAsync(dest);
         if (existing.exists) {
           mem.set(key, dest);
           if (!cancelled) setUri(dest);
           return;
         }
-        const playback = await resolveSessionRecordingPlaybackUrl(sessionId, "360p");
+        const playback = await resolveSessionRecordingPlaybackUrl(
+          sessionId,
+          "360p",
+          takeId ? { takeId } : undefined
+        );
         const { uri: generated } = await VideoThumbnails.getThumbnailAsync(playback.url, {
           time: 800,
           quality: 0.62,
@@ -342,7 +348,7 @@ export function SessionRecordingThumb({
     return () => {
       cancelled = true;
     };
-  }, [sessionId, key]);
+  }, [sessionId, takeId, key]);
 
   if (!uri) return <>{fallback}</>;
   return (

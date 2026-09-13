@@ -49,13 +49,32 @@ export function shouldShowInMeetingRejoinBlocked(args: {
   return true;
 }
 
-/** QA #25: initiator cannot skip to post-call until the wait timeout, and never when partner chose Stay. */
+/** Soft-wait after Confirm & End: Continue is available immediately (not a 12s mute). */
+export const INITIATOR_SKIP_WAIT_MS = 0;
+
+/** QA #25: never skip when partner chose Stay; otherwise allow after wait timeout (0 = immediate). */
 export function canInitiatorSkipWaiting(args: {
   awaitingPartnerTimedOut: boolean;
   partnerStayedAfterDeparture: boolean;
 }): boolean {
   if (args.partnerStayedAfterDeparture) return false;
   return args.awaitingPartnerTimedOut;
+}
+
+/**
+ * Android Modal race: closing EarlyEndReasonModal and opening RatingsModal in the
+ * same tick can leave an invisible touch blocker. Defer post-call until the
+ * reason sheet has torn down.
+ */
+export const LEAVE_REASON_POST_CALL_DEFER_MS = 80;
+
+/** Schedule work after leave-reason Modal close. Returns a cancel fn. */
+export function runAfterLeaveReasonModalClose(
+  run: () => void,
+  ms: number = LEAVE_REASON_POST_CALL_DEFER_MS
+): () => void {
+  const id = setTimeout(run, ms);
+  return () => clearTimeout(id);
 }
 
 export function shouldConfirmExtensionDismiss(phase: string): boolean {

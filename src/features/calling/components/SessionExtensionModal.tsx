@@ -23,7 +23,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button } from "../../../components/ui";
 import { useAuth } from "../../auth/context/AuthContext";
 import { fetchSessionPricingQuote } from "../../payments/fetchSessionPricingQuote";
 import { chargeTotalDollars } from "../../payments/pricingTypes";
@@ -245,6 +244,11 @@ export function SessionExtensionModal({
     [defaultMinutes]
   );
 
+  const prefetchOptions = extensionPrefetch?.options ?? null;
+  const prefetchLoadingOptions = extensionPrefetch?.loadingOptions ?? false;
+  const prefetchLoadOptions = extensionPrefetch?.loadOptions;
+  const prefetchGetCachedQuote = extensionPrefetch?.getCachedQuote;
+
   /** Load server-driven duration chips when the modal opens. */
   useEffect(() => {
     if (!visible) return;
@@ -254,16 +258,16 @@ export function SessionExtensionModal({
       if (!cancelled) setOptionsLoading(false);
     };
 
-    if (extensionPrefetch?.options) {
-      applyExtensionOptions(extensionPrefetch.options);
-      setOptionsLoading(extensionPrefetch.loadingOptions);
-      if (!extensionPrefetch.loadingOptions) return;
+    if (prefetchOptions) {
+      applyExtensionOptions(prefetchOptions);
+      setOptionsLoading(prefetchLoadingOptions);
+      if (!prefetchLoadingOptions) return;
     }
 
     setOptionsLoading(true);
 
-    const request = extensionPrefetch
-      ? extensionPrefetch.loadOptions({ force: !extensionPrefetch.options })
+    const request = prefetchLoadOptions
+      ? prefetchLoadOptions({ force: !prefetchOptions })
       : fetchSessionExtensionOptions(sessionId).then((opts) => opts);
 
     void request
@@ -283,7 +287,9 @@ export function SessionExtensionModal({
     visible,
     sessionId,
     defaultMinutes,
-    extensionPrefetch,
+    prefetchOptions,
+    prefetchLoadingOptions,
+    prefetchLoadOptions,
     applyExtensionOptions,
   ]);
 
@@ -294,54 +300,74 @@ export function SessionExtensionModal({
     if (!visible) return;
     if (phase !== "idle" && phase !== "error" && phase !== "rejected" && phase !== "cancelled" && phase !== "expired") return;
     let cancelled = false;
-    setQuoteLoading(true);
     setQuoteError(null);
 
-    const cached = extensionPrefetch?.getCachedQuote(minutes) ?? null;
+    const enrichPricing = async (base: ExtensionQuote): Promise<ExtensionQuote> => {
+      if (!base.allowed || !trainerId || !(base.amount > 0)) return base;
+      try {
+        const pricingQuote = await fetchSessionPricingQuote({
+          productType: "session_extension",
+          sessionSubtotalCents: Math.round(base.amount * 100),
+          trainerId,
+          user: user as Record<string, unknown>,
+          paymentMethodHint: paymentMethod === "wallet" ? "wallet_us" : "card_domestic_us",
+        });
+        return { ...base, pricingQuote };
+      } catch {
+        return base;
+      }
+    };
+
+    const cached = prefetchGetCachedQuote?.(minutes) ?? null;
     if (cached) {
+      // Paint immediately; enrich breakdown in the background without clearing amount.
       setQuote(cached);
       if (!cached.allowed) {
         setQuoteError(cached.reason ?? "Not available right now.");
       }
       setQuoteLoading(false);
-      return;
+      void enrichPricing(cached).then((enriched) => {
+        if (cancelled) return;
+        setQuote(enriched);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
+
+    setQuoteLoading(true);
 
     fetchQuote(minutes)
       .then(async (q) => {
         if (cancelled) return;
-        let enriched = q;
-        if (q.allowed && trainerId && q.amount > 0) {
-          try {
-            const pricingQuote = await fetchSessionPricingQuote({
-              productType: "session_extension",
-              sessionSubtotalCents: Math.round(q.amount * 100),
-              trainerId,
-              user: user as Record<string, unknown>,
-              paymentMethodHint: paymentMethod === "wallet" ? "wallet_us" : "card_domestic_us",
-            });
-            enriched = { ...q, pricingQuote };
-          } catch {
-            enriched = q;
-          }
-        }
+        // Show base quote as soon as it arrives — don't wait on pricing enrich.
+        setQuote(q);
+        if (!q.allowed) setQuoteError(q.reason ?? "Not available right now.");
+        setQuoteLoading(false);
+        const enriched = await enrichPricing(q);
         if (cancelled) return;
         setQuote(enriched);
-        if (!enriched.allowed) setQuoteError(enriched.reason ?? "Not available right now.");
       })
       .catch((e: any) => {
         if (cancelled) return;
         setQuoteError(
           e?.response?.data?.error ?? e?.message ?? "Could not load price."
         );
-      })
-      .finally(() => {
-        if (!cancelled) setQuoteLoading(false);
+        setQuoteLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [visible, minutes, phase, fetchQuote, trainerId, user, paymentMethod, extensionPrefetch]);
+  }, [
+    visible,
+    minutes,
+    phase,
+    fetchQuote,
+    trainerId,
+    user,
+    paymentMethod,
+    prefetchGetCachedQuote,
+  ]);
 
   useEffect(() => {
     if (!visible) return;
@@ -663,12 +689,14 @@ export function SessionExtensionModal({
           </Text>
           <Text style={styles.awaitHint}>auto-decline if no response</Text>
         </View>
-        <Button
-          label="Cancel request"
+        <Pressable
+          style={styles.meetingGhostBtn}
           onPress={() => cancelRequest("user_cancelled")}
-          variant="ghost"
-          fullWidth
-        />
+          accessibilityRole="button"
+          accessibilityLabel="Cancel request"
+        >
+          <Text style={styles.meetingGhostBtnText}>Cancel request</Text>
+        </Pressable>
       </>
     );
   } else if (phase === "awaiting_payment" || phase === "paying") {
@@ -813,33 +841,43 @@ export function SessionExtensionModal({
           <View style={styles.recoveryBanner}>
             <Text style={styles.error}>{message}</Text>
             {phase === "awaiting_payment" ? (
-              <Button
-                label="Try again"
-                variant="secondary"
+              <Pressable
+                style={styles.meetingSecondaryBtn}
                 onPress={() => void handleRetryPayment()}
-                fullWidth
-              />
+                accessibilityRole="button"
+                accessibilityLabel="Try again"
+              >
+                <Text style={styles.meetingSecondaryBtnText}>Try again</Text>
+              </Pressable>
             ) : null}
           </View>
         ) : null}
-        <Button
-          label={
-            phase === "paying"
+        <Pressable
+          style={[
+            styles.meetingPrimaryBtn,
+            payDisabled && styles.meetingPrimaryBtnDisabled,
+          ]}
+          onPress={() => void handlePay()}
+          disabled={payDisabled}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: payDisabled }}
+        >
+          <Text style={styles.meetingPrimaryBtnText}>
+            {phase === "paying"
               ? "Processing…"
               : canPayExtensionMixed && paymentMethod === "wallet"
                 ? `Pay $${mixedSplit.walletPortion.toFixed(2)} wallet + $${mixedSplit.cardPortion.toFixed(2)} card`
-                : `Pay $${extensionChargeTotal.toFixed(2)}`
-          }
-          onPress={() => void handlePay()}
-          disabled={payDisabled}
-          fullWidth
-        />
-        <Button
-          label="Cancel extension"
+                : `Pay $${extensionChargeTotal.toFixed(2)}`}
+          </Text>
+        </Pressable>
+        <Pressable
+          style={styles.meetingGhostBtn}
           onPress={() => cancelRequest("user_cancelled_payment")}
-          variant="ghost"
-          fullWidth
-        />
+          accessibilityRole="button"
+          accessibilityLabel="Cancel extension"
+        >
+          <Text style={styles.meetingGhostBtnText}>Cancel extension</Text>
+        </Pressable>
       </>
     );
   } else if (phase === "applied") {
@@ -900,12 +938,12 @@ export function SessionExtensionModal({
           </Text>
         ) : null}
 
-        {quoteLoading ? (
+        {quoteLoading && !quote?.allowed ? (
           <ActivityIndicator
             color={meetingTheme.primary}
             style={{ marginVertical: space.md }}
           />
-        ) : quoteError ? (
+        ) : quoteError && !quote?.allowed ? (
           <Text style={styles.error}>{quoteError}</Text>
         ) : quote?.allowed ? (
           <PricingBreakdownSummary
@@ -917,21 +955,33 @@ export function SessionExtensionModal({
 
         {message ? <Text style={styles.error}>{message}</Text> : null}
 
-        <Button
-          label={
-            phase === "requesting" ? "Asking coach…" : `Ask coach to add ${minutes} min`
-          }
-          onPress={handleRequest}
-          disabled={
+        {(() => {
+          const askDisabled =
             !inExtendWindow ||
             phase === "requesting" ||
-            quoteLoading ||
-            optionsLoading ||
+            (quoteLoading && !quote?.allowed) ||
+            (optionsLoading && options == null) ||
             (options != null && !options.allowed) ||
-            (!!quoteError && !quote?.allowed)
-          }
-          fullWidth
-        />
+            (!!quoteError && !quote?.allowed);
+          return (
+            <Pressable
+              style={[
+                styles.meetingPrimaryBtn,
+                askDisabled && styles.meetingPrimaryBtnDisabled,
+              ]}
+              onPress={handleRequest}
+              disabled={askDisabled}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: askDisabled }}
+            >
+              <Text style={styles.meetingPrimaryBtnText}>
+                {phase === "requesting"
+                  ? "Asking coach…"
+                  : `Ask coach to add ${minutes} min`}
+              </Text>
+            </Pressable>
+          );
+        })()}
       </>
     );
   }
@@ -1097,5 +1147,51 @@ const styles = StyleSheet.create({
     backgroundColor: meetingTheme.overlaySoft,
     borderWidth: 1,
     borderColor: meetingTheme.dangerMuted,
+  },
+  meetingPrimaryBtn: {
+    minHeight: 48,
+    borderRadius: radii.md,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: space.md,
+    backgroundColor: meetingTheme.actionBlue,
+  },
+  meetingPrimaryBtnDisabled: {
+    opacity: 0.55,
+  },
+  meetingPrimaryBtnText: {
+    ...typography.button,
+    color: meetingTheme.white,
+    textAlign: "center",
+  },
+  meetingGhostBtn: {
+    minHeight: 48,
+    borderRadius: radii.md,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: space.md,
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: meetingTheme.controlBorder,
+  },
+  meetingGhostBtnText: {
+    ...typography.button,
+    color: meetingTheme.text,
+    textAlign: "center",
+  },
+  meetingSecondaryBtn: {
+    minHeight: 44,
+    borderRadius: radii.md,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: space.md,
+    backgroundColor: meetingTheme.buttonSecondary,
+    borderWidth: 1,
+    borderColor: meetingTheme.controlBorder,
+  },
+  meetingSecondaryBtnText: {
+    ...typography.button,
+    color: meetingTheme.text,
+    textAlign: "center",
   },
 });

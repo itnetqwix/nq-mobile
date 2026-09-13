@@ -4,9 +4,8 @@
  * Manual live-lesson QA (device):
  * - Instant/scheduled booking video step: 2-col grid, no X on unselected tiles
  * - Waiting modal attach clips: same grid
- * - Live: clapperboard always available → pick/replace on stage; clear via picker row
+ * - Live: trainer clapperboard only → pick/replace on stage (FIFO at max 2); clear via picker row
  * - Dual lock/unlock are padlocks; Leave lesson text opens confirm
- * - Trainee mid-lesson picker badges match trainer
  */
 import fs from "fs";
 import path from "path";
@@ -31,6 +30,7 @@ describe("clip picker parity", () => {
     expect(modal).toContain("postSessionTraineeClipsNested");
     expect(modal).toContain("isPlayableVideoClip");
     expect(modal).toContain("isLikelyPdf");
+    expect(modal).toContain("nextClipSelection");
   });
 
   it("per-tab load failure surfaces retry instead of one global spinner", () => {
@@ -54,7 +54,7 @@ describe("clip picker parity", () => {
     expect(modal).toContain("clearAndReturn");
   });
 
-  it("ActionButtons: clapperboard always available; clear via picker (web parity)", () => {
+  it("ActionButtons: clapperboard when onOpenClipPicker provided; clear via picker", () => {
     const actions = read("components/ActionButtons.tsx");
     expect(actions).toContain("onOpenClipPicker");
     expect(actions).toContain('name="clapperboard"');
@@ -65,6 +65,21 @@ describe("clip picker parity", () => {
     expect(actions).toContain("leaveLessonHangupLabel");
     expect(actions).not.toContain("phone-hangup");
     expect(actions).toContain('name={cameraStripCollapsed ? "eye-outline" : "eye-off-outline"}');
+  });
+
+  it("MeetingChrome gates clip picker to trainer only (web parity)", () => {
+    const chrome = read("meeting/MeetingChrome.tsx");
+    expect(chrome).toContain(
+      "onOpenClipPicker={isTrainer ? () => setPickerOpen(true) : undefined}"
+    );
+  });
+
+  it("leave reason Modal unmounts when closed; post-call deferred after close", () => {
+    const modals = read("meeting/MeetingSessionModals.tsx");
+    expect(modals).toContain("{leaveReasonOpen ? (");
+    const flow = read("meeting/useMeetingPostCallFlow.ts");
+    expect(flow).toContain("runAfterLeaveReasonModalClose");
+    expect(flow).toContain("endCallThenOpenPostCall");
   });
 
   it("lock-open maps to LockOpenIcon padlock (not LockKey)", () => {
