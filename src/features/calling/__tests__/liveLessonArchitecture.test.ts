@@ -256,4 +256,25 @@ describe("live lesson architecture", () => {
     const rec = read("useInstantLessonRecording.ts");
     expect(rec).toContain("AppState.addEventListener");
   });
+
+  it("adaptive network is disabled during leave / post-call teardown", () => {
+    const surface = read("meeting/MeetingSurface.tsx");
+    expect(surface).toMatch(
+      /useAdaptiveLessonNetwork\(\{[\s\S]*?!leaveBusy[\s\S]*?!postCallFlowStarted[\s\S]*?!awaitingPartnerEnd[\s\S]*?!leaveReasonOpen/
+    );
+    expect(surface).toContain("suppressNetworkBanner");
+    expect(surface).toMatch(
+      /suppressNetworkBanner=\{[\s\S]*leaveBusy/
+    );
+  });
+
+  it("soft-leave double failure forces endCall + post-call (no stuck mid-call)", () => {
+    const flow = read("meeting/useMeetingPostCallFlow.ts");
+    expect(flow).toContain("initiateSessionDeparture fallback also failed");
+    expect(flow).toContain("Couldn't leave lesson");
+    // After toast, must still tear down — reason sheet already closed.
+    expect(flow).toMatch(
+      /initiateSessionDeparture fallback also failed:[\s\S]*?Couldn't leave lesson[\s\S]*?endCallThenOpenPostCall\(\)/
+    );
+  });
 });

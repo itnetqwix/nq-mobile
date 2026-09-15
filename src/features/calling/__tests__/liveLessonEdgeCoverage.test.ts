@@ -108,6 +108,14 @@ describe("live lesson edge coverage (QA #7–12)", () => {
       expect(hook).toContain("network_outage");
     });
 
+    it("disables adaptive network + banner during leave teardown", () => {
+      const surface = read("meeting/MeetingSurface.tsx");
+      expect(surface).toMatch(
+        /useAdaptiveLessonNetwork\(\{[\s\S]*?!leaveBusy[\s\S]*?!leaveReasonOpen/
+      );
+      expect(surface).toMatch(/suppressNetworkBanner=\{[\s\S]*leaveBusy/);
+    });
+
     it("shows reconnect-failed overlay and recovery actions", () => {
       const meeting = meetingBundle();
       const overlay = read("components/ReconnectFailedOverlay.tsx");

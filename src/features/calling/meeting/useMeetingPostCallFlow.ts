@@ -424,6 +424,7 @@ export function useMeetingPostCallFlow({
               description: msg,
               type: NOTIFICATION_TYPES.TRANSCATIONAL,
             });
+            endCallThenOpenPostCall();
           }
         } finally {
           setLeaveBusy(false);

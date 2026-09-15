@@ -428,8 +428,75 @@ export function MeetingSurface({
 
   const networkOnline = useNetworkOnline();
 
+  const queryClient = useQueryClient();
+
+  const refreshSessionsAfterLessonEnd = useCallback(() => {
+    invalidateSessions(queryClient);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.lookup(lessonId) });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.sessions.joinReadiness(lessonId),
+    });
+  }, [queryClient, lessonId]);
+
+  const {
+    handoffOpen,
+    setHandoffOpen,
+    handoffSummary,
+    handoffLoading,
+    wrapUpOpen,
+    setWrapUpOpen,
+    ratingDoneThisSession,
+    setRatingDoneThisSession,
+    gamePlanOpenedFromWrapUpRef,
+    postCallFlowStartedRef,
+    postCallFlowStarted,
+    ratingsOpen,
+    setRatingsOpen,
+    awaitingPartnerEnd,
+    setAwaitingPartnerEnd,
+    partnerStayedAfterDeparture,
+    setPartnerStayedAfterDeparture,
+    rejoinBlockedDismissed,
+    setRejoinBlockedDismissed,
+    endedNotice,
+    dismissEndedNotice,
+    leaveReasonOpen,
+    setLeaveReasonOpen,
+    endPartnerReasonOpen,
+    setEndPartnerReasonOpen,
+    leaveBusy,
+    submitLeaveReason,
+    openHandoff,
+    continueAfterWrapUp,
+    openPostCallFlow,
+    skipWaitingAndEnd,
+    departure,
+    initiatorCanSkipWaiting,
+    confirmExit,
+  } = useMeetingPostCallFlow({
+    socket,
+    lessonId,
+    myId,
+    isTrainer,
+    peerEndedCall,
+    lessonTimerStatus: lessonTimer.status,
+    endCall,
+    onPostCallFlowStart,
+    onDepartureInitiated,
+    pushLocalToast,
+    refreshSessionsAfterLessonEnd,
+    extensionReset: () => extensionResetRef.current?.(),
+    onPartnerAcceptedEndExtra: () => setTraineeExtendOpen(false),
+  });
+
   const networkAdaptive = useAdaptiveLessonNetwork({
-    enabled: partnerInSession && bothJoined,
+    enabled:
+      partnerInSession &&
+      bothJoined &&
+      !leaveBusy &&
+      !postCallFlowStarted &&
+      !awaitingPartnerEnd &&
+      !leaveReasonOpen,
     online: networkOnline,
     cameraEnabled,
     userCameraOffIntent,
@@ -440,16 +507,6 @@ export function MeetingSurface({
 
   const networkTierConfig =
     LESSON_NETWORK_TIER_CONFIG[networkAdaptive.mode];
-
-  const queryClient = useQueryClient();
-
-  const refreshSessionsAfterLessonEnd = useCallback(() => {
-    invalidateSessions(queryClient);
-    void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.lookup(lessonId) });
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.sessions.joinReadiness(lessonId),
-    });
-  }, [queryClient, lessonId]);
 
   const handlePeerClipsShared = useCallback(() => {
     pushLocalToast({
@@ -1136,57 +1193,6 @@ export function MeetingSurface({
     },
     [handleToggleLock, instantRecording, openAudioOutputPicker, setScreenshotSheetOpen]
   );
-
-  const {
-    handoffOpen,
-    setHandoffOpen,
-    handoffSummary,
-    handoffLoading,
-    wrapUpOpen,
-    setWrapUpOpen,
-    ratingDoneThisSession,
-    setRatingDoneThisSession,
-    gamePlanOpenedFromWrapUpRef,
-    postCallFlowStartedRef,
-    postCallFlowStarted,
-    ratingsOpen,
-    setRatingsOpen,
-    awaitingPartnerEnd,
-    setAwaitingPartnerEnd,
-    partnerStayedAfterDeparture,
-    setPartnerStayedAfterDeparture,
-    rejoinBlockedDismissed,
-    setRejoinBlockedDismissed,
-    endedNotice,
-    dismissEndedNotice,
-    leaveReasonOpen,
-    setLeaveReasonOpen,
-    endPartnerReasonOpen,
-    setEndPartnerReasonOpen,
-    leaveBusy,
-    submitLeaveReason,
-    openHandoff,
-    continueAfterWrapUp,
-    openPostCallFlow,
-    skipWaitingAndEnd,
-    departure,
-    initiatorCanSkipWaiting,
-    confirmExit,
-  } = useMeetingPostCallFlow({
-    socket,
-    lessonId,
-    myId,
-    isTrainer,
-    peerEndedCall,
-    lessonTimerStatus: lessonTimer.status,
-    endCall,
-    onPostCallFlowStart,
-    onDepartureInitiated,
-    pushLocalToast,
-    refreshSessionsAfterLessonEnd,
-    extensionReset: () => extensionResetRef.current?.(),
-    onPartnerAcceptedEndExtra: () => setTraineeExtendOpen(false),
-  });
 
   // Android FLAG_SECURE while live — blocks OS/third-party recorders (banking-style).
   useEffect(() => {

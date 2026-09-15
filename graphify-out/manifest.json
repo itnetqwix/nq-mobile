@@ -1140,13 +1140,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonArchitecture.test.ts": {
-    "mtime": 1789289992.4318988,
-    "ast_hash": "e04ab287baa7e4d2ba05623271d3fa0f",
+    "mtime": 1789489492.1618695,
+    "ast_hash": "0cf9a2ef7b76f2ec66477b781fd4487a",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonEdgeCoverage.test.ts": {
-    "mtime": 1786953486.6934173,
-    "ast_hash": "ee6c875923dcd4172a6ac949d6b575da",
+    "mtime": 1789489501.6459832,
+    "ast_hash": "a66e1f6507e6517b057b728a075b6147",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonJourney.test.ts": {
@@ -1960,8 +1960,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1789384227.136339,
-    "ast_hash": "83a220882fddb7fe62909833b0cef413",
+    "mtime": 1789489467.2275164,
+    "ast_hash": "21725c8f5fb48940449e4a8e6cac76f1",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
@@ -2005,8 +2005,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingPostCallFlow.ts": {
-    "mtime": 1789384260.402198,
-    "ast_hash": "ae565d19454e8e06c6a871895d0035b3",
+    "mtime": 1789489477.9237788,
+    "ast_hash": "d2d980c9f66d116714e6b35bb14769b1",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingScreenshotGlue.ts": {
