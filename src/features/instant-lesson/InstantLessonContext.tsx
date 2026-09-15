@@ -49,6 +49,7 @@ import {
 } from "./instantLessonRestApi";
 import type { TraineeBooking, TrainerIncoming } from "./types";
 export type { TraineeBooking, TrainerIncoming } from "./types";
+import { store } from "../../store";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import {
   setTrainerIncoming as setTrainerIncomingAction,
@@ -61,6 +62,24 @@ import {
   selectDismissedInstantLessonIds,
 } from "../../store/selectors";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
+
+/** Resolve accept-window deadline from socket/push payloads (ms). */
+function resolveIncomingExpiresAtMs(expiresAt: unknown): number {
+  let ms =
+    typeof expiresAt === "string"
+      ? new Date(expiresAt).getTime()
+      : typeof expiresAt === "number"
+        ? expiresAt
+        : NaN;
+  // Guard unix-seconds mistaken for ms.
+  if (Number.isFinite(ms) && ms > 0 && ms < 1e12) ms *= 1000;
+  if (!Number.isFinite(ms)) return Date.now() + INSTANT_ACCEPT_WINDOW_MS;
+  // Late delivery / minor clock skew: keep a short respond window.
+  if (ms <= Date.now() && Date.now() - ms < INSTANT_ACCEPT_WINDOW_MS) {
+    return Date.now() + Math.min(30_000, INSTANT_ACCEPT_WINDOW_MS);
+  }
+  return ms;
+}
 
 type InstantLessonContextValue = {
   trainerIncoming: TrainerIncoming | null;
@@ -130,6 +149,8 @@ export function InstantLessonProvider({
   const traineeBooking = useAppSelector(selectTraineeBooking);
   const dismissedLessonIds = useAppSelector(selectDismissedInstantLessonIds);
 
+  // ponytail: read Redux via getState — React closure prev was stale in socket
+  // handlers and wiped the accept modal (flash) / post-accept join UI.
   const setTrainerIncoming = useCallback(
     (
       arg:
@@ -137,10 +158,12 @@ export function InstantLessonProvider({
         | null
         | ((prev: TrainerIncoming | null) => TrainerIncoming | null)
     ) => {
-      const next = typeof arg === "function" ? arg(trainerIncoming) : arg;
+      const prev = store.getState().instantLesson.trainerIncoming;
+      const next = typeof arg === "function" ? arg(prev) : arg;
+      if (next === prev) return;
       dispatch(setTrainerIncomingAction(next));
     },
-    [dispatch, trainerIncoming]
+    [dispatch]
   );
 
   const setTraineeBooking = useCallback(
@@ -150,10 +173,12 @@ export function InstantLessonProvider({
         | null
         | ((prev: TraineeBooking | null) => TraineeBooking | null)
     ) => {
-      const next = typeof arg === "function" ? arg(traineeBooking) : arg;
+      const prev = store.getState().instantLesson.traineeBooking;
+      const next = typeof arg === "function" ? arg(prev) : arg;
+      if (next === prev) return;
       dispatch(setTraineeBookingAction(next));
     },
-    [dispatch, traineeBooking]
+    [dispatch]
   );
   const expiryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingInstantRequestRef = useRef<Record<string, unknown> | null>(null);
@@ -261,23 +286,26 @@ export function InstantLessonProvider({
       if (dismissedLessonIds.includes(String(payload.lessonId))) {
         return;
       }
+      const expiresAt = resolveIncomingExpiresAtMs(payload.expiresAt);
       clearExpiryTimer();
       setTrainerIncoming({
         lessonId: payload.lessonId,
         coachId: payload.coachId,
         traineeId: String(payload.traineeId || payload.traineeInfo?._id || ""),
         traineeInfo: payload.traineeInfo,
-        expiresAt: payload.expiresAt,
+        expiresAt,
         step: "incoming",
         minimized: false,
         duration: payload.duration,
         lessonType: payload.lessonType,
       });
       haptics.heavy();
-      scheduleExpiry(payload.expiresAt, () => {
+      scheduleExpiry(expiresAt, () => {
         void dismissInstantLessonIncomingCall(payload.lessonId);
         void endInstantLessonCall(payload.lessonId);
-        setTrainerIncoming(null);
+        setTrainerIncoming((prev) =>
+          prev && String(prev.lessonId) === String(payload.lessonId) ? null : prev
+        );
       });
 
       void (async () => {
@@ -287,7 +315,10 @@ export function InstantLessonProvider({
           return;
         }
         const nativeShown = await presentNativeInstantLessonIncoming(payload);
-        if (AppState.currentState === "active") {
+        // Re-read after await — AppState may have changed while CallKit presented.
+        // Cast: TS narrows `AppState.currentState` from the early return above.
+        const appStateAfter = AppState.currentState as string;
+        if (appStateAfter === "active") {
           void dismissInstantLessonIncomingCall(payload.lessonId);
           void dismissInstantLessonCallUi(payload.lessonId);
           void stopRinging();
@@ -308,6 +339,7 @@ export function InstantLessonProvider({
       startRinging,
       stopRinging,
       dismissedLessonIds,
+      setTrainerIncoming,
     ]
   );
 
@@ -328,12 +360,6 @@ export function InstantLessonProvider({
     const handleRequest = (payload: any) => {
       const { lessonId, coachId, traineeId, traineeInfo, expiresAt, duration, lessonType } =
         payload;
-      const expiresMs =
-        typeof expiresAt === "string"
-          ? new Date(expiresAt).getTime()
-          : typeof expiresAt === "number"
-            ? expiresAt
-            : Date.now() + INSTANT_ACCEPT_WINDOW_MS;
       applyIncomingRequest({
         lessonId: String(lessonId),
         coachId: String(coachId),
@@ -342,7 +368,7 @@ export function InstantLessonProvider({
           _id: String(traineeId),
           fullname: "Enthusiast",
         },
-        expiresAt: expiresMs,
+        expiresAt: resolveIncomingExpiresAtMs(expiresAt),
         duration,
         lessonType,
       });
@@ -411,9 +437,21 @@ export function InstantLessonProvider({
             };
           });
           setTrainerIncoming((prev) => {
-            if (!prev || String(prev.lessonId) !== String(lessonId)) return prev;
+            if (prev && String(prev.lessonId) !== String(lessonId)) return prev;
+            const base = prev ?? {
+              lessonId: String(lessonId),
+              coachId: String(coachId ?? ""),
+              traineeId: String(traineeId ?? ""),
+              traineeInfo: {
+                _id: String(traineeId ?? ""),
+                fullname: "Enthusiast",
+              },
+              expiresAt: joinMs,
+              step: "incoming" as const,
+              minimized: false,
+            };
             return {
-              ...prev,
+              ...base,
               step: "accepted",
               joinDeadlineAt: joinMs,
               expiresAt: joinMs,
@@ -421,7 +459,9 @@ export function InstantLessonProvider({
             };
           });
           scheduleExpiry(joinMs, () => {
-            setTrainerIncoming(null);
+            setTrainerIncoming((prev) =>
+              prev && String(prev.lessonId) === String(lessonId) ? null : prev
+            );
             setTraineeBooking((prev) => {
               if (!prev || String(prev.lessonId) !== String(lessonId)) return prev;
               return { ...prev, step: "expired" as const, minimized: false };
@@ -521,7 +561,18 @@ export function InstantLessonProvider({
       socket.off(EVENTS.PHASE, handlePhase);
       socket.off(EVENTS.TRAINEE_CANCELLED, handleTraineeCancelled);
     };
-  }, [socket, clearExpiryTimer, scheduleExpiry, startRinging, markLessonDismissed, invalidateSessionLists, applyInstantAcceptToSessionCache, userId]);
+  }, [
+    socket,
+    clearExpiryTimer,
+    scheduleExpiry,
+    applyIncomingRequest,
+    setTrainerIncoming,
+    setTraineeBooking,
+    markLessonDismissed,
+    invalidateSessionLists,
+    applyInstantAcceptToSessionCache,
+    userId,
+  ]);
 
   useEffect(() => {
     const incomingVisible =
@@ -826,7 +877,11 @@ export function InstantLessonProvider({
           joinDeadlineAt: joinMs,
           expiresAt: joinMs,
         });
-        scheduleExpiry(joinMs, () => setTrainerIncoming(null));
+        scheduleExpiry(joinMs, () =>
+          setTrainerIncoming((prev) =>
+            prev && String(prev.lessonId) === lessonId ? null : prev
+          )
+        );
         return;
       }
 
@@ -834,14 +889,18 @@ export function InstantLessonProvider({
       const acceptMs = acceptRaw
         ? new Date(String(acceptRaw)).getTime()
         : Date.now() + INSTANT_ACCEPT_WINDOW_MS;
+      const expiresAt = resolveIncomingExpiresAtMs(
+        Number.isFinite(acceptMs) ? acceptMs : Date.now() + INSTANT_ACCEPT_WINDOW_MS
+      );
       setTrainerIncoming({
         ...base,
         step: "incoming",
-        expiresAt: Number.isFinite(acceptMs) ? acceptMs : Date.now() + INSTANT_ACCEPT_WINDOW_MS,
+        expiresAt,
       });
-      scheduleExpiry(
-        Number.isFinite(acceptMs) ? acceptMs : Date.now() + INSTANT_ACCEPT_WINDOW_MS,
-        () => setTrainerIncoming(null)
+      scheduleExpiry(expiresAt, () =>
+        setTrainerIncoming((prev) =>
+          prev && String(prev.lessonId) === lessonId ? null : prev
+        )
       );
     },
     [accountType, userId, scheduleExpiry, dismissedLessonIds]
@@ -1030,7 +1089,11 @@ export function InstantLessonProvider({
             minimized: false,
           };
         });
-        scheduleExpiry(joinMs, () => setTrainerIncoming(null));
+        scheduleExpiry(joinMs, () =>
+          setTrainerIncoming((prev) =>
+            prev && String(prev.lessonId) === lessonId ? null : prev
+          )
+        );
         invalidateSessionLists();
         haptics.success();
       };

@@ -1,12 +1,12 @@
 /**
- * Trainer annotation toolbar — compact centered wrapping row (thumb-friendly).
- * Draw chip + tools + undo/lock/clear + color dots (earlier mobile layout).
+ * Trainer annotation toolbar — single compact horizontal scroll row (Zoom/Meet style).
  */
 
 import React from "react";
 import {
   LayoutChangeEvent,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -24,6 +24,7 @@ export type AnnotationTool =
   | "text";
 
 const STROKE_COLORS = [...meetingTheme.annotationStrokePalette];
+const ICON_SIZE = 15;
 
 type Props = {
   tool: AnnotationTool;
@@ -54,7 +55,7 @@ const TOOLS: {
   icon: IconName;
   label: string;
 }[] = [
-  { id: "freehand", icon: "draw", label: "Freehand" },
+  { id: "freehand", icon: "pencil", label: "Freehand" },
   { id: "line", icon: "minus", label: "Line" },
   { id: "rect", icon: "square-outline", label: "Rectangle" },
   { id: "circle", icon: "circle-outline", label: "Circle" },
@@ -116,132 +117,139 @@ export function MeetingAnnotationToolbar({
         </View>
       ) : null}
 
-      <View style={styles.row}>
-        <Pressable
-          onPress={() => {
-            haptics.impact();
-            onToggleDrawing();
-          }}
-          style={[styles.chip, drawingEnabled && styles.chipActive]}
-          accessibilityLabel={drawingEnabled ? "Stop drawing" : "Draw"}
+      <View style={styles.rowShell}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.rowContent}
+          keyboardShouldPersistTaps="handled"
         >
-          <Icon
-            name={drawingEnabled ? "draw" : "pen-off"}
-            size={18}
-            color={drawingEnabled ? meetingTheme.text : meetingTheme.textMuted}
-          />
-          <Text style={styles.chipText}>{drawingEnabled ? "Draw on" : "Draw"}</Text>
-        </Pressable>
+          <Pressable
+            onPress={() => {
+              haptics.impact();
+              onToggleDrawing();
+            }}
+            style={[styles.chip, drawingEnabled && styles.chipActive]}
+            accessibilityLabel={drawingEnabled ? "Stop drawing" : "Draw"}
+            accessibilityRole="button"
+          >
+            <Icon
+              name={drawingEnabled ? "pencil" : "pen-off"}
+              size={ICON_SIZE}
+              color={drawingEnabled ? meetingTheme.text : meetingTheme.textMuted}
+            />
+          </Pressable>
 
-        {drawingEnabled ? (
-          <>
-            {TOOLS.map((t) => (
-              <Pressable
-                key={t.id}
-                onPress={() => {
-                  haptics.select();
-                  onToolChange(t.id);
-                }}
-                style={({ pressed }) => [
-                  styles.toolBtn,
-                  tool === t.id && styles.toolBtnActive,
-                  pressed && styles.toolBtnPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={t.label}
-                accessibilityState={{ selected: tool === t.id }}
-              >
-                <Icon
-                  name={t.icon}
-                  size={20}
-                  color={tool === t.id ? meetingTheme.onPrimary : meetingTheme.text}
-                />
-              </Pressable>
-            ))}
-
-            {onUndo ? (
-              <Pressable
-                onPress={() => {
-                  if (!canUndo) return;
-                  haptics.tap();
-                  onUndo();
-                }}
-                disabled={!canUndo}
-                style={({ pressed }) => [
-                  styles.toolBtn,
-                  !canUndo && styles.toolBtnDisabled,
-                  pressed && canUndo && styles.toolBtnPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Undo last stroke"
-              >
-                <Icon
-                  name="arrow-undo-outline"
-                  size={20}
-                  color={canUndo ? meetingTheme.text : meetingTheme.hint}
-                />
-              </Pressable>
-            ) : null}
-
-            {canLock && onToggleLock ? (
-              <Pressable
-                onPress={() => {
-                  haptics.select();
-                  onToggleLock();
-                }}
-                style={({ pressed }) => [
-                  styles.toolBtn,
-                  lockMode && styles.toolBtnActive,
-                  pressed && styles.toolBtnPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={lockMode ? "Unlock dual scrub" : "Lock dual scrub"}
-                accessibilityState={{ selected: lockMode }}
-              >
-                <Icon
-                  name={lockMode ? "lock-closed" : "lock-open-outline"}
-                  size={20}
-                  color={lockMode ? meetingTheme.onPrimary : meetingTheme.text}
-                />
-              </Pressable>
-            ) : null}
-
-            <Pressable
-              onPress={() => {
-                haptics.warning();
-                onClear();
-              }}
-              style={({ pressed }) => [styles.toolBtn, pressed && styles.toolBtnPressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Eraser / clear drawings"
-            >
-              <Icon name="eraser" size={20} color={meetingTheme.text} />
-            </Pressable>
-
-            {STROKE_COLORS.map((c) => (
-              <Pressable
-                key={c}
-                onPress={() => {
-                  haptics.select();
-                  onColorChange(c);
-                }}
-                hitSlop={8}
-                style={styles.colorSwatchHit}
-                accessibilityRole="button"
-                accessibilityLabel={`Color ${c}`}
-                accessibilityState={{ selected: strokeColor === c }}
-              >
-                <View
-                  style={[
-                    styles.colorSwatch,
-                    { backgroundColor: c },
-                    strokeColor === c && styles.colorSwatchActive,
+          {drawingEnabled ? (
+            <>
+              {TOOLS.map((t) => (
+                <Pressable
+                  key={t.id}
+                  onPress={() => {
+                    haptics.select();
+                    onToolChange(t.id);
+                  }}
+                  style={({ pressed }) => [
+                    styles.toolBtn,
+                    tool === t.id && styles.toolBtnActive,
+                    pressed && styles.toolBtnPressed,
                   ]}
-                />
+                  accessibilityRole="button"
+                  accessibilityLabel={t.label}
+                  accessibilityState={{ selected: tool === t.id }}
+                >
+                  <Icon
+                    name={t.icon}
+                    size={ICON_SIZE}
+                    color={tool === t.id ? meetingTheme.onPrimary : meetingTheme.text}
+                  />
+                </Pressable>
+              ))}
+
+              {onUndo ? (
+                <Pressable
+                  onPress={() => {
+                    if (!canUndo) return;
+                    haptics.tap();
+                    onUndo();
+                  }}
+                  disabled={!canUndo}
+                  style={({ pressed }) => [
+                    styles.toolBtn,
+                    !canUndo && styles.toolBtnDisabled,
+                    pressed && canUndo && styles.toolBtnPressed,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Undo last stroke"
+                >
+                  <Icon
+                    name="arrow-undo-outline"
+                    size={ICON_SIZE}
+                    color={canUndo ? meetingTheme.text : meetingTheme.hint}
+                  />
+                </Pressable>
+              ) : null}
+
+              {canLock && onToggleLock ? (
+                <Pressable
+                  onPress={() => {
+                    haptics.select();
+                    onToggleLock();
+                  }}
+                  style={({ pressed }) => [
+                    styles.toolBtn,
+                    lockMode && styles.toolBtnActive,
+                    pressed && styles.toolBtnPressed,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={lockMode ? "Unlock dual scrub" : "Lock dual scrub"}
+                  accessibilityState={{ selected: lockMode }}
+                >
+                  <Icon
+                    name={lockMode ? "lock-closed" : "lock-open-outline"}
+                    size={ICON_SIZE}
+                    color={lockMode ? meetingTheme.onPrimary : meetingTheme.text}
+                  />
+                </Pressable>
+              ) : null}
+
+              <Pressable
+                onPress={() => {
+                  haptics.warning();
+                  onClear();
+                }}
+                style={({ pressed }) => [styles.toolBtn, pressed && styles.toolBtnPressed]}
+                accessibilityRole="button"
+                accessibilityLabel="Eraser / clear drawings"
+              >
+                <Icon name="eraser" size={ICON_SIZE} color={meetingTheme.text} />
               </Pressable>
-            ))}
-          </>
-        ) : null}
+
+              {STROKE_COLORS.map((c) => (
+                <Pressable
+                  key={c}
+                  onPress={() => {
+                    haptics.select();
+                    onColorChange(c);
+                  }}
+                  hitSlop={6}
+                  style={styles.colorSwatchHit}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Color ${c}`}
+                  accessibilityState={{ selected: strokeColor === c }}
+                >
+                  <View
+                    style={[
+                      styles.colorSwatch,
+                      { backgroundColor: c },
+                      strokeColor === c && styles.colorSwatchActive,
+                    ]}
+                  />
+                </Pressable>
+              ))}
+            </>
+          ) : null}
+        </ScrollView>
       </View>
     </View>
   );
@@ -250,22 +258,22 @@ export function MeetingAnnotationToolbar({
 const styles = StyleSheet.create({
   wrap: {
     position: "absolute",
-    left: 12,
-    right: 12,
+    left: 8,
+    right: 8,
     alignItems: "center",
     zIndex: 28,
-    gap: 6,
+    gap: 4,
   },
   paneSwitcher: {
     flexDirection: "row",
-    gap: 6,
-    padding: 4,
+    gap: 4,
+    padding: 3,
     borderRadius: 10,
     backgroundColor: meetingTheme.scrim,
   },
   paneTab: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 8,
     backgroundColor: meetingTheme.chipBg,
   },
@@ -274,40 +282,40 @@ const styles = StyleSheet.create({
   },
   paneTabText: {
     color: meetingTheme.bannerBody,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "600",
   },
   paneTabTextActive: {
     color: meetingTheme.text,
   },
-  row: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 8,
-    maxWidth: "96%",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 14,
+  rowShell: {
+    maxWidth: "100%",
+    borderRadius: 12,
     backgroundColor: meetingTheme.toolbarBg,
+    overflow: "hidden",
+  },
+  rowContent: {
+    flexDirection: "row",
+    flexWrap: "nowrap",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
   chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    width: 28,
+    height: 28,
     borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: meetingTheme.controlBg,
   },
   chipActive: {
     backgroundColor: meetingTheme.chipActiveGreen,
   },
-  chipText: { color: meetingTheme.text, fontSize: 12, fontWeight: "600" },
   toolBtn: {
-    width: 40,
-    height: 40,
+    width: 28,
+    height: 28,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -324,16 +332,16 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   colorSwatchHit: {
-    width: 28,
+    width: 24,
     height: 28,
     alignItems: "center",
     justifyContent: "center",
   },
   colorSwatch: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 1.5,
     borderColor: "transparent",
   },
   colorSwatchActive: {

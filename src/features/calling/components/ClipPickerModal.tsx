@@ -5,9 +5,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Dimensions,
   FlatList,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -36,10 +38,20 @@ import {
   type SharedClipsGroup,
 } from "../../clips/api/clipsApi";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { radii, space, useThemeColors, useThemedStyles } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { Icon } from "@/components/ui";
 
 const MAX_CLIPS = 2;
+const GRID_GAP = space.md;
+const GRID_PAD = space.md;
+
+type ClipPickerTab = "session" | "locker" | "trainee" | "shared" | "library";
+
+function clipCardMetrics(windowWidth: number) {
+  const cardWidth = Math.floor((windowWidth - GRID_PAD * 2 - GRID_GAP) / 2);
+  const thumbHeight = Math.round(cardWidth * 0.62);
+  return { cardWidth, thumbHeight };
+}
 
 type Props = {
   visible: boolean;
@@ -71,24 +83,111 @@ export function ClipPickerModal({
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const overlay = useOverlaySheetStyles();
+  const windowWidth = Dimensions.get("window").width;
+  const { cardWidth, thumbHeight } = useMemo(
+    () => clipCardMetrics(windowWidth),
+    [windowWidth]
+  );
   const local = useThemedStyles((palette) =>
     StyleSheet.create({
-      headerCenter: { flex: 1, alignItems: "center" },
-      gridRow: { justifyContent: "space-between", marginBottom: space.md - space.xs },
-      clipCard: { width: "47%" },
-      thumbWrap: { position: "relative", borderRadius: radii.sm, overflow: "hidden" },
+      headerCenter: { flex: 1, alignItems: "center", paddingHorizontal: space.xs },
+      clearRow: {
+        paddingHorizontal: space.md,
+        paddingTop: space.sm,
+        paddingBottom: space.md,
+        backgroundColor: palette.surfaceElevated,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: palette.border,
+      },
+      tabsWrap: {
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
+      },
+      tabsScroll: {
+        paddingHorizontal: space.md,
+        paddingVertical: space.md,
+        gap: space.sm,
+        alignItems: "center",
+      },
+      tabChip: {
+        borderRadius: radii.sm,
+        borderWidth: 1,
+        borderColor: palette.border,
+        paddingVertical: space.sm,
+        paddingHorizontal: space.md,
+        minHeight: 40,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.surfaceElevated,
+      },
+      tabChipActive: {
+        borderColor: palette.brandNavy,
+        backgroundColor: palette.brandNavy,
+      },
+      tabChipLabel: {
+        ...typography.caption,
+        fontWeight: "700",
+        color: palette.text,
+      },
+      tabChipLabelActive: { color: palette.brandTextOn },
+      gridRow: {
+        gap: GRID_GAP,
+        marginBottom: GRID_GAP,
+      },
+      thumbWrap: {
+        position: "relative",
+        width: "100%",
+        borderRadius: radii.sm,
+        overflow: "hidden",
+        backgroundColor: palette.surfaceMuted,
+      },
+      title: {
+        ...typography.bodySm,
+        fontWeight: "700",
+        color: palette.text,
+        minHeight: 36,
+        lineHeight: 18,
+      },
+      meta: {
+        ...typography.caption,
+        color: palette.textMuted,
+        marginTop: 0,
+      },
       checkWrap: {
         position: "absolute",
         top: 6,
         right: 6,
-        width: 22,
-        height: 22,
-        borderRadius: 11,
+        width: 24,
+        height: 24,
+        borderRadius: 12,
         backgroundColor: palette.brandNavy,
         alignItems: "center",
         justifyContent: "center",
       },
     })
+  );
+  const listContentStyle = useMemo(
+    () => ({
+      paddingHorizontal: GRID_PAD,
+      paddingTop: space.md,
+      paddingBottom: insets.bottom + space.xl,
+    }),
+    [insets.bottom]
+  );
+  const clipCardStyle = useMemo(
+    () => ({
+      width: cardWidth,
+      padding: space.sm,
+      gap: space.sm,
+      minHeight: thumbHeight + 72,
+      borderWidth: 2,
+    }),
+    [cardWidth, thumbHeight]
+  );
+  const thumbWrapStyle = useMemo(
+    () => ({ height: thumbHeight }),
+    [thumbHeight]
   );
   const isTraineeAudience = audience === "trainee";
   const [loading, setLoading] = useState(false);
@@ -317,6 +416,38 @@ export function ClipPickerModal({
     return lockerClips;
   }, [activeTab, sessionClips, traineeClips, lockerClips, sharedClips, libraryClips]);
 
+  const tabOptions = useMemo(() => {
+    const opts: { key: ClipPickerTab; label: string }[] = [];
+    if (sessionClips.length > 0) {
+      opts.push({ key: "session", label: t("calling.clipPicker.sessionTab") });
+    }
+    opts.push({ key: "locker", label: t("locker.myClips") });
+    if (!isTraineeAudience && tabCounts.trainee > 0) {
+      opts.push({
+        key: "trainee",
+        label: t("locker.traineeClipsTab", { defaultValue: "Enthusiast" }),
+      });
+    }
+    if (!isTraineeAudience && tabCounts.shared > 0) {
+      opts.push({ key: "shared", label: t("locker.sharedClips") });
+    }
+    if (!isTraineeAudience) {
+      opts.push({
+        key: "library",
+        label: t("calling.clipPicker.libraryTab", {
+          defaultValue: "Library",
+        }),
+      });
+    }
+    return opts;
+  }, [
+    sessionClips.length,
+    isTraineeAudience,
+    tabCounts.trainee,
+    tabCounts.shared,
+    t,
+  ]);
+
   const selectionLabel = t("calling.clipPicker.selection", {
     selected: picked.length,
     max: MAX_CLIPS,
@@ -360,7 +491,7 @@ export function ClipPickerModal({
         </View>
 
         {selectedClipIds.length > 0 ? (
-          <Pressable style={overlay.clearRow} onPress={clearAll}>
+          <Pressable style={local.clearRow} onPress={clearAll}>
             <Text style={overlay.clearText}>{t("calling.clipPicker.clearAndReturn")}</Text>
           </Pressable>
         ) : null}
@@ -383,63 +514,32 @@ export function ClipPickerModal({
           </View>
         ) : (
           <View style={overlay.body}>
-            <View style={overlay.tabsRow}>
-              {sessionClips.length > 0 ? (
-                <Pressable
-                  style={[overlay.tabBtn, activeTab === "session" && overlay.tabBtnActive]}
-                  onPress={() => setActiveTab("session")}
-                >
-                  <Text
-                    style={[overlay.tabLabel, activeTab === "session" && overlay.tabLabelActive]}
-                  >
-                    {t("calling.clipPicker.sessionTab")}
-                  </Text>
-                </Pressable>
-              ) : null}
-              <Pressable
-                style={[overlay.tabBtn, activeTab === "locker" && overlay.tabBtnActive]}
-                onPress={() => setActiveTab("locker")}
+            <View style={local.tabsWrap}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={local.tabsScroll}
               >
-                <Text style={[overlay.tabLabel, activeTab === "locker" && overlay.tabLabelActive]}>
-                  {t("locker.myClips")}
-                </Text>
-              </Pressable>
-              {!isTraineeAudience && tabCounts.trainee > 0 ? (
-                <Pressable
-                  style={[overlay.tabBtn, activeTab === "trainee" && overlay.tabBtnActive]}
-                  onPress={() => setActiveTab("trainee")}
-                >
-                  <Text
-                    style={[overlay.tabLabel, activeTab === "trainee" && overlay.tabLabelActive]}
-                  >
-                    {t("locker.traineeClipsTab", { defaultValue: "Enthusiast" })}
-                  </Text>
-                </Pressable>
-              ) : null}
-              {!isTraineeAudience && tabCounts.shared > 0 ? (
-                <Pressable
-                  style={[overlay.tabBtn, activeTab === "shared" && overlay.tabBtnActive]}
-                  onPress={() => setActiveTab("shared")}
-                >
-                  <Text
-                    style={[overlay.tabLabel, activeTab === "shared" && overlay.tabLabelActive]}
-                  >
-                    {t("locker.sharedClips")}
-                  </Text>
-                </Pressable>
-              ) : null}
-              {!isTraineeAudience ? (
-                <Pressable
-                  style={[overlay.tabBtn, activeTab === "library" && overlay.tabBtnActive]}
-                  onPress={() => setActiveTab("library")}
-                >
-                  <Text
-                    style={[overlay.tabLabel, activeTab === "library" && overlay.tabLabelActive]}
-                  >
-                    {t("locker.netqwixLibrary")}
-                  </Text>
-                </Pressable>
-              ) : null}
+                {tabOptions.map((tab) => {
+                  const active = activeTab === tab.key;
+                  return (
+                    <Pressable
+                      key={tab.key}
+                      style={[local.tabChip, active && local.tabChipActive]}
+                      onPress={() => setActiveTab(tab.key)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                    >
+                      <Text
+                        style={[local.tabChipLabel, active && local.tabChipLabelActive]}
+                        numberOfLines={1}
+                      >
+                        {tab.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
             </View>
 
             {activeClips.length === 0 ? (
@@ -460,7 +560,7 @@ export function ClipPickerModal({
               <FlatList
                 data={activeClips}
                 keyExtractor={(item, index) => `${activeTab}-${String(item._id)}-${index}`}
-                contentContainerStyle={{ padding: space.md }}
+                contentContainerStyle={listContentStyle}
                 numColumns={2}
                 columnWrapperStyle={local.gridRow}
                 renderItem={({ item: clip }) => {
@@ -477,18 +577,18 @@ export function ClipPickerModal({
                     <Pressable
                       style={[
                         overlay.card,
-                        local.clipCard,
+                        clipCardStyle,
                         selected && overlay.cardActive,
                         (isPdf || converting) && overlay.cardDisabled,
                       ]}
                       onPress={() => toggleClip(clip)}
                       disabled={isPdf || converting}
                     >
-                      <View style={local.thumbWrap}>
+                      <View style={[local.thumbWrap, thumbWrapStyle]}>
                         <ClipThumbnailImage
                           clip={clip}
-                          width={160}
-                          height={100}
+                          width={cardWidth - space.sm * 2}
+                          height={thumbHeight}
                           borderRadius={radii.sm}
                           resizeMode="cover"
                         />
@@ -498,10 +598,16 @@ export function ClipPickerModal({
                           </View>
                         ) : null}
                       </View>
-                      <Text style={overlay.title} numberOfLines={2}>
+                      <Text style={local.title} numberOfLines={2}>
                         {clip.title || clip.name || t("calling.clipPicker.untitled")}
                       </Text>
-                      {clip.category ? <Text style={overlay.meta}>{clip.category}</Text> : null}
+                      {clip.category ? (
+                        <Text style={local.meta} numberOfLines={1}>
+                          {clip.category}
+                        </Text>
+                      ) : (
+                        <Text style={local.meta}> </Text>
+                      )}
                       {isPdf ? (
                         <Text style={overlay.warning}>{t("calling.clipPicker.pdfWarning")}</Text>
                       ) : converting ? (

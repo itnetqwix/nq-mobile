@@ -196,13 +196,6 @@
     "signOutAllDone": "Signed out from all devices.",
     "continueAsGuest": "Continue as guest",
     "continueAsGuestPrefix": "Just browsing?",
-    // "lastUsed": "Last used",
-    // "lastUsedHint": {
-    //   "google": "You signed in with Google last time. Use the Google button below.",
-    //   "apple": "You signed in with Apple last time. Use the Apple button below.",
-    //   "password": "You signed in with email last time. Enter your password to continue.",
-    //   "magic-link": "Last time you used a magic link. Tap below to send one again."
-    // },
     "magicLink": {
       "entryCta": "Email me a sign-in link",
       "title": "Sign in with email",
@@ -504,6 +497,7 @@
       "emptyAll": "No videos available yet.",
       "emptyTab": "No videos in this tab yet.",
       "sessionTab": "Session",
+      "libraryTab": "Library",
       "untitled": "Untitled video",
       "pdfWarning": "PDF — open after lesson",
       "cannotPlay": "Cannot play in call",
@@ -598,6 +592,12 @@
       "cropSavedBody": "The cropped frame was uploaded to your game plan.",
       "cropFailed": "Crop failed",
       "cropFailedDefault": "Crop upload failed."
+    },
+    "network": {
+      "videoPaused": "Video paused",
+      "noConnection": "No connection",
+      "turnOn": "Turn on",
+      "dismiss": "Dismiss"
     }
   },
   "locker": {

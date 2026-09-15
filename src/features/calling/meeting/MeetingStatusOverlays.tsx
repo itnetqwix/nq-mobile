@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback } from "react";
 import { Text, View } from "react-native";
 
 import { GamePlanStatusPill } from "../components/GamePlanStatusPill";
@@ -33,6 +33,8 @@ type MeetingStatusOverlaysProps = {
   cameraEnabled: boolean;
   toggleCamera: () => void;
   meetingStatusBannerVisible: boolean;
+  /** Leave / post-call owns the screen — suppress network toast spam. */
+  suppressNetworkBanner?: boolean;
 };
 
 export function MeetingStatusOverlays({
@@ -55,10 +57,26 @@ export function MeetingStatusOverlays({
   cameraEnabled,
   toggleCamera,
   meetingStatusBannerVisible,
+  suppressNetworkBanner = false,
 }: MeetingStatusOverlaysProps) {
   const joinBannerVisible = !!(meetingStatusBanner && !statusBannerDismissed);
   const readinessTop = chromeTop + 62;
   const joinBannerTop = readinessBanner ? readinessTop + 52 : readinessTop;
+
+  const onDismissNetworkBanner = useCallback(() => {
+    setNetworkBannerDismissed(true);
+  }, [setNetworkBannerDismissed]);
+
+  const onTurnVideoBackOn = useCallback(() => {
+    networkAdaptive.markManualVideoRestore();
+    if (!cameraEnabled) toggleCamera();
+  }, [networkAdaptive, cameraEnabled, toggleCamera]);
+
+  const showNetworkBanner =
+    partnerInSession &&
+    bothJoined &&
+    !networkBannerDismissed &&
+    !suppressNetworkBanner;
 
   return (
     <>
@@ -105,17 +123,14 @@ export function MeetingStatusOverlays({
         />
       ) : null}
 
-      {partnerInSession && bothJoined && !networkBannerDismissed ? (
+      {showNetworkBanner ? (
         <NetworkLessonBanner
           mode={networkAdaptive.mode as any}
           videoPausedForNetwork={networkAdaptive.videoPausedForNetwork}
           partnerQualityLabel={partnerQualityLabel}
           topOffset={networkBannerTop}
-          onDismiss={() => setNetworkBannerDismissed(true)}
-          onTurnVideoBackOn={() => {
-            networkAdaptive.markManualVideoRestore();
-            if (!cameraEnabled) toggleCamera();
-          }}
+          onDismiss={onDismissNetworkBanner}
+          onTurnVideoBackOn={onTurnVideoBackOn}
         />
       ) : null}
 

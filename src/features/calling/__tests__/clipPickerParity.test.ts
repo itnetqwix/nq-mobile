@@ -31,6 +31,8 @@ describe("clip picker parity", () => {
     expect(modal).toContain("isPlayableVideoClip");
     expect(modal).toContain("isLikelyPdf");
     expect(modal).toContain("nextClipSelection");
+    expect(modal).toContain("tabsScroll");
+    expect(modal).toContain("clipCardMetrics");
   });
 
   it("per-tab load failure surfaces retry instead of one global spinner", () => {

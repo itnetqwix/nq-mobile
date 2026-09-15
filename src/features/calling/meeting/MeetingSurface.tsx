@@ -735,6 +735,10 @@ export function MeetingSurface({
   const [networkBannerDismissed, setNetworkBannerDismissed] = useState(false);
   const [statusBannerDismissed, setStatusBannerDismissed] = useState(false);
   const [errorBannerDismissed, setErrorBannerDismissed] = useState(false);
+  const networkBannerEpisodeRef = useRef<{
+    videoPaused: boolean;
+    offline: boolean;
+  }>({ videoPaused: false, offline: false });
   const clipEndedRef = useRef<[boolean, boolean]>([false, false]);
   const lessonStartedNotifiedRef = useRef(false);
 
@@ -782,7 +786,13 @@ export function MeetingSurface({
   });
 
   useEffect(() => {
-    setNetworkBannerDismissed(false);
+    const videoPaused = !!networkAdaptive.videoPausedForNetwork;
+    const offline = networkAdaptive.mode === "offline";
+    const prev = networkBannerEpisodeRef.current;
+    const newEpisode =
+      (videoPaused && !prev.videoPaused) || (offline && !prev.offline);
+    networkBannerEpisodeRef.current = { videoPaused, offline };
+    if (newEpisode) setNetworkBannerDismissed(false);
   }, [networkAdaptive.mode, networkAdaptive.videoPausedForNetwork]);
 
   useEffect(() => {
@@ -1611,6 +1621,13 @@ export function MeetingSurface({
         cameraEnabled={cameraEnabled}
         toggleCamera={toggleCamera}
         meetingStatusBannerVisible={!!meetingStatusBanner || !!readinessBanner}
+        suppressNetworkBanner={
+          leaveReasonOpen ||
+          endPartnerReasonOpen ||
+          postCallFlowStarted ||
+          awaitingPartnerEnd ||
+          leaveBusy
+        }
       />
 
       <MeetingClipAnnotationStage

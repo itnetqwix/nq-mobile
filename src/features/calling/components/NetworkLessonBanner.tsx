@@ -47,8 +47,8 @@ export function NetworkLessonBanner({
   if (!visible) return null;
 
   const label = isOffline
-    ? t("calling.network.noConnection")
-    : t("calling.network.videoPaused");
+    ? t("calling.network.noConnection", { defaultValue: "No connection" })
+    : t("calling.network.videoPaused", { defaultValue: "Video paused" });
 
   return (
     <View style={[styles.wrap, { top: topOffset }]} pointerEvents="box-none">

@@ -183,6 +183,7 @@ export function InstantLessonTrainerModal() {
                   onPress={promptDecline}
                   disabled={accepting}
                   size="md"
+                  fullWidth={false}
                   style={styles.flex1}
                 />
                 <Button
@@ -196,6 +197,7 @@ export function InstantLessonTrainerModal() {
                   disabled={accepting}
                   loading={accepting}
                   size="md"
+                  fullWidth={false}
                   style={styles.flex1}
                 />
               </View>
@@ -306,8 +308,14 @@ function useStyles() {
         paddingVertical: 6,
       },
       factChipText: { ...typography.caption, fontWeight: "700", color: c.brandNavy },
-      btnRow: { flexDirection: "row", gap: space.sm, marginTop: space.md, width: "100%" },
-      flex1: { flex: 1 },
+      btnRow: {
+        flexDirection: "row",
+        gap: space.sm,
+        marginTop: space.md,
+        width: "100%",
+        alignItems: "stretch",
+      },
+      flex1: { flex: 1, minWidth: 0 },
       joinNowBtn: {
         flexDirection: "row",
         alignItems: "center",

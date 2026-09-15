@@ -17,6 +17,9 @@ const ctx = fs.readFileSync(
 assert.match(ctx, /recoverConfirmedInstantJoinMs/);
 assert.match(ctx, /coachId = userId \|\| coachId/);
 assert.doesNotMatch(ctx, /focusTrainerRequestFromSession\(session\)/);
+// Stale React-closure prev wiped accept modal; must read Redux getState.
+assert.match(ctx, /store\.getState\(\)\.instantLesson\.trainerIncoming/);
+assert.match(ctx, /resolveIncomingExpiresAtMs/);
 
 const messages = fs.readFileSync(
   path.join(__dirname, "instantAcceptMessages.ts"),

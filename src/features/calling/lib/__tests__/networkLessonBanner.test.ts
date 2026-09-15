@@ -1,4 +1,6 @@
 import { shouldShowNetworkBanner } from "../../networkLessonBannerLogic";
+import fs from "fs";
+import path from "path";
 
 describe("shouldShowNetworkBanner", () => {
   it("shows when video was auto-paused for network", () => {
@@ -56,5 +58,28 @@ describe("shouldShowNetworkBanner", () => {
         partnerQualityLabel: null,
       })
     ).toBe(false);
+  });
+});
+
+describe("calling.network i18n", () => {
+  it("resolves videoPaused under calling.network (not meeting.network only)", () => {
+    const en = JSON.parse(
+      fs.readFileSync(
+        path.join(__dirname, "../../../../i18n/locales/en.json"),
+        "utf8"
+      )
+    );
+    expect(en.calling.network.videoPaused).toBe("Video paused");
+    expect(en.calling.network.noConnection).toBe("No connection");
+  });
+
+  it("MeetingSurface only resets dismiss on rising-edge episodes", () => {
+    const src = fs.readFileSync(
+      path.join(__dirname, "../../meeting/MeetingSurface.tsx"),
+      "utf8"
+    );
+    expect(src).toContain("networkBannerEpisodeRef");
+    expect(src).toContain("newEpisode");
+    expect(src).toContain("suppressNetworkBanner");
   });
 });

@@ -115,8 +115,26 @@ export function Button({
     transform: [{ scale: pressScale.value }],
   }));
 
+  // Layout styles (flex/width) must live on the Animated.View wrapper — the
+  // Pressable is nested, so `style={{ flex: 1 }}` on Pressable alone collapses
+  // to 0 width inside a row (trainer instant-lesson Accept/Decline vanished).
+  const flatStyle = StyleSheet.flatten(style) as ViewStyle | undefined;
+  const fillsParent =
+    fullWidth ||
+    flatStyle?.flex != null ||
+    flatStyle?.flexGrow != null ||
+    (flatStyle?.width != null && flatStyle.width !== undefined);
+
   return (
-    <Animated.View style={[fullWidth ? { alignSelf: "stretch" } : undefined, scaleStyle]}>
+    <Animated.View
+      style={[
+        fullWidth && flatStyle?.flex == null && flatStyle?.width == null
+          ? { alignSelf: "stretch" }
+          : undefined,
+        style,
+        scaleStyle,
+      ]}
+    >
     <Pressable
       {...rest}
       onPress={handlePress}
@@ -149,9 +167,9 @@ export function Button({
           height: sizing.height,
           paddingHorizontal: sizing.padX,
           opacity: isDisabled ? 0.55 : 1,
-          alignSelf: fullWidth ? "stretch" : "flex-start",
+          alignSelf: fillsParent ? "stretch" : "flex-start",
+          width: fillsParent ? "100%" : undefined,
         },
-        style,
       ]}
     >
       {success ? (

@@ -360,6 +360,11 @@ export function useMeetingPostCallFlow({
         onDepartureInitiated?.();
         setPartnerStayedAfterDeparture(false);
         setAwaitingPartnerTimedOut(false);
+        // Close reason sheet immediately so Android Modal teardown cannot block
+        // touch / stack under a remounting network banner during the API wait.
+        setLeaveReasonOpen(false);
+        setEndPartnerReasonOpen(false);
+        departure.clearPrompt();
         try {
           // "Confirm & End Session" fully ends the booking (not just leave-and-wait).
           // Partner still in-call gets LESSON_TIMER.ENDED via endLessonEarly.
@@ -370,9 +375,6 @@ export function useMeetingPostCallFlow({
             session_id: lessonId,
             title: "User ended session with reason",
           });
-          setLeaveReasonOpen(false);
-          departure.clearPrompt();
-          setEndPartnerReasonOpen(false);
           setAwaitingPartnerEnd(false);
           endCallThenOpenPostCall();
         } catch (err: unknown) {
@@ -389,7 +391,6 @@ export function useMeetingPostCallFlow({
           const terminal =
             /cancelled|already ended|session has ended|session not found/i.test(msg);
           if (terminal) {
-            setLeaveReasonOpen(false);
             clearTraineeBooking();
             clearTrainerIncoming();
             endCallThenOpenPostCall();
@@ -399,9 +400,6 @@ export function useMeetingPostCallFlow({
           // (e.g. trainee lacks permission to fully end the booking).
           try {
             const depRes = await initiateSessionDeparture(lessonId, reason);
-            setLeaveReasonOpen(false);
-            departure.clearPrompt();
-            setEndPartnerReasonOpen(false);
             if (isSessionEndedFromDeparture(depRes)) {
               endCallThenOpenPostCall();
               return;
