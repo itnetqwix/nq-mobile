@@ -183,7 +183,8 @@ describe("clipSeekSync", () => {
   it("resyncs when drift exceeds tier threshold", () => {
     expect(shouldResyncClipOnDrift(10, 7, 2)).toBe(true);
     expect(shouldResyncClipOnDrift(10, 9, 2)).toBe(false);
-    expect(shouldResyncClipOnDrift(10, undefined, 2)).toBe(false);
+    // Unknown local → trust trainer (trainee free-run bug if we drop).
+    expect(shouldResyncClipOnDrift(10, undefined, 2)).toBe(true);
   });
 
   it("ignores trainee heartbeats unless drift exceeds threshold", () => {
@@ -202,6 +203,15 @@ describe("clipSeekSync", () => {
         playingHeartbeat: true,
         remoteProgress: 10,
         localProgress: 7,
+        driftResyncSec: 2,
+      })
+    ).toBe(true);
+    expect(
+      shouldApplyTraineeRemoteSeek({
+        isScrubbing: false,
+        playingHeartbeat: true,
+        remoteProgress: 10,
+        localProgress: undefined,
         driftResyncSec: 2,
       })
     ).toBe(true);

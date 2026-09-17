@@ -41,9 +41,15 @@ export type LessonVideoReadiness = {
   traineeVideoReady: boolean;
   clipsInteractive: boolean;
   localReady: boolean;
+  /** Mid-play local stall (does not clear ready marks). */
+  localBuffering: boolean;
+  /** Peer mid-play stall via LESSON_VIDEO_BUFFERING relay. */
+  peerBuffering: boolean;
   reportPaneStates: (
     states: Array<{ ready: boolean; bufferedAhead?: number }>
   ) => void;
+  /** Mid-lesson stall / recover — relays to peer; calls onStallRecovered when clearing. */
+  reportMidPlayBuffering: (stalling: boolean, bufferedSeconds?: number) => void;
 };
 
 type Args = {
@@ -54,6 +60,8 @@ type Args = {
   timerStatus?: string | null;
   /** Booking/request already attached clips. Empty request → skip video wait. */
   expectSharedClips?: boolean;
+  /** Soft-resync playhead after local stall clears while remote is playing. */
+  onStallRecovered?: () => void;
 };
 
 export function useLessonVideoReadiness({
@@ -63,6 +71,7 @@ export function useLessonVideoReadiness({
   bothInLesson,
   timerStatus,
   expectSharedClips = false,
+  onStallRecovered,
 }: Args): LessonVideoReadiness {
   const [sessionPhase, setSessionPhase] = useState<LessonSessionPhase>(
     LESSON_SESSION_PHASE.WAITING_FOR_USERS
@@ -75,12 +84,17 @@ export function useLessonVideoReadiness({
   const [traineeVideoReady, setTraineeVideoReady] = useState(false);
   const [bothVideoReady, setBothVideoReady] = useState(false);
   const [localReady, setLocalReady] = useState(false);
+  const [localBuffering, setLocalBuffering] = useState(false);
+  const [peerBuffering, setPeerBuffering] = useState(false);
 
   const lastEmitRef = useRef<{ key: string; ready: boolean }>({
     key: "",
     ready: false,
   });
   const lastBufferingAtRef = useRef(0);
+  const localBufferingRef = useRef(false);
+  const onStallRecoveredRef = useRef(onStallRecovered);
+  onStallRecoveredRef.current = onStallRecovered;
   const clipKey = useMemo(() => clipKeyOf(selectedClips), [selectedClips]);
 
   useEffect(() => {
@@ -145,9 +159,23 @@ export function useLessonVideoReadiness({
 
     socket.on(LESSON_SOCKET_EVENTS.SESSION_PHASE, onPhase);
     socket.on(LESSON_SOCKET_EVENTS.STATE_SYNC, onSync);
+
+    const onPeerBuffering = (payload: {
+      sessionId?: string;
+      fromRole?: string;
+      stalling?: boolean;
+    }) => {
+      if (payload?.sessionId && String(payload.sessionId) !== String(sessionId))
+        return;
+      // Ignore our own echoes if any adapter mis-routes.
+      setPeerBuffering(payload?.stalling !== false);
+    };
+    socket.on(LESSON_SOCKET_EVENTS.VIDEO_BUFFERING, onPeerBuffering);
+
     return () => {
       socket.off(LESSON_SOCKET_EVENTS.SESSION_PHASE, onPhase);
       socket.off(LESSON_SOCKET_EVENTS.STATE_SYNC, onSync);
+      socket.off(LESSON_SOCKET_EVENTS.VIDEO_BUFFERING, onPeerBuffering);
     };
   }, [socket, sessionId]);
 
@@ -181,19 +209,37 @@ export function useLessonVideoReadiness({
   }, [socket, sessionId, selectedClips]);
 
   const emitBuffering = useCallback(
-    (bufferedSeconds?: number) => {
+    (bufferedSeconds?: number, stalling = true) => {
       if (!socket?.connected || !sessionId) return;
       const now = Date.now();
-      if (now - lastBufferingAtRef.current < 2500) return;
+      // Always allow recovery emits; throttle stalling:true floods.
+      if (stalling && now - lastBufferingAtRef.current < 2500) return;
       lastBufferingAtRef.current = now;
       const ids = selectedClips.map((c) => clipIdOf(c)).filter(Boolean);
       socket.emit(LESSON_SOCKET_EVENTS.VIDEO_BUFFERING, {
         sessionId,
         clipIds: ids,
         bufferedSeconds,
+        stalling,
       });
     },
     [socket, sessionId, selectedClips]
+  );
+
+  const reportMidPlayBuffering = useCallback(
+    (stalling: boolean, bufferedSeconds?: number) => {
+      if (stalling === localBufferingRef.current) {
+        if (stalling) emitBuffering(bufferedSeconds, true);
+        return;
+      }
+      localBufferingRef.current = stalling;
+      setLocalBuffering(stalling);
+      emitBuffering(bufferedSeconds, stalling);
+      if (!stalling) {
+        onStallRecoveredRef.current?.();
+      }
+    },
+    [emitBuffering]
   );
 
   const emitReady = useCallback(
@@ -208,7 +254,16 @@ export function useLessonVideoReadiness({
         clipIds: ids,
         bufferedSeconds,
       });
+      // Clear any mid-load stall flag so the peer drops Waiting UI.
+      socket.emit(LESSON_SOCKET_EVENTS.VIDEO_BUFFERING, {
+        sessionId,
+        clipIds: ids,
+        bufferedSeconds,
+        stalling: false,
+      });
       setLocalReady(true);
+      localBufferingRef.current = false;
+      setLocalBuffering(false);
     },
     [socket, sessionId, selectedClips]
   );
@@ -222,8 +277,11 @@ export function useLessonVideoReadiness({
     if (clipChanged) {
       lastEmitRef.current = { key: clipKey, ready: false };
       lastBufferingAtRef.current = 0;
+      localBufferingRef.current = false;
       setLocalReady(false);
       setBothVideoReady(false);
+      setLocalBuffering(false);
+      setPeerBuffering(false);
     }
     if (!bothInLesson) return;
     if (!selectedClips.length) {
@@ -355,6 +413,9 @@ export function useLessonVideoReadiness({
     traineeVideoReady,
     clipsInteractive,
     localReady,
+    localBuffering,
+    peerBuffering,
     reportPaneStates,
+    reportMidPlayBuffering,
   };
 }

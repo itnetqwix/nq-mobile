@@ -32,6 +32,9 @@ export type ClipPlayerPaneProps = {
   onProgressSeconds: (seconds: number) => void;
   onDurationSeconds: (seconds: number) => void;
   onEnded?: () => void;
+  onReady?: () => void;
+  onBufferedSeconds?: (bufferedSeconds: number, durationSeconds: number) => void;
+  onMidPlayBuffering?: (stalling: boolean) => void;
   showZoomControls?: boolean;
   onZoomIn?: () => void;
   onZoomOut?: () => void;

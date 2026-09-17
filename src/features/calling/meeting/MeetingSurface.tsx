@@ -37,7 +37,8 @@ import {
   INSTANT_LESSON_SOCKET_EVENTS,
   LESSON_SESSION_PHASE,
 } from "../../../lib/sessions/sessionContract";
-import { buildReadinessBanner } from "../lib/meetingBanner";
+import { buildClipStallBanner, buildReadinessBanner } from "../lib/meetingBanner";
+import { clipsMayLagMessage } from "../lessonNetworkTier";
 import {
   clampSeekToBufferedEnd,
   REMOTE_SEEK_BUFFER_HEADROOM_SECONDS,
@@ -527,6 +528,9 @@ export function MeetingSurface({
     onPeerClipsShared: isTrainer ? handlePeerClipsShared : undefined,
   });
 
+  const softResyncAfterStallRef = useRef(clipSync.softResyncAfterStall);
+  softResyncAfterStallRef.current = clipSync.softResyncAfterStall;
+
   const videoReadiness = useLessonVideoReadiness({
     socket,
     sessionId: lessonId,
@@ -534,6 +538,7 @@ export function MeetingSurface({
     bothInLesson: bothUsersForTimer,
     timerStatus: lessonTimer.status,
     expectSharedClips: sessionBookingClips.length > 0,
+    onStallRecovered: () => softResyncAfterStallRef.current?.(),
   });
 
   useEffect(() => {
@@ -771,6 +776,7 @@ export function MeetingSurface({
   } | null>(null);
   const paneReadyRef = useRef<[boolean, boolean]>([false, false]);
   const paneBufferedAheadRef = useRef<[number, number]>([0, 0]);
+  const paneMidPlayStallRef = useRef<[boolean, boolean]>([false, false]);
   const reportPaneStates = videoReadiness.reportPaneStates;
   const [, setClipNaturalSize] = useState<{
     width: number;
@@ -1154,6 +1160,12 @@ export function MeetingSurface({
       ]);
       void durationSeconds;
     },
+    onPaneMidPlayBuffering: (paneIndex, stalling) => {
+      paneMidPlayStallRef.current[paneIndex] = stalling;
+      const anyStall =
+        paneMidPlayStallRef.current[0] || paneMidPlayStallRef.current[1];
+      videoReadiness.reportMidPlayBuffering(anyStall);
+    },
   });
 
   const clipBufferedFractions: [number, number] = [
@@ -1287,7 +1299,14 @@ export function MeetingSurface({
         countdownSecondsLeft: videoReadiness.countdownSecondsLeft,
         localReady: videoReadiness.localReady,
         hasClips: hasSharedClips,
-      });
+      }) ||
+      buildClipStallBanner({
+        localBuffering: videoReadiness.localBuffering,
+        peerBuffering: videoReadiness.peerBuffering,
+      }) ||
+      (videoReadiness.clipsInteractive
+        ? clipsMayLagMessage(networkAdaptive.mode)
+        : null);
 
   const {
     pipBounds,

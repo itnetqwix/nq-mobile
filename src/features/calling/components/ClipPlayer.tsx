@@ -94,6 +94,8 @@ type Props = {
   onReady?: () => void;
   /** Absolute buffered end time in seconds + duration (expo-video bufferedPosition). */
   onBufferedSeconds?: (bufferedSeconds: number, durationSeconds: number) => void;
+  /** Mid-play stall (after first ready) — debounced ~500ms like web. */
+  onMidPlayBuffering?: (stalling: boolean) => void;
   onFrameLayout?: (width: number, height: number) => void;
   /** Intrinsic video dimensions (for annotation UV mapping). */
   onNaturalSize?: (width: number, height: number) => void;
@@ -138,6 +140,7 @@ export function ClipPlayer({
   onEnded,
   onReady,
   onBufferedSeconds,
+  onMidPlayBuffering,
   onFrameLayout,
   onNaturalSize,
   onAnnotationVideoRect,
@@ -148,6 +151,7 @@ export function ClipPlayer({
 }: Props) {
   const mediaUri = normalizeClipMediaUri(uri);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [midPlayBuffering, setMidPlayBuffering] = useState(false);
   const [playbackError, setPlaybackError] = useState(false);
   const [baseContainRect, setBaseContainRect] = useState<{
     x: number;
@@ -163,6 +167,12 @@ export function ClipPlayer({
   const [retryKey, setRetryKey] = useState(0);
   const loadedRef = useRef(false);
   const readyNotifiedRef = useRef(false);
+  const midPlayWaitingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+  const midPlayBufferingRef = useRef(false);
+  const onMidPlayBufferingRef = useRef(onMidPlayBuffering);
+  onMidPlayBufferingRef.current = onMidPlayBuffering;
   const pendingPlayRef = useRef(isPlaying);
   const pendingSeekMsRef = useRef<number | null>(null);
   const scrubbingRef = useRef(scrubbing);
@@ -821,6 +831,55 @@ export function ClipPlayer({
     }
   }, [player]);
 
+  const setMidPlayStall = useCallback((stalling: boolean) => {
+    if (midPlayBufferingRef.current === stalling) return;
+    midPlayBufferingRef.current = stalling;
+    setMidPlayBuffering(stalling);
+    onMidPlayBufferingRef.current?.(stalling);
+  }, []);
+
+  const evaluateMidPlayBuffer = useCallback(() => {
+    if (!loadedRef.current || playbackError) return;
+    if (scrubbingRef.current) return;
+    const buffered = player.bufferedPosition;
+    const current = player.currentTime;
+    if (typeof buffered !== "number" || !Number.isFinite(buffered)) return;
+    const ahead = buffered - (current || 0);
+    const wantsPlay = pendingPlayRef.current;
+    // Stall: intended play but little/no buffer ahead of playhead.
+    if (wantsPlay && ahead < 0.25) {
+      if (midPlayWaitingTimerRef.current) return;
+      midPlayWaitingTimerRef.current = setTimeout(() => {
+        midPlayWaitingTimerRef.current = null;
+        if (!loadedRef.current || scrubbingRef.current) return;
+        const b = player.bufferedPosition;
+        const c = player.currentTime;
+        const a =
+          typeof b === "number" && Number.isFinite(b) ? b - (c || 0) : 0;
+        if (pendingPlayRef.current && a < 0.25) {
+          setMidPlayStall(true);
+        }
+      }, 500);
+      return;
+    }
+    if (midPlayWaitingTimerRef.current) {
+      clearTimeout(midPlayWaitingTimerRef.current);
+      midPlayWaitingTimerRef.current = null;
+    }
+    if (midPlayBufferingRef.current && ahead >= 0.5) {
+      setMidPlayStall(false);
+    }
+  }, [playbackError, player, setMidPlayStall]);
+
+  useEffect(() => {
+    return () => {
+      if (midPlayWaitingTimerRef.current) {
+        clearTimeout(midPlayWaitingTimerRef.current);
+        midPlayWaitingTimerRef.current = null;
+      }
+    };
+  }, []);
+
   useEventListener(player, "statusChange", ({ status }) => {
     if (status === "error") {
       setInitialLoading(false);
@@ -902,6 +961,7 @@ export function ClipPlayer({
     onProgressSecondsRef.current?.(currentTime || 0);
     if (player.duration > 0) onDurationSecondsRef.current?.(player.duration);
     reportBuffered();
+    evaluateMidPlayBuffer();
   });
 
   useEventListener(player, "playToEnd", () => {
@@ -1140,6 +1200,11 @@ export function ClipPlayer({
           <View style={styles.loadingOverlay} pointerEvents="none">
             <ActivityIndicator size="small" color={meetingTheme.clipMuted} />
             <Text style={styles.loadingText}>Loading video…</Text>
+          </View>
+        ) : midPlayBuffering ? (
+          <View style={styles.loadingOverlay} pointerEvents="none">
+            <ActivityIndicator size="small" color={meetingTheme.clipMuted} />
+            <Text style={styles.loadingText}>Buffering…</Text>
           </View>
         ) : null}
         {showSpeedBadge ? (

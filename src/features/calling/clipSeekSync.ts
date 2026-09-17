@@ -168,7 +168,8 @@ export function shouldResyncClipOnDrift(
   localProgress: number | undefined,
   driftResyncSec: number
 ): boolean {
-  if (typeof localProgress !== "number") return false;
+  // Unknown local → trust trainer heartbeat (trainee free-run bug if we drop).
+  if (typeof localProgress !== "number") return true;
   return Math.abs(remoteProgress - localProgress) > driftResyncSec;
 }
 

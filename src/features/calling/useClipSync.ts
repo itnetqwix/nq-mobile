@@ -45,7 +45,6 @@ import {
   buildLockedSeekSocketPayload,
   shouldApplyTraineeRemoteSeek,
   shouldEmitTrainerScrub,
-  shouldResyncClipOnDrift,
 } from "./clipSeekSync";
 import { publishClipScrub } from "./clipScrubBus";
 import {
@@ -1585,12 +1584,25 @@ export function useClipSync({
       ? true
       : hiddenVideos.teacher || hiddenVideos.student;
 
-  /** Trainer: periodic playback position broadcast while clips play (drift correction). */
+  /** Both roles: track local playhead so trainee drift gates can fire. */
+  const noteLocalProgress = useCallback(
+    (videoId: string | null, progressSeconds: number) => {
+      if (!videoId || !Number.isFinite(progressSeconds)) return;
+      lastLocalProgressRef.current[String(videoId)] = progressSeconds;
+    },
+    []
+  );
+
+  /**
+   * Trainer: periodic playback position broadcast while clips play.
+   * Trainee: only notes local progress (no emit).
+   */
   const syncPlaybackProgress = useCallback(
     (videoId: string | null, progressSeconds: number) => {
-      if (!isTrainer || !socket || !sessionId || !videoId) return;
-      lastProgressByClipId.current[String(videoId)] = progressSeconds;
+      if (!videoId || !Number.isFinite(progressSeconds)) return;
       lastLocalProgressRef.current[String(videoId)] = progressSeconds;
+      if (!isTrainer || !socket || !sessionId) return;
+      lastProgressByClipId.current[String(videoId)] = progressSeconds;
       if (!isPlaying) return;
       const now = Date.now();
       const minMs =
@@ -1608,8 +1620,62 @@ export function useClipSync({
         sessionId,
       });
     },
-    [isPlaying, isTrainer, lockMode, selectedClips.length, sessionId, socket, userInfo]
+    [isPlaying, isTrainer, sessionId, socket, userInfo]
   );
+
+  /**
+   * After a mid-play stall recovers: soft-seek to last trainer progress and
+   * re-arm play if the session is still playing (no auto-pause on peer).
+   */
+  const softResyncAfterStall = useCallback(() => {
+    if (isTrainer) return;
+    if (!isPlaying) return;
+    const clips = selectedClipsRef.current;
+    if (lockModeRef.current && clips.length >= 2) {
+      const id0 = clips[0] ? clipIdOf(clips[0]) : null;
+      const id1 = clips[1] ? clipIdOf(clips[1]) : null;
+      const p0 = id0 ? lastProgressByClipId.current[String(id0)] : undefined;
+      const p1 = id1 ? lastProgressByClipId.current[String(id1)] : undefined;
+      if (typeof p0 !== "number" || typeof p1 !== "number") return;
+      const lockProgresses: [number, number] = [p0, p1];
+      setLockProgresses(lockProgresses);
+      setSeekHint({
+        videoId: "",
+        progress: p0,
+        receivedAt: Date.now(),
+        lockProgresses,
+        scrubbing: false,
+      });
+      publishClipScrub({
+        videoId: "",
+        progressSec: p0,
+        scrubbing: false,
+        lockProgresses,
+        both: true,
+      });
+      applyPlayingMapForAllClips(true);
+      return;
+    }
+    const vid =
+      activeClipIdRef.current ??
+      (clips[0] ? clipIdOf(clips[0]) : null);
+    if (!vid) return;
+    const progress = lastProgressByClipId.current[String(vid)];
+    if (typeof progress !== "number") return;
+    setSeekHint({
+      videoId: vid,
+      progress,
+      receivedAt: Date.now(),
+      scrubbing: false,
+    });
+    publishClipScrub({
+      videoId: vid,
+      progressSec: progress,
+      scrubbing: false,
+    });
+    setPlayingByClipId({ [vid]: true });
+    setIsPlaying(true);
+  }, [applyPlayingMapForAllClips, isPlaying, isTrainer]);
 
   /** Trainer: resync heartbeat while clips play (corrects trainee drift). */
   useEffect(() => {
@@ -1709,5 +1775,7 @@ export function useClipSync({
     setLayout,
     replayClipSocketState,
     syncPlaybackProgress,
+    noteLocalProgress,
+    softResyncAfterStall,
   };
 }

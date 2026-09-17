@@ -46,6 +46,7 @@ export function useMeetingClipStage(args: {
     bufferedSeconds: number,
     durationSeconds: number
   ) => void;
+  onPaneMidPlayBuffering?: (paneIndex: 0 | 1, stalling: boolean) => void;
   /** Absolute buffered end times per pane (from ClipPlayer bufferedPosition). */
   clipBufferedEndsRef?: React.MutableRefObject<[number, number]>;
 }) {
@@ -77,6 +78,7 @@ export function useMeetingClipStage(args: {
     clipsInteractive = true,
     onPaneReady,
     onPaneBuffered,
+    onPaneMidPlayBuffering,
     clipBufferedEndsRef,
   } = args;
 
@@ -177,7 +179,8 @@ export function useMeetingClipStage(args: {
           next[paneIndex] = seconds;
           return next;
         });
-        if (isTrainer && clipId) {
+        // Both roles note local playhead; only trainer emits heartbeats.
+        if (clipId) {
           clipSync.syncPlaybackProgress(clipId, seconds);
         }
       },
@@ -192,6 +195,9 @@ export function useMeetingClipStage(args: {
       onReady: () => onPaneReady?.(paneIndex as 0 | 1),
       onBufferedSeconds: (bufferedSeconds: number, durationSeconds: number) => {
         onPaneBuffered?.(paneIndex as 0 | 1, bufferedSeconds, durationSeconds);
+      },
+      onMidPlayBuffering: (stalling: boolean) => {
+        onPaneMidPlayBuffering?.(paneIndex as 0 | 1, stalling);
       },
       onEnded: () => {
         clipEndedRef.current[paneIndex] = true;

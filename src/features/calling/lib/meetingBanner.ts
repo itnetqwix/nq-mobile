@@ -38,3 +38,17 @@ export function buildReadinessBanner(
   if (input.localReady) return "Video Syncing...";
   return "Loading videos…";
 }
+
+/** Mid-lesson stall UI — does not flip sessionPhase / clipsInteractive. */
+export type ClipStallBannerInput = {
+  localBuffering: boolean;
+  peerBuffering: boolean;
+};
+
+export function buildClipStallBanner(
+  input: ClipStallBannerInput
+): string | null {
+  if (input.localBuffering) return "Buffering…";
+  if (input.peerBuffering) return "Waiting for partner's video…";
+  return null;
+}

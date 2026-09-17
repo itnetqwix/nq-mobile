@@ -1,5 +1,5 @@
 import { LESSON_SESSION_PHASE } from "../../../../lib/sessions/sessionContract";
-import { buildReadinessBanner } from "../meetingBanner";
+import { buildClipStallBanner, buildReadinessBanner } from "../meetingBanner";
 
 describe("buildReadinessBanner", () => {
   const base = {
@@ -41,5 +41,28 @@ describe("buildReadinessBanner", () => {
 
   it("skips sync copy when there are no clips", () => {
     expect(buildReadinessBanner({ ...base, hasClips: false })).toBeNull();
+  });
+});
+
+describe("buildClipStallBanner", () => {
+  it("prefers local buffering over peer waiting", () => {
+    expect(
+      buildClipStallBanner({ localBuffering: true, peerBuffering: true })
+    ).toBe("Buffering…");
+    expect(
+      buildClipStallBanner({ localBuffering: true, peerBuffering: false })
+    ).toBe("Buffering…");
+  });
+
+  it("shows waiting when only the peer is stalling", () => {
+    expect(
+      buildClipStallBanner({ localBuffering: false, peerBuffering: true })
+    ).toBe("Waiting for partner's video…");
+  });
+
+  it("returns null when neither side is stalling", () => {
+    expect(
+      buildClipStallBanner({ localBuffering: false, peerBuffering: false })
+    ).toBeNull();
   });
 });
