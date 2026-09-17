@@ -36,6 +36,19 @@ class NetQwixMeetingModule : Module() {
       Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
     }
 
+    // MediaProjection foreground capture ships next; JS falls back to view-shot.
+    Function("isNativeLessonRecordAvailable") {
+      false
+    }
+
+    AsyncFunction("startNativeLessonRecord") { _: Double, _: Double, _: Double, _: Double ->
+      throw IllegalStateException("Native lesson record not available on Android yet")
+    }
+
+    AsyncFunction("stopNativeLessonRecord") {
+      throw IllegalStateException("Native lesson record not available on Android yet")
+    }
+
     AsyncFunction("enterPipMode") { width: Double, height: Double ->
       val activity: Activity = appContext.currentActivity
         ?: throw IllegalStateException("No activity available for PiP")

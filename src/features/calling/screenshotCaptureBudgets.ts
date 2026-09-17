@@ -12,3 +12,8 @@ export const LIVE_CAPTURE_MAX_ATTEMPTS_IOS = 2;
 export const LIVE_CAPTURE_MAX_ATTEMPTS_ANDROID = 3;
 export const LIVE_CAPTURE_SETTLE_MS_IOS = 32;
 export const LIVE_CAPTURE_SETTLE_MS_ANDROID = 48;
+
+/** Encode / layout caps — keep encodes cheap for mid-lesson capture. */
+export const SCREENSHOT_JPEG_QUALITY = 0.82;
+export const SCREENSHOT_CAPTURE_MAX_WIDTH = 1080;
+export const SCREENSHOT_COMPOSITE_LAYOUT_DELAY_MS = 40;

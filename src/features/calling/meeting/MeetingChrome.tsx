@@ -246,6 +246,9 @@ export function MeetingChrome(props: {
         !!instantRecording.peerRecordingLive &&
         !instantRecording.localRecordingLive
       }
+      qualityOptions={instantRecording.captureQualityOptions}
+      selectedQuality={instantRecording.captureQuality}
+      onSelectQuality={instantRecording.setCaptureQuality}
       onStart={() => {
         if (instantRecording.openStartFlow) {
           instantRecording.openStartFlow();

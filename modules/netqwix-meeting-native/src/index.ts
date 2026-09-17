@@ -3,6 +3,14 @@ import { Platform } from "react-native";
 type NetQwixMeetingNative = {
   isPipSupported: () => boolean;
   isScreenCaptured?: () => boolean;
+  isNativeLessonRecordAvailable?: () => boolean;
+  startNativeLessonRecord?: (
+    width: number,
+    height: number,
+    bitrate: number,
+    fps: number
+  ) => Promise<void>;
+  stopNativeLessonRecord?: () => Promise<string>;
   setLessonCaptureSecure?: (enabled: boolean) => void;
   addListener?: (
     event: string,
@@ -175,6 +183,63 @@ export async function composeLessonRecording(
     if (__DEV__) {
       // eslint-disable-next-line no-console
       console.warn("[composeLessonRecording] failed", e);
+    }
+    return null;
+  }
+}
+
+/** True when ReplayKit (iOS) / MediaProjection (Android) in-app record is ready. */
+export function isNativeLessonRecordAvailable(): boolean {
+  try {
+    return !!native?.isNativeLessonRecordAvailable?.();
+  } catch {
+    return false;
+  }
+}
+
+export type NativeLessonRecordOptions = {
+  width: number;
+  height: number;
+  bitrate: number;
+  fps: number;
+};
+
+/**
+ * Start OS-backed in-app screen record for Plus+ lessons.
+ * Pair with stopNativeLessonRecord. Falls through to view-shot when unavailable.
+ */
+export async function startNativeLessonRecord(
+  opts: NativeLessonRecordOptions
+): Promise<boolean> {
+  if (!native?.startNativeLessonRecord || !isNativeLessonRecordAvailable()) {
+    return false;
+  }
+  try {
+    await native.startNativeLessonRecord(
+      Math.max(2, Math.round(opts.width)),
+      Math.max(2, Math.round(opts.height)),
+      Math.max(0, Math.round(opts.bitrate)),
+      Math.max(1, Math.round(opts.fps))
+    );
+    return true;
+  } catch (e) {
+    if (__DEV__) {
+      // eslint-disable-next-line no-console
+      console.warn("[startNativeLessonRecord] failed", e);
+    }
+    return false;
+  }
+}
+
+export async function stopNativeLessonRecord(): Promise<string | null> {
+  if (!native?.stopNativeLessonRecord) return null;
+  try {
+    const uri = await native.stopNativeLessonRecord();
+    return uri || null;
+  } catch (e) {
+    if (__DEV__) {
+      // eslint-disable-next-line no-console
+      console.warn("[stopNativeLessonRecord] failed", e);
     }
     return null;
   }

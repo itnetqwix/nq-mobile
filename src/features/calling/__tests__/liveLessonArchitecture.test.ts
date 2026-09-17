@@ -216,6 +216,36 @@ describe("live lesson architecture", () => {
     );
   });
 
+  it("recording soft-starts past missed first-frame probe and silences auto-retry alerts", () => {
+    const rec = read("useInstantLessonRecording.ts");
+    const capture = read("instantLessonRecordingCapture.ts");
+    expect(rec).toContain("soft-start with sampler");
+    expect(rec).toContain("FRAME_PROBE_ATTEMPTS");
+    expect(rec).toContain("scheduleAutoRetry");
+    expect(rec).toContain("manual?: boolean");
+    expect(rec).not.toContain(
+      "Couldn't start the lesson recording. The call is still on — try Record again."
+    );
+    expect(capture).toContain('reason: "permission" | "prepare"');
+    expect(capture).toContain("audio prepare/record failed");
+  });
+
+  it("recording capture quality picker is plan-capped and disabled while live", () => {
+    const rec = read("useInstantLessonRecording.ts");
+    const bar = read("components/RecordingBar.tsx");
+    expect(rec).toContain("captureQualityOptions");
+    expect(rec).toContain("setCaptureQuality");
+    expect(rec).toContain("allowedCaptureTiers");
+    expect(rec).toMatch(
+      /if \(startedRef\.current \|\| localRecordingLive\) return/
+    );
+    expect(bar).toContain("qualityOptions");
+    expect(bar).toContain("onSelectQuality");
+    expect(bar).toContain('uiState === "idle"');
+    expect(rec).toContain("startNativeLessonRecord");
+    expect(rec).toContain("native_screen");
+  });
+
   it("locked dual-clip onLockMode publishes scrubbing false both panes", () => {
     const sync = read("useClipSync.ts");
     expect(sync).toMatch(

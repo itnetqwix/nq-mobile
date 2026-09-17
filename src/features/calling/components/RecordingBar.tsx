@@ -6,6 +6,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { meetingTheme } from "../meetingTheme";
 import type { RecordingUiState } from "../useInstantLessonRecording";
+import type { RecordingQualityTiers } from "../recordingQuality";
 import { Icon } from "@/components/ui";
 
 type Props = {
@@ -15,6 +16,10 @@ type Props = {
   uploading?: boolean;
   disabled?: boolean;
   peerRecording?: boolean;
+  /** Capture quality ladder ≤ plan max. Hidden when < 2 options. */
+  qualityOptions?: RecordingQualityTiers[];
+  selectedQuality?: RecordingQualityTiers | null;
+  onSelectQuality?: (tier: RecordingQualityTiers) => void;
   onStart: () => void;
   onPause: () => void;
   onResume: () => void;
@@ -27,6 +32,10 @@ function formatElapsed(total: number) {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+function tierLabel(tier: RecordingQualityTiers): string {
+  return tier === "2k" ? "2K" : tier;
+}
+
 export function RecordingBar({
   visible,
   uiState,
@@ -34,6 +43,9 @@ export function RecordingBar({
   uploading = false,
   disabled = false,
   peerRecording = false,
+  qualityOptions = [],
+  selectedQuality = null,
+  onSelectQuality,
   onStart,
   onPause,
   onResume,
@@ -67,6 +79,11 @@ export function RecordingBar({
   if (!visible && !peerRecording) return null;
 
   const time = formatElapsed(elapsedSeconds);
+  const showQualityPicker =
+    visible &&
+    uiState === "idle" &&
+    qualityOptions.length > 1 &&
+    !!onSelectQuality;
 
   return (
     <View style={styles.wrap} pointerEvents="box-none">
@@ -75,6 +92,31 @@ export function RecordingBar({
           <Text style={styles.peerLabel} maxFontSizeMultiplier={1.2}>
             They’re recording
           </Text>
+        </View>
+      ) : null}
+
+      {showQualityPicker ? (
+        <View style={styles.qualityRow} accessibilityRole="radiogroup">
+          {qualityOptions.map((tier) => {
+            const active = selectedQuality === tier;
+            return (
+              <Pressable
+                key={tier}
+                onPress={() => onSelectQuality?.(tier)}
+                style={[styles.qualityChip, active && styles.qualityChipActive]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={`Record at ${tierLabel(tier)}`}
+              >
+                <Text
+                  style={[styles.qualityText, active && styles.qualityTextActive]}
+                  maxFontSizeMultiplier={1.2}
+                >
+                  {tierLabel(tier)}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       ) : null}
 
@@ -186,6 +228,31 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    flexWrap: "wrap",
+  },
+  qualityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    padding: 3,
+    borderRadius: 999,
+    backgroundColor: "rgba(0, 0, 0, 0.55)",
+  },
+  qualityChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  qualityChipActive: {
+    backgroundColor: meetingTheme.navy,
+  },
+  qualityText: {
+    color: "rgba(255, 255, 255, 0.75)",
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  qualityTextActive: {
+    color: meetingTheme.white,
   },
   chromeChip: {
     flexDirection: "row",

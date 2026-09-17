@@ -1,5 +1,6 @@
 import AVKit
 import ExpoModulesCore
+import ReplayKit
 import UIKit
 
 public class NetQwixMeetingModule: Module {
@@ -12,6 +13,13 @@ public class NetQwixMeetingModule: Module {
 
     Function("isScreenCaptured") { () -> Bool in
       UIScreen.main.isCaptured
+    }
+
+    Function("isNativeLessonRecordAvailable") { () -> Bool in
+      if #available(iOS 11.0, *) {
+        return NativeLessonScreenRecorder.isAvailable
+      }
+      return false
     }
 
     OnStartObserving {
@@ -49,6 +57,39 @@ public class NetQwixMeetingModule: Module {
     }
 
     AsyncFunction("exitPipMode") {
+    }
+
+    AsyncFunction("startNativeLessonRecord") { (
+      width: Double,
+      height: Double,
+      bitrate: Double,
+      fps: Double
+    ) in
+      if #available(iOS 11.0, *) {
+        try NativeLessonScreenRecorder.start(
+          width: Int(width),
+          height: Int(height),
+          bitrate: Int(bitrate),
+          fps: Int(fps)
+        )
+      } else {
+        throw NSError(
+          domain: "NetQwixMeeting",
+          code: 10,
+          userInfo: [NSLocalizedDescriptionKey: "iOS 11+ required"]
+        )
+      }
+    }
+
+    AsyncFunction("stopNativeLessonRecord") { () -> String in
+      if #available(iOS 11.0, *) {
+        return try NativeLessonScreenRecorder.stop()
+      }
+      throw NSError(
+        domain: "NetQwixMeeting",
+        code: 10,
+        userInfo: [NSLocalizedDescriptionKey: "iOS 11+ required"]
+      )
     }
 
     AsyncFunction("composeLessonRecording") { (

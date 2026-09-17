@@ -71,4 +71,30 @@ describe("computeMeetingChromeInsets PIP clearance", () => {
     expect(remote.position.y + CLIP_MODE_PIP.h).toBeLessThanOrEqual(dockTop + 0.5);
     expect(local.position.x).toBeGreaterThan(remote.position.x);
   });
+
+  it("annotation toolbar reserve does not double-count dual inline timeline", () => {
+    const base = computeMeetingChromeInsets({
+      safeTop: 47,
+      safeBottom: 34,
+      inClipMode: true,
+      inlineClipControls: true,
+      annotationToolbarOpen: true,
+      annotationToolbarHeight: 56,
+      actionBarHeight: 38,
+      dualInlineClipControls: false,
+    });
+    const dual = computeMeetingChromeInsets({
+      safeTop: 47,
+      safeBottom: 34,
+      inClipMode: true,
+      inlineClipControls: true,
+      annotationToolbarOpen: true,
+      annotationToolbarHeight: 56,
+      actionBarHeight: 38,
+      dualInlineClipControls: true,
+    });
+    expect(base.bottomStackReserve).toBe(56 + 4);
+    expect(dual.bottomStackReserve).toBe(base.bottomStackReserve);
+    expect(dual.mainPaneBottom).toBe(base.mainPaneBottom);
+  });
 });

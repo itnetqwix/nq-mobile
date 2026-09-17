@@ -16,9 +16,13 @@ import { captureRef as captureViewToImage } from "react-native-view-shot";
 import { composeAnnotationBurnInJpeg } from "../annotationBurnInCompose";
 import type { AnnotationProjectionOptions } from "../annotationRenderUtils";
 import type { RemoteStroke } from "../useDrawingSync";
+import {
+  SCREENSHOT_CAPTURE_MAX_WIDTH,
+  SCREENSHOT_JPEG_QUALITY,
+} from "../screenshotCaptureBudgets";
 
-const EXPORT_WIDTH = 1080;
-const EXPORT_JPEG_QUALITY = 0.96;
+const EXPORT_WIDTH = SCREENSHOT_CAPTURE_MAX_WIDTH;
+const EXPORT_JPEG_QUALITY = SCREENSHOT_JPEG_QUALITY;
 const IMAGE_SETTLE_MS = 80;
 
 export type AnnotationBurnInHostHandle = {

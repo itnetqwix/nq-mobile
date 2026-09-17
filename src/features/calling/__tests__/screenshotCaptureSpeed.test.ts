@@ -7,6 +7,9 @@ import {
   LIVE_CAPTURE_MAX_ATTEMPTS_IOS,
   LIVE_CAPTURE_SETTLE_MS_ANDROID,
   LIVE_CAPTURE_SETTLE_MS_IOS,
+  SCREENSHOT_CAPTURE_MAX_WIDTH,
+  SCREENSHOT_COMPOSITE_LAYOUT_DELAY_MS,
+  SCREENSHOT_JPEG_QUALITY,
   THUMBNAIL_RETRY_TIMEOUT_MS,
   THUMBNAIL_TIMEOUT_MS,
 } from "../screenshotCaptureBudgets";
@@ -23,5 +26,11 @@ describe("screenshot capture speed budgets", () => {
     expect(LIVE_CAPTURE_MAX_ATTEMPTS_ANDROID).toBeLessThanOrEqual(3);
     expect(LIVE_CAPTURE_SETTLE_MS_IOS).toBeLessThanOrEqual(80);
     expect(LIVE_CAPTURE_SETTLE_MS_ANDROID).toBeLessThanOrEqual(80);
+  });
+
+  it("keeps screenshot encode size/quality lean", () => {
+    expect(SCREENSHOT_JPEG_QUALITY).toBeLessThanOrEqual(0.85);
+    expect(SCREENSHOT_CAPTURE_MAX_WIDTH).toBeLessThanOrEqual(1080);
+    expect(SCREENSHOT_COMPOSITE_LAYOUT_DELAY_MS).toBeLessThanOrEqual(50);
   });
 });

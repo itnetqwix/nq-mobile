@@ -17,6 +17,11 @@ import {
 import { acceptNonBlankCapture } from "./captureQuality";
 import { composeSideBySideFrames } from "./composeSideBySideFrames";
 import { normalizeReportImageKeys } from "./reportDataUtils";
+import {
+  SCREENSHOT_CAPTURE_MAX_WIDTH,
+  SCREENSHOT_COMPOSITE_LAYOUT_DELAY_MS,
+  SCREENSHOT_JPEG_QUALITY,
+} from "./screenshotCaptureBudgets";
 import { requestScreenshotUpload, fetchSessionReport } from "./meetingReportApi";
 
 export type ScreenshotCaptureSource = {
@@ -72,12 +77,12 @@ type Args = {
 };
 
 const CAPTURE_SETTLE_MS = 16;
-const COMPOSITE_LAYOUT_DELAY_MS = 80;
+const COMPOSITE_LAYOUT_DELAY_MS = SCREENSHOT_COMPOSITE_LAYOUT_DELAY_MS;
 const MIN_CAPTURE_BYTES = 6_000;
 const UPLOAD_MIME = "image/jpeg";
-const CAPTURE_JPEG_QUALITY = 0.96;
+const CAPTURE_JPEG_QUALITY = SCREENSHOT_JPEG_QUALITY;
 const SCREEN_CAPTURE_WIDTH = Math.min(
-  1440,
+  SCREENSHOT_CAPTURE_MAX_WIDTH,
   Math.round(Dimensions.get("window").width * PixelRatio.get())
 );
 
@@ -304,8 +309,14 @@ export function useMeetingScreenshot({
       };
 
       if (acceptedFrames.length >= 2) {
-        const burned0 = await applyZoom(await burnPane(acceptedFrames[0]!, 0), 0);
-        const burned1 = await applyZoom(await burnPane(acceptedFrames[1]!, 1), 1);
+        const [pane0, pane1] = await Promise.all([
+          burnPane(acceptedFrames[0]!, 0),
+          burnPane(acceptedFrames[1]!, 1),
+        ]);
+        const [burned0, burned1] = await Promise.all([
+          applyZoom(pane0, 0),
+          applyZoom(pane1, 1),
+        ]);
         const composite = await captureCompositeFromFrames([burned0, burned1]);
         return acceptNonBlankCapture(composite);
       }

@@ -92,7 +92,7 @@ export function SessionScreenshotDetailsModal({
   const overlay = useOverlaySheetStyles();
   const insets = useSafeAreaInsets();
   const { keyboardOpen } = useKeyboardSheetInsets();
-  const scrollBottomPad = useKeyboardScrollPadding(space.md + insets.bottom);
+  const scrollBottomPad = useKeyboardScrollPadding(space.sm);
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       flex: { flex: 1 },
@@ -121,6 +121,9 @@ export function SessionScreenshotDetailsModal({
         height: 160,
         backgroundColor: palette.overlayVideo,
         borderRadius: radii.sm,
+      },
+      previewCompact: {
+        height: 72,
       },
       toolRow: {
         flexDirection: "row",
@@ -160,11 +163,17 @@ export function SessionScreenshotDetailsModal({
         minHeight: 44,
         textAlignVertical: "top",
       },
+      footer: {
+        width: "100%",
+        maxWidth: 420,
+        alignSelf: "center",
+        paddingTop: space.sm,
+        gap: space.sm,
+      },
       addBtn: {
-        marginTop: space.sm + 4,
         backgroundColor: palette.brandNavy,
         borderRadius: radii.sm,
-        paddingVertical: 10,
+        paddingVertical: 12,
         alignItems: "center",
       },
       addBtnDisabled: { opacity: 0.6 },
@@ -173,11 +182,11 @@ export function SessionScreenshotDetailsModal({
         flexDirection: "row",
         alignItems: "center",
         gap: space.sm,
-        marginBottom: space.sm,
       },
       uploadHint: { ...typography.caption, color: palette.textMuted },
       scrollContent: {
         flexGrow: 1,
+        paddingBottom: space.sm,
       },
     })
   );
@@ -321,6 +330,11 @@ export function SessionScreenshotDetailsModal({
     }
   };
 
+  const topPad = keyboardOpen
+    ? pageSheetPaddingTop(insets, 8)
+    : pageSheetPaddingTop(insets, 44);
+  const footerPad = keyboardOpen ? space.sm : space.md + insets.bottom;
+
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
       <KeyboardAvoidingView
@@ -328,56 +342,58 @@ export function SessionScreenshotDetailsModal({
         behavior={keyboardAvoidingBehavior()}
         keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
       >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View
-            style={[
-              overlay.backdrop,
-              {
-                justifyContent: "flex-start",
-                paddingHorizontal: space.md,
-                paddingBottom: space.md,
-                paddingTop: pageSheetPaddingTop(insets, 44),
-              },
+        <View
+          style={[
+            overlay.backdrop,
+            {
+              justifyContent: "flex-start",
+              paddingHorizontal: space.md,
+              paddingBottom: footerPad,
+              paddingTop: topPad,
+            },
+          ]}
+        >
+          <Pressable
+            style={[styles.closeBtn, { top: pageSheetPaddingTop(insets) }]}
+            onPress={handleClose}
+            hitSlop={12}
+          >
+            <Icon name="close" size={22} color={c.brandTextOn} />
+          </Pressable>
+
+          <ScrollView
+            style={styles.flex}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingBottom: scrollBottomPad },
             ]}
           >
-            <Pressable
-              style={[styles.closeBtn, { top: pageSheetPaddingTop(insets) }]}
-              onPress={handleClose}
-              hitSlop={12}
-            >
-              <Icon name="close" size={22} color={c.brandTextOn} />
-            </Pressable>
-
-            <ScrollView
-              style={styles.flex}
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="on-drag"
-              automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
-              contentContainerStyle={[
-                styles.scrollContent,
-                { paddingBottom: scrollBottomPad },
-              ]}
-            >
+            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
               <View style={styles.body}>
                 {previewUri ? (
                   <>
                     <ScreenshotPdfPreview
                       uri={previewUri}
                       fallbackUri={previewFallback}
-                      style={styles.preview}
+                      style={[styles.preview, keyboardOpen && styles.previewCompact]}
                       resizeMode="contain"
                     />
                     {!keyboardOpen ? (
-                    <View style={styles.toolRow}>
-                      <Pressable
-                        style={styles.toolBtn}
-                        onPress={() => setCropOpen(true)}
-                        disabled={!previewUri}
-                      >
-                        <Icon name="crop-outline" size={18} color={c.brandNavy} />
-                        <Text style={styles.toolBtnText}>{t("calling.screenshotDetails.crop")}</Text>
-                      </Pressable>
-                    </View>
+                      <View style={styles.toolRow}>
+                        <Pressable
+                          style={styles.toolBtn}
+                          onPress={() => setCropOpen(true)}
+                          disabled={!previewUri}
+                        >
+                          <Icon name="crop-outline" size={18} color={c.brandNavy} />
+                          <Text style={styles.toolBtnText}>
+                            {t("calling.screenshotDetails.crop")}
+                          </Text>
+                        </Pressable>
+                      </View>
                     ) : null}
                   </>
                 ) : loading ? (
@@ -394,54 +410,57 @@ export function SessionScreenshotDetailsModal({
                   placeholderTextColor={c.textMuted}
                   value={title}
                   onChangeText={setTitle}
+                  returnKeyType="next"
                 />
                 <TextInput
                   style={styles.input}
                   placeholder={t("calling.screenshotDetails.descriptionPlaceholder")}
                   placeholderTextColor={c.textMuted}
                   multiline
-                  numberOfLines={3}
+                  numberOfLines={keyboardOpen ? 2 : 3}
                   value={description}
                   onChangeText={setDescription}
                   blurOnSubmit
                   returnKeyType="done"
                   onSubmitEditing={Keyboard.dismiss}
                 />
-
-                {uploadPending && !imageKey ? (
-                  <View style={styles.uploadRow}>
-                    <ActivityIndicator color={c.brandNavy} size="small" />
-                    <Text style={styles.uploadHint}>
-                      {queuedSave
-                        ? t("calling.screenshotDetails.uploadingQueued")
-                        : t("calling.screenshotDetails.uploading")}
-                    </Text>
-                  </View>
-                ) : null}
-                <Pressable
-                  style={[
-                    styles.addBtn,
-                    (saving || (!previewUri && !imageKey)) && styles.addBtnDisabled,
-                  ]}
-                  onPress={() => void handleAdd()}
-                  disabled={saving || (!previewUri && !imageKey)}
-                >
-                  {saving ? (
-                    <ActivityIndicator color={c.brandTextOn} />
-                  ) : (
-                    <Text style={styles.addBtnText}>
-                      {uploadPending && !imageKey
-                        ? queuedSave
-                          ? t("calling.screenshotDetails.queued")
-                          : t("calling.screenshotDetails.saveWhenUpload")
-                        : t("calling.screenshotDetails.add")}
-                    </Text>
-                  )}
-                </Pressable>
               </View>
-            </ScrollView>
+            </TouchableWithoutFeedback>
+          </ScrollView>
+
+          <View style={styles.footer}>
+            {uploadPending && !imageKey ? (
+              <View style={styles.uploadRow}>
+                <ActivityIndicator color={c.brandNavy} size="small" />
+                <Text style={styles.uploadHint}>
+                  {queuedSave
+                    ? t("calling.screenshotDetails.uploadingQueued")
+                    : t("calling.screenshotDetails.uploading")}
+                </Text>
+              </View>
+            ) : null}
+            <Pressable
+              style={[
+                styles.addBtn,
+                (saving || (!previewUri && !imageKey)) && styles.addBtnDisabled,
+              ]}
+              onPress={() => void handleAdd()}
+              disabled={saving || (!previewUri && !imageKey)}
+            >
+              {saving ? (
+                <ActivityIndicator color={c.brandTextOn} />
+              ) : (
+                <Text style={styles.addBtnText}>
+                  {uploadPending && !imageKey
+                    ? queuedSave
+                      ? t("calling.screenshotDetails.queued")
+                      : t("calling.screenshotDetails.saveWhenUpload")
+                    : t("calling.screenshotDetails.add")}
+                </Text>
+              )}
+            </Pressable>
           </View>
-        </TouchableWithoutFeedback>
+        </View>
       </KeyboardAvoidingView>
 
       <ReportImageCropModal

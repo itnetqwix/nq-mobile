@@ -98,7 +98,7 @@
     "expo-localization": "~55.0.16",
     "expo-media-library": "~55.0.18",
     "expo-notifications": "~55.0.24",
-    "expo-observe": "~0.2.3",
+    "expo-observe": "~0.2.6",
     "expo-print": "~55.0.16",
     "expo-screen-orientation": "~55.0.20",
     "expo-secure-store": "~55.0.15",

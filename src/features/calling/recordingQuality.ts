@@ -1,6 +1,8 @@
 /**
  * Plan-tier capture quality (mirrors nq-backend-main recordingQuality).
- * Plus → 360p; Pro → 1080p; Max → 2K (1440p). Never upscale past source.
+ * Ladder: 360p / 720p / 1080p / 2K (1440p). No 480p rung.
+ * Caps: Plus → 360p; Pro → 1080p; Max → 2K. Free → cannot record.
+ * Capture picker may only offer steps ≤ plan max (never upscale).
  */
 
 export type StoragePlanId = "free" | "plus_5gb" | "pro_10gb" | "max_25gb";
@@ -46,6 +48,42 @@ export function recordingQualityLabelFromLongEdge(
   if (long <= 720) return "720p";
   if (long <= 1080) return "1080p";
   return "2K";
+}
+
+export type RecordingQualityTiers = "360p" | "720p" | "1080p" | "2k";
+
+const QUALITY_LADDER: { tier: RecordingQualityTiers; longEdge: number }[] = [
+  { tier: "360p", longEdge: 360 },
+  { tier: "720p", longEdge: 720 },
+  { tier: "1080p", longEdge: 1080 },
+  { tier: "2k", longEdge: 1440 },
+];
+
+/**
+ * Rendition / capture picker ladder capped at `capLongEdge` (usually the
+ * actor's plan max), and never exceeding `sourceLongEdge` when known.
+ */
+export function recordingQualityLadder(
+  capLongEdge: number,
+  sourceLongEdge = 0
+): { tier: RecordingQualityTiers; longEdge: number }[] {
+  const cap = Math.max(0, Math.round(Number(capLongEdge) || 0));
+  if (cap <= 0) return [];
+  const srcCap = sourceLongEdge > 0 ? Math.min(cap, sourceLongEdge) : cap;
+  const steps = QUALITY_LADDER.filter((s) => s.longEdge <= srcCap);
+  return steps.length > 0 ? steps : [QUALITY_LADDER[0]!];
+}
+
+/** Tier labels the capture UI may offer for a plan/source cap. */
+export function allowedCaptureTiers(
+  capLongEdge: number,
+  sourceLongEdge = 0
+): RecordingQualityTiers[] {
+  return recordingQualityLadder(capLongEdge, sourceLongEdge).map((s) => s.tier);
+}
+
+export function longEdgeForTier(tier: RecordingQualityTiers): number {
+  return QUALITY_LADDER.find((s) => s.tier === tier)?.longEdge ?? 0;
 }
 
 export function recordingQualityLabel(planId: unknown): string | null {

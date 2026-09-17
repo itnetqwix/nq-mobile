@@ -24,7 +24,7 @@ export type AnnotationTool =
   | "text";
 
 const STROKE_COLORS = [...meetingTheme.annotationStrokePalette];
-const ICON_SIZE = 15;
+const ICON_SIZE = 20;
 
 type Props = {
   tool: AnnotationTool;
@@ -298,13 +298,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "nowrap",
     alignItems: "center",
-    gap: 4,
+    gap: 6,
     paddingHorizontal: 8,
     paddingVertical: 6,
   },
   chip: {
-    width: 28,
-    height: 28,
+    width: 36,
+    height: 36,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -314,8 +314,8 @@ const styles = StyleSheet.create({
     backgroundColor: meetingTheme.chipActiveGreen,
   },
   toolBtn: {
-    width: 28,
-    height: 28,
+    width: 36,
+    height: 36,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -332,15 +332,15 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   colorSwatchHit: {
-    width: 24,
-    height: 28,
+    width: 28,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
   },
   colorSwatch: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
     borderWidth: 1.5,
     borderColor: "transparent",
   },

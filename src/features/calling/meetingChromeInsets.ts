@@ -8,7 +8,7 @@ export const STAGE_TOP_CLEARANCE = 52;
 /** Height of the DualVideoStrip shown below clips in clip mode. */
 export const DUAL_VIDEO_STRIP_HEIGHT = 102;
 /** Default single-row annotation toolbar height before onLayout measurement. */
-export const ANNOTATION_TOOLBAR_HEIGHT = 52;
+export const ANNOTATION_TOOLBAR_HEIGHT = 56;
 
 export type MeetingChromeInsetInput = {
   safeTop: number;
@@ -30,7 +30,8 @@ export function computeMeetingChromeInsets(input: MeetingChromeInsetInput) {
   const annotationToolbarOpen = input.annotationToolbarOpen ?? false;
   const annotationToolbarHeight =
     input.annotationToolbarHeight ?? ANNOTATION_TOOLBAR_HEIGHT;
-  const dualInlineClipControls = input.dualInlineClipControls ?? false;
+  // dualInlineClipControls is still accepted for callers; timeline is inside the stage
+  // so it must not add a second reserve when the annotation toolbar is open.
 
   const bottomChrome = input.safeBottom + 8;
   const actionReserve = actionBarHeight + 10;
@@ -40,9 +41,7 @@ export function computeMeetingChromeInsets(input: MeetingChromeInsetInput) {
     inClipMode && !inlineClipControls ? clipTimelineReserve : 0;
   const videoStripReserve = 0;
   const annotationReserve = annotationToolbarOpen
-    ? annotationToolbarHeight +
-      4 +
-      (dualInlineClipControls ? CLIP_TIMELINE_HEIGHT + 6 : 0)
+    ? annotationToolbarHeight + 4
     : 0;
   const bottomStackReserve = annotationReserve;
 

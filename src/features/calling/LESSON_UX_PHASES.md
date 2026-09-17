@@ -69,7 +69,7 @@ Precall may show `mixed_client_warning` only when the **peer is on web** — not
 | Epic | Status | Notes |
 |------|--------|--------|
 | Web client in same native lesson | Deferred | `mixed_client_warning` in precall only when peer is on web |
-| OS-level screen recording | Deferred | ReplayKit / MediaProjection — separate native epic |
+| OS-level screen recording | Partial | iOS ReplayKit in-app for Plus+ via `startNativeLessonRecord`; Android still view-shot until MediaProjection. Third-party OS record remains blocked. |
 | PiP multi-tile composite | Deferred | Coach + trainee composite in PiP window |
 | `MeetingClipToolbar` | Deferred | Tools live on `TimeRemaining` toolbar |
 
