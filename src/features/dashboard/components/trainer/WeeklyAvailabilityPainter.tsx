@@ -31,7 +31,7 @@ const DAYS = [
   "sunday",
 ] as const;
 
-/** Full 24-hour day; trainers paint anywhere from midnight to 11 PM block. */
+/** Full 24-hour day; trainers paint anywhere from midnight through end of day (clamped to 23:59). */
 const START_HOUR = 0;
 const END_HOUR = 23;
 
@@ -531,7 +531,9 @@ function gridToDays(grid: boolean[][], cellMinutes: CellMinutes): PainterDay[] {
       while (r < totalRows && grid[r][col]) r++;
       const end = r;
       const startMin = START_HOUR * 60 + start * cellMinutes;
-      const endMin = START_HOUR * 60 + end * cellMinutes;
+      let endMin = START_HOUR * 60 + end * cellMinutes;
+      // Full-day paint lands on 24:00 — clamp to 23:59 so inventory sync accepts it.
+      if (endMin >= 24 * 60) endMin = 23 * 60 + 59;
       slots.push({
         start_time: formatHm(startMin),
         end_time: formatHm(endMin),

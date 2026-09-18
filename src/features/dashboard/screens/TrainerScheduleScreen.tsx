@@ -128,20 +128,24 @@ function validate(days: DayState[]): string | null {
   return null;
 }
 
-/** Full-day grid: every 30 min, 12:00 AM (hour 0) through 11:30 PM (hour 23). */
+/** Full-day grid: every 30 min, 12:00 AM (hour 0) through 11:30 PM; end can also be 11:59 PM. */
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
-const MINUTES = [0, 30];
+const START_MINUTES = [0, 30];
+const END_MINUTES = [0, 30, 59];
 
 function TimePickerModal({
   visible,
   initial,
   title,
+  allowEndOfDay = false,
   onCancel,
   onConfirm,
 }: {
   visible: boolean;
   initial: string;
   title: string;
+  /** When editing end time, include :59 for end-of-day (11:59 PM). */
+  allowEndOfDay?: boolean;
   onCancel: () => void;
   onConfirm: (next: string) => void;
 }) {
@@ -150,6 +154,7 @@ function TimePickerModal({
   const init = parseHms(initial);
   const [hour, setHour] = useState(init.hour);
   const [minute, setMinute] = useState(init.minute);
+  const minuteOptions = allowEndOfDay ? END_MINUTES : START_MINUTES;
 
   useEffect(() => {
     if (visible) {
@@ -197,7 +202,7 @@ function TimePickerModal({
             <View style={styles.pickerCol}>
               <Text style={styles.pickerColTitle}>{t("trainerAvailability.pickerMinute")}</Text>
               <ScrollView style={styles.pickerScroll} showsVerticalScrollIndicator={false}>
-                {MINUTES.map((m) => {
+                {minuteOptions.map((m) => {
                   const on = minute === m;
                   return (
                     <Pressable
@@ -337,7 +342,7 @@ export function TrainerScheduleScreen() {
               slots: [
                 ...d.slots,
                 fullDay
-                  ? { start_time: "0:00:00", end_time: "23:30:00" }
+                  ? { start_time: "0:00:00", end_time: "23:59:00" }
                   : { start_time: "9:00:00", end_time: "10:00:00" },
               ],
             }
@@ -542,6 +547,7 @@ export function TrainerScheduleScreen() {
               ? t("trainerAvailability.setStartTime")
               : t("trainerAvailability.setEndTime")
           }
+          allowEndOfDay={editing.field === "end_time"}
           initial={
             days[editing.dayIdx]?.slots[editing.slotIdx]?.[editing.field] ?? "9:00:00"
           }
