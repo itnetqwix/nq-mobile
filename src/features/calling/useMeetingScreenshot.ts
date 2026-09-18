@@ -59,7 +59,10 @@ type Args = {
   onCaptured?: (payload: ScreenshotCapturedPayload) => void;
   /** Called when background upload completes so UI can enable Save. */
   onUploadReady?: (imageKey: string) => void;
-  onUploadFailed?: (message: string) => void;
+  onUploadFailed?: (
+    message: string,
+    meta?: { localUri: string; pendingKey?: string; pendingUrl?: string }
+  ) => void;
   /**
    * Burn annotations onto a capture.
    * Pass `paneIndex` for dual-clip frames so UV maps to that clip only
@@ -85,16 +88,6 @@ const SCREEN_CAPTURE_WIDTH = Math.min(
   SCREENSHOT_CAPTURE_MAX_WIDTH,
   Math.round(Dimensions.get("window").width * PixelRatio.get())
 );
-
-function extractImageKeyFromPresignResponse(
-  presignBody: unknown,
-  uploadUrl: string
-): string {
-  return (
-    resolvePresignedObjectKey(presignBody, uploadUrl) ??
-    `file-${Date.now()}.jpg`
-  );
-}
 
 function delay(ms: number) {
   return new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -151,18 +144,6 @@ export function useMeetingScreenshot({
       /** keep local list */
     }
   }, [sessionId, traineeId, trainerId]);
-
-  const uploadPng = useCallback(
-    async (localUri: string, presignBody: unknown) => {
-      const uploadUrl = extractPresignedPutUrl(presignBody);
-      if (!uploadUrl) {
-        throw new Error("No upload URL returned");
-      }
-      await putFileToPresignedUrl(uploadUrl, localUri, UPLOAD_MIME);
-      return extractImageKeyFromPresignResponse(presignBody, uploadUrl);
-    },
-    []
-  );
 
   const tryViewShot = useCallback(
     async (ref: RefObject<View | null>, extra?: Record<string, unknown>) => {
@@ -254,7 +235,7 @@ export function useMeetingScreenshot({
           format: "jpg",
           quality: CAPTURE_JPEG_QUALITY,
           result: "tmpfile",
-          width: 1923,
+          width: SCREENSHOT_CAPTURE_MAX_WIDTH,
         })
       );
       setCompositeFrameUris([]);
@@ -338,11 +319,20 @@ export function useMeetingScreenshot({
   const runBackgroundUpload = useCallback(
     (localUri: string, presignPromise: Promise<unknown>, generation: number) => {
       void (async () => {
+        let pendingKey: string | undefined;
+        let pendingUrl: string | undefined;
         try {
           const presignBody = await presignPromise;
           if (uploadGenerationRef.current !== generation) return;
-          const imageKey = await uploadPng(localUri, presignBody);
+          pendingUrl = extractPresignedPutUrl(presignBody) || undefined;
+          if (!pendingUrl) {
+            throw new Error("No upload URL returned");
+          }
+          pendingKey =
+            resolvePresignedObjectKey(presignBody, pendingUrl) || undefined;
+          await putFileToPresignedUrl(pendingUrl, localUri, UPLOAD_MIME);
           if (uploadGenerationRef.current !== generation) return;
+          const imageKey = pendingKey || `file-${Date.now()}.jpg`;
           setCaptureCount((n) => n + 1);
           setScreenshotKeys((prev) => [...new Set([...prev, imageKey])]);
           onUploadReady?.(imageKey);
@@ -350,12 +340,12 @@ export function useMeetingScreenshot({
           if (uploadGenerationRef.current !== generation) return;
           const msg =
             e instanceof Error ? e.message : "Could not upload screenshot.";
-          onUploadFailed?.(msg);
+          onUploadFailed?.(msg, { localUri, pendingKey, pendingUrl });
           if (__DEV__) console.warn("[meeting] screenshot upload failed", e);
         }
       })();
     },
-    [onUploadFailed, onUploadReady, uploadPng]
+    [onUploadFailed, onUploadReady]
   );
 
   const takeScreenshot = useCallback(

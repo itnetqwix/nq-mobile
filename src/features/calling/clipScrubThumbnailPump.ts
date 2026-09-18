@@ -35,15 +35,15 @@ const THUMB_MAX_WIDTH = 240;
 const PLAYER_THUMB_BUDGET_MS = 250;
 const URI_THUMB_BUDGET_MS = 400;
 /**
- * Local-file stills for ~10fps scrub. Idle only, full await.
+ * Local-file stills for ~20fps scrub. Idle only, full await.
  * Parallel workers cut seed from ~5s → ~1.5s (MMR is mostly serial but overlap helps).
  */
 const URI_FILL_CONCURRENCY = 3;
 /** Log every Nth uri-ok (full spam was drowning the JS thread mid-scrub). */
 const URI_OK_LOG_EVERY = 8;
-const REQUEST_THROTTLE_MS = 48;
-/** 100ms = 10 stills/sec. */
-const CACHE_BUCKET_SEC = 0.1;
+const REQUEST_THROTTLE_MS = 32;
+/** 50ms = 20 stills/sec. */
+const CACHE_BUCKET_SEC = 0.05;
 const PREWARM_BATCH_BUDGET_MS = 4000;
 const BUILD = "scrub-v7";
 

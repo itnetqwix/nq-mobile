@@ -228,7 +228,15 @@ function isPdfPlanItem(item: Record<string, unknown>): boolean {
   return pdfStatus === "pending" || pdfStatus === "ready" || pdfStatus === "failed";
 }
 
-function recordingDurationLabel(session: SessionPlanMeta | undefined): string | null {
+function recordingDurationLabel(
+  session: SessionPlanMeta | undefined,
+  take?: SessionRecordingTake | null
+): string | null {
+  const takeSecs = Number(take?.duration_seconds ?? 0);
+  if (takeSecs > 0) {
+    const mins = Math.max(1, Math.round(takeSecs / 60));
+    return `${mins} min`;
+  }
   const mins =
     Number(session?.duration_minutes ?? 0) + Number(session?.total_extended_minutes ?? 0);
   if (mins > 0) return `${mins} min`;
@@ -820,8 +828,8 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                 {filteredPlans.map(({ item, sectionDate, take: rowTake }, index) => {
                   const reportData = (item.reportData as { imageUrl?: string; title?: string }[] | undefined)?.[0];
                   const session = item.session as SessionPlanMeta | undefined;
-                  const durationLabel = recordingDurationLabel(session);
                   const take = mode === "recordings" ? rowTake ?? visibleTake(item, myId) : visibleTake(item, myId);
+                  const durationLabel = recordingDurationLabel(session, take);
                   const takeTag = mode === "recordings" && take ? recordingTakeLabel(take) : null;
                   const title =
                     mode === "recordings"

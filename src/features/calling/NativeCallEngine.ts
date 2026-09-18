@@ -36,6 +36,7 @@ import {
   LESSON_NETWORK_TIER_CONFIG,
   type LessonNetworkTier,
 } from "./lessonNetworkTier";
+import { isBenignWebRtcSignalingError } from "./webrtcSignalingErrors";
 import type {
   CallEngineStatus,
   CallParticipant,
@@ -664,7 +665,7 @@ export class NativeCallEngine {
         );
         await this.drainPendingIce();
       } catch (err) {
-        this.events.onError?.(err as Error);
+        this.emitSignalingError(err);
       }
     };
 
@@ -939,7 +940,7 @@ export class NativeCallEngine {
         userInfo: this.buildUserInfo(),
       });
     } catch (err) {
-      this.events.onError?.(err as Error);
+      this.emitSignalingError(err);
     }
   }
 
@@ -963,6 +964,16 @@ export class NativeCallEngine {
     } finally {
       this.offerInFlight = false;
     }
+  }
+
+  /** Log renegotiation races; only surface real failures to the UI. */
+  private emitSignalingError(err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (isBenignWebRtcSignalingError(message)) {
+      log("benign signaling error", message);
+      return;
+    }
+    this.events.onError?.(err instanceof Error ? err : new Error(message));
   }
 
   private emitJoin() {

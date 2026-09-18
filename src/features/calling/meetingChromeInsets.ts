@@ -2,9 +2,9 @@
 export const ACTION_BAR_HEIGHT = 38;
 /** Slim web-parity dock (~28 play + padding) + gap above action bar. */
 export const CLIP_TIMELINE_HEIGHT = 48;
-export const TOP_CHROME_HEIGHT = 44;
+export const TOP_CHROME_HEIGHT = 38;
 /** Web `--meeting-stage-top` parity: black band above video for timer/tools. */
-export const STAGE_TOP_CLEARANCE = 52;
+export const STAGE_TOP_CLEARANCE = 46;
 /** Height of the DualVideoStrip shown below clips in clip mode. */
 export const DUAL_VIDEO_STRIP_HEIGHT = 102;
 /** Default single-row annotation toolbar height before onLayout measurement. */

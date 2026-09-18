@@ -1,5 +1,5 @@
 /**
- * Post-capture screenshot details — web `screenshotDetails.jsx` parity.
+ * Post-capture screenshot details — keyboard-safe page sheet.
  */
 
 import React, { useCallback, useEffect, useState } from "react";
@@ -7,20 +7,18 @@ import {
   ActivityIndicator,
   Alert,
   Keyboard,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
-  TextInput,
-  TouchableWithoutFeedback,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-
-import { fetchSessionReport, requestCropImageUpload, saveScreenshotToReport } from "../meetingReportApi";
+import {
+  fetchSessionReport,
+  requestCropImageUpload,
+  saveScreenshotToReport,
+} from "../meetingReportApi";
 import { putFileToPresignedUrl } from "../../../lib/presignedPut";
 import {
   extractPresignedPutUrl,
@@ -37,18 +35,10 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { ReportImageCropModal } from "./ReportImageCropModal";
 import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import {
-  pageSheetPaddingTop,
-  useOverlaySheetStyles,
-} from "../../../lib/ui/useOverlaySheetStyles";
-import {
-  keyboardAvoidingBehavior,
-} from "../../../lib/keyboard";
-import { useKeyboardScrollPadding } from "../../../lib/keyboard/useKeyboardScrollPadding";
+import { Button, FormField, Icon } from "../../../components/ui";
+import { KeyboardFormModal } from "../../../components/ui/KeyboardFormModal";
 import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { Icon } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -89,41 +79,40 @@ export function SessionScreenshotDetailsModal({
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
-  const overlay = useOverlaySheetStyles();
   const insets = useSafeAreaInsets();
   const { keyboardOpen } = useKeyboardSheetInsets();
-  const scrollBottomPad = useKeyboardScrollPadding(space.sm);
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
-      flex: { flex: 1 },
+      header: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginBottom: space.md,
+        paddingTop: space.sm,
+      },
+      headerTitle: {
+        ...typography.titleSm,
+        fontWeight: "800",
+        color: palette.text,
+        flex: 1,
+        paddingRight: space.sm,
+      },
       closeBtn: {
-        position: "absolute",
-        top: 48,
-        right: space.lg,
-        zIndex: 10,
-        width: 32,
-        height: 32,
+        width: 36,
+        height: 36,
         borderRadius: radii.pill,
-        backgroundColor: palette.brandNavy,
+        backgroundColor: palette.surfaceMuted,
         alignItems: "center",
         justifyContent: "center",
       },
-      body: {
-        backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.md,
-        padding: space.md,
-        width: "100%",
-        maxWidth: 420,
-        alignSelf: "center",
-      },
       preview: {
         width: "100%",
-        height: 160,
+        height: 168,
         backgroundColor: palette.overlayVideo,
-        borderRadius: radii.sm,
+        borderRadius: radii.md,
       },
       previewCompact: {
-        height: 72,
+        height: 88,
       },
       toolRow: {
         flexDirection: "row",
@@ -135,8 +124,9 @@ export function SessionScreenshotDetailsModal({
         flexDirection: "row",
         alignItems: "center",
         gap: space.xs,
-        paddingVertical: 6,
-        paddingHorizontal: 10,
+        paddingVertical: 8,
+        paddingHorizontal: 12,
+        minHeight: 44,
         borderRadius: radii.sm,
         borderWidth: 1,
         borderColor: palette.brandNavy,
@@ -152,42 +142,21 @@ export function SessionScreenshotDetailsModal({
         ...typography.bodySm,
         color: palette.textMuted,
       },
-      input: {
-        marginTop: space.sm + 4,
-        borderWidth: 1,
-        borderColor: palette.border,
-        borderRadius: radii.sm,
-        padding: 10,
-        fontSize: 14,
-        color: palette.text,
-        minHeight: 44,
-        textAlignVertical: "top",
+      fieldGap: {
+        marginTop: space.md,
+      },
+      notesInput: {
+        textAlignVertical: "top" as const,
       },
       footer: {
-        width: "100%",
-        maxWidth: 420,
-        alignSelf: "center",
-        paddingTop: space.sm,
         gap: space.sm,
       },
-      addBtn: {
-        backgroundColor: palette.brandNavy,
-        borderRadius: radii.sm,
-        paddingVertical: 12,
-        alignItems: "center",
-      },
-      addBtnDisabled: { opacity: 0.6 },
-      addBtnText: { color: palette.brandTextOn, fontWeight: "700", fontSize: 15 },
       uploadRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.sm,
       },
-      uploadHint: { ...typography.caption, color: palette.textMuted },
-      scrollContent: {
-        flexGrow: 1,
-        paddingBottom: space.sm,
-      },
+      uploadHint: { ...typography.caption, color: palette.textMuted, flex: 1 },
     })
   );
   const [title, setTitle] = useState("");
@@ -330,104 +299,22 @@ export function SessionScreenshotDetailsModal({
     }
   };
 
-  const topPad = keyboardOpen
-    ? pageSheetPaddingTop(insets, 8)
-    : pageSheetPaddingTop(insets, 44);
-  const footerPad = keyboardOpen ? space.sm : space.md + insets.bottom;
+  const addDisabled = saving || (!previewUri && !imageKey);
+  const addLabel =
+    uploadPending && !imageKey
+      ? queuedSave
+        ? t("calling.screenshotDetails.queued")
+        : t("calling.screenshotDetails.saveWhenUpload")
+      : t("calling.screenshotDetails.add");
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={keyboardAvoidingBehavior()}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
-      >
-        <View
-          style={[
-            overlay.backdrop,
-            {
-              justifyContent: "flex-start",
-              paddingHorizontal: space.md,
-              paddingBottom: footerPad,
-              paddingTop: topPad,
-            },
-          ]}
-        >
-          <Pressable
-            style={[styles.closeBtn, { top: pageSheetPaddingTop(insets) }]}
-            onPress={handleClose}
-            hitSlop={12}
-          >
-            <Icon name="close" size={22} color={c.brandTextOn} />
-          </Pressable>
-
-          <ScrollView
-            style={styles.flex}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
-            contentContainerStyle={[
-              styles.scrollContent,
-              { paddingBottom: scrollBottomPad },
-            ]}
-          >
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-              <View style={styles.body}>
-                {previewUri ? (
-                  <>
-                    <ScreenshotPdfPreview
-                      uri={previewUri}
-                      fallbackUri={previewFallback}
-                      style={[styles.preview, keyboardOpen && styles.previewCompact]}
-                      resizeMode="contain"
-                    />
-                    {!keyboardOpen ? (
-                      <View style={styles.toolRow}>
-                        <Pressable
-                          style={styles.toolBtn}
-                          onPress={() => setCropOpen(true)}
-                          disabled={!previewUri}
-                        >
-                          <Icon name="crop-outline" size={18} color={c.brandNavy} />
-                          <Text style={styles.toolBtnText}>
-                            {t("calling.screenshotDetails.crop")}
-                          </Text>
-                        </Pressable>
-                      </View>
-                    ) : null}
-                  </>
-                ) : loading ? (
-                  <ActivityIndicator size="large" color={c.brandNavy} />
-                ) : (
-                  <Text style={styles.loadingText}>
-                    {t("calling.screenshotDetails.loadingPreview")}
-                  </Text>
-                )}
-
-                <TextInput
-                  style={styles.input}
-                  placeholder={t("calling.screenshotDetails.frameTitlePlaceholder")}
-                  placeholderTextColor={c.textMuted}
-                  value={title}
-                  onChangeText={setTitle}
-                  returnKeyType="next"
-                />
-                <TextInput
-                  style={styles.input}
-                  placeholder={t("calling.screenshotDetails.descriptionPlaceholder")}
-                  placeholderTextColor={c.textMuted}
-                  multiline
-                  numberOfLines={keyboardOpen ? 2 : 3}
-                  value={description}
-                  onChangeText={setDescription}
-                  blurOnSubmit
-                  returnKeyType="done"
-                  onSubmitEditing={Keyboard.dismiss}
-                />
-              </View>
-            </TouchableWithoutFeedback>
-          </ScrollView>
-
+    <>
+      <KeyboardFormModal
+        visible={visible}
+        onClose={handleClose}
+        presentationStyle="pageSheet"
+        scrollBottomPadding={insets.bottom + 24}
+        footer={
           <View style={styles.footer}>
             {uploadPending && !imageKey ? (
               <View style={styles.uploadRow}>
@@ -439,29 +326,87 @@ export function SessionScreenshotDetailsModal({
                 </Text>
               </View>
             ) : null}
-            <Pressable
-              style={[
-                styles.addBtn,
-                (saving || (!previewUri && !imageKey)) && styles.addBtnDisabled,
-              ]}
+            <Button
+              label={addLabel}
+              variant="primary"
+              loading={saving}
+              disabled={addDisabled}
               onPress={() => void handleAdd()}
-              disabled={saving || (!previewUri && !imageKey)}
-            >
-              {saving ? (
-                <ActivityIndicator color={c.brandTextOn} />
-              ) : (
-                <Text style={styles.addBtnText}>
-                  {uploadPending && !imageKey
-                    ? queuedSave
-                      ? t("calling.screenshotDetails.queued")
-                      : t("calling.screenshotDetails.saveWhenUpload")
-                    : t("calling.screenshotDetails.add")}
-                </Text>
-              )}
-            </Pressable>
+            />
           </View>
+        }
+      >
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>
+            {t("calling.screenshotDetails.modalTitle", {
+              defaultValue: "Screenshot details",
+            })}
+          </Text>
+          <Pressable
+            style={styles.closeBtn}
+            onPress={handleClose}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.close", { defaultValue: "Close" })}
+          >
+            <Icon name="close" size={20} color={c.text} />
+          </Pressable>
         </View>
-      </KeyboardAvoidingView>
+
+        {previewUri ? (
+          <>
+            <ScreenshotPdfPreview
+              uri={previewUri}
+              fallbackUri={previewFallback}
+              style={[styles.preview, keyboardOpen && styles.previewCompact]}
+              resizeMode="contain"
+            />
+            {!keyboardOpen ? (
+              <View style={styles.toolRow}>
+                <Pressable
+                  style={styles.toolBtn}
+                  onPress={() => setCropOpen(true)}
+                  disabled={!previewUri}
+                >
+                  <Icon name="crop-outline" size={18} color={c.brandNavy} />
+                  <Text style={styles.toolBtnText}>
+                    {t("calling.screenshotDetails.crop")}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+          </>
+        ) : loading ? (
+          <ActivityIndicator size="large" color={c.brandNavy} />
+        ) : (
+          <Text style={styles.loadingText}>
+            {t("calling.screenshotDetails.loadingPreview")}
+          </Text>
+        )}
+
+        <FormField
+          label={t("calling.screenshotDetails.titleLabel", { defaultValue: "Title" })}
+          containerStyle={styles.fieldGap}
+          placeholder={t("calling.screenshotDetails.frameTitlePlaceholder")}
+          value={title}
+          onChangeText={setTitle}
+          returnKeyType="next"
+          autoCorrect={false}
+        />
+        <FormField
+          label={t("calling.screenshotDetails.notesLabel", { defaultValue: "Notes" })}
+          containerStyle={styles.fieldGap}
+          placeholder={t("calling.screenshotDetails.descriptionPlaceholder")}
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          numberOfLines={keyboardOpen ? 2 : 4}
+          inputStyle={[styles.notesInput, { minHeight: keyboardOpen ? 64 : 96 }]}
+          blurOnSubmit
+          returnKeyType="done"
+          onSubmitEditing={Keyboard.dismiss}
+        />
+      </KeyboardFormModal>
 
       <ReportImageCropModal
         visible={cropOpen && !!previewUri}
@@ -492,7 +437,9 @@ export function SessionScreenshotDetailsModal({
                 }
               } catch (e: unknown) {
                 const msg =
-                  e instanceof Error ? e.message : t("calling.screenshotDetails.cropFailedDefault");
+                  e instanceof Error
+                    ? e.message
+                    : t("calling.screenshotDetails.cropFailedDefault");
                 Alert.alert(t("calling.screenshotDetails.cropFailed"), msg);
               }
             } else {
@@ -502,6 +449,6 @@ export function SessionScreenshotDetailsModal({
           setCropOpen(false);
         }}
       />
-    </Modal>
+    </>
   );
 }

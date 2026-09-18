@@ -14,6 +14,14 @@ export function isBenignWebRtcSignalingError(message: string | null | undefined)
   ) {
     return true;
   }
+  // react-native-webrtc: pending track event with no matching transceiver
+  // ("Cannot read property 'receiver' of undefined").
+  if (
+    m.includes("receiver") &&
+    (m.includes("undefined") || m.includes("null") || m.includes("of under"))
+  ) {
+    return true;
+  }
   // PeerConnection teardown / renegotiation races (ICE after dispose, late answer).
   const peerConn =
     m.includes("peer connection") ||

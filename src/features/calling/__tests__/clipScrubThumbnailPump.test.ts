@@ -80,11 +80,11 @@ describe("nearestCachedThumb / filmstripTimes", () => {
     expect(nearestCachedThumb(cache, 0.1)?.native).toEqual({ id: 0 });
   });
 
-  it("builds ~10fps filmstrip (100ms buckets)", () => {
+  it("builds ~20fps filmstrip (50ms buckets)", () => {
     const times = filmstripTimes(1);
     expect(times[0]).toBe(0);
     expect(times[times.length - 1]).toBe(1);
-    expect(times.length).toBeGreaterThanOrEqual(10);
+    expect(times.length).toBeGreaterThanOrEqual(20);
   });
 
   it("builds ~5fps keyframe seed", () => {
@@ -99,7 +99,7 @@ describe("nearestCachedThumb / filmstripTimes", () => {
 });
 
 describe("createScrubThumbnailPump", () => {
-  it("fills strip from idle URI prewarm (~10fps densify)", async () => {
+  it("fills strip from idle URI prewarm (~20fps densify)", async () => {
     const stripSnapshots: Array<{ atSec: number; uri: string }[]> = [];
     const player = {
       generateThumbnailsAsync: async () => [],
@@ -166,10 +166,10 @@ describe("scrubThumbImageSource", () => {
 });
 
 describe("scrubCacheBucket", () => {
-  it("quantizes to ~100ms buckets", () => {
+  it("quantizes to ~50ms buckets", () => {
     expect(scrubCacheBucket(1.0)).toBe(1);
-    expect(scrubCacheBucket(1.04)).toBe(1);
-    expect(scrubCacheBucket(1.05)).toBeCloseTo(1.1, 10);
+    expect(scrubCacheBucket(1.02)).toBe(1);
+    expect(scrubCacheBucket(1.04)).toBeCloseTo(1.05, 10);
   });
 });
 

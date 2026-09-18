@@ -15,7 +15,7 @@ describe("computeMeetingChromeInsets PIP clearance", () => {
   });
 
   it("reserves web-parity stage top clearance for timer chrome", () => {
-    expect(STAGE_TOP_CLEARANCE).toBe(52);
+    expect(STAGE_TOP_CLEARANCE).toBe(46);
     const chrome = computeMeetingChromeInsets({
       safeTop: 47,
       safeBottom: 34,

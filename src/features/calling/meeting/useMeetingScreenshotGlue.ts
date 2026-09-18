@@ -184,14 +184,16 @@ export function useMeetingScreenshotGlue(args: {
     onUploadReady: (imageKey) => {
       setPendingScreenshotKey(imageKey);
     },
-    onUploadFailed: (message) => {
-      const queuedUri = pendingScreenshotPreviewRef.current;
+    onUploadFailed: (message, meta) => {
+      const queuedUri = meta?.localUri || pendingScreenshotPreviewRef.current;
       if (queuedUri) {
         void enqueueScreenshotUpload({
           localUri: queuedUri,
           sessionId: lessonId,
           trainerId: myId,
           traineeId: peerId,
+          pendingKey: meta?.pendingKey,
+          pendingUrl: meta?.pendingUrl,
         });
       }
       pushLocalToast({

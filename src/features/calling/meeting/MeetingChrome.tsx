@@ -341,7 +341,7 @@ export function MeetingChrome(props: {
         pointerEvents="box-none"
         style={{
           position: "absolute",
-          top: chrome.topChrome + 44,
+          top: chrome.topChrome + 38,
           left: 12,
           zIndex: 50,
           elevation: 10,

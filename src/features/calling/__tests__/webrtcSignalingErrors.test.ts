@@ -18,6 +18,21 @@ describe("isBenignWebRtcSignalingError", () => {
     ).toBe(true);
   });
 
+  it("suppresses missing transceiver.receiver races from react-native-webrtc", () => {
+    expect(
+      isBenignWebRtcSignalingError(
+        "Cannot read property 'receiver' of undefined"
+      )
+    ).toBe(true);
+    expect(
+      isBenignWebRtcSignalingError("Cannot read properties of undefined (reading 'receiver')")
+    ).toBe(true);
+    // Truncated Hermes/redbox copy sometimes drops the end of "undefined".
+    expect(
+      isBenignWebRtcSignalingError("Cannot read property 'receiver' of under")
+    ).toBe(true);
+  });
+
   it("keeps real user-facing failures visible", () => {
     expect(
       isBenignWebRtcSignalingError("This lesson is already active on another device.")

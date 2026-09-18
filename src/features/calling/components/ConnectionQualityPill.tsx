@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useCall } from "../CallContext";
 import {
@@ -11,6 +11,8 @@ import { radii, useThemedStyles } from "../../../theme";
 import { Icon, type IconName } from "@/components/ui";
 
 type Quality = QualityBucket;
+
+const DETAIL_AUTO_COLLAPSE_MS = 4000;
 
 /**
  * Tiny pill that overlays the in-call chrome and surfaces real-time
@@ -29,6 +31,7 @@ export function ConnectionQualityPill({ videoPausedForNetwork }: Props = {}) {
   const styles = useStyles();
   const [quality, setQuality] = useState<Quality>("unknown");
   const [showDetail, setShowDetail] = useState(false);
+  const collapseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [stats, setStats] = useState<{
     rttMs: number | null;
     jitterMs: number | null;
@@ -58,15 +61,43 @@ export function ConnectionQualityPill({ videoPausedForNetwork }: Props = {}) {
     };
   }, [getNetworkStats]);
 
+  useEffect(() => {
+    return () => {
+      if (collapseTimerRef.current) clearTimeout(collapseTimerRef.current);
+    };
+  }, []);
+
+  const canShowDetail =
+    showDetail && (stats.rttMs != null || stats.packetLossPct != null);
+
+  const toggleDetail = () => {
+    if (collapseTimerRef.current) {
+      clearTimeout(collapseTimerRef.current);
+      collapseTimerRef.current = null;
+    }
+    setShowDetail((open) => {
+      const next = !open;
+      if (next) {
+        collapseTimerRef.current = setTimeout(() => {
+          setShowDetail(false);
+          collapseTimerRef.current = null;
+        }, DETAIL_AUTO_COLLAPSE_MS);
+      }
+      return next;
+    });
+  };
+
   const { dot, label, icon } = qualityVisual(quality, t, videoPausedForNetwork);
 
   return (
     <Pressable
-      onPress={() => setShowDetail((v) => !v)}
+      onPress={toggleDetail}
       style={[
         styles.pill,
         {
-          backgroundColor: showDetail ? meetingTheme.pillBgExpanded : meetingTheme.pillBgCollapsed,
+          backgroundColor: canShowDetail
+            ? meetingTheme.pillBgExpanded
+            : meetingTheme.pillBgCollapsed,
         },
       ]}
       accessibilityRole="button"
@@ -75,7 +106,7 @@ export function ConnectionQualityPill({ videoPausedForNetwork }: Props = {}) {
       <Icon name={icon} size={11} color={meetingTheme.white} />
       <View style={[styles.dot, { backgroundColor: dot }]} />
       <Text style={styles.label}>{label}</Text>
-      {showDetail ? (
+      {canShowDetail ? (
         <View style={styles.detailRow}>
           <Text style={styles.detailText}>
             {t("callQuality.detail", {

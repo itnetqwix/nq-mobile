@@ -36,6 +36,7 @@ export async function confirmSessionRecordingUpload(payload: {
   height?: number;
   bitrate?: number;
   fps?: number;
+  duration_seconds?: number;
   device_class?: "phone" | "tablet" | "desktop" | "unknown";
   capture_mode?: "tab" | "dom" | "tiles" | "view_shot" | "unknown";
   display_surface?: string | null;
@@ -47,6 +48,7 @@ export async function confirmSessionRecordingUpload(payload: {
     height: payload.height,
     bitrate: payload.bitrate,
     fps: payload.fps,
+    duration_seconds: payload.duration_seconds,
     device_class: payload.device_class,
     capture_mode: payload.capture_mode ?? "view_shot",
     display_surface: payload.display_surface ?? null,

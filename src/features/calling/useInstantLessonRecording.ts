@@ -396,10 +396,18 @@ export function useInstantLessonRecording({
     [myId, peerId, sessionId, socket]
   );
 
-  const pendingUploadRef = useRef<{ localUri: string; format: SessionRecordingFormat } | null>(null);
+  const pendingUploadRef = useRef<{
+    localUri: string;
+    format: SessionRecordingFormat;
+    durationSeconds?: number;
+  } | null>(null);
 
   const uploadRecordingAsset = useCallback(
-    async (localUri: string, format: SessionRecordingFormat) => {
+    async (
+      localUri: string,
+      format: SessionRecordingFormat,
+      durationSeconds?: number
+    ) => {
       if (!sessionId || !traineeId) return;
       const started = captureStartedAtRef.current;
       if (started && Date.now() - started < 3000) {
@@ -408,7 +416,7 @@ export function useInstantLessonRecording({
       }
 
       // Multi-take: each finalize uploads a new take (backend appends; no replace).
-      pendingUploadRef.current = { localUri, format };
+      pendingUploadRef.current = { localUri, format, durationSeconds };
       setUploadError(null);
       setUploading(true);
       try {
@@ -427,8 +435,15 @@ export function useInstantLessonRecording({
             height: meta?.height,
             bitrate: meta?.bitrate,
             fps: meta?.fps,
+            duration_seconds:
+              typeof durationSeconds === "number" && durationSeconds > 0
+                ? Math.round(durationSeconds)
+                : undefined,
             device_class: meta?.device_class,
-            capture_mode: captureModeRef.current,
+            capture_mode:
+              captureModeRef.current === "native_screen"
+                ? "view_shot"
+                : captureModeRef.current,
           });
         }
         hadUploadedTakeRef.current = true;
@@ -455,7 +470,11 @@ export function useInstantLessonRecording({
   const retryUpload = useCallback(async () => {
     const pending = pendingUploadRef.current;
     if (!pending) return;
-    await uploadRecordingAsset(pending.localUri, pending.format);
+    await uploadRecordingAsset(
+      pending.localUri,
+      pending.format,
+      pending.durationSeconds
+    );
   }, [uploadRecordingAsset]);
 
   const finalizeAndUpload = useCallback(async () => {
@@ -481,6 +500,7 @@ export function useInstantLessonRecording({
 
       if (nativeRecordActiveRef.current) {
         nativeRecordActiveRef.current = false;
+        const durationSeconds = readElapsedSeconds();
         const nativeUri = await stopNativeLessonRecord();
         startedRef.current = false;
         setLocalRecordingLive(false);
@@ -502,12 +522,13 @@ export function useInstantLessonRecording({
             return { ...size, device_class: deviceClass };
           })();
         captureMetaRef.current = meta;
-        await uploadRecordingAsset(nativeUri, "mp4");
+        await uploadRecordingAsset(nativeUri, "mp4", durationSeconds);
         return;
       }
 
       const audioHandle = captureRef.current;
       captureRef.current = null;
+      const durationSeconds = readElapsedSeconds();
       startedRef.current = false;
       setLocalRecordingLive(false);
       setRecordingUiState("idle");
@@ -556,7 +577,7 @@ export function useInstantLessonRecording({
       }
       // eslint-disable-next-line no-console
       console.warn("[recording] upload start", { format: asset.format });
-      await uploadRecordingAsset(asset.uri, asset.format);
+      await uploadRecordingAsset(asset.uri, asset.format, durationSeconds);
     } finally {
       finalizeInFlightRef.current = false;
     }
@@ -1144,7 +1165,6 @@ export function useInstantLessonRecording({
     joinOptInOpen,
     acceptJoinOptIn,
     declineJoinOptIn,
-    qualityLabel,
     canRecord,
     isTrainer,
     recordButtonDisabled,

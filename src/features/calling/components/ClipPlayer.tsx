@@ -48,8 +48,10 @@ import { ClipScrubSkiaOverlay } from "./ClipScrubSkiaOverlay";
 import { ClipSpeedBadge } from "./ClipSpeedBadge";
 import { Icon } from "@/components/ui";
 
-/** Filmstrip owns paint once enough ~10fps cells exist; else Exo chase. */
+/** Filmstrip owns paint once enough ~20fps cells exist; else Exo chase. */
 const STILL_ONLY_MIN_STRIP = 8;
+/** Delay before downloading remote clip for scrub filmstrip (avoids dual-clip + WebRTC saturation). */
+const REMOTE_SCRUB_CACHE_PREWARM_MS = 1500;
 
 export type ClipPlayerHandle = {
   play: () => Promise<void> | void;
@@ -586,7 +588,7 @@ export function ClipPlayer({
     };
     kickPrewarm();
     // ponytail: do NOT download the whole clip here — dual-clip + WebRTC already
-    // saturate the link. ensureScrubClipCached kicks on first scrub instead.
+    // saturate the link. Delayed remote prewarm (below) + first-scrub kick instead.
     return () => {
       pump.dispose();
       scrubThumbPumpRef.current = null;
@@ -597,6 +599,31 @@ export function ClipPlayer({
       setScrubSkiaPaint(false);
     };
   }, [player, scrubVideoId, mediaUri]);
+
+  // Trainee/follower: warm remote scrub filmstrip before first drag (1.5s after clip attach).
+  // Skips local/file URIs (trainer upload path already fast) and dual-clip mount storms.
+  useEffect(() => {
+    if (!scrubVideoId || !isRemoteClipMediaUri(mediaUri)) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void ensureScrubClipCached(mediaUri).then((local) => {
+        if (cancelled || !local || scrubThumbPumpRef.current == null) return;
+        logScrub("thumb", "remote-prewarm-cache-ready", {}, { force: true });
+        try {
+          const d = Number(player.duration);
+          if (Number.isFinite(d) && d > 0) {
+            scrubThumbPumpRef.current.prewarm(d);
+          }
+        } catch {
+          /* ignore */
+        }
+      });
+    }, REMOTE_SCRUB_CACHE_PREWARM_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [mediaUri, player, scrubVideoId]);
 
   // Web portrait-calling parity: apply currentTime in the same tick as drag / socket.
   useEffect(() => {

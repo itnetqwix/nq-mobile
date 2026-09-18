@@ -314,13 +314,13 @@ const styles = StyleSheet.create({
   },
   wrapRight: {
     alignItems: "flex-end",
-    paddingRight: 12,
+    paddingRight: 8,
   },
   wrapSplit: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
   },
   wrapToolsRight: {
     justifyContent: "flex-end",
@@ -349,8 +349,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "nowrap",
-    gap: 8,
-    paddingHorizontal: 10,
+    gap: 6,
+    paddingHorizontal: 8,
     flexShrink: 1,
   },
   toolbarRight: {
@@ -364,9 +364,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    minHeight: 34,
+    minHeight: 30,
     paddingVertical: 0,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     borderRadius: 999,
     backgroundColor: "rgba(0, 0, 0, 0.72)",
     borderWidth: 1,
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
     color: "rgba(46, 204, 113, 0.95)",
   },
   value: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Menlo",
     fontWeight: "700",
     letterSpacing: 0.5,

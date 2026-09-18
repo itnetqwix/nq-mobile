@@ -84,4 +84,25 @@ describe("screenshotUploadQueue", () => {
     const n = await flushScreenshotUploadQueue({ sessionId: "sess1" });
     expect(n).toBe(1);
   });
+
+  it("reuses stored pendingUrl without re-presigning", async () => {
+    await enqueueScreenshotUpload({
+      localUri: "file:///tmp/shot.jpg",
+      sessionId: "sess1",
+      trainerId: "t1",
+      traineeId: "tr1",
+      pendingKey: "game-plan-screenshots/t1/sess1/cached.jpg",
+      pendingUrl: "https://s3.example/cached-put",
+    });
+    const onUploaded = jest.fn();
+    const n = await flushScreenshotUploadQueue({
+      sessionId: "sess1",
+      onUploaded,
+    });
+    expect(n).toBe(1);
+    expect(requestScreenshotUpload).not.toHaveBeenCalled();
+    expect(onUploaded).toHaveBeenCalledWith(
+      "game-plan-screenshots/t1/sess1/cached.jpg"
+    );
+  });
 });

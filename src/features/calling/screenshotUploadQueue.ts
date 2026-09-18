@@ -1,5 +1,8 @@
 /**
  * Persist failed screenshot uploads and retry when the trainer captures again or calls flush.
+ *
+ * addImage is presign-only — retries may mint a new key without orphaning reportData.
+ * When `pendingKey` + `pendingUrl` are stored, flush reuses that PUT URL first.
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -28,6 +31,10 @@ export type PendingScreenshotUpload = {
   traineeId: string;
   createdAt: number;
   attempts: number;
+  /** Object key from a prior successful presign (reuse when possible). */
+  pendingKey?: string;
+  /** Presigned PUT URL from a prior presign (retry before minting a new key). */
+  pendingUrl?: string;
 };
 
 async function migrateLegacyQueue(): Promise<void> {
@@ -88,7 +95,13 @@ export async function replaceQueuedUploadUri(
   const next = queue.map((item) => {
     if (item.localUri.split("?")[0] === oldNorm) {
       changed = true;
-      return { ...item, localUri: newUri, attempts: 0 };
+      return {
+        ...item,
+        localUri: newUri,
+        attempts: 0,
+        // Cropped bytes need a fresh PUT — drop stale URL but keep key hint.
+        pendingUrl: undefined,
+      };
     }
     return item;
   });
@@ -115,26 +128,39 @@ export async function flushScreenshotUploadQueue(options?: {
       const info = await FileSystem.getInfoAsync(normalized);
       if (!info.exists) continue;
 
-      const presignBody = await requestScreenshotUpload({
-        sessions: item.sessionId,
-        trainer: item.trainerId,
-        trainee: item.traineeId,
-      });
-      const uploadUrl = extractPresignedPutUrl(presignBody);
+      let uploadUrl = item.pendingUrl?.trim() || "";
+      let imageKey = item.pendingKey?.trim() || "";
+
       if (!uploadUrl) {
-        remaining.push({ ...item, attempts: item.attempts + 1 });
-        continue;
+        const presignBody = await requestScreenshotUpload({
+          sessions: item.sessionId,
+          trainer: item.trainerId,
+          trainee: item.traineeId,
+        });
+        uploadUrl = extractPresignedPutUrl(presignBody) || "";
+        if (!uploadUrl) {
+          remaining.push({ ...item, attempts: item.attempts + 1 });
+          continue;
+        }
+        imageKey =
+          resolvePresignedObjectKey(presignBody, uploadUrl) ||
+          imageKey ||
+          `file-${Date.now()}.jpg`;
       }
+
       await putFileToPresignedUrl(uploadUrl, item.localUri, UPLOAD_MIME);
-      const imageKey =
-        resolvePresignedObjectKey(presignBody, uploadUrl) ??
-        `file-${Date.now()}.jpg`;
+      const resolvedKey = imageKey || `file-${Date.now()}.jpg`;
       uploaded += 1;
-      options?.onUploaded?.(imageKey);
+      options?.onUploaded?.(resolvedKey);
       await FileSystem.deleteAsync(normalized, { idempotent: true }).catch(() => {});
     } catch {
       if (item.attempts < 8) {
-        remaining.push({ ...item, attempts: item.attempts + 1 });
+        remaining.push({
+          ...item,
+          attempts: item.attempts + 1,
+          // Stale URL after failure — force re-presign next attempt.
+          pendingUrl: undefined,
+        });
       }
     }
   }

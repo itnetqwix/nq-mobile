@@ -14,11 +14,11 @@ export const TRAINER_SCRUB_EMIT_MS = 16;
  */
 export const SCRUB_SEEK_TOLERANCE_SEC = 0.12;
 /**
- * Android ExoPlayer `seekTo` is async. Coalesce mid-drag seeks (~15fps) when
+ * Android ExoPlayer `seekTo` is async. Coalesce mid-drag seeks (~30fps) when
  * filmstrip is still cold; warm strip uses still-only path instead.
  * Latest scrub target always wins.
  */
-export const ANDROID_SCRUB_CHASE_MS = 64;
+export const ANDROID_SCRUB_CHASE_MS = 33;
 
 /**
  * Coalesce Android chase target: newer mid-scrub ms always replaces pending.

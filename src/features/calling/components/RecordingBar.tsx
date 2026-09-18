@@ -128,7 +128,7 @@ export function RecordingBar({
           accessibilityRole="button"
           accessibilityLabel="Record lesson"
         >
-          <Icon name="radio-button-on" size={14} color={meetingTheme.white} />
+          <Icon name="radio-button-on" size={12} color={meetingTheme.white} />
           <Text style={styles.startLabel} maxFontSizeMultiplier={1.2}>
             {uploading ? "Saving…" : "Record"}
           </Text>
@@ -160,7 +160,7 @@ export function RecordingBar({
               accessibilityRole="button"
               accessibilityLabel="Pause recording"
             >
-              <Icon name="pause" size={14} color={meetingTheme.white} />
+              <Icon name="pause" size={12} color={meetingTheme.white} />
             </Pressable>
           ) : (
             <Pressable
@@ -170,7 +170,7 @@ export function RecordingBar({
               accessibilityRole="button"
               accessibilityLabel="Resume recording"
             >
-              <Icon name="play" size={14} color={meetingTheme.white} />
+              <Icon name="play" size={12} color={meetingTheme.white} />
             </Pressable>
           )}
           <Pressable
@@ -180,7 +180,7 @@ export function RecordingBar({
             accessibilityRole="button"
             accessibilityLabel="Stop recording"
           >
-            <Icon name="stop" size={12} color={meetingTheme.white} />
+            <Icon name="stop" size={11} color={meetingTheme.white} />
           </Pressable>
         </View>
       ) : null}
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   wrap: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
     flexWrap: "wrap",
   },
   qualityRow: {
@@ -258,8 +258,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    minHeight: 34,
-    paddingHorizontal: 12,
+    minHeight: 30,
+    paddingHorizontal: 10,
     borderRadius: 999,
     backgroundColor: "rgba(0, 0, 0, 0.72)",
     borderWidth: 1,
@@ -277,8 +277,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    minHeight: 34,
-    paddingHorizontal: 12,
+    minHeight: 30,
+    paddingHorizontal: 10,
     borderRadius: 999,
     backgroundColor: "#dc2626",
     borderWidth: 1,
@@ -292,17 +292,17 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.55 },
   startLabel: {
     color: meetingTheme.white,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.2,
   },
   liveChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    minHeight: 34,
-    paddingLeft: 12,
-    paddingRight: 8,
+    gap: 6,
+    minHeight: 30,
+    paddingLeft: 10,
+    paddingRight: 6,
     borderRadius: 999,
     backgroundColor: "rgba(0, 0, 0, 0.72)",
     borderWidth: 1,
@@ -327,8 +327,8 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   iconBtn: {
-    width: 28,
-    height: 28,
+    width: 24,
+    height: 24,
     borderRadius: 999,
     backgroundColor: "rgba(255, 255, 255, 0.12)",
     borderWidth: 1,
