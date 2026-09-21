@@ -60,8 +60,8 @@
     "semantic_hash": ""
   },
   "modules/netqwix-meeting-native/android/src/main/java/expo/modules/netqwixmeeting/NetQwixMeetingModule.kt": {
-    "mtime": 1789638891.5781875,
-    "ast_hash": "6cda5fca6da70a36d11982b262acbf85",
+    "mtime": 1789878183.7519152,
+    "ast_hash": "be68aa8b5483c4eea122b4d02005e87b",
     "semantic_hash": ""
   },
   "modules/netqwix-meeting-native/expo-module.config.json": {

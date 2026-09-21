@@ -37,16 +37,22 @@ class NetQwixMeetingModule : Module() {
     }
 
     // MediaProjection foreground capture ships next; JS falls back to view-shot.
+    // Throw-only lambdas infer Nothing and break Expo AsyncFunction reified types —
+    // keep an unreachable typed value so Kotlin compiles to Unit / String.
     Function("isNativeLessonRecordAvailable") {
       false
     }
 
     AsyncFunction("startNativeLessonRecord") { _: Double, _: Double, _: Double, _: Double ->
       throw IllegalStateException("Native lesson record not available on Android yet")
+      @Suppress("UNREACHABLE_CODE")
+      Unit
     }
 
     AsyncFunction("stopNativeLessonRecord") {
       throw IllegalStateException("Native lesson record not available on Android yet")
+      @Suppress("UNREACHABLE_CODE")
+      ""
     }
 
     AsyncFunction("enterPipMode") { width: Double, height: Double ->
