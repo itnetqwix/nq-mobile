@@ -41,6 +41,11 @@ import {
   recordingTakeLabel,
   type ViewerRecordingTake,
 } from "../lib/sessionRecordingTake";
+import { useSocket } from "../../socket/SocketContext";
+import {
+  GAME_PLAN_SOCKET_EVENTS,
+  SESSION_RECORDING_SOCKET_EVENTS,
+} from "../../../lib/sessions/sessionContract";
 
 const PLAN_HERO_HEIGHT = 152;
 type PlanFilter = "all" | "draft" | "published" | "pending";
@@ -255,6 +260,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
   const { width: windowWidth } = useWindowDimensions();
   const cardWidth = windowWidth - space.md * 2;
   const isTrainer = accountType !== AccountType.TRAINEE;
+  const { socket } = useSocket();
 
   const styles = useStyles();
 
@@ -288,6 +294,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     getNextPageParam: (last) =>
       last.pagination.hasMore ? last.pagination.page + 1 : undefined,
     staleTime: 30_000,
+    // Backup only — primary refresh is SESSION_RECORDING_READY / PDF_READY sockets.
     refetchInterval: (query) => {
       const pages = query.state.data?.pages ?? [];
       const hasPending = pages.some((page) =>
@@ -301,9 +308,24 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
           })
         )
       );
-      return hasPending ? 5000 : false;
+      return hasPending ? 40_000 : false;
     },
   });
+
+  useEffect(() => {
+    if (!socket) return;
+    const onReady = () => {
+      void reportsQ.refetch();
+    };
+    socket.on(SESSION_RECORDING_SOCKET_EVENTS.READY, onReady);
+    socket.on(GAME_PLAN_SOCKET_EVENTS.PDF_READY, onReady);
+    socket.on(GAME_PLAN_SOCKET_EVENTS.SHARED, onReady);
+    return () => {
+      socket.off(SESSION_RECORDING_SOCKET_EVENTS.READY, onReady);
+      socket.off(GAME_PLAN_SOCKET_EVENTS.PDF_READY, onReady);
+      socket.off(GAME_PLAN_SOCKET_EVENTS.SHARED, onReady);
+    };
+  }, [socket, reportsQ]);
 
   const [viewer, setViewer] = useState<{
     uri: string;

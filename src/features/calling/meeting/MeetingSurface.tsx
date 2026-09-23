@@ -1307,14 +1307,20 @@ export function MeetingSurface({
 
   const confirmExitWithRecording = useCallback(() => {
     void (async () => {
-      await awaitRecordingFinalize(() => instantRecording.finalizeAndUpload());
+      await awaitRecordingFinalize(async () => {
+        await instantRecording.finalizeAndUpload();
+        await instantRecording.flushPendingUpload?.();
+      });
       confirmExit();
     })();
   }, [confirmExit, instantRecording]);
 
   const exitMeetingWithRecording = useCallback(() => {
     void (async () => {
-      await awaitRecordingFinalize(() => instantRecording.finalizeAndUpload());
+      await awaitRecordingFinalize(async () => {
+        await instantRecording.finalizeAndUpload();
+        await instantRecording.flushPendingUpload?.();
+      });
       onExit();
     })();
   }, [instantRecording, onExit]);
@@ -1735,7 +1741,6 @@ export function MeetingSurface({
           {
             hasClipStage,
             inLiveFocus,
-            clipFullscreen: clipSync.clipFullscreen,
             lockedDualClip,
             lockedDuration,
             lockedProgress,

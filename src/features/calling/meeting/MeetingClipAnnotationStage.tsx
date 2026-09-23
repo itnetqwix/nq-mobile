@@ -39,7 +39,6 @@ export type MeetingClipAnnotationStageProps = {
   liveCaptureRef: React.RefObject<any>;
   chromeMainPaneTop: number;
   chromeMainPaneBottom: number;
-  clipFullscreen: boolean;
   lockedDualClip: boolean;
   lockedDuration: number;
   lockedProgress: number;
@@ -146,7 +145,6 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
             paddingTop: p.chromeMainPaneTop,
             paddingBottom: p.chromeMainPaneBottom,
           },
-          p.clipFullscreen && styles.mainPaneFullscreen,
         ]}
       >
         {p.isTrainer && p.annotationArmed && !p.annotationToolbarOpen && !p.hasClipStage ? (

@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: meetingTheme.videoPlaceholder,
-    borderRadius: 16,
+    borderRadius: 0,
     overflow: "hidden",
   },
   remotePressable: {
@@ -172,7 +172,8 @@ const styles = StyleSheet.create({
   },
   remoteFill: {
     flex: 1,
-    borderRadius: 16,
+    borderRadius: 0,
+    borderWidth: 0,
   },
   nameTag: {
     position: "absolute",

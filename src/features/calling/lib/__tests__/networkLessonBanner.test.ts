@@ -71,6 +71,10 @@ describe("calling.network i18n", () => {
     );
     expect(en.calling.network.videoPaused).toBe("Video paused");
     expect(en.calling.network.noConnection).toBe("No connection");
+    expect(en.calling.network.reconnectingHint).toMatch(/Reconnecting/);
+    expect(en.calling.network.restored).toBe("Connection restored");
+    expect(en.networkBanner.offline).toMatch(/offline/i);
+    expect(en.systemStates.offline.checking).toMatch(/Checking/);
   });
 
   it("MeetingSurface only resets dismiss on rising-edge episodes", () => {

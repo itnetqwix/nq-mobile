@@ -130,7 +130,7 @@ export function RecordingBar({
         >
           <Icon name="radio-button-on" size={12} color={meetingTheme.white} />
           <Text style={styles.startLabel} maxFontSizeMultiplier={1.2}>
-            {uploading ? "Saving…" : "Record"}
+            {uploading ? "Uploading…" : "Record"}
           </Text>
         </Pressable>
       ) : null}

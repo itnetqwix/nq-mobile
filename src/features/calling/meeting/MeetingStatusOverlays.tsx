@@ -75,8 +75,8 @@ export function MeetingStatusOverlays({
   const showNetworkBanner =
     partnerInSession &&
     bothJoined &&
-    !networkBannerDismissed &&
-    !suppressNetworkBanner;
+    !suppressNetworkBanner &&
+    (networkAdaptive.mode === "offline" || !networkBannerDismissed);
 
   return (
     <>

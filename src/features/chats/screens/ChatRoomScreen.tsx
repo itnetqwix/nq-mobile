@@ -47,6 +47,7 @@ import { useAuth } from "../../auth/context/AuthContext";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useSocket } from "../../socket/SocketContext";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
+import { useNetworkOnline } from "../../../lib/networkStatusStore";
 import { ChatMediaViewerModal } from "../components/ChatMediaViewerModal";
 import { ChatVideoThumbnail } from "../components/ChatVideoThumbnail";
 import {
@@ -260,6 +261,26 @@ function useChatRoomStyles() {
     backgroundColor: themeColors.surfaceElevated,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: themeColors.border,
+  },
+  offlineChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginHorizontal: 12,
+    marginTop: 8,
+    marginBottom: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: themeColors.neutral900,
+    alignSelf: "center",
+    maxWidth: "94%",
+  },
+  offlineChipText: {
+    flexShrink: 1,
+    color: themeColors.textInverse,
+    fontSize: 11,
+    fontWeight: "600",
   },
   replyBar: {
     flexDirection: "row",
@@ -657,6 +678,7 @@ export function ChatRoomScreen({
   const { user: authUser } = useAuth();
   const { socket, isConnected } = useSocket();
   const { isOnline: isUserOnline } = useOnlinePresence();
+  const deviceOnline = useNetworkOnline();
   const queryClient = useQueryClient();
   const flashListRef = useRef<FlashListRef<ChatListRow>>(null);
   const [text, setText] = useState("");
@@ -2174,6 +2196,16 @@ export function ChatRoomScreen({
         style={styles.keyboardWrap}
         composer={
           <View style={styles.composer}>
+            {!deviceOnline ? (
+              <View style={styles.offlineChip} accessibilityLiveRegion="polite">
+                <Icon name="cloud-offline-outline" size={14} color={themeColors.textInverse} />
+                <Text style={styles.offlineChipText} numberOfLines={1}>
+                  {t("chats.room.composerOffline", {
+                    defaultValue: "You're offline — messages will send when you're back",
+                  })}
+                </Text>
+              </View>
+            ) : null}
             {replyTo ? (
               <View style={styles.replyBar}>
                 <View style={{ flex: 1 }}>

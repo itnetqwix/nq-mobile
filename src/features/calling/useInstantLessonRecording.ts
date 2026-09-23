@@ -37,6 +37,7 @@ import {
   postRecordingConsent,
   requestSessionRecordingUpload,
   uploadSessionRecordingFile,
+  uploadSessionRecordingMultipart,
   type SessionRecordingFormat,
 } from "./sessionRecordingApi";
 import {
@@ -148,6 +149,8 @@ export function useInstantLessonRecording({
     (CaptureSize & { device_class: "phone" | "tablet" | "desktop" | "unknown" }) | null
   >(null);
   const finalizeInFlightRef = useRef(false);
+  /** In-flight S3 upload promise — leave gate awaits this after stop returns. */
+  const uploadInFlightRef = useRef<Promise<void> | null>(null);
   const captureStageFrameRef = useRef(captureStageFrame);
   captureStageFrameRef.current = captureStageFrame;
 
@@ -420,31 +423,52 @@ export function useInstantLessonRecording({
       setUploadError(null);
       setUploading(true);
       try {
-        const { url, key } = await requestSessionRecordingUpload({
-          sessions: sessionId,
-          trainee: traineeId,
-          format,
-        });
-        await uploadSessionRecordingFile(url, localUri, format);
-        if (key) {
-          const meta = captureMetaRef.current;
-          await confirmSessionRecordingUpload({
+        const meta = captureMetaRef.current;
+        const captureMeta = {
+          width: meta?.width,
+          height: meta?.height,
+          bitrate: meta?.bitrate,
+          fps: meta?.fps,
+          duration_seconds:
+            typeof durationSeconds === "number" && durationSeconds > 0
+              ? Math.round(durationSeconds)
+              : undefined,
+          device_class: meta?.device_class,
+          capture_mode:
+            captureModeRef.current === "native_screen"
+              ? ("view_shot" as const)
+              : captureModeRef.current,
+        };
+        let usedMultipart = false;
+        try {
+          usedMultipart = await uploadSessionRecordingMultipart({
             sessions: sessionId,
-            key,
-            width: meta?.width,
-            height: meta?.height,
-            bitrate: meta?.bitrate,
-            fps: meta?.fps,
-            duration_seconds:
-              typeof durationSeconds === "number" && durationSeconds > 0
-                ? Math.round(durationSeconds)
-                : undefined,
-            device_class: meta?.device_class,
-            capture_mode:
-              captureModeRef.current === "native_screen"
-                ? "view_shot"
-                : captureModeRef.current,
+            trainee: traineeId,
+            localUri,
+            format,
+            meta: captureMeta,
           });
+        } catch (err) {
+          // Multipart was started — don't create a second take via single PUT.
+          throw err instanceof Error
+            ? err
+            : new Error("Multipart recording upload failed.");
+        }
+        if (!usedMultipart) {
+          const { url, key } = await requestSessionRecordingUpload({
+            sessions: sessionId,
+            trainee: traineeId,
+            format,
+          });
+          if (!url) throw new Error("Could not prepare session recording upload.");
+          await uploadSessionRecordingFile(url, localUri, format);
+          if (key) {
+            await confirmSessionRecordingUpload({
+              sessions: sessionId,
+              key,
+              ...captureMeta,
+            });
+          }
         }
         hadUploadedTakeRef.current = true;
         setHadRecordingThisSession(true);
@@ -477,8 +501,16 @@ export function useInstantLessonRecording({
     );
   }, [uploadRecordingAsset]);
 
+  const flushPendingUpload = useCallback(async () => {
+    const pending = uploadInFlightRef.current;
+    if (pending) await pending;
+  }, []);
+
   const finalizeAndUpload = useCallback(async () => {
-    if (finalizeInFlightRef.current) return;
+    if (finalizeInFlightRef.current) {
+      await uploadInFlightRef.current;
+      return;
+    }
     finalizeInFlightRef.current = true;
     try {
       intentionalCaptureRef.current = false;
@@ -522,7 +554,15 @@ export function useInstantLessonRecording({
             return { ...size, device_class: deviceClass };
           })();
         captureMetaRef.current = meta;
-        await uploadRecordingAsset(nativeUri, "mp4", durationSeconds);
+        const uploadPromise = uploadRecordingAsset(nativeUri, "mp4", durationSeconds)
+          .catch(() => {})
+          .then(() => undefined);
+        uploadInFlightRef.current = uploadPromise;
+        void uploadPromise.finally(() => {
+          if (uploadInFlightRef.current === uploadPromise) {
+            uploadInFlightRef.current = null;
+          }
+        });
         return;
       }
 
@@ -577,7 +617,19 @@ export function useInstantLessonRecording({
       }
       // eslint-disable-next-line no-console
       console.warn("[recording] upload start", { format: asset.format });
-      await uploadRecordingAsset(asset.uri, asset.format, durationSeconds);
+      const uploadPromise = uploadRecordingAsset(
+        asset.uri,
+        asset.format,
+        durationSeconds
+      )
+        .catch(() => {})
+        .then(() => undefined);
+      uploadInFlightRef.current = uploadPromise;
+      void uploadPromise.finally(() => {
+        if (uploadInFlightRef.current === uploadPromise) {
+          uploadInFlightRef.current = null;
+        }
+      });
     } finally {
       finalizeInFlightRef.current = false;
     }
@@ -1110,7 +1162,7 @@ export function useInstantLessonRecording({
   const recordButtonTitle = !canRecord
     ? recordBlockedMessage
     : uploading
-      ? "Saving…"
+      ? "Uploading…"
       : recordingUiState === "recording"
         ? "Recording…"
         : recordingUiState === "paused"
@@ -1153,6 +1205,7 @@ export function useInstantLessonRecording({
     uploading,
     hadRecordingThisSession,
     finalizeAndUpload,
+    flushPendingUpload,
     traineeNoticeOpen,
     dismissTraineeNotice: () => setTraineeNoticeOpen(false),
     uploadError,

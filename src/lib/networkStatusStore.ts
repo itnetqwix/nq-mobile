@@ -30,12 +30,21 @@ function snapshot(): boolean {
   return online;
 }
 
+function lastOfflineSnapshot(): number | null {
+  return lastOfflineAt;
+}
+
 export function isNetworkOnline(): boolean {
   return online;
 }
 
 export function useNetworkOnline(): boolean {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
+}
+
+/** Last time we flipped to offline (ms), or null if currently online / never. */
+export function useLastOfflineAt(): number | null {
+  return useSyncExternalStore(subscribe, lastOfflineSnapshot, lastOfflineSnapshot);
 }
 
 /**
@@ -66,7 +75,9 @@ export function getLastOfflineAt(): number | null {
 
 function startPingLoop() {
   if (pingTimer) return;
-  pingTimer = setInterval(probe, 15_000);
+  pingTimer = setInterval(() => {
+    void probe();
+  }, 15_000);
 }
 
 function stopPingLoop() {
@@ -80,15 +91,26 @@ function stopPingLoop() {
  * Cheap connectivity probe. We don't care about the response body —
  * any reachable HTTP response (even 4xx) means the radio is back up.
  */
-async function probe() {
+async function probe(): Promise<boolean> {
   try {
-    const url = process.env.EXPO_PUBLIC_NETWORK_PROBE_URL || "https://www.gstatic.com/generate_204";
+    const url =
+      process.env.EXPO_PUBLIC_NETWORK_PROBE_URL || "https://www.gstatic.com/generate_204";
     const ctrl = new AbortController();
     const timeout = setTimeout(() => ctrl.abort(), 4000);
     const res = await fetch(url, { method: "GET", signal: ctrl.signal });
     clearTimeout(timeout);
-    if (res) reportNetworkOk();
+    if (res) {
+      reportNetworkOk();
+      return true;
+    }
   } catch {
     /* still offline */
   }
+  return false;
+}
+
+/** One-shot probe for Retry CTAs — resolves true when back online. */
+export async function probeNow(): Promise<boolean> {
+  if (online) return true;
+  return probe();
 }

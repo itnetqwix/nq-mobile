@@ -5,7 +5,6 @@ export type MeetingStageClipProps = Pick<
   MeetingClipAnnotationStageProps,
   | "hasClipStage"
   | "inLiveFocus"
-  | "clipFullscreen"
   | "lockedDualClip"
   | "lockedDuration"
   | "lockedProgress"

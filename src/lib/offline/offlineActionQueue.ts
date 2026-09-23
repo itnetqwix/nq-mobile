@@ -3,7 +3,7 @@
  * Specialized queues register executors by `kind` and share one flush loop.
  */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   isNetworkOnline,
   useNetworkOnline,
@@ -132,6 +132,11 @@ export async function flushOfflineActions(): Promise<{
   return { done, failed };
 }
 
+/** Sync pending count for banners (hydrates lazily). */
+export function getPendingOfflineActionCount(): number {
+  return queue.length;
+}
+
 /** Mount once at app root — flushes when connectivity returns. */
 export function useOfflineActionQueueFlusher(): void {
   const online = useNetworkOnline();
@@ -141,4 +146,29 @@ export function useOfflineActionQueueFlusher(): void {
   useEffect(() => {
     if (online) void flushOfflineActions();
   }, [online]);
+}
+
+/** Reactive pending offline-action count (polls lightly while offline). */
+export function usePendingOfflineActionCount(): number {
+  const online = useNetworkOnline();
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    const tick = async () => {
+      await hydrate();
+      if (!cancelled) setCount(queue.length);
+    };
+    void tick();
+    if (online) return () => {
+      cancelled = true;
+    };
+    const id = setInterval(() => {
+      void tick();
+    }, 2000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [online]);
+  return count;
 }

@@ -20,24 +20,38 @@ const NOTIFICATION_LED_COLOR = colorsLight.brandNavy;
 
 import { Platform } from "react-native";
 import Constants from "expo-constants";
+import * as Crypto from "expo-crypto";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
+import * as SecureStore from "expo-secure-store";
 
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
 
-/** Stable per-install identifier — Expo's `installationId` if available,
- *  otherwise a synthetic. Mirrors how the backend dedupes tokens per device. */
-function getDeviceId(): string {
-  // `Constants.installationId` was removed in SDK 49; the recommended
-  // replacement is `Constants.sessionId` for ephemeral / `Application.androidId`
-  // for stable. We compose a best-effort key.
-  const c = Constants as any;
-  return (
-    c.installationId ??
-    c.sessionId ??
-    `${Platform.OS}-${Device.modelName ?? "device"}-${Device.osBuildId ?? "unknown"}`
-  );
+const DEVICE_ID_KEY = "nq.push.deviceId.v1";
+
+/**
+ * Stable per-install id for push-token dedupe on the backend.
+ *
+ * Do NOT use `Constants.sessionId` — it changes every cold start, so each
+ * launch upserted a new `push_token` row and fans out N identical Expo
+ * pushes for one event (seen as 10–20 duplicate notifications).
+ */
+async function getDeviceId(): Promise<string> {
+  try {
+    const existing = await SecureStore.getItemAsync(DEVICE_ID_KEY);
+    if (existing && existing.length > 8) return existing;
+  } catch {
+    /* fall through */
+  }
+
+  const minted = `nq-${Platform.OS}-${Crypto.randomUUID()}`;
+  try {
+    await SecureStore.setItemAsync(DEVICE_ID_KEY, minted);
+  } catch {
+    /* still return minted for this process */
+  }
+  return minted;
 }
 
 export type RegisterTokenPayload = {
@@ -252,7 +266,7 @@ export async function registerDevicePushToken(): Promise<RegisterTokenPayload | 
   const payload: RegisterTokenPayload = {
     token,
     platform: Platform.OS as RegisterTokenPayload["platform"],
-    deviceId: getDeviceId(),
+    deviceId: await getDeviceId(),
     kind,
   };
 
@@ -291,10 +305,10 @@ export async function registerDevicePushToken(): Promise<RegisterTokenPayload | 
 }
 
 export async function unregisterDevicePushToken(): Promise<void> {
-  const deviceId = getDeviceId();
+  const deviceId = await getDeviceId();
   try {
-    const SecureStore = require("expo-secure-store");
-    const token = await SecureStore.getItemAsync("nq.auth-token").catch(() => null);
+    const SecureStoreAuth = require("expo-secure-store");
+    const token = await SecureStoreAuth.getItemAsync("nq.auth-token").catch(() => null);
     if (!token) return;
     await apiClient.delete(API_ROUTES.notifications.unregisterPushToken(deviceId));
   } catch (err: any) {

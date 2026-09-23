@@ -359,7 +359,7 @@
     "showLastActive": "Show last active",
     "showLastActiveHint": "Let people see when you were last online.",
     "showOnlineStatus": "Show online status",
-    "showOnlineStatusHint": "Display the green presence dot to non-friends.",
+    "showOnlineStatusHint": "When on, others see you as available for Instant Lesson (green presence).",
     "showInCommunitySearch": "Show in community search",
     "showInCommunitySearchHint": "Let other members find your profile via search.",
     "allowMessageRequests": "Allow message requests from non-friends",
@@ -600,7 +600,10 @@
       "videoPaused": "Video paused",
       "noConnection": "No connection",
       "turnOn": "Turn on",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "reconnectingHint": "Reconnecting… the timer may pause",
+      "videoPausedHint": "Video paused to save bandwidth",
+      "restored": "Connection restored"
     }
   },
   "locker": {
@@ -886,6 +889,7 @@
       "e2eEncrypted": "🔒 Text messages end-to-end encrypted",
       "notEncrypted": "E2E encrypted — partner secure chat not set up",
       "composerPlaceholder": "Message...",
+      "composerOffline": "You're offline — messages will send when you're back",
       "replyingTo": "Replying to",
       "emptyChat": "Say hello — your messages are private and secure.",
       "forwarded": "Forwarded",
@@ -1410,6 +1414,16 @@
     "moneyOfflineTitle": "You're offline",
     "moneyOfflineBody": "Connect to the internet to book or pay. We won't charge from a cached quote while you're offline."
   },
+  "networkBanner": {
+    "offline": "You're offline — we'll retry automatically",
+    "offlineQueued_one": "You're offline · {{count}} item queued",
+    "offlineQueued_other": "You're offline · {{count}} items queued",
+    "offlineQueued": "You're offline · {{count}} items queued",
+    "backOnline": "Back online",
+    "sendingQueued_one": "Reconnected · sending {{count}} queued item",
+    "sendingQueued_other": "Reconnected · sending {{count}} queued items",
+    "sendingQueued": "Reconnected · sending {{count}} queued items"
+  },
   "systemStates": {
     "offline": {
       "title": "You're offline",
@@ -1418,7 +1432,9 @@
       "secondary": "Contact support",
       "tipWifi": "Turn on Wi‑Fi or mobile data",
       "tipAirplane": "Turn off airplane mode",
-      "tipRetry": "Tap Try again when your connection is back"
+      "tipRetry": "Tap Try again when your connection is back",
+      "checking": "Checking connection…",
+      "stillOffline": "Still offline"
     },
     "maintenance": {
       "title": "We're improving the platform",
@@ -2974,11 +2990,15 @@
     "offline": "Offline",
     "onlineTitle": "You're online",
     "offlineTitle": "You're offline",
-    "onlineSubtitle": "Stay available for 15 min while the app runs in the background. Reopen to extend.",
+    "onlineSubtitle": "Available for Instant Lesson. Stay available ~15 min in the background.",
+    "offlineSubtitle": "Hidden from Instant Lesson",
     "onlineA11y": "You are shown as online",
     "offlineA11y": "You are shown as offline",
     "alertTitle": "Online status",
-    "updateFailed": "Could not update online status."
+    "updateFailed": "Could not update online status.",
+    "setupRequired": "Finish setup (including wallet PIN) before going online.",
+    "deviceOfflineHint": "You're offline — status won't sync until you're back",
+    "deviceOfflineShort": "No network"
   },
   "shell": {
     "clips": "Videos",
@@ -3494,7 +3514,10 @@
       "videoPaused": "Video paused",
       "noConnection": "No connection",
       "turnOn": "Turn on",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "reconnectingHint": "Reconnecting… the timer may pause",
+      "videoPausedHint": "Video paused to save bandwidth",
+      "restored": "Connection restored"
     }
   },
   "deleteAccount": {

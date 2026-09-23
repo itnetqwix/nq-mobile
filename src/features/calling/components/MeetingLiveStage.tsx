@@ -53,13 +53,14 @@ export function MeetingLiveStage({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    borderRadius: 16,
+    borderRadius: 0,
     overflow: "hidden",
     backgroundColor: meetingTheme.videoPlaceholder,
   },
   video: {
     flex: 1,
-    borderRadius: 16,
+    borderRadius: 0,
+    borderWidth: 0,
   },
   backBtn: {
     position: "absolute",

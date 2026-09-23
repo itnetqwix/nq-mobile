@@ -322,6 +322,7 @@ export const API_ROUTES = {
     addImage: "/report/add-image",
     addSessionRecording: "/report/add-session-recording",
     confirmSessionRecording: "/report/confirm-session-recording",
+    sessionRecordingPartUrl: "/report/session-recording-part-url",
     recordingConsent: "/report/recording-consent",
     hideSessionRecording: "/report/hide-session-recording",
     sessionRecordingUrl: "/report/session-recording-url",

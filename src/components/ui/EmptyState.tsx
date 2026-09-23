@@ -4,6 +4,7 @@ import { FadeInView } from "../../lib/motion/FadeInView";
 import { getSystemStatePreset } from "../../features/system-states/presets/systemStateRegistry";
 import type { SystemStateId } from "../../features/system-states/presets/types";
 import { runSystemStateAction } from "../../features/system-states/navigation/linkActions";
+import { probeNow } from "../../lib/networkStatusStore";
 import { space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { Button } from "./Button";
 import { Icon, type IconName } from "./Icon";
@@ -42,7 +43,13 @@ export function EmptyState({
   const onAction =
     onActionProp ??
     (presetConfig?.primary
-      ? () => void runSystemStateAction(presetConfig.primary!.action)
+      ? () => {
+          if (preset === "offline" && presetConfig.primary!.action === "retry") {
+            void probeNow();
+            return;
+          }
+          void runSystemStateAction(presetConfig.primary!.action);
+        }
       : undefined);
 
   const c = useThemeColors();

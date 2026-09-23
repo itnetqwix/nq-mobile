@@ -5,17 +5,14 @@ import { meetingTheme } from "../meetingTheme";
 export const meetingClipAnnotationStageStyles = StyleSheet.create({
   mainPane: {
     flex: 1,
-    paddingHorizontal: 12,
-  },
-  mainPaneFullscreen: {
     paddingHorizontal: 0,
   },
   clipFrame: {
     flex: 1,
     overflow: "hidden",
-    borderRadius: 16,
+    borderRadius: 0,
     backgroundColor: meetingTheme.surface,
-    borderWidth: 1,
+    borderWidth: 0,
     borderColor: meetingTheme.border,
   },
   captureSurface: {
@@ -41,8 +38,8 @@ export const meetingClipAnnotationStageStyles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
     backgroundColor: meetingTheme.surface,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 0,
+    borderWidth: 0,
     borderColor: meetingTheme.border,
   },
   livePlaceholderTitle: {
@@ -59,7 +56,7 @@ export const meetingClipAnnotationStageStyles = StyleSheet.create({
     lineHeight: 20,
   },
   clipFrameDual: {
-    borderRadius: 12,
+    borderRadius: 0,
   },
   singleClip: {
     flex: 1,

@@ -13,6 +13,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles, type AppColors } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
 import { Icon } from "@/components/ui";
+import { useNetworkOnline } from "../../../lib/networkStatusStore";
 
 function presencePalette(palette: AppColors, online: boolean) {
   if (online) {
@@ -27,13 +28,13 @@ function presencePalette(palette: AppColors, online: boolean) {
     };
   }
   return {
-    bg: palette.dangerSubtle,
-    border: palette.danger,
-    ring: palette.danger,
-    dot: palette.danger,
-    title: palette.dangerText,
-    subtitle: palette.dangerText,
-    switchTrack: palette.danger,
+    bg: palette.surfaceElevated,
+    border: palette.border,
+    ring: palette.iconMuted,
+    dot: palette.iconMuted,
+    title: palette.text,
+    subtitle: palette.textMuted,
+    switchTrack: palette.iconMuted,
   };
 }
 
@@ -58,6 +59,7 @@ export function TrainerOnlineToggle({
   const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
+  const deviceOnline = useNetworkOnline();
   const onlineColors = useMemo(() => presencePalette(c, true), [c]);
   const offlineColors = useMemo(() => presencePalette(c, false), [c]);
 
@@ -99,7 +101,9 @@ export function TrainerOnlineToggle({
       if (next && disabled) {
         Alert.alert(
           t("trainerOnline.alertTitle"),
-          "Finish setup (including wallet PIN) before going online."
+          t("trainerOnline.setupRequired", {
+            defaultValue: "Finish setup (including wallet PIN) before going online.",
+          })
         );
         return;
       }
@@ -174,6 +178,11 @@ export function TrainerOnlineToggle({
           <Text style={styles.compactLabel} numberOfLines={1}>
             {displayOnline ? t("trainerOnline.online") : t("trainerOnline.offline")}
           </Text>
+          {!deviceOnline ? (
+            <Text style={styles.compactDeviceHint} numberOfLines={1}>
+              {t("trainerOnline.deviceOfflineShort", { defaultValue: "No network" })}
+            </Text>
+          ) : null}
         </Pressable>
         <Switch
           value={displayOnline}
@@ -240,10 +249,19 @@ export function TrainerOnlineToggle({
               {displayOnline ? t("trainerOnline.onlineTitle") : t("trainerOnline.offlineTitle")}
             </Animated.Text>
           </View>
-          {displayOnline ? (
-            <Animated.Text style={[styles.subtitle, { color: subtitleColor }]} numberOfLines={2}>
-              {t("trainerOnline.onlineSubtitle")}
-            </Animated.Text>
+          <Animated.Text style={[styles.subtitle, { color: subtitleColor }]} numberOfLines={2}>
+            {displayOnline
+              ? t("trainerOnline.onlineSubtitle")
+              : t("trainerOnline.offlineSubtitle", {
+                  defaultValue: "Hidden from Instant Lesson",
+                })}
+          </Animated.Text>
+          {!deviceOnline ? (
+            <Text style={[styles.deviceHint, { color: c.textMuted }]} numberOfLines={2}>
+              {t("trainerOnline.deviceOfflineHint", {
+                defaultValue: "You're offline — status won't sync until you're back",
+              })}
+            </Text>
           ) : null}
         </Pressable>
 
@@ -331,6 +349,12 @@ function useStyles() {
         lineHeight: 15,
         fontWeight: "500",
       },
+      deviceHint: {
+        ...typography.caption,
+        marginTop: 4,
+        lineHeight: 14,
+        fontWeight: "500",
+      },
       syncSpinner: {
         marginLeft: 2,
       },
@@ -367,6 +391,14 @@ function useStyles() {
         color: palette.text,
         lineHeight: 12,
         textAlignVertical: "center",
+      },
+      compactDeviceHint: {
+        ...typography.caption,
+        fontWeight: "500",
+        color: palette.textMuted,
+        fontSize: 10,
+        lineHeight: 12,
+        marginTop: 1,
       },
       compactSwitch: {
         transform: Platform.OS === "ios" ? [{ scaleX: 0.82 }, { scaleY: 0.82 }] : [],

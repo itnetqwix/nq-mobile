@@ -63,7 +63,11 @@ export function SystemStateLayout({
             compact={stateId !== "session_expired"}
           />
         ) : null}
-        <SystemStateHero icon={preset.icon} variant={preset.variant} />
+        <SystemStateHero
+          icon={preset.icon}
+          variant={preset.variant}
+          pulse={stateId === "offline"}
+        />
         <Text style={[typography.titleMd, styles.title, { color: c.text }]}>
           {title}
         </Text>
@@ -74,7 +78,7 @@ export function SystemStateLayout({
             {description}
           </Text>
         ) : null}
-        {stateId === "offline" ? <SystemOfflineTips /> : null}
+        {stateId === "offline" ? <SystemOfflineTips checking={!!busy} /> : null}
         {rememberDeviceAction && preset.secondary ? (
           <RememberDeviceCheckbox
             label={preset.secondary.label || t("systemActions.rememberDevice")}

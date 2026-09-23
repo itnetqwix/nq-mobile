@@ -7,7 +7,6 @@ export const systemStateRegistry: Record<SystemStateId, SystemStatePreset> = {
       "Check your Wi‑Fi or cellular connection, then try again.",
     icon: "cloud-offline-outline",
     primary: { label: "Try again", action: "retry" },
-    secondary: { label: "Contact support", action: "contact_support" },
     supportLink: true,
     variant: "warning",
   },

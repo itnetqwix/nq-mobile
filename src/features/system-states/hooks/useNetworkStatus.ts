@@ -1,14 +1,21 @@
 /**
- * Online/offline for global gates.
- *
- * Offline detection via `expo-network` is disabled until the dev client is
- * rebuilt with that native module (`npx expo run:ios`). Until then we assume
- * online so missing `ExpoNetwork` never crashes or spams the console.
+ * Online/offline for global gates — mirrors `networkStatusStore`
+ * (NetInfo + axios network errors).
  */
+
+import {
+  getLastOfflineAt,
+  useLastOfflineAt,
+  useNetworkOnline,
+} from "../../../lib/networkStatusStore";
+
 export function useNetworkStatus() {
+  const online = useNetworkOnline();
+  const lastOfflineAt = useLastOfflineAt();
   return {
-    isConnected: true,
-    isInternetReachable: true,
-    offline: false,
+    isConnected: online,
+    isInternetReachable: online,
+    offline: !online,
+    lastOfflineAt: lastOfflineAt ?? getLastOfflineAt(),
   };
 }

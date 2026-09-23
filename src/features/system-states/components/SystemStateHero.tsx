@@ -1,5 +1,5 @@
-import React from "react";
-import { StyleSheet, View } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { Animated, StyleSheet } from "react-native";
 import { space, useThemeColors, useThemedStyles } from "../../../theme";
 import type { SystemStatePreset } from "../presets/types";
 import { Icon } from "@/components/ui";
@@ -7,11 +7,33 @@ import { Icon } from "@/components/ui";
 type Props = {
   icon?: SystemStatePreset["icon"];
   variant?: SystemStatePreset["variant"];
+  /** Soft pulse on the halo (used for offline warning). */
+  pulse?: boolean;
 };
 
-export function SystemStateHero({ icon = "alert-circle-outline", variant = "default" }: Props) {
+export function SystemStateHero({
+  icon = "alert-circle-outline",
+  variant = "default",
+  pulse = false,
+}: Props) {
   const c = useThemeColors();
   const styles = useHeroStyles(variant);
+  const scale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (!pulse) {
+      scale.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(scale, { toValue: 1.08, duration: 900, useNativeDriver: true }),
+        Animated.timing(scale, { toValue: 1, duration: 900, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse, scale]);
 
   const iconColor =
     variant === "success"
@@ -23,9 +45,9 @@ export function SystemStateHero({ icon = "alert-circle-outline", variant = "defa
           : c.brandAccent;
 
   return (
-    <View style={styles.halo}>
+    <Animated.View style={[styles.halo, pulse ? { transform: [{ scale }] } : null]}>
       <Icon name={icon} size={44} color={iconColor} />
-    </View>
+    </Animated.View>
   );
 }
 

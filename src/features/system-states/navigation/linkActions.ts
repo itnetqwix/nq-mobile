@@ -7,7 +7,7 @@ import type { SystemStateActionId } from "../presets/types";
 const REMEMBER_DEVICE_KEY = "nq_remember_device";
 
 export type ActionContext = {
-  onRetry?: () => void;
+  onRetry?: () => void | Promise<void>;
   onDismiss?: () => void;
 };
 
@@ -47,7 +47,7 @@ export async function runSystemStateAction(
       ctx.onDismiss?.();
       break;
     case "retry":
-      ctx.onRetry?.();
+      void ctx.onRetry?.();
       break;
     case "auth_login":
       ctx.onDismiss?.();
