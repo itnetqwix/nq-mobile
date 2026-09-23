@@ -434,7 +434,13 @@ export function useDrawingSync({
 
   const applyRemoteStroke = useCallback(
     (stroke: RemoteStroke) => {
-      setRemoteStrokes((s) => [...s, stroke]);
+      setRemoteStrokes((s) => {
+        const next = [...s, stroke];
+        // Match trainer buffer — unbounded receive state jetsams long draw sessions.
+        return next.length > MAX_REPLAY_STROKES
+          ? next.slice(-MAX_REPLAY_STROKES)
+          : next;
+      });
     },
     []
   );

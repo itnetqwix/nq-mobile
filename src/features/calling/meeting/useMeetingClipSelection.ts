@@ -75,6 +75,8 @@ type UseMeetingClipSelectionArgs = {
   paneOffsetRef: React.MutableRefObject<
     Partial<Record<0 | 1, { x: number; y: number }>>
   >;
+  /** Wait for LESSON_STATE_SYNC media hydrate before booking preload. */
+  allowBookingPreload?: boolean;
 };
 
 export function useMeetingClipSelection({
@@ -95,6 +97,7 @@ export function useMeetingClipSelection({
   paneLayoutReadyRef,
   clipLocalRectRef,
   paneOffsetRef,
+  allowBookingPreload = false,
 }: UseMeetingClipSelectionArgs) {
   const [activeClipUri, setActiveClipUri] = useState<string | null>(null);
   const [clipDurations, setClipDurations] = useState<[number, number]>([0, 0]);
@@ -107,12 +110,23 @@ export function useMeetingClipSelection({
 
   const preloadBookingClips = clipSync.preloadBookingClips;
   useEffect(() => {
+    if (!allowBookingPreload) return;
     if (!session) return;
+    // Media snapshot already restored stage clips.
+    if (clipSync.selectedClips.length > 0) return;
     const bookingClips = playableBookingClips(session, joinReadinessClips);
     if (bookingClips.length > 0) {
       preloadBookingClips(bookingClips, { emitSocket: isTrainer });
     }
-  }, [session, session?.trainee_clips, joinReadinessClips, preloadBookingClips, isTrainer]);
+  }, [
+    allowBookingPreload,
+    session,
+    session?.trainee_clips,
+    joinReadinessClips,
+    preloadBookingClips,
+    isTrainer,
+    clipSync.selectedClips.length,
+  ]);
 
   const handleClipsPicked = useCallback(
     (clips: any[]) => {

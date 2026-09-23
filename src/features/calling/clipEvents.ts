@@ -21,6 +21,8 @@ export const CLIP_EVENTS = {
   MEETING_TILE_LAYOUT: "MEETING_TILE_LAYOUT",
   /** Peer status while trainer captures / titles a game-plan shot. */
   MEETING_SCREENSHOT_STATE: "MEETING_SCREENSHOT_STATE",
+  /** Booking trainee_clip list changed mid-lesson. */
+  SESSION_CLIPS_UPDATED: "SESSION_CLIPS_UPDATED",
 } as const;
 
 export type ClipUserInfo = {

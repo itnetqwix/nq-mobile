@@ -2,7 +2,10 @@ import {
   createScrubThumbnailPump,
   fetchScrubThumb,
   filmstripTimes,
+  filmstripTimesInWindow,
   filmstripTimesNearFirst,
+  FILMSTRIP_MAX_CACHE,
+  FILMSTRIP_WINDOW_SEC,
   keyframeTimes,
   nearestCachedThumb,
   nearestStripIndex,
@@ -80,11 +83,13 @@ describe("nearestCachedThumb / filmstripTimes", () => {
     expect(nearestCachedThumb(cache, 0.1)?.native).toEqual({ id: 0 });
   });
 
-  it("builds ~20fps filmstrip (50ms buckets)", () => {
+  it("builds windowed filmstrip (~5fps densify, not full-clip 20fps)", () => {
     const times = filmstripTimes(1);
-    expect(times[0]).toBe(0);
-    expect(times[times.length - 1]).toBe(1);
-    expect(times.length).toBeGreaterThanOrEqual(20);
+    expect(times[0]).toBeGreaterThanOrEqual(0);
+    expect(times[times.length - 1]).toBeLessThanOrEqual(1);
+    // 8s window collapsed into 1s clip → ~0.2s steps ≈ 6 cells, not 21.
+    expect(times.length).toBeLessThanOrEqual(12);
+    expect(times.length).toBeGreaterThanOrEqual(4);
   });
 
   it("builds ~5fps keyframe seed", () => {
@@ -96,10 +101,19 @@ describe("nearestCachedThumb / filmstripTimes", () => {
     const near = filmstripTimesNearFirst(1, 0.6);
     expect(near[0]).toBeCloseTo(0.6, 5);
   });
+
+  it("caps densify window away from clip edges", () => {
+    const times = filmstripTimesInWindow(120, 60);
+    expect(times[0]).toBeGreaterThanOrEqual(60 - FILMSTRIP_WINDOW_SEC - 0.01);
+    expect(times[times.length - 1]).toBeLessThanOrEqual(60 + FILMSTRIP_WINDOW_SEC + 0.01);
+    // ±8s @ 0.2s ≈ 81 cells — still far below full-clip 20fps.
+    expect(times.length).toBeLessThanOrEqual(FILMSTRIP_MAX_CACHE + 5);
+    expect(times.length).toBeLessThan(200);
+  });
 });
 
 describe("createScrubThumbnailPump", () => {
-  it("fills strip from idle URI prewarm (~20fps densify)", async () => {
+  it("fills strip from idle URI prewarm (windowed densify)", async () => {
     const stripSnapshots: Array<{ atSec: number; uri: string }[]> = [];
     const player = {
       generateThumbnailsAsync: async () => [],
@@ -116,14 +130,14 @@ describe("createScrubThumbnailPump", () => {
     });
     pump.prewarm(1);
     await new Promise((r) => setTimeout(r, 400));
-    expect(pump.cacheSize?.() ?? 0).toBeGreaterThanOrEqual(8);
+    expect(pump.cacheSize?.() ?? 0).toBeGreaterThanOrEqual(4);
     expect(stripSnapshots.length).toBeGreaterThan(0);
     const entries = pump.stripEntries?.() ?? [];
     expect(entries.some((e) => Math.abs(e.atSec - 0.5) < 0.15)).toBe(true);
     // Mid-scrub request is cache hit only — no React onThumb paint.
     active = true;
     pump.request(0.55);
-    expect(pump.cacheSize?.() ?? 0).toBeGreaterThanOrEqual(8);
+    expect(pump.cacheSize?.() ?? 0).toBeGreaterThanOrEqual(4);
     active = false;
     pump.dispose();
   });

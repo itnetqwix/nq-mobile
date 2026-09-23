@@ -55,7 +55,10 @@ describe("live lesson capture lock", () => {
     expect(dual).toMatch(/isStreamOff=\{localOff\}/);
   });
 
-  it("LiveVideoCaptureHost can detach stream under capture lock", () => {
+  it("LiveVideoCaptureHost mounts only while capturing (not always-on)", () => {
+    expect(stage).toMatch(
+      /p\.isTrainer &&\s*\n?\s*p\.capturing &&\s*\n?\s*\(!p\.hasClipStage \|\| p\.inLiveFocus\)/
+    );
     expect(host).toMatch(/detachStream/);
     expect(host).toMatch(/detachStream\s*\?\s*null/);
     expect(stage).toMatch(/detachStream=\{!!p\.freezePeerVisuals\}/);
@@ -63,5 +66,9 @@ describe("live lesson capture lock", () => {
 
   it("MeetingIosPipHost disables while freeze lock is active", () => {
     expect(surface).toMatch(/!instantRecording\.freezeRemoteForCapture/);
+  });
+
+  it("MeetingIosPipHost arms only via iosPipHostEnabled (inactive/background)", () => {
+    expect(surface).toMatch(/iosPipHostEnabled/);
   });
 });

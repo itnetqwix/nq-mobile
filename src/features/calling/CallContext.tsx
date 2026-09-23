@@ -522,16 +522,65 @@ export function CallProvider({
     engineRef.current?.reconnectPeer();
   }, []);
 
+  /**
+   * Coalesce overlapping getStats pollers (quality pill / adaptive / degradation /
+   * reporters) into one native sample every ~1.5s.
+   */
+  const statsCacheRef = useRef<{
+    at: number;
+    value: {
+      rttMs: number | null;
+      jitterMs: number | null;
+      packetLossPct: number | null;
+      iceConnectionState: string;
+      usingRelay: boolean;
+    } | null;
+    inflight: Promise<{
+      rttMs: number | null;
+      jitterMs: number | null;
+      packetLossPct: number | null;
+      iceConnectionState: string;
+      usingRelay: boolean;
+    }> | null;
+  }>({ at: 0, value: null, inflight: null });
+
   const getNetworkStats = useCallback(async () => {
-    return (
-      (await engineRef.current?.getRealtimeNetworkStats()) ?? {
-        rttMs: null,
-        jitterMs: null,
-        packetLossPct: null,
-        iceConnectionState: "unknown",
-        usingRelay: false,
+    const empty = {
+      rttMs: null as number | null,
+      jitterMs: null as number | null,
+      packetLossPct: null as number | null,
+      iceConnectionState: "unknown",
+      usingRelay: false,
+    };
+    const now = Date.now();
+    const cached = statsCacheRef.current;
+    if (cached.value && now - cached.at < 1_500) {
+      return cached.value;
+    }
+    if (cached.inflight) return cached.inflight;
+
+    const inflight = (async () => {
+      try {
+        return (
+          (await engineRef.current?.getRealtimeNetworkStats()) ?? empty
+        );
+      } finally {
+        /* cleared below after await */
       }
-    );
+    })().then((value) => {
+      statsCacheRef.current = { at: Date.now(), value, inflight: null };
+      try {
+        const { setLiveLessonCrashContext } = require("./liveLessonCrashContext");
+        setLiveLessonCrashContext({
+          pcGeneration: engineRef.current?.getPcGeneration?.() ?? undefined,
+        });
+      } catch {
+        /* crash tags are best-effort */
+      }
+      return value;
+    });
+    statsCacheRef.current.inflight = inflight;
+    return inflight;
   }, []);
 
   const acknowledgePeerJoined = useCallback(() => setPeerJoined(null), []);

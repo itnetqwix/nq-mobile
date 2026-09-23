@@ -144,6 +144,14 @@ export class NativeCallEngine {
   private usingRelay = false;
   /** Explicit End / remote end — do not announce a rejoinable leave. */
   private suppressLeaveNotice = false;
+  /**
+   * Bumped on every PC close/rebuild. Async SDP/ICE/track callbacks ignore stale gens.
+   * ponytail: one in-flight rebuild + min gap — overlapping recoveries crashed RN WebRTC.
+   */
+  private pcGeneration = 0;
+  private rebuildInFlight = false;
+  private lastRebuildAt = 0;
+  private static readonly MIN_REBUILD_GAP_MS = 4_000;
 
   constructor(cfg: NativeCallEngineConfig, events: NativeCallEngineEvents = {}) {
     this.socket = cfg.socket;
@@ -309,11 +317,8 @@ export class NativeCallEngine {
     this.socketBindings.forEach((off) => off());
     this.socketBindings = [];
 
-    try {
-      this.pc?.close();
-    } catch {
-      /* noop */
-    }
+    this.pcGeneration += 1;
+    this.detachAndClosePc(this.pc);
     this.pc = null;
 
     try {
@@ -419,6 +424,43 @@ export class NativeCallEngine {
     }
   }
 
+  /** Null event handlers then close — prevents stale PC callbacks after rebuild. */
+  private detachAndClosePc(pc: RTCPeerConnection | null) {
+    if (!pc) return;
+    try {
+      (pc as any).ontrack = null;
+      (pc as any).onicecandidate = null;
+      (pc as any).onconnectionstatechange = null;
+      (pc as any).oniceconnectionstatechange = null;
+    } catch {
+      /* noop */
+    }
+    try {
+      pc.close();
+    } catch {
+      /* noop */
+    }
+  }
+
+  /** Prefer ICE restart before tearing down the PC (less native churn). */
+  private tryIceRestart(): boolean {
+    const pc = this.pc as any;
+    if (!pc || this.disposed || this.rebuildInFlight) return false;
+    if (pc.connectionState === "closed" || pc.signalingState === "closed") {
+      return false;
+    }
+    try {
+      if (typeof pc.restartIce === "function") {
+        pc.restartIce();
+        log("ICE restart requested");
+        return true;
+      }
+    } catch (err) {
+      log("ICE restart failed", err);
+    }
+    return false;
+  }
+
   private scheduleIceRecovery() {
     this.clearIceDisconnectTimer();
     const ms = LESSON_NETWORK_TIER_CONFIG[this.networkTier].iceRecoveryMs;
@@ -429,6 +471,7 @@ export class NativeCallEngine {
         !this.disposed &&
         (ice === "disconnected" || ice === "failed")
       ) {
+        if (this.tryIceRestart()) return;
         log("ICE recovery — reconnecting peer after sustained disconnect");
         this.reconnectPeer();
       }
@@ -457,6 +500,7 @@ export class NativeCallEngine {
       }
     }
     this.pc = pc;
+    const gen = this.pcGeneration;
 
     this.localStream?.getTracks().forEach((track: MediaStreamTrack) => {
       pc.addTrack(track, this.localStream as MediaStream);
@@ -468,6 +512,7 @@ export class NativeCallEngine {
      * the audio track arrives second.
      */
     (pc as any).ontrack = (event: any) => {
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return;
       const track: MediaStreamTrack | undefined = event?.track;
       if (!track) return;
 
@@ -500,6 +545,7 @@ export class NativeCallEngine {
       }
 
       (track as any).onended = () => {
+        if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return;
         this.remoteTrackIds.delete(track.id);
         /**
          * If the remote video track ends while we're still in the meeting UI,
@@ -541,6 +587,7 @@ export class NativeCallEngine {
     };
 
     (pc as any).onicecandidate = (event: any) => {
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return;
       if (!event?.candidate) return;
       const candidate: RTCIceCandidateInit = event.candidate.toJSON
         ? event.candidate.toJSON()
@@ -552,6 +599,7 @@ export class NativeCallEngine {
     };
 
     (pc as any).onconnectionstatechange = () => {
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return;
       const state = (pc as any).connectionState as string;
       this.connectionState = state;
       log("connectionState", state);
@@ -574,6 +622,7 @@ export class NativeCallEngine {
     };
 
     (pc as any).oniceconnectionstatechange = () => {
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return;
       const ice = (pc as any).iceConnectionState as string | undefined;
       if (ice === "connected" || ice === "completed") {
         this.clearIceDisconnectTimer();
@@ -853,11 +902,19 @@ export class NativeCallEngine {
   /** Rebuild WebRTC after partner returns (optional — also handled on ON_CALL_JOIN). */
   reconnectPeer(): void {
     if (this.disposed) return;
-    try {
-      this.pc?.close();
-    } catch {
-      /* noop */
+    const now = Date.now();
+    if (this.rebuildInFlight) {
+      log("reconnectPeer skipped — rebuild already in flight");
+      return;
     }
+    if (now - this.lastRebuildAt < NativeCallEngine.MIN_REBUILD_GAP_MS) {
+      log("reconnectPeer skipped — min rebuild gap");
+      return;
+    }
+    this.rebuildInFlight = true;
+    this.lastRebuildAt = now;
+    this.pcGeneration += 1;
+    this.detachAndClosePc(this.pc);
     this.pc = null;
     this.remoteTrackIds.clear();
     this.pendingRemoteIce = [];
@@ -866,44 +923,61 @@ export class NativeCallEngine {
     this.rotatePeerIdentity();
     this.bothJoinedFired = false;
     this.remoteJoined = false;
-    if (this.localStream) {
-      this.buildPeerConnection();
-      void this.applyVideoAdaptation(this.networkTier);
-      if (this.pendingRemoteOffer) {
-        const offer = this.pendingRemoteOffer;
-        this.pendingRemoteOffer = null;
-        void this.applyRemoteOffer(offer);
+    try {
+      if (this.localStream) {
+        this.buildPeerConnection();
+        void this.applyVideoAdaptation(this.networkTier);
+        if (this.pendingRemoteOffer) {
+          const offer = this.pendingRemoteOffer;
+          this.pendingRemoteOffer = null;
+          void this.applyRemoteOffer(offer);
+        }
+        this.emitJoin();
+        this.setStatus("reconnecting");
       }
-      this.emitJoin();
-      this.setStatus("reconnecting");
+    } finally {
+      this.rebuildInFlight = false;
     }
     /** Keep last frame visible until ontrack delivers fresh media (avoid blank partner tile). */
   }
 
   /** Drop a dead connection so the next join can offer/answer. Keep local media. */
   private resetPeerConnectionForRenegotiation(): void {
-    try {
-      this.pc?.close();
-    } catch {
-      /* noop */
+    if (this.disposed) return;
+    const now = Date.now();
+    if (this.rebuildInFlight) return;
+    if (now - this.lastRebuildAt < NativeCallEngine.MIN_REBUILD_GAP_MS) {
+      log("renegotiate rebuild skipped — min rebuild gap");
+      return;
     }
+    this.rebuildInFlight = true;
+    this.lastRebuildAt = now;
+    this.pcGeneration += 1;
+    this.detachAndClosePc(this.pc);
     this.pc = null;
     this.remoteTrackIds.clear();
     this.pendingRemoteIce = [];
     this.pendingRemoteOffer = null;
     this.offerInFlight = false;
     this.remoteStream = null;
-    if (this.localStream) {
-      this.buildPeerConnection();
-      void this.applyVideoAdaptation(this.networkTier);
+    try {
+      if (this.localStream) {
+        this.buildPeerConnection();
+        void this.applyVideoAdaptation(this.networkTier);
+      }
+      this.setStatus("connecting");
+    } finally {
+      this.rebuildInFlight = false;
     }
-    this.setStatus("connecting");
   }
 
   private async drainPendingIce() {
     if (!this.pc) return;
+    const pc = this.pc;
+    const gen = this.pcGeneration;
     const pending = this.pendingRemoteIce.splice(0);
     for (const candidate of pending) {
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return;
       try {
         await this.pc.addIceCandidate(new RTCIceCandidate(candidate as any));
       } catch (err) {
@@ -930,16 +1004,22 @@ export class NativeCallEngine {
       return;
     }
     const pc = this.pc;
+    const gen = this.pcGeneration;
     try {
       await pc.setRemoteDescription(new RTCSessionDescription(offer as any));
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return;
       await this.drainPendingIce();
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return;
       const answer = await pc.createAnswer();
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return;
       await pc.setLocalDescription(answer);
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return;
       this.socket.emit(CALL_EVENTS.ON_ANSWER, {
         answer,
         userInfo: this.buildUserInfo(),
       });
     } catch (err) {
+      if (this.pc !== pc || this.pcGeneration !== gen) return;
       this.emitSignalingError(err);
     }
   }
@@ -947,20 +1027,23 @@ export class NativeCallEngine {
   private async createAndSendOffer() {
     if (!this.pc || this.disposed || this.offerInFlight) return;
     const pc = this.pc;
+    const gen = this.pcGeneration;
     if (pc.localDescription) return;
 
     this.offerInFlight = true;
     try {
       const offer = await pc.createOffer({});
-      if (this.disposed || this.pc !== pc) return;
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return;
       await pc.setLocalDescription(offer);
-      if (this.disposed || this.pc !== pc) return;
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return;
       this.socket.emit(CALL_EVENTS.ON_OFFER, {
         offer,
         userInfo: this.buildUserInfo(),
       });
     } catch (err) {
-      this.events.onError?.(err as Error);
+      if (this.pc === pc && this.pcGeneration === gen) {
+        this.events.onError?.(err as Error);
+      }
     } finally {
       this.offerInFlight = false;
     }
@@ -1086,6 +1169,7 @@ export class NativeCallEngine {
     remoteAudioTracks: number;
     remoteVideoTracks: number;
     iceConnectionState: string;
+    pcGeneration: number;
   } {
     const ice = (this.pc as any)?.iceConnectionState as string | undefined;
     return {
@@ -1093,7 +1177,12 @@ export class NativeCallEngine {
       remoteAudioTracks: this.remoteStream?.getAudioTracks().length ?? 0,
       remoteVideoTracks: this.remoteStream?.getVideoTracks().length ?? 0,
       iceConnectionState: ice ?? "unknown",
+      pcGeneration: this.pcGeneration,
     };
+  }
+
+  getPcGeneration(): number {
+    return this.pcGeneration;
   }
 
   /**

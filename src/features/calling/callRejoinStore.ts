@@ -1,5 +1,10 @@
 import { useSyncExternalStore } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+  clearLiveLessonCrashContext,
+  getLiveLessonCrashContext,
+  type LiveLessonCrashContext,
+} from "./liveLessonCrashContext";
 
 const STORAGE_KEY = "@netqwix:call.lastInterruptedSession";
 const HEARTBEAT_KEY = "@netqwix:call.activeHeartbeat";
@@ -11,6 +16,13 @@ export type LastInterruptedSession = {
   partnerName?: string;
   endedReason?: "drop" | "network" | "unknown";
   endedAt: number;
+};
+
+type HeartbeatRecord = {
+  lessonId: string;
+  partnerName?: string;
+  updatedAt: number;
+  context?: LiveLessonCrashContext;
 };
 
 let state: LastInterruptedSession | null = null;
@@ -56,9 +68,7 @@ export async function bootstrapCallRejoinStore() {
 
     const heartbeatRaw = await AsyncStorage.getItem(HEARTBEAT_KEY);
     if (!heartbeatRaw) return;
-    const heartbeat = JSON.parse(heartbeatRaw) as
-      | { lessonId: string; partnerName?: string; updatedAt: number }
-      | null;
+    const heartbeat = JSON.parse(heartbeatRaw) as HeartbeatRecord | null;
     await AsyncStorage.removeItem(HEARTBEAT_KEY);
     if (
       heartbeat &&
@@ -78,6 +88,7 @@ export async function bootstrapCallRejoinStore() {
           reason: "process_killed",
           message:
             "App process died during a live lesson (heartbeat left behind — crash or force-close)",
+          context: heartbeat.context ?? null,
         });
       } catch {
         /* next launch must still show the rejoin banner if telemetry fails */
@@ -104,10 +115,13 @@ export function startCallHeartbeat(lessonId: string, partnerName?: string) {
   activeLesson = { lessonId, partnerName };
   const write = () => {
     if (stopped) return;
-    AsyncStorage.setItem(
-      HEARTBEAT_KEY,
-      JSON.stringify({ lessonId, partnerName, updatedAt: Date.now() })
-    ).catch(() => {});
+    const record: HeartbeatRecord = {
+      lessonId,
+      partnerName,
+      updatedAt: Date.now(),
+      context: getLiveLessonCrashContext(),
+    };
+    AsyncStorage.setItem(HEARTBEAT_KEY, JSON.stringify(record)).catch(() => {});
   };
   write();
   const interval = setInterval(write, HEARTBEAT_INTERVAL_MS);
@@ -115,6 +129,7 @@ export function startCallHeartbeat(lessonId: string, partnerName?: string) {
     if (stopped) return;
     stopped = true;
     if (activeLesson?.lessonId === lessonId) activeLesson = null;
+    clearLiveLessonCrashContext();
     clearInterval(interval);
     AsyncStorage.removeItem(HEARTBEAT_KEY).catch(() => {});
   };

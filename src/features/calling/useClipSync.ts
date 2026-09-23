@@ -1734,6 +1734,109 @@ export function useClipSync({
     userInfo,
   ]);
 
+  /** Cold rejoin — apply Redis media snapshot without re-emitting sockets. */
+  const applyMediaSnapshot = useCallback(
+    (media: {
+      selectedClips?: ClipRecord[];
+      progressByClipId?: Record<string, number>;
+      lockProgresses?: [number, number] | number[];
+      playingByClipId?: Record<string, boolean>;
+      isPlaying?: boolean;
+      lockMode?: boolean;
+      zoomPanByVideoId?: Record<string, ZoomPan>;
+      playbackRateByVideoId?: Record<string, number>;
+    }) => {
+      const clips = normalizeClipsFromSocket(media.selectedClips ?? [])
+        .filter((c) => isPlayableVideoClip(c) && resolveClipPlayback(c).url)
+        .slice(0, 2);
+      if (clips.length) {
+        bookingPreloadedRef.current = true;
+        applyClipsToState(
+          clips,
+          setSelectedClips,
+          setActiveClipId,
+          setActiveClipUrl,
+          setIsPlaying,
+          setPlayingByClipId,
+          setPlaybackRateByVideoId
+        );
+      }
+
+      const lockModeNext = !!media.lockMode;
+      setLockMode(lockModeNext);
+      lockModeRef.current = lockModeNext;
+
+      const lockProg = media.lockProgresses;
+      if (
+        Array.isArray(lockProg) &&
+        typeof lockProg[0] === "number" &&
+        typeof lockProg[1] === "number"
+      ) {
+        const next: [number, number] = [Number(lockProg[0]), Number(lockProg[1])];
+        setLockProgresses(next);
+        setLockPoint(next[0]);
+      }
+
+      const byId = media.progressByClipId ?? {};
+      for (const [id, p] of Object.entries(byId)) {
+        if (typeof p === "number" && Number.isFinite(p)) {
+          lastProgressByClipId.current[id] = p;
+        }
+      }
+
+      if (media.zoomPanByVideoId) {
+        setZoomPanByVideoId(media.zoomPanByVideoId);
+      }
+      if (media.playbackRateByVideoId) {
+        setPlaybackRateByVideoId(media.playbackRateByVideoId);
+      }
+
+      const playingMap = media.playingByClipId ?? {};
+      if (Object.keys(playingMap).length) {
+        setPlayingByClipId(playingMap);
+      }
+      const playing = !!media.isPlaying;
+      setIsPlaying(playing);
+
+      if (lockModeNext && clips.length >= 2) {
+        const p0 =
+          lastProgressByClipId.current[String(clipIdOf(clips[0]) ?? "")] ?? 0;
+        const p1 =
+          lastProgressByClipId.current[String(clipIdOf(clips[1]) ?? "")] ?? 0;
+        const lockSnap: [number, number] = [
+          Number.isFinite(p0) ? p0 : 0,
+          Number.isFinite(p1) ? p1 : 0,
+        ];
+        setLockProgresses(lockSnap);
+        setSeekHint({
+          videoId: String(clipIdOf(clips[0]) ?? ""),
+          progress: lockSnap[0],
+          receivedAt: Date.now(),
+          lockProgresses: lockSnap,
+          scrubbing: false,
+        });
+      } else {
+        clips.forEach((clip) => {
+          const id = clipIdOf(clip);
+          if (!id) return;
+          const progress = lastProgressByClipId.current[String(id)];
+          if (typeof progress !== "number" || !Number.isFinite(progress)) return;
+          setSeekHint({
+            videoId: String(id),
+            progress,
+            receivedAt: Date.now(),
+            scrubbing: false,
+          });
+        });
+      }
+    },
+    []
+  );
+
+  const markBookingPreloaded = useCallback(() => {
+    bookingPreloadedRef.current = true;
+  }, []);
+
   return {
     selectedClips,
     activeClipId,
@@ -1777,5 +1880,7 @@ export function useClipSync({
     syncPlaybackProgress,
     noteLocalProgress,
     softResyncAfterStall,
+    applyMediaSnapshot,
+    markBookingPreloaded,
   };
 }

@@ -33,6 +33,7 @@ import { subscribeClipScrub } from "../clipScrubBus";
 import {
   createScrubThumbnailPump,
   createUriScrubThumbFallback,
+  FILMSTRIP_MAX_CACHE,
   type ScrubThumbnailPump,
   type StripEntry,
 } from "../clipScrubThumbnailPump";
@@ -511,6 +512,13 @@ export function ClipPlayer({
     }
     const fallback = createUriScrubThumbFallback(mediaUri);
     const decodeGen = ++skiaDecodeGenRef.current;
+    for (const img of skiaByUriRef.current.values()) {
+      try {
+        img.dispose();
+      } catch {
+        /* already freed */
+      }
+    }
     skiaByUriRef.current.clear();
     setSkiaStrip({ images: [], times: [] });
     scrubActiveSV.value = 0;
@@ -519,9 +527,21 @@ export function ClipPlayer({
     const applyStripEntries = (entries: StripEntry[]) => {
       if (skiaDecodeGenRef.current !== decodeGen) return;
       void (async () => {
+        const keepUris = new Set(entries.map((e) => e.uri));
+        for (const [uri, img] of [...skiaByUriRef.current.entries()]) {
+          if (keepUris.has(uri)) continue;
+          try {
+            img.dispose();
+          } catch {
+            /* already freed */
+          }
+          skiaByUriRef.current.delete(uri);
+        }
+
         let grew = false;
         for (const entry of entries) {
           if (skiaByUriRef.current.has(entry.uri)) continue;
+          if (skiaByUriRef.current.size >= FILMSTRIP_MAX_CACHE) break;
           try {
             const data = await Skia.Data.fromURI(entry.uri);
             if (skiaDecodeGenRef.current !== decodeGen) return;
@@ -550,7 +570,7 @@ export function ClipPlayer({
         logScrub(
           "thumb",
           "skia-strip",
-          { count: images.length, grew, build: "scrub-v7" },
+          { count: images.length, grew, build: "scrub-v8" },
           { key: scrubVideoId ?? "pane" }
         );
       })();
@@ -562,7 +582,7 @@ export function ClipPlayer({
       {
         uriScheme: clipUriScheme(mediaUri),
         hasUriFallback: !!fallback,
-        build: "scrub-v7",
+        build: "scrub-v8",
         videoId: scrubVideoId,
       },
       { force: true }
@@ -593,6 +613,13 @@ export function ClipPlayer({
       pump.dispose();
       scrubThumbPumpRef.current = null;
       skiaDecodeGenRef.current += 1;
+      for (const img of skiaByUriRef.current.values()) {
+        try {
+          img.dispose();
+        } catch {
+          /* already freed */
+        }
+      }
       skiaByUriRef.current.clear();
       setSkiaStrip({ images: [], times: [] });
       scrubActiveSV.value = 0;

@@ -11,7 +11,7 @@ import {
 describe("lessonStageFrameSampler caps", () => {
   it("keeps fps/segment/max in a jetsam-safe range", () => {
     expect(LESSON_STAGE_FRAME_FPS_CAP).toBeLessThanOrEqual(12);
-    expect(LESSON_STAGE_FRAME_SEGMENT).toBeLessThanOrEqual(200);
+    expect(LESSON_STAGE_FRAME_SEGMENT).toBeLessThanOrEqual(50);
     expect(LESSON_STAGE_FRAME_MAX).toBeLessThanOrEqual(5_000);
     expect(LESSON_STAGE_FRAME_SEGMENT).toBeLessThan(LESSON_STAGE_FRAME_MAX);
   });

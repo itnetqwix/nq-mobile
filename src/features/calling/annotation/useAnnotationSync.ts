@@ -255,6 +255,23 @@ export function useAnnotationSync({
     rebroadcastStrokeBuffer();
   }, [drawingEnabled, isTrainer, rebroadcastStrokeBuffer, setTrainerDrawingEnabled]);
 
+  const applyMediaStrokes = useCallback(
+    (rawStrokes: Array<Record<string, unknown>> | undefined, drawingOn?: boolean) => {
+      const next: AnnotationStroke[] = [];
+      for (const raw of rawStrokes ?? []) {
+        const parsed = parseAnnotationPayload(raw, lastCanvasSizeRef.current);
+        if (parsed && typeof parsed === "object") next.push(parsed);
+      }
+      strokeBufferRef.current = isTrainer ? next : [];
+      setTrainerBufferStrokes(isTrainer ? next : []);
+      setRemoteStrokes(isTrainer ? [] : next);
+      if (typeof drawingOn === "boolean") {
+        setDrawingEnabled(drawingOn);
+      }
+    },
+    [isTrainer]
+  );
+
   const getCaptureStrokes = useCallback((): AnnotationStroke[] => {
     return isTrainer ? [...strokeBufferRef.current] : [...remoteStrokes];
   }, [isTrainer, remoteStrokes]);
@@ -277,6 +294,7 @@ export function useAnnotationSync({
     undoLastStroke,
     setTrainerDrawingEnabled,
     replaySocketState,
+    applyMediaStrokes,
     getCaptureStrokes,
     getLastCanvasSize,
   };

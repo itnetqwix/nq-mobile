@@ -86,6 +86,7 @@ import {
 import { useVideoPipLayout } from "../useVideoPipLayout";
 import { useMeetingLayout } from "../useMeetingLayout";
 import { useNativeMeetingPip } from "../hooks/useNativeMeetingPip";
+import { setLiveLessonCrashContext } from "../liveLessonCrashContext";
 import { MeetingIosPipHost } from "../components/MeetingIosPipHost";
 import { useCallForegroundRecovery } from "../hooks/useCallForegroundRecovery";
 import { useCallDegradation } from "../hooks/useCallDegradation";
@@ -141,6 +142,8 @@ import type { TrainerOverflowAction } from "../components/MeetingTrainerOverflow
 import { MeetingSessionModals } from "./MeetingSessionModals";
 import { useMeetingMediaReplay } from "./useMeetingMediaReplay";
 import { useMeetingClipSelection } from "./useMeetingClipSelection";
+import { useMeetingMediaHydration } from "./useMeetingMediaHydration";
+import { CLIP_EVENTS } from "../clipEvents";
 import { useMeetingAnnotationController } from "./useMeetingAnnotationController";
 import { MeetingStatusOverlays } from "./MeetingStatusOverlays";
 import { MeetingVideoOverlays, MeetingCaptureVideoOverlays } from "./MeetingVideoOverlays";
@@ -619,7 +622,7 @@ export function MeetingSurface({
     setAnnotationToolbarOpen(false);
   }, [drawUnlocked, annotationArmed, setAnnotationArmed, setAnnotationToolbarOpen]);
 
-  useNativeMeetingPip({
+  const { iosPipHostEnabled } = useNativeMeetingPip({
     enabled: partnerInSession && !!remoteStream,
     preferRemote: true,
   });
@@ -760,6 +763,15 @@ export function MeetingSurface({
     replayRecordingRef,
   });
 
+  const { allowBookingPreload, restoredScreenshotKeys } =
+    useMeetingMediaHydration({
+      socket,
+      lessonId,
+      applyMediaSnapshot: clipSync.applyMediaSnapshot,
+      applyMediaStrokes: drawingSync.applyMediaStrokes,
+      markBookingPreloaded: clipSync.markBookingPreloaded,
+    });
+
   const peerUser = session
     ? isTrainer
       ? session.trainee_info
@@ -846,6 +858,7 @@ export function MeetingSurface({
     paneLayoutReadyRef,
     clipLocalRectRef,
     paneOffsetRef,
+    allowBookingPreload,
   });
 
   useEffect(() => {
@@ -925,6 +938,51 @@ export function MeetingSurface({
     pushLocalToast,
   });
 
+  useEffect(() => {
+    if (!restoredScreenshotKeys?.length) return;
+    screenshot.hydrateScreenshotKeys?.(restoredScreenshotKeys);
+  }, [restoredScreenshotKeys, screenshot]);
+
+  useEffect(() => {
+    if (!isTrainer || !socket?.connected || !lessonId) return;
+    if (!screenshot.screenshotKeys?.length) return;
+    socket.emit(CLIP_EVENTS.MEETING_SCREENSHOT_STATE, {
+      active: false,
+      screenshotKeys: screenshot.screenshotKeys,
+      sessionId: lessonId,
+      userInfo: { from_user: myId, to_user: peerId },
+    });
+  }, [
+    isTrainer,
+    socket,
+    lessonId,
+    screenshot.screenshotKeys,
+    myId,
+    peerId,
+  ]);
+
+  useEffect(() => {
+    if (!socket || !lessonId) return;
+    const onClipsUpdated = (payload: {
+      sessionId?: string;
+      trainee_clips?: unknown[];
+    }) => {
+      if (
+        payload?.sessionId != null &&
+        String(payload.sessionId) !== String(lessonId)
+      ) {
+        return;
+      }
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.sessions.lookup(lessonId),
+      });
+    };
+    socket.on(CLIP_EVENTS.SESSION_CLIPS_UPDATED, onClipsUpdated);
+    return () => {
+      socket.off(CLIP_EVENTS.SESSION_CLIPS_UPDATED, onClipsUpdated);
+    };
+  }, [socket, lessonId, queryClient]);
+
   const { peerCapturing } = useMeetingScreenshotPresence({
     socket,
     sessionId: lessonId,
@@ -947,6 +1005,20 @@ export function MeetingSurface({
     captureStageFrame: screenshot.captureStageFrame,
     ensureMicOn,
   });
+
+  useEffect(() => {
+    setLiveLessonCrashContext({
+      clipCount: clipSync.selectedClips.length,
+      captureHostArmed: !!screenshot.capturing,
+      iosPipArmed: !!iosPipHostEnabled,
+      recordingLive: !!instantRecording.localRecordingLive,
+    });
+  }, [
+    clipSync.selectedClips.length,
+    screenshot.capturing,
+    iosPipHostEnabled,
+    instantRecording.localRecordingLive,
+  ]);
 
   useEffect(() => {
     replayRecordingRef.current = () => {
@@ -1620,6 +1692,7 @@ export function MeetingSurface({
       <MeetingIosPipHost
         stream={remoteStream}
         enabled={
+          iosPipHostEnabled &&
           partnerInSession &&
           !!remoteStream &&
           !instantRecording.freezeRemoteForCapture

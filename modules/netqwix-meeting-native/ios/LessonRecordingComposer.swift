@@ -9,6 +9,7 @@ enum LessonRecordingComposerError: Error {
 
 enum LessonRecordingComposer {
   /// Builds an H.264 MP4 from PNG/JPEG frame files; optionally muxes an M4A/AAC audio track.
+  /// Decodes one frame at a time — loading the whole batch jetsams mid-lesson.
   static func compose(
     framePaths: [String],
     audioPath: String?,
@@ -22,16 +23,8 @@ enum LessonRecordingComposer {
       throw LessonRecordingComposerError.noFrames
     }
 
-    var images: [UIImage] = []
-    for path in cleaned {
-      guard let img = UIImage(contentsOfFile: path) else {
-        throw LessonRecordingComposerError.imageLoadFailed
-      }
-      images.append(img)
-    }
-
-    guard let first = images.first else {
-      throw LessonRecordingComposerError.noFrames
+    guard let first = UIImage(contentsOfFile: cleaned[0]) else {
+      throw LessonRecordingComposerError.imageLoadFailed
     }
 
     let width = Int(first.size.width.rounded())
@@ -43,7 +36,7 @@ enum LessonRecordingComposer {
       .appendingPathComponent("lesson-rec-\(UUID().uuidString).mp4")
 
     try writeVideo(
-      images: images,
+      paths: cleaned,
       width: evenW,
       height: evenH,
       frameDurationMs: frameDurationMs,
@@ -65,7 +58,7 @@ enum LessonRecordingComposer {
   }
 
   private static func writeVideo(
-    images: [UIImage],
+    paths: [String],
     width: Int,
     height: Int,
     frameDurationMs: Int,
@@ -110,18 +103,24 @@ enum LessonRecordingComposer {
     let duration = max(frameDurationMs, 250)
     var frameIndex: Int64 = 0
 
-    for image in images {
-      while !input.isReadyForMoreMediaData {
-        Thread.sleep(forTimeInterval: 0.005)
+    for path in paths {
+      autoreleasepool {
+        guard let image = UIImage(contentsOfFile: path) else { return }
+        while !input.isReadyForMoreMediaData {
+          Thread.sleep(forTimeInterval: 0.005)
+        }
+        guard let buffer = pixelBuffer(from: image, width: width, height: height) else {
+          return
+        }
+        let presentationTime = CMTime(value: frameIndex * Int64(duration), timescale: 1000)
+        if adaptor.append(buffer, withPresentationTime: presentationTime) {
+          frameIndex += 1
+        }
       }
-      guard let buffer = pixelBuffer(from: image, width: width, height: height) else {
-        continue
-      }
-      let presentationTime = CMTime(value: frameIndex * Int64(duration), timescale: 1000)
-      if !adaptor.append(buffer, withPresentationTime: presentationTime) {
-        throw LessonRecordingComposerError.writerFailed("append frame failed")
-      }
-      frameIndex += 1
+    }
+
+    guard frameIndex >= 2 else {
+      throw LessonRecordingComposerError.noFrames
     }
 
     input.markAsFinished()

@@ -17,11 +17,11 @@ export const LESSON_STAGE_FRAME_INTERVAL_MS = Math.round(1000 / 10);
 export const LESSON_STAGE_FRAME_FPS_CAP = 10;
 
 /**
- * Flush to native compose every N frames (~12s at 10fps).
- * Native composers load all bitmaps into RAM — keep batches small to avoid jetsam.
+ * Flush to native compose every N frames (~4s at 10fps).
+ * Native composers must decode one frame at a time — keep batches small for jetsam.
  * Upgrade path: continuous native encoder (no JPEG ring).
  */
-export const LESSON_STAGE_FRAME_SEGMENT = 120;
+export const LESSON_STAGE_FRAME_SEGMENT = 40;
 
 /**
  * Absolute stop — ~7.5 min at 10fps across segments.

@@ -55,8 +55,8 @@
     "semantic_hash": ""
   },
   "modules/netqwix-meeting-native/android/src/main/java/expo/modules/netqwixmeeting/LessonRecordingComposer.kt": {
-    "mtime": 1789198664.6682856,
-    "ast_hash": "f44fa2fd78147ff58ccd6b14b1bb72f1",
+    "mtime": 1790093096.494974,
+    "ast_hash": "b7e80933dd7aee98ca05834233685fea",
     "semantic_hash": ""
   },
   "modules/netqwix-meeting-native/android/src/main/java/expo/modules/netqwixmeeting/NetQwixMeetingModule.kt": {
@@ -70,8 +70,8 @@
     "semantic_hash": ""
   },
   "modules/netqwix-meeting-native/ios/LessonRecordingComposer.swift": {
-    "mtime": 1789198651.746976,
-    "ast_hash": "074d7fc7177d972894a70316a75585c8",
+    "mtime": 1790093122.3442566,
+    "ast_hash": "9f105cce66c37eabe33e95af41d15659",
     "semantic_hash": ""
   },
   "modules/netqwix-meeting-native/ios/NetQwixMeetingModule.swift": {
@@ -1045,13 +1045,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/CallContext.tsx": {
-    "mtime": 1788536480.0433242,
-    "ast_hash": "bcc906cee506f8b3dc85bdc722493a54",
+    "mtime": 1790093219.7409194,
+    "ast_hash": "77fcd1707558a0af43b6b958577f52d4",
     "semantic_hash": ""
   },
   "src/features/calling/NativeCallEngine.ts": {
-    "mtime": 1789728466.3950377,
-    "ast_hash": "a2fe46c3aa5fd8b554cef9f84e1fb019",
+    "mtime": 1790093044.6633267,
+    "ast_hash": "79b950f080198c638466afd1401bcfab",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/annotationBurnInCompose.test.ts": {
@@ -1085,8 +1085,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/clipScrubThumbnailPump.test.ts": {
-    "mtime": 1789722537.2469854,
-    "ast_hash": "d3ff83864ace4f2e97454d1a359f365b",
+    "mtime": 1790093282.4139051,
+    "ast_hash": "9ab6bad0b350cf8eb6bc46c3a89899a5",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/clipSeekSync.test.ts": {
@@ -1160,8 +1160,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonQaMatrix.test.ts": {
-    "mtime": 1789193170.0984182,
-    "ast_hash": "7a05eec7b12faf48a16c796ff45fb24b",
+    "mtime": 1790093293.2034588,
+    "ast_hash": "13ccf65e300e1cdb2df71c43a72d07f1",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/liveLessonQaMatrixCoverage.test.ts": {
@@ -1270,8 +1270,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/annotation/useAnnotationSync.ts": {
-    "mtime": 1785567801.2007277,
-    "ast_hash": "659f1f247952968b0dad1b3b1e16c802",
+    "mtime": 1790143021.5427883,
+    "ast_hash": "b34838ba7e0b35e2567be4b315c3a108",
     "semantic_hash": ""
   },
   "src/features/calling/annotationBurnInCompose.ts": {
@@ -1320,8 +1320,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/callRejoinStore.ts": {
-    "mtime": 1789126692.7789028,
-    "ast_hash": "da0b3163157b5bd8a0f72a2c3942bf45",
+    "mtime": 1790093185.0726163,
+    "ast_hash": "d4e1e8c566840f4b440dbc03e2a9c6de",
     "semantic_hash": ""
   },
   "src/features/calling/captureClipScreenshot.ts": {
@@ -1345,8 +1345,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/clipEvents.ts": {
-    "mtime": 1787204341.6210258,
-    "ast_hash": "98819bde22de264e579cc321e74ec146",
+    "mtime": 1790143001.6600218,
+    "ast_hash": "1e9868b9eb463a2cb2e2f045b59e1cfb",
     "semantic_hash": ""
   },
   "src/features/calling/clipPlaybackRate.ts": {
@@ -1375,8 +1375,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/clipScrubThumbnailPump.ts": {
-    "mtime": 1789722496.4415202,
-    "ast_hash": "3f6b26a5d9f1358ac675dc9cdbfd54b0",
+    "mtime": 1790092881.725356,
+    "ast_hash": "0db60bdf9493ed0982b3f7269fa686ce",
     "semantic_hash": ""
   },
   "src/features/calling/clipSeekSync.ts": {
@@ -1440,8 +1440,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1789722522.2862067,
-    "ast_hash": "376ee370126b13a862516101333357dd",
+    "mtime": 1790092918.6033707,
+    "ast_hash": "ce9beb06cea510f16a3308416935a041",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.uriNull.check.ts": {
@@ -1840,8 +1840,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/hooks/useNativeMeetingPip.ts": {
-    "mtime": 1780241883.4283693,
-    "ast_hash": "b5981c471e18fbfc2952fda39dbae679",
+    "mtime": 1790092826.0408008,
+    "ast_hash": "890b3b9c767b931026b696ee8dac210b",
     "semantic_hash": ""
   },
   "src/features/calling/iceServers.ts": {
@@ -1870,8 +1870,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/lessonStageFrameSampler.ts": {
-    "mtime": 1789127756.5589523,
-    "ast_hash": "c870c81f48afad14a7e852ea20e8ccab",
+    "mtime": 1790093071.0248387,
+    "ast_hash": "a1df4ecfb483245e27654a789fbe7b2e",
     "semantic_hash": ""
   },
   "src/features/calling/lessonTimerLogic.ts": {
@@ -1925,8 +1925,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingClipAnnotationStage.tsx": {
-    "mtime": 1789024466.649116,
-    "ast_hash": "2e3364a7ced95a98e5d4d32d7b1804b4",
+    "mtime": 1790092825.7043028,
+    "ast_hash": "9107474aaeba21ad2976c7709522764b",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingEndOverlays.tsx": {
@@ -1960,8 +1960,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSurface.tsx": {
-    "mtime": 1789652348.6182227,
-    "ast_hash": "dd36ec48433fc86dab4b28e1bdd41da1",
+    "mtime": 1790143145.9350061,
+    "ast_hash": "8344957f58068ee26695b525e1b34969",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingTopToolButton.tsx": {
@@ -1985,8 +1985,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingClipSelection.ts": {
-    "mtime": 1787045758.6660664,
-    "ast_hash": "042aad360923dcc935b29b9a18438d7f",
+    "mtime": 1790143047.889399,
+    "ast_hash": "151b9702aaf836493d0db939fa5c4a2e",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingClipStage.tsx": {
@@ -2190,13 +2190,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/useClipSync.ts": {
-    "mtime": 1789652549.8727322,
-    "ast_hash": "550331dc50ec644543b0d1545503e853",
+    "mtime": 1790143018.8721726,
+    "ast_hash": "2fd316e4787541b422da866232c4a60c",
     "semantic_hash": ""
   },
   "src/features/calling/useDrawingSync.ts": {
-    "mtime": 1785567801.2385087,
-    "ast_hash": "ccc36fc155d50df2ebcb5885863eb2bc",
+    "mtime": 1790092933.0252104,
+    "ast_hash": "09a9cbae53678fd86b891095fe8138a2",
     "semantic_hash": ""
   },
   "src/features/calling/useInstantLessonRecording.ts": {
@@ -2230,8 +2230,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useMeetingScreenshot.ts": {
-    "mtime": 1789725401.0483978,
-    "ast_hash": "b1657739a8e4830fb96746cce2d1c02a",
+    "mtime": 1790143154.684847,
+    "ast_hash": "b824def7ed2a3d77fc73d6af046aa1fa",
     "semantic_hash": ""
   },
   "src/features/calling/useScreenshotUploadRetry.ts": {
@@ -6350,8 +6350,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/captureLockPolicy.test.ts": {
-    "mtime": 1789024493.0754783,
-    "ast_hash": "496a005b64fe022a9514943b19608ded",
+    "mtime": 1790092842.048267,
+    "ast_hash": "520aad5cab94fd84ab2aaf5c8a9ef589",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/locker/SessionRecordingPasswordSheet.tsx": {
@@ -6360,8 +6360,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/lessonStageFrameSampler.test.ts": {
-    "mtime": 1789024806.5405142,
-    "ast_hash": "a5ecff7c4cf9b3a015b272ebcd0afc1d",
+    "mtime": 1790093096.4927151,
+    "ast_hash": "36f50372ab1fd5164a20dec33595af6e",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/nativeMeetingModulePackaging.test.ts": {
@@ -6390,8 +6390,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/reportLiveLessonIncident.ts": {
-    "mtime": 1789126733.7687268,
-    "ast_hash": "e7010cfb92a8c6cf603b31dfeea6f6ef",
+    "mtime": 1790093184.7592437,
+    "ast_hash": "e94ab913cfc491dbdb12309d3d81f8ba",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/locker/ListingHeroPreview.tsx": {
@@ -6447,6 +6447,36 @@
   "src/features/calling/__tests__/recordingCaptureQuality.test.ts": {
     "mtime": 1789638965.2050564,
     "ast_hash": "5efc13feb4d86269581b49eaf78e5dc9",
+    "semantic_hash": ""
+  },
+  "src/features/calling/__tests__/liveLessonCrashContext.test.ts": {
+    "mtime": 1790093220.0584552,
+    "ast_hash": "f34b4e4134a45c3bc6fd2e25fd43f354",
+    "semantic_hash": ""
+  },
+  "src/features/calling/__tests__/nativeCallEngineRebuild.test.ts": {
+    "mtime": 1790093045.175579,
+    "ast_hash": "6b825d7dc6a9bc24919098eb0a5c63b1",
+    "semantic_hash": ""
+  },
+  "src/features/calling/__tests__/sharedGetStats.test.ts": {
+    "mtime": 1790093057.2980647,
+    "ast_hash": "7b12a3289c97b058bd183f0c3b424848",
+    "semantic_hash": ""
+  },
+  "src/features/calling/liveLessonCrashContext.ts": {
+    "mtime": 1790093162.1851337,
+    "ast_hash": "bb60afc8693b50d690ac1125494e1bd8",
+    "semantic_hash": ""
+  },
+  "src/features/calling/__tests__/drawingStrokeCap.test.ts": {
+    "mtime": 1790093304.6564515,
+    "ast_hash": "b716674f73162a4f40e0c430c485d200",
+    "semantic_hash": ""
+  },
+  "src/features/calling/meeting/useMeetingMediaHydration.ts": {
+    "mtime": 1790143122.59805,
+    "ast_hash": "604c44b450403aa6885a6580280277fa",
     "semantic_hash": ""
   }
 }

@@ -3,6 +3,7 @@ import * as Device from "expo-device";
 import { Platform } from "react-native";
 import { reportOpsEvent } from "../ops/opsEventsApi";
 import { getActiveCallLesson } from "./callRejoinStore";
+import { getLiveLessonCrashContext } from "./liveLessonCrashContext";
 import {
   liveLessonIncidentCorrelation,
   liveLessonIncidentTitle,
@@ -38,6 +39,8 @@ export function reportLiveLessonIncident(input: {
   message: string;
   role?: string;
   socket?: SocketLike | null;
+  /** Optional override; otherwise reads liveLessonCrashContext (+ heartbeat). */
+  context?: Record<string, unknown> | null;
 }): void {
   const sessionId = String(input.sessionId || "").trim();
   if (!sessionId) return;
@@ -50,11 +53,20 @@ export function reportLiveLessonIncident(input: {
 
   const title = liveLessonIncidentTitle(input.reason);
   const client = clientSnapshot();
+  const crashCtx = {
+    ...getLiveLessonCrashContext(),
+    ...(input.context ?? {}),
+  };
   const summary = [
     input.message,
     client.platform ? `platform=${client.platform}` : "",
     client.model ? `device=${client.model}` : "",
     client.nativeBuild ? `build=${client.nativeBuild}` : "",
+    crashCtx.recordingLive ? "recording=1" : "",
+    typeof crashCtx.clipCount === "number" ? `clips=${crashCtx.clipCount}` : "",
+    typeof crashCtx.pcGeneration === "number"
+      ? `pcGen=${crashCtx.pcGeneration}`
+      : "",
   ]
     .filter(Boolean)
     .join(" · ")
@@ -72,6 +84,7 @@ export function reportLiveLessonIncident(input: {
       message: input.message.slice(0, 500),
       role: input.role ?? null,
       ...client,
+      ...crashCtx,
     },
     correlation_id: liveLessonIncidentCorrelation(sessionId, input.reason, now),
   });
@@ -89,6 +102,7 @@ export function reportLiveLessonIncident(input: {
           at: now,
           client: "native",
           ...client,
+          ...crashCtx,
         },
       });
     } catch {

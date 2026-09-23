@@ -42,10 +42,19 @@ const URI_FILL_CONCURRENCY = 3;
 /** Log every Nth uri-ok (full spam was drowning the JS thread mid-scrub). */
 const URI_OK_LOG_EVERY = 8;
 const REQUEST_THROTTLE_MS = 32;
-/** 50ms = 20 stills/sec. */
+/**
+ * Dense scrub paint buckets (request path). Densify uses a coarser window —
+ * full-clip 20fps prewarm jetsams dual-clip + WebRTC (ponytail ceiling).
+ */
 const CACHE_BUCKET_SEC = 0.05;
+/** ±seconds around scrub/focus for background densify. */
+export const FILMSTRIP_WINDOW_SEC = 8;
+/** Max URI stills retained (Skia decode input). */
+export const FILMSTRIP_MAX_CACHE = 80;
+/** Densify spacing inside the window (~5fps). */
+export const FILMSTRIP_DENSE_BUCKET_SEC = 0.2;
 const PREWARM_BATCH_BUDGET_MS = 4000;
-const BUILD = "scrub-v7";
+const BUILD = "scrub-v8";
 
 export type StripEntry = { atSec: number; uri: string };
 
@@ -139,13 +148,35 @@ export function nearestStripIndex(times: number[], sec: number): number {
 }
 
 export function filmstripTimes(durationSec: number): number[] {
+  return filmstripTimesInWindow(durationSec, durationSec / 2);
+}
+
+/**
+ * Densify only ±FILMSTRIP_WINDOW_SEC around focus at FILMSTRIP_DENSE_BUCKET_SEC.
+ * Upgrade path: native continuous scrub decoder (no JPEG ring).
+ */
+export function filmstripTimesInWindow(
+  durationSec: number,
+  focusSec: number | null | undefined,
+  windowSec = FILMSTRIP_WINDOW_SEC,
+  bucketSec = FILMSTRIP_DENSE_BUCKET_SEC
+): number[] {
   const d = Math.max(0, durationSec);
   if (d <= 0) return [0];
+  const focus =
+    focusSec != null && Number.isFinite(focusSec)
+      ? Math.max(0, Math.min(d, focusSec))
+      : d / 2;
+  const lo = Math.max(0, focus - windowSec);
+  const hi = Math.min(d, focus + windowSec);
   const out: number[] = [];
-  for (let t = 0; t <= d + 1e-6; t += CACHE_BUCKET_SEC) {
+  for (let t = lo; t <= hi + 1e-6; t += bucketSec) {
     out.push(Number(Math.min(d, t).toFixed(3)));
   }
-  if (out[out.length - 1]! < d - 0.01) out.push(Number(d.toFixed(3)));
+  if (out.length === 0) out.push(Number(focus.toFixed(3)));
+  else if (out[out.length - 1]! < hi - 0.01) {
+    out.push(Number(hi.toFixed(3)));
+  }
   return out;
 }
 
@@ -154,7 +185,7 @@ export function filmstripTimesNearFirst(
   durationSec: number,
   focusSec: number | null | undefined
 ): number[] {
-  const times = filmstripTimes(durationSec);
+  const times = filmstripTimesInWindow(durationSec, focusSec);
   if (focusSec == null || !Number.isFinite(focusSec)) return times;
   const focus = Math.max(0, focusSec);
   return [...times].sort(
@@ -301,6 +332,21 @@ export function createScrubThumbnailPump(args: {
   const cache = new Map<number, ScrubThumb>();
   const preferUri = !!args.fallbackFetch;
 
+  /** Drop farthest stills when over FILMSTRIP_MAX_CACHE (jetsam guard). */
+  const pruneCacheNearFocus = (focusSec: number | null) => {
+    if (cache.size <= FILMSTRIP_MAX_CACHE) return;
+    const focus = focusSec ?? lastDurationSec ?? 0;
+    const ranked = [...cache.entries()].sort(
+      (a, b) =>
+        Math.abs(a[1].atSec - focus) - Math.abs(b[1].atSec - focus) ||
+        a[0] - b[0]
+    );
+    for (let i = FILMSTRIP_MAX_CACHE; i < ranked.length; i++) {
+      cache.delete(ranked[i]![0]);
+    }
+    scheduleStripNotify();
+  };
+
   const collectStripEntries = (): StripEntry[] => {
     const out: StripEntry[] = [];
     for (const thumb of cache.values()) {
@@ -336,6 +382,7 @@ export function createScrubThumbnailPump(args: {
         n += 1;
       }
     }
+    if (n > 0) pruneCacheNearFocus(wantedSec);
     return n;
   };
 
@@ -375,6 +422,7 @@ export function createScrubThumbnailPump(args: {
           if (result?.uri) {
             cache.set(bucket, { uri: result.uri, atSec: sec });
             added += 1;
+            pruneCacheNearFocus(wantedSec ?? sec);
             scheduleStripNotify();
             prefetchUri(result.uri);
             okLog += 1;
@@ -485,16 +533,16 @@ export function createScrubThumbnailPump(args: {
       pendingPrewarmDuration = durationSec;
       return;
     }
-    // Fill nearest the last scrub position first — if the user re-drags into
-    // a still-densifying region, the closest frames land sooner instead of
-    // waiting for chronological fill order, which is what reads as "chunky".
+    // Windowed densify only — full-clip 20fps stills jetsam dual-clip + WebRTC.
     const times = filmstripTimesNearFirst(durationSec, wantedSec).filter(
       (sec) => !cache.has(scrubCacheBucket(sec))
     );
     if (times.length > 0) {
       await fillUriTimes(times);
     }
-    const needed = Math.max(8, Math.ceil(filmstripTimes(durationSec).length * 0.6));
+    pruneCacheNearFocus(wantedSec);
+    const windowed = filmstripTimesInWindow(durationSec, wantedSec);
+    const needed = Math.max(8, Math.ceil(windowed.length * 0.6));
     densifyComplete = cache.size >= needed;
     logScrub(
       "thumb",
@@ -502,6 +550,7 @@ export function createScrubThumbnailPump(args: {
       {
         cached: cache.size,
         needed,
+        window: windowed.length,
         complete: densifyComplete,
         via: "uri",
         build: BUILD,

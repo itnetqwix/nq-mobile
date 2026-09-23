@@ -22,15 +22,16 @@ object LessonRecordingComposer {
       .filter { File(it).exists() }
     require(paths.size >= 2) { "At least two frames are required" }
 
-    val bitmaps = paths.mapNotNull { decodeBitmap(it) }
-    require(bitmaps.size >= 2) { "Could not decode frames" }
+    // Probe dimensions from the first frame only — never hold the whole batch in RAM.
+    val probe = decodeBitmap(paths.first())
+      ?: throw IllegalArgumentException("Could not decode frames")
+    val width = (probe.width / 2) * 2
+    val height = (probe.height / 2) * 2
+    probe.recycle()
 
-    val width = (bitmaps.first().width / 2) * 2
-    val height = (bitmaps.first().height / 2) * 2
     val frameDurationUs = frameDurationMs.coerceAtLeast(250) * 1000L
-
     val videoFile = File.createTempFile("lesson-rec-v-", ".mp4")
-    encodeVideo(bitmaps, width, height, frameDurationUs, videoFile, bitrate)
+    encodeVideoFromPaths(paths, width, height, frameDurationUs, videoFile, bitrate)
 
     val audioClean = audioPath?.trim()?.let { stripFilePrefix(it) }?.takeIf { it.isNotEmpty() }
     val finalFile = if (audioClean != null && File(audioClean).exists()) {
@@ -42,8 +43,8 @@ object LessonRecordingComposer {
     return "file://${finalFile.absolutePath}"
   }
 
-  private fun encodeVideo(
-    bitmaps: List<Bitmap>,
+  private fun encodeVideoFromPaths(
+    paths: List<String>,
     width: Int,
     height: Int,
     frameDurationUs: Long,
@@ -67,30 +68,44 @@ object LessonRecordingComposer {
     var muxerStarted = false
     val bufferInfo = MediaCodec.BufferInfo()
     var frameIndex = 0L
+    var encodedFrames = 0
 
-    for (bitmap in bitmaps) {
-      val scaled = Bitmap.createScaledBitmap(bitmap, width, height, true)
-      val yuv = bitmapToYuv420(scaled, width, height)
-      if (scaled != bitmap) scaled.recycle()
+    for (path in paths) {
+      val bitmap = decodeBitmap(path) ?: continue
+      try {
+        val scaled =
+          if (bitmap.width == width && bitmap.height == height) bitmap
+          else Bitmap.createScaledBitmap(bitmap, width, height, true)
+        try {
+          val yuv = bitmapToYuv420(scaled, width, height)
 
-      var inputIndex = encoder.dequeueInputBuffer(20_000)
-      while (inputIndex < 0) {
-        val drained = drainEncoder(encoder, muxer, bufferInfo, trackIndex, muxerStarted)
-        if (drained.trackIndex >= 0) trackIndex = drained.trackIndex
-        muxerStarted = muxerStarted || drained.started
-        inputIndex = encoder.dequeueInputBuffer(20_000)
+          var inputIndex = encoder.dequeueInputBuffer(20_000)
+          while (inputIndex < 0) {
+            val drained = drainEncoder(encoder, muxer, bufferInfo, trackIndex, muxerStarted)
+            if (drained.trackIndex >= 0) trackIndex = drained.trackIndex
+            muxerStarted = muxerStarted || drained.started
+            inputIndex = encoder.dequeueInputBuffer(20_000)
+          }
+          val inputBuffer = encoder.getInputBuffer(inputIndex)!!
+          inputBuffer.clear()
+          inputBuffer.put(yuv)
+          val pts = frameIndex * frameDurationUs
+          encoder.queueInputBuffer(inputIndex, 0, yuv.size, pts, 0)
+          frameIndex++
+          encodedFrames++
+
+          val drained = drainEncoder(encoder, muxer, bufferInfo, trackIndex, muxerStarted)
+          if (drained.trackIndex >= 0) trackIndex = drained.trackIndex
+          muxerStarted = muxerStarted || drained.started
+        } finally {
+          if (scaled !== bitmap) scaled.recycle()
+        }
+      } finally {
+        bitmap.recycle()
       }
-      val inputBuffer = encoder.getInputBuffer(inputIndex)!!
-      inputBuffer.clear()
-      inputBuffer.put(yuv)
-      val pts = frameIndex * frameDurationUs
-      encoder.queueInputBuffer(inputIndex, 0, yuv.size, pts, 0)
-      frameIndex++
-
-      val drained = drainEncoder(encoder, muxer, bufferInfo, trackIndex, muxerStarted)
-      if (drained.trackIndex >= 0) trackIndex = drained.trackIndex
-      muxerStarted = muxerStarted || drained.started
     }
+
+    require(encodedFrames >= 2) { "Could not decode frames" }
 
     val eosIndex = encoder.dequeueInputBuffer(20_000)
     if (eosIndex >= 0) {

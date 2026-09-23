@@ -480,6 +480,18 @@ export function useMeetingScreenshot({
     ]
   );
 
+  const hydrateScreenshotKeys = useCallback((keys: string[] | undefined) => {
+    if (!Array.isArray(keys) || keys.length === 0) return;
+    setScreenshotKeys((prev) => {
+      const merged = [...prev];
+      for (const k of keys) {
+        const key = String(k);
+        if (key && !merged.includes(key)) merged.push(key);
+      }
+      return merged;
+    });
+  }, []);
+
   return {
     captureTargetRef,
     compositeHostRef,
@@ -495,5 +507,6 @@ export function useMeetingScreenshot({
     hasCaptures: captureCount > 0 || screenshotKeys.length > 0,
     captureStageFrame,
     replacePendingUpload,
+    hydrateScreenshotKeys,
   };
 };
