@@ -30,6 +30,16 @@ import { API_ROUTES } from "../../config/apiRoutes";
 
 const DEVICE_ID_KEY = "nq.push.deviceId.v1";
 
+type PermSnapshot = {
+  granted?: boolean;
+  status?: string;
+  canAskAgain?: boolean;
+};
+
+function asPerm(raw: unknown): PermSnapshot {
+  return (raw ?? {}) as PermSnapshot;
+}
+
 /**
  * Stable per-install id for push-token dedupe on the backend.
  *
@@ -87,7 +97,7 @@ export async function ensureNotificationPermissions(
    *  show a misleading "denied" status. */
   if (!Device.isDevice) return "undetermined";
 
-  const current = await Notifications.getPermissionsAsync();
+  const current = asPerm(await Notifications.getPermissionsAsync());
   if (current.granted) return "granted";
   if (
     current.status === "denied" &&
@@ -100,13 +110,15 @@ export async function ensureNotificationPermissions(
   if (!reason) {
     return current.status === "denied" ? "denied" : "undetermined";
   }
-  const next = await Notifications.requestPermissionsAsync({
-    ios: {
-      allowAlert: true,
-      allowBadge: true,
-      allowSound: true,
-    },
-  });
+  const next = asPerm(
+    await Notifications.requestPermissionsAsync({
+      ios: {
+        allowAlert: true,
+        allowBadge: true,
+        allowSound: true,
+      },
+    })
+  );
   if (next.granted) return "granted";
   return next.status === "denied" ? "denied" : "undetermined";
 }
@@ -212,7 +224,7 @@ export async function registerDevicePushToken(): Promise<RegisterTokenPayload | 
   }
 
   try {
-    const perm = await Notifications.getPermissionsAsync();
+    const perm = asPerm(await Notifications.getPermissionsAsync());
     if (!perm.granted) {
       setPushRegistryHealth({ status: "no_permission", updatedAt: Date.now() });
       return null;

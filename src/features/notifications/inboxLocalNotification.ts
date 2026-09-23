@@ -62,7 +62,9 @@ export async function presentInboxNotification(
   if (!shouldDeliverOnThisDevice(data)) return;
   if (wasRecentlyPresented(data)) return;
 
-  const perm = await Notifications.getPermissionsAsync();
+  const perm = (await Notifications.getPermissionsAsync()) as {
+    granted?: boolean;
+  };
   if (!perm.granted) return;
 
   await ensureChannels();
