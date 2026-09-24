@@ -1,10 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { AccountType } from "../../../constants/accountType";
 import { durations } from "../../../theme/motion";
 import { navigateToBookTrainer, navigateToMyLocker, navigateToWalletTopUp } from "../../../navigation/navigationRef";
+import {
+  invalidateSessionsNow,
+  patchSessionInQueryCaches,
+} from "../../../lib/queryInvalidation";
+import { optimisticViewerRatingsPatch } from "../../../lib/sessions/sessionRatingUtils";
 import { reportOpsEvent } from "../../ops/opsEventsApi";
 import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
 import { clipIdOf } from "../clipSyncUtils";
@@ -126,6 +132,7 @@ export type MeetingSessionModalsProps = {
 };
 
 export function MeetingSessionModals(props: MeetingSessionModalsProps) {
+  const queryClient = useQueryClient();
   const {
     lessonId,
     isTrainer,
@@ -476,6 +483,12 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
         }}
         onSubmitted={() => {
           void markSessionRatingShown(lessonId);
+          patchSessionInQueryCaches(
+            queryClient,
+            lessonId,
+            optimisticViewerRatingsPatch(session, isTrainer)
+          );
+          invalidateSessionsNow(queryClient);
           setRatingDoneThisSession(true);
           setRatingsOpen(false);
           void openHandoff();

@@ -6,12 +6,19 @@ import { RatingsModal } from "../../calling/components/RatingsModal";
 import {
   consumePendingSessionRating,
   dismissRatingBanner,
+  hasShownSessionRating,
   isRatingBannerDismissed,
   markSessionRatingShown,
 } from "../../calling/postSessionRatingStore";
 import { shouldOfferSessionRating } from "../../../lib/sessions/shouldOfferSessionRating";
-import { hasViewerRated } from "../../../lib/sessions/sessionRatingUtils";
-import { queryKeys } from "../../../lib/queryKeys";
+import {
+  hasViewerRated,
+  optimisticViewerRatingsPatch,
+} from "../../../lib/sessions/sessionRatingUtils";
+import {
+  invalidateSessionsNow,
+  patchSessionInQueryCaches,
+} from "../../../lib/queryInvalidation";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { Icon } from "@/components/ui";
@@ -28,6 +35,8 @@ type Props = {
   autoOpen?: boolean;
   /** Hide skip/dismiss until this session is rated. */
   lockUntilRated?: boolean;
+  /** Parent can clear forced pending IDs after a successful submit. */
+  onRated?: (sessionId: string) => void;
 };
 
 /**
@@ -42,6 +51,7 @@ export function PostSessionRatingBanner({
   pendingStashSessionId,
   autoOpen = false,
   lockUntilRated = false,
+  onRated,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -55,10 +65,33 @@ export function PostSessionRatingBanner({
     !!pendingStashSessionId && pendingStashSessionId === sessionId;
 
   const [hidden, setHidden] = useState(alreadyRated);
+  const [locallyRated, setLocallyRated] = useState(false);
   const [modalOpen, setModalOpen] = useState(autoOpen && !alreadyRated);
 
   useEffect(() => {
+    if (alreadyRated) {
+      setHidden(true);
+      setModalOpen(false);
+    }
+  }, [alreadyRated]);
+
+  useEffect(() => {
     if (!sessionId || alreadyRated) return;
+    let cancelled = false;
+    void hasShownSessionRating(sessionId).then((shown) => {
+      if (cancelled || !shown) return;
+      // In-call submit already persisted — don't re-prompt from stale list rows.
+      setLocallyRated(true);
+      setHidden(true);
+      setModalOpen(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId, alreadyRated]);
+
+  useEffect(() => {
+    if (!sessionId || alreadyRated || locallyRated) return;
     if (autoOpen) setModalOpen(true);
     if (lockUntilRated) return;
     let cancelled = false;
@@ -76,7 +109,7 @@ export function PostSessionRatingBanner({
     return () => {
       cancelled = true;
     };
-  }, [sessionId, alreadyRated, autoOpen, lockUntilRated]);
+  }, [sessionId, alreadyRated, locallyRated, autoOpen, lockUntilRated]);
 
   const handleDismiss = useCallback(() => {
     if (lockUntilRated) return;
@@ -86,13 +119,19 @@ export function PostSessionRatingBanner({
 
   const handleRated = useCallback(() => {
     void markSessionRatingShown(sessionId);
+    patchSessionInQueryCaches(
+      queryClient,
+      sessionId,
+      optimisticViewerRatingsPatch(session, isTrainer)
+    );
+    invalidateSessionsNow(queryClient);
+    setLocallyRated(true);
     setHidden(true);
     setModalOpen(false);
-    void queryClient.invalidateQueries({ queryKey: queryKeys.scheduledMeetings });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-  }, [queryClient, sessionId]);
+    onRated?.(sessionId);
+  }, [queryClient, sessionId, session, isTrainer, onRated]);
 
-  if (hidden || !sessionId) return null;
+  if (hidden || locallyRated || !sessionId) return null;
   if (!eligible && !forcedFromDepartedStay) return null;
 
   const name =

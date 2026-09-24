@@ -1470,8 +1470,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/DepartedSessionDashboardBanners.tsx": {
-    "mtime": 1788766421.3386257,
-    "ast_hash": "ff3938aa4caa1ee9148c337adbb926c5",
+    "mtime": 1790242121.7150185,
+    "ast_hash": "f57e33494e0100193d944dd66356e07f",
     "semantic_hash": ""
   },
   "src/features/calling/components/DraggableVideoPip.tsx": {
@@ -1945,8 +1945,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSessionModals.tsx": {
-    "mtime": 1789285009.4553044,
-    "ast_hash": "b1c095119449cc59679699d19f08768e",
+    "mtime": 1790242040.928524,
+    "ast_hash": "b00e428a0867f571b7e6f0bc727a65f6",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingStatusOverlays.tsx": {
@@ -2075,8 +2075,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/postSessionRatingStore.ts": {
-    "mtime": 1780046553.3146422,
-    "ast_hash": "38bbf10fe8814cf326d0fa96c8ab5376",
+    "mtime": 1790242185.2791204,
+    "ast_hash": "8034130d973780eafcaa7e7860c71e60",
     "semantic_hash": ""
   },
   "src/features/calling/recordingQuality.ts": {
@@ -4100,8 +4100,8 @@
     "semantic_hash": ""
   },
   "src/features/sessions/components/PostSessionRatingBanner.tsx": {
-    "mtime": 1788512161.5747292,
-    "ast_hash": "e5edfda50d728ab7aa9439d8171a53fb",
+    "mtime": 1790242085.837319,
+    "ast_hash": "1f7182fb05a297c140a25af0fc13399f",
     "semantic_hash": ""
   },
   "src/features/sessions/components/SessionBillSummary.tsx": {
@@ -5400,8 +5400,8 @@
     "semantic_hash": ""
   },
   "src/lib/sessions/sessionRatingUtils.ts": {
-    "mtime": 1779091149.8855832,
-    "ast_hash": "86828b1b11ffe2fbbb15ca455a23dcb0",
+    "mtime": 1790242037.5500498,
+    "ast_hash": "d14cac7b0ec7f7dd71895a34fa07cf03",
     "semantic_hash": ""
   },
   "src/lib/sessions/sessionUtils.ts": {
@@ -6477,6 +6477,11 @@
   "src/features/calling/meeting/useMeetingMediaHydration.ts": {
     "mtime": 1790143122.59805,
     "ast_hash": "604c44b450403aa6885a6580280277fa",
+    "semantic_hash": ""
+  },
+  "src/lib/sessions/sessionRatingUtils.check.ts": {
+    "mtime": 1790242204.7545297,
+    "ast_hash": "690686d6f53318ebeb8222a1d2642fab",
     "semantic_hash": ""
   }
 }

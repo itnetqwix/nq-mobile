@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../auth/context/AuthContext";
 import {
@@ -7,7 +7,9 @@ import {
 } from "../../home/api/homeApi";
 import { getOtherParty, isSessionInProgress } from "../../../lib/sessions/sessionUtils";
 import { shouldOfferSessionRating } from "../../../lib/sessions/shouldOfferSessionRating";
+import { hasViewerRated } from "../../../lib/sessions/sessionRatingUtils";
 import {
+  hasShownSessionRating,
   peekPendingSessionRating,
   stashPendingSessionRating,
 } from "../postSessionRatingStore";
@@ -46,11 +48,36 @@ export function DepartedSessionDashboardBanners({
   const [pendingRatingId, setPendingRatingId] = useState<string | null>(null);
   const [bookedEndSessionIds, setBookedEndSessionIds] = useState<string[]>([]);
   const [departedStaySessionId, setDepartedStaySessionId] = useState<string | null>(null);
+  const [locallyRatedIds, setLocallyRatedIds] = useState<string[]>([]);
 
   useEffect(() => {
     void peekPendingSessionRating().then(setPendingRatingId);
     void peekDepartedStaySession().then(setDepartedStaySessionId);
   }, []);
+
+  // Drop forced pending IDs that were already rated on this device (stale list rows).
+  useEffect(() => {
+    const ids = new Set<string>();
+    if (pendingRatingId) ids.add(pendingRatingId);
+    for (const id of bookedEndSessionIds) ids.add(id);
+    if (ids.size === 0) return;
+    let cancelled = false;
+    void (async () => {
+      const rated: string[] = [];
+      for (const id of ids) {
+        if (await hasShownSessionRating(id)) rated.push(id);
+      }
+      if (cancelled || rated.length === 0) return;
+      setLocallyRatedIds((prev) => [...new Set([...prev, ...rated])]);
+      if (pendingRatingId && rated.includes(pendingRatingId)) {
+        setPendingRatingId(null);
+      }
+      setBookedEndSessionIds((prev) => prev.filter((id) => !rated.includes(id)));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingRatingId, bookedEndSessionIds]);
 
   const pollSessionIds = useMemo(() => {
     const ids = new Set<string>();
@@ -91,6 +118,12 @@ export function DepartedSessionDashboardBanners({
           const sessionEnded = isSessionEndedFromDeparture(res);
 
           if (bookedEnded || sessionEnded) {
+            if (await hasShownSessionRating(sessionId)) {
+              await clearDepartedStaySession();
+              if (cancelled) return;
+              setDepartedStaySessionId(null);
+              continue;
+            }
             await stashPendingSessionRating(sessionId);
             await clearDepartedStaySession();
             if (cancelled) return;
@@ -132,6 +165,14 @@ export function DepartedSessionDashboardBanners({
     return [...ids];
   }, [inProgressActive, departedStaySessionId, activeCallSessionId]);
 
+  const clearForcedRating = useCallback((sessionId: string) => {
+    setLocallyRatedIds((prev) =>
+      prev.includes(sessionId) ? prev : [...prev, sessionId]
+    );
+    setPendingRatingId((prev) => (prev === sessionId ? null : prev));
+    setBookedEndSessionIds((prev) => prev.filter((id) => id !== sessionId));
+  }, []);
+
   const ratingSessions = useMemo(() => {
     const merged = [...completedSessions, ...inProgressActive];
     const byId = new Map<string, Record<string, unknown>>();
@@ -145,6 +186,8 @@ export function DepartedSessionDashboardBanners({
       if (!s) return;
       const id = String(s._id ?? s.id ?? "");
       if (!id || out.some((x) => String(x._id ?? x.id) === id)) return;
+      if (locallyRatedIds.includes(id)) return;
+      if (hasViewerRated(s, isTrainer)) return;
       out.push(s);
     };
 
@@ -168,6 +211,7 @@ export function DepartedSessionDashboardBanners({
     completedSessions,
     inProgressActive,
     isTrainer,
+    locallyRatedIds,
     pendingRatingId,
   ]);
 
@@ -188,8 +232,8 @@ export function DepartedSessionDashboardBanners({
         );
       })}
       {ratingSessions.map((ratingSession, index) => {
-        const ratingParty = getOtherParty(ratingSession, isTrainer)
-        const sid = String(ratingSession._id ?? ratingSession.id ?? "")
+        const ratingParty = getOtherParty(ratingSession, isTrainer);
+        const sid = String(ratingSession._id ?? ratingSession.id ?? "");
         return (
           <PostSessionRatingBanner
             key={`rate-${sid}`}
@@ -200,8 +244,9 @@ export function DepartedSessionDashboardBanners({
             pendingStashSessionId={pendingRatingId}
             autoOpen={index === 0}
             lockUntilRated
+            onRated={clearForcedRating}
           />
-        )
+        );
       })}
     </>
   );

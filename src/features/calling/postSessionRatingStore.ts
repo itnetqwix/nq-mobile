@@ -4,7 +4,7 @@ const shownPrefix = "@netqwix:rating.shown:";
 const pendingKey = "@netqwix:rating.pending";
 const bannerDismissPrefix = "@netqwix:rating.banner.dismissed:";
 
-/** In-call modal was shown or user skipped — do not auto-open again on timer end. */
+/** In-call modal was submitted — do not auto-open again on timer end or locker. */
 export async function hasShownSessionRating(lessonId: string): Promise<boolean> {
   try {
     const v = await AsyncStorage.getItem(`${shownPrefix}${lessonId}`);
