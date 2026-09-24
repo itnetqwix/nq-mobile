@@ -12,6 +12,17 @@ export type ReportScreenshotItem = {
   imageUrl: string;
 };
 
+/**
+ * Mid-lesson screenshot saves used to stamp "Session notes" into report
+ * title/topic — treat that sentinel as empty so plan fields stay placeholders.
+ */
+export function sanitizeGamePlanField(raw: unknown): string {
+  const s = String(raw ?? "").trim();
+  if (!s) return "";
+  if (/^session notes$/i.test(s)) return "";
+  return s;
+}
+
 export function reportImageBasename(key: string): string {
   const s = String(key || "")
     .trim()

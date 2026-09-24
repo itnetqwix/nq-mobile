@@ -72,6 +72,39 @@ describe("computeMeetingChromeInsets PIP clearance", () => {
     expect(local.position.x).toBeGreaterThan(remote.position.x);
   });
 
+  it("dual unlocked pockets stay clear of the mid-pane timeline band", () => {
+    const bounds = { width: 400, height: 800 };
+    const chrome = computeMeetingChromeInsets({
+      safeTop: 47,
+      safeBottom: 34,
+      inClipMode: true,
+      inlineClipControls: true,
+      actionBarHeight: 38,
+      dualInlineClipControls: true,
+    });
+    const safeTop = chrome.topChrome + 44;
+    const local = defaultClipModeLocalPipLayout(
+      bounds,
+      safeTop,
+      chrome.pipSafeBottom,
+      { dualUnlockedSplit: true }
+    );
+    const remote = defaultClipModeRemotePipLayout(
+      bounds,
+      safeTop,
+      chrome.pipSafeBottom,
+      { dualUnlockedSplit: true }
+    );
+    const bandTop =
+      (safeTop + (bounds.height - chrome.pipSafeBottom)) / 2 -
+      CLIP_TIMELINE_HEIGHT -
+      4;
+    const bandBottom =
+      (safeTop + (bounds.height - chrome.pipSafeBottom)) / 2 + 12;
+    expect(local.position.y + CLIP_MODE_PIP.h).toBeLessThanOrEqual(bandTop + 0.5);
+    expect(remote.position.y).toBeGreaterThanOrEqual(bandBottom - 0.5);
+  });
+
   it("annotation toolbar reserve does not double-count dual inline timeline", () => {
     const base = computeMeetingChromeInsets({
       safeTop: 47,

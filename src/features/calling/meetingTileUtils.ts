@@ -1,4 +1,5 @@
 import {
+  dualUnlockedPipY,
   midStagePipY,
   PIP_HEIGHT,
   PIP_WIDTH,
@@ -8,6 +9,11 @@ import type { TileLayout } from "./useMeetingLayout";
 
 /** Same footprint as live PIP / web strip (88×124). */
 export const CLIP_MODE_PIP = { w: PIP_WIDTH, h: PIP_HEIGHT };
+
+export type ClipModePipLayoutOpts = {
+  /** Both unlocked dual panes visible — park clear of the mid-pane timeline. */
+  dualUnlockedSplit?: boolean;
+};
 
 /** Unset DEFAULT_TILE is (0,0) without nx/ny — never treat that as intentional. */
 export function isUnsetTilePosition(tile: Pick<TileLayout, "x" | "y" | "nx" | "ny">): boolean {
@@ -62,9 +68,18 @@ export function defaultLocalPipLayout(
 export function defaultClipModeLocalPipLayout(
   bounds: { width: number; height: number },
   safeTop: number,
-  pipReservedBottom: number
+  pipReservedBottom: number,
+  opts?: ClipModePipLayoutOpts
 ): { position: { x: number; y: number }; size: { w: number; h: number }; hiddenEdge: PipEdge } {
-  const y = midStagePipY(bounds, safeTop, pipReservedBottom, CLIP_MODE_PIP.h);
+  const y = opts?.dualUnlockedSplit
+    ? dualUnlockedPipY(
+        "local",
+        bounds,
+        safeTop,
+        pipReservedBottom,
+        CLIP_MODE_PIP.h
+      )
+    : midStagePipY(bounds, safeTop, pipReservedBottom, CLIP_MODE_PIP.h);
   return {
     position: { x: bounds.width - CLIP_MODE_PIP.w - 14, y },
     size: { ...CLIP_MODE_PIP },
@@ -75,9 +90,18 @@ export function defaultClipModeLocalPipLayout(
 export function defaultClipModeRemotePipLayout(
   bounds: { width: number; height: number },
   safeTop: number,
-  pipReservedBottom: number
+  pipReservedBottom: number,
+  opts?: ClipModePipLayoutOpts
 ): { position: { x: number; y: number }; size: { w: number; h: number }; hiddenEdge: PipEdge } {
-  const y = midStagePipY(bounds, safeTop, pipReservedBottom, CLIP_MODE_PIP.h);
+  const y = opts?.dualUnlockedSplit
+    ? dualUnlockedPipY(
+        "remote",
+        bounds,
+        safeTop,
+        pipReservedBottom,
+        CLIP_MODE_PIP.h
+      )
+    : midStagePipY(bounds, safeTop, pipReservedBottom, CLIP_MODE_PIP.h);
   return {
     position: { x: 14, y },
     size: { ...CLIP_MODE_PIP },

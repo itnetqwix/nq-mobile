@@ -590,6 +590,11 @@ export function MeetingSurface({
     (clipSync.selectedClips.length > 0 || Boolean(clipSync.activeClipId));
   const dualClipEarly = clipPaneUrisEarly.length >= 2;
   const lockedDualClipEarly = dualClipEarly && clipSync.lockMode;
+  const dualUnlockedSplit =
+    hasClipStage &&
+    dualClipEarly &&
+    !lockedDualClipEarly &&
+    clipSync.clipFocusIndex == null;
   const chrome = useMeetingChromeInsets({
     inClipMode: hasClipStage,
     inlineClipControls: hasClipStage,
@@ -1404,6 +1409,7 @@ export function MeetingSurface({
     handleClipModePipMove,
     handleClipModePipHide,
     handleClipModePipRestore,
+    pipAvoidBands,
   } = useMeetingPipControllers({
     isTrainer,
     winW,
@@ -1412,6 +1418,7 @@ export function MeetingSurface({
     meetingLayout,
     chrome,
     hasClipStage,
+    dualUnlockedSplit,
     clipSync,
     activeClipUri,
     setClipNaturalSize,
@@ -1675,6 +1682,7 @@ export function MeetingSurface({
         authUser={authUser}
         networkHideLocalPip={networkHideLocalPip}
         freezePeerVisuals={instantRecording.freezeRemoteForCapture}
+        pipAvoidBands={pipAvoidBands}
       />
     ) : null;
 

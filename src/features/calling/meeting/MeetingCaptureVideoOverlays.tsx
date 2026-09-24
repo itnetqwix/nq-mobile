@@ -1,6 +1,6 @@
 import React from "react";
 
-import type { PipEdge } from "../components/DraggableVideoPip";
+import type { PipAvoidBand, PipEdge } from "../components/DraggableVideoPip";
 import { DraggableVideoPip } from "../components/DraggableVideoPip";
 import { DualVideoStrip } from "../components/DualVideoStrip";
 
@@ -60,6 +60,8 @@ export type MeetingCaptureVideoOverlaysProps = {
   authUser: any;
   networkHideLocalPip: boolean;
   freezePeerVisuals?: boolean;
+  /** Dual unlocked split — keep PIPs off the mid-pane timeline. */
+  pipAvoidBands?: readonly PipAvoidBand[];
 };
 
 /** Live PIPs rendered inside the stage capture ref so session recording includes both cameras. */
@@ -181,6 +183,7 @@ export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps)
         onTapLocal={p.isTrainer ? () => p.meetingLayout.focusStream(p.myId) : undefined}
         onTapRemote={p.isTrainer ? () => p.meetingLayout.focusStream(p.peerId) : undefined}
         pipZIndex={46}
+        pipAvoidBands={p.pipAvoidBands}
       />
     );
   }

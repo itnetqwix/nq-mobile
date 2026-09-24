@@ -52,6 +52,7 @@ import {
   reportScreenshotPreviewUrls,
   reportScreenshotUrl,
   resolveBase64DataUrlsForPdf,
+  sanitizeGamePlanField,
   type ReportScreenshotItem,
   toReportDataPayload,
 } from "../reportDataUtils";
@@ -302,9 +303,8 @@ export function SessionGamePlanModal({
       ]);
       const data = res?.data ?? res;
       setReportItems(parseReportScreenshotItems(data?.reportData));
-      if (data?.title) setTitle(String(data.title));
-      else setTitle((prev) => prev || "Lesson game plan");
-      if (data?.description) setTopic(String(data.description));
+      setTitle(sanitizeGamePlanField(data?.title));
+      setTopic(sanitizeGamePlanField(data?.description));
       const ps = data?.publish_status;
       setPublishStatus(ps === "draft" || ps === "published" ? ps : null);
 

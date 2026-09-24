@@ -7,7 +7,7 @@ import {
   resolveTilePosition,
   resolveTileSize,
 } from "../meetingTileUtils";
-import { midStagePipY } from "../pipDragMath";
+import { dualUnlockedMidTimelineBand, midStagePipY } from "../pipDragMath";
 import type { TileLayout } from "../useMeetingLayout";
 import {
   CLIP_TIMELINE_HEIGHT,
@@ -96,6 +96,39 @@ describe("meetingTileUtils", () => {
     expect(local.position.y + CLIP_MODE_PIP.h).toBeLessThanOrEqual(
       bounds.height - 120 + 0.5
     );
+  });
+
+  it("seeds dual unlocked PIPs in pockets clear of the mid timeline", () => {
+    const chrome = computeMeetingChromeInsets({
+      safeTop: 47,
+      safeBottom: 34,
+      inClipMode: true,
+      inlineClipControls: true,
+      actionBarHeight: 38,
+    });
+    const safeTop = chrome.topChrome + 44;
+    const local = defaultClipModeLocalPipLayout(
+      bounds,
+      safeTop,
+      chrome.pipSafeBottom,
+      { dualUnlockedSplit: true }
+    );
+    const remote = defaultClipModeRemotePipLayout(
+      bounds,
+      safeTop,
+      chrome.pipSafeBottom,
+      { dualUnlockedSplit: true }
+    );
+    const band = dualUnlockedMidTimelineBand(
+      bounds,
+      safeTop,
+      chrome.pipSafeBottom
+    );
+    expect(local.position.y + CLIP_MODE_PIP.h).toBeLessThanOrEqual(
+      band.top + 0.5
+    );
+    expect(remote.position.y).toBeGreaterThanOrEqual(band.bottom - 0.5);
+    expect(local.position.y).toBeLessThan(remote.position.y);
   });
 
   it("seeds live local PIP mid-stage clear of timeline reserve", () => {

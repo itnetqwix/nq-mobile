@@ -25,10 +25,11 @@ import {
   detectHideEdge,
   PIP_HEIGHT as MATH_PIP_HEIGHT,
   PIP_WIDTH as MATH_PIP_WIDTH,
+  type PipAvoidBand,
   type PipEdge,
 } from "../pipDragMath";
 
-export type { PipEdge };
+export type { PipAvoidBand, PipEdge };
 export {
   clampPipPosition,
   detectHideEdge,
@@ -76,6 +77,8 @@ export type DraggableVideoPipProps = {
   resizable?: boolean;
   /** Android SurfaceView stacking above LiveVideoCaptureHost (default 2). */
   rtcZOrder?: number;
+  /** Forbidden Y bands (e.g. dual-clip mid timeline) — drag settle snaps clear. */
+  avoidBands?: readonly PipAvoidBand[];
 };
 
 function readAnimatedXY(
@@ -130,6 +133,7 @@ export function DraggableVideoPip({
   maxWidth = PIP_MAX_WIDTH,
   resizable = false,
   rtcZOrder = 2,
+  avoidBands,
 }: DraggableVideoPipProps) {
   const reservedBottom = pipReservedBottom ?? safeBottom + 80;
   const pan = useRef(new Animated.ValueXY(position)).current;
@@ -161,7 +165,8 @@ export function DraggableVideoPip({
         safeTop,
         reservedBottom,
         width,
-        height
+        height,
+        avoidBands
       );
       releasePos.current = clamped;
       Animated.spring(pan, {
@@ -174,7 +179,16 @@ export function DraggableVideoPip({
         if (notify) onPositionChange(clamped);
       });
     },
-    [bounds, height, onPositionChange, pan, reservedBottom, safeTop, width]
+    [
+      avoidBands,
+      bounds,
+      height,
+      onPositionChange,
+      pan,
+      reservedBottom,
+      safeTop,
+      width,
+    ]
   );
 
   const responder = useMemo(
@@ -199,10 +213,23 @@ export function DraggableVideoPip({
           ) {
             didDragRef.current = true;
           }
-          pan.setValue({
-            x: dragStart.current.x + gesture.dx,
-            y: dragStart.current.y + gesture.dy,
-          });
+          let nextX = dragStart.current.x + gesture.dx;
+          let nextY = dragStart.current.y + gesture.dy;
+          if (bounds) {
+            const clamped = clampPipPosition(
+              nextX,
+              nextY,
+              bounds,
+              safeTop,
+              reservedBottom,
+              width,
+              height,
+              avoidBands
+            );
+            nextX = clamped.x;
+            nextY = clamped.y;
+          }
+          pan.setValue({ x: nextX, y: nextY });
         },
         onPanResponderRelease: (_, gesture) => {
           const rawX = dragStart.current.x + gesture.dx;
@@ -247,6 +274,7 @@ export function DraggableVideoPip({
         },
       }),
     [
+      avoidBands,
       bounds,
       disabled,
       focusOnTap,

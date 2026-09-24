@@ -10,6 +10,7 @@ import type { MediaStream } from "react-native-webrtc";
 import type { CallParticipant } from "../types";
 import {
   DraggableVideoPip,
+  type PipAvoidBand,
   type PipEdge,
 } from "./DraggableVideoPip";
 import { CLIP_MODE_PIP } from "../meetingTileUtils";
@@ -53,6 +54,8 @@ type Props = {
   onTapRemote?: () => void;
   /** Lower during annotation so toolbar stays on top. */
   pipZIndex?: number;
+  /** Keep floating cameras off mid-pane clip timelines / other chrome. */
+  pipAvoidBands?: readonly PipAvoidBand[];
 };
 
 export function DualVideoStrip({
@@ -78,6 +81,7 @@ export function DualVideoStrip({
   onTapLocal,
   onTapRemote,
   pipZIndex = 46,
+  pipAvoidBands,
 }: Props) {
   const { width: winW, height: winH } = useWindowDimensions();
   const pipBounds = useMemo(
@@ -130,6 +134,7 @@ export function DualVideoStrip({
         }
         zIndex={pipZIndex}
         rtcZOrder={2}
+        avoidBands={pipAvoidBands}
       />
 
       <DraggableVideoPip
@@ -162,6 +167,7 @@ export function DualVideoStrip({
         }
         zIndex={pipZIndex + 1}
         rtcZOrder={3}
+        avoidBands={pipAvoidBands}
       />
 
     </View>

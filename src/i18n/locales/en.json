@@ -514,7 +514,7 @@
       "subtitle": "Add a title and notes for each screenshot. We build one PDF for your enthusiast.",
       "planDetails": "Plan details",
       "topicPlaceholder": "Topic (e.g. Forehand contact point)",
-      "notesPlaceholder": "Session notes (optional)",
+      "notesPlaceholder": "Type general session summary, goals, or instructions here…",
       "screenshots": "Screenshots ({{count}})",
       "emptyTitle": "No screenshots yet",
       "emptyBody": "During the lesson, open ⋮ More → Screenshot and choose which video(s) to capture.",

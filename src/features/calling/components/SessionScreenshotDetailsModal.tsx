@@ -27,6 +27,7 @@ import {
 import {
   parseReportScreenshotItems,
   reportScreenshotPreviewUrls,
+  sanitizeGamePlanField,
   toReportDataPayload,
   upsertReportScreenshotCaptions,
   type ReportScreenshotItem,
@@ -173,6 +174,8 @@ export function SessionScreenshotDetailsModal({
   const persistScreenshot = useCallback(
     async (key: string, frameTitle: string, frameDescription: string) => {
       let reportData = [...existingItems];
+      let planTitle = sanitizeGamePlanField(reportTitle);
+      let planTopic = sanitizeGamePlanField(reportTopic || reportTitle);
       try {
         const res = await fetchSessionReport({
           sessions: sessionId,
@@ -181,6 +184,13 @@ export function SessionScreenshotDetailsModal({
         });
         const data = res?.data ?? res;
         reportData = parseReportScreenshotItems(data?.reportData);
+        const existingTitle = sanitizeGamePlanField(data?.title);
+        const existingTopic = sanitizeGamePlanField(
+          data?.description ?? data?.topic
+        );
+        if (existingTitle) planTitle = existingTitle;
+        if (existingTopic) planTopic = existingTopic;
+        else if (!planTopic) planTopic = "";
       } catch {
         /* use cached list */
       }
@@ -194,8 +204,8 @@ export function SessionScreenshotDetailsModal({
         sessions: sessionId,
         trainer: trainerId,
         trainee: traineeId,
-        title: reportTitle || "Session notes",
-        topic: reportTopic || reportTitle || "Session notes",
+        title: planTitle,
+        topic: planTopic,
         reportData: toReportDataPayload(reportData),
       });
       setDescription("");

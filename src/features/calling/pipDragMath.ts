@@ -2,13 +2,79 @@
  * Pure PIP drag geometry — clamp free placement + hide-into-wall edge detect.
  */
 
+import { CLIP_TIMELINE_HEIGHT } from "./meetingChromeInsets";
+
 export type PipEdge = "left" | "right" | "top" | "bottom";
+
+/** Horizontal band PIPs must not cover (e.g. dual-clip mid-pane timeline). */
+export type PipAvoidBand = { top: number; bottom: number };
 
 export const PIP_WIDTH = 88;
 export const PIP_HEIGHT = 124;
 
 /** Drag past ~35% off-screen → hide into wall (web pipLayout parity). */
 export const HIDE_VISIBLE_RATIO = 0.35;
+
+function basicClampPipPosition(
+  x: number,
+  y: number,
+  bounds: { width: number; height: number },
+  safeTop: number,
+  reservedBottom: number,
+  pipW: number,
+  pipH: number
+): { x: number; y: number } {
+  const maxX = Math.max(0, bounds.width - pipW);
+  const maxY = Math.max(safeTop, bounds.height - reservedBottom - pipH);
+  return {
+    x: Math.min(Math.max(0, x), maxX),
+    y: Math.min(Math.max(safeTop, y), maxY),
+  };
+}
+
+function pipOverlapsBand(
+  y: number,
+  pipH: number,
+  band: PipAvoidBand
+): boolean {
+  return y < band.bottom && y + pipH > band.top;
+}
+
+/**
+ * Dual unlocked clips: top pane timeline sits near the vertical mid of the
+ * usable stage (bottom timeline is already covered by reservedBottom).
+ */
+export function dualUnlockedMidTimelineBand(
+  bounds: { height: number },
+  safeTop: number,
+  reservedBottom: number,
+  timelineH = CLIP_TIMELINE_HEIGHT
+): PipAvoidBand {
+  const playBottom = bounds.height - reservedBottom;
+  const mid = (safeTop + playBottom) / 2;
+  return {
+    top: mid - timelineH - 4,
+    bottom: mid + 12,
+  };
+}
+
+/** Pocket Y so dual-clip PIPs start clear of the mid-pane scrubber. */
+export function dualUnlockedPipY(
+  tileId: "local" | "remote",
+  bounds: { height: number },
+  safeTop: number,
+  reservedBottom: number,
+  pipH = PIP_HEIGHT
+): number {
+  const band = dualUnlockedMidTimelineBand(bounds, safeTop, reservedBottom);
+  const maxY = Math.max(safeTop, bounds.height - reservedBottom - pipH);
+  if (tileId === "local") {
+    // Just above mid timeline (top pane content — clears scrubber + top zoom).
+    return Math.min(maxY, Math.max(safeTop, band.top - pipH - 8));
+  }
+  // Just below mid seam (bottom pane content).
+  return Math.min(maxY, Math.max(safeTop, band.bottom + 8));
+}
 
 export function clampPipPosition(
   x: number,
@@ -17,14 +83,58 @@ export function clampPipPosition(
   safeTop: number,
   reservedBottom: number,
   pipW = PIP_WIDTH,
-  pipH = PIP_HEIGHT
+  pipH = PIP_HEIGHT,
+  avoidBands?: readonly PipAvoidBand[]
 ): { x: number; y: number } {
-  const maxX = Math.max(0, bounds.width - pipW);
+  let next = basicClampPipPosition(
+    x,
+    y,
+    bounds,
+    safeTop,
+    reservedBottom,
+    pipW,
+    pipH
+  );
+  if (!avoidBands?.length) return next;
+
   const maxY = Math.max(safeTop, bounds.height - reservedBottom - pipH);
-  return {
-    x: Math.min(Math.max(0, x), maxX),
-    y: Math.min(Math.max(safeTop, y), maxY),
-  };
+  for (const band of avoidBands) {
+    if (!pipOverlapsBand(next.y, pipH, band)) continue;
+    const above = band.top - pipH;
+    const below = band.bottom;
+    const candidates: number[] = [];
+    if (above >= safeTop) candidates.push(Math.min(above, maxY));
+    if (below <= maxY) candidates.push(below);
+    if (!candidates.length) {
+      // Band eats the stage — pick the nearer playable edge.
+      next = {
+        ...next,
+        y: next.y + pipH / 2 < (band.top + band.bottom) / 2 ? safeTop : maxY,
+      };
+      continue;
+    }
+    let best = candidates[0]!;
+    let bestDist = Math.abs(best - next.y);
+    for (let i = 1; i < candidates.length; i++) {
+      const c = candidates[i]!;
+      const d = Math.abs(c - next.y);
+      if (d < bestDist) {
+        best = c;
+        bestDist = d;
+      }
+    }
+    next = { ...next, y: best };
+  }
+
+  return basicClampPipPosition(
+    next.x,
+    next.y,
+    bounds,
+    safeTop,
+    reservedBottom,
+    pipW,
+    pipH
+  );
 }
 
 /**
