@@ -52,6 +52,32 @@ export function shouldShowInMeetingRejoinBlocked(args: {
 /** Soft-wait after Confirm & End: Continue is available immediately (not a 12s mute). */
 export const INITIATOR_SKIP_WAIT_MS = 0;
 
+/** Cap leave API waits so Confirm never spins forever on bad networks. */
+export const LEAVE_SESSION_API_TIMEOUT_MS = 10_000;
+
+export async function withLeaveApiTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number = LEAVE_SESSION_API_TIMEOUT_MS
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(
+            new Error(
+              "Leave request timed out. Check your connection and try again."
+            )
+          );
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /** QA #25: never skip when partner chose Stay; otherwise allow after wait timeout (0 = immediate). */
 export function canInitiatorSkipWaiting(args: {
   awaitingPartnerTimedOut: boolean;

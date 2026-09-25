@@ -1,7 +1,9 @@
 /**
- * Remote https:// clips make MediaMetadataRetriever / getThumbnailAsync
- * too slow for mid-scrub filmstrips. Cache once to a local file so thumbs
- * are generated from disk (practice + live share ClipPlayer).
+ * Disk cache for remote lesson clips (progressive MP4).
+ * Used for scrub filmstrips AND warm playback when lobby/join prewarm finishes
+ * before ClipPlayer mounts (trainee VIDEO_READY speed).
+ *
+ * Concurrent downloads capped so dual-clip + WebRTC do not thrash the link.
  */
 
 import * as FileSystem from "expo-file-system/legacy";
@@ -9,6 +11,30 @@ import { logScrub } from "./clipScrubDebug";
 
 const inflight = new Map<string, Promise<string | null>>();
 const ready = new Map<string, string>();
+
+/** Max parallel CDN downloads (lobby + call). Queue the rest. */
+const MAX_CONCURRENT_DOWNLOADS = 1;
+let activeDownloads = 0;
+const waitQueue: Array<() => void> = [];
+
+function acquireDownloadSlot(): Promise<void> {
+  if (activeDownloads < MAX_CONCURRENT_DOWNLOADS) {
+    activeDownloads += 1;
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    waitQueue.push(() => {
+      activeDownloads += 1;
+      resolve();
+    });
+  });
+}
+
+function releaseDownloadSlot(): void {
+  activeDownloads = Math.max(0, activeDownloads - 1);
+  const next = waitQueue.shift();
+  if (next) next();
+}
 
 function extensionFromUrl(url: string): string {
   const path = url.split("?")[0] ?? "";
@@ -28,18 +54,21 @@ function cacheKey(uri: string): string {
 }
 
 /** Sync hit — null until download finishes. */
-export function getCachedScrubClipUri(uri: string): string | null {
+export function getCachedClipUri(uri: string): string | null {
   const u = String(uri ?? "").trim();
   if (!u) return null;
   if (!/^https?:\/\//i.test(u)) return u;
   return ready.get(cacheKey(u)) ?? null;
 }
 
+/** @deprecated Prefer getCachedClipUri — same map. */
+export const getCachedScrubClipUri = getCachedClipUri;
+
 /**
- * Ensure a remote clip is on disk for scrub thumbnails.
+ * Ensure a remote clip is on disk (playback + scrub thumbs).
  * Idempotent; concurrent callers share one download.
  */
-export function ensureScrubClipCached(uri: string): Promise<string | null> {
+export function ensureClipCached(uri: string): Promise<string | null> {
   const u = String(uri ?? "").trim();
   if (!u) return Promise.resolve(null);
   if (!/^https?:\/\//i.test(u)) return Promise.resolve(u);
@@ -52,7 +81,11 @@ export function ensureScrubClipCached(uri: string): Promise<string | null> {
   if (existing) return existing;
 
   const job = (async () => {
+    await acquireDownloadSlot();
     try {
+      const again = ready.get(key);
+      if (again) return again;
+
       const dir = FileSystem.cacheDirectory;
       if (!dir) return null;
       const dest = `${dir}${key}.${extensionFromUrl(u)}`;
@@ -83,6 +116,7 @@ export function ensureScrubClipCached(uri: string): Promise<string | null> {
       return null;
     } finally {
       inflight.delete(key);
+      releaseDownloadSlot();
     }
   })();
 
@@ -90,8 +124,33 @@ export function ensureScrubClipCached(uri: string): Promise<string | null> {
   return job;
 }
 
+/** @deprecated Prefer ensureClipCached — same download path. */
+export const ensureScrubClipCached = ensureClipCached;
+
+/** Non-blocking lobby/join prewarm — up to `limit` booking clip URLs. */
+export function prewarmBookingClipUrls(
+  urls: Array<string | null | undefined>,
+  limit = 2
+): void {
+  const seen = new Set<string>();
+  for (const raw of urls) {
+    if (seen.size >= limit) break;
+    const u = String(raw ?? "").trim();
+    if (!u || !/^https?:\/\//i.test(u)) continue;
+    const key = cacheKey(u);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    void ensureClipCached(u);
+  }
+}
+
 /** Test / dispose helpers — not used in production paths. */
 export function __resetScrubClipCacheForTests() {
   inflight.clear();
   ready.clear();
+  activeDownloads = 0;
+  waitQueue.length = 0;
 }
+
+/** @deprecated alias */
+export const __resetClipCacheForTests = __resetScrubClipCacheForTests;

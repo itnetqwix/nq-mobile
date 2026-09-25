@@ -41,6 +41,8 @@ export function useMeetingClipStage(args: {
   annotationTargetUserIdRef: React.MutableRefObject<any>;
   emitAnnotationStrokeRef: React.MutableRefObject<any>;
   clipsInteractive?: boolean;
+  /** Local pane buffered enough for VIDEO_READY — unlock scrub filmstrip download. */
+  localReady?: boolean;
   onPaneReady?: (paneIndex: 0 | 1) => void;
   onPaneBuffered?: (
     paneIndex: 0 | 1,
@@ -77,6 +79,7 @@ export function useMeetingClipStage(args: {
     annotationTargetUserIdRef,
     emitAnnotationStrokeRef,
     clipsInteractive = true,
+    localReady = true,
     onPaneReady,
     onPaneBuffered,
     onPaneMidPlayBuffering,
@@ -195,6 +198,7 @@ export function useMeetingClipStage(args: {
         });
       },
       onReady: () => onPaneReady?.(paneIndex as 0 | 1),
+      scrubPrewarmEnabled: localReady || clipsInteractive,
       onBufferedSeconds: (bufferedSeconds: number, durationSeconds: number) => {
         onPaneBuffered?.(paneIndex as 0 | 1, bufferedSeconds, durationSeconds);
       },

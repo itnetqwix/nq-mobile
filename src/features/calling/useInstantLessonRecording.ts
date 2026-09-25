@@ -132,13 +132,21 @@ export function useInstantLessonRecording({
   const [peerCaptureNotice, setPeerCaptureNotice] = useState(false);
   const startedRef = useRef(false);
   const joinPromptShownRef = useRef(false);
+  /** Join opt-in accepted this session — skip second Record consent modal. */
+  const joinConsentAcceptedRef = useRef(false);
   const pendingRecordOnStartRef = useRef(false);
   const intentionalCaptureRef = useRef(false);
+  /** Ignore OS isCaptured until this epoch ms (ReplayKit teardown settle). */
+  const intentionalSettleUntilRef = useRef(0);
   const insecureHoldActiveRef = useRef(false);
   const osCaptureActiveRef = useRef(false);
   const captureRef = useRef<InstantRecordingCaptureHandle | null>(null);
   const nativeRecordActiveRef = useRef(false);
+  const [captureMode, setCaptureMode] = useState<"view_shot" | "native_screen">(
+    "view_shot"
+  );
   const captureModeRef = useRef<"view_shot" | "native_screen">("view_shot");
+  captureModeRef.current = captureMode;
   const frameSamplerRef = useRef<LessonStageFrameSamplerHandle | null>(null);
   const videoSegmentsRef = useRef<string[]>([]);
   const captureBurstRef = useRef(0);
@@ -151,6 +159,25 @@ export function useInstantLessonRecording({
   const finalizeInFlightRef = useRef(false);
   /** In-flight S3 upload promise — leave gate awaits this after stop returns. */
   const uploadInFlightRef = useRef<Promise<void> | null>(null);
+  const uploadingRef = useRef(false);
+
+  /** True while Plus+ Record owns the capture path (incl. ReplayKit teardown). */
+  const shouldIgnoreOsCapture = useCallback(() => {
+    return (
+      intentionalCaptureRef.current ||
+      startedRef.current ||
+      nativeRecordActiveRef.current ||
+      finalizeInFlightRef.current ||
+      uploadingRef.current ||
+      !!uploadInFlightRef.current ||
+      Date.now() < intentionalSettleUntilRef.current
+    );
+  }, []);
+
+  const clearIntentionalCapture = useCallback((settleMs = 2500) => {
+    intentionalCaptureRef.current = false;
+    intentionalSettleUntilRef.current = Date.now() + settleMs;
+  }, []);
   const captureStageFrameRef = useRef(captureStageFrame);
   captureStageFrameRef.current = captureStageFrame;
 
@@ -189,6 +216,11 @@ export function useInstantLessonRecording({
           "[recording] session-join-readiness response has no `recording` field — check API contract for",
           sessionId
         );
+        if (gateRef.current == null) {
+          setGateLoadError(
+            "Recording options unavailable. Check your connection and tap retry."
+          );
+        }
         return null;
       }
       const maxLong = Number(rec.recording_max_height || 0);
@@ -409,18 +441,21 @@ export function useInstantLessonRecording({
     async (
       localUri: string,
       format: SessionRecordingFormat,
-      durationSeconds?: number
+      durationSeconds?: number,
+      opts?: { silent?: boolean }
     ) => {
       if (!sessionId || !traineeId) return;
+      const silent = !!opts?.silent;
       const started = captureStartedAtRef.current;
       if (started && Date.now() - started < 3000) {
-        Alert.alert("Recording", "Recording was too short to save.");
+        if (!silent) Alert.alert("Recording", "Recording was too short to save.");
         return;
       }
 
       // Multi-take: each finalize uploads a new take (backend appends; no replace).
       pendingUploadRef.current = { localUri, format, durationSeconds };
       setUploadError(null);
+      uploadingRef.current = true;
       setUploading(true);
       try {
         const meta = captureMetaRef.current;
@@ -434,10 +469,7 @@ export function useInstantLessonRecording({
               ? Math.round(durationSeconds)
               : undefined,
           device_class: meta?.device_class,
-          capture_mode:
-            captureModeRef.current === "native_screen"
-              ? ("view_shot" as const)
-              : captureModeRef.current,
+          capture_mode: captureModeRef.current,
         };
         let usedMultipart = false;
         try {
@@ -473,16 +505,23 @@ export function useInstantLessonRecording({
         hadUploadedTakeRef.current = true;
         setHadRecordingThisSession(true);
         pendingUploadRef.current = null;
-        Alert.alert(
-          "Recording saved",
-          "You'll get it in Session recordings later today."
-        );
+        if (!silent) {
+          const isAudioOnly = format === "m4a";
+          Alert.alert(
+            isAudioOnly ? "Audio saved" : "Recording saved",
+            isAudioOnly
+              ? "Lesson video frames weren’t available — only audio was saved to Session recordings. Try Record again with the lesson on screen."
+              : "You'll get it in Session recordings later today."
+          );
+        }
         void refreshGate();
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : "Upload failed.";
         setUploadError(msg);
+        if (!silent) Alert.alert("Recording upload failed", msg);
         // Keep pendingUploadRef so the retry banner can call retryUpload
       } finally {
+        uploadingRef.current = false;
         setUploading(false);
         captureStartedAtRef.current = null;
         captureMetaRef.current = null;
@@ -506,14 +545,16 @@ export function useInstantLessonRecording({
     if (pending) await pending;
   }, []);
 
-  const finalizeAndUpload = useCallback(async () => {
+  const finalizeAndUpload = useCallback(async (opts?: { silent?: boolean }) => {
     if (finalizeInFlightRef.current) {
       await uploadInFlightRef.current;
       return;
     }
     finalizeInFlightRef.current = true;
+    const silent = !!opts?.silent;
     try {
-      intentionalCaptureRef.current = false;
+      // Keep intentionalCaptureRef until native/view-shot stop finishes so
+      // UIScreen.isCaptured teardown does not trip the OS capture lock.
       const sampler = frameSamplerRef.current;
       const frameDurationMs = sampler?.frameDurationMs;
       const frames = await stopStageSampler();
@@ -524,6 +565,7 @@ export function useInstantLessonRecording({
         remainingFrames: frames.length,
         segments: segments.length,
         frameDurationMs,
+        silent,
       });
       if (insecureHoldActiveRef.current) {
         releaseLessonCaptureInsecureHold();
@@ -531,17 +573,31 @@ export function useInstantLessonRecording({
       }
 
       if (nativeRecordActiveRef.current) {
-        nativeRecordActiveRef.current = false;
         const durationSeconds = readElapsedSeconds();
-        const nativeUri = await stopNativeLessonRecord();
-        startedRef.current = false;
+        let nativeUri: string | null = null;
+        try {
+          nativeUri = await stopNativeLessonRecord();
+        } finally {
+          nativeRecordActiveRef.current = false;
+          startedRef.current = false;
+          clearIntentionalCapture();
+        }
         setLocalRecordingLive(false);
         setRecordingUiState("idle");
         accumulatedMsRef.current = 0;
         segmentStartedAtRef.current = null;
         setElapsedSeconds(0);
         emitRecording(false, false);
-        if (!nativeUri) return;
+        if (!nativeUri) {
+          setUploadError("Could not save the screen recording file.");
+          if (!silent) {
+            Alert.alert(
+              "Recording",
+              "Could not save the screen recording. Try Record again."
+            );
+          }
+          return;
+        }
         const meta =
           captureMetaRef.current ||
           (() => {
@@ -554,9 +610,12 @@ export function useInstantLessonRecording({
             return { ...size, device_class: deviceClass };
           })();
         captureMetaRef.current = meta;
-        const uploadPromise = uploadRecordingAsset(nativeUri, "mp4", durationSeconds)
-          .catch(() => {})
-          .then(() => undefined);
+        const uploadPromise = uploadRecordingAsset(
+          nativeUri,
+          "mp4",
+          durationSeconds,
+          { silent }
+        ).then(() => undefined);
         uploadInFlightRef.current = uploadPromise;
         void uploadPromise.finally(() => {
           if (uploadInFlightRef.current === uploadPromise) {
@@ -581,8 +640,10 @@ export function useInstantLessonRecording({
       if (audioHandle) {
         audioUri = await audioHandle.stop();
       }
+      clearIntentionalCapture();
 
       if (!audioUri && frames.length < 2 && segments.length === 0) {
+        setUploadError("Nothing to save — no frames or audio captured.");
         return;
       }
 
@@ -620,23 +681,30 @@ export function useInstantLessonRecording({
       const uploadPromise = uploadRecordingAsset(
         asset.uri,
         asset.format,
-        durationSeconds
-      )
-        .catch(() => {})
-        .then(() => undefined);
+        durationSeconds,
+        { silent }
+      ).then(() => undefined);
       uploadInFlightRef.current = uploadPromise;
       void uploadPromise.finally(() => {
         if (uploadInFlightRef.current === uploadPromise) {
           uploadInFlightRef.current = null;
         }
       });
+    } catch (e: unknown) {
+      clearIntentionalCapture();
+      const msg =
+        e instanceof Error ? e.message : "Could not finalize recording.";
+      setUploadError(msg);
+      if (!silent) Alert.alert("Recording", msg);
     } finally {
       finalizeInFlightRef.current = false;
     }
   }, [
+    clearIntentionalCapture,
     emitRecording,
     gate?.plan_id,
     gate?.recording_max_height,
+    readElapsedSeconds,
     stopStageSampler,
     uploadRecordingAsset,
   ]);
@@ -659,7 +727,8 @@ export function useInstantLessonRecording({
         setLocalRecordingLive(false);
         setRecordingUiState("idle");
         startedRef.current = false;
-        intentionalCaptureRef.current = false;
+        nativeRecordActiveRef.current = false;
+        clearIntentionalCapture(0);
         Alert.alert(
           "Recording",
           payload.reason === "plan"
@@ -687,7 +756,7 @@ export function useInstantLessonRecording({
       if (payload?.sessionId && String(payload.sessionId) !== String(sessionId)) {
         return;
       }
-      if (intentionalCaptureRef.current || startedRef.current) return;
+      if (shouldIgnoreOsCapture()) return;
       // Partner's device is being captured — notice only (they black out locally).
       setPeerCaptureNotice(true);
       setScreenCaptureWarning(true);
@@ -699,7 +768,7 @@ export function useInstantLessonRecording({
       socket.off(INSTANT_LESSON_SOCKET_EVENTS.SESSION_RECORDING, onRecording);
       socket.off(INSTANT_LESSON_SOCKET_EVENTS.SCREEN_CAPTURE_DETECTED, onScreenCapture);
     };
-  }, [ensureMicOn, myId, sessionId, socket]);
+  }, [clearIntentionalCapture, ensureMicOn, myId, sessionId, shouldIgnoreOsCapture, socket]);
 
   useEffect(() => {
     if (lessonTimerStatus === "ended" && startedRef.current) {
@@ -826,6 +895,7 @@ export function useInstantLessonRecording({
         if (nativeOk) {
           nativeRecordActiveRef.current = true;
           captureModeRef.current = "native_screen";
+          setCaptureMode("native_screen");
           const now = Date.now();
           captureStartedAtRef.current = now;
           accumulatedMsRef.current = 0;
@@ -843,10 +913,11 @@ export function useInstantLessonRecording({
 
       nativeRecordActiveRef.current = false;
       captureModeRef.current = "view_shot";
+      setCaptureMode("view_shot");
       const audioStart = await startInstantLessonAudioCapture();
       if (!audioStart.ok) {
         startedRef.current = false;
-        intentionalCaptureRef.current = false;
+        clearIntentionalCapture(0);
         if (insecureHoldActiveRef.current) {
           releaseLessonCaptureInsecureHold();
           insecureHoldActiveRef.current = false;
@@ -872,8 +943,7 @@ export function useInstantLessonRecording({
       const cap = audioStart.handle;
       captureRef.current = cap;
 
-      // Bounded probe — readiness only; frame is discarded. Soft-start if it misses:
-      // sampler keeps trying and finalize already supports audio-only m4a.
+      // Bounded probe — readiness only; frame is discarded.
       let firstFrame: string | null = null;
       for (let i = 0; i < FRAME_PROBE_ATTEMPTS; i++) {
         try {
@@ -895,6 +965,22 @@ export function useInstantLessonRecording({
         await FileSystem.deleteAsync(probe, { idempotent: true }).catch(
           () => undefined
         );
+      } else if (manual) {
+        // Manual Record needs a visible stage — don't soft-start into audio-only.
+        startedRef.current = false;
+        clearIntentionalCapture(0);
+        captureRef.current = null;
+        await cap.stop().catch(() => null);
+        if (insecureHoldActiveRef.current) {
+          releaseLessonCaptureInsecureHold();
+          insecureHoldActiveRef.current = false;
+        }
+        captureMetaRef.current = null;
+        Alert.alert(
+          "Recording",
+          "Lesson screen capture is not ready yet. Keep the lesson on screen and try Record again."
+        );
+        return false;
       } else {
         console.warn(
           "[recording] stage probe missed — soft-start with sampler"
@@ -918,6 +1004,7 @@ export function useInstantLessonRecording({
     [
       bothInLesson,
       clearAutoRetryTimer,
+      clearIntentionalCapture,
       emitRecording,
       ensureMicOn,
       gate,
@@ -931,12 +1018,14 @@ export function useInstantLessonRecording({
 
   const autoStartFromJoinOptIn = useCallback(
     async (opts?: { manual?: boolean }) => {
+      joinConsentAcceptedRef.current = true;
       try {
         await postRecordingConsent({ sessions: sessionId, accept: true });
       } catch {
         /* best effort */
       }
       setJoinOptInOpen(false);
+      setConsentOpen(false);
       const ok = await beginRecording({ manual: !!opts?.manual });
       if (!ok && !recordingDeclinedRef.current && !opts?.manual) {
         scheduleAutoRetry();
@@ -1007,6 +1096,7 @@ export function useInstantLessonRecording({
 
   const acceptJoinOptIn = useCallback(() => {
     setJoinOptInOpen(false);
+    joinConsentAcceptedRef.current = true;
     recordingDeclinedRef.current = false;
     autoRetryCountRef.current = 0;
     clearAutoRetryTimer();
@@ -1024,6 +1114,7 @@ export function useInstantLessonRecording({
 
   const declineJoinOptIn = useCallback(() => {
     setJoinOptInOpen(false);
+    joinConsentAcceptedRef.current = false;
     recordingDeclinedRef.current = true;
     autoStartArmedRef.current = true;
     pendingRecordOnStartRef.current = false;
@@ -1100,8 +1191,13 @@ export function useInstantLessonRecording({
       setUpgradePromptOpen(true);
       return;
     }
+    // One owner-ack per session: join opt-in already accepted → start without second modal.
+    if (joinConsentAcceptedRef.current) {
+      void autoStartFromJoinOptIn({ manual: true });
+      return;
+    }
     setConsentOpen(true);
-  }, [canRecord, localRecordingLive, recordBlockedMessage]);
+  }, [autoStartFromJoinOptIn, canRecord, localRecordingLive]);
 
   const toggleRecording = useCallback(() => {
     if (localRecordingLive || startedRef.current) {
@@ -1116,7 +1212,7 @@ export function useInstantLessonRecording({
   }, [requestStop]);
 
   const reportScreenCapture = useCallback(() => {
-    if (intentionalCaptureRef.current || startedRef.current) return;
+    if (shouldIgnoreOsCapture()) return;
     const now = Date.now();
     if (now - captureBurstRef.current < 5000) return;
     captureBurstRef.current = now;
@@ -1128,7 +1224,7 @@ export function useInstantLessonRecording({
       userInfo: { from_user: myId, to_user: peerId },
       sessionId,
     });
-  }, [myId, peerId, sessionId, socket]);
+  }, [myId, peerId, sessionId, shouldIgnoreOsCapture, socket]);
 
   /** Acknowledge the notice only — keep blackout while OS capture is still active. */
   const dismissScreenCaptureWarning = useCallback(() => {
@@ -1145,6 +1241,13 @@ export function useInstantLessonRecording({
   }, []);
 
   const captureLockActive = freezeRemoteForCapture;
+  /** Suppress unauthorized Alert while Plus+ Record owns capture / upload. */
+  const ignoreOsCaptureWarning =
+    localRecordingLive ||
+    uploading ||
+    finalizeInFlightRef.current ||
+    shouldIgnoreOsCapture();
+  const canPauseRecording = captureMode !== "native_screen";
 
   const showRecordingBar =
     INSTANT_RECORDING_CAPTURE_ENABLED &&
@@ -1226,6 +1329,9 @@ export function useInstantLessonRecording({
     peerCaptureNotice,
     freezeRemoteForCapture,
     captureLockActive,
+    ignoreOsCaptureWarning,
+    canPauseRecording,
+    captureMode,
     reportScreenCapture,
     dismissScreenCaptureWarning,
     clearCaptureLock,

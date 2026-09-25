@@ -19,6 +19,12 @@ describe("prejoin media state", () => {
     expect(lobby).toContain("setDefaultCameraOn");
   });
 
+  it("PrecallLobby prewarms booking clip URLs to disk (Phase-1 buffer)", () => {
+    const lobby = read("screens/PrecallLobbyScreen.tsx");
+    expect(lobby).toContain("prewarmBookingClipUrls");
+    expect(lobby).toContain("playableBookingClips");
+  });
+
   it("Meeting route carries startWithMicOff and startWithCameraOff", () => {
     const types = fs.readFileSync(
       path.join(ROOT, "../../navigation/types.ts"),

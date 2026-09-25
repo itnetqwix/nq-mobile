@@ -265,6 +265,7 @@ export function MeetingChrome(props: {
           instantRecording.stopRecording();
         }
       }}
+      canPause={instantRecording.canPauseRecording !== false}
     />
   );
 

@@ -62,7 +62,13 @@ export async function uploadSessionRecordingMultipart(opts: {
     fps?: number;
     duration_seconds?: number;
     device_class?: "phone" | "tablet" | "desktop" | "unknown";
-    capture_mode?: "tab" | "dom" | "tiles" | "view_shot" | "unknown";
+    capture_mode?:
+      | "tab"
+      | "dom"
+      | "tiles"
+      | "view_shot"
+      | "native_screen"
+      | "unknown";
     display_surface?: string | null;
   };
 }): Promise<boolean> {
@@ -155,7 +161,13 @@ export async function confirmSessionRecordingUpload(payload: {
   fps?: number;
   duration_seconds?: number;
   device_class?: "phone" | "tablet" | "desktop" | "unknown";
-  capture_mode?: "tab" | "dom" | "tiles" | "view_shot" | "unknown";
+  capture_mode?:
+    | "tab"
+    | "dom"
+    | "tiles"
+    | "view_shot"
+    | "native_screen"
+    | "unknown";
   display_surface?: string | null;
 }): Promise<void> {
   await apiClient.post(API_ROUTES.report.confirmSessionRecording, {

@@ -24,6 +24,8 @@ type Props = {
   onPause: () => void;
   onResume: () => void;
   onStop: () => void;
+  /** Hide pause/resume for ReplayKit native_screen (no clean pause). */
+  canPause?: boolean;
 };
 
 function formatElapsed(total: number) {
@@ -50,6 +52,7 @@ export function RecordingBar({
   onPause,
   onResume,
   onStop,
+  canPause = true,
 }: Props) {
   const pulse = useRef(new Animated.Value(1)).current;
 
@@ -152,7 +155,7 @@ export function RecordingBar({
           <Text style={styles.timerLabel} maxFontSizeMultiplier={1.2}>
             {uiState === "paused" ? `REC paused ${time}` : `REC ${time}`}
           </Text>
-          {uiState === "recording" ? (
+          {uiState === "recording" && canPause ? (
             <Pressable
               onPress={onPause}
               hitSlop={6}
@@ -162,7 +165,7 @@ export function RecordingBar({
             >
               <Icon name="pause" size={12} color={meetingTheme.white} />
             </Pressable>
-          ) : (
+          ) : uiState === "paused" && canPause ? (
             <Pressable
               onPress={onResume}
               hitSlop={6}
@@ -172,7 +175,7 @@ export function RecordingBar({
             >
               <Icon name="play" size={12} color={meetingTheme.white} />
             </Pressable>
-          )}
+          ) : null}
           <Pressable
             onPress={onStop}
             hitSlop={6}

@@ -26,8 +26,9 @@ export async function muxLessonRecordingUpload(params: {
     }
   }
 
-  // Mid-lesson flushes produced video-only segments; prefer the last one over
-  // audio-only so locker still gets lesson visuals (ponytail: no MP4 concat yet).
+  // Mid-lesson flushes produced video-only segments. Prefer lesson visuals over
+  // audio-only (ponytail: no MP4 concat + audio remux yet — upgrade when native
+  // AVMutableComposition path lands).
   const lastSegment = segmentUris.length
     ? segmentUris[segmentUris.length - 1]
     : null;
@@ -36,6 +37,7 @@ export async function muxLessonRecordingUpload(params: {
     console.warn("[recording] using flushed segment", {
       segments: segmentUris.length,
       remainingFrames: frameUris.length,
+      droppedAudio: !!audioUri,
     });
     return { uri: lastSegment, format: "mp4" };
   }

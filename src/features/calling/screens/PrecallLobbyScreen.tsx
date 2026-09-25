@@ -36,6 +36,9 @@ import { meetingTheme } from "../meetingTheme";
 import { useCallPreferences } from "../useCallPreferences";
 import { useAudioRoute } from "../useAudioRoute";
 import { Icon } from "@/components/ui";
+import { getClipPlaybackUrl } from "../../../lib/clipMediaUrl";
+import { playableBookingClips } from "../clipSyncUtils";
+import { prewarmBookingClipUrls } from "../clipScrubLocalCache";
 
 type Quality = "fast" | "good" | "weak" | "unknown";
 
@@ -111,6 +114,17 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
     queryFn: () => fetchSessionJoinReadiness(lessonId),
     staleTime: 30_000,
   });
+
+  // Phase-1: download up to 2 booking clips while user is still in lobby so
+  // ClipPlayer can open file:// after Join (faster VIDEO_READY).
+  useEffect(() => {
+    if (!readiness?.clips?.length) return;
+    const playable = playableBookingClips(null, readiness.clips);
+    prewarmBookingClipUrls(
+      playable.map((c) => getClipPlaybackUrl(c)),
+      2
+    );
+  }, [readiness?.clips]);
 
   const applyCallSlotStatus = useCallback(
     (status: { canJoin?: boolean; canTakeOver?: boolean; reason?: string }) => {

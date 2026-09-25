@@ -6,6 +6,7 @@ import {
   shouldDeferPostCallOnLessonEnd,
   shouldShowInMeetingRejoinBlocked,
   shouldSuppressReadinessBanner,
+  withLeaveApiTimeout,
 } from "../liveLessonPostCallLogic";
 
 describe("liveLessonPostCallLogic", () => {
@@ -188,6 +189,28 @@ describe("liveLessonPostCallLogic", () => {
       expect(shouldConfirmExtensionDismiss("awaiting_payment")).toBe(true);
       expect(shouldConfirmExtensionDismiss("paying")).toBe(true);
       expect(shouldConfirmExtensionDismiss("idle")).toBe(false);
+    });
+  });
+
+  describe("withLeaveApiTimeout", () => {
+    it("resolves when the request finishes in time", async () => {
+      await expect(withLeaveApiTimeout(Promise.resolve("ok"), 1000)).resolves.toBe(
+        "ok"
+      );
+    });
+
+    it("rejects when the request hangs past the cap", async () => {
+      jest.useFakeTimers();
+      const p = withLeaveApiTimeout(
+        new Promise<string>(() => {
+          /* never resolves */
+        }),
+        100
+      );
+      const assertion = expect(p).rejects.toThrow(/timed out/i);
+      jest.advanceTimersByTime(100);
+      await assertion;
+      jest.useRealTimers();
     });
   });
 });

@@ -24,6 +24,7 @@ import {
   canInitiatorSkipWaiting,
   INITIATOR_SKIP_WAIT_MS,
   runAfterLeaveReasonModalClose,
+  withLeaveApiTimeout,
 } from "../liveLessonPostCallLogic";
 import { hasShownSessionRating } from "../postSessionRatingStore";
 import {
@@ -368,7 +369,7 @@ export function useMeetingPostCallFlow({
         try {
           // "Confirm & End Session" fully ends the booking (not just leave-and-wait).
           // Partner still in-call gets LESSON_TIMER.ENDED via endLessonEarly.
-          await finishSessionWithReason(reason);
+          await withLeaveApiTimeout(finishSessionWithReason(reason));
           reportOpsEvent({
             event_type: "SESSION_DEPARTURE_INITIATED",
             category: "call",
@@ -399,7 +400,9 @@ export function useMeetingPostCallFlow({
           // Fallback: asymmetric departure if hard-end is rejected mid-lesson
           // (e.g. trainee lacks permission to fully end the booking).
           try {
-            const depRes = await initiateSessionDeparture(lessonId, reason);
+            const depRes = await withLeaveApiTimeout(
+              initiateSessionDeparture(lessonId, reason)
+            );
             if (isSessionEndedFromDeparture(depRes)) {
               endCallThenOpenPostCall();
               return;

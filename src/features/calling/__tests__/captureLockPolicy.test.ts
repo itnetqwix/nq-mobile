@@ -1,6 +1,7 @@
 /**
  * Capture-lock policy: dismiss warning keeps blackout; only clearCaptureLock lifts it.
  * Hard-detach RTCViews under freeze so iOS ReplayKit cannot sample Metal layers.
+ * Intentional Plus+ Record must ignore OS isCaptured during capture + teardown settle.
  */
 import { readFileSync } from "fs";
 import { join } from "path";
@@ -41,6 +42,37 @@ describe("live lesson capture lock", () => {
     expect(clearBody).toMatch(/setScreenCaptureWarning\(false\)/);
   });
 
+  it("ignores OS capture while intentional Record / settle / upload", () => {
+    expect(rec).toMatch(/shouldIgnoreOsCapture/);
+    expect(rec).toMatch(/intentionalSettleUntilRef/);
+    expect(rec).toMatch(/joinConsentAcceptedRef/);
+    const reportBody = rec.slice(
+      rec.indexOf("const reportScreenCapture"),
+      rec.indexOf("const dismissScreenCaptureWarning")
+    );
+    expect(reportBody).toMatch(/shouldIgnoreOsCapture\(\)/);
+    expect(reportBody).not.toMatch(
+      /if \(intentionalCaptureRef\.current \|\| startedRef\.current\) return/
+    );
+  });
+
+  it("holds intentionalCapture until after native stop (not finalize entry)", () => {
+    const finalizeBody = rec.slice(
+      rec.indexOf("const finalizeAndUpload"),
+      rec.indexOf("useEffect(() => {\n    if (!socket)")
+    );
+    expect(finalizeBody).toMatch(/clearIntentionalCapture/);
+    expect(finalizeBody).toMatch(/stopNativeLessonRecord/);
+    // Must not clear intentional at the very start before stopNative.
+    const beforeNativeStop = finalizeBody.slice(
+      0,
+      finalizeBody.indexOf("stopNativeLessonRecord")
+    );
+    expect(beforeNativeStop).not.toMatch(
+      /intentionalCaptureRef\.current = false/
+    );
+  });
+
   it("exposes Android FLAG_SECURE hold APIs for in-app shot/record", () => {
     expect(native).toMatch(/setLessonCaptureSecureDesired/);
     expect(native).toMatch(/withLessonCaptureInsecure/);
@@ -70,5 +102,9 @@ describe("live lesson capture lock", () => {
 
   it("MeetingIosPipHost arms only via iosPipHostEnabled (inactive/background)", () => {
     expect(surface).toMatch(/iosPipHostEnabled/);
+  });
+
+  it("suppresses unauthorized Alert while ignoreOsCaptureWarning", () => {
+    expect(surface).toMatch(/ignoreOsCaptureWarning/);
   });
 });

@@ -74,6 +74,20 @@ describe("live lesson architecture", () => {
     );
   });
 
+  it("Phase-1 clip buffer: prefer disk cache + gate scrub prewarm until local ready", () => {
+    const player = read("components/ClipPlayer.tsx");
+    expect(player).toContain("getCachedClipUri(remoteUri)");
+    expect(player).toContain("scrubPrewarmEnabled");
+    expect(player).toMatch(/if\s*\(\s*!scrubPrewarmEnabled\s*\|\|\s*initialLoading\s*\)/);
+    const stage = read("meeting/useMeetingClipStage.tsx");
+    expect(stage).toContain("scrubPrewarmEnabled: localReady || clipsInteractive");
+    const surface = read("meeting/MeetingSurface.tsx");
+    expect(surface).toContain("prewarmBookingClipUrls");
+    const cache = read("clipScrubLocalCache.ts");
+    expect(cache).toContain("MAX_CONCURRENT_DOWNLOADS");
+    expect(cache).toContain("ensureClipCached");
+  });
+
   it("presence hook reacts to every leave signal the server sends", () => {
     const presence = read("useSessionPresence.ts");
     // A status the hook ignores is the "frozen tile, no message" bug: the
@@ -262,11 +276,21 @@ describe("live lesson architecture", () => {
     expect(engine).toContain("[NativeCallEngine] local stream ready");
   });
 
-  it("all meeting exit paths await recording finalize (web parity)", () => {
+  it("leave / exit opens UI before recording finalize (web parity)", () => {
     const surface = read("meeting/MeetingSurface.tsx");
-    expect(surface).toContain("awaitRecordingFinalize");
+    expect(surface).toContain("runLeaveThenRecordingFinalize");
     expect(surface).toContain("exitMeetingWithRecording");
     expect(surface).toContain("handleReconnectFailedLeave");
+    // Must not await finalize before opening leave / calling onExit.
+    expect(surface).not.toMatch(
+      /await awaitRecordingFinalize[\s\S]*?confirmExit\(\)/
+    );
+    expect(surface).toMatch(
+      /runLeaveThenRecordingFinalize\(\{[\s\S]*?openLeaveOrExit:\s*confirmExit/
+    );
+    expect(surface).toMatch(
+      /finalizeAndUpload\(\{\s*silent:\s*true\s*\}\)/
+    );
   });
 
   it("recording replace-cancel does not continue upload", () => {
@@ -306,5 +330,6 @@ describe("live lesson architecture", () => {
     expect(flow).toMatch(
       /initiateSessionDeparture fallback also failed:[\s\S]*?Couldn't leave lesson[\s\S]*?endCallThenOpenPostCall\(\)/
     );
+    expect(flow).toContain("withLeaveApiTimeout");
   });
 });

@@ -39,7 +39,7 @@ import {
   type ScrubThumbnailPump,
   type StripEntry,
 } from "../clipScrubThumbnailPump";
-import { ensureScrubClipCached } from "../clipScrubLocalCache";
+import { ensureClipCached, getCachedClipUri } from "../clipScrubLocalCache";
 import { bumpScrubCounter, logScrub } from "../clipScrubDebug";
 import {
   clipUriScheme,
@@ -113,6 +113,11 @@ type Props = {
   showSpeedBadge?: boolean;
   onCyclePlaybackRate?: () => void;
   /**
+   * When false, skip remote full-clip download for scrub filmstrip (lets first
+   * VIDEO_READY buffer win the link). Defaults true for practice / solo.
+   */
+  scrubPrewarmEnabled?: boolean;
+  /**
    * Annotation UI fills the player frame inside the zoom/pan transform so
    * zoomed video that overflows the letterbox is still drawable. Strokes use
    * contain UV (no double zoom).
@@ -156,8 +161,14 @@ export function ClipPlayer({
   playbackRate = 1,
   showSpeedBadge = false,
   onCyclePlaybackRate,
+  scrubPrewarmEnabled = true,
 }: Props) {
-  const mediaUri = normalizeClipMediaUri(uri);
+  const remoteUri = normalizeClipMediaUri(uri);
+  // Prefer lobby/join disk cache when warm — otherwise stream https immediately.
+  const mediaUri = useMemo(
+    () => getCachedClipUri(remoteUri) ?? remoteUri,
+    [remoteUri]
+  );
   const [initialLoading, setInitialLoading] = useState(true);
   const [midPlayBuffering, setMidPlayBuffering] = useState(false);
   const [playbackError, setPlaybackError] = useState(false);
@@ -171,6 +182,12 @@ export function ClipPlayer({
   useEffect(() => {
     setPosterFailed(false);
   }, [posterUri]);
+
+  // Reset loading when the source URI changes.
+  useEffect(() => {
+    setInitialLoading(true);
+    setPlaybackError(false);
+  }, [mediaUri]);
   const [baseContainRect, setBaseContainRect] = useState<{
     x: number;
     y: number;
@@ -642,13 +659,14 @@ export function ClipPlayer({
     };
   }, [player, scrubVideoId, mediaUri]);
 
-  // Trainee/follower: warm remote scrub filmstrip before first drag (1.5s after clip attach).
-  // Skips local/file URIs (trainer upload path already fast) and dual-clip mount storms.
+  // Trainee/follower: warm remote scrub filmstrip only after first buffer ready
+  // so full-clip download does not starve VIDEO_READY / WebRTC.
   useEffect(() => {
+    if (!scrubPrewarmEnabled || initialLoading) return;
     if (!scrubVideoId || !isRemoteClipMediaUri(mediaUri)) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      void ensureScrubClipCached(mediaUri).then((local) => {
+      void ensureClipCached(mediaUri).then((local) => {
         if (cancelled || !local || scrubThumbPumpRef.current == null) return;
         logScrub("thumb", "remote-prewarm-cache-ready", {}, { force: true });
         try {
@@ -665,7 +683,13 @@ export function ClipPlayer({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [mediaUri, player, scrubVideoId]);
+  }, [
+    mediaUri,
+    player,
+    scrubVideoId,
+    scrubPrewarmEnabled,
+    initialLoading,
+  ]);
 
   // Web portrait-calling parity: apply currentTime in the same tick as drag / socket.
   useEffect(() => {
@@ -746,7 +770,7 @@ export function ClipPlayer({
         }
         // Defer full-file scrub cache until the trainer actually scrubs.
         if (isRemoteClipMediaUri(mediaUri)) {
-          void ensureScrubClipCached(mediaUri).then((local) => {
+          void ensureClipCached(mediaUri).then((local) => {
             if (!local || scrubThumbPumpRef.current == null) return;
             logScrub("thumb", "local-cache-ready-kick", {}, { force: true });
             try {
@@ -813,7 +837,7 @@ export function ClipPlayer({
       applyPlayStateRef.current(false);
       // Full-file scrub cache — only when scrubbing starts (not on clip mount).
       if (isRemoteClipMediaUri(mediaUri)) {
-        void ensureScrubClipCached(mediaUri).then((local) => {
+        void ensureClipCached(mediaUri).then((local) => {
           if (!local || scrubThumbPumpRef.current == null) return;
           try {
             const d = Number(player.duration);
