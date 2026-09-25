@@ -6,8 +6,9 @@ import * as FileSystem from "expo-file-system/legacy";
 import { Image } from "expo-image";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import React, { useEffect, useRef, useState } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import { Skeleton } from "../../../../components/ui";
 import { resolvePdfForViewing } from "../../../../lib/resolvePdfForViewing";
 import { resolveSessionRecordingPlaybackUrl } from "../../../calling/sessionRecordingApi";
 
@@ -219,9 +220,11 @@ export function PdfFirstPageThumb({
   fallback: React.ReactNode;
 }) {
   const key = `pdf:${pdfSource}`;
-  const [uri, setUri] = useState<string | null>(mem.get(key) ?? null);
+  const cached = mem.get(key);
+  const [uri, setUri] = useState<string | null>(cached === undefined ? null : cached);
+  const [loading, setLoading] = useState(cached === undefined);
   const [, setTick] = useState(0);
-  const owner = !uri && pdfOwner === pdfSource;
+  const owner = !uri && loading && pdfOwner === pdfSource;
 
   useEffect(() => {
     const bump = () => setTick((n) => n + 1);
@@ -234,19 +237,27 @@ export function PdfFirstPageThumb({
   useEffect(() => {
     if (mem.has(key)) {
       setUri(mem.get(key) ?? null);
+      setLoading(false);
       return;
     }
     let cancelled = false;
+    setLoading(true);
     void (async () => {
       const dest = cacheFile("pdf-page1", pdfSource);
       const existing = await FileSystem.getInfoAsync(dest);
       if (existing.exists) {
         mem.set(key, dest);
-        if (!cancelled) setUri(dest);
+        if (!cancelled) {
+          setUri(dest);
+          setLoading(false);
+        }
         return;
       }
       const result = await enqueuePdf(pdfSource);
-      if (!cancelled) setUri(result);
+      if (!cancelled) {
+        setUri(result);
+        setLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -254,18 +265,20 @@ export function PdfFirstPageThumb({
     };
   }, [pdfSource, key]);
 
+  if (uri) {
+    return (
+      <Image
+        source={{ uri }}
+        style={{ width, height }}
+        contentFit="cover"
+        accessibilityLabel="First page of PDF"
+      />
+    );
+  }
+
   return (
     <>
-      {uri ? (
-        <Image
-          source={{ uri }}
-          style={{ width, height }}
-          contentFit="cover"
-          accessibilityLabel="First page of PDF"
-        />
-      ) : (
-        fallback
-      )}
+      {loading ? <Skeleton width={width} height={height} radius={0} /> : fallback}
       {owner ? (
         <PdfPageCapture source={pdfSource} onDone={(next) => finishPdf(pdfSource, next)} />
       ) : null}
@@ -308,14 +321,18 @@ export function SessionRecordingThumb({
   fallback: React.ReactNode;
 }) {
   const key = `rec:${sessionId}:${takeId || "latest"}`;
-  const [uri, setUri] = useState<string | null>(mem.get(key) ?? null);
+  const cached = mem.get(key);
+  const [uri, setUri] = useState<string | null>(cached === undefined ? null : cached);
+  const [loading, setLoading] = useState(cached === undefined);
 
   useEffect(() => {
     if (mem.has(key)) {
       setUri(mem.get(key) ?? null);
+      setLoading(false);
       return;
     }
     let cancelled = false;
+    setLoading(true);
     void (async () => {
       await acquireVideo();
       try {
@@ -323,7 +340,10 @@ export function SessionRecordingThumb({
         const existing = await FileSystem.getInfoAsync(dest);
         if (existing.exists) {
           mem.set(key, dest);
-          if (!cancelled) setUri(dest);
+          if (!cancelled) {
+            setUri(dest);
+            setLoading(false);
+          }
           return;
         }
         const playback = await resolveSessionRecordingPlaybackUrl(
@@ -338,9 +358,16 @@ export function SessionRecordingThumb({
         await FileSystem.copyAsync({ from: generated, to: dest }).catch(() => undefined);
         const saved = (await FileSystem.getInfoAsync(dest)).exists ? dest : generated;
         mem.set(key, saved);
-        if (!cancelled) setUri(saved);
+        if (!cancelled) {
+          setUri(saved);
+          setLoading(false);
+        }
       } catch {
         mem.set(key, null);
+        if (!cancelled) {
+          setUri(null);
+          setLoading(false);
+        }
       } finally {
         releaseVideo();
       }
@@ -350,15 +377,20 @@ export function SessionRecordingThumb({
     };
   }, [sessionId, takeId, key]);
 
-  if (!uri) return <>{fallback}</>;
-  return (
-    <Image
-      source={{ uri }}
-      style={{ width, height }}
-      contentFit="cover"
-      accessibilityLabel="Session recording preview"
-    />
-  );
+  if (uri) {
+    return (
+      <Image
+        source={{ uri }}
+        style={{ width, height }}
+        contentFit="cover"
+        accessibilityLabel="Session recording preview"
+      />
+    );
+  }
+  if (loading) {
+    return <Skeleton width={width} height={height} radius={0} />;
+  }
+  return <>{fallback}</>;
 }
 
 const styles = StyleSheet.create({

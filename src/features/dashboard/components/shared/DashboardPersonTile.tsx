@@ -2,13 +2,14 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { Avatar, OnlinePulseBorder } from "../../../../components/ui";
 import { getS3ImageUrl } from "../../../../lib/imageUtils";
-import { radii, space, typography, useTheme, useThemeColors, themedShadow, useThemedStyles } from "../../../../theme";
+import { radii, typography, useTheme, useThemeColors, themedShadow, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { HomeUserAvatar } from "../home/HomeUserAvatar";
 import { Icon } from "@/components/ui";
 
-export const PERSON_TILE_WIDTH = 108;
-export const PERSON_TILE_AVATAR = 44;
+export const PERSON_TILE_WIDTH = 84;
+export const PERSON_TILE_AVATAR = 36;
+export const PERSON_TILE_HEIGHT = 118;
 
 type Props = {
   name: string;
@@ -67,7 +68,7 @@ export function DashboardPersonTile({
   const tileContent = (
     <View style={styles.content}>
       {avatarBlock}
-      <View style={{ height: 6 }} />
+      <View style={{ height: 4 }} />
       <Text style={styles.name} numberOfLines={2}>
         {name}
       </Text>
@@ -109,7 +110,12 @@ export function DashboardPersonTile({
       }
     >
       {isLive ? (
-        <OnlinePulseBorder active borderRadius={radii.lg} style={{ height: 162 }} innerStyle={{ height: "100%" }}>
+        <OnlinePulseBorder
+          active
+          borderRadius={radii.lg}
+          style={{ height: PERSON_TILE_HEIGHT }}
+          innerStyle={{ height: "100%" }}
+        >
           {mainTile}
         </OnlinePulseBorder>
       ) : (
@@ -126,12 +132,12 @@ function useStyles() {
     StyleSheet.create({
       tile: {
         width: PERSON_TILE_WIDTH,
-        height: 162,
+        height: PERSON_TILE_HEIGHT,
         alignItems: "center",
-        paddingHorizontal: space.sm,
-        paddingTop: 8,
-        paddingBottom: 8,
-        borderRadius: 13,
+        paddingHorizontal: 6,
+        paddingTop: 6,
+        paddingBottom: 6,
+        borderRadius: 12,
         backgroundColor: palette.surfaceElevated,
         borderWidth: 1,
         borderColor: palette.borderSubtle,
@@ -157,10 +163,10 @@ function useStyles() {
         position: "relative",
         alignItems: "center",
         justifyContent: "center",
-        borderWidth: 3,
+        borderWidth: 2,
         borderColor: "transparent",
-        borderRadius: PERSON_TILE_AVATAR / 2 + 5,
-        padding: 2,
+        borderRadius: PERSON_TILE_AVATAR / 2 + 4,
+        padding: 1,
       },
       avatarWrapOnline: {
         borderColor: palette.success,
@@ -169,8 +175,8 @@ function useStyles() {
         position: "absolute",
         right: 0,
         bottom: 0,
-        width: 10,
-        height: 10,
+        width: 9,
+        height: 9,
         borderRadius: 5,
         backgroundColor: palette.success,
         borderWidth: 1.5,
@@ -181,9 +187,10 @@ function useStyles() {
         color: palette.text,
         fontWeight: "700",
         textAlign: "center",
-        minHeight: 28,
-        lineHeight: 15,
-        paddingHorizontal: 2,
+        minHeight: 24,
+        fontSize: 11,
+        lineHeight: 13,
+        paddingHorizontal: 1,
       },
       ratingRow: {
         flexDirection: "row",

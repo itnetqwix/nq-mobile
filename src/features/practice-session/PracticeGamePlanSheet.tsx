@@ -3,11 +3,12 @@
  * Saves only to practice history (not Game Plans locker).
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -16,6 +17,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TouchableWithoutFeedback,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -83,33 +85,10 @@ export function PracticeGamePlanSheet({
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
-  const scrollRef = useRef<ScrollView>(null);
-  const frameYRef = useRef<Record<string, number>>({});
   const [planTitle, setPlanTitle] = useState("Practice plan");
   const [planNotes, setPlanNotes] = useState("");
   const [frames, setFrames] = useState<FrameDraft[]>([]);
   const [busy, setBusy] = useState(false);
-
-  const scrollToFrame = useCallback((uri?: string) => {
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        if (uri && frameYRef.current[uri] != null) {
-          scrollRef.current?.scrollTo({
-            y: Math.max(0, frameYRef.current[uri]! - 24),
-            animated: true,
-          });
-        } else {
-          scrollRef.current?.scrollToEnd({ animated: true });
-        }
-      }, Platform.OS === "ios" ? 80 : 120);
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!keyboardOpen) return;
-    const t = setTimeout(() => scrollToFrame(), Platform.OS === "android" ? 220 : 160);
-    return () => clearTimeout(t);
-  }, [keyboardOpen, keyboardHeight, scrollToFrame]);
 
   // Keep frame drafts in sync as screenshots are added/removed mid-session.
   useEffect(() => {
@@ -258,169 +237,158 @@ export function PracticeGamePlanSheet({
     userId,
   ]);
 
-  const footerPad = keyboardOpen
-    ? Platform.OS === "android"
-      ? keyboardHeight + Math.max(insets.bottom, 12)
-      : Math.max(insets.bottom, 12)
-    : insets.bottom + 12;
-  const scrollBottomPad =
-    100 +
-    (keyboardOpen
-      ? Platform.OS === "android"
-        ? keyboardHeight
-        : Math.min(keyboardHeight * 0.4, 180)
-      : 0);
-
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <KeyboardAvoidingView
-        style={[styles.root, { backgroundColor: c.surface, paddingTop: pageSheetPaddingTop(insets) }]}
+        style={[styles.root, { backgroundColor: c.surface }]}
         behavior={keyboardAvoidingBehavior()}
         keyboardVerticalOffset={pageSheetKeyboardOffset(insets)}
       >
-        <View style={styles.header}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.heading, { color: c.text }]}>Practice PDF plan</Text>
-            <Text style={[styles.sub, { color: c.textMuted }]}>
-              {frames.length} frame{frames.length === 1 ? "" : "s"} · {durationMin} min · {clipSummary}
-            </Text>
-          </View>
-          <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
-            <Icon name="close" size={26} color={c.text} />
-          </Pressable>
-        </View>
-        <Text style={[styles.hint, { color: c.textMuted }]}>
-          Same layout as a live lesson game plan: NetQwix logo and session info on page one, then each
-          screenshot with its own title and description. Saved under Past practice only.
-        </Text>
-        <ScrollView
-          ref={scrollRef}
-          contentContainerStyle={[styles.body, { paddingBottom: scrollBottomPad }]}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
-        >
-          <Text style={[styles.label, { color: c.textMuted }]}>Plan title</Text>
-          <TextInput
-            value={planTitle}
-            onChangeText={setPlanTitle}
-            placeholder="e.g. Serve drill review"
-            placeholderTextColor={c.textMuted}
-            style={[styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.surfaceElevated }]}
-            onFocus={() => scrollToFrame()}
-          />
-          <Text style={[styles.label, { color: c.textMuted }]}>Plan notes</Text>
-          <TextInput
-            value={planNotes}
-            onChangeText={setPlanNotes}
-            placeholder="What to reinforce next lesson…"
-            placeholderTextColor={c.textMuted}
-            multiline
-            onFocus={() => scrollToFrame()}
-            style={[
-              styles.input,
-              styles.notes,
-              { color: c.text, borderColor: c.border, backgroundColor: c.surfaceElevated },
-            ]}
-          />
-
-          <Text style={[styles.section, { color: c.textMuted }]}>
-            Frames ({frames.length})
-          </Text>
-          {frames.length === 0 ? (
-            <Text style={[styles.empty, { color: c.textMuted }]}>
-              No screenshots yet. Capture during practice, then reopen this plan.
-            </Text>
-          ) : (
-            <View style={styles.shotGrid}>
-              {frames.map((frame, index) => (
-                <View
-                  key={frame.uri}
-                  style={[
-                    styles.shotCard,
-                    { borderColor: c.border, backgroundColor: c.surfaceElevated },
-                  ]}
-                  onLayout={(e) => {
-                    frameYRef.current[frame.uri] = e.nativeEvent.layout.y;
-                  }}
-                >
-                  <View style={styles.shotHeader}>
-                    <Text style={[styles.shotIndex, { color: c.brandNavy }]}>
-                      Frame {index + 1}
-                    </Text>
-                    <Pressable
-                      onPress={() => removeFrame(frame.uri)}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Remove frame ${index + 1}`}
-                    >
-                      <Icon name="trash-outline" size={18} color={c.textMuted} />
-                    </Pressable>
-                  </View>
-                  <Image source={{ uri: frame.uri }} style={styles.shotImage} />
-                  <TextInput
-                    value={frame.title}
-                    onChangeText={(title) => updateFrame(frame.uri, { title })}
-                    placeholder="Frame title"
-                    placeholderTextColor={c.textMuted}
-                    onFocus={() => scrollToFrame(frame.uri)}
-                    style={[
-                      styles.input,
-                      styles.shotTitleInput,
-                      { color: c.text, borderColor: c.border, backgroundColor: c.surface },
-                    ]}
-                  />
-                  <TextInput
-                    value={frame.description}
-                    onChangeText={(description) =>
-                      updateFrame(frame.uri, { description })
-                    }
-                    placeholder="Notes for this frame…"
-                    placeholderTextColor={c.textMuted}
-                    multiline
-                    onFocus={() => scrollToFrame(frame.uri)}
-                    style={[
-                      styles.input,
-                      styles.frameNotes,
-                      { color: c.text, borderColor: c.border, backgroundColor: c.surface },
-                    ]}
-                  />
-                </View>
-              ))}
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+          <View style={[styles.column, { paddingTop: pageSheetPaddingTop(insets) }]}>
+            <View style={styles.header}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.heading, { color: c.text }]}>Practice PDF plan</Text>
+                <Text style={[styles.sub, { color: c.textMuted }]}>
+                  {frames.length} frame{frames.length === 1 ? "" : "s"} · {durationMin} min · {clipSummary}
+                </Text>
+              </View>
+              <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
+                <Icon name="close" size={26} color={c.text} />
+              </Pressable>
             </View>
-          )}
-        </ScrollView>
-        <View
-          style={[
-            styles.footer,
-            {
-              paddingBottom: footerPad,
-              backgroundColor: c.surface,
-              borderTopColor: c.border,
-            },
-          ]}
-        >
-          <Pressable
-            onPress={() => void exportAndSave()}
-            disabled={busy || frames.length === 0}
-            style={[
-              styles.primary,
-              {
-                backgroundColor: c.brandNavy,
-                opacity: busy || frames.length === 0 ? 0.55 : 1,
-              },
-            ]}
-            accessibilityRole="button"
-          >
-            {busy ? (
-              <ActivityIndicator color={c.brandTextOn} />
-            ) : (
-              <Text style={[styles.primaryText, { color: c.brandTextOn }]}>
-                Create & save PDF ({frames.length})
+            <Text style={[styles.hint, { color: c.textMuted }]}>
+              Same layout as a live lesson game plan: NetQwix logo and session info on page one, then each
+              screenshot with its own title and description. Saved under Past practice only.
+            </Text>
+            <ScrollView
+              style={styles.scroll}
+              contentContainerStyle={[
+                styles.body,
+                keyboardOpen && Platform.OS === "android"
+                  ? { paddingBottom: space.md + keyboardHeight * 0.1 }
+                  : null,
+              ]}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
+            >
+              <Text style={[styles.label, { color: c.textMuted }]}>Plan title</Text>
+              <TextInput
+                value={planTitle}
+                onChangeText={setPlanTitle}
+                placeholder="e.g. Serve drill review"
+                placeholderTextColor={c.textMuted}
+                style={[styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.surfaceElevated }]}
+              />
+              <Text style={[styles.label, { color: c.textMuted }]}>Plan notes</Text>
+              <TextInput
+                value={planNotes}
+                onChangeText={setPlanNotes}
+                placeholder="What to reinforce next lesson…"
+                placeholderTextColor={c.textMuted}
+                multiline
+                style={[
+                  styles.input,
+                  styles.notes,
+                  { color: c.text, borderColor: c.border, backgroundColor: c.surfaceElevated },
+                ]}
+              />
+
+              <Text style={[styles.section, { color: c.textMuted }]}>
+                Frames ({frames.length})
               </Text>
-            )}
-          </Pressable>
-        </View>
+              {frames.length === 0 ? (
+                <Text style={[styles.empty, { color: c.textMuted }]}>
+                  No screenshots yet. Capture during practice, then reopen this plan.
+                </Text>
+              ) : (
+                <View style={styles.shotGrid}>
+                  {frames.map((frame, index) => (
+                    <View
+                      key={frame.uri}
+                      style={[
+                        styles.shotCard,
+                        { borderColor: c.border, backgroundColor: c.surfaceElevated },
+                      ]}
+                    >
+                      <View style={styles.shotHeader}>
+                        <Text style={[styles.shotIndex, { color: c.brandNavy }]}>
+                          Frame {index + 1}
+                        </Text>
+                        <Pressable
+                          onPress={() => removeFrame(frame.uri)}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Remove frame ${index + 1}`}
+                        >
+                          <Icon name="trash-outline" size={18} color={c.textMuted} />
+                        </Pressable>
+                      </View>
+                      <Image source={{ uri: frame.uri }} style={styles.shotImage} />
+                      <TextInput
+                        value={frame.title}
+                        onChangeText={(title) => updateFrame(frame.uri, { title })}
+                        placeholder="Frame title"
+                        placeholderTextColor={c.textMuted}
+                        style={[
+                          styles.input,
+                          styles.shotTitleInput,
+                          { color: c.text, borderColor: c.border, backgroundColor: c.surface },
+                        ]}
+                      />
+                      <TextInput
+                        value={frame.description}
+                        onChangeText={(description) =>
+                          updateFrame(frame.uri, { description })
+                        }
+                        placeholder="Notes for this frame…"
+                        placeholderTextColor={c.textMuted}
+                        multiline
+                        style={[
+                          styles.input,
+                          styles.frameNotes,
+                          { color: c.text, borderColor: c.border, backgroundColor: c.surface },
+                        ]}
+                      />
+                    </View>
+                  ))}
+                </View>
+              )}
+            </ScrollView>
+            <View
+              style={[
+                styles.footer,
+                {
+                  paddingBottom: Math.max(insets.bottom, space.sm),
+                  backgroundColor: c.surface,
+                  borderTopColor: c.border,
+                },
+              ]}
+            >
+              <Pressable
+                onPress={() => void exportAndSave()}
+                disabled={busy || frames.length === 0}
+                style={[
+                  styles.primary,
+                  {
+                    backgroundColor: c.brandNavy,
+                    opacity: busy || frames.length === 0 ? 0.55 : 1,
+                  },
+                ]}
+                accessibilityRole="button"
+              >
+                {busy ? (
+                  <ActivityIndicator color={c.brandTextOn} />
+                ) : (
+                  <Text style={[styles.primaryText, { color: c.brandTextOn }]}>
+                    Create & save PDF ({frames.length})
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -430,6 +398,7 @@ function useStyles() {
   return useThemedStyles(() =>
     StyleSheet.create({
       root: { flex: 1 },
+      column: { flex: 1 },
       header: {
         flexDirection: "row",
         alignItems: "flex-start",
@@ -446,7 +415,8 @@ function useStyles() {
         marginBottom: space.sm,
         lineHeight: 18,
       },
-      body: { paddingHorizontal: space.md, gap: space.sm },
+      scroll: { flex: 1 },
+      body: { paddingHorizontal: space.md, paddingBottom: space.md, gap: space.sm },
       label: { ...typography.label, fontWeight: "700", marginTop: space.sm },
       section: {
         ...typography.caption,
@@ -493,10 +463,6 @@ function useStyles() {
       },
       shotTitleInput: { fontSize: 13, paddingVertical: 8 },
       footer: {
-        position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: 0,
         paddingHorizontal: space.md,
         paddingTop: space.sm,
         borderTopWidth: StyleSheet.hairlineWidth,

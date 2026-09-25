@@ -771,44 +771,36 @@ export function ClipRowSkeleton() {
 }
 
 /**
- * Category section + rows — section header (icon + title + count pill)
- * followed by 3 `ClipRowSkeleton` rows. Used in the My Clips / Shared / Library tabs.
+ * Videos screen loading — section header + 3-col square tile grid.
  */
-export function ClipSectionSkeleton({ rows = 3 }: { rows?: number }) {
+export function ClipSectionSkeleton({ rows = 6 }: { rows?: number }) {
   const c = useThemeColors();
+  const tileW = Math.floor((useContentWidth() - space.sm * 2) / 3);
   return (
-    <View
-      style={{
-        borderRadius: radii.lg,
-        borderWidth: 1,
-        borderColor: c.border,
-        backgroundColor: c.surfaceElevated,
-        overflow: "hidden",
-        marginBottom: space.sm,
-      }}
-    >
-      {/* Section header */}
+    <View style={{ marginBottom: space.sm }}>
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
-          paddingHorizontal: space.md,
           paddingVertical: 12,
-          backgroundColor: c.surfaceMuted,
+          marginBottom: space.sm,
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
-          <Skeleton width={32} height={32} radius={radii.sm} />
-          <Skeleton width="50%" height={14} />
-          <Skeleton width={28} height={20} radius={radii.pill} />
-        </View>
-        <Skeleton width={20} height={20} radius={10} />
+        <Skeleton width="40%" height={16} />
+        <Skeleton width={28} height={20} radius={radii.pill} />
       </View>
-      {/* Clip rows */}
-      <View style={{ paddingHorizontal: space.sm }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {Array.from({ length: rows }, (_, i) => (
-          <ClipRowSkeleton key={i} />
+          <View key={i} style={{ width: tileW }}>
+            <Skeleton
+              width={tileW}
+              height={tileW}
+              radius={radii.md}
+              style={{ borderWidth: 3, borderColor: c.brandNavy }}
+            />
+            <Skeleton width="80%" height={10} style={{ marginTop: 6 }} />
+          </View>
         ))}
       </View>
     </View>

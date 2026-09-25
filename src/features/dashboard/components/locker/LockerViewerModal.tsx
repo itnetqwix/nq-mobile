@@ -736,10 +736,14 @@ export function LockerViewerModal({
             <MediaLoadingOverlay
               message={
                 resolvedMode === "video"
-                  ? t("locker.viewer.loadingVideo")
-                  : t("locker.viewer.loadingPreview")
+                  ? t("locker.viewer.loadingVideo", { defaultValue: "Loading your session recording…" })
+                  : resolvedMode === "pdf"
+                    ? t("locker.viewer.loadingGamePlan", {
+                        defaultValue: "Opening your NetQwix game plan…",
+                      })
+                    : t("locker.viewer.loadingPreview")
               }
-              variant={resolvedMode === "video" ? "minimal" : "branded"}
+              variant="branded"
             />
           ) : null}
         </View>

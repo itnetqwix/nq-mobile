@@ -443,7 +443,7 @@ export function TrainerProfileModal({
                 />
               ) : null}
 
-              <PublicSocialLinksRow user={data} size="sm" />
+              <PublicSocialLinksRow user={data} size="md" align="center" />
               <FriendSocialStrip trainer={data} />
             </View>
 

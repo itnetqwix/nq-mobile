@@ -85,6 +85,8 @@ type Props = {
   profilePicture?: string;
   user: Record<string, unknown> | null | undefined;
   onSettings: () => void;
+  /** Tap locker avatar to change photo (logged-in only). Falls back to onSettings when omitted. */
+  onPressProfilePhoto?: () => void;
   onViewTrainer: (t: Record<string, unknown>) => void;
   onInstantBook: (t: Record<string, unknown>) => void;
   onScheduleBook: (t: Record<string, unknown>) => void;
@@ -113,6 +115,7 @@ export function TraineeDiscoverDashboard({
   profilePicture,
   user,
   onSettings,
+  onPressProfilePhoto,
   onViewTrainer,
   onInstantBook,
   onScheduleBook,
@@ -131,8 +134,8 @@ export function TraineeDiscoverDashboard({
   scrollEventThrottle: scrollEventThrottleProp,
   onDeepLink,
 }: Props) {
-  const marketplacePad = useMarketplaceHorizontalPad();
-  const marketplaceContentWidth = useMarketplaceContentWidth();
+  const marketplacePad = useMarketplaceHorizontalPad("sm");
+  const marketplaceContentWidth = useMarketplaceContentWidth("sm");
   const marketplaceScrollBottom = useMarketplaceScrollPadding();
   const homeScroll = useHomeScrollHandler();
   const { t } = useAppTranslation();
@@ -612,7 +615,9 @@ export function TraineeDiscoverDashboard({
           profilePicture={profilePicture}
           profileName={name}
           user={user}
-          onPressProfile={onSettings}
+          onPressProfile={
+            isGuest ? onSettings : (onPressProfilePhoto ?? onSettings)
+          }
           walletBalanceLabel={
             !isGuest && walletCredits
               ? t("discoverHome.walletBalance", { amount: walletCredits, defaultValue: "{{amount}} credits" })

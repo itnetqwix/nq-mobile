@@ -182,7 +182,7 @@ export function TraineeProfileModal({
                       </Text>
                     </View>
                   )}
-                  <PublicSocialLinksRow user={trainee} size="md" />
+                  <PublicSocialLinksRow user={trainee} size="md" align="left" />
                 </View>
               </View>
 

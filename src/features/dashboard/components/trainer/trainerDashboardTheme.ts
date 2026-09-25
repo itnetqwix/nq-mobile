@@ -6,12 +6,12 @@ import { radii, space, typography } from "../../../../theme";
 export function createTrainerDashboardStyles(palette: AppColors) {
   return StyleSheet.create({
     stack: {
-      gap: space.md,
-      paddingTop: space.md,
+      gap: space.sm,
+      paddingTop: space.xs,
       paddingBottom: space.sm,
     },
     stackMarketplace: {
-      paddingTop: space.sm,
+      paddingTop: 0,
     },
     card: {
       backgroundColor: palette.surfaceElevated,

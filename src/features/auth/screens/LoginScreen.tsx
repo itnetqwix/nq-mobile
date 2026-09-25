@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import React, { useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useLoader } from "../../../components/brand/LoaderProvider";
 import { Button, FormField, PasswordVisibilityToggle, Stack } from "../../../components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -14,6 +14,7 @@ import { HomeBannerStrip } from "../../content/components/HomeBannerStrip";
 import type { AuthScreenProps } from "../../../navigation/types";
 import { promptEnableAppUnlock } from "../security/appUnlock";
 import { peekLastAuthMethod, setLastAuthMethod } from "../lib/lastAuthMethod";
+import { getRememberMe } from "../session/rememberMe";
 import { Icon } from "@/components/ui";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -27,10 +28,15 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [emailError, setEmailError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
 
   const lastMethod = peekLastAuthMethod();
+
+  useEffect(() => {
+    void getRememberMe().then(setRememberMe);
+  }, []);
 
   const validate = () => {
     let ok = true;
@@ -49,7 +55,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
     mutationFn: async () => {
       if (!validate()) throw new Error("validation");
       showLoader(t("auth.signingIn"));
-      await signIn(email.trim(), password);
+      await signIn(email.trim(), password, rememberMe);
       await setLastAuthMethod("password");
       // Hide loader before the app-unlock prompt so the dashboard is
       // immediately interactive after sign-in (not blocked by the overlay).
@@ -134,26 +140,6 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
             }
           }}
         />
-        {/* {lastMethod ? (
-          <View style={styles.lastUsedBanner}>
-            <Icon
-              name={
-                lastMethod === "google"
-                  ? "logo-google"
-                  : lastMethod === "apple"
-                  ? "logo-apple"
-                  : lastMethod === "magic-link"
-                  ? "link"
-                  : "mail-outline"
-              }
-              size={16}
-              color={c.brandNavy}
-            />
-            <Text style={styles.lastUsedText} numberOfLines={2}>
-              {t(`auth.lastUsedHint.${lastMethod}`)}
-            </Text>
-          </View>
-        ) : null} */}
         <FormField
           label={t("auth.email")}
           autoCapitalize="none"
@@ -186,6 +172,24 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
             />
           }
         />
+        <View style={styles.rememberRow}>
+          <Switch
+            value={rememberMe}
+            onValueChange={setRememberMe}
+            trackColor={{ false: c.neutral200, true: c.brandAccentSubtle }}
+            thumbColor={rememberMe ? c.brandAccent : c.neutral100}
+            accessibilityLabel={t("auth.rememberMe")}
+          />
+          <Pressable
+            style={styles.rememberCopy}
+            onPress={() => setRememberMe((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={t("auth.rememberMe")}
+          >
+            <Text style={styles.rememberLabel}>{t("auth.rememberMe")}</Text>
+            <Text style={styles.rememberHint}>{t("auth.rememberMeHint")}</Text>
+          </Pressable>
+        </View>
         <Button
           label={t("auth.signIn")}
           loading={mutation.isPending}
@@ -254,6 +258,15 @@ function useLoginStyles() {
       },
       guestText: { color: palette.textMuted, fontSize: 14 },
       guestLink: { color: palette.brandAccent, fontSize: 14, fontWeight: "700" },
+      rememberRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        minHeight: 44,
+      },
+      rememberCopy: { flex: 1, gap: 2 },
+      rememberLabel: { ...typography.bodySm, color: palette.text, fontWeight: "600" },
+      rememberHint: { ...typography.caption, color: palette.textMuted },
       lastUsedBanner: {
         flexDirection: "row",
         alignItems: "center",

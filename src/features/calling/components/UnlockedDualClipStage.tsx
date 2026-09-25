@@ -12,6 +12,8 @@ import { meetingTheme } from "../meetingTheme";
 
 export type ClipPlayerPaneProps = {
   muted?: boolean;
+  /** Locker thumbnail while the first video frame buffers. */
+  posterUri?: string | null;
   isPlaying: boolean;
   seekTargetMs: number | null;
   seekNonce?: number | null;

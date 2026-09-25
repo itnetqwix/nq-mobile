@@ -81,16 +81,16 @@ function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       wrap: {
-        marginBottom: space.md,
+        marginBottom: space.xs,
       },
       headerRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.xs,
-        marginBottom: space.md,
+        marginBottom: space.xs,
       },
-      title: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
-      strip: { gap: space.md, paddingVertical: space.sm, paddingRight: space.sm },
+      title: { ...typography.label, color: palette.text, fontWeight: "700" },
+      strip: { gap: space.sm, paddingVertical: 2, paddingRight: space.sm },
       tileSelected: {
         borderColor: palette.brandNavy,
         borderWidth: 2,

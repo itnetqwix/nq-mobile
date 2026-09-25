@@ -11,6 +11,7 @@ import {
   resolveLockedSeekProgresses,
 } from "../clipSeekSync";
 import { clipIdOf, resolveClipPlayback } from "../clipSyncUtils";
+import { getClipThumbnailUrl } from "../../../lib/clipMediaUrl";
 
 /** Clip playback + annotation overlay glue for the meeting stage.
  *  Kept as one ownership unit with MeetingClipAnnotationStage (geometry refs shared). */
@@ -108,6 +109,7 @@ export function useMeetingClipStage(args: {
       isPlaying: clipSync.lockMode
         ? clipSync.isPlaying && !clipEndedRef.current[paneIndex]
         : clipSync.isClipPlaying(clipId),
+      posterUri: clip ? getClipThumbnailUrl(clip) || null : null,
       seekTargetMs: seekForPane,
       seekNonce,
       scrubbing: isScrubbingSeek,

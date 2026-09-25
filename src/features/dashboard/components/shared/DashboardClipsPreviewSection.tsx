@@ -158,12 +158,12 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={title}
               >
-                <View>
+                <View style={[styles.thumbFrame, { width: cellWidth, height: thumbHeight }]}>
                   <ClipThumbnailImage
                     clip={clip}
-                    width={cellWidth}
-                    height={thumbHeight}
-                    borderRadius={radii.md}
+                    width={cellWidth - 6}
+                    height={thumbHeight - 6}
+                    borderRadius={radii.md - 2}
                     resizeMode="cover"
                   />
                   {playbackStatus === "processing" || playbackStatus === "failed" ? (
@@ -228,10 +228,18 @@ function useStyles() {
         gap: space.sm,
       },
       cell: {},
+      // Match web locker ClipThumbnailCard: 3px brand frame on every tile.
+      thumbFrame: {
+        borderWidth: 3,
+        borderColor: palette.brandNavy,
+        borderRadius: radii.md,
+        overflow: "hidden",
+        backgroundColor: palette.surfaceMuted,
+      },
       statusOverlay: {
         ...StyleSheet.absoluteFillObject,
         backgroundColor: "rgba(0,0,0,0.45)",
-        borderRadius: radii.md,
+        borderRadius: radii.md - 2,
         alignItems: "center",
         justifyContent: "center",
         paddingHorizontal: 4,

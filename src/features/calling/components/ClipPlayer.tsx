@@ -15,8 +15,10 @@ import {
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS, useSharedValue } from "react-native-reanimated";
 import { useEventListener } from "expo";
+import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Skia, type SkImage } from "@shopify/react-native-skia";
+import { brandImages } from "../../../constants/images";
 import { clampPanForFrame, type PanPoint } from "../clipZoomPanUtils";
 import {
   getObjectFitContainRect,
@@ -64,6 +66,8 @@ export type ZoomPanEmitMode = false | "throttle" | "immediate";
 
 type Props = {
   uri?: string | null;
+  /** Locker thumbnail shown while the video first buffers. */
+  posterUri?: string | null;
   isPlaying: boolean;
   seekTargetMs?: number | null;
   /** Changes whenever a remote/local seek is requested — forces re-seek even at same ms. */
@@ -125,6 +129,7 @@ function clampZoom(z: number) {
 
 export function ClipPlayer({
   uri,
+  posterUri = null,
   isPlaying,
   seekTargetMs,
   seekNonce,
@@ -156,6 +161,16 @@ export function ClipPlayer({
   const [initialLoading, setInitialLoading] = useState(true);
   const [midPlayBuffering, setMidPlayBuffering] = useState(false);
   const [playbackError, setPlaybackError] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
+  const resolvedPoster = useMemo(() => {
+    const raw = typeof posterUri === "string" ? posterUri.trim() : "";
+    if (!raw || posterFailed) return null;
+    return raw;
+  }, [posterUri, posterFailed]);
+
+  useEffect(() => {
+    setPosterFailed(false);
+  }, [posterUri]);
   const [baseContainRect, setBaseContainRect] = useState<{
     x: number;
     y: number;
@@ -1157,9 +1172,20 @@ export function ClipPlayer({
   if (!mediaUri && !playbackError) {
     return (
       <View style={styles.wrap}>
-        <View style={styles.loadingOverlay} pointerEvents="none">
-          <ActivityIndicator size="small" color={meetingTheme.clipMuted} />
-          <Text style={styles.loadingText}>Loading video…</Text>
+        <ClipPosterLayer uri={resolvedPoster} onError={() => setPosterFailed(true)} />
+        <View
+          style={[
+            styles.loadingChipWrap,
+            resolvedPoster ? styles.loadingChipWrapBottom : styles.loadingChipWrapCenter,
+          ]}
+          pointerEvents="none"
+        >
+          <View style={styles.loadingChip}>
+            <ActivityIndicator size="small" color="#fff" />
+            <Text style={styles.loadingChipText}>
+              {resolvedPoster ? "Preparing video…" : "Loading video…"}
+            </Text>
+          </View>
         </View>
       </View>
     );
@@ -1184,6 +1210,9 @@ export function ClipPlayer({
     <GestureDetector gesture={clipGestures}>
       {/* Pan outside scale so clampPanForFrame max = frame*(z-1)/2 stays correct. */}
       <View style={styles.wrap} onLayout={onLayout} collapsable={false}>
+        {initialLoading ? (
+          <ClipPosterLayer uri={resolvedPoster} onError={() => setPosterFailed(true)} />
+        ) : null}
         <View style={styles.clipMask} collapsable={false}>
           <View
             style={[
@@ -1207,6 +1236,7 @@ export function ClipPlayer({
                 player={player}
                 style={[
                   styles.player,
+                  initialLoading ? { opacity: 0 } : null,
                   // Hide frozen decoder only when Skia strip can paint.
                   scrubSkiaPaint && skiaStrip.images.length > 0
                     ? { opacity: 0 }
@@ -1251,14 +1281,26 @@ export function ClipPlayer({
           />
         </View>
         {initialLoading ? (
-          <View style={styles.loadingOverlay} pointerEvents="none">
-            <ActivityIndicator size="small" color={meetingTheme.clipMuted} />
-            <Text style={styles.loadingText}>Loading video…</Text>
+          <View
+            style={[
+              styles.loadingChipWrap,
+              resolvedPoster ? styles.loadingChipWrapBottom : styles.loadingChipWrapCenter,
+            ]}
+            pointerEvents="none"
+          >
+            <View style={styles.loadingChip}>
+              <ActivityIndicator size="small" color="#fff" />
+              <Text style={styles.loadingChipText}>
+                {resolvedPoster ? "Preparing video…" : "Loading video…"}
+              </Text>
+            </View>
           </View>
         ) : midPlayBuffering ? (
-          <View style={styles.loadingOverlay} pointerEvents="none">
-            <ActivityIndicator size="small" color={meetingTheme.clipMuted} />
-            <Text style={styles.loadingText}>Buffering…</Text>
+          <View style={[styles.loadingChipWrap, styles.loadingChipWrapCenter]} pointerEvents="none">
+            <View style={styles.loadingChip}>
+              <ActivityIndicator size="small" color="#fff" />
+              <Text style={styles.loadingChipText}>Buffering…</Text>
+            </View>
           </View>
         ) : null}
         {showSpeedBadge ? (
@@ -1270,6 +1312,35 @@ export function ClipPlayer({
         ) : null}
       </View>
     </GestureDetector>
+  );
+}
+
+function ClipPosterLayer({
+  uri,
+  onError,
+}: {
+  uri: string | null;
+  onError: () => void;
+}) {
+  return (
+    <View style={styles.posterLayer} pointerEvents="none">
+      {uri ? (
+        <Image
+          source={{ uri }}
+          style={styles.posterImage}
+          contentFit="contain"
+          onError={onError}
+          accessibilityLabel="Clip thumbnail"
+        />
+      ) : (
+        <Image
+          source={brandImages.defaultVideoThumb}
+          style={styles.posterImage}
+          contentFit="contain"
+          accessibilityLabel="Clip thumbnail"
+        />
+      )}
+    </View>
   );
 }
 
@@ -1298,17 +1369,46 @@ const styles = StyleSheet.create({
     height: "100%",
     backgroundColor: meetingTheme.clipStage,
   },
-  loadingOverlay: {
+  posterLayer: {
     ...StyleSheet.absoluteFillObject,
+    zIndex: 1,
+    backgroundColor: "#0b0d14",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: meetingTheme.clipLoadingOverlay,
-    gap: 8,
   },
-  loadingText: {
-    color: meetingTheme.clipMuted,
+  posterImage: {
+    width: "100%",
+    height: "100%",
+  },
+  loadingChipWrap: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 5,
+    alignItems: "center",
+    pointerEvents: "none",
+  },
+  loadingChipWrapCenter: {
+    justifyContent: "center",
+  },
+  loadingChipWrapBottom: {
+    justifyContent: "flex-end",
+    paddingBottom: 14,
+  },
+  loadingChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(8, 12, 28, 0.78)",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255,255,255,0.16)",
+  },
+  loadingChipText: {
+    color: "rgba(255,255,255,0.94)",
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "700",
   },
   errorOverlay: {
     flex: 1,

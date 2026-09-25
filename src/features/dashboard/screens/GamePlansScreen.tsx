@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Avatar, EmptyState, GamePlanCardSkeleton, ImageWithSkeleton, Pill } from "../../../components/ui";
+import { NetQwixLoader } from "../../../components/brand/NetQwixLoader";
 import { radii, shadows, space, typography, useThemeColors, useThemedStyles, type AppColors } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { isLikelyPdf } from "../../../lib/clipMediaUrl";
@@ -347,6 +348,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
   } | null>(null);
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [openingMedia, setOpeningMedia] = useState<"recording" | "plan" | null>(null);
 
   const [editPlan, setEditPlan] = useState<{
     sessionId: string;
@@ -445,12 +447,15 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
           setPasswordFlow({ mode: "open", sessionId, item, title, take });
           return;
         }
+        setOpeningMedia("recording");
         await openRecordingWithPassword(sessionId, item, title, undefined, take);
       } catch (e: unknown) {
         Alert.alert(
           t("gamePlans.nothingToPreviewTitle"),
           e instanceof Error ? e.message : t("gamePlans.nothingToPreviewBody")
         );
+      } finally {
+        setOpeningMedia(null);
       }
       return;
     }
@@ -470,11 +475,16 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     else if (fromImg && !isLikelyPdf(fromImg)) viewerMode = "image";
     else viewerMode = "video";
     const planId = String(item._id ?? "").trim() || undefined;
-    setViewer({
-      uri,
-      title,
-      mode: viewerMode,
-      planId,
+    setOpeningMedia("plan");
+    // Brief branded cue before the viewer mounts its own PDF loader.
+    requestAnimationFrame(() => {
+      setViewer({
+        uri,
+        title,
+        mode: viewerMode,
+        planId,
+      });
+      setOpeningMedia(null);
     });
   };
 
@@ -532,6 +542,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     setPasswordError(null);
     try {
       if (passwordFlow.mode === "open") {
+        setOpeningMedia("recording");
         await openRecordingWithPassword(
           passwordFlow.sessionId,
           passwordFlow.item,
@@ -560,6 +571,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
       }
     } finally {
       setPasswordBusy(false);
+      setOpeningMedia(null);
     }
   };
 
@@ -1200,6 +1212,23 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         }}
         onSubmit={(pw) => void submitPasswordFlow(pw)}
       />
+      {openingMedia ? (
+        <NetQwixLoader
+          variant="overlay"
+          size="md"
+          motion="quick"
+          backdrop="scrim"
+          message={
+            openingMedia === "recording"
+              ? t("sessionRecordings.opening", {
+                  defaultValue: "Opening your session recording…",
+                })
+              : t("gamePlans.openingPlan", {
+                  defaultValue: "Opening your NetQwix game plan…",
+                })
+          }
+        />
+      ) : null}
     </>
   );
 }

@@ -175,7 +175,8 @@ export async function postLogin(body: {
   const payload = {
     email: body.email.trim().toLowerCase(),
     password: body.password,
-    rememberMe: body.rememberMe !== false,
+    // Match web: only treat an explicit true as remember-on.
+    rememberMe: body.rememberMe === true,
   };
   const maxAttempts = Platform.OS === "ios" ? 2 : 3;
   let lastError: unknown;

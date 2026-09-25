@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Notifications from "expo-notifications";
 import { PendingAuthResumeBridge } from "../../auth/components/PendingAuthResumeBridge";
@@ -34,7 +35,8 @@ import {
   trainerGoOnlineChecklist,
 } from "../../../lib/trainer/bookability";
 import { useWalletBalance } from "../../wallet/hooks/useWalletBalance";
-import { TabScreenShell, useHorizontalGutter } from "../../../lib/layout";
+import { useProfilePictureUpload } from "../hooks/useProfilePictureUpload";
+import { TabScreenShell } from "../../../lib/layout";
 import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTabBarBottomInset";
 import { useCmsHome } from "../../content/hooks/useCmsHome";
 import {
@@ -89,6 +91,7 @@ import {
   useMarketplaceContentWidth,
   useMarketplaceScrollPadding,
 } from "../../home/layout/marketplaceLayout";
+import { useHorizontalGutter } from "../../../lib/layout";
 import { HomeOffersCarousel } from "../../home/components/HomeOffersCarousel";
 import { StickyBottomPromoBar } from "../../home/components/StickyBottomPromoBar";
 import { DiscoverHomeChrome } from "../../home/layout/DiscoverHomeChrome";
@@ -376,6 +379,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
   const [wizardTrainer, setWizardTrainer] = useState<Record<string, unknown> | null>(null);
   const [scheduleTrainer, setScheduleTrainer] = useState<Record<string, unknown> | null>(null);
   const { user, accountType, patchUser } = useAuth();
+  const { pickAndUpload: pickAndUploadProfilePhoto } = useProfilePictureUpload();
   const { unreadCount } = useNotifications();
   const { openSession } = useSessionBooking();
   const queryClient = useQueryClient();
@@ -395,12 +399,14 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
   const goOnlineItems = trainerGoOnlineChecklist(goOnlineReady);
   const canGoOnline =
     goOnlineReady.ok && walletBalance != null && walletBalance.pinSet === true;
-  const gutter = useHorizontalGutter("md");
+  const insets = useSafeAreaInsets();
+  // Light side gutter (sm + safe area) — near full-bleed without hugging the edge.
+  const edgePad = useHorizontalGutter("sm");
+  const marketplaceContentWidth = useMarketplaceContentWidth("sm");
   const isTrainee = accountType === AccountType.TRAINEE;
   const marketplaceScrollBottom = useMarketplaceScrollPadding({
     extra: isTrainee ? 0 : 112,
   });
-  const marketplaceContentWidth = useMarketplaceContentWidth();
   const homeScroll = useHomeScrollHandler();
   const { softGate: trainerSoftGate } = useTrainerSoftGate();
   const hasProfilePhoto = !!((user as any)?.profile_picture);
@@ -729,6 +735,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
           profilePicture={(user as any)?.profile_picture}
           user={user as Record<string, unknown> | undefined}
           onSettings={() => openShell("settings")}
+          onPressProfilePhoto={() => void pickAndUploadProfilePhoto()}
           onViewTrainer={setProfileTrainer}
           onInstantBook={setWizardTrainer}
           onScheduleBook={setScheduleTrainer}
@@ -746,7 +753,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
           leadingContent={
             <LockerHub accountType={accountType} onOpenFeature={openFeature} onOpenSurface={openShell} />
           }
-          contentContainerStyle={[gutter, styles.content]}
+          contentContainerStyle={[edgePad, styles.content]}
           onScroll={onHomeScroll}
           scrollEventThrottle={morphHome.scrollEventThrottle}
           refreshControl={
@@ -892,7 +899,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
             profilePicture={(user as any)?.profile_picture}
             profileName={name}
             user={user as Record<string, unknown> | undefined}
-            onPressProfile={() => openShell("editProfile")}
+            onPressProfile={() => void pickAndUploadProfilePhoto()}
             onPressReviews={() => openShell("trainerReviews")}
             showSearch={false}
             showAsOnline={showAsOnline}
@@ -905,7 +912,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
           {!trainerSoftGate && !showAsOnline && (!goOnlineReady.ok || walletBalance?.pinSet === false) ? (
             <View
               style={[
-                gutter,
+                edgePad,
                 {
                   marginTop: space.sm,
                   marginBottom: space.sm,
@@ -993,7 +1000,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
               </View>
             </View>
           ) : null}
-          <View style={gutter}>
+          <View style={edgePad}>
             {showTrainerHomeSkeleton ? (
               <TrainerHomeSkeleton contentWidth={marketplaceContentWidth} />
             ) : trainerSoftGate ? null : (

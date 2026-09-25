@@ -95,6 +95,8 @@
     "signInFailedBody": "Check your email and password.",
     "emailInvalid": "Enter a valid email address",
     "passwordRequired": "Password is required",
+    "rememberMe": "Remember me",
+    "rememberMeHint": "Stay signed in on this device",
     "signOut": "Sign out",
     "signOutLower": "Sign out",
     "signOutConfirm": "Are you sure you want to sign out?",
@@ -643,6 +645,7 @@
     "playbackErrorTitle": "Playback error",
     "playbackErrorBody": "Could not play this recording.",
     "playClipA11y": "Play {{title}}",
+    "playClip": "Play",
     "shareTo": "Share to",
     "shareMyClips": "Videos",
     "shareFriends": "Friends",
@@ -772,8 +775,9 @@
       "downloadVideoA11y": "Download video",
       "previousVideoA11y": "Previous video",
       "nextVideoA11y": "Next video",
-      "loadingVideo": "Loading video…",
-      "loadingPreview": "Loading preview",
+      "loadingVideo": "Loading your session recording…",
+      "loadingPreview": "Loading preview…",
+      "loadingGamePlan": "Opening your NetQwix game plan…",
       "loadErrorTitle": "Couldn't load preview",
       "loadErrorBody": "Try opening in your browser or check your connection.",
       "openInBrowser": "Open in browser",
@@ -2365,14 +2369,20 @@
     "updatedHoursAgo": "Updated {{count}}h ago",
     "updatedOn": "Updated {{date}}",
     "openPlanA11y": "Open {{title}}",
-    "clearSearchA11y": "Clear search"
+    "clearSearchA11y": "Clear search",
+    "openingPlan": "Opening your NetQwix game plan…",
+    "openingRecording": "Opening your session recording…"
   },
   "sessionRecordings": {
     "cardTitle": "Session recording",
     "emptyTitle": "No session recordings yet",
     "emptyDescription": "Record from a live lesson. Only you can see it unless you share.",
     "total": "{{count}} recordings",
-    "totalFiltered": "{{filtered}} of {{total}} recordings"
+    "totalFiltered": "{{filtered}} of {{total}} recordings",
+    "processing": "Processing — ready later today",
+    "failed": "Couldn't save",
+    "shareWithPartner": "Share with lesson partner",
+    "opening": "Opening your session recording…"
   },
   "savedLessons": {
     "emptyTitle": "No saved sessions",

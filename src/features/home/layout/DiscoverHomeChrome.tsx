@@ -17,8 +17,6 @@ import {
 import { HomeStickySearchBar } from "../components/HomeStickySearchBar";
 import type { VoiceInputState } from "../../ai/useVoiceInput";
 import { useMarketplaceTopPadding } from "./marketplaceLayout";
-import { PublicSocialLinksRow } from "../../../components/social/PublicSocialLinksRow";
-import { hasPublicSocialLinks, getSocialLinksFromUser } from "../../../lib/social/socialLinks";
 import { Icon } from "@/components/ui";
 
 const PROFILE_AVATAR_SIZE = 88;
@@ -361,9 +359,6 @@ function useChromeStyles() {
         fontWeight: "800",
         letterSpacing: -0.35,
       },
-      socialRow: {
-        marginTop: space.sm,
-      },
       searchWrap: {
         paddingHorizontal: space.md,
         marginBottom: space.xs,
@@ -437,7 +432,7 @@ export function DiscoverHomeChrome({
     <Pressable
       onPress={onPressProfile}
       accessibilityRole="button"
-      accessibilityLabel={t("traineeDiscover.profileA11y")}
+      accessibilityLabel={t("profile.changePhoto", { defaultValue: "Change photo" })}
     >
       {avatarNode}
     </Pressable>
@@ -485,11 +480,6 @@ export function DiscoverHomeChrome({
                 onOpenWallet={isGuest ? undefined : onOpenWallet}
               />
             )}
-            {user && hasPublicSocialLinks(getSocialLinksFromUser(user)) ? (
-              <View style={styles.socialRow}>
-                <PublicSocialLinksRow user={user} size="sm" />
-              </View>
-            ) : null}
           </View>
         </View>
       </View>

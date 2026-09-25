@@ -16,13 +16,13 @@ import { TrainerRecentTraineesSection } from "./TrainerRecentTraineesSection";
 type Props = {
   selectedTraineeId: string | null;
   onSelectTrainee: (trainee: Record<string, unknown> | null) => void;
-  renderClipRow: (clip: LockerClip, key: string, index?: number) => React.ReactNode;
+  renderClips: (clips: LockerClip[], keyPrefix: string) => React.ReactNode;
 };
 
 export function TrainerLockerTraineePanel({
   selectedTraineeId,
   onSelectTrainee,
-  renderClipRow,
+  renderClips,
 }: Props) {
   const { t } = useAppTranslation();
   const styles = useStyles();
@@ -73,8 +73,9 @@ export function TrainerLockerTraineePanel({
               defaultValue: "{{name}}'s clips",
             })}
           </Text>
-          {sortClipsByCreatedAtDesc(selectedGroup.clips).map((clip, index) =>
-            renderClipRow(clip, `trainee-clip-${selectedGroup.traineeId}-${String(clip._id ?? index)}`, index)
+          {renderClips(
+            sortClipsByCreatedAtDesc(selectedGroup.clips) as LockerClip[],
+            `trainee-clip-${selectedGroup.traineeId}`
           )}
         </View>
       ) : selectedTraineeId ? (

@@ -1,6 +1,5 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import * as ImagePicker from "expo-image-picker";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import {
@@ -15,8 +14,7 @@ import {
 import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
 import { AccountType } from "../../../constants/accountType";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { bumpAvatarCacheBust, useAvatarCacheBust } from "../../../lib/avatarCacheBust";
-import { isProfileImageTooLarge } from "../../../lib/profileImage";
+import { useAvatarCacheBust } from "../../../lib/avatarCacheBust";
 import type { MenuStackParamList } from "../../../navigation/types";
 import { openShellSurface } from "../../../navigation/openShellSurface";
 import { space, typography, useThemeColors, useThemedStyles, radii } from "../../../theme";
@@ -39,6 +37,7 @@ import {
   validateSignupDateOfBirth,
 } from "../../auth/lib/agePolicy";
 import { FeaturedMediaSection } from "../components/trainer/FeaturedMediaSection";
+import { useProfilePictureUpload } from "../hooks/useProfilePictureUpload";
 
 const HOURLY_RATE_MIN = 10;
 const HOURLY_RATE_MAX = 999;
@@ -212,10 +211,12 @@ export function EditProfileScreen() {
   const { user, accountType, refreshUser } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<MenuStackParamList>>();
   const isTrainer = accountType === AccountType.TRAINER;
-  const [avatarUploading, setAvatarUploading] = useState(false);
   const [enhancing, setEnhancing] = useState(false);
-  // Local file URI shown immediately after picking — cleared once server refresh succeeds.
-  const [localAvatar, setLocalAvatar] = useState<string | null>(null);
+  const {
+    pickAndUpload: pickAndUploadAvatar,
+    uploading: avatarUploading,
+    localAvatar,
+  } = useProfilePictureUpload();
   const route = useRoute<any>();
   const focusField = route.params?.focusField;
   const hourlyRateInputRef = React.useRef<TextInput>(null);
@@ -228,80 +229,6 @@ export function EditProfileScreen() {
     }
   }, [focusField]);
   const cacheBust = useAvatarCacheBust();
-
-  const pickAndUploadAvatar = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert(t("profile.permissionTitle"), t("profile.permissionLibrary"));
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    });
-    if (result.canceled || !result.assets?.[0]?.uri) return;
-
-    const asset = result.assets[0];
-    const mimeType = asset.mimeType ?? "image/jpeg";
-
-    if (isProfileImageTooLarge(asset.fileSize)) {
-      Alert.alert(t("profile.photoTooLargeTitle"), t("profile.photoTooLargeBody"));
-      return;
-    }
-
-    setAvatarUploading(true);
-    // Show the local file immediately for instant feedback.
-    setLocalAvatar(asset.uri);
-    try {
-      // Step 1 — ask the server to pre-register the filename and return an
-      // S3 pre-signed PUT URL. The server sets profile_picture to the new
-      // filename immediately so it is available after we refresh the user.
-      const imageResProbe = await fetch(asset.uri);
-      const blob = await imageResProbe.blob();
-      if (isProfileImageTooLarge(blob.size)) {
-        Alert.alert(t("profile.photoTooLargeTitle"), t("profile.photoTooLargeBody"));
-        setLocalAvatar(null);
-        return;
-      }
-
-      const signRes = await apiClient.put(
-        "/common/update-profile-picture",
-        { fileType: mimeType, fileSizeBytes: blob.size },
-      );
-      const presignedUrl: string | undefined =
-        signRes.data?.url ?? signRes.data?.data?.url;
-      if (!presignedUrl) {
-        throw new Error("Server did not return an upload URL.");
-      }
-
-      // Step 2 — upload the raw image bytes directly to S3 via the presigned
-      // PUT URL. We use the native fetch (not apiClient) so we can send the
-      // binary body without auth headers that would break the S3 signature.
-      const s3Res = await fetch(presignedUrl, {
-        method: "PUT",
-        headers: { "Content-Type": mimeType },
-        body: blob,
-      });
-      if (!s3Res.ok) {
-        throw new Error(`S3 upload failed (${s3Res.status})`);
-      }
-
-      // Full refresh to guarantee the Redux user is in sync with the server.
-      await refreshUser();
-      // Bump the global cache-bust token — ProfileAvatar/Avatar everywhere will
-      // get a new ?t=<timestamp> URL (new cache key), forcing a fresh disk fetch.
-      bumpAvatarCacheBust();
-      // Clear local URI so we switch to the fresh server URL.
-      setLocalAvatar(null);
-    } catch (e) {
-      setLocalAvatar(null);
-      Alert.alert(t("profile.uploadFailedTitle"), getApiErrorMessage(e, t("profile.uploadFailedBody")));
-    } finally {
-      setAvatarUploading(false);
-    }
-  };
 
   const initial = useMemo(
     () => {

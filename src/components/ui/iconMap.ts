@@ -74,7 +74,6 @@ import {
   CropIcon,
   Cursor02Icon,
   Delete02Icon,
-  DiscoverCircleIcon,
   DocumentValidationIcon,
   Note01Icon,
   Download01Icon,
@@ -139,12 +138,12 @@ import {
   Moon02Icon,
   MoreHorizontalIcon,
   MoreVerticalIcon,
-  MultiplicationSignIcon,
   MusicNote01Icon,
   Navigator01Icon,
   NewspaperIcon,
   Notification01Icon,
   NotificationOff01Icon,
+  AppleIcon,
   Apple01Icon,
   PaintBoardIcon,
   PaintBrush01Icon,
@@ -184,7 +183,6 @@ import {
   SortingUpIcon,
   SparklesIcon,
   SpeedTrain01Icon,
-  Square01Icon,
   SquareIcon,
   StarIcon,
   StopIcon,
@@ -203,6 +201,9 @@ import {
   TrendingUpIcon,
   TrophyIcon,
   NewTwitterIcon,
+  User02Icon,
+  UserCircleIcon,
+  UserGroupIcon,
   Video01Icon,
   VideoOffIcon,
   Volume01Icon,
@@ -210,10 +211,10 @@ import {
   WalkingIcon,
   Wallet01Icon,
   WaterEnergyIcon,
+  WhatsappIcon,
   Wifi01Icon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react-native";
-import { Icon } from "./Icon";
 
 export const ICON_MAP: Record<string, IconSvgElement> = {
   // Navigation / chevrons / arrows
@@ -233,7 +234,7 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
   "swap-horizontal": GitCompareIcon,
 
   // Close / cancel / add / remove
-  close: MultiplicationSignIcon,
+  close: Cancel01Icon,
   "close-circle": CancelCircleIcon,
   "close-circle-outline": CancelCircleIcon,
   add: Add01Icon,
@@ -270,8 +271,10 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
   "calendar-outline": Calendar01Icon,
   "calendar-clear-outline": Calendar03Icon,
   "alarm-outline": AlarmClockIcon,
+  time: Clock01Icon,
   "time-outline": Clock01Icon,
   "timer-outline": Timer01Icon,
+  hourglass: HourglassIcon,
   "hourglass-outline": HourglassIcon,
   "sync-outline": RefreshIcon,
   "refresh-outline": RefreshIcon,
@@ -279,15 +282,17 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
   reload: RefreshIcon,
 
   // People
-  person: DiscoverCircleIcon,
-  "person-outline": DiscoverCircleIcon,
+  person: User02Icon,
+  "person-outline": User02Icon,
   "person-add-outline": HandPointingRight02Icon,
-  "person-circle-outline": DiscoverCircleIcon,
+  "person-circle": UserCircleIcon,
+  "person-circle-outline": UserCircleIcon,
   "person-remove-outline": RemoveCircleIcon,
-  people: MessageMultiple01Icon,
-  "people-outline": MessageMultiple01Icon,
+  people: UserGroupIcon,
+  "people-outline": UserGroupIcon,
 
   // Communication
+  mail: Mail01Icon,
   "mail-outline": Mail01Icon,
   "mail-unread-outline": MailOpen01Icon,
   "chatbubble-outline": Chat01Icon,
@@ -300,6 +305,7 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
   send: SendIcon,
   "share-outline": ShareKnowledgeIcon,
   "share-social-outline": ShareKnowledgeIcon,
+  notifications: Notification01Icon,
   "notifications-outline": Notification01Icon,
   "notifications-circle-outline": Notification01Icon,
   "notifications-off-outline": NotificationOff01Icon,
@@ -370,6 +376,7 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
   "newspaper-outline": NewspaperIcon,
   "text-outline": TextIcon,
   text: TextIcon,
+  create: PencilEdit01Icon,
   "create-outline": PencilEdit01Icon,
   pencil: PencilEdit01Icon,
   "pricetag-outline": Tag01Icon,
@@ -413,8 +420,7 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
   "flash-outline": FlashIcon,
   bookmark: Bookmark01Icon,
   "bookmark-outline": Bookmark01Icon,
-  "checkbox-outline": CheckListIcon,
-  "square-outline": Square01Icon,
+  "square-outline": SquareIcon,
   /** Unselected radio / circle shape (web Lucide Circle) — not a heart. */
   "ellipse-outline": CircleIcon,
   "circle-outline": CircleIcon,
@@ -507,9 +513,11 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
   "logo-instagram": InstagramIcon,
   "logo-twitter": NewTwitterIcon,
   "logo-linkedin": Linkedin01Icon,
-  "logo-apple": ComputerIcon,
+  "logo-apple": AppleIcon,
+  "logo-whatsapp": WhatsappIcon,
 
   // Trash / delete
+  trash: TrashIcon,
   "trash-outline": TrashIcon,
 
   // Fallback used for unmapped keys (e.g. transient "viewport" debug labels).
@@ -532,4 +540,4 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
 export type IconName = keyof typeof ICON_MAP;
 
 /** Neutral placeholder for any icon name that isn't mapped yet (avoid ?-shaped help icon). */
-export const FALLBACK_ICON: IconSvgElement = Square01Icon;
+export const FALLBACK_ICON: IconSvgElement = SquareIcon;

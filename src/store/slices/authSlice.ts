@@ -207,11 +207,12 @@ export const signInThunk = createAsyncThunk(
       bumpAuthEpoch();
       await clearSessionBestEffort();
       const { setRememberMe } = await import("../../features/auth/session/rememberMe");
-      await setRememberMe(rememberMe !== false);
+      const remember = rememberMe === true;
+      await setRememberMe(remember);
       const res = await postLogin({
         email,
         password,
-        rememberMe: rememberMe !== false,
+        rememberMe: remember,
       });
       const tokens = extractLoginTokens(res);
       if (!tokens) {

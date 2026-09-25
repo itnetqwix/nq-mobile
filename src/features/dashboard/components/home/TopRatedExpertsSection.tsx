@@ -19,7 +19,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../../auth/context/AuthContext";
 import { TRAINEE_COACH_PREVIEW_COUNT } from "../../lib/traineeDiscoverConstants";
 import { useTrainerOnlineLookup } from "../../hooks/useTrainerOnlineLookup";
-import { DashboardPersonTile } from "../shared/DashboardPersonTile";
+import { DashboardPersonTile, PERSON_TILE_HEIGHT } from "../shared/DashboardPersonTile";
 import { Icon } from "@/components/ui";
 
 const PREVIEW_COUNT = Math.max(10, Math.min(12, TRAINEE_COACH_PREVIEW_COUNT));
@@ -132,23 +132,23 @@ export function TopRatedExpertsSection({ onSelectTrainer, onViewAll }: Props) {
 function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      wrap: { marginBottom: 4 },
+      wrap: { marginBottom: 2 },
       headerRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.xs,
-        marginBottom: space.md,
+        marginBottom: space.xs,
       },
-      title: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
+      title: { ...typography.label, color: palette.text, fontWeight: "700" },
       strip: {
-        gap: space.md,
-        paddingVertical: space.sm,
+        gap: space.sm,
+        paddingVertical: 2,
         paddingRight: space.sm,
         alignItems: "center",
       },
       viewAllBtn: {
-        width: 36,
-        height: 162,
+        width: 32,
+        height: PERSON_TILE_HEIGHT,
         alignItems: "center",
         justifyContent: "center",
       },

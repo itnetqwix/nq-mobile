@@ -1,8 +1,6 @@
-import * as ImagePicker from "expo-image-picker";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -23,11 +21,10 @@ import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
 import { AuthEscapeLink } from "../../auth/components/AuthEscapeLink";
 import { fetchSportCategories } from "../../auth/api/masterApi";
 import { useAuth } from "../../auth/context/AuthContext";
-import { apiClient } from "../../../api/client";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { isProfileImageTooLarge } from "../../../lib/profileImage";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { useProfilePictureUpload } from "../../dashboard/hooks/useProfilePictureUpload";
 import { VerificationProgressHeader } from "../components/VerificationProgressHeader";
 import {
   completeFaceLiveness,
@@ -54,14 +51,22 @@ export function ProfileFaceScreen({ onDone }: Props) {
   const [profilePicture, setProfilePicture] = useState(
     String((user as { profile_picture?: string })?.profile_picture ?? "")
   );
-  const [localAvatar, setLocalAvatar] = useState<string | null>(null);
-  const [avatarUploading, setAvatarUploading] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
   const [faceSession, setFaceSession] = useState<FaceSession | null>(null);
   const [faceBusy, setFaceBusy] = useState(false);
   const [submitBusy, setSubmitBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const {
+    pickAndUpload: pickAndUploadAvatar,
+    uploading: avatarUploading,
+    localAvatar,
+  } = useProfilePictureUpload({
+    quality: 0.85,
+    onError: (message) => setError(message),
+    onSuccess: () => setError(null),
+  });
 
   const { data: categories = [], isLoading: catsLoading } = useQuery({
     queryKey: ["sportCategories"],
@@ -70,66 +75,6 @@ export function ProfileFaceScreen({ onDone }: Props) {
   });
 
   const displayName = String(user?.fullname ?? user?.fullName ?? t("profile.userDefault"));
-
-  const pickAndUploadAvatar = useCallback(async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert(t("profile.permissionTitle"), t("profile.permissionLibrary"));
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.85,
-    });
-    if (result.canceled || !result.assets?.[0]?.uri) return;
-
-    const asset = result.assets[0];
-    const mimeType = asset.mimeType ?? "image/jpeg";
-    if (isProfileImageTooLarge(asset.fileSize)) {
-      Alert.alert(t("profile.photoTooLargeTitle"), t("profile.photoTooLargeBody"));
-      return;
-    }
-    setAvatarUploading(true);
-    setLocalAvatar(asset.uri);
-    setError(null);
-    try {
-      const imageRes = await fetch(asset.uri);
-      const blob = await imageRes.blob();
-      if (isProfileImageTooLarge(blob.size)) {
-        Alert.alert(t("profile.photoTooLargeTitle"), t("profile.photoTooLargeBody"));
-        setLocalAvatar(null);
-        return;
-      }
-      const signRes = await apiClient.put("/common/update-profile-picture", {
-        fileType: mimeType,
-        fileSizeBytes: blob.size,
-      });
-      const presignedUrl: string | undefined =
-        signRes.data?.url ?? signRes.data?.data?.url;
-      if (!presignedUrl) throw new Error("Server did not return an upload URL.");
-
-      const s3Res = await fetch(presignedUrl, {
-        method: "PUT",
-        headers: { "Content-Type": mimeType },
-        body: blob,
-      });
-      if (!s3Res.ok) throw new Error(`Upload failed (${s3Res.status})`);
-
-      await refreshUser();
-      const refreshedPic = String(
-        (user as { profile_picture?: string })?.profile_picture ?? ""
-      );
-      if (refreshedPic) setProfilePicture(refreshedPic);
-      setLocalAvatar(null);
-    } catch (e) {
-      setLocalAvatar(null);
-      setError(getApiErrorMessage(e, t("profile.uploadFailedBody")));
-    } finally {
-      setAvatarUploading(false);
-    }
-  }, [refreshUser, t, user]);
 
   const saveProfile = useCallback(async () => {
     if (!category.trim()) {
@@ -200,10 +145,10 @@ export function ProfileFaceScreen({ onDone }: Props) {
   }, [faceSession?.sessionId, onDone, profileSaved, saveProfile, t]);
 
   useEffect(() => {
-    if (profilePicture || localAvatar) return;
+    if (localAvatar) return;
     const pic = String((user as { profile_picture?: string })?.profile_picture ?? "");
     if (pic) setProfilePicture(pic);
-  }, [localAvatar, profilePicture, user]);
+  }, [localAvatar, user]);
 
   const livenessUrl = useMemo(() => {
     if (!faceSession || faceSession.mock) return null;

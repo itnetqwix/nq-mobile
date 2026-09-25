@@ -138,15 +138,15 @@ export function RecentExpertsSection({ onSelectTrainer }: Props) {
 function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      wrap: { marginBottom: 4 },
+      wrap: { marginBottom: 2 },
       headerRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.xs,
-        marginBottom: space.md,
+        marginBottom: space.xs,
       },
-      title: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
-      strip: { gap: space.md, paddingVertical: space.sm, paddingRight: space.sm },
+      title: { ...typography.label, color: palette.text, fontWeight: "700" },
+      strip: { gap: space.sm, paddingVertical: 2, paddingRight: space.sm },
     })
   );
 }

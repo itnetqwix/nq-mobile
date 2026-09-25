@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fetchStorageInfo } from "../../../home/api/homeApi";
 import { radii, space, useThemeColors, useThemedStyles } from "../../../../theme";
 import { Icon } from "@/components/ui";
@@ -9,7 +9,7 @@ type Props = {
   onOpenSurface: (id: string, extra?: any) => void;
 };
 
-/** Top locker shortcuts — Videos · Upload · Game Plans · Recordings (trainee + trainer). */
+/** Locker shortcuts — Upload · Game Plans · Recordings (Videos lives in locker preview). */
 export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
   const c = useThemeColors();
   const styles = useStyles();
@@ -23,20 +23,7 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
 
   return (
     <View style={styles.container}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.buttonRow}
-      >
-        <Pressable
-          style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
-          onPress={() => onOpenSurface("clips")}
-          accessibilityRole="button"
-          accessibilityLabel="Open Videos"
-        >
-          <Icon name="film-outline" size={14} color={c.brandNavy} />
-          <Text style={styles.btnText}>Videos</Text>
-        </Pressable>
+      <View style={styles.buttonRow}>
         <Pressable
           style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
           onPress={() => onOpenSurface("clips", { triggerUpload: true })}
@@ -44,7 +31,9 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
           accessibilityLabel="Open Video Upload"
         >
           <Icon name="cloud-upload-outline" size={14} color={c.brandNavy} />
-          <Text style={styles.btnText}>Upload</Text>
+          <Text style={styles.btnText} numberOfLines={1}>
+            Upload
+          </Text>
         </Pressable>
         <Pressable
           style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
@@ -53,7 +42,9 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
           accessibilityLabel="Open Game Plans"
         >
           <Icon name="document-text-outline" size={14} color={c.brandNavy} />
-          <Text style={styles.btnText}>Game Plans</Text>
+          <Text style={styles.btnText} numberOfLines={1}>
+            Game Plans
+          </Text>
         </Pressable>
         {allowSessionRecording ? (
           <Pressable
@@ -63,10 +54,12 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
             accessibilityLabel="Open Session recordings"
           >
             <Icon name="videocam-outline" size={14} color={c.brandNavy} />
-            <Text style={styles.btnText}>Recordings</Text>
+            <Text style={styles.btnText} numberOfLines={1}>
+              Recordings
+            </Text>
           </Pressable>
         ) : null}
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -77,29 +70,33 @@ function useStyles() {
       container: {
         paddingVertical: space.xs,
         width: "100%",
+        paddingHorizontal: space.sm,
       },
       buttonRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
-        paddingHorizontal: space.sm,
+        width: "100%",
       },
       btn: {
+        flex: 1,
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
+        justifyContent: "center",
+        gap: 5,
+        minHeight: 36,
+        paddingHorizontal: 8,
+        paddingVertical: 7,
         borderRadius: radii.pill,
         borderWidth: 1,
         borderColor: palette.brandNavy,
         backgroundColor: palette.brandSubtle,
-        flexShrink: 0,
       },
       btnText: {
-        fontSize: 13,
+        fontSize: 12,
         fontWeight: "700",
         color: palette.brandNavy,
+        flexShrink: 1,
       },
     })
   );

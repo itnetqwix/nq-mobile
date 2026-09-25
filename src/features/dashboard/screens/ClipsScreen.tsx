@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   ScrollView,
@@ -29,6 +28,7 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { lockerMutated } from "../../../store/actions/cacheInvalidation";
 import { useAppDispatch } from "../../../store/hooks";
 import { LockerListShell } from "../components/locker/LockerListShell";
+import { LockerClipsGrid } from "../components/locker/LockerClipsGrid";
 import { LockerBrandFooter } from "../components/locker/LockerBrandFooter";
 import { LockerPlanUpgradeStrip } from "../components/locker/LockerPlanUpgradeStrip";
 import { LockerViewerModal, type LockerViewerMode, type LockerViewerPlaylistItem } from "../components/locker/LockerViewerModal";
@@ -110,48 +110,25 @@ function CategorySection({
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       section: {
-        backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.lg,
-        borderWidth: 1,
-        borderColor: palette.border,
-        overflow: "hidden",
         marginBottom: space.xs,
       },
       sectionHead: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        paddingHorizontal: space.md,
         paddingVertical: 10,
         minHeight: 44,
-        backgroundColor: palette.surfaceMuted,
       },
-      sectionHeadLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
-      sectionIcon: {
-        width: 28,
-        height: 28,
-        borderRadius: radii.sm,
-        backgroundColor: palette.brandSubtle,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      sectionTitle: { flex: 1, ...typography.titleSm, color: palette.text },
+      sectionHeadLeft: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
+      sectionTitle: { flex: 1, ...typography.titleSm, color: palette.text, fontWeight: "700" },
       countPill: {
-        backgroundColor: palette.brandNavy,
+        backgroundColor: palette.brandSubtle,
         paddingHorizontal: 8,
         paddingVertical: 2,
         borderRadius: radii.pill,
       },
-      countPillText: { color: palette.brandTextOn, fontSize: 11, fontWeight: "700" },
-      sectionBody: { paddingHorizontal: space.sm, paddingTop: space.xs, paddingBottom: space.sm },
-      nestedSection: {
-        marginTop: space.xs,
-        marginLeft: space.sm,
-        borderLeftWidth: 2,
-        borderLeftColor: palette.border,
-        paddingLeft: space.sm,
-      },
-      nestedTitle: { ...typography.caption, color: palette.textMuted, marginVertical: 6, fontWeight: "600" },
+      countPillText: { color: palette.brandNavy, fontSize: 11, fontWeight: "700" },
+      sectionBody: { paddingBottom: space.sm },
     })
   );
 
@@ -164,9 +141,6 @@ function CategorySection({
         accessibilityState={{ expanded: open }}
       >
         <View style={styles.sectionHeadLeft}>
-          <View style={styles.sectionIcon}>
-            <Icon name="folder-outline" size={14} color={c.iconPrimary} />
-          </View>
           <Text style={styles.sectionTitle} numberOfLines={1}>
             {title}
           </Text>
@@ -183,23 +157,23 @@ function CategorySection({
 
 function NestedTaxonomySections({
   groups,
-  renderClipRow,
+  renderClips,
   uncategorizedLabel,
 }: {
   groups: NestedCategoryGroup[];
-  renderClipRow: (clip: LockerClip, key: string, index?: number) => React.ReactNode;
+  renderClips: (clips: LockerClip[], keyPrefix: string) => React.ReactNode;
   uncategorizedLabel: string;
 }) {
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
-      nestedSection: {
-        marginTop: space.xs,
-        marginLeft: space.sm,
-        borderLeftWidth: 2,
-        borderLeftColor: palette.border,
-        paddingLeft: space.sm,
+      nestedTitle: {
+        ...typography.caption,
+        color: palette.textMuted,
+        marginBottom: 8,
+        marginTop: 4,
+        fontWeight: "600",
       },
-      nestedTitle: { ...typography.caption, color: palette.textMuted, marginVertical: 6, fontWeight: "600" },
+      nestedBlock: { marginBottom: space.sm },
     })
   );
 
@@ -240,11 +214,9 @@ function NestedTaxonomySections({
               ) as LockerClip[];
               if (clips.length === 0) return null;
               return (
-                <View key={`sub-${sub.subcategoryId ?? si}`} style={styles.nestedSection}>
+                <View key={`sub-${sub.subcategoryId ?? si}`} style={styles.nestedBlock}>
                   <Text style={styles.nestedTitle}>{sub.subcategoryName}</Text>
-                  {clips.map((clip, clipIdx) =>
-                    renderClipRow(clip, `clip-${ci}-${si}-${String(clip._id ?? clipIdx)}`, clipIdx)
-                  )}
+                  {renderClips(clips, `clip-${ci}-${si}`)}
                 </View>
               );
             })}
@@ -341,30 +313,19 @@ export function ClipsScreen() {
         alignItems: "center",
         justifyContent: "center",
       },
-      clipCard: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.md,
-        paddingVertical: 10,
-        paddingHorizontal: space.sm,
-        marginBottom: space.xs,
-        borderRadius: radii.md,
-        backgroundColor: palette.surfaceElevated,
-        borderWidth: 1,
-        borderColor: palette.border,
-      },
-      clipCardPressed: { opacity: 0.92, backgroundColor: palette.surfaceMuted },
-      clipCardSelected: {
+      // Square tile — match web ClipThumbnailCard
+      tile: { marginBottom: 2 },
+      tilePressed: { opacity: 0.88 },
+      thumbFrame: {
+        borderWidth: 3,
         borderColor: palette.brandNavy,
-        backgroundColor: palette.brandSubtle,
-      },
-      thumbWrap: {
-        width: 72,
-        height: 72,
         borderRadius: radii.md,
         overflow: "hidden",
         backgroundColor: palette.surfaceMuted,
         position: "relative",
+      },
+      thumbFrameSelected: {
+        borderColor: palette.brandAccent,
       },
       playOverlay: {
         ...StyleSheet.absoluteFillObject,
@@ -375,9 +336,9 @@ export function ClipsScreen() {
       processingOverlay: {
         ...StyleSheet.absoluteFillObject,
         alignItems: "center",
-        justifyContent: "flex-end",
+        justifyContent: "center",
         padding: 6,
-        backgroundColor: "rgba(0,0,0,0.36)",
+        backgroundColor: "rgba(0,0,0,0.45)",
       },
       processingOverlayText: {
         color: palette.brandTextOn,
@@ -387,54 +348,48 @@ export function ClipsScreen() {
       },
       sharedBadge: {
         position: "absolute",
-        top: 4,
-        left: 4,
-        width: 18,
-        height: 18,
-        borderRadius: 9,
+        top: 6,
+        left: 6,
+        width: 20,
+        height: 20,
+        borderRadius: 10,
         backgroundColor: palette.brandNavy,
         alignItems: "center",
         justifyContent: "center",
       },
-      thumbPh: {
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: palette.brandSubtle,
-      },
-      clipMeta: { flex: 1, minWidth: 0 },
-      clipTitle: { ...typography.bodyMd, fontWeight: "600", color: palette.text },
-      clipDate: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
-      libChip: {
-        alignSelf: "flex-start",
-        marginTop: 4,
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-        borderRadius: radii.pill,
-        backgroundColor: palette.brandSubtle,
-      },
-      libChipText: { fontSize: 10, fontWeight: "700", color: palette.brandNavy },
-      statusChip: {
-        alignSelf: "flex-start",
-        marginTop: 4,
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-        borderRadius: radii.pill,
-        backgroundColor: palette.surfaceMuted,
-      },
-      statusChipText: { fontSize: 10, fontWeight: "700", color: palette.text },
-      libAction: { padding: 4 },
-      selectMark: {
+      selectBadge: {
+        position: "absolute",
+        top: 6,
+        right: 6,
         width: 22,
         height: 22,
         borderRadius: 11,
         borderWidth: 2,
-        borderColor: palette.border,
+        borderColor: "#fff",
+        backgroundColor: "rgba(0,0,0,0.35)",
         alignItems: "center",
         justifyContent: "center",
-        marginRight: 4,
       },
-      selectMarkOn: { borderColor: palette.brandNavy, backgroundColor: palette.brandSubtle },
+      selectBadgeOn: {
+        backgroundColor: palette.brandNavy,
+        borderColor: palette.brandNavy,
+      },
+      tileCaption: {
+        ...typography.caption,
+        color: palette.text,
+        marginTop: 4,
+        fontWeight: "600",
+        lineHeight: 15,
+      },
+      libChip: {
+        alignSelf: "flex-start",
+        marginTop: 2,
+        paddingHorizontal: 5,
+        paddingVertical: 1,
+        borderRadius: radii.pill,
+        backgroundColor: palette.brandSubtle,
+      },
+      libChipText: { fontSize: 9, fontWeight: "700", color: palette.brandNavy },
       shareBar: {
         flexDirection: "row",
         alignItems: "center",
@@ -483,11 +438,6 @@ export function ClipsScreen() {
         marginBottom: space.xs,
         paddingHorizontal: space.xs,
       },
-      rowActions: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-      },
     })
   );
 
@@ -530,9 +480,13 @@ export function ClipsScreen() {
   const libraryQ = useQuery({
     queryKey: queryKeys.locker.libraryClips,
     queryFn: () => postLibraryClipsGrouped(),
-    enabled: tab === "library",
+    enabled: isTrainer && tab === "library",
     staleTime: 30_000,
   });
+
+  useEffect(() => {
+    if (!isTrainer && tab === "library") setTab("mine");
+  }, [isTrainer, tab]);
 
   const active =
     tab === "library"
@@ -669,18 +623,20 @@ export function ClipsScreen() {
               {myClipCount > 0 ? `${t("locker.myClips")} (${myClipCount})` : t("locker.myClips")}
             </Text>
           </Pressable>
-          <Pressable
-            style={[styles.segBtn, tab === "library" && styles.segBtnOn]}
-            onPress={() => setTab("library")}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: tab === "library" }}
-          >
-            <Text style={[styles.segLabel, tab === "library" && styles.segLabelOn]}>
-              {libraryClipCount > 0
-                ? `${t("locker.netqwixLibrary")} (${libraryClipCount})`
-                : t("locker.netqwixLibrary")}
-            </Text>
-          </Pressable>
+          {isTrainer ? (
+            <Pressable
+              style={[styles.segBtn, tab === "library" && styles.segBtnOn]}
+              onPress={() => setTab("library")}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === "library" }}
+            >
+              <Text style={[styles.segLabel, tab === "library" && styles.segLabelOn]}>
+                {libraryClipCount > 0
+                  ? `${t("locker.netqwixLibrary")} (${libraryClipCount})`
+                  : t("locker.netqwixLibrary")}
+              </Text>
+            </Pressable>
+          ) : null}
         </ScrollView>
         {tab === "mine" ? (
           <>
@@ -733,177 +689,180 @@ export function ClipsScreen() {
     [tab, styles, c, t, shareMode, exitShareMode, isTrainer, navigation, myClipCount, libraryClipCount]
   );
 
-  const renderClipRow = (
-    clip: LockerClip,
-    key: string,
-    opts?: { showLibraryActions?: boolean; showRemoveAction?: boolean; index?: number }
-  ) => {
-    const isSharedCopy = isSharedClip(clip as Record<string, unknown>);
-    const sub = clip.librarySubmission;
-    const statusText = sub?.status ? libraryStatusChip(sub.status, t) : null;
-    const canRequestLibrary =
-      opts?.showLibraryActions &&
-      isTrainer &&
-      !isSharedCopy &&
-      (!sub || sub.status === "rejected") &&
-      sub?.status !== "accepted";
-    const showSharedInfo = tab === "mine" && isSharedCopy;
+  const showClipActions = useCallback(
+    (
+      clip: LockerClip,
+      opts?: { showLibraryActions?: boolean; showRemoveAction?: boolean }
+    ) => {
+      const isSharedCopy = isSharedClip(clip as Record<string, unknown>);
+      const sub = clip.librarySubmission;
+      const canRequestLibrary =
+        opts?.showLibraryActions &&
+        isTrainer &&
+        !isSharedCopy &&
+        (!sub || sub.status === "rejected") &&
+        sub?.status !== "accepted";
+      const showSharedInfo = tab === "mine" && isSharedCopy;
+      const clipId = String(clip._id ?? "");
 
-    const clipId = String(clip._id ?? "");
-    const canSelectInShareMode = shareMode && tab === "mine" && !!clipId && !isSharedCopy;
-    const isSelected = canSelectInShareMode && !!selectedClipIds[clipId];
-    const clipTitle = String(clip.title ?? clip.file_name ?? t("locker.clipDefault"));
-    const playbackStatus = clipPlaybackStatusOf(clip);
-    const playbackChipText =
-      playbackStatus === "processing"
-        ? clipConvertLabel(clip)
-        : playbackStatus === "failed"
-          ? t("locker.clipPlaybackFailed", { defaultValue: "Conversion failed" })
-          : null;
+      const buttons: {
+        text: string;
+        style?: "cancel" | "destructive" | "default";
+        onPress?: () => void;
+      }[] = [{ text: t("common.cancel"), style: "cancel" }];
 
-    const thumbBlock = (
-      <View style={styles.thumbWrap}>
-        <ClipThumbnailImage
-          clip={clip}
-          width={72}
-          height={72}
-          borderRadius={radii.md}
-          resizeMode="cover"
-          accessibilityLabel={clipTitle}
-        />
-        {isSharedCopy ? (
-          <View style={styles.sharedBadge}>
-            <Icon name="people" size={10} color={c.brandTextOn} />
-          </View>
-        ) : null}
-        {!canSelectInShareMode && playbackStatus === "ready" ? (
-          <View style={styles.playOverlay} pointerEvents="none">
-            <Icon name="play-circle" size={34} color={c.brandTextOn} />
-          </View>
-        ) : null}
-        {playbackChipText ? (
-          <View style={styles.processingOverlay} pointerEvents="none">
-            <Text style={styles.processingOverlayText}>{playbackChipText}</Text>
-          </View>
-        ) : null}
-      </View>
-    );
+      buttons.unshift({
+        text: t("locker.playClip", { defaultValue: "Play" }),
+        onPress: () => openClip(clip),
+      });
 
-    const rowContent = (
-      <>
-        {canSelectInShareMode ? (
-          <View style={[styles.selectMark, isSelected && styles.selectMarkOn]}>
-            {isSelected ? (
-              <Icon name="checkmark" size={14} color={c.brandNavy} />
-            ) : null}
-          </View>
-        ) : null}
-        {thumbBlock}
-        <View style={styles.clipMeta}>
-          <Text style={styles.clipTitle} numberOfLines={2}>
-            {clipTitle}
-          </Text>
-          {statusText ? (
-            <View style={styles.libChip}>
-              <Text style={styles.libChipText}>{statusText}</Text>
-            </View>
-          ) : null}
-          {playbackChipText ? (
-            <View style={styles.statusChip}>
-              <Text style={styles.statusChipText}>{playbackChipText}</Text>
-            </View>
-          ) : null}
-          {!isSharedCopy && clip.createdAt ? (
-            <Text style={styles.clipDate}>
-              {new Date(String(clip.createdAt)).toLocaleDateString()}
-            </Text>
-          ) : null}
-        </View>
-        <View style={styles.rowActions}>
-          {showSharedInfo ? (
-            <Pressable
-              style={styles.libAction}
-              onPress={() => setSharedInfoClip(clip)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t("locker.sharedClipInfoA11y", {
-                defaultValue: "Shared clip info",
-              })}
-            >
-              <Icon
-                name="information-circle-outline"
-                size={20}
-                color={c.brandNavy}
-              />
-            </Pressable>
-          ) : null}
-          {opts?.showRemoveAction && clipId ? (
-            <Pressable
-              style={styles.libAction}
-              onPress={() => confirmRemoveSharedClip(clip)}
-              hitSlop={8}
-              disabled={removingClipId === clipId}
-              accessibilityRole="button"
-              accessibilityLabel={t("locker.removeSharedClip")}
-            >
-              {removingClipId === clipId ? (
-                <ActivityIndicator size="small" color={c.brandNavy} />
-              ) : (
-                <Icon name="trash-outline" size={20} color={c.danger} />
-              )}
-            </Pressable>
-          ) : canRequestLibrary ? (
-            <Pressable
-              style={styles.libAction}
-              onPress={() => setLibrarySheetClip(clip)}
-              hitSlop={8}
-            >
-              <Icon name="library-outline" size={20} color={c.brandNavy} />
-            </Pressable>
-          ) : null}
-        </View>
-      </>
-    );
+      if (showSharedInfo) {
+        buttons.splice(1, 0, {
+          text: t("locker.sharedClipInfoA11y", { defaultValue: "Shared clip info" }),
+          onPress: () => setSharedInfoClip(clip),
+        });
+      }
+      if (opts?.showRemoveAction && clipId) {
+        buttons.splice(1, 0, {
+          text: t("locker.removeSharedClip"),
+          style: "destructive",
+          onPress: () => confirmRemoveSharedClip(clip),
+        });
+      } else if (canRequestLibrary) {
+        buttons.splice(1, 0, {
+          text: t("locker.submitToLibrary", { defaultValue: "Submit to library" }),
+          onPress: () => setLibrarySheetClip(clip),
+        });
+      }
 
-    if (canSelectInShareMode) {
-      return (
-        <FadeInView key={key} index={opts?.index ?? 0} direction="scale">
-          <Pressable
-            style={({ pressed }) => [
-              styles.clipCard,
-              isSelected && styles.clipCardSelected,
-              pressed && styles.clipCardPressed,
-            ]}
-            onPress={() => toggleClipSelect(clipId)}
-            onLongPress={() => {
-              if (!shareMode) setShareMode(true);
-              toggleClipSelect(clipId);
-            }}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: isSelected }}
-          >
-            {rowContent}
-          </Pressable>
-        </FadeInView>
+      if (buttons.length <= 2) {
+        openClip(clip);
+        return;
+      }
+      Alert.alert(
+        String(clip.title ?? clip.file_name ?? t("locker.clipDefault")),
+        undefined,
+        buttons
       );
-    }
+    },
+    [confirmRemoveSharedClip, isTrainer, openClip, t, tab]
+  );
 
-    return (
-      <FadeInView key={key} index={opts?.index ?? 0} direction="scale">
-        <Pressable
-          style={({ pressed }) => [styles.clipCard, pressed && styles.clipCardPressed]}
-          onPress={() => openClip(clip)}
-          accessibilityRole="button"
-          accessibilityLabel={t("locker.playClipA11y", {
-            title: clipTitle,
-            defaultValue: "Play {{title}}",
-          })}
-        >
-          {rowContent}
-        </Pressable>
-      </FadeInView>
-    );
-  };
+  const renderClipsGrid = useCallback(
+    (
+      clips: LockerClip[],
+      keyPrefix: string,
+      opts?: { showLibraryActions?: boolean; showRemoveAction?: boolean }
+    ) => (
+      <LockerClipsGrid
+        items={clips}
+        keyExtractor={(clip, i) => `${keyPrefix}-${String(clip._id ?? i)}`}
+        renderItem={(clip, index, cellSize) => {
+          const isSharedCopy = isSharedClip(clip as Record<string, unknown>);
+          const sub = clip.librarySubmission;
+          const statusText = sub?.status ? libraryStatusChip(sub.status, t) : null;
+          const clipId = String(clip._id ?? "");
+          const canSelectInShareMode = shareMode && tab === "mine" && !!clipId && !isSharedCopy;
+          const isSelected = canSelectInShareMode && !!selectedClipIds[clipId];
+          const clipTitle = String(clip.title ?? clip.file_name ?? t("locker.clipDefault"));
+          const playbackStatus = clipPlaybackStatusOf(clip);
+          const playbackChipText =
+            playbackStatus === "processing"
+              ? clipConvertLabel(clip)
+              : playbackStatus === "failed"
+                ? t("locker.clipPlaybackFailed", { defaultValue: "Conversion failed" })
+                : null;
+          const inner = cellSize - 6;
+
+          return (
+            <FadeInView index={index} direction="scale">
+              <Pressable
+                style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]}
+                onPress={() => {
+                  if (canSelectInShareMode) {
+                    toggleClipSelect(clipId);
+                    return;
+                  }
+                  openClip(clip);
+                }}
+                onLongPress={() => {
+                  if (canSelectInShareMode) {
+                    toggleClipSelect(clipId);
+                    return;
+                  }
+                  if (shareMode) return;
+                  showClipActions(clip, opts);
+                }}
+                accessibilityRole={canSelectInShareMode ? "checkbox" : "button"}
+                accessibilityState={canSelectInShareMode ? { checked: isSelected } : undefined}
+                accessibilityLabel={t("locker.playClipA11y", {
+                  title: clipTitle,
+                  defaultValue: "Play {{title}}",
+                })}
+              >
+                <View
+                  style={[
+                    styles.thumbFrame,
+                    { width: cellSize, height: cellSize },
+                    isSelected && styles.thumbFrameSelected,
+                  ]}
+                >
+                  <ClipThumbnailImage
+                    clip={clip}
+                    width={inner}
+                    height={inner}
+                    borderRadius={radii.md - 2}
+                    resizeMode="cover"
+                    accessibilityLabel={clipTitle}
+                  />
+                  {isSharedCopy ? (
+                    <View style={styles.sharedBadge}>
+                      <Icon name="people" size={11} color={c.brandTextOn} />
+                    </View>
+                  ) : null}
+                  {canSelectInShareMode ? (
+                    <View style={[styles.selectBadge, isSelected && styles.selectBadgeOn]}>
+                      {isSelected ? (
+                        <Icon name="checkmark" size={12} color={c.brandTextOn} />
+                      ) : null}
+                    </View>
+                  ) : playbackStatus === "ready" ? (
+                    <View style={styles.playOverlay} pointerEvents="none">
+                      <Icon name="play-circle" size={36} color={c.brandTextOn} />
+                    </View>
+                  ) : null}
+                  {playbackChipText ? (
+                    <View style={styles.processingOverlay} pointerEvents="none">
+                      <Text style={styles.processingOverlayText}>{playbackChipText}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={styles.tileCaption} numberOfLines={2}>
+                  {clipTitle}
+                </Text>
+                {statusText ? (
+                  <View style={styles.libChip}>
+                    <Text style={styles.libChipText}>{statusText}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            </FadeInView>
+          );
+        }}
+      />
+    ),
+    [
+      c.brandTextOn,
+      openClip,
+      selectedClipIds,
+      shareMode,
+      showClipActions,
+      styles,
+      t,
+      tab,
+      toggleClipSelect,
+    ]
+  );
 
   const tabPlaylist = useMemo(() => {
     if (tab === "mine") {
@@ -994,7 +953,7 @@ export function ClipsScreen() {
                 onSelectTrainee={(trainee) =>
                   setSelectedTraineeId(trainee ? String(trainee._id ?? "") || null : null)
                 }
-                renderClipRow={(clip, key, index) => renderClipRow(clip, key, { index })}
+                renderClips={(clips, keyPrefix) => renderClipsGrid(clips, keyPrefix)}
               />
             ) : null}
 
@@ -1010,12 +969,7 @@ export function ClipsScreen() {
                 count={sharedClipsFlat.length}
                 defaultOpen
               >
-                {sharedClipsFlat.map((clip, i) =>
-                  renderClipRow(clip, `shared-flat-${String(clip._id ?? i)}`, {
-                    showRemoveAction: true,
-                    index: i,
-                  })
-                )}
+                {renderClipsGrid(sharedClipsFlat, "shared-flat", { showRemoveAction: true })}
               </CategorySection>
             ) : null}
 
@@ -1027,8 +981,8 @@ export function ClipsScreen() {
                 <NestedTaxonomySections
                   groups={myGroups}
                   uncategorizedLabel={t("locker.uncategorized")}
-                  renderClipRow={(clip, key, index) =>
-                    renderClipRow(clip, key, { showLibraryActions: isTrainer, index })
+                  renderClips={(clips, keyPrefix) =>
+                    renderClipsGrid(clips, keyPrefix, { showLibraryActions: isTrainer })
                   }
                 />
               </>
@@ -1044,7 +998,7 @@ export function ClipsScreen() {
           </>
         )}
 
-        {tab === "library" && (
+        {tab === "library" && isTrainer && (
           <>
             {libraryGroups.length === 0 ? (
               <EmptyState
@@ -1056,7 +1010,7 @@ export function ClipsScreen() {
               <NestedTaxonomySections
                 groups={libraryGroups}
                 uncategorizedLabel={t("locker.uncategorized")}
-                renderClipRow={(clip, key, index) => renderClipRow(clip, key, { index })}
+                renderClips={(clips, keyPrefix) => renderClipsGrid(clips, keyPrefix)}
               />
             )}
           </>

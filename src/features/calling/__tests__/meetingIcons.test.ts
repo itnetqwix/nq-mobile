@@ -38,6 +38,10 @@ function collectIconNames(src: string): string[] {
       names.add(raw);
     }
   }
+  // Wrappers that pass through to <Icon name={icon} /> (ShareAction, ListRow, etc.)
+  for (const m of src.matchAll(/\b(?:icon|leftIcon|rightIcon|leadingIcon)=["']([a-z][a-z0-9-]*)["']/g)) {
+    names.add(m[1]);
+  }
   return [...names];
 }
 
