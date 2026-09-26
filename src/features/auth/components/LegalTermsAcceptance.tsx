@@ -2,17 +2,30 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { space, useThemedStyles } from "../../../theme";
+import type { CmsLegalSlug } from "../../content/api/cmsApi";
 
 type Props = {
   /** Kept so existing call sites compile; signup always accepts terms by continuing. */
   value?: boolean;
   onValueChange?: (next: boolean) => void;
-  onOpenLegal?: (slug: "terms" | "privacy") => void;
+  onOpenLegal?: (slug: CmsLegalSlug) => void;
 };
 
 export function LegalTermsAcceptance({ onOpenLegal }: Props) {
   const { t } = useAppTranslation();
   const styles = useStyles();
+
+  const LinkText = ({
+    slug,
+    label,
+  }: {
+    slug: CmsLegalSlug;
+    label: string;
+  }) => (
+    <Text style={styles.link} onPress={() => onOpenLegal?.(slug)}>
+      {label}
+    </Text>
+  );
 
   return (
     <View style={styles.row}>
@@ -20,13 +33,22 @@ export function LegalTermsAcceptance({ onOpenLegal }: Props) {
         {t("auth.legalTermsNotice", {
           defaultValue: "By creating an account, you agree to our",
         })}{" "}
-        <Text style={styles.link} onPress={() => onOpenLegal?.("terms")}>
-          {t("auth.termsConditions")}
-        </Text>{" "}
+        <LinkText slug="terms" label={t("auth.termsConditions")} />
+        {", "}
+        <LinkText slug="privacy" label={t("auth.privacyPolicy")} />
+        {", "}
+        <LinkText
+          slug="cancellation"
+          label={t("auth.cancellationPolicy", {
+            defaultValue: "Cancellation policy",
+          })}
+        />
+        {", "}
         {t("auth.legalTermsAnd")}{" "}
-        <Text style={styles.link} onPress={() => onOpenLegal?.("privacy")}>
-          {t("auth.privacyPolicy")}
-        </Text>
+        <LinkText
+          slug="refund"
+          label={t("auth.refundPolicy", { defaultValue: "Refund policy" })}
+        />
         .
       </Text>
     </View>

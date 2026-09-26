@@ -162,6 +162,31 @@ export async function runSystemStateAction(
         });
       }
       break;
+    case "open_cancellation":
+      if (navigationRef.isReady()) {
+        (navigationRef as any).navigate("Main", {
+          screen: "Tabs",
+          params: {
+            screen: "Home",
+            params: {
+              screen: "LegalDocument",
+              params: { slug: "cancellation" },
+            },
+          },
+        });
+      }
+      break;
+    case "open_refund":
+      if (navigationRef.isReady()) {
+        (navigationRef as any).navigate("Main", {
+          screen: "Tabs",
+          params: {
+            screen: "Home",
+            params: { screen: "LegalDocument", params: { slug: "refund" } },
+          },
+        });
+      }
+      break;
     case "open_store": {
       const iosId = Constants.expoConfig?.ios?.bundleIdentifier;
       const androidPkg = Constants.expoConfig?.android?.package;

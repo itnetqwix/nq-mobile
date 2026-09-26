@@ -3,6 +3,7 @@ import { Linking } from "react-native";
 import type { DashboardRouteId } from "../../dashboard/config/dashboardRoutes";
 import type { ShellSurfaceRouteId } from "../../../navigation/types";
 import { isReactNavigationDeepLink } from "../lib/deepLinks";
+import type { CmsLegalSlug } from "../api/cmsApi";
 
 const SURFACE_BY_PATH: Record<string, ShellSurfaceRouteId> = {
   wallet: "wallet",
@@ -36,6 +37,21 @@ const FEATURE_BY_PATH: Record<string, DashboardRouteId> = {
 /** Surfaces guests may open without signing in. */
 const GUEST_SHELL_SURFACES = new Set<ShellSurfaceRouteId>(["settings"]);
 
+const LEGAL_BY_PATH: Record<string, CmsLegalSlug> = {
+  terms: "terms",
+  "t&c": "terms",
+  "legal/terms": "terms",
+  privacy: "privacy",
+  "privacy-policy": "privacy",
+  "legal/privacy": "privacy",
+  cancellation: "cancellation",
+  "cancellation-policy": "cancellation",
+  "legal/cancellation": "cancellation",
+  refund: "refund",
+  "refund-policy": "refund",
+  "legal/refund": "refund",
+};
+
 function pathFromDeepLink(url: string): string {
   const raw = url
     .replace(/^netqwix:\/\//i, "")
@@ -48,7 +64,7 @@ function pathFromDeepLink(url: string): string {
 type Options = {
   openShell: (id: ShellSurfaceRouteId) => void;
   openFeature?: (id: DashboardRouteId) => void;
-  openLegal?: (slug: "terms" | "privacy") => void;
+  openLegal?: (slug: CmsLegalSlug) => void;
   /** When set, protected surfaces redirect here (guest mode). */
   onRequireAuth?: () => void;
   /** Guest browse — allow public shells/features without auth. */
@@ -84,19 +100,21 @@ export function useContentDeepLink({
       }
       const feature = FEATURE_BY_PATH[path];
       if (feature && openFeature) {
-        if (isGuest && !["book-lesson", "about-us", "contact-us", "faq", "blogs"].includes(feature)) {
+        if (
+          isGuest &&
+          !["book-lesson", "about-us", "contact-us", "faq", "blogs"].includes(
+            feature
+          )
+        ) {
           onRequireAuth?.();
           return;
         }
         openFeature(feature);
         return;
       }
-      if (path === "legal/terms" || path === "terms" || path === "t&c") {
-        openLegal?.("terms");
-        return;
-      }
-      if (path === "legal/privacy" || path === "privacy" || path === "privacy-policy") {
-        openLegal?.("privacy");
+      const legalSlug = LEGAL_BY_PATH[path];
+      if (legalSlug) {
+        openLegal?.(legalSlug);
         return;
       }
       if (path.includes("wake-up")) {

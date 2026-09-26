@@ -59,6 +59,8 @@ export type SystemStateActionId =
   | "open_clips"
   | "open_privacy"
   | "open_terms"
+  | "open_cancellation"
+  | "open_refund"
   | "open_store"
   | "toggle_remember_device"
   | "dismiss";
