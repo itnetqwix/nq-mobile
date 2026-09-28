@@ -13,6 +13,8 @@ import {
   ScheduleInfoChip,
   ScheduleStepHero,
 } from "../components/ScheduleStepChrome";
+import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
+import { AttachedClipsRow } from "../../instant-lesson/components/ReviewClipChip";
 
 type PromoResult = {
   valid: boolean;
@@ -39,6 +41,7 @@ type Props = {
   walletAmount?: number;
   couponCode: string;
   selectedClipIds: string[];
+  selectedClips?: ClipRow[];
   isSubmitting: boolean;
   onSubmit: () => void;
 };
@@ -61,6 +64,7 @@ export function ScheduleStepConfirm({
   walletAmount,
   couponCode,
   selectedClipIds,
+  selectedClips = [],
   isSubmitting,
   onSubmit,
 }: Props) {
@@ -120,6 +124,7 @@ export function ScheduleStepConfirm({
             />
           </>
         ) : null}
+        <AttachedClipsRow clips={selectedClips} />
       </View>
 
       <PricingBreakdownSummary

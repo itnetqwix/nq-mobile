@@ -14,12 +14,12 @@ import { WizardHeader } from "./WizardHeader";
 import { WizardStepMotion } from "./WizardStepMotion";
 import { WizardTitleBlock } from "./WizardTitleBlock";
 import { WizardStepClips } from "./steps/WizardStepClips";
+import { WizardStepConfirm } from "./steps/WizardStepConfirm";
 import { WizardStepDuration } from "./steps/WizardStepDuration";
 import { WizardStepPayment } from "./steps/WizardStepPayment";
-import { RecordingCheckoutToggle } from "../../booking/RecordingCheckoutToggle";
 
 /**
- * Trainee instant-lesson booking: duration → clips → pay & send (3 steps).
+ * Trainee instant-lesson booking: duration → clips → review → pay & send (web parity).
  */
 export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }: InstantLessonBookingWizardModalProps) {
   const insets = useSafeAreaInsets();
@@ -29,7 +29,13 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
   if (!trainer) return null;
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onDismiss}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onDismiss}
+      onDismiss={w.revealBookingAfterDismiss}
+    >
       <View
         style={[
           overlay.root,
@@ -84,13 +90,32 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
               flatClips={w.flatClips}
               selectedClipIds={w.selectedClipIds}
               onToggleClip={w.toggleClip}
-              onSkip={w.goNext}
               onNext={w.goNext}
+              submitting={w.submitIsPending}
+            />
+          )}
+
+          {w.step === "confirm" && (
+            <WizardStepConfirm
+              trainer={trainer}
+              trainerName={w.trainerName}
+              durationMinutes={w.durationMinutes}
+              selectedClipIds={w.selectedClipIds}
+              selectedClips={w.selectedClips}
+              expectedPrice={w.expectedPrice}
+              promoResult={w.promoResult}
+              promoDiscountAmount={w.promoDiscountAmount}
+              promoLabel={w.promoLabel}
+              pricingQuote={w.durationPreviewQuote}
+              quoteLoading={w.durationQuoteLoading}
+              hourlyRate={w.hourlyRate}
+              payableAmount={w.payableAmount}
+              isSubmitting={w.submitIsPending}
+              onContinue={w.goNext}
             />
           )}
 
           {w.step === "payment" && (
-            <>
             <WizardStepPayment
               trainer={trainer as Record<string, unknown>}
               durationMinutes={w.durationMinutes}
@@ -110,8 +135,6 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
               onSetupPin={navigateToWalletSecurity}
               confirming={w.submitIsPending}
             />
-            <RecordingCheckoutToggle />
-            </>
           )}
           </WizardStepMotion>
         </ScrollView>

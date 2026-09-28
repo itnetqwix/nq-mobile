@@ -34,6 +34,8 @@ import {
   getTrainerCompletedSessionCount,
   getTrainerDegrees,
   getTrainerExtraSection,
+  getTrainerFriendsWhoBooked,
+  getTrainerFriendsWhoFavorited,
   getTrainerHourlyRate,
   getTrainerId,
   getTrainerName,
@@ -52,6 +54,7 @@ import { useFavoriteTrainers } from "../../dashboard/hooks/useFavoriteTrainers";
 import { FavoriteHeartButton } from "../../dashboard/components/trainee/FavoriteHeartButton";
 import { FriendSocialStrip } from "../../dashboard/components/trainee/FriendSocialStrip";
 import { PublicSocialLinksRow } from "../../../components/social/PublicSocialLinksRow";
+import { getSocialLinksFromUser, hasPublicSocialLinks } from "../../../lib/social/socialLinks";
 import { PeerConnectActions } from "./PeerConnectActions";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
@@ -215,6 +218,12 @@ export function TrainerProfileModal({
   const workRows = getTrainerWorkExperience(data);
   const degreeRows = getTrainerDegrees(data);
 
+  const showHeroActions =
+    showPeerConnect ||
+    hasPublicSocialLinks(getSocialLinksFromUser(data)) ||
+    getTrainerFriendsWhoBooked(data).length > 0 ||
+    getTrainerFriendsWhoFavorited(data).length > 0;
+
   const visibleReviews = showAllReviews ? reviews : reviews.slice(0, 5);
   const hiddenReviewCount = Math.max(0, reviews.length - 5);
 
@@ -312,9 +321,9 @@ export function TrainerProfileModal({
           >
             <View style={styles.heroCard}>
               <View style={styles.heroRow}>
-                <OnlinePulseBorder active={online} borderRadius={radii.xl}>
-                  <View style={[styles.heroInner, online && styles.heroInnerLive]}>
-                    <ProfileAvatar user={data} name={name} size={96} />
+                <OnlinePulseBorder active={online} borderRadius={radii.pill}>
+                  <View style={styles.heroInner}>
+                    <ProfileAvatar user={data} name={name} size={80} />
                   </View>
                 </OnlinePulseBorder>
 
@@ -380,7 +389,6 @@ export function TrainerProfileModal({
               {showBooking && hideForMissingPin ? (
                 <View
                   style={{
-                    marginTop: space.sm,
                     width: "100%",
                     borderRadius: radii.md,
                     borderWidth: 1,
@@ -401,7 +409,6 @@ export function TrainerProfileModal({
               ) : showBooking && !canBook ? (
                 <View
                   style={{
-                    marginTop: space.sm,
                     width: "100%",
                     borderRadius: radii.md,
                     borderWidth: 1,
@@ -428,23 +435,28 @@ export function TrainerProfileModal({
                 <Text
                   style={[
                     typography.caption,
-                    { color: themeColors.textMuted, marginTop: space.sm, textAlign: "center" },
+                    { color: themeColors.textMuted },
                   ]}
                 >
                   Peer view — booking is for enthusiasts. Connect below.
                 </Text>
               ) : null}
 
-              {showPeerConnect && trainerId ? (
-                <PeerConnectActions
-                  peerId={trainerId}
-                  currentUserId={currentUserId}
-                  enabled={showPeerConnect}
-                />
+              {showHeroActions ? (
+                <View style={styles.heroActions}>
+                  <PublicSocialLinksRow user={data} size="sm" style={styles.heroActionsItem} />
+                  <FriendSocialStrip trainer={data} style={styles.heroActionsItem} />
+                  {showPeerConnect && trainerId ? (
+                    <View style={styles.heroActionsEnd}>
+                      <PeerConnectActions
+                        peerId={trainerId}
+                        currentUserId={currentUserId}
+                        enabled={showPeerConnect}
+                      />
+                    </View>
+                  ) : null}
+                </View>
               ) : null}
-
-              <PublicSocialLinksRow user={data} size="md" align="center" />
-              <FriendSocialStrip trainer={data} />
             </View>
 
             {showBooking ? (
@@ -756,24 +768,29 @@ function makeStyles(colors: AppColors) {
     },
     heroRow: {
       flexDirection: "row",
-      alignItems: "flex-start",
+      alignItems: "center",
       gap: space.md,
     },
     heroInner: {
-      alignItems: "center",
-      justifyContent: "center",
-      padding: space.sm,
-      borderRadius: radii.xl,
-      backgroundColor: colors.surface,
-    },
-    heroInnerLive: {
-      backgroundColor: colors.surface,
+      padding: 2,
+      borderRadius: radii.pill,
     },
     heroInfo: {
       flex: 1,
+      minWidth: 0,
       gap: 4,
-      paddingTop: 2,
     },
+    heroActions: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: space.sm,
+      paddingTop: space.sm,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.borderSubtle,
+    },
+    heroActionsItem: { marginTop: 0 },
+    heroActionsEnd: { marginLeft: "auto" },
     presencePill: {
       flexDirection: "row",
       alignItems: "center",
@@ -794,7 +811,6 @@ function makeStyles(colors: AppColors) {
       flexWrap: "wrap",
       alignItems: "center",
       gap: 6,
-      marginTop: 2,
     },
     name: {
       ...typography.titleSm,
@@ -815,13 +831,12 @@ function makeStyles(colors: AppColors) {
     categoryLine: {
       ...typography.caption,
       color: colors.textMuted,
-      marginTop: 2,
     },
     statsRow: {
       flexDirection: "row",
       flexWrap: "wrap",
       gap: 6,
-      marginTop: space.sm,
+      marginTop: 2,
     },
     statChip: {
       flexDirection: "row",

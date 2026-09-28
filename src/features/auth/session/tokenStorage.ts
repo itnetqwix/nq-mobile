@@ -22,24 +22,36 @@ function clearMemory() {
   memory.accountType = null;
 }
 
+/** Background push/CallKeep wakes can run while the device is locked. */
+const KEYCHAIN_OPTS: SecureStore.SecureStoreOptions = {
+  keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
+};
+
+/**
+ * Cache the first successful keychain read so later reads (socket reconnect,
+ * API calls after a locked-device wake) never hit the keychain again.
+ */
+async function readCached(field: keyof typeof memory, key: string): Promise<string | null> {
+  if (memory[field]) return memory[field];
+  const value = await SecureStore.getItemAsync(key);
+  if (value) memory[field] = value;
+  return value;
+}
+
 export async function getAccessToken(): Promise<string | null> {
-  if (memory.accessToken) return memory.accessToken;
-  return SecureStore.getItemAsync(STORAGE_KEYS.ACCESS_TOKEN);
+  return readCached("accessToken", STORAGE_KEYS.ACCESS_TOKEN);
 }
 
 export async function getRefreshToken(): Promise<string | null> {
-  if (memory.refreshToken) return memory.refreshToken;
-  return SecureStore.getItemAsync(STORAGE_KEYS.REFRESH_TOKEN);
+  return readCached("refreshToken", STORAGE_KEYS.REFRESH_TOKEN);
 }
 
 export async function getSessionId(): Promise<string | null> {
-  if (memory.sessionId) return memory.sessionId;
-  return SecureStore.getItemAsync(STORAGE_KEYS.SESSION_ID);
+  return readCached("sessionId", STORAGE_KEYS.SESSION_ID);
 }
 
 export async function getAccountType(): Promise<string | null> {
-  if (memory.accountType) return memory.accountType;
-  return SecureStore.getItemAsync(STORAGE_KEYS.ACC_TYPE);
+  return readCached("accountType", STORAGE_KEYS.ACC_TYPE);
 }
 
 export async function saveSession(
@@ -59,13 +71,13 @@ export async function saveSession(
   }
 
   clearMemory();
-  await SecureStore.setItemAsync(STORAGE_KEYS.ACCESS_TOKEN, accessToken);
-  await SecureStore.setItemAsync(STORAGE_KEYS.ACC_TYPE, accountType);
+  await SecureStore.setItemAsync(STORAGE_KEYS.ACCESS_TOKEN, accessToken, KEYCHAIN_OPTS);
+  await SecureStore.setItemAsync(STORAGE_KEYS.ACC_TYPE, accountType, KEYCHAIN_OPTS);
   if (extras?.refreshToken) {
-    await SecureStore.setItemAsync(STORAGE_KEYS.REFRESH_TOKEN, extras.refreshToken);
+    await SecureStore.setItemAsync(STORAGE_KEYS.REFRESH_TOKEN, extras.refreshToken, KEYCHAIN_OPTS);
   }
   if (extras?.sessionId) {
-    await SecureStore.setItemAsync(STORAGE_KEYS.SESSION_ID, extras.sessionId);
+    await SecureStore.setItemAsync(STORAGE_KEYS.SESSION_ID, extras.sessionId, KEYCHAIN_OPTS);
   }
 }
 

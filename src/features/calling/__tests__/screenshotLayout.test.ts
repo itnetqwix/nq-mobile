@@ -15,6 +15,17 @@ describe("resolveScreenshotClipPanes", () => {
   it("captures single clip as one pane", () => {
     expect(resolveScreenshotClipPanes({ clipCount: 1, clipFocusIndex: null })).toEqual([0]);
   });
+
+  it("locked dual (incl. while drawing) captures both panes unless one is expanded", () => {
+    expect(resolveScreenshotClipPanes({ clipCount: 2, clipFocusIndex: null })).toEqual([
+      0, 1,
+    ]);
+    expect(resolveScreenshotClipPanes({ clipCount: 2, clipFocusIndex: 1 })).toEqual([1]);
+  });
+
+  it("ignores a stale focus index that points past the loaded clips", () => {
+    expect(resolveScreenshotClipPanes({ clipCount: 1, clipFocusIndex: 1 })).toEqual([0]);
+  });
 });
 
 describe("isStackedDualScreenshotAspect", () => {

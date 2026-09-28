@@ -40,4 +40,25 @@ describe("lessonStageFrameSampler caps", () => {
     expect(segments[0].length).toBe(3);
     expect(remaining.length).toBeLessThan(3);
   });
+
+  it("measures real frame spacing and ignores paused time", async () => {
+    let n = 0;
+    const handle = startLessonStageFrameSampler(async () => {
+      // Slower than the requested 10ms interval, like view-shot on device.
+      await new Promise((r) => setTimeout(r, 30));
+      n += 1;
+      return `file:///frame-${n}.jpg`;
+    }, 10);
+
+    await new Promise((r) => setTimeout(r, 200));
+    handle.pause();
+    await new Promise((r) => setTimeout(r, 300));
+    handle.resume();
+    await new Promise((r) => setTimeout(r, 200));
+    const frames = await handle.stop();
+
+    expect(frames.length).toBeGreaterThan(4);
+    expect(handle.frameDurationMs).toBeGreaterThanOrEqual(25);
+    expect(handle.frameDurationMs).toBeLessThan(80);
+  });
 });

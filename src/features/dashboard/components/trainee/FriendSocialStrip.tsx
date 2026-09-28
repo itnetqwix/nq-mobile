@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { getS3ImageUrl } from "../../../../lib/imageUtils";
 import {
   getTrainerFriendsWhoBooked,
@@ -11,6 +11,7 @@ import { Icon } from "@/components/ui";
 
 type Props = {
   trainer: Record<string, unknown>;
+  style?: StyleProp<ViewStyle>;
 };
 
 type StripStyles = ReturnType<typeof useStripStyles>;
@@ -86,7 +87,7 @@ function AvatarCluster({
 }
 
 /** Overlapping friend avatars — favorites (heart) and sessions (calendar), no labels. */
-export function FriendSocialStrip({ trainer }: Props) {
+export function FriendSocialStrip({ trainer, style }: Props) {
   const c = useThemeColors();
   const styles = useStripStyles();
   const favorited = getTrainerFriendsWhoFavorited(trainer);
@@ -94,7 +95,7 @@ export function FriendSocialStrip({ trainer }: Props) {
   if (!favorited.length && !booked.length) return null;
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, style]}>
       <AvatarCluster peers={booked} badge="calendar" styles={styles} c={c} />
       {booked.length > 0 && favorited.length > 0 ? (
         <View style={styles.divider} />

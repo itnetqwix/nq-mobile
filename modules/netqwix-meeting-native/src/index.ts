@@ -68,10 +68,12 @@ export function setLessonCaptureSecureDesired(enabled: boolean): void {
 export async function withLessonCaptureInsecure<T>(
   fn: () => Promise<T>
 ): Promise<T> {
+  const flipsSecureOff =
+    Platform.OS === "android" && lessonSecureDesired && insecureHoldCount === 0;
   insecureHoldCount += 1;
   syncSecureFlag();
   // Let SurfaceFlinger drop the secure surface before PixelCopy/view-shot.
-  await new Promise((r) => setTimeout(r, 48));
+  if (flipsSecureOff) await new Promise((r) => setTimeout(r, 48));
   try {
     return await fn();
   } finally {

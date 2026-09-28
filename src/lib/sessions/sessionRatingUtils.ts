@@ -3,13 +3,9 @@ export function hasViewerRated(session: any, isTrainer: boolean): boolean {
   const ratings = session?.ratings;
   if (!ratings || typeof ratings !== "object") return false;
 
-  if (isTrainer) {
-    const t = ratings.trainer;
-    return !!(t && (t.sessionRating || t.audioVideoRating));
-  }
-
-  const tr = ratings.trainee;
-  return !!(tr && (tr.sessionRating || tr.audioVideoRating));
+  // `!= null` like the backend — a 0-star review still counts as submitted.
+  const block = isTrainer ? ratings.trainer : ratings.trainee;
+  return !!block && (block.sessionRating != null || block.audioVideoRating != null);
 }
 
 /**

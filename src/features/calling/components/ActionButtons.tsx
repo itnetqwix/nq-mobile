@@ -11,6 +11,7 @@ import { leaveLessonHangupLabel } from "../lessonExitCopy";
 import { meetingTheme } from "../meetingTheme";
 import { ACTION_BAR_HEIGHT } from "../useMeetingChromeInsets";
 import { Icon } from "@/components/ui";
+import { LockGlyph } from "./LockGlyph";
 
 /** Local mic/camera when outside CallProvider (e.g. Practice Studio). */
 export type ActionButtonsMediaOverride = {
@@ -158,12 +159,14 @@ export function ActionButtons({
         {isTrainer && onToggleClipLock ? (
           <RoundButton
             onPress={onToggleClipLock}
-            accessibilityLabel={clipLockActive ? "Unlock clips" : "Lock clips"}
+            accessibilityLabel={
+              clipLockActive ? "Unlock clip timelines" : "Lock clip timelines"
+            }
             active={!!clipLockActive}
             haptic="select"
           >
-            <Icon
-              name={clipLockActive ? "lock-closed" : "lock-open-outline"}
+            <LockGlyph
+              locked={!!clipLockActive}
               size={ICON}
               color={clipLockActive ? meetingTheme.onPrimary : meetingTheme.text}
             />

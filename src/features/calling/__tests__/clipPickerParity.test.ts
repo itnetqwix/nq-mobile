@@ -62,7 +62,8 @@ describe("clip picker parity", () => {
     expect(actions).toContain('name="clapperboard"');
     expect(actions).toContain("active={!!inClipMode}");
     expect(actions).not.toContain("inClipMode && onExitClipMode");
-    expect(actions).toContain('name={clipLockActive ? "lock-closed" : "lock-open-outline"}');
+    expect(actions).toContain("<LockGlyph");
+    expect(actions).toContain("locked={!!clipLockActive}");
     expect(actions).toContain("endLabel");
     expect(actions).toContain("leaveLessonHangupLabel");
     expect(actions).not.toContain("phone-hangup");
@@ -82,6 +83,12 @@ describe("clip picker parity", () => {
     const flow = read("meeting/useMeetingPostCallFlow.ts");
     expect(flow).toContain("runAfterLeaveReasonModalClose");
     expect(flow).toContain("endCallThenOpenPostCall");
+  });
+
+  it("LockGlyph uses web lucide Lock / LockOpen paths", () => {
+    const glyph = read("components/LockGlyph.tsx");
+    expect(glyph).toContain("M7 11V7a5 5 0 0 1 10 0v4");
+    expect(glyph).toContain("M7 11V7a5 5 0 0 1 9.9-1");
   });
 
   it("lock-open maps to LockOpenIcon padlock (not LockKey)", () => {

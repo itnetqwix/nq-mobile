@@ -17,16 +17,19 @@ export async function stashInstantLessonNotificationAction(
   action: PendingAction["action"],
   payload: InstantLessonIncomingPayload
 ): Promise<void> {
-  await SecureStore.setItemAsync(PENDING_KEY, JSON.stringify({ action, payload }));
+  await SecureStore.setItemAsync(PENDING_KEY, JSON.stringify({ action, payload }), {
+    keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
+  });
 }
 
 export async function consumeInstantLessonNotificationAction(): Promise<PendingAction | null> {
-  const raw = await SecureStore.getItemAsync(PENDING_KEY);
-  if (!raw) return null;
-  await SecureStore.deleteItemAsync(PENDING_KEY);
   try {
+    const raw = await SecureStore.getItemAsync(PENDING_KEY);
+    if (!raw) return null;
+    await SecureStore.deleteItemAsync(PENDING_KEY);
     return JSON.parse(raw) as PendingAction;
   } catch {
+    // Keychain locked (iOS "User interaction is not allowed") or bad JSON.
     return null;
   }
 }

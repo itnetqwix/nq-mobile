@@ -100,7 +100,8 @@ enum LessonRecordingComposer {
     }
     writer.startSession(atSourceTime: .zero)
 
-    let duration = max(frameDurationMs, 250)
+    // JS passes the measured capture interval; a higher floor slows video vs audio.
+    let duration = max(frameDurationMs, 33)
     var frameIndex: Int64 = 0
 
     for path in paths {

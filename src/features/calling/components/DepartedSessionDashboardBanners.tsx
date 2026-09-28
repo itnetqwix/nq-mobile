@@ -9,7 +9,7 @@ import { getOtherParty, isSessionInProgress } from "../../../lib/sessions/sessio
 import { shouldOfferSessionRating } from "../../../lib/sessions/shouldOfferSessionRating";
 import { hasViewerRated } from "../../../lib/sessions/sessionRatingUtils";
 import {
-  hasShownSessionRating,
+  confirmViewerRated,
   peekPendingSessionRating,
   stashPendingSessionRating,
 } from "../postSessionRatingStore";
@@ -55,7 +55,7 @@ export function DepartedSessionDashboardBanners({
     void peekDepartedStaySession().then(setDepartedStaySessionId);
   }, []);
 
-  // Drop forced pending IDs that were already rated on this device (stale list rows).
+  // Drop forced pending IDs already rated in the DB (stale list rows / other device).
   useEffect(() => {
     const ids = new Set<string>();
     if (pendingRatingId) ids.add(pendingRatingId);
@@ -65,7 +65,7 @@ export function DepartedSessionDashboardBanners({
     void (async () => {
       const rated: string[] = [];
       for (const id of ids) {
-        if (await hasShownSessionRating(id)) rated.push(id);
+        if ((await confirmViewerRated(id, isTrainer)) === true) rated.push(id);
       }
       if (cancelled || rated.length === 0) return;
       setLocallyRatedIds((prev) => [...new Set([...prev, ...rated])]);
@@ -77,7 +77,7 @@ export function DepartedSessionDashboardBanners({
     return () => {
       cancelled = true;
     };
-  }, [pendingRatingId, bookedEndSessionIds]);
+  }, [pendingRatingId, bookedEndSessionIds, isTrainer]);
 
   const pollSessionIds = useMemo(() => {
     const ids = new Set<string>();
@@ -118,7 +118,7 @@ export function DepartedSessionDashboardBanners({
           const sessionEnded = isSessionEndedFromDeparture(res);
 
           if (bookedEnded || sessionEnded) {
-            if (await hasShownSessionRating(sessionId)) {
+            if ((await confirmViewerRated(sessionId, isTrainer)) === true) {
               await clearDepartedStaySession();
               if (cancelled) return;
               setDepartedStaySessionId(null);
@@ -147,7 +147,7 @@ export function DepartedSessionDashboardBanners({
       cancelled = true;
       clearInterval(id);
     };
-  }, [pollSessionIds, myUserId, queryClient]);
+  }, [pollSessionIds, myUserId, queryClient, isTrainer]);
 
   const inProgressActive = useMemo(
     () => activeSessions.filter((s) => isSessionInProgress(s)),
@@ -214,6 +214,24 @@ export function DepartedSessionDashboardBanners({
     locallyRatedIds,
     pendingRatingId,
   ]);
+
+  // Server-verify candidates so a stale persisted row can't become the auto-opened first banner.
+  const ratingIdsKey = ratingSessions.map((s) => String(s._id ?? s.id ?? "")).join(",");
+  useEffect(() => {
+    const ids = ratingIdsKey ? ratingIdsKey.split(",") : [];
+    if (ids.length === 0) return;
+    let cancelled = false;
+    void Promise.all(
+      ids.map(async (id) => ((await confirmViewerRated(id, isTrainer)) === true ? id : null))
+    ).then((results) => {
+      const rated = results.filter((id): id is string => !!id);
+      if (cancelled || rated.length === 0) return;
+      setLocallyRatedIds((prev) => [...new Set([...prev, ...rated])]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [ratingIdsKey, isTrainer]);
 
   return (
     <>

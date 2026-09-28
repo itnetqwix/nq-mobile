@@ -199,7 +199,13 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                 seekEnabled={p.isTrainer}
                 onPaneLayout={p.handleAnnotationPaneLayout}
                 capturing={p.capturing}
-                focusPaneIndex={p.lockedAnnotating ? p.lockedAnnotPane : null}
+                focusPaneIndex={p.clipFocusIndex}
+                onToggleExpand={(paneIndex) =>
+                  p.setClipFocus(
+                    p.clipFocusIndex === paneIndex ? null : paneIndex
+                  )
+                }
+                annotatingPaneIndex={p.lockedAnnotating ? p.lockedAnnotPane : null}
                 hideTimeline={p.lockedAnnotating}
                 paneLabels={p.clipScreenshotLabels}
                 clipsInteractive={p.clipsInteractive !== false}

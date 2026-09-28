@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { FullWindowOverlay } from "react-native-screens";
 import { useInstantLesson } from "./InstantLessonContext";
 import { getS3ImageUrl } from "../../lib/imageUtils";
 import { Button, ImageWithSkeleton } from "../../components/ui";
@@ -63,18 +64,11 @@ export function InstantLessonTrainerModal() {
     void acceptRequest().finally(() => setAccepting(false));
   };
 
-  return (
-    <Modal
-      visible
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={accepted ? minimizeTrainerAccepted : promptDecline}
-    >
+  const content = (
       <View style={[overlay.backdrop, styles.backdropCentered]}>
         <View style={styles.card}>
           {accepted ? (
-            <>
+            <View style={styles.acceptedBody}>
               <Pressable style={styles.closeBtn} onPress={minimizeTrainerAccepted} hitSlop={12}>
                 <Icon name="chevron-down" size={22} color={c.textMuted} />
               </Pressable>
@@ -115,30 +109,35 @@ export function InstantLessonTrainerModal() {
               <Pressable style={styles.secondaryBtn} onPress={minimizeTrainerAccepted}>
                 <Text style={styles.secondaryBtnText}>{t("instantLesson.joinLater")}</Text>
               </Pressable>
-            </>
+            </View>
           ) : (
             <>
-              <Pressable
-                style={styles.closeBtn}
-                onPress={minimizeTrainerIncoming}
-                hitSlop={12}
-                disabled={accepting}
-                accessibilityLabel={t("instantLesson.notNowA11y")}
-              >
-                <Icon name="chevron-down" size={22} color={c.textMuted} />
-              </Pressable>
-              <View style={styles.header}>
-                <Icon name="flash" size={22} color={c.brandNavy} />
-                <Text style={styles.headerTitle}>{t("instantLesson.requestTitle")}</Text>
+              <View style={styles.headerRow}>
+                <View style={styles.header}>
+                  <Icon name="flash" size={18} color={c.brandNavy} />
+                  <Text style={styles.headerTitle} numberOfLines={1}>
+                    {t("instantLesson.requestTitle")}
+                  </Text>
+                </View>
+                <Pressable
+                  style={styles.headerClose}
+                  onPress={minimizeTrainerIncoming}
+                  hitSlop={12}
+                  disabled={accepting}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("instantLesson.notNowA11y")}
+                >
+                  <Icon name="chevron-down" size={22} color={c.textMuted} />
+                </Pressable>
               </View>
 
-              <View style={styles.avatarWrap}>
+              <View style={styles.traineeRow}>
                 {avatarUrl && !avatarFailed ? (
                   <ImageWithSkeleton
                     uri={avatarUrl}
-                    width={72}
-                    height={72}
-                    borderRadius={36}
+                    width={56}
+                    height={56}
+                    borderRadius={28}
                     resizeMode="cover"
                     style={styles.avatarRing}
                     onLoadError={() => setAvatarFailed(true)}
@@ -149,24 +148,22 @@ export function InstantLessonTrainerModal() {
                     <Text style={styles.avatarInitial}>{traineeName[0]?.toUpperCase()}</Text>
                   </View>
                 )}
+                <View style={styles.traineeText}>
+                  <Text style={styles.traineeName} numberOfLines={1}>
+                    {traineeName}
+                  </Text>
+                  <Text style={styles.subtitle} numberOfLines={2}>
+                    {t("instantLesson.wantsLessonWithYou")}
+                  </Text>
+                </View>
               </View>
 
-              <Text style={styles.traineeName}>{traineeName}</Text>
-              <Text style={styles.subtitle}>{t("instantLesson.wantsLessonWithYou")}</Text>
-              <Text style={styles.incomingBody}>{t("instantLesson.incomingBody")}</Text>
-
-              <View style={styles.sessionInfoCard}>
-                <View style={styles.factRow}>
-                  <View style={styles.factChip}>
-                    <Icon name="time-outline" size={14} color={c.brandNavy} />
-                    <Text style={styles.factChipText}>
-                      {t("instantLesson.durationChip", { minutes })}
-                    </Text>
-                  </View>
-                  <View style={styles.factChip}>
-                    <Icon name="flash" size={14} color={c.brandNavy} />
-                    <Text style={styles.factChipText}>{t("instantLesson.title")}</Text>
-                  </View>
+              <View style={styles.incomingFacts}>
+                <View style={styles.factChip}>
+                  <Icon name="time-outline" size={14} color={c.brandNavy} />
+                  <Text style={styles.factChipText}>
+                    {t("instantLesson.durationChip", { minutes })}
+                  </Text>
                 </View>
                 <InstantLessonDeadlineChip
                   deadlineMs={trainerIncoming.expiresAt}
@@ -202,7 +199,7 @@ export function InstantLessonTrainerModal() {
                 />
               </View>
               <Pressable
-                style={styles.secondaryBtn}
+                style={styles.notNowBtn}
                 onPress={minimizeTrainerIncoming}
                 disabled={accepting}
                 accessibilityLabel={t("instantLesson.notNowA11y")}
@@ -213,6 +210,27 @@ export function InstantLessonTrainerModal() {
           )}
         </View>
       </View>
+  );
+
+  // iOS can't present a second Modal over an open native-stack modal/sheet; the
+  // overlay window sits above every presented controller so requests never drop.
+  if (Platform.OS === "ios") {
+    return (
+      <FullWindowOverlay unstable_accessibilityContainerViewIsModal>
+        <View style={StyleSheet.absoluteFill}>{content}</View>
+      </FullWindowOverlay>
+    );
+  }
+
+  return (
+    <Modal
+      visible
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={accepted ? minimizeTrainerAccepted : promptDecline}
+    >
+      {content}
     </Modal>
   );
 }
@@ -230,17 +248,51 @@ function useStyles() {
         maxWidth: 400,
         backgroundColor: c.surfaceElevated,
         borderRadius: radii.lg,
-        padding: space.lg,
-        alignItems: "center",
+        padding: space.md,
       },
-      closeBtn: { position: "absolute", top: space.sm, right: space.sm, padding: 4, zIndex: 1 },
-      header: {
+      acceptedBody: { alignItems: "center", paddingTop: space.sm },
+      closeBtn: { position: "absolute", top: -space.xs, right: -space.xs, padding: 4, zIndex: 1 },
+      headerRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
-        marginBottom: space.md,
+        justifyContent: "space-between",
+        gap: space.sm,
       },
-      headerTitle: { ...typography.titleSm, color: c.brandNavy, fontWeight: "800" },
+      header: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+      },
+      headerClose: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: c.surfaceMuted,
+      },
+      headerTitle: { ...typography.bodyMd, color: c.brandNavy, fontWeight: "800", flexShrink: 1 },
+      traineeRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        marginTop: space.md,
+      },
+      traineeText: { flex: 1, minWidth: 0 },
+      incomingFacts: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: space.xs,
+        marginTop: space.md,
+      },
+      notNowBtn: {
+        alignSelf: "center",
+        marginTop: space.xs,
+        paddingVertical: space.sm,
+        paddingHorizontal: space.md,
+      },
       successBadge: { marginBottom: space.sm },
       title: { ...typography.titleMd, fontWeight: "800", color: c.text, textAlign: "center" },
       sub: {
@@ -251,25 +303,18 @@ function useStyles() {
         marginBottom: space.md,
         lineHeight: 22,
       },
-      incomingBody: {
-        ...typography.bodySm,
-        color: c.textMuted,
-        textAlign: "center",
-        marginTop: space.xs,
-      },
-      avatarWrap: { marginBottom: space.sm, position: "relative" },
-      avatarRing: { borderWidth: 3, borderColor: c.brandAccent },
+      avatarRing: { borderWidth: 2, borderColor: c.brandAccent },
       avatarFallback: {
-        width: 72,
-        height: 72,
-        borderRadius: 36,
+        width: 56,
+        height: 56,
+        borderRadius: 28,
         backgroundColor: c.surfaceMuted,
         alignItems: "center",
         justifyContent: "center",
       },
-      avatarInitial: { fontSize: 28, fontWeight: "700", color: c.brandNavy },
-      traineeName: { ...typography.titleMd, fontWeight: "800", color: c.text },
-      subtitle: { ...typography.bodyMd, color: c.textMuted, marginTop: 4, textAlign: "center" },
+      avatarInitial: { fontSize: 22, fontWeight: "700", color: c.brandNavy },
+      traineeName: { ...typography.titleSm, fontWeight: "800", color: c.text },
+      subtitle: { ...typography.bodySm, color: c.textMuted, marginTop: 2 },
       sessionInfoCard: {
         width: "100%",
         marginTop: space.md,
@@ -311,7 +356,7 @@ function useStyles() {
       btnRow: {
         flexDirection: "row",
         gap: space.sm,
-        marginTop: space.md,
+        marginTop: space.lg,
         width: "100%",
         alignItems: "stretch",
       },

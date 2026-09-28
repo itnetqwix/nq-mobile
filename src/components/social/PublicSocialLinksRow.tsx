@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import {
   getSocialLinksFromUser,
   hasPublicSocialLinks,
@@ -15,6 +15,7 @@ type Props = {
   links?: SocialMediaLinks;
   size?: "sm" | "md";
   align?: "left" | "center" | "right";
+  style?: StyleProp<ViewStyle>;
 };
 
 type LinkItem = {
@@ -31,6 +32,7 @@ export function PublicSocialLinksRow({
   links: linksProp,
   size = "md",
   align = "left",
+  style,
 }: Props) {
   const c = useThemeColors();
   const styles = useStyles();
@@ -103,6 +105,7 @@ export function PublicSocialLinksRow({
         align === "center" && styles.rowCenter,
         align === "right" && styles.rowRight,
         size === "sm" && styles.rowSm,
+        style,
       ]}
     >
       {items.map((item) => (

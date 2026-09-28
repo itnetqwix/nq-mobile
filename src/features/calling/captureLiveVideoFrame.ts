@@ -29,6 +29,16 @@ export const LIVE_CAPTURE_SETTLE_MS =
     ? LIVE_CAPTURE_SETTLE_MS_ANDROID
     : LIVE_CAPTURE_SETTLE_MS_IOS;
 
+/**
+ * view-shot 4.x only reads `useRenderInContext` (iOS) and
+ * `handleGLSurfaceViewOnAndroid` (Android). RTCView / VideoView on Android are
+ * SurfaceViews — without PixelCopy they capture as black holes.
+ */
+export const VIEW_SHOT_STRATEGIES: Record<string, unknown>[] =
+  Platform.OS === "ios"
+    ? [{}, { useRenderInContext: true }]
+    : [{ handleGLSurfaceViewOnAndroid: true }];
+
 function delay(ms: number) {
   return new Promise<void>((r) => setTimeout(r, ms));
 }
@@ -79,18 +89,9 @@ export async function captureLiveVideoFrame(
     const maxAttempts = options?.maxAttempts ?? LIVE_CAPTURE_MAX_ATTEMPTS;
     const settleMs = options?.settleMs ?? LIVE_CAPTURE_SETTLE_MS;
 
-    const strategies: Record<string, unknown>[] =
-      Platform.OS === "ios"
-        ? [
-            { snapshotContent: "texture" },
-            { snapshotContent: "renderInContext" },
-            {},
-          ]
-        : [{}, { snapshotContent: "texture" }, { snapshotContent: "renderInContext" }];
-
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       await delay(settleMs + attempt * 24);
-      for (const strategy of strategies) {
+      for (const strategy of VIEW_SHOT_STRATEGIES) {
         const uri = await tryCaptureRef(ref, strategy);
         if (uri) return uri;
       }

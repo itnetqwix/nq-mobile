@@ -57,7 +57,9 @@ import { formatDualTimezoneLine } from "../../lib/sessions/formatDualTimezone";
 import {
   getViewerRatingSummary,
   hasViewerRated,
+  optimisticViewerRatingsPatch,
 } from "../../lib/sessions/sessionRatingUtils";
+import { markSessionRatingShown } from "../calling/postSessionRatingStore";
 import { formatEscrowStatusLabel, formatRefundStatusLabel } from "../../lib/payments/paymentStatusLabels";
 import { formatRefundTransferLabel } from "../../lib/sessions/refundTransferLabel";
 import { InstantLessonSessionActions } from "../instant-lesson/components/InstantLessonSessionActions";
@@ -1118,6 +1120,13 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
         bookingId={sessionId}
         accountType={accountType}
         isFromCall={false}
+        onSubmitted={() => {
+          void markSessionRatingShown(sessionId);
+          const patch = optimisticViewerRatingsPatch(viewSession ?? session, isTrainer);
+          patchSessionInQueryCaches(queryClient, sessionId, patch);
+          setLocalSession((prev: any) => ({ ...(prev ?? session), ...patch }));
+          invalidateSessionsNow(queryClient);
+        }}
         onClose={() => {
           setRatingsOpen(false);
           void fetchSessionDetail(sessionId).then((data) => {

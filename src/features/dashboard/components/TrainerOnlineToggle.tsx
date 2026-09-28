@@ -28,13 +28,13 @@ function presencePalette(palette: AppColors, online: boolean) {
     };
   }
   return {
-    bg: palette.surfaceElevated,
-    border: palette.border,
-    ring: palette.iconMuted,
-    dot: palette.iconMuted,
-    title: palette.text,
-    subtitle: palette.textMuted,
-    switchTrack: palette.iconMuted,
+    bg: palette.dangerSubtle,
+    border: palette.danger,
+    ring: palette.danger,
+    dot: palette.danger,
+    title: palette.dangerText,
+    subtitle: palette.dangerText,
+    switchTrack: palette.danger,
   };
 }
 

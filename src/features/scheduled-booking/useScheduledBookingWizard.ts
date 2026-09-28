@@ -195,19 +195,21 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
   const clipsQuery = useQuery({
     queryKey: queryKeys.instant.wizardClips,
     queryFn: fetchMyClipsForBooking,
-    enabled: visible && (step === "clips" || step === "confirm"),
+    enabled: visible,
     staleTime: 30_000,
   });
 
   const flatClips = clipsQuery.data ?? [];
+  const selectedClips = useMemo(
+    () => flatClips.filter((clip) => selectedClipIds.includes(String(clip._id))),
+    [flatClips, selectedClipIds]
+  );
 
   const toggleClip = useCallback((id: string) => {
     setSelectedClipIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
-      if (prev.length >= MAX_CLIPS) {
-        Alert.alert("Limit reached", `You can attach at most ${MAX_CLIPS} clips.`);
-        return prev;
-      }
+      // WizardStepClips shows the limit notice inline; this is the state guard.
+      if (prev.length >= MAX_CLIPS) return prev;
       return [...prev, id];
     });
   }, []);
@@ -984,6 +986,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     toggleClip,
     clipsQuery,
     flatClips,
+    selectedClips,
     expectedPrice,
     payableAmount,
     hourlyRate,

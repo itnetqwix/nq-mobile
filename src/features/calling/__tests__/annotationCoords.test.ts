@@ -118,6 +118,21 @@ describe("annotationCoords", () => {
     expect(focusedFrame.height).toBeGreaterThan(stackedFrame.height);
   });
 
+  it("keeps a stacked-pane stroke on the same video spot after expanding to big screen", () => {
+    // Locked stack pane (half height) vs the same pane expanded full height.
+    const stacked = { w: 390, h: 300 };
+    const expanded = { w: 390, h: 640 };
+    const stackedPic = getObjectFitContainRect(stacked.w, stacked.h, 16, 9)!;
+    const drawX = stackedPic.x + stackedPic.width * 0.3;
+    const drawY = stackedPic.y + stackedPic.height * 0.7;
+    const uv = canvasPointToContentUV(drawX, drawY, stacked.w, stacked.h, ASPECT_16_9, "contain")!;
+    const pt = contentUVToCanvasPoint(uv.u, uv.v, expanded.w, expanded.h, ASPECT_16_9, "contain")!;
+    const expandedPic = getObjectFitContainRect(expanded.w, expanded.h, 16, 9)!;
+    expect((pt.x - expandedPic.x) / expandedPic.width).toBeCloseTo(0.3, 5);
+    expect((pt.y - expandedPic.y) / expandedPic.height).toBeCloseTo(0.7, 5);
+    expect(pt.y).toBeGreaterThan(expandedPic.y);
+  });
+
   it("prefers measured rect over analytic insets", () => {
     const canvas = { width: 400, height: 800 };
     const measured = { x: 12, y: 48, width: 376, height: 620 };

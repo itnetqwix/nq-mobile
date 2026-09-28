@@ -101,7 +101,7 @@ import { useNetworkOnline } from "../../../lib/networkStatusStore";
 import { useInCallPermissions } from "../hooks/useInCallPermissions";
 import { ReconnectFailedOverlay } from "../components/ReconnectFailedOverlay";
 import {
-  hasShownSessionRating,
+  confirmViewerRated,
   stashPendingSessionRating,
 } from "../postSessionRatingStore";
 import { stashDepartedStaySession } from "../departedStaySessionStore";
@@ -1508,7 +1508,7 @@ export function MeetingSurface({
     void (async () => {
       const skipToast = postCallFlowStartedRef.current;
       if (!skipToast) {
-        const already = await hasShownSessionRating(lessonId);
+        const already = (await confirmViewerRated(lessonId, isTrainer)) === true;
         pushLocalToast({
           title: NOTIFICATION_TITLES.sessionEnded,
           description: already
@@ -1530,6 +1530,7 @@ export function MeetingSurface({
     myId,
     pushLocalToast,
     lessonId,
+    isTrainer,
     openPostCallFlow,
     departure.prompt,
     departure.waitingAfterDecline,

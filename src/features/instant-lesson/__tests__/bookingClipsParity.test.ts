@@ -1,0 +1,35 @@
+import fs from "fs";
+import path from "path";
+import {
+  CLIP_LIMIT_MESSAGE,
+  WIZARD_STEPS,
+  clipsContinueLabel,
+  reviewContinueLabel,
+} from "../booking-wizard/constants";
+
+const read = (rel: string) => fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
+
+describe("booking clips web parity", () => {
+  it("instant wizard reviews before payment like web", () => {
+    expect(WIZARD_STEPS).toEqual(["duration", "clips", "confirm", "payment"]);
+  });
+
+  it("uses web CTA copy", () => {
+    expect(clipsContinueLabel(0)).toBe("Continue without videos");
+    expect(clipsContinueLabel(1)).toBe("Continue with 1 video");
+    expect(clipsContinueLabel(2)).toBe("Continue with 2 videos");
+    expect(reviewContinueLabel(12.5, false)).toBe("Continue to payment · $12.50");
+    expect(reviewContinueLabel(0, true)).toBe("Send free request");
+    expect(CLIP_LIMIT_MESSAGE).toBe("You can attach up to 2 videos.");
+  });
+
+  it("clips step has one continue CTA, no nested scroll, no blocking alert", () => {
+    const step = read("booking-wizard/steps/WizardStepClips.tsx");
+    expect(step).toContain('testID="wizard-clips-continue"');
+    expect(step).not.toContain("wizard-clips-skip");
+    expect(step).not.toContain("ScrollView");
+    expect(step).not.toContain("disabled={atMax}");
+    const hook = read("booking-wizard/useInstantLessonBookingWizard.ts");
+    expect(hook).not.toContain("Limit reached");
+  });
+});

@@ -4,9 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AccountType } from "../../../constants/accountType";
 import { RatingsModal } from "../../calling/components/RatingsModal";
 import {
+  confirmViewerRated,
   consumePendingSessionRating,
   dismissRatingBanner,
-  hasShownSessionRating,
   isRatingBannerDismissed,
   markSessionRatingShown,
 } from "../../calling/postSessionRatingStore";
@@ -64,35 +64,33 @@ export function PostSessionRatingBanner({
   const forcedFromDepartedStay =
     !!pendingStashSessionId && pendingStashSessionId === sessionId;
 
-  const [hidden, setHidden] = useState(alreadyRated);
-  const [locallyRated, setLocallyRated] = useState(false);
-  const [modalOpen, setModalOpen] = useState(autoOpen && !alreadyRated);
+  const [hidden, setHidden] = useState(false);
+  /** null = still asking the server; "unknown" = offline → show banner, never auto-open. */
+  const [rated, setRated] = useState<boolean | "unknown" | null>(alreadyRated ? true : null);
+  const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
+    if (!sessionId) return;
     if (alreadyRated) {
-      setHidden(true);
+      setRated(true);
       setModalOpen(false);
+      return;
     }
-  }, [alreadyRated]);
-
-  useEffect(() => {
-    if (!sessionId || alreadyRated) return;
     let cancelled = false;
-    void hasShownSessionRating(sessionId).then((shown) => {
-      if (cancelled || !shown) return;
-      // In-call submit already persisted — don't re-prompt from stale list rows.
-      setLocallyRated(true);
-      setHidden(true);
-      setModalOpen(false);
+    void confirmViewerRated(sessionId, isTrainer).then((r) => {
+      if (cancelled) return;
+      setRated(r);
+      if (r === true) setModalOpen(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [sessionId, alreadyRated]);
+  }, [sessionId, isTrainer, alreadyRated]);
 
   useEffect(() => {
-    if (!sessionId || alreadyRated || locallyRated) return;
-    if (autoOpen) setModalOpen(true);
+    if (!sessionId || rated === null || rated === true) return;
+    const confirmedUnrated = rated === false;
+    if (autoOpen && confirmedUnrated) setModalOpen(true);
     if (lockUntilRated) return;
     let cancelled = false;
     void (async () => {
@@ -101,6 +99,7 @@ export function PostSessionRatingBanner({
         setHidden(true);
         return;
       }
+      if (!confirmedUnrated) return;
       const pending = await consumePendingSessionRating();
       if (!cancelled && pending === sessionId) {
         setModalOpen(true);
@@ -109,7 +108,7 @@ export function PostSessionRatingBanner({
     return () => {
       cancelled = true;
     };
-  }, [sessionId, alreadyRated, locallyRated, autoOpen, lockUntilRated]);
+  }, [sessionId, rated, autoOpen, lockUntilRated]);
 
   const handleDismiss = useCallback(() => {
     if (lockUntilRated) return;
@@ -125,13 +124,12 @@ export function PostSessionRatingBanner({
       optimisticViewerRatingsPatch(session, isTrainer)
     );
     invalidateSessionsNow(queryClient);
-    setLocallyRated(true);
-    setHidden(true);
+    setRated(true);
     setModalOpen(false);
     onRated?.(sessionId);
   }, [queryClient, sessionId, session, isTrainer, onRated]);
 
-  if (hidden || locallyRated || !sessionId) return null;
+  if (hidden || rated === null || rated === true || !sessionId) return null;
   if (!eligible && !forcedFromDepartedStay) return null;
 
   const name =

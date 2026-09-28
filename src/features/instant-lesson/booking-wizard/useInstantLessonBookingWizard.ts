@@ -61,7 +61,26 @@ type UseWizardArgs = {
 export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: UseWizardArgs) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const { startBooking } = useInstantLesson();
+  const { startBooking, restoreBooking } = useInstantLesson();
+  // Waiting modal must not present while this pageSheet is still dismissing
+  // (stacked native modals leave an invisible layer that eats every touch).
+  const revealBookingPendingRef = useRef(false);
+  const revealBookingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const revealBookingAfterDismiss = useCallback(() => {
+    if (revealBookingTimerRef.current) {
+      clearTimeout(revealBookingTimerRef.current);
+      revealBookingTimerRef.current = null;
+    }
+    if (!revealBookingPendingRef.current) return;
+    revealBookingPendingRef.current = false;
+    restoreBooking();
+  }, [restoreBooking]);
+  useEffect(
+    () => () => {
+      if (revealBookingTimerRef.current) clearTimeout(revealBookingTimerRef.current);
+    },
+    []
+  );
   /** One key per wizard open — retries reuse it instead of minting a new lock race. */
   const bookIdempotencyKeyRef = useRef<string | null>(null);
 
@@ -167,19 +186,22 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
   const clipsQuery = useQuery({
     queryKey: queryKeys.instant.wizardClips,
     queryFn: fetchMyClipsForBooking,
-    enabled: visible && step === "clips",
+    // Web parity: locker loads on open so the clips step renders without a spinner.
+    enabled: visible,
     staleTime: 30_000,
   });
 
   const flatClips = clipsQuery.data ?? [];
+  const selectedClips = useMemo(
+    () => flatClips.filter((clip) => selectedClipIds.includes(String(clip._id))),
+    [flatClips, selectedClipIds]
+  );
 
   const toggleClip = useCallback((id: string) => {
     setSelectedClipIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
-      if (prev.length >= MAX_CLIPS) {
-        Alert.alert("Limit reached", `You can attach at most ${MAX_CLIPS} clips.`);
-        return prev;
-      }
+      // WizardStepClips shows the limit notice inline; this is the state guard.
+      if (prev.length >= MAX_CLIPS) return prev;
       return [...prev, id];
     });
   }, []);
@@ -301,7 +323,7 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
 
   const { quote: durationPreviewQuote, quoteLoading: durationQuoteLoading } =
     useSessionPricingQuote({
-      enabled: visible && step === "duration" && !!tid,
+      enabled: visible && step !== "payment" && !!tid,
       productType: "instant_lesson",
       trainerId: tid,
       expectedPrice,
@@ -394,12 +416,16 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
         trainerName: tname,
         durationMinutes,
         acceptDeadlineAt,
+        minimized: true,
       });
     },
     onSuccess: () => {
       void clearPendingPayment("instant");
+      revealBookingPendingRef.current = true;
       onDismiss();
       resetWizard();
+      // Modal onDismiss is the primary signal; this covers platforms/paths where it never fires.
+      revealBookingTimerRef.current = setTimeout(revealBookingAfterDismiss, 700);
     },
     onError: (err: unknown) => {
       const msg = getApiErrorMessage(err, "Could not book the instant lesson.");
@@ -477,24 +503,23 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
   const goNext = useCallback(() => {
     const i = wizardStepIndex(step);
     if (step === "duration" && !validateCoupon()) return;
-    if (step === "clips") {
-      // Always show the price breakup, including 100% promo (payable is $0).
-      // Send only from the payment CTA — never from this step.
-      if (requiresPayment && payableAmount > 0) {
-        void (async () => {
-          const quoteTotal = chargeTotalDollars(durationPreviewQuote) ?? payableAmount;
-          const ok = await confirmProceedToPaymentIfWalletShort(quoteTotal, (shortfall) => {
-            navigateToWalletTopUp(shortfall);
-          });
-          if (ok) setStep("payment");
-        })();
+    if (step === "confirm") {
+      // Web goNextFromConfirm: free requests send from here; paid ones continue to payment.
+      if (payableAmount <= 0) {
+        handlePayAndConfirm({ paymentIntentId: null, chargingPrice: 0 });
         return;
       }
-      setStep("payment");
+      void (async () => {
+        const quoteTotal = chargeTotalDollars(durationPreviewQuote) ?? payableAmount;
+        const ok = await confirmProceedToPaymentIfWalletShort(quoteTotal, (shortfall) => {
+          navigateToWalletTopUp(shortfall);
+        });
+        if (ok) setStep("payment");
+      })();
       return;
     }
     if (i < WIZARD_STEPS.length - 1) setStep(WIZARD_STEPS[i + 1]!);
-  }, [step, validateCoupon, requiresPayment, payableAmount, durationPreviewQuote]);
+  }, [step, validateCoupon, payableAmount, durationPreviewQuote, handlePayAndConfirm]);
 
   const goBack = useCallback(() => {
     const i = wizardStepIndex(step);
@@ -509,6 +534,7 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
   const totalSteps = WIZARD_STEPS.length;
 
   return {
+    revealBookingAfterDismiss,
     step,
     stepNum,
     totalSteps,
@@ -524,6 +550,7 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     toggleClip,
     clipsQuery,
     flatClips,
+    selectedClips,
     goNext,
     goBack,
     handlePayAndConfirm,

@@ -100,6 +100,8 @@ export function useMeetingAnnotationController({
   } | null>(null);
 
   const annotationSourcePane = useMemo((): 0 | 1 => {
+    // Expanded pane is the only one on screen — never target the hidden one.
+    if (clipFocusIndex === 0 || clipFocusIndex === 1) return clipFocusIndex;
     if (lockedDualClip && lockedAnnotPane != null) return lockedAnnotPane;
     if (
       dualClip &&
@@ -109,7 +111,6 @@ export function useMeetingAnnotationController({
     ) {
       return unlockedAnnotPane;
     }
-    if (clipFocusIndex === 0 || clipFocusIndex === 1) return clipFocusIndex;
     return activePaneIndex;
   }, [
     activePaneIndex,
@@ -204,6 +205,15 @@ export function useMeetingAnnotationController({
     if (unlockedAnnotPane == null) return;
     syncMeasuredAnnotationRect(unlockedAnnotPane);
   }, [unlockedAnnotPane, syncMeasuredAnnotationRect]);
+
+  // Expand / collapse / lock toggle re-lays out panes; re-measure once layout settles.
+  useEffect(() => {
+    syncMeasuredAnnotationRect(annotationSourcePane);
+    const raf = requestAnimationFrame(() =>
+      syncMeasuredAnnotationRect(annotationSourcePane)
+    );
+    return () => cancelAnimationFrame(raf);
+  }, [annotationSourcePane, clipFocusIndex, lockedDualClip, syncMeasuredAnnotationRect]);
 
   const handleAnnotationToggle = useCallback(() => {
     if (annotationToolbarOpen) {

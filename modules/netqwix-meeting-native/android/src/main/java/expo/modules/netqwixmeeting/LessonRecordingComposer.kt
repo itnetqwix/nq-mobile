@@ -29,7 +29,8 @@ object LessonRecordingComposer {
     val height = (probe.height / 2) * 2
     probe.recycle()
 
-    val frameDurationUs = frameDurationMs.coerceAtLeast(250) * 1000L
+    // JS passes the measured capture interval; a higher floor slows video vs audio.
+    val frameDurationUs = frameDurationMs.coerceAtLeast(33) * 1000L
     val videoFile = File.createTempFile("lesson-rec-v-", ".mp4")
     encodeVideoFromPaths(paths, width, height, frameDurationUs, videoFile, bitrate)
 

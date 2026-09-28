@@ -14,6 +14,7 @@ import {
 import { haptics } from "../../../lib/haptics";
 import { meetingTheme } from "../meetingTheme";
 import { Icon, type IconName } from "@/components/ui";
+import { LockGlyph } from "./LockGlyph";
 
 export type AnnotationTool =
   | "freehand"
@@ -205,8 +206,8 @@ export function MeetingAnnotationToolbar({
                   accessibilityLabel={lockMode ? "Unlock dual scrub" : "Lock dual scrub"}
                   accessibilityState={{ selected: lockMode }}
                 >
-                  <Icon
-                    name={lockMode ? "lock-closed" : "lock-open-outline"}
+                  <LockGlyph
+                    locked={lockMode}
                     size={ICON_SIZE}
                     color={lockMode ? meetingTheme.onPrimary : meetingTheme.text}
                   />

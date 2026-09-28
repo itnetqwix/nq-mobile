@@ -254,7 +254,7 @@ export function OnboardingWalkthrough({
         SecureStore.getItemAsync(STORAGE_KEY),
         SecureStore.getItemAsync(LEGACY_STORAGE_KEY),
         SecureStore.getItemAsync(SKIP_AUTO_KEY),
-      ]);
+      ]).catch(() => ["locked", null, null]);
       if (doneV2 || doneV1 || autoSuppressed || cancelled) return;
 
       /**

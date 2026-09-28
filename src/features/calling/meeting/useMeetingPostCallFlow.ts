@@ -26,7 +26,7 @@ import {
   runAfterLeaveReasonModalClose,
   withLeaveApiTimeout,
 } from "../liveLessonPostCallLogic";
-import { hasShownSessionRating } from "../postSessionRatingStore";
+import { confirmViewerRated } from "../postSessionRatingStore";
 import {
   fetchSessionHandoffSummary,
   fetchSessionJoinReadiness,
@@ -104,18 +104,18 @@ export function useMeetingPostCallFlow({
 
   const continueAfterWrapUp = useCallback(async () => {
     setWrapUpOpen(false);
-    const already = await hasShownSessionRating(lessonId);
+    const already = (await confirmViewerRated(lessonId, isTrainer)) === true;
     if (already) {
       setRatingDoneThisSession(true);
       void openHandoff();
       return;
     }
     setRatingsOpen(true);
-  }, [lessonId, openHandoff]);
+  }, [lessonId, isTrainer, openHandoff]);
 
   const startPostCallSteps = useCallback(async () => {
     if (!isTrainer) {
-      const already = await hasShownSessionRating(lessonId);
+      const already = (await confirmViewerRated(lessonId, isTrainer)) === true;
       if (already) setRatingDoneThisSession(true);
       if (!already) setRatingsOpen(true);
       else void openHandoff();

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type RefObject } from "react";
-import { Alert, Dimensions, PixelRatio, Platform, View } from "react-native";
+import { Alert, Dimensions, PixelRatio, View } from "react-native";
 import { captureRef } from "react-native-view-shot";
 import * as FileSystem from "expo-file-system/legacy";
 import { withLessonCaptureInsecure } from "netqwix-meeting-native";
@@ -9,11 +9,8 @@ import {
   resolvePresignedObjectKey,
 } from "../../lib/http/extractPresignedUrl";
 
-import {
-  captureClipFrameUri,
-  captureClipFrames,
-  cropFrameToZoomPan,
-} from "./captureClipScreenshot";
+import { captureClipFrameUri, cropFrameToZoomPan } from "./captureClipScreenshot";
+import { VIEW_SHOT_STRATEGIES } from "./captureLiveVideoFrame";
 import { acceptNonBlankCapture } from "./captureQuality";
 import { composeSideBySideFrames } from "./composeSideBySideFrames";
 import { normalizeReportImageKeys } from "./reportDataUtils";
@@ -148,56 +145,51 @@ export function useMeetingScreenshot({
   const tryViewShot = useCallback(
     async (ref: RefObject<View | null>, extra?: Record<string, unknown>) => {
       if (!ref.current) return null;
-      return withLessonCaptureInsecure(async () => {
-        try {
-          const captureWidth =
-            typeof extra?.width === "number" && extra.width > 0
-              ? Math.round(extra.width)
-              : SCREEN_CAPTURE_WIDTH;
-          const captureQuality =
-            typeof extra?.quality === "number" && extra.quality > 0
-              ? extra.quality
-              : CAPTURE_JPEG_QUALITY;
-          const captureOptions: Record<string, unknown> = {
-            format: "jpg",
-            quality: captureQuality,
-            result: "tmpfile",
-            width: captureWidth,
-          };
-          if (typeof extra?.height === "number" && extra.height > 0) {
-            captureOptions.height = Math.round(extra.height);
-          }
-          const { width: _w, height: _h, quality: _q, ...restExtra } = extra ?? {};
-          const uri = await captureRef(ref, {
-            ...restExtra,
-            ...captureOptions,
-          });
-          const normalized = uri.split("?")[0];
-          const info = await FileSystem.getInfoAsync(normalized);
-          if (info.exists && "size" in info && typeof info.size === "number") {
-            if (info.size >= MIN_CAPTURE_BYTES) return uri;
-          }
-        } catch (e) {
-          if (__DEV__) console.warn("[meeting] view-shot capture failed", e);
+      try {
+        const captureWidth =
+          typeof extra?.width === "number" && extra.width > 0
+            ? Math.round(extra.width)
+            : SCREEN_CAPTURE_WIDTH;
+        const captureQuality =
+          typeof extra?.quality === "number" && extra.quality > 0
+            ? extra.quality
+            : CAPTURE_JPEG_QUALITY;
+        const captureOptions: Record<string, unknown> = {
+          format: "jpg",
+          quality: captureQuality,
+          result: "tmpfile",
+          width: captureWidth,
+        };
+        if (typeof extra?.height === "number" && extra.height > 0) {
+          captureOptions.height = Math.round(extra.height);
         }
-        return null;
-      });
+        const { width: _w, height: _h, quality: _q, ...restExtra } = extra ?? {};
+        const uri = await captureRef(ref, {
+          ...restExtra,
+          ...captureOptions,
+        });
+        const normalized = uri.split("?")[0];
+        const info = await FileSystem.getInfoAsync(normalized);
+        if (info.exists && "size" in info && typeof info.size === "number") {
+          if (info.size >= MIN_CAPTURE_BYTES) return uri;
+        }
+      } catch (e) {
+        if (__DEV__) console.warn("[meeting] view-shot capture failed", e);
+      }
+      return null;
     },
     []
   );
 
   const captureViewShot = useCallback(
-    async (ref: RefObject<View | null>, extra?: Record<string, unknown>) => {
-      const strategies =
-        Platform.OS === "ios"
-          ? [{ snapshotContent: "texture" as const }, { snapshotContent: "renderInContext" as const }, {}]
-          : [{}, { snapshotContent: "texture" as const }];
-      for (const strategy of strategies) {
-        const uri = await tryViewShot(ref, { ...strategy, ...extra });
-        if (uri) return uri;
-      }
-      return null;
-    },
+    async (ref: RefObject<View | null>, extra?: Record<string, unknown>) =>
+      withLessonCaptureInsecure(async () => {
+        for (const strategy of VIEW_SHOT_STRATEGIES) {
+          const uri = await tryViewShot(ref, { ...strategy, ...extra });
+          if (uri) return uri;
+        }
+        return null;
+      }),
     [tryViewShot]
   );
 
@@ -250,11 +242,13 @@ export function useMeetingScreenshot({
       const valid = sources.filter((s) => !!s.uri);
       if (!valid.length) return null;
 
-      const frames = await captureClipFrames(valid);
-      const acceptedFrames: string[] = [];
-      for (const frame of frames) {
-        const ok = await acceptNonBlankCapture(frame);
-        if (ok) acceptedFrames.push(ok);
+      const frames = await Promise.all(
+        valid.map((s) => captureClipFrameUri(s.uri, s.progressSeconds))
+      );
+      const accepted: Array<{ uri: string; index: number }> = [];
+      for (let i = 0; i < frames.length; i++) {
+        const ok = await acceptNonBlankCapture(frames[i] ?? null);
+        if (ok) accepted.push({ uri: ok, index: i });
       }
 
       // Burn each pane onto its own frame before stacking — UV is per-clip content.
@@ -289,20 +283,28 @@ export function useMeetingScreenshot({
         return cropped ?? uri;
       };
 
-      if (acceptedFrames.length >= 2) {
+      if (accepted.length >= 2) {
+        const [a, b] = accepted as [
+          { uri: string; index: number },
+          { uri: string; index: number },
+        ];
         const [pane0, pane1] = await Promise.all([
-          burnPane(acceptedFrames[0]!, 0),
-          burnPane(acceptedFrames[1]!, 1),
+          burnPane(a.uri, a.index),
+          burnPane(b.uri, b.index),
         ]);
         const [burned0, burned1] = await Promise.all([
-          applyZoom(pane0, 0),
-          applyZoom(pane1, 1),
+          applyZoom(pane0, a.index),
+          applyZoom(pane1, b.index),
         ]);
         const composite = await captureCompositeFromFrames([burned0, burned1]);
         return acceptNonBlankCapture(composite);
       }
-      if (acceptedFrames.length === 1) {
-        return applyZoom(await burnPane(acceptedFrames[0]!, 0), 0);
+      if (accepted.length === 1) {
+        const only = accepted[0]!;
+        if (__DEV__ && valid.length >= 2) {
+          console.warn("[meeting] screenshot: one clip pane failed, saving the other");
+        }
+        return applyZoom(await burnPane(only.uri, only.index), only.index);
       }
 
       for (let i = 0; i < valid.length; i++) {
@@ -370,12 +372,17 @@ export function useMeetingScreenshot({
             : undefined;
 
         let localUri: string | null = null;
-        /** Stage view-shot already shows both panes — skip per-pane thumbnail path. */
         let usedVisibleStageShot = false;
+        const stageShotPane: 0 | 1 | null =
+          clipSources?.length === 1
+            ? (clipSources[0]!.paneIndex ?? 0)
+            : null;
 
-        if (clipSources?.length) {
-          // Fast path (web-like): snapshot the on-screen stage when VideoView
-          // captures cleanly. Falls through on black frames.
+        if (clipSources && clipSources.length >= 2) {
+          // Dual clips: per-pane grab + per-pane burn-in + side-by-side (web parity).
+          // A stage view-shot can be stacked, hide a pane, or pass with one black pane.
+          localUri = await captureFromClipSources(clipSources);
+        } else if (clipSources?.length) {
           const stageShot = await acceptNonBlankCapture(
             await captureViewShot(captureTargetRef)
           );
@@ -405,7 +412,7 @@ export function useMeetingScreenshot({
         // Stage shot / live still need burn-in (Skia rarely appears in view-shot).
         if ((!clipSources?.length || usedVisibleStageShot) && applyAnnotationBurnIn) {
           try {
-            const burned = await applyAnnotationBurnIn(localUri, null);
+            const burned = await applyAnnotationBurnIn(localUri, stageShotPane);
             const ok = await acceptNonBlankCapture(burned);
             if (ok) localUri = ok;
           } catch (e) {

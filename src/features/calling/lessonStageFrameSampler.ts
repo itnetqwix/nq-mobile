@@ -33,8 +33,11 @@ export type LessonStageFrameSamplerHandle = {
   stop: () => Promise<string[]>;
   pause: () => void;
   resume: () => void;
-  /** Ms between captured frames (for mux timing). */
-  frameDurationMs: number;
+  /**
+   * Measured ms between retained frames (for mux timing). view-shot rarely hits
+   * the requested interval, so a fixed value plays the take too fast/slow vs audio.
+   */
+  readonly frameDurationMs: number;
 };
 
 export function startLessonStageFrameSampler(
@@ -48,6 +51,10 @@ export function startLessonStageFrameSampler(
   }
 ): LessonStageFrameSamplerHandle {
   const frames: string[] = [];
+  /** Pause-adjusted capture clock per retained frame (parallel to `frames`). */
+  const frameTimes: number[] = [];
+  let pausedAt: number | null = null;
+  let pausedTotalMs = 0;
   const maxFrames = opts?.maxFrames ?? LESSON_STAGE_FRAME_MAX;
   const segmentSize = opts?.segmentSize ?? LESSON_STAGE_FRAME_SEGMENT;
   let totalCaptured = 0;
@@ -65,11 +72,13 @@ export function startLessonStageFrameSampler(
     if (frames.length < 2) return;
     flushing = true;
     const batch = frames.splice(0, frames.length);
+    const batchTimes = frameTimes.splice(0, frameTimes.length);
     try {
       await opts.onSegment(batch);
     } catch (e) {
       // Put frames back so finalize can still try a last mux.
       frames.unshift(...batch);
+      frameTimes.unshift(...batchTimes);
       if (__DEV__) {
         // eslint-disable-next-line no-console
         console.warn("[recording] segment flush failed", e);
@@ -98,12 +107,14 @@ export function startLessonStageFrameSampler(
       }
       if (uri && !stopped) {
         frames.push(uri);
+        frameTimes.push(Date.now() - pausedTotalMs);
         totalCaptured += 1;
         if (totalCaptured === 1 || totalCaptured % 50 === 0) {
           // eslint-disable-next-line no-console
           console.warn("[recording] frames", totalCaptured);
         }
-        await flushSegmentIfNeeded(false);
+        // Don't hold `capturing` while a segment encodes — that froze the stage for seconds.
+        void flushSegmentIfNeeded(false);
       }
     } finally {
       capturing = false;
@@ -116,12 +127,21 @@ export function startLessonStageFrameSampler(
   }, intervalMs);
 
   return {
-    frameDurationMs: intervalMs,
+    get frameDurationMs() {
+      if (frameTimes.length < 2) return intervalMs;
+      const span = frameTimes[frameTimes.length - 1]! - frameTimes[0]!;
+      return Math.max(1, Math.round(span / (frameTimes.length - 1)));
+    },
     pause: () => {
+      if (paused) return;
       paused = true;
+      pausedAt = Date.now();
     },
     resume: () => {
+      if (!paused) return;
       paused = false;
+      if (pausedAt != null) pausedTotalMs += Date.now() - pausedAt;
+      pausedAt = null;
     },
     stop: async () => {
       stopped = true;

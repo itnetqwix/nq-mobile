@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { meetingTheme } from "../meetingTheme";
 import type { ClipLayoutMode } from "../useClipSync";
 import { Icon, type IconName } from "@/components/ui";
+import { LockGlyph } from "./LockGlyph";
 
 /** @deprecated Unused — clip controls live on `TimeRemaining` and `ActionButtons`. */
 
@@ -52,7 +53,7 @@ export function MeetingClipToolbar({
         />
       ) : null}
       <ToolbarChip
-        icon={lockMode ? "lock-closed" : "lock-open-outline"}
+        glyph={<LockGlyph locked={lockMode} size={16} color={meetingTheme.white} />}
         label="Lock"
         active={lockMode}
         onPress={onToggleLock}
@@ -73,12 +74,14 @@ export function MeetingClipToolbar({
 
 function ToolbarChip({
   icon,
+  glyph,
   label,
   active,
   disabled,
   onPress,
 }: {
-  icon: IconName;
+  icon?: IconName;
+  glyph?: React.ReactNode;
   label: string;
   active?: boolean;
   disabled?: boolean;
@@ -91,7 +94,7 @@ function ToolbarChip({
       disabled={disabled}
       accessibilityRole="button"
     >
-      <Icon name={icon} size={16} color={meetingTheme.white} />
+      {glyph ?? (icon ? <Icon name={icon} size={16} color={meetingTheme.white} /> : null)}
       <Text style={styles.chipText}>{label}</Text>
     </Pressable>
   );

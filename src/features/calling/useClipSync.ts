@@ -1383,7 +1383,6 @@ export function useClipSync({
       lockModeRef.current = next;
       setLockMode(next);
       if (!next) {
-        setClipFocusIndex(null);
         setLockProgresses([0, 0]);
         setLockPoint(0);
         pendingPlayAfterLockRef.current = null;

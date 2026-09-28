@@ -40,7 +40,7 @@
       id: "wizard-step-clips"
     timeout: 20000
 - tapOn:
-    id: "wizard-clips-skip"
+    id: "wizard-clips-continue"
 - extendedWaitUntil:
     visible:
       id: "schedule-step-promo"

@@ -137,7 +137,6 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
               flatClips={w.flatClips}
               selectedClipIds={w.selectedClipIds}
               onToggleClip={w.toggleClip}
-              onSkip={w.goNext}
               onNext={w.goNext}
             />
           )}
@@ -224,6 +223,7 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
               walletAmount={w.walletAmount}
               couponCode={w.couponCode}
               selectedClipIds={w.selectedClipIds}
+              selectedClips={w.selectedClips}
               isSubmitting={w.submitIsPending}
               onSubmit={async () => {
                 const ok = await w.renewHoldIfNeeded();

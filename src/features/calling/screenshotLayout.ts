@@ -3,8 +3,9 @@ export function resolveScreenshotClipPanes(args: {
   clipCount: number;
   clipFocusIndex: 0 | 1 | null | undefined;
 }): Array<0 | 1> {
-  if (args.clipFocusIndex === 0 || args.clipFocusIndex === 1) {
-    return [args.clipFocusIndex];
+  const focus = args.clipFocusIndex;
+  if ((focus === 0 || focus === 1) && focus < args.clipCount) {
+    return [focus];
   }
   if (args.clipCount >= 2) return [0, 1];
   return [0];

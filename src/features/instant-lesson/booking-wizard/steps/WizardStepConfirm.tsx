@@ -1,99 +1,117 @@
-import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ConnectedPulse } from "../../../../lib/motion/FadeInView";
-import { LoadingSuccessLabel } from "../../../../lib/motion/LoadingSuccessLabel";
-import { radii, space, useStaticStyles, useThemeColors } from "../../../../theme";
-import { INSTANT_LESSON_DURATIONS } from "../constants";
+import React, { useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Avatar, Icon } from "@/components/ui";
+import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../../theme";
+import { reviewContinueLabel } from "../constants";
 import { useSharedStepStyles } from "../sharedStepStyles";
 import { PricingBreakdownSummary } from "../../../payments/PricingBreakdownSummary";
 import type { PricingQuote } from "../../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../../payments/pricingTypes";
-import { resolveMixedPortions } from "../../../payments/wizardPaymentLogic";
-import { Icon } from "@/components/ui";
+import { RecordingCheckoutToggle } from "../../../booking/RecordingCheckoutToggle";
+import type { ClipRow } from "../../instantLessonClipsApi";
+import { AttachedClipsRow } from "../../components/ReviewClipChip";
+import type { WizardTrainer } from "../types";
 
 type PromoResultShape = {
   valid: boolean;
   discount_amount?: number;
-  final_amount?: number;
   display_label?: string;
 };
 
 type Props = {
+  trainer: WizardTrainer;
   trainerName: string;
   durationMinutes: number;
   selectedClipIds: string[];
-  couponCode: string;
+  selectedClips: ClipRow[];
   expectedPrice: number;
   promoResult: PromoResultShape | null;
   promoDiscountAmount?: number;
   promoLabel?: string;
-  chargingPrice: number;
   pricingQuote?: PricingQuote | null;
-  confirmQuoteLoading?: boolean;
+  quoteLoading?: boolean;
   hourlyRate?: number;
-  payableAmount?: number;
-  paymentMethod?: "wallet" | "card" | "mixed";
-  walletAmount?: number;
+  payableAmount: number;
   isSubmitting: boolean;
-  onSubmit: () => void;
+  onContinue: () => void;
 };
 
+/** Web InstantReviewStep parity — last look before payment. */
 export function WizardStepConfirm({
+  trainer,
   trainerName,
   durationMinutes,
   selectedClipIds,
-  couponCode,
+  selectedClips,
   expectedPrice,
   promoResult,
   promoDiscountAmount = 0,
   promoLabel,
-  chargingPrice,
   pricingQuote,
-  confirmQuoteLoading = false,
+  quoteLoading = false,
   hourlyRate = 0,
   payableAmount,
-  paymentMethod,
-  walletAmount,
   isSubmitting,
-  onSubmit,
+  onContinue,
 }: Props) {
   const c = useThemeColors();
-  const sharedStepStyles = useSharedStepStyles();
-  const styles = useConfirmStyles();
-  const lengthLabel =
-    INSTANT_LESSON_DURATIONS.find((d) => d.minutes === durationMinutes)?.label ?? `${durationMinutes} min`;
-  const chargeTotal =
-    chargeTotalDollars(pricingQuote) ?? (chargingPrice > 0 ? chargingPrice : undefined);
-  const mixedSplit =
-    paymentMethod === "mixed" && walletAmount != null && chargeTotal != null
-      ? resolveMixedPortions(chargeTotal, walletAmount)
-      : null;
+  const shared = useSharedStepStyles();
+  const styles = useStyles();
+  const [requestTime] = useState(() =>
+    new Date().toLocaleString(undefined, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    })
+  );
+  const isFree = payableAmount <= 0;
+  const chargeTotal = chargeTotalDollars(pricingQuote) ?? payableAmount;
+  const rows: Array<[string, string]> = [
+    ["Session", "Instant lesson"],
+    ["Duration", `${durationMinutes} minutes`],
+    ["Request time", requestTime || "Now"],
+    ["Videos", selectedClipIds.length ? `${selectedClipIds.length} attached` : "None"],
+  ];
 
   return (
-    <View style={sharedStepStyles.card}>
-      <Text style={sharedStepStyles.sectionTitle}>Review & send</Text>
-      <View style={styles.summaryBox}>
-        <View style={styles.summaryLine}>
-          <Text style={styles.summaryKey}>Coach</Text>
-          <Text style={styles.summaryValue}>{trainerName}</Text>
+    <View testID="wizard-step-confirm" style={shared.card}>
+      <View style={styles.headRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.eyebrow}>REVIEW REQUEST</Text>
+          <Text style={styles.headTitle}>Instant lesson request</Text>
         </View>
-        <View style={styles.summaryLine}>
-          <Text style={styles.summaryKey}>Length</Text>
-          <Text style={styles.summaryValue}>{lengthLabel}</Text>
+        <View style={styles.badge}>
+          <Icon name="flash" size={11} color={c.warningText} />
+          <Text style={styles.badgeText}>INSTANT</Text>
         </View>
-        <View style={styles.summaryLine}>
-          <Text style={styles.summaryKey}>Clips</Text>
-          <Text style={styles.summaryValue}>
-            {selectedClipIds.length === 0 ? "None" : `${selectedClipIds.length} selected`}
-          </Text>
-        </View>
-        {couponCode.trim() ? (
-          <View style={styles.summaryLine}>
-            <Text style={styles.summaryKey}>Promo</Text>
-            <Text style={styles.summaryValue}>{couponCode.trim()}</Text>
-          </View>
-        ) : null}
       </View>
+
+      <View style={styles.trainerRow}>
+        <Avatar user={trainer} name={trainerName} size="md" />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.trainerName} numberOfLines={1}>
+            {trainerName}
+          </Text>
+          <Text style={shared.mutedSmall}>Your Expert</Text>
+        </View>
+      </View>
+
+      <View style={{ gap: 10 }}>
+        {rows.map(([k, v]) => (
+          <View key={k} style={styles.row}>
+            <Text style={styles.rowKey}>{k}</Text>
+            <Text style={styles.rowValue}>{v}</Text>
+          </View>
+        ))}
+      </View>
+
+      <RecordingCheckoutToggle />
+
+      <AttachedClipsRow clips={selectedClips} />
+
+      <View style={styles.divider} />
       <PricingBreakdownSummary
         sessionSubtotal={expectedPrice}
         pricingQuote={pricingQuote}
@@ -107,66 +125,71 @@ export function WizardStepConfirm({
               : undefined
         }
         promoLabel={promoLabel ?? promoResult?.display_label}
-        walletPortionDollars={mixedSplit?.canPayMixed ? mixedSplit.walletPortion : undefined}
         durationMinutes={durationMinutes}
         hourlyRate={hourlyRate}
-        quoteLoading={confirmQuoteLoading}
+        quoteLoading={quoteLoading}
       />
-      {mixedSplit?.canPayMixed ? (
-        <Text style={sharedStepStyles.muted}>
-          Paid ${mixedSplit.walletPortion.toFixed(2)} from wallet + $
-          {mixedSplit.cardPortion.toFixed(2)} from card.
-        </Text>
-      ) : null}
-      <Text style={sharedStepStyles.muted}>
-        We create the instant booking, attach any clips you choose, then send the request to the coach.
+
+      <Text style={shared.mutedSmall}>
+        Confirm to continue to secure payment. Your Expert is notified only after payment is
+        complete. You can cancel from the waiting screen if they do not accept within 2 minutes.
       </Text>
 
       <Pressable
-        style={[sharedStepStyles.primaryBtn, isSubmitting && sharedStepStyles.btnDisabled]}
-        disabled={isSubmitting}
-        onPress={onSubmit}
+        testID="wizard-confirm-continue"
+        style={[shared.primaryBtn, (isSubmitting || (quoteLoading && !isFree)) && shared.btnDisabled]}
+        disabled={isSubmitting || (quoteLoading && !isFree)}
+        onPress={onContinue}
+        accessibilityRole="button"
       >
         {isSubmitting ? (
-          <View style={styles.submittingRow}>
-            <ConnectedPulse style={styles.confirmIcons}>
-              <Icon name="checkmark-circle" size={22} color={c.success} />
-              <Icon name="calendar" size={20} color={c.brandNavy} />
-            </ConnectedPulse>
-            <LoadingSuccessLabel loading color={c.brandTextOn}>
-              <Text style={sharedStepStyles.primaryBtnText}>Send request to coach</Text>
-            </LoadingSuccessLabel>
-          </View>
+          <ActivityIndicator color={c.brandTextOn} />
         ) : (
-          <>
-            <Icon name="flash" size={18} color={c.brandTextOn} />
-            <Text style={sharedStepStyles.primaryBtnText}>Send request to coach</Text>
-          </>
+          <Icon name="flash" size={16} color={c.brandTextOn} />
         )}
+        <Text style={shared.primaryBtnText}>{reviewContinueLabel(chargeTotal, isFree)}</Text>
       </Pressable>
     </View>
   );
 }
 
-function useConfirmStyles() {
-  return useStaticStyles((palette) =>
+function useStyles() {
+  return useStaticStyles((p) =>
     StyleSheet.create({
-      summaryBox: {
-        backgroundColor: palette.surfaceMuted,
-        borderRadius: radii.md,
-        padding: space.md,
-        gap: 8,
-        marginTop: 4,
-      },
-      summaryLine: {
+      headRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
+      eyebrow: { ...typography.caption, fontSize: 10, fontWeight: "700", letterSpacing: 0.8, color: p.textMuted },
+      headTitle: { ...typography.bodyMd, fontWeight: "700", color: p.text, marginTop: 2 },
+      badge: {
         flexDirection: "row",
-        alignItems: "flex-start",
-        gap: 12,
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 999,
+        backgroundColor: p.warningSubtle,
       },
-      summaryKey: { fontSize: 15, fontWeight: "700", color: palette.iconPrimary, width: 76 },
-      summaryValue: { flex: 1, fontSize: 15, color: palette.text },
-      submittingRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
-      confirmIcons: { flexDirection: "row", alignItems: "center", gap: 10 },
+      badgeText: {
+        ...typography.caption,
+        fontSize: 10,
+        fontWeight: "700",
+        letterSpacing: 0.6,
+        color: p.warningText,
+      },
+      trainerRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        padding: space.sm,
+        borderRadius: radii.md,
+        borderWidth: 1,
+        borderColor: p.border,
+        backgroundColor: p.surfaceMuted,
+      },
+      trainerName: { ...typography.bodyMd, fontWeight: "700", color: p.text },
+      row: { flexDirection: "row", justifyContent: "space-between", gap: space.md },
+      rowKey: { ...typography.caption, fontWeight: "600", color: p.textMuted },
+      rowValue: { ...typography.caption, fontWeight: "600", color: p.text, flexShrink: 1, textAlign: "right" },
+      divider: { height: StyleSheet.hairlineWidth, backgroundColor: p.border },
     })
   );
 }

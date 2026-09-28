@@ -3,8 +3,9 @@
  */
 
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { Icon } from "@/components/ui";
 import { ClipPlaybackControls } from "./ClipPlaybackControls";
 import { ClipPlayer } from "./ClipPlayer";
 import { ClipZoomControls } from "./ClipZoomControls";
@@ -25,8 +26,12 @@ type Props = {
     layout: { x: number; y: number; width: number; height: number }
   ) => void;
   capturing?: boolean;
-  /** When set, show only this pane at full height (annotation / focus mode). */
+  /** Expanded ("big screen") pane — shared clipFocusIndex, synced over socket. */
   focusPaneIndex?: 0 | 1 | null;
+  /** Trainer: expand / collapse a pane (web double-click parity). */
+  onToggleExpand?: (paneIndex: 0 | 1) => void;
+  /** Pane currently receiving annotations — outlined while drawing. */
+  annotatingPaneIndex?: 0 | 1 | null;
   /** Hide shared timeline while annotating so controls do not overlap. */
   hideTimeline?: boolean;
   /** Locked playback — shared timeline scrubs both panes via lockProgresses. */
@@ -48,6 +53,8 @@ export function LockedDualClipStage({
   onPaneLayout,
   capturing = false,
   focusPaneIndex = null,
+  onToggleExpand,
+  annotatingPaneIndex = null,
   hideTimeline = false,
   seekEnabled = true,
   paneLabels,
@@ -66,7 +73,13 @@ export function LockedDualClipStage({
           return (
             <View
               key={paneIndex}
-              style={[styles.pane, singlePaneFocus && styles.paneFocused]}
+              style={[
+                styles.pane,
+                singlePaneFocus && styles.paneFocused,
+                !singlePaneFocus &&
+                  annotatingPaneIndex === paneIndex &&
+                  styles.paneAnnotating,
+              ]}
               onLayout={(e) => {
                 const { x, y, width, height } = e.nativeEvent.layout;
                 onPaneLayout?.(paneIndex, { x, y, width, height });
@@ -86,6 +99,31 @@ export function LockedDualClipStage({
                   onZoomIn={paneProps.onZoomIn}
                   onZoomOut={paneProps.onZoomOut}
                 />
+              ) : null}
+              {!capturing && isTrainer && onToggleExpand ? (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.expandBtn,
+                    focusPaneIndex === paneIndex && styles.expandBtnActive,
+                    pressed && { opacity: 0.85 },
+                  ]}
+                  hitSlop={8}
+                  onPress={() => onToggleExpand(paneIndex)}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    focusPaneIndex === paneIndex ? "Exit expanded clip" : "Expand clip"
+                  }
+                >
+                  <Icon
+                    name={focusPaneIndex === paneIndex ? "contract-outline" : "expand-outline"}
+                    size={16}
+                    color={
+                      focusPaneIndex === paneIndex
+                        ? meetingTheme.onPrimary
+                        : meetingTheme.white
+                    }
+                  />
+                </Pressable>
               ) : null}
             </View>
           );
@@ -136,6 +174,25 @@ const styles = StyleSheet.create({
   },
   paneFocused: {
     minHeight: 200,
+  },
+  paneAnnotating: {
+    borderWidth: 2,
+    borderColor: meetingTheme.annotationHighlight,
+  },
+  expandBtn: {
+    position: "absolute",
+    right: 8,
+    bottom: 8,
+    zIndex: 12,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  expandBtnActive: {
+    backgroundColor: meetingTheme.primary,
   },
   paneBadge: {
     position: "absolute",

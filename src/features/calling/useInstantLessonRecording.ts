@@ -24,7 +24,7 @@ const FRAME_PROBE_ATTEMPTS = 5;
 const FRAME_PROBE_GAP_MS = 300;
 const AUTO_RETRY_MAX = 3;
 const AUTO_RETRY_MS = 1500;
-import { muxLessonRecordingUpload, composeLessonRecordingSegment } from "./lessonRecordingCompose";
+import { muxLessonRecordingUpload } from "./lessonRecordingCompose";
 import {
   LESSON_STAGE_FRAME_FPS_CAP,
   LESSON_STAGE_FRAME_SAMPLER_ENABLED,
@@ -148,7 +148,6 @@ export function useInstantLessonRecording({
   const captureModeRef = useRef<"view_shot" | "native_screen">("view_shot");
   captureModeRef.current = captureMode;
   const frameSamplerRef = useRef<LessonStageFrameSamplerHandle | null>(null);
-  const videoSegmentsRef = useRef<string[]>([]);
   const captureBurstRef = useRef(0);
   const captureStartedAtRef = useRef<number | null>(null);
   const segmentStartedAtRef = useRef<number | null>(null);
@@ -359,53 +358,13 @@ export function useInstantLessonRecording({
       const intervalMs = Math.round(1000 / cappedFps);
       // eslint-disable-next-line no-console
       console.warn("[recording] sampler start", { fps: cappedFps, intervalMs });
+      // ponytail: no mid-lesson segment flush — segments were never concatenated,
+      // so a take saved only its last ~4s. Frames stay on disk (native compose
+      // decodes one at a time); ceiling is LESSON_STAGE_FRAME_MAX JPEGs of tmp
+      // disk. Upgrade path: Android MediaProjection like iOS ReplayKit.
       frameSamplerRef.current = startLessonStageFrameSampler(
         captureRecordingFrame,
-        intervalMs,
-        {
-          onSegment: async (frameUris) => {
-            const meta = captureMetaRef.current;
-            const sized = meta
-              ? await scaleFrameUrisToCaptureSize(frameUris, meta)
-              : frameUris;
-            const mp4 = await composeLessonRecordingSegment({
-              frameUris: sized,
-              frameDurationMs: intervalMs,
-              bitrate: meta?.bitrate && meta.bitrate > 0 ? meta.bitrate : undefined,
-            });
-            for (const uri of frameUris) {
-              const normalized = uri.startsWith("file://")
-                ? uri
-                : uri.startsWith("/")
-                  ? `file://${uri}`
-                  : uri;
-              await FileSystem.deleteAsync(normalized, {
-                idempotent: true,
-              }).catch(() => undefined);
-            }
-            if (sized !== frameUris) {
-              for (const uri of sized) {
-                if (frameUris.includes(uri)) continue;
-                const normalized = uri.startsWith("file://")
-                  ? uri
-                  : uri.startsWith("/")
-                    ? `file://${uri}`
-                    : uri;
-                await FileSystem.deleteAsync(normalized, {
-                  idempotent: true,
-                }).catch(() => undefined);
-              }
-            }
-            if (mp4) {
-              videoSegmentsRef.current.push(mp4);
-              // eslint-disable-next-line no-console
-              console.warn("[recording] segment flushed", {
-                segments: videoSegmentsRef.current.length,
-                frames: frameUris.length,
-              });
-            }
-          },
-        }
+        intervalMs
       );
     },
     [captureRecordingFrame, gate?.recording_fps]
@@ -556,14 +515,11 @@ export function useInstantLessonRecording({
       // Keep intentionalCaptureRef until native/view-shot stop finishes so
       // UIScreen.isCaptured teardown does not trip the OS capture lock.
       const sampler = frameSamplerRef.current;
-      const frameDurationMs = sampler?.frameDurationMs;
       const frames = await stopStageSampler();
-      const segments = [...videoSegmentsRef.current];
-      videoSegmentsRef.current = [];
+      const frameDurationMs = sampler?.frameDurationMs;
       // eslint-disable-next-line no-console
       console.warn("[recording] finalize", {
-        remainingFrames: frames.length,
-        segments: segments.length,
+        frames: frames.length,
         frameDurationMs,
         silent,
       });
@@ -642,7 +598,7 @@ export function useInstantLessonRecording({
       }
       clearIntentionalCapture();
 
-      if (!audioUri && frames.length < 2 && segments.length === 0) {
+      if (!audioUri && frames.length < 2) {
         setUploadError("Nothing to save — no frames or audio captured.");
         return;
       }
@@ -670,9 +626,15 @@ export function useInstantLessonRecording({
         frameUris: sizedFrames,
         audioUri,
         frameDurationMs,
-        segmentUris: segments,
         bitrate: meta.bitrate > 0 ? meta.bitrate : undefined,
       });
+      void Promise.all(
+        [...new Set([...frames, ...sizedFrames])].map((uri) =>
+          FileSystem.deleteAsync(uri.startsWith("/") ? `file://${uri}` : uri, {
+            idempotent: true,
+          }).catch(() => undefined)
+        )
+      );
       if (!asset) {
         throw new Error("Could not prepare the recording file.");
       }
@@ -876,7 +838,6 @@ export function useInstantLessonRecording({
         return false;
       }
       captureMetaRef.current = { ...size, device_class: deviceClass };
-      videoSegmentsRef.current = [];
       startedRef.current = true;
       intentionalCaptureRef.current = true;
       if (!insecureHoldActiveRef.current) {
@@ -914,6 +875,50 @@ export function useInstantLessonRecording({
       nativeRecordActiveRef.current = false;
       captureModeRef.current = "view_shot";
       setCaptureMode("view_shot");
+
+      // Bounded probe — readiness only; frame is discarded. Runs before the mic
+      // starts so audio does not lead the first video frame by the probe time.
+      let firstFrame: string | null = null;
+      for (let i = 0; i < FRAME_PROBE_ATTEMPTS; i++) {
+        try {
+          firstFrame = await captureRecordingFrame();
+        } catch {
+          firstFrame = null;
+        }
+        if (firstFrame) break;
+        if (i < FRAME_PROBE_ATTEMPTS - 1) {
+          await new Promise<void>((r) => setTimeout(r, FRAME_PROBE_GAP_MS));
+        }
+      }
+      if (firstFrame) {
+        const probe = firstFrame.startsWith("file://")
+          ? firstFrame
+          : firstFrame.startsWith("/")
+            ? `file://${firstFrame}`
+            : firstFrame;
+        await FileSystem.deleteAsync(probe, { idempotent: true }).catch(
+          () => undefined
+        );
+      } else if (manual) {
+        // Manual Record needs a visible stage — don't soft-start into audio-only.
+        startedRef.current = false;
+        clearIntentionalCapture(0);
+        if (insecureHoldActiveRef.current) {
+          releaseLessonCaptureInsecureHold();
+          insecureHoldActiveRef.current = false;
+        }
+        captureMetaRef.current = null;
+        Alert.alert(
+          "Recording",
+          "Lesson screen capture is not ready yet. Keep the lesson on screen and try Record again."
+        );
+        return false;
+      } else {
+        console.warn(
+          "[recording] stage probe missed — soft-start with sampler"
+        );
+      }
+
       const audioStart = await startInstantLessonAudioCapture();
       if (!audioStart.ok) {
         startedRef.current = false;
@@ -940,52 +945,7 @@ export function useInstantLessonRecording({
         }
         return false;
       }
-      const cap = audioStart.handle;
-      captureRef.current = cap;
-
-      // Bounded probe — readiness only; frame is discarded.
-      let firstFrame: string | null = null;
-      for (let i = 0; i < FRAME_PROBE_ATTEMPTS; i++) {
-        try {
-          firstFrame = await captureRecordingFrame();
-        } catch {
-          firstFrame = null;
-        }
-        if (firstFrame) break;
-        if (i < FRAME_PROBE_ATTEMPTS - 1) {
-          await new Promise<void>((r) => setTimeout(r, FRAME_PROBE_GAP_MS));
-        }
-      }
-      if (firstFrame) {
-        const probe = firstFrame.startsWith("file://")
-          ? firstFrame
-          : firstFrame.startsWith("/")
-            ? `file://${firstFrame}`
-            : firstFrame;
-        await FileSystem.deleteAsync(probe, { idempotent: true }).catch(
-          () => undefined
-        );
-      } else if (manual) {
-        // Manual Record needs a visible stage — don't soft-start into audio-only.
-        startedRef.current = false;
-        clearIntentionalCapture(0);
-        captureRef.current = null;
-        await cap.stop().catch(() => null);
-        if (insecureHoldActiveRef.current) {
-          releaseLessonCaptureInsecureHold();
-          insecureHoldActiveRef.current = false;
-        }
-        captureMetaRef.current = null;
-        Alert.alert(
-          "Recording",
-          "Lesson screen capture is not ready yet. Keep the lesson on screen and try Record again."
-        );
-        return false;
-      } else {
-        console.warn(
-          "[recording] stage probe missed — soft-start with sampler"
-        );
-      }
+      captureRef.current = audioStart.handle;
 
       const now = Date.now();
       captureStartedAtRef.current = now;

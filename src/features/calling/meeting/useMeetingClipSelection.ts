@@ -257,11 +257,15 @@ export function useMeetingClipSelection({
     clipDurations,
   ]);
 
-  const [debouncedSeekHint, setDebouncedSeekHint] = useState(clipSync.seekHint);
+  const [traineeSeekHint, setDebouncedSeekHint] = useState(clipSync.seekHint);
+  // Trainer scrub emits a new seekHint per drag frame; mirroring it through
+  // effect state doubled every render and tripped React's nested-update limit.
+  const debouncedSeekHint = isTrainer ? clipSync.seekHint : traineeSeekHint;
 
   useEffect(() => {
+    if (isTrainer) return;
     const hint = clipSync.seekHint;
-    if (!hint || isTrainer) {
+    if (!hint) {
       setDebouncedSeekHint(hint);
       return;
     }
@@ -286,7 +290,7 @@ export function useMeetingClipSelection({
   }, [clipSync.selectedClips]);
 
   const lockedDualClip = dualClip && clipSync.lockMode;
-  const clipFocusIndex = lockedDualClip ? null : clipSync.clipFocusIndex;
+  const clipFocusIndex = clipSync.clipFocusIndex;
 
   const lockedProgress = useMemo(() => {
     return resolveLockedTimelineProgress(clipProgresses, clipDurations);

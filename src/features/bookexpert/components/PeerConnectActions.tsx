@@ -91,7 +91,7 @@ export function PeerConnectActions({ peerId, currentUserId, enabled }: Props) {
     return (
       <View style={styles.wrap}>
         <View style={styles.friendsChip}>
-          <Icon name="checkmark-circle" size={16} color={c.success} />
+          <Icon name="checkmark-circle" size={15} color={c.success} />
           <Text style={styles.friendsText}>
             {t("community.friends", { defaultValue: "Friends" })}
           </Text>
@@ -130,6 +130,7 @@ export function PeerConnectActions({ peerId, currentUserId, enabled }: Props) {
         ]}
         onPress={onPress}
         disabled={busy}
+        hitSlop={6}
         accessibilityRole="button"
       >
         {busy ? (
@@ -156,17 +157,16 @@ export function PeerConnectActions({ peerId, currentUserId, enabled }: Props) {
 function makeStyles(c: AppColors) {
   return StyleSheet.create({
     wrap: {
-      marginTop: space.sm,
-      width: "100%",
-      alignItems: "stretch",
+      minHeight: 36,
+      justifyContent: "center",
     },
     connectBtn: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 8,
-      minHeight: 44,
-      borderRadius: radii.md,
+      gap: 6,
+      minHeight: 36,
+      borderRadius: radii.pill,
       backgroundColor: c.brandNavy,
       paddingHorizontal: space.md,
     },
@@ -179,9 +179,9 @@ function makeStyles(c: AppColors) {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 8,
-      minHeight: 44,
-      borderRadius: radii.md,
+      gap: 6,
+      minHeight: 36,
+      borderRadius: radii.pill,
       backgroundColor: c.warning + "22",
       paddingHorizontal: space.md,
     },
@@ -194,12 +194,15 @@ function makeStyles(c: AppColors) {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 6,
-      minHeight: 40,
+      gap: 4,
+      minHeight: 32,
+      paddingHorizontal: 12,
+      borderRadius: radii.pill,
+      backgroundColor: c.success + "18",
     },
     friendsText: {
       ...typography.bodySm,
-      fontWeight: "600",
+      fontWeight: "700",
       color: c.success,
     },
   });
