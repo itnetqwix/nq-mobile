@@ -15,6 +15,7 @@ import { optimisticViewerRatingsPatch } from "../../../lib/sessions/sessionRatin
 import { reportOpsEvent } from "../../ops/opsEventsApi";
 import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
 import { clipIdOf } from "../clipSyncUtils";
+import { meetingTheme } from "../meetingTheme";
 import { ClipPickerModal } from "../components/ClipPickerModal";
 import { ExtensionWaitingForCoachModal } from "../components/ExtensionWaitingForCoachModal";
 import { RatingsModal } from "../components/RatingsModal";
@@ -547,7 +548,7 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
 const styles = StyleSheet.create({
   dim: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: meetingTheme.modalBackdrop,
     zIndex: 40,
   },
 });

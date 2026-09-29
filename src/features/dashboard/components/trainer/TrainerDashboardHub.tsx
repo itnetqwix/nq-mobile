@@ -325,7 +325,7 @@ function TrainerDashboardHubInner({
 
       <TrainerReviewHubCard />
 
-      <TrainerInsightsCard />
+      <TrainerInsightsCard onPress={() => onOpenSurface("trainerInsights")} />
 
       <TrainerLockerSection accountType={accountType} onOpenFeature={onOpenFeature} onOpenSurface={onOpenSurface} />
 

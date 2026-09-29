@@ -9,7 +9,7 @@
  */
 
 import { type AppColors, colorsDark, colorsLight } from "./colors";
-export { useTheme, useThemeColors, ThemeProvider, type ThemeMode } from "./ThemeContext";
+export { useTheme, useThemeColors, ThemeProvider, LightThemeScope, type ThemeMode } from "./ThemeContext";
 export { useThemedStyles } from "./useThemedStyles";
 export { useStaticStyles } from "./useStaticStyles";
 export { buildNavigationTheme } from "./navigationTheme";

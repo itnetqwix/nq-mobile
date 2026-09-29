@@ -135,7 +135,6 @@ const styles = StyleSheet.create({
     marginTop: space.sm,
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
     gap: space.sm,
   },
   retry: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },

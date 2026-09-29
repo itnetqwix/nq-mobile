@@ -590,6 +590,16 @@
       "close": "Close gallery",
       "continue": "Continue lesson"
     },
+    "recordingUpload": {
+      "saving": "Saving recording · {{percent}}%",
+      "savingMany": "Saving {{count}} recordings · {{percent}}%",
+      "saved": "Saved to Session recordings",
+      "audioSaved": "Audio saved to Session recordings",
+      "failed": "Recording upload failed",
+      "retry": "Retry",
+      "dismiss": "Dismiss upload error",
+      "handoffSaving": "Saving privately… {{percent}}%. You can leave — it keeps uploading."
+    },
     "screenshotDetails": {
       "modalTitle": "Screenshot details",
       "titleLabel": "Title",
@@ -1324,7 +1334,109 @@
     "earnings": "Earnings",
     "conversion": "View → booking",
     "repeat": "Repeat students",
-    "rating": "Rating"
+    "rating": "Rating",
+    "openAll": "See all insights",
+    "screenTitle": "Insights",
+    "planLine": "{{plan}} plan · up to {{range}} of history",
+    "suggestsPrefix": "NetQwix suggests:",
+    "suggestsTitle": "NetQwix suggests",
+    "numbersTitle": "Your numbers",
+    "range": {
+      "days": "{{n}} days",
+      "year": "12 months"
+    },
+    "rangeLockedTitle": "{{range}} of history is part of {{plan}}",
+    "rangeLockedBody": "Your {{current}} plan shows up to {{max}}. Upgrade your locker plan to look further back.",
+    "heroEyebrow": "Earned in the last {{range}}",
+    "heroSummary": "{{views}} people viewed your profile and {{bookings}} booked a session.",
+    "heroSummaryNoViews": "No profile views yet in this period — the tips below help you get discovered.",
+    "vsBefore": "Arrows compare with the {{range}} before.",
+    "before": "Before: {{value}}",
+    "reviewsCount": "{{count}} reviews",
+    "noReviews": "No reviews yet",
+    "stat": {
+      "bookings": "Bookings",
+      "views": "Profile views",
+      "enthusiasts": "Enthusiasts",
+      "earnings": "Earnings",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "checkouts": "Checkout starts",
+      "rating": "Rating"
+    },
+    "rate": {
+      "viewToBooking": {
+        "label": "Views that became bookings",
+        "hint": "Out of everyone who opened your profile"
+      },
+      "checkoutToBooking": {
+        "label": "Checkouts that finished",
+        "hint": "Started paying and completed the booking"
+      },
+      "completionRate": {
+        "label": "Lessons completed",
+        "hint": "Completed vs cancelled sessions"
+      },
+      "repeatStudentRate": {
+        "label": "Enthusiasts who came back",
+        "hint": "Booked you two or more times"
+      }
+    },
+    "funnelTitle": "From view to lesson",
+    "funnelStep": "{{n}} of {{prev}} made it to this step ({{rate}})",
+    "funnel": {
+      "views": "Viewed your profile",
+      "checkouts": "Started checkout",
+      "bookings": "Booked a session",
+      "completed": "Finished the lesson"
+    },
+    "trendTitle": "Over time",
+    "byWeek": "Each bar is one week (starting Monday).",
+    "byMonth": "Each bar is one month.",
+    "whenTitle": "When and who",
+    "busiestDays": "Busiest days",
+    "peakHours": "Peak lesson times",
+    "hourPill": "{{hour}} · {{count}} lessons",
+    "peakHint": "Keep these times open in your schedule — that is when enthusiasts book you.",
+    "topEnthusiasts": "Top enthusiasts",
+    "sessionsCount": "{{count}} sessions",
+    "noLessons": "No lessons in this period yet.",
+    "weekday": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    },
+    "unlockWith": "Unlock with {{plan}}",
+    "locked": {
+      "funnel": "See where enthusiasts drop off between viewing your profile and finishing a lesson.",
+      "trend": "Week-by-week bookings and earnings, so you can spot slow weeks early.",
+      "breakdown": "Your busiest days, peak lesson times and the enthusiasts who book you most."
+    },
+    "ladderTitle": "What each locker plan shows",
+    "yourPlan": "Your plan",
+    "comparePlans": "Compare locker plans",
+    "ladder": {
+      "history": "Up to {{range}}",
+      "snapshot": "Key numbers",
+      "tips": "NetQwix tips",
+      "funnel": "Booking funnel",
+      "trend": "Weekly trends",
+      "busiest": "Busiest days & times",
+      "topEnthusiasts": "Top enthusiasts",
+      "yearHistory": "Full year of history"
+    },
+    "actions": {
+      "plans": "See plans",
+      "schedule": "Open schedule",
+      "profile": "Edit profile",
+      "reviews": "Reply to reviews"
+    },
+    "errorTitle": "Couldn’t load your insights",
+    "errorBody": "Check your connection and try again."
   },
   "trainerAvailability": {
     "timezoneTitle": "Availability timezone",
@@ -3045,6 +3157,14 @@
     "offline": "Offline",
     "instantLesson": "Instant lesson",
     "instantOfflineHint": "This expert is offline. Schedule a session or check back when they're live.",
+    "instantCardLive": "{{name}} is live now",
+    "instantCardTitle": "Get a lesson with {{name}} right now",
+    "instantCardBody": "No calendar, no waiting. Send a request and start a live video lesson in minutes.",
+    "instantStepPick": "Pick length & clips",
+    "instantStepAccept": "{{name}} accepts (≤2 min)",
+    "instantStepLive": "Go live",
+    "instantCardCta": "Start instant lesson",
+    "instantCardRefund": "Your payment is held and fully refunded if {{name}} doesn't accept.",
     "schedule": "Schedule",
     "todayAvailability": "Today's availability",
     "slotsLeftToday": "{{count}} bookable time left today",

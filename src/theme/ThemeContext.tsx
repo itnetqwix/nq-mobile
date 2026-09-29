@@ -107,6 +107,16 @@ export function useTheme(): ThemeContextValue {
   return ctx;
 }
 
+/** Forces the light palette for a subtree (white in-call modal cards over the dark stage). */
+export function LightThemeScope({ children }: { children: React.ReactNode }) {
+  const parent = useTheme();
+  const value = useMemo<ThemeContextValue>(
+    () => ({ ...parent, scheme: "light", colors: colorsLight }),
+    [parent]
+  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
 /** Prefer this over the legacy hook in `index.ts` — respects ThemeProvider mode. */
 export function useThemeColors(): AppColors {
   return useTheme().colors;

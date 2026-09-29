@@ -14,7 +14,10 @@ import { useSocket } from "../socket/SocketContext";
 import { invalidateForSocketEvent, invalidateSessions } from "../../lib/queryInvalidation";
 import { LESSON_SOCKET_EVENTS } from "../../lib/sessions/sessionContract";
 import { queryKeys } from "../../lib/queryKeys";
-import { resumePendingRecordingUploads } from "../calling/sessionRecordingApi";
+import {
+  onRecordingUploaded,
+  resumeAllRecordingUploads,
+} from "../calling/recordingUploadManager";
 import {
   accountTypeToReconcileRole,
   reconcileInstantLessonRows,
@@ -161,9 +164,11 @@ export function SessionLifecycleBridge() {
       };
     }
 
+    // Trainers bypass the sessions cache: a request that arrived while the socket was
+    // down or the app was backgrounded is never in the cached rows.
     const schedule = () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => run(), RECONCILE_DEBOUNCE_MS);
+      debounceRef.current = setTimeout(() => run(role === "trainer"), RECONCILE_DEBOUNCE_MS);
     };
 
     schedule();
@@ -184,17 +189,17 @@ export function SessionLifecycleBridge() {
   useEffect(() => {
     if (status !== "signedIn") return;
     const resume = () => {
-      void resumePendingRecordingUploads()
-        .then((r) => {
-          if (r.uploaded > 0) invalidateSessions(queryClient);
-        })
-        .catch(() => undefined);
+      void resumeAllRecordingUploads().catch(() => undefined);
     };
     resume();
+    const offUploaded = onRecordingUploaded(() => invalidateSessions(queryClient));
     const sub = AppState.addEventListener("change", (next) => {
       if (next === "active") resume();
     });
-    return () => sub.remove();
+    return () => {
+      sub.remove();
+      offUploaded();
+    };
   }, [status, queryClient]);
 
   const waitingLessonId =

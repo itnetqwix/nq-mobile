@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   playBtnWeb: {
-    backgroundColor: "rgba(0, 0, 0, 0.65)",
+    backgroundColor: meetingTheme.toolbarBg,
   },
   playBtnPressed: {
     opacity: 0.88,
@@ -780,7 +780,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   expandBtnWeb: {
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    backgroundColor: meetingTheme.pillBgCollapsed,
   },
   expandBtnActive: {
     backgroundColor: meetingTheme.navy,

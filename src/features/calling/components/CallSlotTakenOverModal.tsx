@@ -2,6 +2,7 @@ import React from "react";
 import { Modal, StyleSheet, Text, View } from "react-native";
 import { Button } from "../../../components/ui";
 import { space, typography, useThemedStyles, useThemeColors } from "../../../theme";
+import { meetingTheme } from "../meetingTheme";
 
 type Props = {
   visible: boolean;
@@ -39,7 +40,7 @@ function useStyles() {
     StyleSheet.create({
       backdrop: {
         flex: 1,
-        backgroundColor: "rgba(0,0,0,0.55)",
+        backgroundColor: meetingTheme.modalBackdrop,
         justifyContent: "center",
         padding: space.lg,
       },

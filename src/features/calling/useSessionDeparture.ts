@@ -19,6 +19,8 @@ export type SessionDeparturePrompt = {
   departedDisplayName: string;
   rejoinDeadlineAt: string | null;
   bookedEndAt: string | null;
+  leaveReasonCode?: string | null;
+  leaveReasonText?: string | null;
 };
 
 export { shouldShowDeparturePrompt } from "./sessionDeparturePromptLogic";
@@ -75,12 +77,15 @@ export function useSessionDeparture({
         setPrompt({
           sessionId,
           departedRole: s.initiatedByRole,
+          departedUserId: s.initiatedByUserId,
           departedDisplayName: displayNameOrRole(
-            null,
+            s.departedDisplayName ?? null,
             s.initiatedByRole === "trainer" ? "trainer" : "trainee"
           ),
           rejoinDeadlineAt: s.rejoinDeadlineAt,
           bookedEndAt: s.bookedEndAt,
+          leaveReasonCode: s.leaveReasonCode ?? null,
+          leaveReasonText: s.leaveReasonText ?? null,
         });
       }
     },
@@ -121,6 +126,8 @@ export function useSessionDeparture({
         departedDisplayName: String(payload.departedDisplayName ?? "Partner"),
         rejoinDeadlineAt: payload.rejoinDeadlineAt ?? null,
         bookedEndAt: payload.bookedEndAt ?? null,
+        leaveReasonCode: payload.leaveReasonCode ?? null,
+        leaveReasonText: payload.leaveReasonText ?? null,
       });
     },
     [myUserId, sessionId]

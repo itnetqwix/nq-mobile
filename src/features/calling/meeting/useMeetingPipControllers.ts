@@ -36,6 +36,9 @@ type ChromeApi = {
   insets: { top: number };
   topChrome: number;
   pipSafeBottom: number;
+  /** Clip stage edges — the dual panes (and their timelines) are laid out inside these. */
+  mainPaneTop: number;
+  mainPaneBottom: number;
 };
 
 type ClipSyncApi = {
@@ -103,21 +106,26 @@ export function useMeetingPipControllers({
   const pipBounds = meetingBounds ?? { width: winW, height: winH };
   const safeTop = chrome.topChrome ?? chrome.insets.top;
   const clipPipSafeTop = safeTop + PIP_TOP_EXTRA;
-  const clipLayoutOpts = useMemo(
-    () => ({ dualUnlockedSplit }),
-    [dualUnlockedSplit]
+
+  const midTimelineBand = useMemo((): PipAvoidBand | undefined => {
+    if (!dualUnlockedSplit || !meetingBounds) return undefined;
+    return dualUnlockedMidTimelineBand(
+      meetingBounds,
+      chrome.mainPaneTop,
+      chrome.mainPaneBottom
+    );
+  }, [dualUnlockedSplit, meetingBounds, chrome.mainPaneTop, chrome.mainPaneBottom]);
+
+  const pipAvoidBands = useMemo(
+    (): readonly PipAvoidBand[] | undefined =>
+      midTimelineBand ? [midTimelineBand] : undefined,
+    [midTimelineBand]
   );
 
-  const pipAvoidBands = useMemo((): readonly PipAvoidBand[] | undefined => {
-    if (!dualUnlockedSplit || !meetingBounds) return undefined;
-    return [
-      dualUnlockedMidTimelineBand(
-        meetingBounds,
-        clipPipSafeTop,
-        chrome.pipSafeBottom
-      ),
-    ];
-  }, [dualUnlockedSplit, meetingBounds, clipPipSafeTop, chrome.pipSafeBottom]);
+  const clipLayoutOpts = useMemo(
+    () => ({ dualUnlockedSplit, midTimelineBand }),
+    [dualUnlockedSplit, midTimelineBand]
+  );
 
   const focusPipSize = useMemo(() => {
     const fp = meetingLayout.focusPip;

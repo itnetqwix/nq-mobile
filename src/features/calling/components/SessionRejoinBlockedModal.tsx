@@ -32,7 +32,7 @@ export function SessionRejoinBlockedModal({ visible, reason, onDismiss }: Props)
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: meetingTheme.scrim,
+    backgroundColor: meetingTheme.modalBackdrop,
     justifyContent: "center",
     padding: 24,
   },
@@ -42,15 +42,15 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 12,
   },
-  title: { color: meetingTheme.text, fontSize: 20, fontWeight: "700" },
-  body: { color: meetingTheme.textSecondary, fontSize: 16, lineHeight: 22 },
-  hint: { color: meetingTheme.hint, fontSize: 14, lineHeight: 20 },
+  title: { color: meetingTheme.modalText, fontSize: 20, fontWeight: "700" },
+  body: { color: meetingTheme.modalTextSecondary, fontSize: 16, lineHeight: 22 },
+  hint: { color: meetingTheme.modalTextMuted, fontSize: 14, lineHeight: 20 },
   btn: {
     marginTop: 8,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: "center",
-    backgroundColor: meetingTheme.buttonSecondary,
+    backgroundColor: meetingTheme.modalPrimary,
   },
-  btnText: { color: meetingTheme.text, fontSize: 16, fontWeight: "600" },
+  btnText: { color: meetingTheme.white, fontSize: 16, fontWeight: "600" },
 });

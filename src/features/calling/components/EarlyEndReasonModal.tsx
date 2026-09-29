@@ -146,7 +146,7 @@ export function EarlyEndReasonModal({
                     <Icon
                       name={icon}
                       size={20}
-                      color={on ? meetingTheme.white : "#005faf"}
+                      color={on ? meetingTheme.white : meetingTheme.modalPrimary}
                     />
                   </View>
                   <Text style={[styles.reasonText, on && styles.reasonTextOn]} numberOfLines={2}>
@@ -155,7 +155,7 @@ export function EarlyEndReasonModal({
                   <Icon
                     name={on ? "checkmark-circle" : "ellipse-outline"}
                     size={22}
-                    color={on ? "#005faf" : "#c6c5d5"}
+                    color={on ? meetingTheme.modalPrimary : meetingTheme.modalBorder}
                   />
                 </Pressable>
               );
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, justifyContent: "flex-end" },
   dimmer: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0, 0, 60, 0.6)",
+    backgroundColor: meetingTheme.modalBackdrop,
     zIndex: 0,
   },
   sheet: {
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#f1f3ff",
   },
   reasonRowOn: {
-    borderColor: "#54a0fe",
+    borderColor: meetingTheme.modalPrimary,
     backgroundColor: "#e9edff",
   },
   reasonRowPressed: { opacity: 0.92 },
@@ -305,10 +305,10 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(0, 95, 175, 0.08)",
+    backgroundColor: "rgba(0, 0, 128, 0.08)",
   },
   reasonIconOn: {
-    backgroundColor: "#005faf",
+    backgroundColor: meetingTheme.modalPrimary,
   },
   reasonText: {
     flex: 1,
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     textAlignVertical: "top",
   },
   inputOn: {
-    borderColor: "#54a0fe",
+    borderColor: meetingTheme.modalPrimary,
   },
   footer: {
     gap: 8,

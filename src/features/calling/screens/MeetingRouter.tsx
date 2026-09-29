@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   fallback: {
     flex: 1,
-    backgroundColor: meetingTheme.black,
+    backgroundColor: meetingTheme.stage,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,

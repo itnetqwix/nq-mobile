@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { fetchStorageInfo, type StoragePlanInfo } from "../../home/api/homeApi";
 import { formatPlanSubtitle } from "../../../lib/locker/planDisplay";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { meetingTheme } from "../meetingTheme";
 
 type Props = {
   visible: boolean;
@@ -15,7 +16,7 @@ export function RecordingUpgradeSheet({ visible, onClose, onViewPlans }: Props) 
   const [info, setInfo] = useState<StoragePlanInfo | null>(null);
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
-      backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
+      backdrop: { flex: 1, backgroundColor: meetingTheme.modalBackdrop, justifyContent: "flex-end" },
       sheet: {
         backgroundColor: palette.surfaceElevated,
         borderTopLeftRadius: radii.xl,

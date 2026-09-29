@@ -23,6 +23,12 @@ import { Icon, type IconName } from "@/components/ui";
 import { fetchStorageInfo } from "../../home/api/homeApi";
 import { openHomeStackScreen } from "../../../navigation/openShellSurface";
 import { useNavigation } from "@react-navigation/native";
+import { useShallow } from "zustand/react/shallow";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
+import {
+  uploadPercent,
+  useRecordingUploadStore,
+} from "../../../stores/recordingUploadStore";
 
 type Props = {
   visible: boolean;
@@ -60,6 +66,11 @@ export function SessionHandoffScreen({
   const [canDownload, setCanDownload] = useState(false);
   const [canShare, setCanShare] = useState(false);
   const [canPasswordShare, setCanPasswordShare] = useState(false);
+  const { t } = useAppTranslation();
+  const activeUploads = useRecordingUploadStore(
+    useShallow((s) => Object.values(s.uploads).filter((u) => u.status === "uploading"))
+  );
+  const saving = recordingSaving || activeUploads.length > 0;
 
   useEffect(() => {
     if (visible) setBurst(true);
@@ -110,8 +121,10 @@ export function SessionHandoffScreen({
         >
           <Text style={[styles.notesTitle, { color: c.text }]}>Session recordings</Text>
           <Text style={[styles.noteLine, { color: c.textMuted }]}>
-            {recordingSaving
-              ? "Your take is saving privately to Session recordings…"
+            {saving
+              ? t("calling.recordingUpload.handoffSaving", {
+                  percent: uploadPercent(activeUploads),
+                })
               : hadRecording
                 ? "Your take is in Session recordings (private until you share)."
                 : "Plus+ can record the lesson into Session recordings."}

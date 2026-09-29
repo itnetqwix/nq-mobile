@@ -54,7 +54,7 @@ describe("extension picker prefetch", () => {
     expect(modal).toContain("prefetchLoadOptions");
     expect(modal).toContain("enrichPricing");
     expect(modal).toContain("meetingPrimaryBtn");
-    expect(modal).toContain("meetingTheme.actionBlue");
+    expect(modal).toContain("meetingTheme.modalPrimary");
     expect(modal).toContain("quoteLoading && !quote?.allowed");
   });
 });

@@ -23,9 +23,9 @@ import type { LessonTimerStatus } from "../useLessonTimer";
 import type { RecordingUiState } from "../useInstantLessonRecording";
 import {
   MeetingRecordingTraineeNotice,
-  MeetingRecordingUploadNotice,
   MeetingRecordingUploadErrorNotice,
 } from "./MeetingInlineBanners";
+import { RecordingUploadPill } from "../components/RecordingUploadPill";
 import { MeetingTopToolButton } from "./MeetingTopToolButton";
 import { durations } from "../../../theme/motion";
 import { useReduceMotion } from "../../../lib/a11y";
@@ -237,7 +237,6 @@ export function MeetingChrome(props: {
       visible={showRecordingOptIn || showRecordingActive}
       uiState={recordingUiState}
       elapsedSeconds={instantRecording.elapsedSeconds ?? 0}
-      uploading={instantRecording.uploading}
       disabled={
         !!instantRecording.recordButtonDisabled &&
         !instantRecording.localRecordingLive
@@ -318,12 +317,13 @@ export function MeetingChrome(props: {
         />
       ) : null}
 
-      {instantRecording.uploading ? (
-        <MeetingRecordingUploadNotice top={chrome.insets.top + 100} />
-      ) : instantRecording.uploadError ? (
+      <RecordingUploadPill host="meeting" top={chrome.insets.top + 100} />
+
+      {instantRecording.uploadError ? (
         <MeetingRecordingUploadErrorNotice
           top={chrome.insets.top + 100}
-          onRetry={() => instantRecording.retryUpload?.()}
+          title="Recording not saved"
+          message={instantRecording.uploadError}
           onDismiss={() => instantRecording.clearUploadError?.()}
         />
       ) : instantRecording.gateLoadError ? (

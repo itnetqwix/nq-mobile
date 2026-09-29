@@ -178,6 +178,9 @@ export type SessionDepartureStatus = {
   bookedEndAt: string | null;
   /** Present when the booking row has actual_end_at set. */
   actualEndAt?: string | null;
+  departedDisplayName?: string | null;
+  leaveReasonCode?: string | null;
+  leaveReasonText?: string | null;
 };
 
 export type SessionDepartureResponse = {

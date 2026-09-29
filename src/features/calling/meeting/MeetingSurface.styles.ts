@@ -17,7 +17,7 @@ export const meetingSurfaceStyles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 10,
-    backgroundColor: "rgba(0,0,0,0.72)",
+    backgroundColor: meetingTheme.overlayStrong,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: "rgba(255,255,255,0.14)",
   },

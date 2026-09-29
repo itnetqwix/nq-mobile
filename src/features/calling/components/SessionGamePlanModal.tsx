@@ -573,7 +573,7 @@ export function SessionGamePlanModal({
   );
 
   const save = async (publish: boolean, alsoSendToChat = false) => {
-    const planTitle = title.trim() || "Lesson game plan";
+    const planTitle = title.trim() || "Lesson Game Plan";
     if (!title.trim()) setTitle(planTitle);
     const action: typeof savingAction =
       publish && alsoSendToChat

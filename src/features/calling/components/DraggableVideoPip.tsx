@@ -191,15 +191,48 @@ export function DraggableVideoPip({
     ]
   );
 
+  // Rebuilding the PanResponder mid-gesture (parent re-renders, socket sync) resets
+  // gesture.dx/dy and makes the tile jump — build it once and read props via a ref.
+  const latest = useRef({
+    bounds,
+    disabled,
+    isHidden,
+    focusOnTap,
+    onFocus,
+    onHide,
+    onPositionChange,
+    reservedBottom,
+    safeTop,
+    settleTo,
+    width,
+    height,
+  });
+  latest.current = {
+    bounds,
+    disabled,
+    isHidden,
+    focusOnTap,
+    onFocus,
+    onHide,
+    onPositionChange,
+    reservedBottom,
+    safeTop,
+    settleTo,
+    width,
+    height,
+  };
+
   const responder = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => false,
         onMoveShouldSetPanResponder: (_, gesture) =>
-          !disabled &&
-          !isHidden &&
+          !latest.current.disabled &&
+          !latest.current.isHidden &&
           (Math.abs(gesture.dx) > DRAG_ACTIVATION_PX ||
             Math.abs(gesture.dy) > DRAG_ACTIVATION_PX),
+        // Keep the drag when a parent ScrollView / stage gesture asks for the touch.
+        onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
           draggingRef.current = true;
           didDragRef.current = false;
@@ -213,18 +246,20 @@ export function DraggableVideoPip({
           ) {
             didDragRef.current = true;
           }
+          const p = latest.current;
           let nextX = dragStart.current.x + gesture.dx;
           let nextY = dragStart.current.y + gesture.dy;
-          if (bounds) {
+          if (p.bounds) {
+            // Screen clamp only — avoid-band snapping mid-drag teleports the tile;
+            // settleTo springs it clear of the timeline on release.
             const clamped = clampPipPosition(
               nextX,
               nextY,
-              bounds,
-              safeTop,
-              reservedBottom,
-              width,
-              height,
-              avoidBands
+              p.bounds,
+              p.safeTop,
+              p.reservedBottom,
+              p.width,
+              p.height
             );
             nextX = clamped.x;
             nextY = clamped.y;
@@ -232,63 +267,49 @@ export function DraggableVideoPip({
           pan.setValue({ x: nextX, y: nextY });
         },
         onPanResponderRelease: (_, gesture) => {
+          const p = latest.current;
           const rawX = dragStart.current.x + gesture.dx;
           const rawY = dragStart.current.y + gesture.dy;
           const moved = didDragRef.current;
 
-          if (!moved && focusOnTap && onFocus) {
+          if (!moved && p.focusOnTap && p.onFocus) {
             draggingRef.current = false;
             pan.setValue({ x: releasePos.current.x, y: releasePos.current.y });
-            onFocus();
+            p.onFocus();
             return;
           }
 
-          if (!bounds) {
+          if (!p.bounds) {
             draggingRef.current = false;
-            onPositionChange({ x: rawX, y: rawY });
+            p.onPositionChange({ x: rawX, y: rawY });
             return;
           }
 
           const edge = detectHideEdge(
             rawX,
             rawY,
-            bounds,
-            safeTop,
-            reservedBottom,
-            width,
-            height
+            p.bounds,
+            p.safeTop,
+            p.reservedBottom,
+            p.width,
+            p.height
           );
           if (edge) {
             draggingRef.current = false;
-            onHide(edge, releasePos.current);
+            p.onHide(edge, releasePos.current);
             pan.setValue({ x: releasePos.current.x, y: releasePos.current.y });
             return;
           }
 
-          settleTo(rawX, rawY, true);
+          p.settleTo(rawX, rawY, true);
         },
         onPanResponderTerminate: (_, gesture) => {
           const rawX = dragStart.current.x + gesture.dx;
           const rawY = dragStart.current.y + gesture.dy;
-          settleTo(rawX, rawY, true);
+          latest.current.settleTo(rawX, rawY, true);
         },
       }),
-    [
-      avoidBands,
-      bounds,
-      disabled,
-      focusOnTap,
-      height,
-      isHidden,
-      onFocus,
-      onHide,
-      onPositionChange,
-      pan,
-      reservedBottom,
-      safeTop,
-      settleTo,
-      width,
-    ]
+    [pan]
   );
 
   const resizeResponder = useMemo(() => {

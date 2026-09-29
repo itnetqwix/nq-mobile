@@ -13,7 +13,7 @@ import React, { useEffect } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../../components/ui";
-import { radii, space, typography } from "../../../theme";
+import { LightThemeScope, radii, space, typography } from "../../../theme";
 import { meetingTheme } from "../meetingTheme";
 import { Icon, type IconName } from "@/components/ui";
 
@@ -90,6 +90,7 @@ export function SessionTimeWarningModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss}>
       <View style={[styles.backdrop, { paddingBottom: insets.bottom + space.md }]}>
+        <LightThemeScope>
         <View style={styles.card}>
           <Pressable
             onPress={onDismiss}
@@ -98,7 +99,7 @@ export function SessionTimeWarningModal({
             accessibilityRole="button"
             accessibilityLabel="Close"
           >
-            <Icon name="close" size={22} color={meetingTheme.textMuted} />
+            <Icon name="close" size={22} color={meetingTheme.modalTextMuted} />
           </Pressable>
           <View style={[styles.iconBubble, { backgroundColor: copy.color + "22" }]}>
             <Icon name={copy.icon} size={28} color={copy.color} />
@@ -136,6 +137,7 @@ export function SessionTimeWarningModal({
             </Pressable>
           )}
         </View>
+        </LightThemeScope>
       </View>
     </Modal>
   );
@@ -146,7 +148,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: meetingTheme.scrim,
+    backgroundColor: meetingTheme.modalBackdrop,
     paddingHorizontal: space.md,
   },
   card: {
@@ -158,7 +160,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space.sm,
     borderWidth: 1,
-    borderColor: meetingTheme.borderOnDark25,
+    borderColor: meetingTheme.modalBorder,
     shadowColor: meetingTheme.black,
     shadowOpacity: 0.22,
     shadowRadius: 16,
@@ -180,8 +182,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: space.xs,
   },
-  title: { ...typography.titleSm, color: meetingTheme.text, textAlign: "center" },
-  body: { ...typography.bodySm, color: meetingTheme.textMuted, textAlign: "center", lineHeight: 20 },
+  title: { ...typography.titleSm, color: meetingTheme.modalText, textAlign: "center" },
+  body: { ...typography.bodySm, color: meetingTheme.modalTextSecondary, textAlign: "center", lineHeight: 20 },
   actionRow: {
     flexDirection: "row",
     gap: space.sm,
@@ -194,9 +196,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: radii.pill,
-    backgroundColor: meetingTheme.buttonSecondary,
+    backgroundColor: meetingTheme.modalButtonSecondary,
     borderWidth: 1,
-    borderColor: meetingTheme.borderOnDark25,
+    borderColor: meetingTheme.modalBorder,
   },
-  dismissText: { ...typography.label, color: meetingTheme.text },
+  dismissText: { ...typography.label, color: meetingTheme.modalText },
 });

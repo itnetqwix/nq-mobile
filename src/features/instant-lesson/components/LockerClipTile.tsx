@@ -71,7 +71,7 @@ function useStyles() {
   return useThemedStyles((c) =>
     StyleSheet.create({
       tile: {
-        width: "47%",
+        width: "31%",
         overflow: "hidden",
         borderRadius: radii.md,
         borderWidth: 1,

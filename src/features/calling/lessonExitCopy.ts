@@ -31,9 +31,25 @@ export function leaveLessonConfirmCancel(): string {
   return "Stay";
 }
 
-/** Partner modal — person who did not hang up. */
-export function departureModalTitle(): string {
-  return "Partner left the call";
+function departedRolePhrase(departedRole: DepartureRole, isTrainer: boolean): string {
+  if (departedRole === "trainer") return `your ${ROLE_LABEL.expert}`;
+  return isTrainer ? `your ${ROLE_LABEL.enthusiast}` : "your partner";
+}
+
+/** Backend placeholders when the leaver has no profile name. */
+const GENERIC_DEPARTED_NAMES = new Set(["", "partner", "coach", "trainee", "expert", "enthusiast"]);
+
+/** Partner modal — person who did not hang up. Names who left: "Larry left the lesson". */
+export function departureModalTitle(args: {
+  departedDisplayName: string;
+  departedRole: DepartureRole;
+  isTrainer: boolean;
+}): string {
+  const name = args.departedDisplayName.trim();
+  if (GENERIC_DEPARTED_NAMES.has(name.toLowerCase())) {
+    return `${capitalize(departedRolePhrase(args.departedRole, args.isTrainer))} left the lesson`;
+  }
+  return `${name.split(/\s+/)[0]} left the lesson`;
 }
 
 export function departureModalBody(args: {
@@ -41,14 +57,38 @@ export function departureModalBody(args: {
   departedRole: DepartureRole;
   isTrainer: boolean;
 }): string {
-  // Prefer the person's name; role noun only clarifies when needed.
-  const rolePhrase =
-    args.departedRole === "trainer"
-      ? `your ${ROLE_LABEL.expert}`
-      : args.isTrainer
-        ? `your ${ROLE_LABEL.enthusiast}`
-        : "your partner";
-  return `${args.departedDisplayName} (${rolePhrase}) left the call. What do you want to do?`;
+  const rolePhrase = departedRolePhrase(args.departedRole, args.isTrainer);
+  const name = args.departedDisplayName.trim();
+  const who = GENERIC_DEPARTED_NAMES.has(name.toLowerCase())
+    ? capitalize(rolePhrase)
+    : `${name} (${rolePhrase})`;
+  // Departure prompts only follow an intentional leave; network drops use the reconnect banner.
+  return `${who} left the call on their side. What do you want to do?`;
+}
+
+/**
+ * Why they left, from the reason they picked on the way out (backend early-end codes).
+ * Codes that describe the *other* person (e.g. "coach not responsive") are not shown
+ * to that person — null means no reason line.
+ */
+export function departureReasonLine(
+  reasonCode: string | null | undefined,
+  reasonText?: string | null
+): string | null {
+  switch (reasonCode) {
+    case "technical_issue":
+      return "Reason: technical issue (connection, audio or video).";
+    case "scheduling_conflict":
+      return "Reason: scheduling conflict.";
+    case "session_completed_early":
+      return "Reason: they finished the lesson early.";
+    case "other": {
+      const text = reasonText?.trim();
+      return text ? `Reason: “${text}”` : null;
+    }
+    default:
+      return null;
+  }
 }
 
 export function departureStayHint(departedRole: DepartureRole): string {

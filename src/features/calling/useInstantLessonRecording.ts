@@ -33,17 +33,18 @@ import {
 } from "./lessonStageFrameSampler";
 import { fetchSessionJoinReadiness } from "./sessionLiveApi";
 import {
-  deleteLocalRecording,
   postRecordingConsent,
-  uploadRecordingTake,
   type SessionRecordingFormat,
 } from "./sessionRecordingApi";
+import type { PendingRecordingTake } from "./pendingRecordingQueue";
 import {
-  removePendingTake,
-  runExclusive,
-  savePendingTake,
-  type PendingRecordingTake,
-} from "./pendingRecordingQueue";
+  enqueueRecordingUpload,
+  retryRecordingUpload,
+} from "./recordingUploadManager";
+import {
+  selectSessionUploads,
+  useRecordingUploadStore,
+} from "../../stores/recordingUploadStore";
 import {
   recordingQualityLabel,
   recordingQualityLabelFromLongEdge,
@@ -112,7 +113,11 @@ export function useInstantLessonRecording({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [peerRecordingLive, setPeerRecordingLive] = useState(false);
   const [traineeNoticeOpen, setTraineeNoticeOpen] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const uploading = useRecordingUploadStore((s) =>
+    Object.values(s.uploads).some(
+      (u) => u.sessionId === sessionId && u.status === "uploading"
+    )
+  );
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [consentOpen, setConsentOpen] = useState(false);
   const [joinOptInOpen, setJoinOptInOpen] = useState(false);
@@ -399,12 +404,6 @@ export function useInstantLessonRecording({
     [myId, peerId, sessionId, socket]
   );
 
-  const pendingUploadRef = useRef<{
-    localUri: string;
-    format: SessionRecordingFormat;
-    durationSeconds?: number;
-  } | null>(null);
-
   const uploadRecordingAsset = useCallback(
     async (
       localUri: string,
@@ -421,13 +420,13 @@ export function useInstantLessonRecording({
       }
 
       // Multi-take: each finalize uploads a new take (backend appends; no replace).
-      pendingUploadRef.current = { localUri, format, durationSeconds };
-      setUploadError(null);
-      uploadingRef.current = true;
-      setUploading(true);
-      try {
-        const meta = captureMetaRef.current;
-        const captureMeta = {
+      const meta = captureMetaRef.current;
+      const take: PendingRecordingTake = {
+        localUri,
+        sessions: sessionId,
+        trainee: traineeId,
+        format,
+        meta: {
           width: meta?.width,
           height: meta?.height,
           bitrate: meta?.bitrate,
@@ -438,62 +437,38 @@ export function useInstantLessonRecording({
               : undefined,
           device_class: meta?.device_class,
           capture_mode: captureModeRef.current,
-        };
-        const take: PendingRecordingTake = {
-          localUri,
-          sessions: sessionId,
-          trainee: traineeId,
-          format,
-          meta: captureMeta,
-          createdAt: Date.now(),
-        };
-        // Queue first: if the app is backgrounded or killed mid-upload,
-        // SessionLifecycleBridge resumes it on the next foreground.
-        await savePendingTake(take).catch(() => undefined);
-        const ran = await runExclusive(localUri, async () => {
-          await uploadRecordingTake(take);
-          return true;
-        });
-        if (!ran) return;
-        await removePendingTake(localUri).catch(() => undefined);
-        void deleteLocalRecording(localUri).catch(() => undefined);
+        },
+        createdAt: Date.now(),
+      };
+      captureStartedAtRef.current = null;
+      captureMetaRef.current = null;
+      setUploadError(null);
+      uploadingRef.current = true;
+      try {
+        // Upload runs app-wide (survives leaving the meeting); progress,
+        // success and retry are shown by RecordingUploadPill.
+        if (!(await enqueueRecordingUpload(take))) return;
         hadUploadedTakeRef.current = true;
         setHadRecordingThisSession(true);
-        pendingUploadRef.current = null;
-        if (!silent) {
-          const isAudioOnly = format === "m4a";
-          Alert.alert(
-            isAudioOnly ? "Audio saved" : "Recording saved",
-            isAudioOnly
-              ? "Lesson video frames weren’t available — only audio was saved to Session recordings. Try Record again with the lesson on screen."
-              : "You'll get it in Session recordings later today."
-          );
-        }
         void refreshGate();
-      } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : "Upload failed.";
-        setUploadError(msg);
-        if (!silent) Alert.alert("Recording upload failed", msg);
-        // Keep pendingUploadRef so the retry banner can call retryUpload
+      } catch {
+        /* failed take stays queued; the pill offers Retry */
       } finally {
         uploadingRef.current = false;
-        setUploading(false);
-        captureStartedAtRef.current = null;
-        captureMetaRef.current = null;
       }
     },
     [refreshGate, sessionId, traineeId]
   );
 
   const retryUpload = useCallback(async () => {
-    const pending = pendingUploadRef.current;
-    if (!pending) return;
-    await uploadRecordingAsset(
-      pending.localUri,
-      pending.format,
-      pending.durationSeconds
+    const failed = selectSessionUploads(
+      useRecordingUploadStore.getState().uploads,
+      sessionId
+    ).filter((u) => u.status === "failed");
+    await Promise.all(
+      failed.map((u) => retryRecordingUpload(u.localUri).catch(() => false))
     );
-  }, [uploadRecordingAsset]);
+  }, [sessionId]);
 
   const flushPendingUpload = useCallback(async () => {
     const pending = uploadInFlightRef.current;
@@ -1233,12 +1208,10 @@ export function useInstantLessonRecording({
       lessonTimerStatus === "paused" ||
       lessonTimerStatus === "waiting");
 
-  const recordButtonDisabled = !canRecord || uploading;
+  const recordButtonDisabled = !canRecord;
   const recordButtonTitle = !canRecord
     ? recordBlockedMessage
-    : uploading
-      ? "Uploading…"
-      : recordingUiState === "recording"
+    : recordingUiState === "recording"
         ? "Recording…"
         : recordingUiState === "paused"
           ? "Paused"

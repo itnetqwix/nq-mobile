@@ -13,7 +13,6 @@ type Props = {
   visible: boolean;
   uiState: RecordingUiState;
   elapsedSeconds: number;
-  uploading?: boolean;
   disabled?: boolean;
   peerRecording?: boolean;
   /** Capture quality ladder ≤ plan max. Hidden when < 2 options. */
@@ -42,7 +41,6 @@ export function RecordingBar({
   visible,
   uiState,
   elapsedSeconds,
-  uploading = false,
   disabled = false,
   peerRecording = false,
   qualityOptions = [],
@@ -123,14 +121,14 @@ export function RecordingBar({
       {visible && uiState === "idle" ? (
         <Pressable
           onPress={onStart}
-          disabled={disabled || uploading}
-          style={[styles.startBtn, (disabled || uploading) && styles.disabled]}
+          disabled={disabled}
+          style={[styles.startBtn, disabled && styles.disabled]}
           accessibilityRole="button"
           accessibilityLabel="Record lesson"
         >
           <Icon name="radio-button-on" size={12} color={meetingTheme.white} />
           <Text style={styles.startLabel} maxFontSizeMultiplier={1.2}>
-            {uploading ? "Uploading…" : "Record"}
+            Record
           </Text>
         </Pressable>
       ) : null}
@@ -246,12 +244,12 @@ const styles = StyleSheet.create({
     minHeight: 30,
     paddingHorizontal: 10,
     borderRadius: 999,
-    backgroundColor: "rgba(0, 0, 0, 0.72)",
+    backgroundColor: meetingTheme.chipDefaultBg,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.14)",
   },
   peerChip: {
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    backgroundColor: meetingTheme.pillBgCollapsed,
   },
   peerLabel: {
     color: "rgba(255, 255, 255, 0.85)",
@@ -289,7 +287,7 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
     paddingRight: 6,
     borderRadius: 999,
-    backgroundColor: "rgba(0, 0, 0, 0.72)",
+    backgroundColor: meetingTheme.chipDefaultBg,
     borderWidth: 1,
     borderColor: "rgba(239, 68, 68, 0.45)",
   },

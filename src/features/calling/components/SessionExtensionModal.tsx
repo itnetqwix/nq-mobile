@@ -27,7 +27,7 @@ import { useAuth } from "../../auth/context/AuthContext";
 import { fetchSessionPricingQuote } from "../../payments/fetchSessionPricingQuote";
 import { chargeTotalDollars } from "../../payments/pricingTypes";
 import { resolveTraineeBillingAddress } from "../../payments/resolveTraineeBillingAddress";
-import { radii, space, typography } from "../../../theme";
+import { LightThemeScope, radii, space, typography } from "../../../theme";
 import { meetingTheme } from "../meetingTheme";
 import { PricingBreakdownSummary } from "../../payments/PricingBreakdownSummary";
 import type { ExtensionOptions, ExtensionQuote } from "../sessionExtensionApi";
@@ -664,10 +664,10 @@ export function SessionExtensionModal({
 
   const renderHeader = (label: string) => (
     <View style={styles.header}>
-      <Icon name="time-outline" size={22} color={meetingTheme.primary} />
+      <Icon name="time-outline" size={22} color={meetingTheme.modalPrimary} />
       <Text style={styles.title}>{label}</Text>
       <Pressable onPress={handleClose} hitSlop={12}>
-        <Icon name="close" size={22} color={meetingTheme.textMuted} />
+        <Icon name="close" size={22} color={meetingTheme.modalTextMuted} />
       </Pressable>
     </View>
   );
@@ -683,7 +683,7 @@ export function SessionExtensionModal({
           Lesson time keeps running until your Expert accepts.
         </Text>
         <View style={styles.awaitBlock}>
-          <ActivityIndicator color={meetingTheme.primary} size="large" />
+          <ActivityIndicator color={meetingTheme.modalPrimary} size="large" />
           <Text style={styles.awaitCountdown}>
             {formatCountdown(expiryCountdown)}
           </Text>
@@ -709,7 +709,7 @@ export function SessionExtensionModal({
           the full amount; otherwise use a saved or new card.
         </Text>
         <View style={styles.timerPausedBanner}>
-          <Icon name="pause-circle-outline" size={18} color={meetingTheme.primary} />
+          <Icon name="pause-circle-outline" size={18} color={meetingTheme.modalPrimary} />
           <Text style={styles.timerPausedText}>
             Timer paused — you have {formatCountdown(expiryCountdown)} to pay.
           </Text>
@@ -729,7 +729,7 @@ export function SessionExtensionModal({
               autoCapitalize="characters"
               editable={!promoApplied && !promoValidating}
               placeholder="ENTER CODE"
-              placeholderTextColor={meetingTheme.placeholderOnDark}
+              placeholderTextColor={meetingTheme.modalTextMuted}
               onChangeText={(t) => {
                 setCouponCode(t.toUpperCase());
                 if (promoError) setPromoError(null);
@@ -810,7 +810,7 @@ export function SessionExtensionModal({
                 secureTextEntry
                 maxLength={6}
                 placeholder="6-digit wallet PIN"
-                placeholderTextColor={meetingTheme.placeholderOnDark}
+                placeholderTextColor={meetingTheme.modalTextMuted}
                 value={pin}
                 onChangeText={setPin}
               />
@@ -930,7 +930,7 @@ export function SessionExtensionModal({
         </View>
 
         {optionsLoading ? (
-          <ActivityIndicator color={meetingTheme.primary} style={{ marginVertical: space.xs }} />
+          <ActivityIndicator color={meetingTheme.modalPrimary} style={{ marginVertical: space.xs }} />
         ) : options?.minutesUntilSlotEnd != null && options.minutesUntilSlotEnd > 0 ? (
           <Text style={styles.notice}>
             Coach availability ends in {options.minutesUntilSlotEnd} min
@@ -940,7 +940,7 @@ export function SessionExtensionModal({
 
         {quoteLoading && !quote?.allowed ? (
           <ActivityIndicator
-            color={meetingTheme.primary}
+            color={meetingTheme.modalPrimary}
             style={{ marginVertical: space.md }}
           />
         ) : quoteError && !quote?.allowed ? (
@@ -994,7 +994,9 @@ export function SessionExtensionModal({
       onRequestClose={handleClose}
     >
       <View style={[styles.backdrop, { paddingBottom: insets.bottom + space.md }]}>
-        <View style={styles.sheet}>{body}</View>
+        <LightThemeScope>
+          <View style={styles.sheet}>{body}</View>
+        </LightThemeScope>
       </View>
     </Modal>
   );
@@ -1004,7 +1006,7 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: meetingTheme.scrim,
+    backgroundColor: meetingTheme.modalBackdrop,
   },
   sheet: {
     backgroundColor: meetingTheme.modalSurface,
@@ -1013,7 +1015,7 @@ const styles = StyleSheet.create({
     padding: space.lg,
     gap: space.sm,
     borderWidth: 1,
-    borderColor: meetingTheme.borderOnDark25,
+    borderColor: meetingTheme.modalBorder,
     shadowColor: meetingTheme.black,
     shadowOpacity: 0.28,
     shadowRadius: 18,
@@ -1021,21 +1023,21 @@ const styles = StyleSheet.create({
     elevation: 16,
   },
   header: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  title: { ...typography.titleSm, color: meetingTheme.text, flex: 1 },
-  sub: { ...typography.bodySm, color: meetingTheme.textMuted, lineHeight: 20 },
+  title: { ...typography.titleSm, color: meetingTheme.modalText, flex: 1 },
+  sub: { ...typography.bodySm, color: meetingTheme.modalTextSecondary, lineHeight: 20 },
   timerPausedBanner: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 8,
     padding: space.sm,
     borderRadius: radii.md,
-    backgroundColor: meetingTheme.chipBg,
+    backgroundColor: meetingTheme.modalButtonSecondary,
     borderWidth: 1,
-    borderColor: meetingTheme.border,
+    borderColor: meetingTheme.modalBorder,
   },
   timerPausedText: {
     ...typography.bodySm,
-    color: meetingTheme.text,
+    color: meetingTheme.modalText,
     flex: 1,
     lineHeight: 20,
   },
@@ -1049,33 +1051,29 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: meetingTheme.borderOnDark25,
-    backgroundColor: meetingTheme.buttonSecondary,
+    borderColor: meetingTheme.modalBorder,
+    backgroundColor: meetingTheme.modalButtonSecondary,
   },
   chipActive: {
-    backgroundColor: meetingTheme.primary,
-    borderColor: meetingTheme.primary,
-    shadowColor: meetingTheme.white,
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 0 },
+    backgroundColor: meetingTheme.modalPrimary,
+    borderColor: meetingTheme.modalPrimary,
   },
-  chipText: { ...typography.label, color: meetingTheme.textSecondary },
-  chipTextActive: { color: meetingTheme.textOnPrimary },
-  price: { ...typography.titleMd, color: meetingTheme.primary, textAlign: "center" },
-  error: { ...typography.bodySm, color: meetingTheme.danger, textAlign: "center" },
-  notice: { ...typography.bodySm, color: meetingTheme.textMuted, textAlign: "center" },
+  chipText: { ...typography.label, color: meetingTheme.modalTextSecondary },
+  chipTextActive: { color: meetingTheme.white },
+  price: { ...typography.titleMd, color: meetingTheme.modalPrimary, textAlign: "center" },
+  error: { ...typography.bodySm, color: meetingTheme.dangerText, textAlign: "center" },
+  notice: { ...typography.bodySm, color: meetingTheme.modalTextMuted, textAlign: "center" },
   awaitBlock: { alignItems: "center", gap: 6, marginVertical: space.md },
-  awaitCountdown: { ...typography.titleMd, color: meetingTheme.text },
-  awaitHint: { ...typography.label, color: meetingTheme.textMuted },
+  awaitCountdown: { ...typography.titleMd, color: meetingTheme.modalText },
+  awaitHint: { ...typography.label, color: meetingTheme.modalTextMuted },
   priceBlock: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: space.sm,
   },
-  priceLabel: { ...typography.label, color: meetingTheme.textMuted },
-  priceValue: { ...typography.titleMd, color: meetingTheme.primary },
+  priceLabel: { ...typography.label, color: meetingTheme.modalTextMuted },
+  priceValue: { ...typography.titleMd, color: meetingTheme.modalPrimary },
   payRow: { flexDirection: "row", gap: 8, marginVertical: space.sm },
   payChip: {
     flex: 1,
@@ -1084,67 +1082,63 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: meetingTheme.borderOnDark25,
-    backgroundColor: meetingTheme.buttonSecondary,
+    borderColor: meetingTheme.modalBorder,
+    backgroundColor: meetingTheme.modalButtonSecondary,
     alignItems: "center",
   },
   payChipActive: {
-    backgroundColor: meetingTheme.primary,
-    borderColor: meetingTheme.primary,
-    shadowColor: meetingTheme.white,
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 0 },
+    backgroundColor: meetingTheme.modalPrimary,
+    borderColor: meetingTheme.modalPrimary,
   },
-  payChipText: { ...typography.label, color: meetingTheme.textSecondary },
-  payChipTextActive: { color: meetingTheme.textOnPrimary },
+  payChipText: { ...typography.label, color: meetingTheme.modalTextSecondary },
+  payChipTextActive: { color: meetingTheme.white },
   planDiscountHint: {
     ...typography.bodySm,
-    color: meetingTheme.success ?? "#15803d",
+    color: "#15803d",
     fontWeight: "600",
   },
   promoBlock: { gap: 6, marginVertical: space.xs },
-  promoLabel: { ...typography.label, color: meetingTheme.textMuted },
+  promoLabel: { ...typography.label, color: meetingTheme.modalTextMuted },
   promoRow: { flexDirection: "row", gap: 8, alignItems: "center" },
   promoInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: meetingTheme.inputBorderOnDark,
+    borderColor: meetingTheme.modalBorder,
     borderRadius: radii.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
     ...typography.bodySm,
-    color: meetingTheme.text,
-    backgroundColor: meetingTheme.surfaceElevated,
+    color: meetingTheme.modalText,
+    backgroundColor: meetingTheme.modalSurface,
   },
   promoBtn: {
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: radii.md,
-    backgroundColor: meetingTheme.primary,
+    backgroundColor: meetingTheme.modalPrimary,
   },
   promoBtnDisabled: { opacity: 0.5 },
-  promoBtnText: { ...typography.label, color: meetingTheme.textOnPrimary },
+  promoBtnText: { ...typography.label, color: meetingTheme.white },
   pinInput: {
     borderWidth: 1,
-    borderColor: meetingTheme.inputBorderOnDark,
+    borderColor: meetingTheme.modalBorder,
     borderRadius: radii.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginTop: space.xs,
-    color: meetingTheme.text,
-    backgroundColor: meetingTheme.surfaceElevated,
+    color: meetingTheme.modalText,
+    backgroundColor: meetingTheme.modalSurface,
   },
-  walletHint: { ...typography.caption, color: meetingTheme.textMuted },
+  walletHint: { ...typography.caption, color: meetingTheme.modalTextMuted },
   shortfallRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  shortfallText: { ...typography.caption, color: meetingTheme.danger },
-  addFundsLink: { ...typography.caption, color: meetingTheme.primary, fontWeight: "700" },
+  shortfallText: { ...typography.caption, color: meetingTheme.dangerText },
+  addFundsLink: { ...typography.caption, color: meetingTheme.modalPrimary, fontWeight: "700" },
   recoveryBanner: {
     gap: space.sm,
     marginTop: space.xs,
     padding: space.sm,
     borderRadius: radii.md,
-    backgroundColor: meetingTheme.overlaySoft,
+    backgroundColor: meetingTheme.dangerSubtle,
     borderWidth: 1,
     borderColor: meetingTheme.dangerMuted,
   },
@@ -1154,7 +1148,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space.md,
-    backgroundColor: meetingTheme.actionBlue,
+    backgroundColor: meetingTheme.modalPrimary,
   },
   meetingPrimaryBtnDisabled: {
     opacity: 0.55,
@@ -1172,11 +1166,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     backgroundColor: "transparent",
     borderWidth: 1,
-    borderColor: meetingTheme.controlBorder,
+    borderColor: meetingTheme.modalBorder,
   },
   meetingGhostBtnText: {
     ...typography.button,
-    color: meetingTheme.text,
+    color: meetingTheme.modalText,
     textAlign: "center",
   },
   meetingSecondaryBtn: {
@@ -1185,13 +1179,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space.md,
-    backgroundColor: meetingTheme.buttonSecondary,
+    backgroundColor: meetingTheme.modalButtonSecondary,
     borderWidth: 1,
-    borderColor: meetingTheme.controlBorder,
+    borderColor: meetingTheme.modalBorder,
   },
   meetingSecondaryBtnText: {
     ...typography.button,
-    color: meetingTheme.text,
+    color: meetingTheme.modalText,
     textAlign: "center",
   },
 });

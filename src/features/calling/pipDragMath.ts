@@ -41,20 +41,21 @@ function pipOverlapsBand(
 }
 
 /**
- * Dual unlocked clips: top pane timeline sits near the vertical mid of the
- * usable stage (bottom timeline is already covered by reservedBottom).
+ * Dual unlocked clips: the two panes split the clip stage equally and the top
+ * pane's timeline docks just above the seam (bottom timeline is already covered
+ * by reservedBottom). Pass the stage's real edges — chrome `mainPaneTop` /
+ * `mainPaneBottom` — not the PIP clamp insets, or the band misses the scrubber.
  */
 export function dualUnlockedMidTimelineBand(
   bounds: { height: number },
-  safeTop: number,
-  reservedBottom: number,
+  stageTop: number,
+  stageBottomInset: number,
   timelineH = CLIP_TIMELINE_HEIGHT
 ): PipAvoidBand {
-  const playBottom = bounds.height - reservedBottom;
-  const mid = (safeTop + playBottom) / 2;
+  const seam = (stageTop + bounds.height - stageBottomInset) / 2;
   return {
-    top: mid - timelineH - 4,
-    bottom: mid + 12,
+    top: seam - timelineH - 4,
+    bottom: seam + 12,
   };
 }
 
@@ -64,9 +65,9 @@ export function dualUnlockedPipY(
   bounds: { height: number },
   safeTop: number,
   reservedBottom: number,
-  pipH = PIP_HEIGHT
+  pipH = PIP_HEIGHT,
+  band: PipAvoidBand = dualUnlockedMidTimelineBand(bounds, safeTop, reservedBottom)
 ): number {
-  const band = dualUnlockedMidTimelineBand(bounds, safeTop, reservedBottom);
   const maxY = Math.max(safeTop, bounds.height - reservedBottom - pipH);
   if (tileId === "local") {
     // Just above mid timeline (top pane content — clears scrubber + top zoom).

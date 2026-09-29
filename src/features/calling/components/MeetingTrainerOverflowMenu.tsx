@@ -58,7 +58,7 @@ export function MeetingTrainerOverflowMenu({ items, onSelect, disabled }: Props)
                 <Icon
                   name={item.icon}
                   size={20}
-                  color={item.active ? meetingTheme.navy : meetingTheme.text}
+                  color={item.active ? meetingTheme.modalPrimary : meetingTheme.modalText}
                 />
                 <Text style={[styles.rowLabel, item.active && styles.rowLabelActive]}>
                   {item.label}
@@ -93,10 +93,10 @@ const styles = StyleSheet.create({
   },
   menu: {
     minWidth: 220,
-    backgroundColor: meetingTheme.surfaceElevated,
+    backgroundColor: meetingTheme.modalSurface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: meetingTheme.border,
+    borderColor: meetingTheme.modalBorder,
     overflow: "hidden",
     shadowColor: meetingTheme.black,
     shadowOpacity: 0.15,
@@ -111,9 +111,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: meetingTheme.border,
+    borderBottomColor: meetingTheme.modalBorder,
   },
   rowDisabled: { opacity: 0.45 },
-  rowLabel: { fontSize: 15, color: meetingTheme.text, fontWeight: "500" },
-  rowLabelActive: { fontWeight: "700", color: meetingTheme.navy },
+  rowLabel: { fontSize: 15, color: meetingTheme.modalText, fontWeight: "500" },
+  rowLabelActive: { fontWeight: "700", color: meetingTheme.modalPrimary },
 });

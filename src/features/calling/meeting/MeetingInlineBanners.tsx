@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
@@ -41,19 +40,6 @@ export function MeetingRecordingTraineeNotice({
   );
 }
 
-export function MeetingRecordingUploadNotice({ top }: { top: number }) {
-  return (
-    <View style={[styles.recordNotice, { top }]} pointerEvents="box-none">
-      <View style={styles.recordNoticeCard} pointerEvents="auto">
-        <ActivityIndicator color={meetingTheme.text} />
-        <Text style={[styles.recordNoticeBody, { marginTop: 8 }]}>
-          Saving your recording…
-        </Text>
-      </View>
-    </View>
-  );
-}
-
 export function MeetingRecordingUploadErrorNotice({
   top,
   title = "Upload failed",
@@ -64,7 +50,7 @@ export function MeetingRecordingUploadErrorNotice({
   top: number;
   title?: string;
   message?: string;
-  onRetry: () => void;
+  onRetry?: () => void;
   onDismiss: () => void;
 }) {
   return (
@@ -76,9 +62,11 @@ export function MeetingRecordingUploadErrorNotice({
           <Pressable onPress={onDismiss} style={[styles.recordNoticeBtn, styles.recordNoticeBtnSecondary]}>
             <Text style={[styles.recordNoticeBtnText, styles.recordNoticeBtnTextSecondary]}>Dismiss</Text>
           </Pressable>
-          <Pressable onPress={onRetry} style={styles.recordNoticeBtn}>
-            <Text style={styles.recordNoticeBtnText}>Retry</Text>
-          </Pressable>
+          {onRetry ? (
+            <Pressable onPress={onRetry} style={styles.recordNoticeBtn}>
+              <Text style={styles.recordNoticeBtnText}>Retry</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
     </View>
@@ -156,8 +144,12 @@ export function MeetingInitiatorWaitingOverlay({
   return (
     <View style={styles.departureWaitOverlay} pointerEvents="auto">
       <View style={styles.departureWaitCard}>
-        <Text style={styles.departureWaitTitle}>{initiatorWaitingTitle()}</Text>
-        <Text style={styles.departureWaitBody}>{initiatorWaitingBody(isTrainer)}</Text>
+        <Text style={[styles.departureWaitTitle, styles.departureWaitCardTitle]}>
+          {initiatorWaitingTitle()}
+        </Text>
+        <Text style={[styles.departureWaitBody, styles.departureWaitCardBody]}>
+          {initiatorWaitingBody(isTrainer)}
+        </Text>
         <Pressable
           style={[
             styles.departureConcernBtn,
@@ -275,6 +267,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
+  departureWaitCardTitle: { color: meetingTheme.modalText },
+  departureWaitCardBody: { color: meetingTheme.modalTextSecondary },
   recordNotice: {
     position: "absolute",
     left: 16,

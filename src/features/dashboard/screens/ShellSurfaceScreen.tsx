@@ -21,6 +21,7 @@ import { SupportChatScreen } from "../../support/SupportChatScreen";
 import { DeleteAccountScreen } from "../../account-lifecycle/screens/DeleteAccountScreen";
 import { HibernateAccountScreen } from "../../account-lifecycle/screens/HibernateAccountScreen";
 import { TrainerReviewsScreen } from "./TrainerReviewsScreen";
+import { TrainerInsightsScreen } from "./TrainerInsightsScreen";
 import { TrainerPromoCodesScreen } from "../../promo/screens/TrainerPromoCodesScreen";
 import { GuestTabGateScreen } from "../../auth/screens/GuestTabGateScreen";
 import { SoftGateLockedScreen } from "../../verification/softGate/SoftGateLockedScreen";
@@ -135,6 +136,8 @@ export function ShellSurfaceScreen({ route }: ShellSurfaceScreenProps) {
       return wrap(<TrainerPromoCodesScreen />);
     case "trainerReviews":
       return wrap(<TrainerReviewsScreen />);
+    case "trainerInsights":
+      return wrap(<TrainerInsightsScreen />);
     default:
       return null;
   }

@@ -22,8 +22,9 @@ export async function withRetry<T>(
 }
 
 /**
- * Upload `[0, totalBytes)` as fixed-size parts, `concurrency` at a time, each
- * part retried. Only one batch of parts is read into memory at once.
+ * Upload `[0, totalBytes)` as fixed-size parts with a pool of `concurrency`
+ * workers, each part retried. A slow part only holds its own worker, and at
+ * most `concurrency` parts are in memory at once.
  */
 export async function uploadAllParts(opts: {
   totalBytes: number;
@@ -32,24 +33,35 @@ export async function uploadAllParts(opts: {
   attempts?: number;
   retryDelayMs?: number;
   uploadPart: (partNumber: number, start: number, end: number) => Promise<UploadedPart>;
+  onProgress?: (doneBytes: number, totalBytes: number) => void;
 }): Promise<UploadedPart[]> {
-  const concurrency = Math.max(1, opts.concurrency ?? 3);
   const totalParts = Math.max(1, Math.ceil(opts.totalBytes / opts.partBytes));
+  const concurrency = Math.min(totalParts, Math.max(1, opts.concurrency ?? 3));
   const parts: UploadedPart[] = [];
-  for (let first = 1; first <= totalParts; first += concurrency) {
-    const batch: Promise<UploadedPart>[] = [];
-    for (let n = first; n < first + concurrency && n <= totalParts; n += 1) {
+  let next = 1;
+  let doneBytes = 0;
+  let failed = false;
+  const worker = async () => {
+    while (!failed && next <= totalParts) {
+      const n = next++;
       const start = (n - 1) * opts.partBytes;
       const end = Math.min(start + opts.partBytes, opts.totalBytes);
-      batch.push(
-        withRetry(
-          () => opts.uploadPart(n, start, end),
-          opts.attempts ?? 3,
-          opts.retryDelayMs ?? 800
-        )
-      );
+      try {
+        parts.push(
+          await withRetry(
+            () => opts.uploadPart(n, start, end),
+            opts.attempts ?? 3,
+            opts.retryDelayMs ?? 800
+          )
+        );
+      } catch (e) {
+        failed = true;
+        throw e;
+      }
+      doneBytes += end - start;
+      opts.onProgress?.(doneBytes, opts.totalBytes);
     }
-    parts.push(...(await Promise.all(batch)));
-  }
+  };
+  await Promise.all(Array.from({ length: concurrency }, worker));
   return parts.sort((a, b) => a.PartNumber - b.PartNumber);
 }

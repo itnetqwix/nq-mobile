@@ -8,6 +8,7 @@ import {
   defaultClipModeLocalPipLayout,
   defaultClipModeRemotePipLayout,
 } from "../meetingTileUtils";
+import { dualUnlockedMidTimelineBand } from "../pipDragMath";
 
 describe("computeMeetingChromeInsets PIP clearance", () => {
   it("uses web-parity timeline height", () => {
@@ -103,6 +104,43 @@ describe("computeMeetingChromeInsets PIP clearance", () => {
       (safeTop + (bounds.height - chrome.pipSafeBottom)) / 2 + 12;
     expect(local.position.y + CLIP_MODE_PIP.h).toBeLessThanOrEqual(bandTop + 0.5);
     expect(remote.position.y).toBeGreaterThanOrEqual(bandBottom - 0.5);
+  });
+
+  it("stage-edge band covers the real top-pane timeline and seeded PIPs clear it", () => {
+    const bounds = { width: 393, height: 852 };
+    const chrome = computeMeetingChromeInsets({
+      safeTop: 59,
+      safeBottom: 34,
+      inClipMode: true,
+      inlineClipControls: true,
+      actionBarHeight: 38,
+      dualInlineClipControls: true,
+    });
+    // UnlockedDualClipStage: two equal panes with a 4pt gap; top pane's slim
+    // timeline docks at its bottom edge.
+    const stageTop = chrome.mainPaneTop;
+    const stageBottom = bounds.height - chrome.mainPaneBottom;
+    const topPaneBottom = (stageTop + stageBottom) / 2 - 2;
+    const timeline = { top: topPaneBottom - 36, bottom: topPaneBottom };
+
+    const band = dualUnlockedMidTimelineBand(
+      bounds,
+      chrome.mainPaneTop,
+      chrome.mainPaneBottom
+    );
+    expect(band.top).toBeLessThanOrEqual(timeline.top);
+    expect(band.bottom).toBeGreaterThanOrEqual(timeline.bottom);
+
+    const safeTop = chrome.topChrome + 44;
+    const opts = { dualUnlockedSplit: true, midTimelineBand: band };
+    for (const layout of [
+      defaultClipModeLocalPipLayout(bounds, safeTop, chrome.pipSafeBottom, opts),
+      defaultClipModeRemotePipLayout(bounds, safeTop, chrome.pipSafeBottom, opts),
+    ]) {
+      const y = layout.position.y;
+      const overlaps = y < timeline.bottom && y + CLIP_MODE_PIP.h > timeline.top;
+      expect(overlaps).toBe(false);
+    }
   });
 
   it("annotation toolbar reserve does not double-count dual inline timeline", () => {

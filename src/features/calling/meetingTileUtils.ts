@@ -3,6 +3,7 @@ import {
   midStagePipY,
   PIP_HEIGHT,
   PIP_WIDTH,
+  type PipAvoidBand,
   type PipEdge,
 } from "./pipDragMath";
 import type { TileLayout } from "./useMeetingLayout";
@@ -13,6 +14,8 @@ export const CLIP_MODE_PIP = { w: PIP_WIDTH, h: PIP_HEIGHT };
 export type ClipModePipLayoutOpts = {
   /** Both unlocked dual panes visible — park clear of the mid-pane timeline. */
   dualUnlockedSplit?: boolean;
+  /** Real mid-pane timeline band (from stage edges); estimated from PIP insets if omitted. */
+  midTimelineBand?: PipAvoidBand;
 };
 
 /** Unset DEFAULT_TILE is (0,0) without nx/ny — never treat that as intentional. */
@@ -77,7 +80,8 @@ export function defaultClipModeLocalPipLayout(
         bounds,
         safeTop,
         pipReservedBottom,
-        CLIP_MODE_PIP.h
+        CLIP_MODE_PIP.h,
+        opts.midTimelineBand
       )
     : midStagePipY(bounds, safeTop, pipReservedBottom, CLIP_MODE_PIP.h);
   return {
@@ -99,7 +103,8 @@ export function defaultClipModeRemotePipLayout(
         bounds,
         safeTop,
         pipReservedBottom,
-        CLIP_MODE_PIP.h
+        CLIP_MODE_PIP.h,
+        opts.midTimelineBand
       )
     : midStagePipY(bounds, safeTop, pipReservedBottom, CLIP_MODE_PIP.h);
   return {

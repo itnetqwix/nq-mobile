@@ -42,7 +42,7 @@ export function ExtensionWaitingForCoachModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: meetingTheme.scrim,
+    backgroundColor: meetingTheme.modalBackdrop,
     justifyContent: "center",
     padding: 24,
   },
@@ -52,12 +52,12 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 12,
   },
-  title: { color: meetingTheme.text, fontSize: 20, fontWeight: "700" },
-  body: { color: meetingTheme.textSecondary, fontSize: 16, lineHeight: 22 },
+  title: { color: meetingTheme.modalText, fontSize: 20, fontWeight: "700" },
+  body: { color: meetingTheme.modalTextSecondary, fontSize: 16, lineHeight: 22 },
   actions: { marginTop: 8, gap: 10 },
   btn: { borderRadius: 12, paddingVertical: 14, alignItems: "center" },
-  btnSecondary: { backgroundColor: meetingTheme.buttonSecondary },
-  btnPrimary: { backgroundColor: meetingTheme.actionBlue },
-  btnSecondaryText: { color: meetingTheme.text, fontSize: 16, fontWeight: "600" },
-  btnPrimaryText: { color: meetingTheme.text, fontSize: 16, fontWeight: "700" },
+  btnSecondary: { backgroundColor: meetingTheme.modalButtonSecondary },
+  btnPrimary: { backgroundColor: meetingTheme.modalPrimary },
+  btnSecondaryText: { color: meetingTheme.modalText, fontSize: 16, fontWeight: "600" },
+  btnPrimaryText: { color: meetingTheme.white, fontSize: 16, fontWeight: "700" },
 });

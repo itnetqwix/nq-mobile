@@ -152,7 +152,7 @@ describe("live lesson architecture", () => {
     expect(src).toContain('cancelRequest("user_dismissed_modal")');
     expect(src).toContain("Timer paused");
     expect(src).toContain("payChipTextActive");
-    expect(src).toContain("placeholderTextColor={meetingTheme.placeholderOnDark}");
+    expect(src).toContain("placeholderTextColor={meetingTheme.modalTextMuted}");
   });
 
   it("useSessionDeparture polls booked end while partner stayed", () => {

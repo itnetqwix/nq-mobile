@@ -42,7 +42,8 @@ export async function requestSessionRecordingUpload(payload: {
   return { url, key, multipart: false };
 }
 
-const MULTIPART_PART_BYTES = 5 * 1024 * 1024;
+const MULTIPART_PART_BYTES = 8 * 1024 * 1024;
+const MULTIPART_CONCURRENCY = 4;
 
 function normalizeFileUri(localUri: string): string {
   const u = localUri.trim();
@@ -79,6 +80,7 @@ export async function uploadSessionRecordingMultipart(opts: {
       | "unknown";
     display_surface?: string | null;
   };
+  onProgress?: (fraction: number) => void;
 }): Promise<boolean> {
   const init = await requestSessionRecordingUpload({
     sessions: opts.sessions,
@@ -96,7 +98,7 @@ export async function uploadSessionRecordingMultipart(opts: {
     throw new Error("Recording was empty.");
   }
 
-  // Read one 5MB slice at a time into a temp part file and PUT it natively —
+  // Read one part-sized slice at a time into a temp part file and PUT it natively —
   // loading the whole take (hundreds of MB) into JS crashed long lessons.
   const uploadOne = async (partNumber: number, start: number, end: number) => {
     const partRes = await apiClient.post(API_ROUTES.report.sessionRecordingPartUrl, {
@@ -122,6 +124,8 @@ export async function uploadSessionRecordingMultipart(opts: {
       const put = await FileSystem.uploadAsync(url, partFile.uri, {
         httpMethod: "PUT",
         uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+        // iOS finishes in-flight parts when the app is backgrounded.
+        sessionType: FileSystem.FileSystemSessionType.BACKGROUND,
         headers: { "Content-Type": contentType },
       });
       if (put.status < 200 || put.status >= 300) {
@@ -146,8 +150,9 @@ export async function uploadSessionRecordingMultipart(opts: {
   const parts = await uploadAllParts({
     totalBytes,
     partBytes: MULTIPART_PART_BYTES,
-    concurrency: 3,
+    concurrency: MULTIPART_CONCURRENCY,
     uploadPart: uploadOne,
+    onProgress: (done, total) => opts.onProgress?.(done / total),
   });
 
   await withRetry(() => apiClient.post(API_ROUTES.report.confirmSessionRecording, {
@@ -168,7 +173,10 @@ export async function uploadSessionRecordingMultipart(opts: {
 }
 
 /** Multipart first, single PUT when the backend declines multipart. */
-export async function uploadRecordingTake(take: PendingRecordingTake): Promise<void> {
+export async function uploadRecordingTake(
+  take: PendingRecordingTake,
+  opts?: { onProgress?: (fraction: number) => void }
+): Promise<void> {
   const meta = (take.meta ?? {}) as Parameters<
     typeof uploadSessionRecordingMultipart
   >[0]["meta"];
@@ -178,6 +186,7 @@ export async function uploadRecordingTake(take: PendingRecordingTake): Promise<v
     localUri: take.localUri,
     format: take.format,
     meta,
+    onProgress: opts?.onProgress,
   });
   if (usedMultipart) return;
   // Presigned PUT URLs expire after 60s, so every attempt asks for a new one.
@@ -200,9 +209,11 @@ export function deleteLocalRecording(uri: string): Promise<void> {
   return FileSystem.deleteAsync(normalizeFileUri(uri), { idempotent: true });
 }
 
-export function resumePendingRecordingUploads() {
+export function resumePendingRecordingUploads(
+  upload: (take: PendingRecordingTake) => Promise<void> = uploadRecordingTake
+) {
   return resumePendingTakes({
-    upload: uploadRecordingTake,
+    upload,
     fileExists: async (uri) =>
       (await FileSystem.getInfoAsync(normalizeFileUri(uri))).exists,
     deleteFile: deleteLocalRecording,

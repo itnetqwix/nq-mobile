@@ -23,7 +23,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../../components/ui";
-import { radii, space, typography } from "../../../theme";
+import { LightThemeScope, radii, space, typography } from "../../../theme";
 import { meetingTheme } from "../meetingTheme";
 import type { UseSessionExtensionFlow } from "../useSessionExtensionFlow";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -88,9 +88,10 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
   return (
     <Modal visible={isVisible} transparent animationType="slide">
       <View style={[styles.backdrop, { paddingBottom: insets.bottom + space.md }]}>
+        <LightThemeScope>
         <View style={styles.sheet}>
           <View style={styles.header}>
-            <Icon name="alarm-outline" size={22} color={meetingTheme.primary} />
+            <Icon name="alarm-outline" size={22} color={meetingTheme.modalPrimary} />
             <Text style={styles.title}>Extension request</Text>
           </View>
           <Text style={styles.sub}>
@@ -131,7 +132,7 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
           </View>
 
           <View style={styles.countdownBlock}>
-            <ActivityIndicator color={meetingTheme.primary} />
+            <ActivityIndicator color={meetingTheme.modalPrimary} />
             <Text style={styles.countdownText}>
               {isPaying
                 ? `Payment window ${formatCountdown(expiryCountdown)}`
@@ -157,6 +158,7 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
             </>
           )}
         </View>
+        </LightThemeScope>
       </View>
     </Modal>
   );
@@ -166,7 +168,7 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: meetingTheme.scrim,
+    backgroundColor: meetingTheme.modalBackdrop,
   },
   sheet: {
     backgroundColor: meetingTheme.modalSurface,
@@ -175,7 +177,7 @@ const styles = StyleSheet.create({
     padding: space.lg,
     gap: space.sm,
     borderWidth: 1,
-    borderColor: meetingTheme.borderOnDark25,
+    borderColor: meetingTheme.modalBorder,
     shadowColor: meetingTheme.black,
     shadowOpacity: 0.28,
     shadowRadius: 18,
@@ -183,8 +185,8 @@ const styles = StyleSheet.create({
     elevation: 16,
   },
   header: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  title: { ...typography.titleSm, color: meetingTheme.text, flex: 1 },
-  sub: { ...typography.bodySm, color: meetingTheme.textMuted, lineHeight: 20 },
+  title: { ...typography.titleSm, color: meetingTheme.modalText, flex: 1 },
+  sub: { ...typography.bodySm, color: meetingTheme.modalTextSecondary, lineHeight: 20 },
   summaryRow: {
     flexDirection: "row",
     gap: space.sm,
@@ -194,15 +196,15 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: space.md,
     paddingHorizontal: space.sm,
-    backgroundColor: meetingTheme.buttonSecondary,
+    backgroundColor: meetingTheme.modalButtonSecondary,
     borderWidth: 1,
-    borderColor: meetingTheme.borderOnDark25,
+    borderColor: meetingTheme.modalBorder,
     borderRadius: radii.md,
     alignItems: "center",
     gap: 4,
   },
-  summaryLabel: { ...typography.label, color: meetingTheme.textMuted },
-  summaryValue: { ...typography.titleSm, color: meetingTheme.text },
+  summaryLabel: { ...typography.label, color: meetingTheme.modalTextMuted },
+  summaryValue: { ...typography.titleSm, color: meetingTheme.modalText },
   countdownBlock: {
     flexDirection: "row",
     justifyContent: "center",
@@ -210,5 +212,5 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: space.sm,
   },
-  countdownText: { ...typography.bodySm, color: meetingTheme.textMuted },
+  countdownText: { ...typography.bodySm, color: meetingTheme.modalTextMuted },
 });

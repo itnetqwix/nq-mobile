@@ -1,5 +1,8 @@
 import {
   departureEndLabel,
+  departureModalBody,
+  departureModalTitle,
+  departureReasonLine,
   departureStayHint,
   departureStayLabel,
   leaveLessonConfirmBody,
@@ -30,6 +33,20 @@ describe("lessonExitCopy", () => {
     expect(stayedActiveToastBody(false)).toMatch(/paused/i);
     expect(partnerChoseStayToastBody(true)).toMatch(/paused/i);
     expect(partnerChoseStayToastBody(false)).toMatch(/keeps counting/i);
+  });
+
+  it("names who left and shows only reasons safe for the partner", () => {
+    const larry = { departedDisplayName: "Larry Greenleaf", departedRole: "trainer" as const, isTrainer: false };
+    expect(departureModalTitle(larry)).toBe("Larry left the lesson");
+    expect(departureModalBody(larry)).toContain("Larry Greenleaf (your");
+    expect(
+      departureModalTitle({ departedDisplayName: "Partner", departedRole: "trainee", isTrainer: true })
+    ).toMatch(/^Your .+ left the lesson$/);
+    expect(departureReasonLine("technical_issue")).toMatch(/technical issue/);
+    expect(departureReasonLine("other", "Kid woke up")).toContain("Kid woke up");
+    expect(departureReasonLine("other", "  ")).toBeNull();
+    expect(departureReasonLine("coach_not_responsive")).toBeNull();
+    expect(departureReasonLine(null)).toBeNull();
   });
 
   it("uses End lesson for mutual finish", () => {

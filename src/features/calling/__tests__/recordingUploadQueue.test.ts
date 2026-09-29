@@ -48,6 +48,35 @@ describe("uploadAllParts", () => {
     expect(calls[2]).toBe(3);
   });
 
+  it("keeps other workers busy while one part is slow, within concurrency, reporting progress", async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const order: number[] = [];
+    const progress: number[] = [];
+    const parts = await uploadAllParts({
+      totalBytes: 25,
+      partBytes: 5,
+      concurrency: 2,
+      onProgress: (done, total) => {
+        expect(total).toBe(25);
+        progress.push(done);
+      },
+      uploadPart: async (n) => {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise((r) => setTimeout(r, n === 1 ? 40 : 1));
+        inFlight -= 1;
+        order.push(n);
+        return { ETag: `e${n}`, PartNumber: n };
+      },
+    });
+    expect(maxInFlight).toBe(2);
+    // Parts 2..5 finish on the second worker before slow part 1.
+    expect(order).toEqual([2, 3, 4, 5, 1]);
+    expect(parts.map((p) => p.PartNumber)).toEqual([1, 2, 3, 4, 5]);
+    expect(progress[progress.length - 1]).toBe(25);
+  });
+
   it("gives up after the retry budget", async () => {
     await expect(
       withRetry(() => Promise.reject(new Error("down")), 3, 1)

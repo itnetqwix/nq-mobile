@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    backgroundColor: meetingTheme.pillBgCollapsed,
     alignItems: "center",
     justifyContent: "center",
   },

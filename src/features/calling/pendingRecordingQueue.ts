@@ -30,6 +30,12 @@ async function read(storage: Storage): Promise<PendingRecordingTake[]> {
   }
 }
 
+export function listPendingTakes(
+  storage: Storage = AsyncStorage
+): Promise<PendingRecordingTake[]> {
+  return read(storage);
+}
+
 export async function savePendingTake(
   take: PendingRecordingTake,
   storage: Storage = AsyncStorage

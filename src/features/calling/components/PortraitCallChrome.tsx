@@ -177,13 +177,13 @@ function CircleBtn({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: meetingTheme.black },
+  root: { flex: 1, backgroundColor: meetingTheme.stage },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
     paddingBottom: 10,
-    backgroundColor: meetingTheme.scrim,
+    backgroundColor: meetingTheme.navyPanelBg,
   },
   iconBtn: {
     width: 36,
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   peerName: { color: meetingTheme.text, fontWeight: "700", fontSize: 14 },
   timer: { color: meetingTheme.timerAccent, fontSize: 12, marginTop: 2, fontVariant: ["tabular-nums"] },
 
-  contentArea: { flex: 1, backgroundColor: meetingTheme.black },
+  contentArea: { flex: 1, backgroundColor: meetingTheme.stage },
 
   actionBar: {
     flexDirection: "row",

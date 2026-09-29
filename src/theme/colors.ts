@@ -99,6 +99,9 @@ export const colorsLight: Palette & {
   surface: "#f6f7fb",
   surfaceElevated: "#ffffff",
   surfaceMuted: "#f4f4f5",
+  /** Navy hero cards with `brandTextOn` text (stays deep navy in dark mode for contrast). */
+  brandHero: "#000080",
+  brandHeroTint: "rgba(255, 255, 255, 0.12)",
 
   text: "#111827",
   textSecondary: "#374151",
@@ -220,6 +223,8 @@ export const colorsDark: typeof colorsLight = {
   brandAccentPressed: "#3b82f6",
   brandPressed: "#6b8cff",
   brandTextOn: "#ffffff",
+  brandHero: "#1a2a6c",
+  brandHeroTint: "rgba(255, 255, 255, 0.10)",
   accentPurple: "#a78bfa",
   accentPurpleSubtle: "#2e1065",
   accentPurplePressed: "#8b5cf6",

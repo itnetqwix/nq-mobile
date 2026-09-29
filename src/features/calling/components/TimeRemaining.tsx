@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     paddingHorizontal: 10,
     borderRadius: 999,
-    backgroundColor: "rgba(0, 0, 0, 0.72)",
+    backgroundColor: meetingTheme.chipDefaultBg,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.14)",
     shadowColor: "#000",

@@ -7,6 +7,7 @@ import { SessionLifecycleBridge } from "../features/sessions/SessionLifecycleBri
 import { CmsLiveRefreshBridge } from "../features/content/CmsLiveRefreshBridge";
 import { PendingPaymentResumeBridge } from "../features/payments/PendingPaymentResumeBridge";
 import { CoachMarkOverlay } from "../features/onboarding";
+import { RecordingUploadPill } from "../features/calling/components/RecordingUploadPill";
 import { startNetInfoListener } from "../lib/network/netInfoBootstrap";
 
 /**
@@ -41,6 +42,7 @@ export function PostBootBridges() {
       <CmsLiveRefreshBridge />
       <PendingPaymentResumeBridge />
       <CoachMarkOverlay />
+      <RecordingUploadPill host="global" />
     </>
   );
 }

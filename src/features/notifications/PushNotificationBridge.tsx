@@ -52,11 +52,12 @@ function notificationPresentationFlags(data: Record<string, unknown> | undefined
       shouldShowList: false,
     };
   }
+  // Foreground only: the received listener opens the accept modal instead of a banner.
   const isInstantCall = String(data?.kind ?? "") === "instant_lesson_request";
   return {
     shouldPlaySound: !isInstantCall,
     shouldSetBadge: true,
-    shouldShowBanner: true,
+    shouldShowBanner: !isInstantCall,
     shouldShowList: true,
   };
 }

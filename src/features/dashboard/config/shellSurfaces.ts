@@ -26,6 +26,7 @@ export const UTILITY_SURFACE_IDS = [
   "deleteAccount",
   "hibernateAccount",
   "trainerReviews",
+  "trainerInsights",
   "trainerPromoCodes",
 ] as const;
 export type UtilitySurfaceId = (typeof UTILITY_SURFACE_IDS)[number];
@@ -176,6 +177,13 @@ export const SHELL_SURFACES: readonly ShellSurfaceMeta[] = [
     title: "Your reviews",
     subtitle: "Ratings and written feedback from trainees after sessions.",
     webContext: "Mobile-only — GET /trainer/my-stats reviews list.",
+    allowedRoles: [AccountType.TRAINER],
+  },
+  {
+    id: "trainerInsights",
+    title: "Insights",
+    subtitle: "Profile views, bookings, earnings and NetQwix growth tips.",
+    webContext: "/dashboard/insights — GET /trainer/insights (tiers follow locker plan analyticsLevel).",
     allowedRoles: [AccountType.TRAINER],
   },
 ] as const;
