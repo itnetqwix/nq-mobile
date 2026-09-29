@@ -1,6 +1,6 @@
 {
   "contractVersion": "2026-05-22",
-  "operationCount": 317,
+  "operationCount": 344,
   "openapi": "3.1.0",
   "info": {
     "title": "NetQwix Mobile API",
@@ -411,6 +411,40 @@
           "ai"
         ],
         "summary": "ai transcribeInput",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/analytics/events": {
+      "post": {
+        "operationId": "analytics_events",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "analytics events",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/analytics/flags": {
+      "post": {
+        "operationId": "analytics_flags",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "analytics flags",
         "responses": {
           "200": {
             "description": "Success"
@@ -1849,6 +1883,23 @@
         }
       }
     },
+    "/common/notify-clip-share-emails": {
+      "post": {
+        "operationId": "common_notifyClipShareEmails",
+        "tags": [
+          "common"
+        ],
+        "summary": "common notifyClipShareEmails",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/common/pdf-upload-url": {
       "post": {
         "operationId": "common_pdfUploadUrl",
@@ -2172,6 +2223,57 @@
         }
       }
     },
+    "/packages/{id}/purchase": {
+      "post": {
+        "operationId": "packages_purchase",
+        "tags": [
+          "packages"
+        ],
+        "summary": "packages purchase",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/packages/credits": {
+      "post": {
+        "operationId": "packages_credits",
+        "tags": [
+          "packages"
+        ],
+        "summary": "packages credits",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/packages/trainer/{id}": {
+      "post": {
+        "operationId": "packages_trainerOffers",
+        "tags": [
+          "packages"
+        ],
+        "summary": "packages trainerOffers",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/payments/quote": {
       "post": {
         "operationId": "payments_quote",
@@ -2427,6 +2529,23 @@
         }
       }
     },
+    "/report/confirm-session-recording": {
+      "post": {
+        "operationId": "report_confirmSessionRecording",
+        "tags": [
+          "report"
+        ],
+        "summary": "report confirmSessionRecording",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/report/crop-image": {
       "post": {
         "operationId": "report_cropImage",
@@ -2495,6 +2614,40 @@
         }
       }
     },
+    "/report/hide-session-recording": {
+      "post": {
+        "operationId": "report_hideSessionRecording",
+        "tags": [
+          "report"
+        ],
+        "summary": "report hideSessionRecording",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/report/recording-consent": {
+      "post": {
+        "operationId": "report_recordingConsent",
+        "tags": [
+          "report"
+        ],
+        "summary": "report recordingConsent",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/report/remove-image": {
       "post": {
         "operationId": "report_removeImage",
@@ -2519,6 +2672,74 @@
           "report"
         ],
         "summary": "report retryPdf",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/report/session-recording-part-url": {
+      "post": {
+        "operationId": "report_sessionRecordingPartUrl",
+        "tags": [
+          "report"
+        ],
+        "summary": "report sessionRecordingPartUrl",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/report/session-recording-url": {
+      "post": {
+        "operationId": "report_sessionRecordingUrl",
+        "tags": [
+          "report"
+        ],
+        "summary": "report sessionRecordingUrl",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/report/share-session-recording": {
+      "post": {
+        "operationId": "report_shareSessionRecording",
+        "tags": [
+          "report"
+        ],
+        "summary": "report shareSessionRecording",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/session/{id}/calendar.ics": {
+      "post": {
+        "operationId": "user_sessionCalendar",
+        "tags": [
+          "user"
+        ],
+        "summary": "user sessionCalendar",
         "responses": {
           "200": {
             "description": "Success"
@@ -2570,6 +2791,23 @@
           "storage"
         ],
         "summary": "storage clipsPresign",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/storage/clips/transcode-enqueue": {
+      "get": {
+        "operationId": "storage_clipsTranscodeEnqueue",
+        "tags": [
+          "storage"
+        ],
+        "summary": "storage clipsTranscodeEnqueue",
         "responses": {
           "200": {
             "description": "Success"
@@ -3107,6 +3345,23 @@
         }
       }
     },
+    "/trainer/insights": {
+      "post": {
+        "operationId": "trainer_insights",
+        "tags": [
+          "trainer"
+        ],
+        "summary": "trainer insights",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/trainer/instant-lesson/accept": {
       "post": {
         "operationId": "trainer_instantLessonAccept",
@@ -3216,6 +3471,40 @@
           "trainer"
         ],
         "summary": "trainer promoCodeToggle",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/trainer/reviews/{id}/reply": {
+      "post": {
+        "operationId": "trainer_reviewReply",
+        "tags": [
+          "trainer"
+        ],
+        "summary": "trainer reviewReply",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/trainer/session-extension/cancel-request": {
+      "post": {
+        "operationId": "trainer_sessionExtensionCancel",
+        "tags": [
+          "trainer"
+        ],
+        "summary": "trainer sessionExtensionCancel",
         "responses": {
           "200": {
             "description": "Success"
@@ -3651,6 +3940,57 @@
         }
       }
     },
+    "/user/booked-session/{id}/cancel-quote": {
+      "post": {
+        "operationId": "user_cancelQuote",
+        "tags": [
+          "user"
+        ],
+        "summary": "user cancelQuote",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/user/booked-session/{id}/reschedule": {
+      "post": {
+        "operationId": "user_reschedule",
+        "tags": [
+          "user"
+        ],
+        "summary": "user reschedule",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/user/booked-session/{id}/reschedule/respond": {
+      "post": {
+        "operationId": "user_rescheduleRespond",
+        "tags": [
+          "user"
+        ],
+        "summary": "user rescheduleRespond",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/user/booking-list": {
       "get": {
         "operationId": "user_bookingList",
@@ -3794,6 +4134,23 @@
           "user"
         ],
         "summary": "user deleteUser",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/user/feedback": {
+      "post": {
+        "operationId": "user_feedback",
+        "tags": [
+          "user"
+        ],
+        "summary": "user feedback",
         "responses": {
           "200": {
             "description": "Success"
@@ -4650,6 +5007,23 @@
         }
       }
     },
+    "/user/storage/confirm": {
+      "get": {
+        "operationId": "user_storageConfirm",
+        "tags": [
+          "user"
+        ],
+        "summary": "user storageConfirm",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/user/stripe-account-verification": {
       "post": {
         "operationId": "user_stripeAccountVerification",
@@ -5022,6 +5396,23 @@
         }
       }
     },
+    "/waitlist/{id}": {
+      "post": {
+        "operationId": "waitlist_trainer",
+        "tags": [
+          "waitlist"
+        ],
+        "summary": "waitlist trainer",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/wallet/auto-topup": {
       "post": {
         "operationId": "wallet_autoTopUp",
@@ -5158,6 +5549,40 @@
         }
       }
     },
+    "/wallet/payment-methods/complete-setup": {
+      "post": {
+        "operationId": "wallet_paymentMethodsCompleteSetup",
+        "tags": [
+          "wallet"
+        ],
+        "summary": "wallet paymentMethodsCompleteSetup",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/wallet/payment-methods/setup-intent": {
+      "post": {
+        "operationId": "wallet_paymentMethodsSetupIntent",
+        "tags": [
+          "wallet"
+        ],
+        "summary": "wallet paymentMethodsSetupIntent",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/wallet/payout-preference": {
       "put": {
         "operationId": "wallet_payoutPreference",
@@ -5165,6 +5590,23 @@
           "wallet"
         ],
         "summary": "wallet payoutPreference",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/wallet/payout-setup/dismiss-banner": {
+      "post": {
+        "operationId": "wallet_payoutSetupDismissBanner",
+        "tags": [
+          "wallet"
+        ],
+        "summary": "wallet payoutSetupDismissBanner",
         "responses": {
           "200": {
             "description": "Success"
@@ -5199,6 +5641,23 @@
           "wallet"
         ],
         "summary": "wallet pinForgotRequest",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/wallet/pin/forgot/verify": {
+      "post": {
+        "operationId": "wallet_pinForgotVerify",
+        "tags": [
+          "wallet"
+        ],
+        "summary": "wallet pinForgotVerify",
         "responses": {
           "200": {
             "description": "Success"
