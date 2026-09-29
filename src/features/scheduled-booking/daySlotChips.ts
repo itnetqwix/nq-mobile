@@ -34,8 +34,9 @@ export function buildOccupiedSlotChips(
     if (row.status === "available") continue;
     if (!OCCUPIED_KINDS.includes(row.status as OccupiedSlotKind)) continue;
     const dt = parseSlotTimeOnDate(bookedDateIso, row.start, traineeTz);
-    const ms = dt?.toMillis();
-    if (!dt?.isValid || !Number.isFinite(ms) || taken.has(ms)) continue;
+    if (!dt?.isValid) continue;
+    const ms = dt.toMillis();
+    if (!Number.isFinite(ms) || taken.has(ms)) continue;
     chips.push({ kind: row.status as OccupiedSlotKind, dt });
     taken.add(ms);
   }

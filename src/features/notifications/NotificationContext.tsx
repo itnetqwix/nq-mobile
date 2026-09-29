@@ -394,6 +394,8 @@ export function NotificationProvider({
         kind === "instant_lesson_accept_expired_trainer" ||
         kind === "scheduled_cancelled" ||
         kind === "scheduled_cancelled_trainer" ||
+        kind === "scheduled_late_cancel_trainer" ||
+        kind === "scheduled_late_cancel_trainee" ||
         kind === "scheduled_unconfirmed_expired" ||
         kind === "scheduled_unconfirmed_expired_trainer" ||
         kind === "scheduled_overlap_superseded" ||

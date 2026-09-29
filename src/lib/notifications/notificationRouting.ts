@@ -1,4 +1,4 @@
-import { navigationRef } from "../../navigation/navigationRef";
+import { navigateToBookTrainer, navigationRef } from "../../navigation/navigationRef";
 import type { ShellSurfaceRouteId } from "../../navigation/types";
 import type { ChatTabOpenPayload } from "../../navigation/types";
 
@@ -7,7 +7,8 @@ export type NotificationRoute =
   | { kind: "feature"; featureId: string }
   | { kind: "shell"; surfaceId: ShellSurfaceRouteId }
   | { kind: "tab"; tab: "Chats" | "Schedule" | "Home" }
-  | { kind: "chat"; open: ChatTabOpenPayload };
+  | { kind: "chat"; open: ChatTabOpenPayload }
+  | { kind: "trainer"; trainerId: string };
 
 /**
  * Map push/inbox payload → navigation target. Shared by the notifications
@@ -45,6 +46,10 @@ export function buildNotificationRoute(item: {
     return { kind: "shell", surfaceId: "wallet" };
   }
 
+  if ((kind === "abandoned_checkout" || kind === "waitlist_slot_open") && data.trainerId) {
+    return { kind: "trainer", trainerId: String(data.trainerId) };
+  }
+
   if (kind === "trainer_online_grace_expired" || kind === "trainer_online_grace_warning") {
     return { kind: "tab", tab: "Home" };
   }
@@ -64,10 +69,13 @@ export function buildNotificationRoute(item: {
     kind === "instant_lesson_refund" ||
     kind === "scheduled_cancelled" ||
     kind === "scheduled_cancelled_trainer" ||
+    kind === "scheduled_late_cancel_trainer" ||
+    kind === "scheduled_late_cancel_trainee" ||
     kind === "scheduled_unconfirmed_expired" ||
     kind === "scheduled_unconfirmed_expired_trainer" ||
     kind === "scheduled_overlap_superseded" ||
-    kind === "scheduled_overlap_superseded_trainer"
+    kind === "scheduled_overlap_superseded_trainer" ||
+    kind.startsWith("reschedule")
   ) {
     return { kind: "feature", featureId: "upcoming-sessions" };
   }
@@ -194,6 +202,8 @@ export function navigateNotificationRoute(route: NotificationRoute): boolean {
           },
         });
         return true;
+      case "trainer":
+        return navigateToBookTrainer(route.trainerId);
       default:
         return false;
     }
@@ -226,6 +236,8 @@ export function routePushNotificationTap(
     kind === "instant_lesson_refund" ||
     kind === "scheduled_cancelled" ||
     kind === "scheduled_cancelled_trainer" ||
+    kind === "scheduled_late_cancel_trainer" ||
+    kind === "scheduled_late_cancel_trainee" ||
     kind === "scheduled_unconfirmed_expired" ||
     kind === "scheduled_unconfirmed_expired_trainer" ||
     kind === "scheduled_overlap_superseded" ||

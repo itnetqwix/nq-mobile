@@ -20,7 +20,7 @@ const REFUND_REASON_LABELS: Record<string, string> = {
   trainer_cancelled: "Coach cancelled",
   trainer_cancelled_scheduled: "Coach cancelled",
   trainee_cancelled: "Session cancelled",
-  trainee_cancelled_scheduled: "Cancelled before confirmation",
+  trainee_cancelled_scheduled: "Enthusiast cancelled",
   scheduled_unconfirmed_expired: "Unconfirmed — expired at start time",
   scheduled_overlap_superseded: "Cancelled — overlapping session confirmed first",
 };
@@ -51,7 +51,15 @@ export function ledgerReferenceLabel(
     return lockerLedgerTitle(metadata as { plan_label?: unknown; plan_id?: unknown; interval?: unknown });
   }
   if (t === "adjustment") return "Balance adjustment";
+  if (t === "package") return packageLedgerTitle((metadata as { action?: unknown })?.action);
   return referenceType ? String(referenceType).replace(/_/g, " ") : "Transaction";
+}
+
+function packageLedgerTitle(action: unknown): string {
+  if (action === "purchase") return "Lesson package";
+  if (action === "redeem") return "Package lesson applied";
+  if (action === "refund_remaining") return "Package refund";
+  return "Package adjustment";
 }
 
 export function formatLedgerAmount(entryType: string, amountMinor: number): string {

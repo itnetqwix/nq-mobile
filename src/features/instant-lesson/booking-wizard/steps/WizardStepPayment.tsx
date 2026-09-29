@@ -42,6 +42,7 @@ import { useActiveCurrency, useCurrencyFormatter } from "../../../../lib/intl";
 import { useDefaultSavedCard } from "../../../wallet/hooks/useDefaultSavedCard";
 
 import { PricingBreakdownSummary } from "../../../payments/PricingBreakdownSummary";
+import { CancellationPolicyNote } from "../../../sessions/components/SessionCancellationInfo";
 import type { PricingQuote } from "../../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../../payments/pricingTypes";
 import { Icon } from "@/components/ui";
@@ -153,15 +154,6 @@ export function WizardStepPayment({
       (trainer as any)?.userInfo?.extraInfo?.hourly_rate ??
       0
   );
-  const trainerStripeId = String(
-    (trainer as any)?.stripe_account_id ??
-      (trainer as any)?.userInfo?.stripe_account_id ??
-      ""
-  );
-  const commission = String(
-    (trainer as any)?.commission ?? (trainer as any)?.userInfo?.commission ?? "0"
-  );
-
   const payableAmount = useMemo(
     () =>
       resolveWizardPayableAmount({
@@ -240,8 +232,6 @@ export function WizardStepPayment({
           API_ROUTES.transaction.createPaymentIntent,
           {
             amount: amountDollars,
-            destination: trainerStripeId || undefined,
-            commission,
             couponCode: quote?.quoteId ? undefined : couponCode.trim().toLowerCase() || undefined,
             _bookingType: resolvePaymentIntentBookingType(bookingType),
             trainer_id: trainerId,
@@ -320,8 +310,6 @@ export function WizardStepPayment({
     [
       payableAmount,
       expectedPrice,
-      trainerStripeId,
-      commission,
       couponCode,
       initPaymentSheet,
       bookingType,
@@ -679,6 +667,13 @@ export function WizardStepPayment({
           durationMinutes={durationMinutes}
           hourlyRate={hourlyRate}
           quoteLoading={quoteLoading}
+        />
+      ) : null}
+
+      {bookingType !== "instant" ? (
+        <CancellationPolicyNote
+          tiers={activePricingQuote?.cancellationPolicy?.tiers}
+          style={{ marginHorizontal: 0, marginTop: space.md }}
         />
       ) : null}
 
