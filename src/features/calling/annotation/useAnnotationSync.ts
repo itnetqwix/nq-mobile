@@ -91,6 +91,30 @@ export function useAnnotationSync({
       return !sid || String(sid) === String(sessionId);
     };
 
+    // Undo rebroadcasts clear + every stroke; one render per frame instead of per stroke.
+    let queued: AnnotationStroke[] = [];
+    let clearQueued = false;
+    let frame: ReturnType<typeof requestAnimationFrame> | null = null;
+    const flush = () => {
+      frame = null;
+      const add = queued;
+      const reset = clearQueued;
+      queued = [];
+      clearQueued = false;
+      setRemoteStrokes((prev) => {
+        const next = reset ? add : add.length ? prev.concat(add) : prev;
+        return next.length > MAX_REPLAY_STROKES ? next.slice(-MAX_REPLAY_STROKES) : next;
+      });
+    };
+    const scheduleFlush = () => {
+      if (frame == null) frame = requestAnimationFrame(flush);
+    };
+    const queueClear = () => {
+      queued = [];
+      clearQueued = true;
+      scheduleFlush();
+    };
+
     const onCoords = (payload: Record<string, unknown>) => {
       if (!matchesSession(payload as { sessionId?: string })) return;
       const from = (payload?.userInfo as ClipUserInfo | undefined)?.from_user;
@@ -99,7 +123,7 @@ export function useAnnotationSync({
       const canvasSize = payload?.canvasSize as CanvasSize | undefined;
       const parsed = parseAnnotationPayload(payload, canvasSize);
       if (parsed === "clear") {
-        setRemoteStrokes([]);
+        queueClear();
         return;
       }
       if (parsed && typeof parsed === "object") {
@@ -113,13 +137,14 @@ export function useAnnotationSync({
         ) {
           return;
         }
-        setRemoteStrokes((s) => [...s, parsed]);
+        queued.push(parsed);
+        scheduleFlush();
       }
     };
 
     const onClear = (payload?: { sessionId?: string }) => {
       if (payload && !matchesSession(payload)) return;
-      setRemoteStrokes([]);
+      queueClear();
     };
 
     const onToggle = (payload: Record<string, unknown>) => {
@@ -134,6 +159,7 @@ export function useAnnotationSync({
     socket.on(ANNOTATION_EVENTS.TOGGLE_DRAWING_MODE, onToggle);
 
     return () => {
+      if (frame != null) cancelAnimationFrame(frame);
       socket.off(ANNOTATION_EVENTS.EMIT_DRAWING_CORDS, onCoords);
       socket.off(ANNOTATION_EVENTS.ON_CLEAR_CANVAS, onClear);
       socket.off(ANNOTATION_EVENTS.TOGGLE_DRAWING_MODE, onToggle);

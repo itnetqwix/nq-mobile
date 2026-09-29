@@ -7,6 +7,7 @@ import {
 import { useMeetingAnnotationStore } from "../../../stores/meetingAnnotationStore";
 import {
   Alert,
+  Pressable,
   StatusBar,
   StyleSheet,
   Text,
@@ -21,6 +22,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "../../auth/context/AuthContext";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useSocket } from "../../socket/SocketContext";
 import { queryKeys } from "../../../lib/queryKeys";
 import { invalidateSessions } from "../../../lib/queryInvalidation";
@@ -159,6 +161,9 @@ import { runLeaveThenRecordingFinalize } from "../recordingFinalizeOnExit";
 import { useMeetingTimeWarnings } from "./useMeetingTimeWarnings";
 import { type SessionRow } from "./useSessionLookup";
 
+/** Same threshold as web's recovery ladder give-up. */
+const MEDIA_REJOIN_AFTER_MS = 45_000;
+
 export function MeetingSurface({
   lessonId,
   session,
@@ -192,6 +197,7 @@ export function MeetingSurface({
 }) {
   const navigation = useNavigation<any>();
   const { user: authUser } = useAuth();
+  const { t } = useAppTranslation();
   const audioRoute = useAudioRoute();
 
   const { data: joinReadiness } = useQuery({
@@ -273,6 +279,18 @@ export function MeetingSurface({
     presence.trainerConnected != null && presence.traineeConnected != null
       ? presence.partnerConnected || partnerDisconnected
       : bothJoined || !!peerJoined;
+  const networkOnline = useNetworkOnline();
+  const [mediaStuck, setMediaStuck] = useState(false);
+  useEffect(() => {
+    if (status !== "reconnecting") {
+      setMediaStuck(false);
+      return;
+    }
+    const timer = setTimeout(() => setMediaStuck(true), MEDIA_REJOIN_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [status]);
+  // Only offer Rejoin when the partner is still here and we're online — otherwise it's their drop or ours to wait out.
+  const showReconnectFailed = reconnectFailed || (mediaStuck && partnerInSession && networkOnline);
   const { pushLocalToast } = useNotifications();
   const openAudioOutputPicker = useCallback(() => {
     const options: Array<{ text: string; onPress?: () => void; style?: "cancel" }> = [
@@ -440,8 +458,6 @@ export function MeetingSurface({
     socket,
     lessonId,
   });
-
-  const networkOnline = useNetworkOnline();
 
   const queryClient = useQueryClient();
 
@@ -1058,16 +1074,16 @@ export function MeetingSurface({
       ? ` (${instantRecording.qualityLabel})`
       : "";
     Alert.alert(
-      "Record this lesson?",
-      `Your plan includes private lesson recording${quality}. Captures this lesson screen plus both voices into your locker only. iPhone may show a system screen-recording indicator — that is NetQwix Record, not Control Center. You can also start later with Record.`,
+      t("meeting.recordingConsent.title"),
+      t("meeting.recordingConsent.joinBody", { quality }),
       [
         {
-          text: "Not now",
+          text: t("meeting.recordingConsent.notNow"),
           style: "cancel",
           onPress: () => instantRecording.declineJoinOptIn(),
         },
         {
-          text: "Yes, record",
+          text: t("meeting.recordingConsent.yesRecord"),
           onPress: () => instantRecording.acceptJoinOptIn(),
         },
       ]
@@ -1080,16 +1096,16 @@ export function MeetingSurface({
       ? ` (${instantRecording.qualityLabel})`
       : "";
     Alert.alert(
-      "Record this lesson?",
-      `Records what you see on this lesson screen into your locker only${quality}. Stay unmuted so both voices are captured. iPhone may show a system screen-recording indicator — that is NetQwix Record, not Control Center. Ready later today. Your partner sees a REC notice but cannot open your file unless you share it.`,
+      t("meeting.recordingConsent.title"),
+      t("meeting.recordingConsent.startBody", { quality }),
       [
         {
-          text: "Cancel",
+          text: t("meeting.recordingConsent.cancel"),
           style: "cancel",
           onPress: () => instantRecording.declineConsent(),
         },
         {
-          text: "Start recording",
+          text: t("meeting.recordingConsent.startRecording"),
           onPress: () => void instantRecording.acceptConsent(),
         },
       ]
@@ -1715,7 +1731,7 @@ export function MeetingSurface({
 
   const networkBannerTop =
     chrome.insets.top +
-    (meetingStatusBanner || readinessBanner ? 124 : 72) +
+    (meetingStatusBanner || readinessBanner ? 138 : 86) +
     (meetingStatusBanner && readinessBanner ? 52 : 0) +
     8;
 
@@ -1900,7 +1916,7 @@ export function MeetingSurface({
         isTrainer={isTrainer}
         isInstant={isInstant}
         partnerInSession={partnerInSession}
-        reconnectFailed={reconnectFailed}
+        reconnectFailed={showReconnectFailed}
         chrome={chrome}
         networkAdaptive={networkAdaptive}
         audioRoute={audioRoute}
@@ -1944,7 +1960,7 @@ export function MeetingSurface({
       />
 
       <MeetingEndOverlays
-        reconnectFailed={reconnectFailed}
+        reconnectFailed={showReconnectFailed}
         handleReconnectFailedRejoin={handleReconnectFailedRejoin}
         handleReconnectFailedLeave={handleReconnectFailedLeave}
         lastError={lastError}
@@ -2043,6 +2059,43 @@ export function MeetingSurface({
           openHomeStackScreen(navigation, "StoragePlan");
         }}
       />
+      {instantRecording.captureLockActive ? (
+        // iOS has no FLAG_SECURE: while UIScreen.isCaptured, paint the whole
+        // lesson (clips, drawings, chat) black so recorders only see this.
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              zIndex: 9999,
+              elevation: 9999,
+              backgroundColor: "#000",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 24,
+            },
+          ]}
+          accessibilityViewIsModal
+        >
+          <Text
+            style={{ color: "#fff", fontSize: 16, fontWeight: "700", textAlign: "center" }}
+          >
+            Lesson hidden — stop screen recording to continue
+          </Text>
+          <Pressable
+            onPress={confirmExitWithRecording}
+            accessibilityRole="button"
+            style={{
+              marginTop: 20,
+              paddingHorizontal: 20,
+              paddingVertical: 10,
+              borderRadius: 12,
+              backgroundColor: "rgba(255,255,255,0.15)",
+            }}
+          >
+            <Text style={{ color: "#fff", fontWeight: "600" }}>Leave lesson</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }

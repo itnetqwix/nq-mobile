@@ -1,5 +1,4 @@
 import type { ReportScreenshotItem } from "./reportDataUtils";
-import { Platform } from "react-native";
 import { SERVER_GAME_PLAN_PDF_ENABLED } from "../../config/env";
 import { isPdfPrintAvailable } from "./pdfPrint";
 
@@ -17,13 +16,12 @@ export function shouldUseServerGamePlanPdfStitch(
 }
 
 /**
- * Android OEM WebViews often fail client PDF layout — try on-device PDF first when
- * expo-print is linked, then fall back to server stitch if upload fails.
+ * On-device PDF only when server stitch is off — base64 + expo-print of every frame
+ * runs on the JS thread and froze publish (worst on Android).
  */
 export function shouldGenerateClientGamePlanPdf(
   payloadItems: ReportScreenshotItem[] | Array<{ imageUrl?: string }>
 ): boolean {
   if (!isPdfPrintAvailable() || !reportPayloadHasImages(payloadItems)) return false;
-  if (Platform.OS === "android") return true;
   return !shouldUseServerGamePlanPdfStitch(payloadItems);
 }

@@ -242,11 +242,46 @@ async function resolveOneKeyToDataUrl(key: string): Promise<string | null> {
   return remoteImageToDataUrl(alt);
 }
 
+const PDF_IMAGE_CONCURRENCY = 3;
+// ponytail: FIFO cap, not LRU — preview then publish reuse the same few frames.
+const PDF_IMAGE_CACHE_MAX = 40;
+const pdfImageCache = new Map<string, string>();
+
+/** Drop a cached frame after its object was overwritten (e.g. crop re-upload to the same key). */
+export function forgetPdfImageCache(key: string): void {
+  pdfImageCache.delete(key);
+}
+
 /** Fetch screenshots as base64; returns one entry per key (`null` when load fails after retries). */
 export async function resolveBase64DataUrlsForPdf(
   keys: string[]
 ): Promise<Array<string | null>> {
-  return Promise.all(keys.map((key) => resolveOneKeyToDataUrl(key)));
+  // Unbounded Promise.all downloaded + resized every frame at once and spiked memory.
+  const out: Array<string | null> = new Array(keys.length).fill(null);
+  let next = 0;
+  const worker = async () => {
+    while (next < keys.length) {
+      const i = next++;
+      const key = keys[i];
+      const cached = pdfImageCache.get(key);
+      if (cached) {
+        out[i] = cached;
+        continue;
+      }
+      const url = await resolveOneKeyToDataUrl(key);
+      if (url) {
+        pdfImageCache.set(key, url);
+        if (pdfImageCache.size > PDF_IMAGE_CACHE_MAX) {
+          pdfImageCache.delete(pdfImageCache.keys().next().value as string);
+        }
+      }
+      out[i] = url;
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(PDF_IMAGE_CONCURRENCY, keys.length) }, worker)
+  );
+  return out;
 }
 
 /** Fetch S3 images and return base64 data URLs for PDF HTML embedding. */

@@ -2,7 +2,7 @@
  * Post-capture screenshot details — keyboard-safe page sheet.
  */
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -11,8 +11,8 @@ import {
   StyleSheet,
   Text,
   View,
+  type TextInput,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   fetchSessionReport,
@@ -80,8 +80,8 @@ export function SessionScreenshotDetailsModal({
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
-  const insets = useSafeAreaInsets();
   const { keyboardOpen } = useKeyboardSheetInsets();
+  const notesRef = useRef<TextInput>(null);
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       header: {
@@ -91,9 +91,15 @@ export function SessionScreenshotDetailsModal({
         marginBottom: space.md,
         paddingTop: space.sm,
       },
+      headerThumb: {
+        width: 56,
+        height: 40,
+        borderRadius: radii.sm,
+        backgroundColor: palette.overlayVideo,
+        marginRight: space.sm,
+      },
       headerTitle: {
         ...typography.titleSm,
-        fontWeight: "800",
         color: palette.text,
         flex: 1,
         paddingRight: space.sm,
@@ -111,9 +117,6 @@ export function SessionScreenshotDetailsModal({
         height: 168,
         backgroundColor: palette.overlayVideo,
         borderRadius: radii.md,
-      },
-      previewCompact: {
-        height: 88,
       },
       toolRow: {
         flexDirection: "row",
@@ -133,8 +136,7 @@ export function SessionScreenshotDetailsModal({
         borderColor: palette.brandNavy,
       },
       toolBtnText: {
-        ...typography.caption,
-        fontWeight: "600",
+        ...typography.label,
         color: palette.brandNavy,
       },
       loadingText: {
@@ -148,6 +150,7 @@ export function SessionScreenshotDetailsModal({
       },
       notesInput: {
         textAlignVertical: "top" as const,
+        minHeight: 80,
       },
       footer: {
         gap: space.sm,
@@ -323,7 +326,6 @@ export function SessionScreenshotDetailsModal({
         visible={visible}
         onClose={handleClose}
         presentationStyle="pageSheet"
-        scrollBottomPadding={insets.bottom + 24}
         footer={
           <View style={styles.footer}>
             {uploadPending && !imageKey ? (
@@ -347,7 +349,15 @@ export function SessionScreenshotDetailsModal({
         }
       >
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>
+          {keyboardOpen && previewUri ? (
+            <ScreenshotPdfPreview
+              uri={previewUri}
+              fallbackUri={previewFallback}
+              style={styles.headerThumb}
+              resizeMode="cover"
+            />
+          ) : null}
+          <Text style={styles.headerTitle} numberOfLines={1}>
             {t("calling.screenshotDetails.modalTitle", {
               defaultValue: "Screenshot details",
             })}
@@ -363,28 +373,26 @@ export function SessionScreenshotDetailsModal({
           </Pressable>
         </View>
 
-        {previewUri ? (
+        {keyboardOpen ? null : previewUri ? (
           <>
             <ScreenshotPdfPreview
               uri={previewUri}
               fallbackUri={previewFallback}
-              style={[styles.preview, keyboardOpen && styles.previewCompact]}
+              style={styles.preview}
               resizeMode="contain"
             />
-            {!keyboardOpen ? (
-              <View style={styles.toolRow}>
-                <Pressable
-                  style={styles.toolBtn}
-                  onPress={() => setCropOpen(true)}
-                  disabled={!previewUri}
-                >
-                  <Icon name="crop-outline" size={18} color={c.brandNavy} />
-                  <Text style={styles.toolBtnText}>
-                    {t("calling.screenshotDetails.crop")}
-                  </Text>
-                </Pressable>
-              </View>
-            ) : null}
+            <View style={styles.toolRow}>
+              <Pressable
+                style={styles.toolBtn}
+                onPress={() => setCropOpen(true)}
+                accessibilityRole="button"
+              >
+                <Icon name="crop-outline" size={18} color={c.brandNavy} />
+                <Text style={styles.toolBtnText}>
+                  {t("calling.screenshotDetails.crop")}
+                </Text>
+              </Pressable>
+            </View>
           </>
         ) : loading ? (
           <ActivityIndicator size="large" color={c.brandNavy} />
@@ -401,18 +409,21 @@ export function SessionScreenshotDetailsModal({
           value={title}
           onChangeText={setTitle}
           returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => notesRef.current?.focus()}
           autoCorrect={false}
         />
         <FormField
+          ref={notesRef}
           label={t("calling.screenshotDetails.notesLabel", { defaultValue: "Notes" })}
           containerStyle={styles.fieldGap}
           placeholder={t("calling.screenshotDetails.descriptionPlaceholder")}
           value={description}
           onChangeText={setDescription}
           multiline
-          numberOfLines={keyboardOpen ? 2 : 4}
-          inputStyle={[styles.notesInput, { minHeight: keyboardOpen ? 64 : 96 }]}
-          blurOnSubmit
+          numberOfLines={3}
+          inputStyle={styles.notesInput}
+          submitBehavior="blurAndSubmit"
           returnKeyType="done"
           onSubmitEditing={Keyboard.dismiss}
         />

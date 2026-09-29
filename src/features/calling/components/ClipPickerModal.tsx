@@ -1,11 +1,10 @@
 /**
- * ClipPickerModal — trainer sheet to pick up to 2 clips to broadcast.
+ * ClipPickerModal — trainer/trainee sheet to pick up to 2 clips to broadcast (3-column grid).
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Dimensions,
   FlatList,
   Modal,
   Pressable,
@@ -13,6 +12,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ClipThumbnailImage } from "../../../components/ui";
@@ -29,7 +29,7 @@ import {
   clipPlaybackStatusOf,
   isPlayableVideoClip,
 } from "../clipSyncUtils";
-import { nextClipSelection } from "../clipPickerSelection";
+import { CLIP_GRID, clipCardMetrics, nextClipSelection } from "../clipPickerSelection";
 import {
   postLibraryClipsNested,
   postSessionTraineeClipsNested,
@@ -42,16 +42,14 @@ import { radii, space, typography, useThemeColors, useThemedStyles } from "../..
 import { Icon } from "@/components/ui";
 
 const MAX_CLIPS = 2;
-const GRID_GAP = space.md;
-const GRID_PAD = space.md;
+const {
+  columns: GRID_COLUMNS,
+  gap: GRID_GAP,
+  pad: GRID_PAD,
+  cardPad: CARD_PAD,
+} = CLIP_GRID;
 
 type ClipPickerTab = "session" | "locker" | "trainee" | "shared" | "library";
-
-function clipCardMetrics(windowWidth: number) {
-  const cardWidth = Math.floor((windowWidth - GRID_PAD * 2 - GRID_GAP) / 2);
-  const thumbHeight = Math.round(cardWidth * 0.62);
-  return { cardWidth, thumbHeight };
-}
 
 type Props = {
   visible: boolean;
@@ -83,7 +81,7 @@ export function ClipPickerModal({
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const overlay = useOverlaySheetStyles();
-  const windowWidth = Dimensions.get("window").width;
+  const { width: windowWidth } = useWindowDimensions();
   const { cardWidth, thumbHeight } = useMemo(
     () => clipCardMetrics(windowWidth),
     [windowWidth]
@@ -126,8 +124,7 @@ export function ClipPickerModal({
         backgroundColor: palette.brandNavy,
       },
       tabChipLabel: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.label,
         color: palette.text,
       },
       tabChipLabelActive: { color: palette.brandTextOn },
@@ -143,24 +140,22 @@ export function ClipPickerModal({
         backgroundColor: palette.surfaceMuted,
       },
       title: {
-        ...typography.bodySm,
-        fontWeight: "700",
+        ...typography.label,
         color: palette.text,
-        minHeight: 36,
-        lineHeight: 18,
       },
-      meta: {
+      warning: {
         ...typography.caption,
-        color: palette.textMuted,
-        marginTop: 0,
+        fontSize: 11,
+        lineHeight: 14,
+        color: palette.danger,
       },
       checkWrap: {
         position: "absolute",
-        top: 6,
-        right: 6,
-        width: 24,
-        height: 24,
-        borderRadius: 12,
+        top: 4,
+        right: 4,
+        width: 22,
+        height: 22,
+        borderRadius: 11,
         backgroundColor: palette.brandNavy,
         alignItems: "center",
         justifyContent: "center",
@@ -178,12 +173,11 @@ export function ClipPickerModal({
   const clipCardStyle = useMemo(
     () => ({
       width: cardWidth,
-      padding: space.sm,
-      gap: space.sm,
-      minHeight: thumbHeight + 72,
+      padding: CARD_PAD,
+      gap: space.xs,
       borderWidth: 2,
     }),
-    [cardWidth, thumbHeight]
+    [cardWidth]
   );
   const thumbWrapStyle = useMemo(
     () => ({ height: thumbHeight }),
@@ -469,7 +463,7 @@ export function ClipPickerModal({
             <Text style={overlay.headerSubtitle}>
               {selectionLabel}
               {selectedClipIds.length > 0
-                ? ` · replaces ${selectedClipIds.length} currently on stage`
+                ? t("calling.clipPicker.replacesOnStage", { count: selectedClipIds.length })
                 : ""}
             </Text>
           </View>
@@ -558,10 +552,11 @@ export function ClipPickerModal({
               </View>
             ) : (
               <FlatList
+                key={`grid-${GRID_COLUMNS}`}
                 data={activeClips}
                 keyExtractor={(item, index) => `${activeTab}-${String(item._id)}-${index}`}
                 contentContainerStyle={listContentStyle}
-                numColumns={2}
+                numColumns={GRID_COLUMNS}
                 columnWrapperStyle={local.gridRow}
                 renderItem={({ item: clip }) => {
                   const id = String(clip._id);
@@ -587,7 +582,7 @@ export function ClipPickerModal({
                       <View style={[local.thumbWrap, thumbWrapStyle]}>
                         <ClipThumbnailImage
                           clip={clip}
-                          width={cardWidth - space.sm * 2}
+                          width={cardWidth - CARD_PAD * 2}
                           height={thumbHeight}
                           borderRadius={radii.sm}
                           resizeMode="cover"
@@ -598,26 +593,23 @@ export function ClipPickerModal({
                           </View>
                         ) : null}
                       </View>
-                      <Text style={local.title} numberOfLines={2}>
+                      <Text style={local.title} numberOfLines={1}>
                         {clip.title || clip.name || t("calling.clipPicker.untitled")}
                       </Text>
-                      {clip.category ? (
-                        <Text style={local.meta} numberOfLines={1}>
-                          {clip.category}
-                        </Text>
-                      ) : (
-                        <Text style={local.meta}> </Text>
-                      )}
                       {isPdf ? (
-                        <Text style={overlay.warning}>{t("calling.clipPicker.pdfWarning")}</Text>
+                        <Text style={local.warning} numberOfLines={2}>
+                          {t("calling.clipPicker.pdfWarning")}
+                        </Text>
                       ) : converting ? (
-                        <Text style={overlay.warning}>
+                        <Text style={local.warning} numberOfLines={2}>
                           {playbackStatus === "failed"
                             ? t("locker.clipPlaybackFailed")
                             : clipConvertLabel(clip)}
                         </Text>
                       ) : !canPlay ? (
-                        <Text style={overlay.warning}>{t("calling.clipPicker.cannotPlay")}</Text>
+                        <Text style={local.warning} numberOfLines={2}>
+                          {t("calling.clipPicker.cannotPlay")}
+                        </Text>
                       ) : null}
                     </Pressable>
                   );

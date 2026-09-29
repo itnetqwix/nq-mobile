@@ -107,6 +107,16 @@ enum NativeLessonScreenRecorder {
     }
     if let startError {
       stopQuietly()
+      let ns = startError as NSError
+      if ns.domain == RPRecordingErrorDomain,
+         ns.code == RPRecordingErrorCode.userDeclined.rawValue {
+        // JS maps "E_CONSENT" to "declined" and skips the view-shot fallback.
+        throw NSError(
+          domain: "NetQwixMeeting",
+          code: 5,
+          userInfo: [NSLocalizedDescriptionKey: "E_CONSENT: screen recording declined"]
+        )
+      }
       throw startError
     }
   }

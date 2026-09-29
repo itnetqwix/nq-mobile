@@ -2,13 +2,20 @@ package expo.modules.netqwixmeeting
 
 import android.app.Activity
 import android.app.PictureInPictureParams
+import android.content.Intent
+import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.util.Rational
 import android.view.WindowManager
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
+private const val SCREEN_CAPTURE_REQUEST = 0x4E51
+
 class NetQwixMeetingModule : Module() {
+  private var pendingStartPromise: Promise? = null
+
   override fun definition() = ModuleDefinition {
     Name("NetQwixMeeting")
 
@@ -36,23 +43,74 @@ class NetQwixMeetingModule : Module() {
       Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
     }
 
-    // MediaProjection foreground capture ships next; JS falls back to view-shot.
-    // Throw-only lambdas infer Nothing and break Expo AsyncFunction reified types —
-    // keep an unreachable typed value so Kotlin compiles to Unit / String.
+    // MediaProjection needs Android 10+ for playback (partner voice) capture;
+    // older devices fall back to JS view-shot frames.
     Function("isNativeLessonRecordAvailable") {
-      false
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
     }
 
-    AsyncFunction("startNativeLessonRecord") { _: Double, _: Double, _: Double, _: Double ->
-      throw IllegalStateException("Native lesson record not available on Android yet")
-      @Suppress("UNREACHABLE_CODE")
-      Unit
+    AsyncFunction("startNativeLessonRecord") { width: Double, height: Double, bitrate: Double, fps: Double, promise: Promise ->
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        promise.reject("E_UNSUPPORTED", "Requires Android 10+", null)
+        return@AsyncFunction
+      }
+      val activity = appContext.currentActivity
+      if (activity == null) {
+        promise.reject("E_NO_ACTIVITY", "No activity available", null)
+        return@AsyncFunction
+      }
+      if (LessonRecordSession.isRecording) {
+        try { LessonRecordSession.stop(activity.applicationContext) } catch (_: Throwable) {}
+      }
+      pendingStartPromise?.reject("E_SUPERSEDED", "Recording start superseded", null)
+      pendingStartPromise = promise
+      LessonRecordSession.pendingParams = LessonRecordSession.Params(
+        width = width.toInt(),
+        height = height.toInt(),
+        bitrate = bitrate.toInt(),
+        fps = fps.toInt().coerceIn(10, 30),
+      )
+      val mpm = activity.getSystemService(MediaProjectionManager::class.java)
+      activity.runOnUiThread {
+        activity.startActivityForResult(mpm.createScreenCaptureIntent(), SCREEN_CAPTURE_REQUEST)
+      }
     }
 
     AsyncFunction("stopNativeLessonRecord") {
-      throw IllegalStateException("Native lesson record not available on Android yet")
-      @Suppress("UNREACHABLE_CODE")
-      ""
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        throw IllegalStateException("Requires Android 10+")
+      }
+      val ctx = appContext.reactContext?.applicationContext
+        ?: throw IllegalStateException("No context")
+      LessonRecordSession.stop(ctx)
+    }
+
+    OnActivityResult { _, payload ->
+      if (payload.requestCode != SCREEN_CAPTURE_REQUEST) return@OnActivityResult
+      val promise = pendingStartPromise ?: return@OnActivityResult
+      pendingStartPromise = null
+      val data = payload.data
+      if (payload.resultCode != Activity.RESULT_OK || data == null) {
+        promise.reject("E_CONSENT", "Screen recording permission was declined", null)
+        return@OnActivityResult
+      }
+      val ctx = appContext.reactContext?.applicationContext
+      if (ctx == null) {
+        promise.reject("E_NO_CONTEXT", "No context", null)
+        return@OnActivityResult
+      }
+      LessonRecordSession.startCallback = { err ->
+        if (err == null) promise.resolve(null)
+        else promise.reject("E_START", err.message ?: "Could not start recording", err)
+      }
+      val intent = Intent(ctx, LessonRecordService::class.java)
+        .putExtra(LessonRecordService.EXTRA_RESULT_CODE, payload.resultCode)
+        .putExtra(LessonRecordService.EXTRA_DATA, data)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        ctx.startForegroundService(intent)
+      } else {
+        ctx.startService(intent)
+      }
     }
 
     AsyncFunction("enterPipMode") { width: Double, height: Double ->

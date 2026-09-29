@@ -206,15 +206,18 @@ export type NativeLessonRecordOptions = {
   fps: number;
 };
 
+export type NativeLessonRecordStart = "ok" | "declined" | "failed";
+
 /**
  * Start OS-backed in-app screen record for Plus+ lessons.
- * Pair with stopNativeLessonRecord. Falls through to view-shot when unavailable.
+ * Pair with stopNativeLessonRecord. "declined" = user refused the OS prompt
+ * (don't fall back to another recorder); "failed" = caller may fall back.
  */
 export async function startNativeLessonRecord(
   opts: NativeLessonRecordOptions
-): Promise<boolean> {
+): Promise<NativeLessonRecordStart> {
   if (!native?.startNativeLessonRecord || !isNativeLessonRecordAvailable()) {
-    return false;
+    return "failed";
   }
   try {
     await native.startNativeLessonRecord(
@@ -223,13 +226,17 @@ export async function startNativeLessonRecord(
       Math.max(0, Math.round(opts.bitrate)),
       Math.max(1, Math.round(opts.fps))
     );
-    return true;
+    return "ok";
   } catch (e) {
+    const err = e as { code?: string; message?: string } | null;
+    if (err?.code === "E_CONSENT" || err?.message?.includes("E_CONSENT")) {
+      return "declined";
+    }
     if (__DEV__) {
       // eslint-disable-next-line no-console
       console.warn("[startNativeLessonRecord] failed", e);
     }
-    return false;
+    return "failed";
   }
 }
 

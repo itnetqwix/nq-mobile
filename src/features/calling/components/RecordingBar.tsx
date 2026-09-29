@@ -99,28 +99,25 @@ export function RecordingBar({
       ) : null}
 
       {showQualityPicker ? (
-        <View style={styles.qualityRow} accessibilityRole="radiogroup">
-          {qualityOptions.map((tier) => {
-            const active = selectedQuality === tier;
-            return (
-              <Pressable
-                key={tier}
-                onPress={() => onSelectQuality?.(tier)}
-                style={[styles.qualityChip, active && styles.qualityChipActive]}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={`Record at ${tierLabel(tier)}`}
-              >
-                <Text
-                  style={[styles.qualityText, active && styles.qualityTextActive]}
-                  maxFontSizeMultiplier={1.2}
-                >
-                  {tierLabel(tier)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        // One chip that cycles tiers — a full tier row overflowed the top bar on phones.
+        <Pressable
+          onPress={() => {
+            const current = selectedQuality ?? qualityOptions[0];
+            const idx = qualityOptions.indexOf(current);
+            onSelectQuality?.(qualityOptions[(idx + 1) % qualityOptions.length]);
+          }}
+          hitSlop={8}
+          style={[styles.chromeChip, styles.qualityCycleChip]}
+          accessibilityRole="button"
+          accessibilityLabel={`Recording quality ${tierLabel(
+            selectedQuality ?? qualityOptions[0]
+          )}. Tap to change.`}
+        >
+          <Text style={styles.qualityTextActive} maxFontSizeMultiplier={1.2}>
+            {tierLabel(selectedQuality ?? qualityOptions[0])}
+          </Text>
+          <Icon name="chevron-down" size={11} color={meetingTheme.white} />
+        </Pressable>
       ) : null}
 
       {visible && uiState === "idle" ? (
@@ -233,29 +230,14 @@ const styles = StyleSheet.create({
     gap: 6,
     flexWrap: "wrap",
   },
-  qualityRow: {
-    flexDirection: "row",
-    alignItems: "center",
+  qualityCycleChip: {
     gap: 4,
-    padding: 3,
-    borderRadius: 999,
-    backgroundColor: "rgba(0, 0, 0, 0.55)",
-  },
-  qualityChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  qualityChipActive: {
-    backgroundColor: meetingTheme.navy,
-  },
-  qualityText: {
-    color: "rgba(255, 255, 255, 0.75)",
-    fontSize: 11,
-    fontWeight: "700",
+    paddingHorizontal: 9,
   },
   qualityTextActive: {
     color: meetingTheme.white,
+    fontSize: 11,
+    fontWeight: "700",
   },
   chromeChip: {
     flexDirection: "row",

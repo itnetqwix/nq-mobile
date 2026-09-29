@@ -47,6 +47,7 @@ import { LockerViewerModal } from "../../dashboard/components/locker/LockerViewe
 import { ReportImageCropModal } from "./ReportImageCropModal";
 import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
 import {
+  forgetPdfImageCache,
   parseReportScreenshotItems,
   PDF_FRAME_IMAGE_MISSING_PLACEHOLDER,
   reportScreenshotPreviewUrls,
@@ -457,6 +458,7 @@ export function SessionGamePlanModal({
     await putFileToPresignedUrl(uploadUrl, localUri, "image/jpeg");
     const newKey =
       resolvePresignedObjectKey(presignBody, uploadUrl) ?? oldFile;
+    forgetPdfImageCache(newKey);
     setReportItems((prev) => {
       const next = [...prev];
       if (!next[index]) return prev;
@@ -473,6 +475,7 @@ export function SessionGamePlanModal({
     if (!resolved.some(Boolean)) {
       throw new Error("Could not load screenshots for the PDF. Check your connection and try again.");
     }
+    const missing = resolved.filter((url) => !url).length;
     const dataUrls = resolved.map(
       (url) => url ?? PDF_FRAME_IMAGE_MISSING_PLACEHOLDER
     );
@@ -508,7 +511,8 @@ export function SessionGamePlanModal({
         logoDataUrl,
       }
     );
-    return printHtmlToPdfFile(html);
+    const printed = await printHtmlToPdfFile(html);
+    return { ...printed, missing };
   }, [reportItems, title, topic, trainerName, traineeName, sessionMeta, sessionId, authUser]);
 
   const runServerPdfRetry = useCallback(async () => {
@@ -535,10 +539,7 @@ export function SessionGamePlanModal({
     }
     setPreviewBusy(true);
     try {
-      const keys = toReportDataPayload(reportItems).map((i) => i.imageUrl);
-      const resolved = await resolveBase64DataUrlsForPdf(keys);
-      const missing = resolved.filter((url) => !url).length;
-      const { uri } = await buildPlanPdf();
+      const { uri, missing } = await buildPlanPdf();
       setPreviewUri(uri);
       if (missing > 0) {
         Alert.alert(

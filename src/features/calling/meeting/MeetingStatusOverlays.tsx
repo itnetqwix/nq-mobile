@@ -60,7 +60,8 @@ export function MeetingStatusOverlays({
   suppressNetworkBanner = false,
 }: MeetingStatusOverlaysProps) {
   const joinBannerVisible = !!(meetingStatusBanner && !statusBannerDismissed);
-  const readinessTop = chromeTop + 62;
+  // Below the timer row and the connection-quality pill (MeetingChrome topChrome + 38).
+  const readinessTop = chromeTop + 76;
   const joinBannerTop = readinessBanner ? readinessTop + 52 : readinessTop;
 
   const onDismissNetworkBanner = useCallback(() => {
@@ -135,7 +136,7 @@ export function MeetingStatusOverlays({
       ) : null}
 
       <MeetingPeerJoinedToast
-        topOffset={chromeTop + (meetingStatusBannerVisible ? 124 : 62)}
+        topOffset={chromeTop + (meetingStatusBannerVisible ? 138 : 76)}
       />
     </>
   );

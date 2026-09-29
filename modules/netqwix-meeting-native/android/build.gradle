@@ -21,6 +21,8 @@ android {
 
 dependencies {
   implementation project(':expo-modules-core')
+  // Injects the WebRTC audio device module (mic tap + capturable call audio).
+  compileOnly project(':react-native-webrtc')
 }
 
 def safeExtGet(prop, fallback) {

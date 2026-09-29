@@ -5,6 +5,7 @@ import React, {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import { Alert, AppState } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
@@ -106,8 +107,13 @@ type InstantLessonContextValue = {
     session: Record<string, unknown>,
     step: "waiting" | "accepted"
   ) => void;
-  acceptInstantSession: (session: Record<string, unknown>) => Promise<void>;
+  acceptInstantSession: (
+    session: Record<string, unknown>,
+    opts?: { inline?: boolean }
+  ) => Promise<void>;
   declineInstantSession: (session: Record<string, unknown>) => Promise<void>;
+  /** Accept failure shown inside the trainer modal (iOS alerts open beneath FullWindowOverlay). */
+  acceptError: string | null;
 };
 
 const InstantLessonContext = createContext<InstantLessonContextValue>({
@@ -132,6 +138,7 @@ const InstantLessonContext = createContext<InstantLessonContextValue>({
   restoreTraineeFlowFromSession: () => {},
   acceptInstantSession: async () => {},
   declineInstantSession: async () => {},
+  acceptError: null,
 });
 
 export function InstantLessonProvider({
@@ -189,6 +196,7 @@ export function InstantLessonProvider({
   const traineeNavSuppressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const trainerNavSuppressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const acceptInFlightRef = useRef(false);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
   const { startRinging, stopRinging } = useInstantLessonRingtone();
 
   const userId = user ? String((user as any)?._id ?? (user as any)?.id ?? "") : "";
@@ -272,6 +280,11 @@ export function InstantLessonProvider({
     if (!trainerIncoming) trainerAutoMeetingLessonRef.current = null;
   }, [trainerIncoming]);
 
+  const trainerIncomingLessonId = trainerIncoming?.lessonId ?? null;
+  useEffect(() => {
+    setAcceptError(null);
+  }, [trainerIncomingLessonId]);
+
   const markLessonDismissed = useCallback(
     (lessonId: string) => {
       if (lessonId) dispatch(markDismissedLessonId(String(lessonId)));
@@ -283,9 +296,12 @@ export function InstantLessonProvider({
     (payload: InstantLessonIncomingPayload) => {
       // Incoming Accept UI is expert-only — Enthu waits; never show Accept there.
       if (accountType !== AccountType.TRAINER) return;
-      if (dismissedLessonIds.includes(String(payload.lessonId))) {
-        return;
-      }
+      // Read Redux directly so socket listeners don't re-subscribe on every dismiss.
+      const { dismissedLessonIds: dismissed, trainerIncoming: current } =
+        store.getState().instantLesson;
+      if (dismissed.includes(String(payload.lessonId))) return;
+      // Push (foreground) and socket both deliver the same request — apply once.
+      if (current && String(current.lessonId) === String(payload.lessonId)) return;
       const expiresAt = resolveIncomingExpiresAtMs(payload.expiresAt);
       clearExpiryTimer();
       setTrainerIncoming({
@@ -338,7 +354,6 @@ export function InstantLessonProvider({
       scheduleExpiry,
       startRinging,
       stopRinging,
-      dismissedLessonIds,
       setTrainerIncoming,
     ]
   );
@@ -1025,15 +1040,21 @@ export function InstantLessonProvider({
   }, []);
 
   const acceptInstantSession = useCallback(
-    async (session: Record<string, unknown>) => {
+    async (session: Record<string, unknown>, opts?: { inline?: boolean }) => {
       if (accountType !== AccountType.TRAINER) {
         return;
       }
+      const fail = (title: string, msg: string) => {
+        if (opts?.inline) setAcceptError(msg);
+        else Alert.alert(title, msg);
+      };
       if (acceptInFlightRef.current) {
-        Alert.alert(
-          "Please wait",
-          "Confirmation is already in progress for this lesson."
-        );
+        if (!opts?.inline) {
+          Alert.alert(
+            "Please wait",
+            "Confirmation is already in progress for this lesson."
+          );
+        }
         return;
       }
       let { lessonId, coachId, traineeId } = resolveInstantLessonIds(session, userId);
@@ -1052,10 +1073,7 @@ export function InstantLessonProvider({
             keys: Object.keys(session ?? {}),
           });
         }
-        Alert.alert(
-          "Cannot accept",
-          instantAcceptErrorMessage("missing_fields")
-        );
+        fail("Cannot accept", instantAcceptErrorMessage("missing_fields"));
         return;
       }
 
@@ -1122,7 +1140,7 @@ export function InstantLessonProvider({
                     getApiErrorMessage(httpErr)
                 )
               : instantAcceptErrorMessage(httpCode);
-            Alert.alert("Could not accept", msg);
+            fail("Could not accept", msg);
             throw httpErr;
           }
           if (__DEV__) {
@@ -1162,7 +1180,7 @@ export function InstantLessonProvider({
         const detail =
           e instanceof Error ? (e as Error & { detail?: string }).detail : undefined;
         const msg = instantAcceptErrorMessage(code, detail);
-        Alert.alert("Accept failed", msg);
+        fail("Accept failed", msg);
         throw e;
       } finally {
         acceptInFlightRef.current = false;
@@ -1230,15 +1248,19 @@ export function InstantLessonProvider({
     if (!trainerIncoming || trainerIncoming.step !== "incoming") return;
     const traineeId =
       trainerIncoming.traineeId || String(trainerIncoming.traineeInfo?._id ?? "");
-    await acceptInstantSession({
-      _id: trainerIncoming.lessonId,
-      id: trainerIncoming.lessonId,
-      trainer_id: userId || trainerIncoming.coachId,
-      trainee_id: traineeId,
-      trainee_info: trainerIncoming.traineeInfo,
-      is_instant: true,
-    }).catch(() => {
-      /* Alert already shown inside acceptInstantSession */
+    setAcceptError(null);
+    await acceptInstantSession(
+      {
+        _id: trainerIncoming.lessonId,
+        id: trainerIncoming.lessonId,
+        trainer_id: userId || trainerIncoming.coachId,
+        trainee_id: traineeId,
+        trainee_info: trainerIncoming.traineeInfo,
+        is_instant: true,
+      },
+      { inline: true }
+    ).catch(() => {
+      /* error surfaced inline via acceptError */
     });
   }, [accountType, trainerIncoming, acceptInstantSession, userId]);
 
@@ -1356,8 +1378,10 @@ export function InstantLessonProvider({
       restoreTraineeFlowFromSession,
       acceptInstantSession,
       declineInstantSession,
+      acceptError,
     }),
     [
+      acceptError,
       trainerIncoming,
       traineeBooking,
       acceptRequest,

@@ -64,6 +64,8 @@ type SeekHint = {
   scrubbing?: boolean;
 } | null;
 
+const TRAINEE_SCRUB_STATE_MS = 120;
+
 type ZoomPan = {
   zoom: number;
   pan: PanPoint;
@@ -341,6 +343,26 @@ export function useClipSync({
   useEffect(() => {
     if (!socket) return;
 
+    // Trainer scrub arrives ~30/s; ClipPlayer seeks via clipScrubBus, so React state
+    // only needs a trailing sample — per-message setState re-rendered MeetingSurface.
+    let pendingScrub: { hint: NonNullable<SeekHint>; lock?: [number, number] } | null = null;
+    let scrubTimer: ReturnType<typeof setTimeout> | null = null;
+    const dropPendingScrub = () => {
+      pendingScrub = null;
+      if (scrubTimer) {
+        clearTimeout(scrubTimer);
+        scrubTimer = null;
+      }
+    };
+    const flushPendingScrub = () => {
+      scrubTimer = null;
+      const next = pendingScrub;
+      pendingScrub = null;
+      if (!next) return;
+      setSeekHint(next.hint);
+      if (next.lock) setLockProgresses(next.lock);
+    };
+
     const onSelect = (payload: any) => {
       if (!matchesSession(payload)) return;
       const type = payload?.type;
@@ -427,6 +449,7 @@ export function useClipSync({
 
     const onPlayPause = (payload: any) => {
       if (!matchesSession(payload) || !isFromPeer(payload)) return;
+      dropPendingScrub();
       const both = isBothClipsPayload(payload ?? {}, lockModeRef.current);
       const nextPlaying = playStateFromPayload(payload ?? {});
       // Web coach always sends progress on play — seek before play (same process).
@@ -610,13 +633,20 @@ export function useClipSync({
         lockProgresses: lockFromPayload,
         both,
       });
-      setSeekHint({
+      const hint: NonNullable<SeekHint> = {
         videoId: both ? "" : vid ?? "",
         progress: progressRaw,
         receivedAt: Date.now(),
         scrubbing: scrubLikeWeb,
         ...(lockFromPayload ? { lockProgresses: lockFromPayload } : {}),
-      });
+      };
+      if (scrubLikeWeb) {
+        pendingScrub = { hint, lock: lockFromPayload };
+        if (!scrubTimer) scrubTimer = setTimeout(flushPendingScrub, TRAINEE_SCRUB_STATE_MS);
+        return;
+      }
+      dropPendingScrub();
+      setSeekHint(hint);
       if (lockFromPayload) {
         setLockProgresses(lockFromPayload);
       }
@@ -638,6 +668,7 @@ export function useClipSync({
 
     const onLockMode = (payload: any) => {
       if (!matchesSession(payload) || !isFromPeer(payload)) return;
+      dropPendingScrub();
       const nextLocked = readLockMode(payload, false);
       lockModeRef.current = nextLocked;
       setLockMode(nextLocked);
@@ -811,6 +842,7 @@ export function useClipSync({
     socket.on(CLIP_EVENTS.ON_VIDEO_PLAYBACK_RATE, onPlaybackRate);
 
     return () => {
+      dropPendingScrub();
       socket.off(CLIP_EVENTS.ON_VIDEO_SELECT, onSelect);
       socket.off(CLIP_EVENTS.ON_VIDEO_PLAY_PAUSE, onPlayPause);
       socket.off(CLIP_EVENTS.ON_VIDEO_TIME, onTime);

@@ -137,7 +137,7 @@ export const LIVE_LESSON_QA_STATUS: QaMatrixStatusRow[] = [
   {
     id: 21,
     coverage: "device",
-    mobile: "clipSeekSync 16ms trainer scrub emit; trainee seekHint includes lockProgresses",
+    mobile: "clipSeekSync 33ms trainer scrub emit; trainee seekHint includes lockProgresses",
     backend: "clip scrub socket relay",
   },
   {

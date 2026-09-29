@@ -109,6 +109,13 @@ export type SessionHandoffSummary = {
   shared_notes: Array<{ text: string; elapsed_seconds: number }>;
   can_rate: boolean;
   can_rebook: boolean;
+  rebook_suggestion?: {
+    time_zone: string;
+    date: string;
+    start: string;
+    duration_minutes: number;
+    start_iso: string;
+  } | null;
   game_plan_status?: "none" | "pending" | "available";
   game_plan_title?: string | null;
   game_plan_expected_by?: string | null;
