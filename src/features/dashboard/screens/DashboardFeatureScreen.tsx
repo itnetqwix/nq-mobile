@@ -65,7 +65,13 @@ export function DashboardFeatureScreen({ route, navigation }: DashboardFeatureSc
         )
       );
     case "book-lesson":
-      return wrap(<BookExpertScreen bookLessonTrainerId={bookLessonTrainerId} />);
+      return wrap(
+        <BookExpertScreen
+          bookLessonTrainerId={bookLessonTrainerId}
+          preferredStart={route.params.bookLessonPreferredStart}
+          preferredDuration={route.params.bookLessonPreferredDuration}
+        />
+      );
     case "students":
       return wrap(<StudentsScreen />);
     case "friends":

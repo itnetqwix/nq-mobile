@@ -13,7 +13,16 @@ import {
 import { Button, ImageWithSkeleton, Pill } from "../../components/ui";
 import { AccountType } from "../../constants/accountType";
 import { useAuth } from "../auth/context/AuthContext";
-import { fetchSessionDetail, updateBookedSessionStatus } from "../home/api/homeApi";
+import { DateTime } from "luxon";
+import {
+  fetchCancelQuote,
+  fetchSessionDetail,
+  respondReschedule,
+  updateBookedSessionStatus,
+} from "../home/api/homeApi";
+import { getPendingRescheduleRequest, getRescheduleInfo } from "../../lib/sessions/reschedule";
+import { RescheduleSessionSheet } from "./components/RescheduleSessionSheet";
+import { FLAGS, useFeatureFlag } from "../../lib/featureFlags";
 import { formatExtensionBreakdownLine } from "../payments/extensionHistory";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import {
@@ -49,6 +58,7 @@ import {
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getRefundReasonI18nKey } from "../../lib/sessions/refundReasonLabels";
 import { navigationRef } from "../../navigation/navigationRef";
+import { addSessionToCalendar } from "../../lib/calendar/addToCalendar";
 import { useOverlaySheetStyles } from "../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { BookingDetailsModal } from "./components/BookingDetailsModal";
@@ -64,6 +74,16 @@ import { formatEscrowStatusLabel, formatRefundStatusLabel } from "../../lib/paym
 import { formatRefundTransferLabel } from "../../lib/sessions/refundTransferLabel";
 import { InstantLessonSessionActions } from "../instant-lesson/components/InstantLessonSessionActions";
 import { SessionEarlyEndActions } from "./components/SessionEarlyEndActions";
+import {
+  CancellationPolicyNote,
+  SessionCancellationSummary,
+} from "./components/SessionCancellationInfo";
+import {
+  describeCancelOutcome,
+  describeCancellationTiers,
+  describeRefundWindow,
+  refundDestinationLabel,
+} from "../../lib/sessions/cancellationPolicy";
 import { fetchSessionJoinReadiness } from "../calling/sessionLiveApi";
 import { fetchSessionHandoffSummary } from "../calling/sessionLiveApi";
 import { SessionGamePlanModal } from "../calling/components/SessionGamePlanModal";
@@ -98,6 +118,9 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   const [gamePlanViewer, setGamePlanViewer] = useState<GamePlanViewerPayload | null>(null);
   const [gamePlanEditOpen, setGamePlanEditOpen] = useState(false);
   const [gamePlanBusy, setGamePlanBusy] = useState(false);
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const rescheduleOn = useFeatureFlag(FLAGS.reschedule);
+  const [rescheduleBusy, setRescheduleBusy] = useState<"accept" | "decline" | "withdraw" | null>(null);
 
   useEffect(() => {
     setLocalSession(session);
@@ -127,8 +150,11 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
               : base?.trainee_info,
             _escrow: data.escrow,
             _refund: data.refund,
+            _cancellation: data.cancellation ?? null,
+            _cancellation_policy: data.cancellation_policy ?? null,
             _extension_breakdown: data.extension_breakdown,
             payment_summary: data.payment_summary,
+            reschedule: data.reschedule ?? base?.reschedule ?? null,
           };
           // Stale detail must not undo a local confirm/decline.
           const prevStatus = normalizeSessionStatus(base?.status);
@@ -157,6 +183,22 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
     const start = getSessionStart(viewSession);
     return !!start && start.getTime() <= Date.now();
   }, [viewSession, pending, instant, terminal]);
+  const confirmedUpcoming = useMemo(() => {
+    if (!viewSession || instant || terminal || status !== "confirmed") return false;
+    const start = getSessionStart(viewSession);
+    return !!start && start.getTime() > Date.now();
+  }, [viewSession, instant, terminal, status]);
+  const traineeCanCancelConfirmed = confirmedUpcoming && !isTrainer;
+  const coachCanCancelConfirmed = confirmedUpcoming && isTrainer;
+
+  const cancelQuoteQ = useQuery({
+    queryKey: queryKeys.sessions.cancelQuote(sessionId),
+    queryFn: () => fetchCancelQuote(sessionId),
+    enabled: visible && !!sessionId && !instant && (confirmedUpcoming || (pending && !terminal)),
+    staleTime: 30_000,
+  });
+  const refundWindowLine =
+    !isTrainer && cancelQuoteQ.data ? describeRefundWindow(t, cancelQuoteQ.data) : null;
 
   const { trainerId: planTrainerId, traineeId: planTraineeId } = useMemo(
     () => sessionPartyIds(viewSession),
@@ -400,7 +442,10 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
         setLocalSession(viewSession);
         patchSessionInQueryCaches(queryClient, sessionId, { status: priorStatus });
       }
-      if (isNetworkRequestError(e)) {
+      if ((e as { isLegalReconsent?: boolean })?.isLegalReconsent) {
+        // Close so the re-consent gate (a separate Modal) can present on iOS.
+        onClose();
+      } else if (isNetworkRequestError(e)) {
         await enqueueOfflineSessionStatusUpdate(sessionId, "confirmed");
         Alert.alert(
           t("sessions.offlineTitle"),
@@ -427,7 +472,11 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
     if (!sessionId) return;
     Alert.alert(
       t("sessions.actionModal.declineTitle"),
-      t("sessions.actionModal.declineBody"),
+      cancelQuoteQ.data
+        ? t("sessions.declineBodyTo", {
+            to: refundDestinationLabel(t, cancelQuoteQ.data.refund_destination, "their"),
+          })
+        : t("sessions.actionModal.declineBody"),
       [
         { text: t("sessions.actionModal.keep"), style: "cancel" },
         {
@@ -441,10 +490,16 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
             await cancelSessionListQueries(queryClient);
             removeSessionFromQueryCaches(queryClient, sessionId);
             try {
-              await updateBookedSessionStatus(sessionId, "canceled");
+              const res = await updateBookedSessionStatus(sessionId, "canceled");
               // Backend emitBookingStatusUpdated notifies trainee + trainer with role kinds.
               await invalidateSessionsCache();
               onSessionUpdated?.(optimistic);
+              if (res.refund?.refunded === false) {
+                Alert.alert(
+                  t("sessions.actionModal.declinedRefundReviewTitle"),
+                  t("sessions.actionModal.declinedRefundReviewBody")
+                );
+              }
               onClose();
             } catch (e: unknown) {
               if (priorStatus && viewSession) {
@@ -471,16 +526,150 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
         },
       ]
     );
-  }, [sessionId, viewSession, invalidateSessionsCache, onClose, onSessionUpdated, queryClient, t]);
+  }, [sessionId, viewSession, invalidateSessionsCache, onClose, onSessionUpdated, queryClient, t, cancelQuoteQ.data]);
+
+  const handleConfirmedCancel: (notice?: string) => Promise<void> = useCallback(async (notice?: string) => {
+    if (!sessionId) return;
+    setBusy("cancel");
+    let quote;
+    try {
+      quote = await fetchCancelQuote(sessionId);
+    } catch (e: unknown) {
+      Alert.alert(
+        t("sessions.cancelBookingFailedTitle", { defaultValue: "Cancel failed" }),
+        getApiErrorMessage(e, t("sessions.cancelBookingFailed", { defaultValue: "Could not cancel booking." }))
+      );
+      return;
+    } finally {
+      setBusy(null);
+    }
+    if (!quote?.allowed) {
+      Alert.alert(
+        t("sessions.cancelConfirmedTitle", { defaultValue: "Cancel this session?" }),
+        quote?.blocked_reason ??
+          t("sessions.cancelConfirmedBlocked", { defaultValue: "This session can no longer be cancelled." })
+      );
+      return;
+    }
+    const tiers = describeCancellationTiers(t, quote.tiers).join("\n");
+    const outcome = describeCancelOutcome(t, quote);
+    const refundWindow = describeRefundWindow(t, quote);
+    const expectedPercent = quote.refund_percent;
+    Alert.alert(
+      notice
+        ? t("sessions.refundPercentChangedTitle", { defaultValue: "Refund changed" })
+        : t("sessions.cancelConfirmedTitle", { defaultValue: "Cancel this session?" }),
+      [
+        notice,
+        refundWindow ? `${outcome}\n${refundWindow}` : outcome,
+        `${t("sessions.cancelPolicyHeading", { defaultValue: "Cancellation policy:" })}\n${tiers}`,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+      [
+        { text: t("sessions.keepSession", { defaultValue: "Keep session" }), style: "cancel" },
+        {
+          text: t("sessions.cancelConfirmedCta", { defaultValue: "Cancel session" }),
+          style: "destructive",
+          onPress: async () => {
+            setBusy("cancel");
+            try {
+              const res = await updateBookedSessionStatus(sessionId, "canceled", {
+                expected_refund_percent: expectedPercent,
+              });
+              removeSessionFromQueryCaches(queryClient, sessionId);
+              await invalidateSessionsCache();
+              Alert.alert(
+                t("sessions.cancelBookingSuccessTitle", { defaultValue: "Booking cancelled" }),
+                res.refund?.refunded === false
+                  ? t("sessions.cancelBookingRefundReviewBody")
+                  : expectedPercent > 0
+                    ? t("sessions.cancelBookingSuccessBody", {
+                        defaultValue: "Your refund has been initiated. You can track it in Wallet → Activity.",
+                      })
+                    : t("sessions.cancelConfirmedNoRefundDone", { defaultValue: "Your session was cancelled." }),
+                [{ text: t("common.ok", { defaultValue: "OK" }), onPress: onClose }]
+              );
+            } catch (e: unknown) {
+              const reason = (e as { response?: { data?: { reason_code?: string } } })?.response?.data
+                ?.reason_code;
+              if (reason === "REFUND_PERCENT_CHANGED" && !notice) {
+                setBusy(null);
+                void handleConfirmedCancel(
+                  t("sessions.refundPercentChangedBody", {
+                    defaultValue: "The refund window just moved. Here's the updated amount.",
+                  })
+                );
+                return;
+              }
+              Alert.alert(
+                t("sessions.cancelBookingFailedTitle", { defaultValue: "Cancel failed" }),
+                getApiErrorMessage(e, t("sessions.cancelBookingFailed", { defaultValue: "Could not cancel booking." }))
+              );
+            } finally {
+              setBusy(null);
+            }
+          },
+        },
+      ]
+    );
+  }, [sessionId, invalidateSessionsCache, onClose, queryClient, t]);
+
+  const handleCoachCancel = useCallback(() => {
+    if (!sessionId) return;
+    Alert.alert(
+      t("sessions.coachCancelTitle", { defaultValue: "Cancel this confirmed session?" }),
+      t("sessions.coachCancelBody", {
+        to: refundDestinationLabel(t, cancelQuoteQ.data?.refund_destination, "their"),
+        defaultValue:
+          "Your Enthusiast gets a full refund to {{to}}. You won't be paid for this session, and they'll be notified right away.",
+      }),
+      [
+        { text: t("sessions.keepSession", { defaultValue: "Keep session" }), style: "cancel" },
+        {
+          text: t("sessions.coachCancelCta", { defaultValue: "Cancel session" }),
+          style: "destructive",
+          onPress: async () => {
+            setBusy("cancel");
+            try {
+              const res = await updateBookedSessionStatus(sessionId, "canceled");
+              removeSessionFromQueryCaches(queryClient, sessionId);
+              await invalidateSessionsCache();
+              Alert.alert(
+                t("sessions.cancelBookingSuccessTitle", { defaultValue: "Booking cancelled" }),
+                res.refund?.refunded === false
+                  ? t("sessions.actionModal.declinedRefundReviewBody")
+                  : t("sessions.coachCancelSuccess", {
+                      defaultValue: "Session cancelled. Your Enthusiast has been refunded.",
+                    }),
+                [{ text: t("common.ok", { defaultValue: "OK" }), onPress: onClose }]
+              );
+            } catch (e: unknown) {
+              Alert.alert(
+                t("sessions.cancelBookingFailedTitle", { defaultValue: "Cancel failed" }),
+                getApiErrorMessage(e, t("sessions.cancelBookingFailed", { defaultValue: "Could not cancel booking." }))
+              );
+            } finally {
+              setBusy(null);
+            }
+          },
+        },
+      ]
+    );
+  }, [sessionId, cancelQuoteQ.data, invalidateSessionsCache, onClose, queryClient, t]);
 
   const handleTraineeCancel = useCallback(() => {
     if (!sessionId) return;
     Alert.alert(
       t("sessions.cancelBookingTitle", { defaultValue: "Cancel this booking?" }),
-      t("sessions.cancelBookingBody", {
-        defaultValue:
-          "Your Expert has not confirmed yet. Cancelling now releases the escrow hold and starts a full refund to your original payment method. Refunds usually appear within 5–10 business days.",
-      }),
+      cancelQuoteQ.data?.refund_destination
+        ? t("sessions.cancelBookingBodyTo", {
+            to: refundDestinationLabel(t, cancelQuoteQ.data.refund_destination),
+          })
+        : t("sessions.cancelBookingBody", {
+            defaultValue:
+              "Your Expert has not confirmed yet. Cancelling now releases the escrow hold and starts a full refund to your original payment method. Refunds usually appear within 5–10 business days.",
+          }),
       [
         { text: t("common.cancel"), style: "cancel" },
         {
@@ -492,13 +681,15 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
             await cancelSessionListQueries(queryClient);
             removeSessionFromQueryCaches(queryClient, sessionId);
             try {
-              await updateBookedSessionStatus(sessionId, "canceled");
+              const res = await updateBookedSessionStatus(sessionId, "canceled");
               await invalidateSessionsCache();
               Alert.alert(
                 t("sessions.cancelBookingSuccessTitle", { defaultValue: "Booking cancelled" }),
-                t("sessions.cancelBookingSuccessBody", {
-                  defaultValue: "Your refund has been initiated. You can track it in Wallet → Activity.",
-                }),
+                res.refund?.refunded === false
+                  ? t("sessions.cancelBookingRefundReviewBody")
+                  : t("sessions.cancelBookingSuccessBody", {
+                      defaultValue: "Your refund has been initiated. You can track it in Wallet → Activity.",
+                    }),
                 [{ text: t("common.ok", { defaultValue: "OK" }), onPress: onClose }]
               );
             } catch (e: unknown) {
@@ -536,11 +727,52 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   }, [
     sessionId,
     viewSession,
+    cancelQuoteQ.data,
     invalidateSessionsCache,
     onClose,
     queryClient,
     t,
   ]);
+
+  const runRescheduleAction = useCallback(
+    async (action: "accept" | "decline" | "withdraw") => {
+      if (!sessionId) return;
+      setRescheduleBusy(action);
+      try {
+        await respondReschedule(sessionId, action);
+        await invalidateSessionsCache();
+        Alert.alert(
+          t("sessions.reschedule.doneTitle"),
+          t(`sessions.reschedule.${action}Done`),
+          [{ text: t("common.ok"), onPress: onClose }]
+        );
+      } catch (e: unknown) {
+        await invalidateSessionsCache();
+        Alert.alert(t("sessions.reschedule.failedTitle"), getApiErrorMessage(e, t("sessions.reschedule.failed")));
+      } finally {
+        setRescheduleBusy(null);
+      }
+    },
+    [sessionId, invalidateSessionsCache, onClose, t]
+  );
+
+  const handleRescheduleAction = useCallback(
+    (action: "accept" | "decline" | "withdraw") => {
+      if (action === "accept") {
+        void runRescheduleAction(action);
+        return;
+      }
+      Alert.alert(
+        t(`sessions.reschedule.${action}ConfirmTitle`),
+        t("sessions.reschedule.keepsOriginal"),
+        [
+          { text: t("common.cancel"), style: "cancel" },
+          { text: t(`sessions.reschedule.${action}Confirm`), style: "destructive", onPress: () => void runRescheduleAction(action) },
+        ]
+      );
+    },
+    [runRescheduleAction, t]
+  );
 
   const handleJoin = useCallback(() => {
     if (!sessionId || !joinEnabled) return;
@@ -579,6 +811,14 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   if (!viewSession) return null;
 
   const avatarUrl = getS3ImageUrl(other?.profile_picture);
+  const rescheduleInfo = !instant && !terminal && !completed ? getRescheduleInfo(viewSession) : null;
+  const pendingReschedule = rescheduleInfo ? getPendingRescheduleRequest(viewSession) : null;
+  const lastRescheduleNote =
+    !isTrainer && !pendingReschedule && rescheduleInfo?.request?.status === "declined"
+      ? t("sessions.reschedule.lastDeclined", { name: otherName })
+      : !isTrainer && !pendingReschedule && rescheduleInfo?.request?.status === "expired"
+        ? t("sessions.reschedule.lastExpired")
+        : null;
   const statusLabel = pending
     ? t("sessions.actionModal.awaitingConfirmation")
     : status.charAt(0).toUpperCase() + status.slice(1);
@@ -1042,6 +1282,105 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                 </>
               ) : null}
 
+              {viewSession?._cancellation ? (
+                <SessionCancellationSummary
+                  cancellation={viewSession._cancellation}
+                  isTrainer={isTrainer}
+                />
+              ) : null}
+
+              {pendingReschedule ? (
+                <View style={styles.rescheduleCard}>
+                  <Text style={styles.rescheduleTitle}>
+                    {isTrainer
+                      ? t("sessions.reschedule.trainerAsked", { name: otherName })
+                      : t("sessions.reschedule.waiting", { name: otherName })}
+                  </Text>
+                  <Text style={styles.rescheduleBody}>
+                    {t("sessions.reschedule.proposed", {
+                      when: pendingReschedule.start_time
+                        ? DateTime.fromISO(pendingReschedule.start_time)
+                            .setZone(viewerTz)
+                            .toFormat("ccc, MMM d · h:mm a")
+                        : "—",
+                    })}
+                  </Text>
+                  {isTrainer ? (
+                    <>
+                      <Button
+                        label={t("sessions.reschedule.acceptCta")}
+                        leftIcon="checkmark-circle-outline"
+                        onPress={() => handleRescheduleAction("accept")}
+                        disabled={!!rescheduleBusy}
+                        loading={rescheduleBusy === "accept"}
+                      />
+                      <Button
+                        label={t("sessions.reschedule.declineCta")}
+                        variant="secondary"
+                        onPress={() => handleRescheduleAction("decline")}
+                        disabled={!!rescheduleBusy}
+                        loading={rescheduleBusy === "decline"}
+                      />
+                    </>
+                  ) : (
+                    <Button
+                      label={t("sessions.reschedule.withdrawCta")}
+                      variant="secondary"
+                      onPress={() => handleRescheduleAction("withdraw")}
+                      disabled={!!rescheduleBusy}
+                      loading={rescheduleBusy === "withdraw"}
+                    />
+                  )}
+                </View>
+              ) : null}
+
+              {lastRescheduleNote ? <Text style={styles.hint}>{lastRescheduleNote}</Text> : null}
+
+              {!isTrainer && rescheduleOn && rescheduleInfo?.allowed ? (
+                <Button
+                  label={
+                    rescheduleInfo.mode === "request"
+                      ? t("sessions.reschedule.ctaWithCount", {
+                          count: rescheduleInfo.count,
+                          max: rescheduleInfo.max,
+                        })
+                      : t("sessions.reschedule.cta")
+                  }
+                  variant="secondary"
+                  leftIcon="calendar-outline"
+                  onPress={() => setRescheduleOpen(true)}
+                  disabled={!!busy}
+                />
+              ) : null}
+
+              {!instant && !terminal && (pending || confirmedUpcoming) && viewSession?.start_time ? (
+                <Button
+                  label={t("sessions.addToCalendar", { defaultValue: "Add to calendar" })}
+                  variant="secondary"
+                  leftIcon="calendar-outline"
+                  onPress={() =>
+                    void addSessionToCalendar(String(viewSession._id ?? ""), {
+                      title: t("sessions.calendarTitle", {
+                        name: otherName,
+                        defaultValue: "NetQwix lesson with {{name}}",
+                      }),
+                      startsAt: viewSession.start_time,
+                      endsAt: viewSession.end_time || undefined,
+                      description: t("sessions.calendarDetails", {
+                        defaultValue: "Open NetQwix a few minutes before the start time to join.",
+                      }),
+                    })
+                  }
+                />
+              ) : null}
+
+              {!instant && !terminal && !completed ? (
+                <CancellationPolicyNote
+                  tiers={viewSession?._cancellation_policy?.tiers}
+                  forCoach={isTrainer}
+                />
+              ) : null}
+
               {pending && !isTrainer && !instant && !terminal ? (
                 <>
                   <View style={styles.waitingBox}>
@@ -1072,6 +1411,38 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                   />
                 </>
               ) : null}
+
+              {traineeCanCancelConfirmed ? (
+                <Button
+                  label={
+                    busy === "cancel"
+                      ? t("sessions.cancelling", { defaultValue: "Cancelling…" })
+                      : t("sessions.cancelConfirmedCta", { defaultValue: "Cancel session" })
+                  }
+                  variant="danger"
+                  leftIcon="close-circle-outline"
+                  onPress={() => void handleConfirmedCancel()}
+                  disabled={!!busy}
+                  loading={busy === "cancel"}
+                />
+              ) : null}
+
+              {coachCanCancelConfirmed ? (
+                <Button
+                  label={
+                    busy === "cancel"
+                      ? t("sessions.cancelling", { defaultValue: "Cancelling…" })
+                      : t("sessions.coachCancelCta", { defaultValue: "Cancel session" })
+                  }
+                  variant="danger"
+                  leftIcon="close-circle-outline"
+                  onPress={handleCoachCancel}
+                  disabled={!!busy}
+                  loading={busy === "cancel"}
+                />
+              ) : null}
+
+              {refundWindowLine ? <Text style={styles.hint}>{refundWindowLine}</Text> : null}
 
               {pending && !isTrainer && instant && !terminal ? (
                 <View style={styles.waitingBox}>
@@ -1151,6 +1522,19 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
           onSaved={() => {
             setGamePlanEditOpen(false);
             void handoffQ.refetch();
+          }}
+        />
+      ) : null}
+      {rescheduleOpen ? (
+        <RescheduleSessionSheet
+          visible
+          session={viewSession}
+          otherName={otherName}
+          currentWhen={dateTimeSummary}
+          onClose={() => setRescheduleOpen(false)}
+          onDone={() => {
+            void invalidateSessionsCache();
+            onClose();
           }}
         />
       ) : null}
@@ -1396,6 +1780,16 @@ function useStyles() {
         backgroundColor: palette.surface,
       },
       waitingText: { ...typography.bodySm, color: palette.textMuted, flex: 1 },
+      rescheduleCard: {
+        padding: space.md,
+        borderRadius: radii.md,
+        backgroundColor: palette.warningSubtle ?? palette.surface,
+        borderWidth: 1,
+        borderColor: (palette.warning ?? palette.border) + "55",
+        gap: space.sm,
+      },
+      rescheduleTitle: { ...typography.label, fontWeight: "700", color: palette.text },
+      rescheduleBody: { ...typography.bodySm, color: palette.text },
       dualTz: {
         ...typography.caption,
         color: palette.textMuted,

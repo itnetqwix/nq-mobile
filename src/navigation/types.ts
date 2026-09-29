@@ -40,6 +40,9 @@ export type HomeStackParamList = {
   DashboardFeature: {
     featureId: DashboardRouteId;
     bookLessonTrainerId?: string;
+    /** Rebook: open the scheduler on this ISO start instead of the profile. */
+    bookLessonPreferredStart?: string;
+    bookLessonPreferredDuration?: number;
     friendsTab?: string;
     preselectedFriendId?: string;
   };

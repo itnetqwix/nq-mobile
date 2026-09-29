@@ -1,14 +1,16 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useQuery } from "@tanstack/react-query";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
 import { Header, ScreenContainer } from "../../../components/ui";
 import { NetQwixLoader } from "../../../components/brand/NetQwixLoader";
 import { queryKeys } from "../../../lib/queryKeys";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { fetchMyTrainerStats } from "../../home/api/homeApi";
+import { fetchMyTrainerStats, replyToReview } from "../../home/api/homeApi";
 import { mapTrainerStatsReviews } from "../lib/mapTrainerStatsReviews";
+import type { TrainerReview } from "../../bookexpert/lib/trainerUtils";
+import { getApiErrorMessage } from "@/lib/http/getApiErrorMessage";
 import { Icon } from "@/components/ui";
 
 /**
@@ -85,12 +87,86 @@ export function TrainerReviewsScreen() {
                     defaultValue: "Rated the session — no written comment.",
                   })}
                 </Text>
-              ) : null}
+              ) : (
+                <ReviewReply review={r} />
+              )}
             </View>
           ))}
         </ScrollView>
       )}
     </ScreenContainer>
+  );
+}
+
+const REPLY_MAX = 500;
+const REPLY_EDIT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+function ReviewReply({ review }: { review: TrainerReview }) {
+  const { t } = useAppTranslation();
+  const styles = useStyles();
+  const qc = useQueryClient();
+  const [editing, setEditing] = React.useState(false);
+  const [draft, setDraft] = React.useState(review.coachReply ?? "");
+  const editable =
+    !review.coachReplyAt || Date.now() - new Date(review.coachReplyAt).getTime() <= REPLY_EDIT_WINDOW_MS;
+  const save = useMutation({
+    mutationFn: () => replyToReview(review.id, draft),
+    onSuccess: () => {
+      setEditing(false);
+      void qc.invalidateQueries({ queryKey: queryKeys.trainer.myStats });
+    },
+    onError: (e) => Alert.alert(getApiErrorMessage(e, "Could not save your reply.")),
+  });
+
+  if (editing) {
+    return (
+      <View style={styles.replyBox}>
+        <TextInput
+          value={draft}
+          onChangeText={(v) => setDraft(v.slice(0, REPLY_MAX))}
+          multiline
+          maxLength={REPLY_MAX}
+          placeholder={t("trainerDashboard.replyPlaceholder", {
+            defaultValue: "Thank them or add context. Replies are public.",
+          })}
+          accessibilityLabel={t("trainerDashboard.replyLabel", { defaultValue: "Your public reply" })}
+          style={styles.replyInput}
+        />
+        <View style={styles.replyActions}>
+          <Text style={styles.muted}>{draft.length}/{REPLY_MAX}</Text>
+          <Pressable onPress={() => setEditing(false)} hitSlop={8}>
+            <Text style={styles.replyLink}>{t("common.cancel", { defaultValue: "Cancel" })}</Text>
+          </Pressable>
+          <Pressable onPress={() => save.mutate()} disabled={save.isPending} hitSlop={8}>
+            <Text style={styles.replyLink}>
+              {save.isPending
+                ? t("common.saving", { defaultValue: "Saving…" })
+                : t("trainerDashboard.postReply", { defaultValue: "Post reply" })}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+  if (review.coachReply) {
+    return (
+      <View style={styles.replyBox}>
+        <Text style={styles.muted}>{t("trainerDashboard.yourReply", { defaultValue: "Your reply" })}</Text>
+        <Text style={styles.body}>{review.coachReply}</Text>
+        {editable ? (
+          <Pressable onPress={() => setEditing(true)} hitSlop={8}>
+            <Text style={styles.replyLink}>{t("common.edit", { defaultValue: "Edit" })}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
+  return (
+    <Pressable onPress={() => setEditing(true)} hitSlop={8} accessibilityRole="button">
+      <Text style={[styles.replyLink, { marginTop: space.xs }]}>
+        {t("trainerDashboard.replyPublicly", { defaultValue: "Reply publicly" })}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -146,6 +222,25 @@ function useStyles() {
         marginTop: space.xs,
         fontStyle: "italic",
       },
+      replyBox: {
+        marginTop: space.sm,
+        padding: space.sm,
+        borderRadius: 10,
+        backgroundColor: palette.surface,
+        gap: space.xs,
+      },
+      replyInput: {
+        ...typography.bodySm,
+        color: palette.text,
+        minHeight: 72,
+        textAlignVertical: "top",
+        borderWidth: 1,
+        borderColor: palette.borderSubtle,
+        borderRadius: 8,
+        padding: space.sm,
+      },
+      replyActions: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: space.md },
+      replyLink: { ...typography.label, color: palette.primary, fontWeight: "700" },
     })
   );
 }

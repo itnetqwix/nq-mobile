@@ -1,5 +1,8 @@
-import { Alert, Linking, Platform } from "react-native";
+import { Alert, Linking, Platform, Share } from "react-native";
+import * as FileSystem from "expo-file-system/legacy";
 import { DateTime } from "luxon";
+import { apiClient } from "../../api/client";
+import { API_ROUTES } from "../../config/apiRoutes";
 
 export type CalendarEvent = {
   title: string;
@@ -53,6 +56,36 @@ export function googleCalendarUrl(event: CalendarEvent): string | null {
   if (event.location) params.set("location", event.location);
   if (event.timeZone) params.set("ctz", event.timeZone);
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+/**
+ * Booked session → calendar. iOS gets the server `.ics` (same UID as the email
+ * invite, so reschedules/cancels update one entry) via the share sheet's
+ * "Add to Calendar". Android has no MIME-aware open without an intent module,
+ * so it — and any download failure — uses the Google Calendar link.
+ */
+export async function addSessionToCalendar(
+  sessionId: string,
+  fallback: CalendarEvent
+): Promise<boolean> {
+  if (Platform.OS === "ios" && sessionId && FileSystem.cacheDirectory) {
+    try {
+      const res = await apiClient.get(API_ROUTES.user.sessionCalendar(sessionId), {
+        responseType: "text",
+        transformResponse: (d) => d,
+      });
+      const ics = typeof res.data === "string" ? res.data : "";
+      if (ics.startsWith("BEGIN:VCALENDAR")) {
+        const fileUri = `${FileSystem.cacheDirectory}netqwix-lesson-${sessionId.slice(-8)}.ics`;
+        await FileSystem.writeAsStringAsync(fileUri, ics);
+        await Share.share({ url: fileUri, title: fallback.title });
+        return true;
+      }
+    } catch {
+      /* fall back to the Google link */
+    }
+  }
+  return addEventToCalendar(fallback);
 }
 
 /**

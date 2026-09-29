@@ -95,7 +95,10 @@ export function navigateToMyLocker(): boolean {
 }
 
 /** Trainee: Book expert with a specific trainer pre-selected. */
-export function navigateToBookTrainer(trainerId: string): boolean {
+export function navigateToBookTrainer(
+  trainerId: string,
+  preferred?: { startIso: string; durationMinutes?: number } | null
+): boolean {
   if (!navigationRef.isReady() || !trainerId) return false;
   (navigationRef as any).navigate("Main", {
     screen: "Tabs",
@@ -106,6 +109,8 @@ export function navigateToBookTrainer(trainerId: string): boolean {
         params: {
           featureId: "book-lesson",
           bookLessonTrainerId: trainerId,
+          bookLessonPreferredStart: preferred?.startIso,
+          bookLessonPreferredDuration: preferred?.durationMinutes,
         },
       },
     },

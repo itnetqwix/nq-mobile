@@ -4,6 +4,8 @@ export type TrainerReview = {
   sessionRating: number;
   title?: string;
   remarks?: string;
+  coachReply?: string;
+  coachReplyAt?: string;
   updatedAt?: string;
 };
 
@@ -328,6 +330,7 @@ export function extractTrainerReviews(trainer: Record<string, unknown> | null | 
       sessionRating: score,
       title: (trainee?.title as string) || undefined,
       remarks: (trainee?.remarksInfo as string) || undefined,
+      coachReply: (trainee?.coach_reply as string) || undefined,
       updatedAt: (row?.updatedAt as string) || undefined,
     });
   }
