@@ -19,6 +19,18 @@
  * - `src/modules/notifications/notificationsRoutes.ts`
  */
 export const API_ROUTES = {
+  analytics: {
+    events: "/analytics/events",
+    flags: "/analytics/flags",
+  },
+  packages: {
+    trainerOffers: (trainerId: string) => `/packages/trainer/${trainerId}`,
+    credits: "/packages/credits",
+    purchase: (packageId: string) => `/packages/${packageId}/purchase`,
+  },
+  waitlist: {
+    trainer: (trainerId: string) => `/waitlist/${trainerId}`,
+  },
   auth: {
     login: "/auth/login",
     refresh: "/auth/refresh",
@@ -51,6 +63,9 @@ export const API_ROUTES = {
     signUp: "/user/sign-up",
     scheduledMeetings: "/user/scheduled-meetings",
     updateBookedSession: (id: string) => `/user/update-booked-session/${id}` as const,
+    cancelQuote: (id: string) => `/user/booked-session/${id}/cancel-quote` as const,
+    reschedule: (id: string) => `/user/booked-session/${id}/reschedule` as const,
+    rescheduleRespond: (id: string) => `/user/booked-session/${id}/reschedule/respond` as const,
     sessionEndEarly: (sessionId: string) => `/user/session-end-early/${sessionId}` as const,
     sessionDeparture: (sessionId: string) => `/user/session-departure/${sessionId}` as const,
     sessionDepartureResponse: (sessionId: string) =>
@@ -112,6 +127,7 @@ export const API_ROUTES = {
     bookingListById: "/user/booking-list-by-id",
     bookingById: (id: string) => `/user/booking/${id}` as const,
     sessionDetail: (id: string) => `/user/session-detail/${id}` as const,
+    sessionCalendar: (id: string) => `/session/${id}/calendar.ics` as const,
     sessionJoinReadiness: (id: string) => `/user/session-join-readiness/${id}` as const,
     sessionHandoff: (id: string) => `/user/session-handoff/${id}` as const,
     sessionTimeline: (id: string) => `/user/session-timeline/${id}` as const,
@@ -119,6 +135,7 @@ export const API_ROUTES = {
     checkStripeVerification: "/user/check-stripe-verification",
     updateRefundStatus: "/user/update-refund-status",
     writeUs: "/user/write-us",
+    feedback: "/user/feedback",
     raiseConcern: "/user/raise-concern",
     getWriteUs: "/user/write-us",
     getRaiseConcern: "/user/raise-concern",
@@ -215,6 +232,8 @@ export const API_ROUTES = {
     getRecentTrainees: "/trainer/get-recent-trainees",
     getTraineeClips: "/trainer/get-trainee-clips",
     myStats: "/trainer/my-stats",
+    reviewReply: (sessionId: string) => `/trainer/reviews/${sessionId}/reply`,
+    insights: "/trainer/insights",
     profile: "/trainer/profile",
     createMoneyRequest: "/trainer/create-money-request",
     getMoneyRequest: "/trainer/get-money-request",

@@ -165,7 +165,7 @@ describe("live lesson edge coverage (QA #7–12)", () => {
       expect(meeting).toContain("LiveVideoCaptureHost");
       expect(meeting).toContain("captureLiveFrameForScreenshot");
       expect(shot).toContain("captureLiveFrame");
-      expect(burnIn).toContain("EXPORT_WIDTH = 1080");
+      expect(burnIn).toContain("EXPORT_WIDTH = SCREENSHOT_CAPTURE_MAX_WIDTH");
     });
   });
 

@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import { API_BASE_URL } from "../config/env";
 import { getBrowserLikeRequestHeaders } from "./browserRequestHeaders";
 import { emitSessionExpired, emitUnauthorized } from "../lib/auth/sessionEvents";
+import { emitLegalRecheck, LEGAL_RECONSENT_REQUIRED } from "../lib/legal/legalRecheckEvents";
 import { isMaintenanceResponse } from "../features/system-states/hooks/useSystemStateFromError";
 import { assertCertificatePinningAllowed } from "../lib/security/certPinning";
 import { getAccessToken, getSessionId } from "../features/auth/session/tokenStorage";
@@ -187,6 +188,14 @@ apiClient.interceptors.response.use(
 
     if (isMaintenanceResponse(error)) {
       error.isMaintenance = true;
+    }
+
+    const body = error?.response?.data as
+      | { reason_code?: string; pending_slugs?: unknown }
+      | undefined;
+    if (status === 409 && body?.reason_code === LEGAL_RECONSENT_REQUIRED) {
+      error.isLegalReconsent = true;
+      emitLegalRecheck(Array.isArray(body.pending_slugs) ? body.pending_slugs.map(String) : []);
     }
     return Promise.reject(error);
   }

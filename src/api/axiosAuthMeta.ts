@@ -7,6 +7,10 @@ export type AuthAxiosMeta = {
   _skipAuthSignOut?: boolean;
 };
 
+declare module "axios" {
+  interface AxiosRequestConfig extends AuthAxiosMeta {}
+}
+
 export function getAuthAxiosMeta(
   config: InternalAxiosRequestConfig
 ): AuthAxiosMeta {

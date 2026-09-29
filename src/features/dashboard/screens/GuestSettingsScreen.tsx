@@ -19,6 +19,7 @@ import { space, typography, useThemeColors } from "../../../theme";
 import { useTheme, type ThemeMode } from "../../../theme/ThemeContext";
 import { useRequireAuth } from "../../auth/hooks/useRequireAuth";
 import { IntroOnboardingScreen } from "../../intro-onboarding";
+import { FeedbackSheet } from "../../feedback/FeedbackSheet";
 import { runSystemStateAction } from "../../system-states/navigation/linkActions";
 import { Icon } from "@/components/ui";
 
@@ -35,6 +36,8 @@ export function GuestSettingsScreen() {
   const { mode: themeMode, setMode: setThemeMode } = useTheme();
   const [replayIntroOpen, setReplayIntroOpen] = useState(false);
   const [hapticsOn, setHapticsOn] = useState(areHapticsEnabled());
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const closeFeedback = useCallback(() => setFeedbackOpen(false), []);
 
   const openDashboard = useCallback(
     (featureId: "contact-us" | "about-us" | "faq") => {
@@ -141,6 +144,12 @@ export function GuestSettingsScreen() {
         />
         <Divider />
         <ListRow
+          icon="chatbubble-ellipses-outline"
+          title={t("settings.shareFeedback")}
+          onPress={() => setFeedbackOpen(true)}
+        />
+        <Divider />
+        <ListRow
           icon="information-circle-outline"
           title={t("nav.aboutUs")}
           onPress={() => openDashboard("about-us")}
@@ -223,6 +232,8 @@ export function GuestSettingsScreen() {
           />
         </SafeAreaProvider>
       </Modal>
+
+      <FeedbackSheet visible={feedbackOpen} onClose={closeFeedback} isSignedIn={false} />
     </ScreenContainer>
   );
 }

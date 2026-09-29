@@ -45,8 +45,8 @@ export function useOverlaySheetStyles() {
       headerSide: { width: 60 },
       headerTitle: { ...typography.titleSm, color: c.text, textAlign: "center" },
       headerSubtitle: { ...typography.caption, color: c.textMuted, marginTop: 2, textAlign: "center" },
-      headerAction: { ...typography.bodyMd, fontWeight: "600", color: c.text },
-      headerActionPrimary: { ...typography.bodyMd, fontWeight: "700", color: c.brandNavy, textAlign: "right" },
+      headerAction: { ...typography.subtitle, color: c.text },
+      headerActionPrimary: { ...typography.button, color: c.brandNavy, textAlign: "right" },
       headerActionMuted: { color: c.textMuted },
       body: { flex: 1 },
       tabsRow: {
@@ -71,7 +71,7 @@ export function useOverlaySheetStyles() {
         borderColor: c.brandNavy,
         backgroundColor: c.brandNavy,
       },
-      tabLabel: { ...typography.caption, fontWeight: "700", color: c.text },
+      tabLabel: { ...typography.label, color: c.text },
       tabLabelActive: { color: c.brandTextOn },
       card: {
         backgroundColor: c.surfaceElevated,
@@ -91,7 +91,7 @@ export function useOverlaySheetStyles() {
       },
       muted: { ...typography.bodySm, color: c.textMuted },
       warning: { ...typography.caption, color: c.danger },
-      title: { ...typography.bodyMd, fontWeight: "600", color: c.text },
+      title: { ...typography.subtitle, color: c.text },
       meta: { ...typography.caption, color: c.textMuted, marginTop: 2 },
       clearRow: {
         paddingHorizontal: space.md,
@@ -100,7 +100,7 @@ export function useOverlaySheetStyles() {
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: c.border,
       },
-      clearText: { ...typography.bodySm, fontWeight: "600", color: c.danger, textAlign: "center" },
+      clearText: { ...typography.label, color: c.danger, textAlign: "center" },
       bottomSheet: {
         backgroundColor: c.surfaceElevated,
         borderTopLeftRadius: radii.xl,

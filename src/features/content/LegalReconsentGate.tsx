@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -10,11 +10,12 @@ import {
   Text,
   View,
 } from "react-native";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "../auth/context/AuthContext";
 import { acceptLegalDocuments, pendingLegalSlugsFromManifest } from "./api/userLegalApi";
-import { fetchCmsManifest, type CmsLegalSlug } from "./api/cmsApi";
+import { fetchCmsManifest, LEGAL_RECONSENT_SLUGS, type CmsLegalSlug } from "./api/cmsApi";
+import { onLegalRecheck } from "../../lib/legal/legalRecheckEvents";
 import { queryKeys } from "../../lib/queryKeys";
 import { navigationRef } from "../../navigation/navigationRef";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -83,6 +84,9 @@ export function LegalReconsentGate() {
   const { status, user, refreshUser } = useAuth();
   const [accepted, setAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  /** Slugs the backend reported on a 409 — shown even if the manifest cache is stale. */
+  const [forcedSlugs, setForcedSlugs] = useState<CmsLegalSlug[]>([]);
+  const queryClient = useQueryClient();
 
   const { data: manifest } = useQuery({
     queryKey: queryKeys.content.cmsManifest,
@@ -91,10 +95,31 @@ export function LegalReconsentGate() {
     staleTime: 30_000,
   });
 
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const off = onLegalRecheck((slugs) => {
+      // ponytail: fixed delay lets the booking sheet finish dismissing — iOS won't present a
+      // second Modal over an open pageSheet. Upgrade: a shared modal-stack coordinator.
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        setForcedSlugs(LEGAL_RECONSENT_SLUGS.filter((s) => slugs.includes(s)));
+        void queryClient.invalidateQueries({ queryKey: queryKeys.content.cmsManifest });
+        void refreshUser();
+      }, 600);
+    });
+    return () => {
+      off();
+      if (timer) clearTimeout(timer);
+    };
+  }, [queryClient, refreshUser]);
+
   const pendingSlugs = useMemo(() => {
     if (status !== "signedIn") return [];
-    return pendingLegalSlugsFromManifest(user, manifest?.legal);
-  }, [status, user, manifest?.legal]);
+    const fromManifest = pendingLegalSlugsFromManifest(user, manifest?.legal);
+    return LEGAL_RECONSENT_SLUGS.filter(
+      (s) => fromManifest.includes(s) || forcedSlugs.includes(s)
+    );
+  }, [status, user, manifest?.legal, forcedSlugs]);
 
   const visible = pendingSlugs.length > 0;
 
@@ -107,6 +132,7 @@ export function LegalReconsentGate() {
     try {
       await acceptLegalDocuments();
       await refreshUser();
+      setForcedSlugs([]);
       setAccepted(false);
     } catch (e) {
       Alert.alert(

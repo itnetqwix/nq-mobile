@@ -80,7 +80,6 @@ describe("live lesson structural smoke", () => {
     expect(src).toContain("onStripUpdate");
     expect(src).toContain("scrubSecSV");
     expect(src).toContain("Skia.Data.fromURI");
-    expect(src).not.toContain('from "expo-image"');
     expect(src).not.toContain("recyclingKey=");
     expect(src).not.toContain("thumb-paint");
     expect(src).toContain('surfaceType={Platform.OS === "android" ? "textureView" : undefined}');

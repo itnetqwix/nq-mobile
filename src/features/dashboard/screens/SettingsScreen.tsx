@@ -27,6 +27,7 @@ import {
   TimeZoneSearchModal,
 } from "../../../components/ui";
 import { useInlineSaved } from "../../../lib/forms/useInlineSaved";
+import { FeedbackSheet } from "../../feedback/FeedbackSheet";
 import { DEVDUDES_LABEL, DEVDUDES_URL, WEB_APP_ORIGIN } from "../../../config/env";
 import { AccountType } from "../../../constants/accountType";
 import { WebRoutes } from "../../../constants/webRoutes";
@@ -89,6 +90,8 @@ export function SettingsScreen() {
    * map so the user can re-discover the in-place hints.
    */
   const [replayTourOpen, setReplayTourOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const closeFeedback = useCallback(() => setFeedbackOpen(false), []);
 
   const openShell = useCallback(
     (id: ShellSurfaceRouteId) => {
@@ -402,6 +405,11 @@ export function SettingsScreen() {
   const supportRows = useMemo(() => {
     const rows: { icon: IconName; label: string; onPress: () => void }[] = [
       { icon: "mail-outline", label: t("settings.contactUs"), onPress: () => openDashboard("contact-us") },
+      {
+        icon: "chatbubble-ellipses-outline",
+        label: t("settings.shareFeedback"),
+        onPress: () => setFeedbackOpen(true),
+      },
       { icon: "help-circle-outline", label: t("settings.faq"), onPress: () => openDashboard("faq") },
       {
         icon: "information-circle-outline",
@@ -557,6 +565,13 @@ export function SettingsScreen() {
         title: t("settings.contactUs"),
         keywords: "support help contact",
         onPress: () => openDashboard("contact-us"),
+      },
+      {
+        key: "feedback",
+        icon: "chatbubble-ellipses-outline",
+        title: t("settings.shareFeedback"),
+        keywords: "feedback bug issue idea suggestion report problem",
+        onPress: () => setFeedbackOpen(true),
       },
       {
         key: "faq",
@@ -1531,6 +1546,8 @@ export function SettingsScreen() {
           }}
         />
       ) : null}
+
+      <FeedbackSheet visible={feedbackOpen} onClose={closeFeedback} isSignedIn />
     </ScreenContainer>
   );
 }
