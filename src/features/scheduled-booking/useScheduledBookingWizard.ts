@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DateTime } from "luxon";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
 import { addEventToCalendar } from "../../lib/calendar/addToCalendar";
+import { track } from "../../lib/analytics";
 import { useAuth } from "../auth/context/AuthContext";
 import {
   NOTIFICATION_TITLES,
@@ -70,6 +71,9 @@ import {
 } from "../wallet/security/walletPinPaymentFlow";
 import { getTrainerBookability } from "../../lib/trainer/bookability";
 import { clearPendingPayment } from "../../lib/pendingPaymentGuard";
+import { emitLegalRecheck } from "../../lib/legal/legalRecheckEvents";
+import { fetchLegalAcceptanceStatus } from "../content/api/userLegalApi";
+import { usePackageCreditFor } from "../packages/packagesApi";
 
 export type ScheduledTrainer = Record<string, unknown> | null;
 
@@ -78,9 +82,19 @@ type Args = {
   trainer: ScheduledTrainer;
   onDismiss: () => void;
   onBooked?: () => void;
+  /** Rebook: open on this start (ISO) and pre-pick it if still free. */
+  preferredStartIso?: string | null;
+  preferredDurationMinutes?: number | null;
 };
 
-export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooked }: Args) {
+export function useScheduledBookingWizard({
+  visible,
+  trainer,
+  onDismiss,
+  onBooked,
+  preferredStartIso,
+  preferredDurationMinutes,
+}: Args) {
   const { user } = useAuth();
   const { t } = useAppTranslation();
   const queryClient = useQueryClient();
@@ -101,6 +115,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     discount_amount?: number;
     final_amount?: number;
     display_label?: string;
+    sponsor_type?: "platform" | "trainer";
   } | null>(null);
   const [visiblePromos, setVisiblePromos] = useState<any[]>([]);
   const [paymentIntentId, setPaymentIntentId] = useState<string | null>(null);
@@ -129,9 +144,6 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
   );
   const traineeTz = resolveTraineeTimeZone(user as Record<string, unknown> | undefined);
   const userStripeId = String((user as Record<string, unknown>)?.stripe_account_id ?? "");
-  const trainerStripeId = String(getTrainerField(trainer, "stripe_account_id") ?? "");
-  const commission = String(getTrainerField(trainer, "commission") ?? "0");
-
   const bookedDateIso = useMemo(() => {
     const d = DateTime.fromISO(selectedDate, { zone: traineeTz });
     return d.isValid ? d.toISODate()! : selectedDate.split("T")[0]!;
@@ -163,6 +175,21 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
   useEffect(() => {
     if (!visible) resetWizard();
   }, [visible, resetWizard]);
+
+  const preferredStageRef = useRef<"idle" | "date" | "done">("idle");
+  useEffect(() => {
+    if (!visible) preferredStageRef.current = "idle";
+    if (!visible || !preferredStartIso || preferredStageRef.current !== "idle") return;
+    const start = DateTime.fromISO(preferredStartIso).setZone(traineeTz);
+    if (!start.isValid || start < DateTime.now()) {
+      preferredStageRef.current = "done";
+      return;
+    }
+    preferredStageRef.current = "date";
+    setSelectedDate(start.toISODate()!);
+    const wanted = SCHEDULED_DURATIONS.find((d) => d === preferredDurationMinutes);
+    if (wanted) setDurationMinutesState(wanted);
+  }, [visible, preferredStartIso, preferredDurationMinutes, traineeTz]);
 
   useEffect(() => {
     if (visible) {
@@ -228,6 +255,34 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
       }),
     [slotWindows, candidateDurationMinutes, traineeTz]
   );
+
+  useEffect(() => {
+    if (preferredStageRef.current !== "date" || !preferredStartIso) return;
+    if (dayAvailabilityQuery.isLoading || dayAvailabilityQuery.isFetching) return;
+    const wantedMs = DateTime.fromISO(preferredStartIso).toMillis();
+    if (DateTime.fromMillis(wantedMs, { zone: traineeTz }).toISODate() !== bookedDateIso) return;
+    preferredStageRef.current = "done";
+    const match = startCandidates.find((c) => c.toMillis() === wantedMs);
+    if (!match) {
+      Alert.alert(
+        t("scheduledBooking.alerts.preferredTakenTitle", { defaultValue: "That time is taken" }),
+        t("scheduledBooking.alerts.preferredTakenBody", {
+          defaultValue: "Your usual time is already booked. Pick another time.",
+        })
+      );
+      return;
+    }
+    setSelectedStartIso(match.toISO());
+    // Rebook one-tap: time + length are known, go straight to the checkout steps.
+    setStep("clips");
+  }, [
+    preferredStartIso,
+    startCandidates,
+    bookedDateIso,
+    traineeTz,
+    dayAvailabilityQuery.isLoading,
+    dayAvailabilityQuery.isFetching,
+  ]);
 
   const occupiedChips = useMemo(() => {
     const rows = dayAvailabilityQuery.data?.daySlots ?? [];
@@ -573,6 +628,15 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     []
   );
 
+  /** Close the sheet and open the re-consent gate before any card charge. Fails open — the API still gates. */
+  const blockedByLegalReconsent = useCallback(async () => {
+    const legal = await fetchLegalAcceptanceStatus();
+    if (!legal?.needs_reconsent) return false;
+    onDismiss();
+    emitLegalRecheck(legal.pending_slugs);
+    return true;
+  }, [onDismiss]);
+
   const goNext = useCallback(() => {
     const i = scheduledStepIndex(step);
     void (async () => {
@@ -586,6 +650,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
           );
           return;
         }
+        if (tid) track("slot_selected", { trainer_id: tid, props: { start: selectedStartIso } });
       }
       if (step === "duration") {
         if (!selectedStart) {
@@ -616,6 +681,13 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
         }
       }
       if (step === "promo" && !validateCoupon()) return;
+      if (step === "promo" && (await blockedByLegalReconsent())) return;
+      if (step === "promo" && tid) {
+        track("checkout_started", {
+          trainer_id: tid,
+          props: { start: selectedStartIso, amount: payableAmount },
+        });
+      }
       if (step === "promo") {
         const skipPayment =
           hourlyRate <= 0 || expectedPrice <= 0 || payableAmount <= 0;
@@ -677,7 +749,10 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     validateCurrentSlot,
     handleSlotUnavailable,
     reserveCurrentSlot,
+    blockedByLegalReconsent,
     t,
+    tid,
+    selectedStartIso,
   ]);
 
   const goBack = useCallback(() => {
@@ -690,7 +765,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
   }, [step, onDismiss]);
 
   const submitMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (vars?: { packageCreditId?: string }) => {
       assertOnlineForMoney();
       if (!tid || !selectedStart || !sessionEnd) throw new Error("Missing session time.");
       const from = toHHmm(selectedStart);
@@ -719,10 +794,19 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
         charging_price: expectedPrice,
         time_zone: traineeTz,
       };
-      if (couponCode.trim()) bookPayload.coupon_code = couponCode.trim();
-      if (quoteId) bookPayload.quote_id = quoteId;
-      if (paymentIntentId) bookPayload.payment_intent_id = paymentIntentId;
-      if (chargingPrice > 0 && (paymentMethod === "wallet" || paymentMethod === "mixed")) {
+      if (vars?.packageCreditId) {
+        bookPayload.payment_method = "package";
+        bookPayload.package_credit_id = vars.packageCreditId;
+      } else {
+        if (couponCode.trim()) bookPayload.coupon_code = couponCode.trim();
+        if (quoteId) bookPayload.quote_id = quoteId;
+        if (paymentIntentId) bookPayload.payment_intent_id = paymentIntentId;
+      }
+      if (
+        !vars?.packageCreditId &&
+        chargingPrice > 0 &&
+        (paymentMethod === "wallet" || paymentMethod === "mixed")
+      ) {
         const pinToken = await resolvePinSessionTokenForSubmit(pinSessionToken);
         const pinErr = validateWalletPinBeforeSubmit({
           paymentMethod,
@@ -774,6 +858,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     },
     onSuccess: (result) => {
       void clearPendingPayment("scheduled");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.packages.all });
       const bookingInfo = result?.bookingInfo;
       const lessonId = result?.lessonId;
       if (lessonId && bookingInfo && typeof bookingInfo === "object") {
@@ -827,6 +912,19 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
       );
     },
     onError: (err: unknown) => {
+      if ((err as { isLegalReconsent?: boolean })?.isLegalReconsent) {
+        // Backend refunds any prepaid card on this 409 — never retry with that intent.
+        void clearPendingPayment("scheduled");
+        setPaymentIntentId(null);
+        onDismiss();
+        resetWizard();
+        pushLocalToast({
+          title: t("scheduledBooking.alerts.legalReconsentTitle"),
+          description: t("scheduledBooking.alerts.legalReconsentBody"),
+          type: NOTIFICATION_TYPES.TRANSCATIONAL,
+        });
+        return;
+      }
       const msg = getApiErrorMessage(err, t("scheduledBooking.alerts.bookingFailedBody"));
       const paid =
         Boolean(paymentIntentId) ||
@@ -871,7 +969,7 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
       }
     }
     if (!requireOnlineForMoney()) return;
-    submitMutation.mutate();
+    submitMutation.mutate({});
   }, [
     bookability,
     validateCoupon,
@@ -884,6 +982,24 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     paymentMethod,
     t,
   ]);
+
+  const packageCredit = usePackageCreditFor(tid || undefined, durationMinutes, visible);
+  const submitWithPackage = useCallback(() => {
+    if (!packageCredit || !requireOnlineForMoney()) return;
+    void (async () => {
+      const held = await reserveCurrentSlot();
+      if (!held) {
+        Alert.alert(
+          t("scheduledBooking.alerts.holdFailedTitle", { defaultValue: "Could not hold this time" }),
+          t("scheduledBooking.alerts.holdFailedBody", {
+            defaultValue: "That slot may have just been taken. Pick another time and try again.",
+          })
+        );
+        return;
+      }
+      submitMutation.mutate({ packageCreditId: packageCredit._id });
+    })();
+  }, [packageCredit, reserveCurrentSlot, submitMutation, t]);
 
   useEffect(() => {
     if (!visible || step !== "confirm") return;
@@ -1009,10 +1125,10 @@ export function useScheduledBookingWizard({ visible, trainer, onDismiss, onBooke
     advanceFromPayment,
     handlePaymentComplete,
     handleSubmit,
+    packageCredit,
+    submitWithPackage,
     submitIsPending: submitMutation.isPending,
     userStripeId,
-    trainerStripeId,
-    commission,
     paymentIntentId,
     chargingPrice,
     pricingQuote,
