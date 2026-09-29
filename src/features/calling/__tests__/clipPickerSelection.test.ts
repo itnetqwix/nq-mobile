@@ -1,4 +1,14 @@
-import { nextClipSelection } from "../clipPickerSelection";
+import { CLIP_GRID, clipCardMetrics, nextClipSelection } from "../clipPickerSelection";
+
+describe("clipCardMetrics", () => {
+  it.each([320, 375, 430])("fits %i-wide screens in 3 columns", (width) => {
+    const { cardWidth, thumbHeight } = clipCardMetrics(width);
+    const { columns, gap, pad } = CLIP_GRID;
+    expect(columns).toBe(3);
+    expect(cardWidth * columns + gap * (columns - 1) + pad * 2).toBeLessThanOrEqual(width);
+    expect(thumbHeight).toBeGreaterThan(0);
+  });
+});
 
 describe("nextClipSelection", () => {
   it("adds until max", () => {

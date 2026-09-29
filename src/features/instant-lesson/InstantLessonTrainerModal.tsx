@@ -5,7 +5,6 @@ import { useInstantLesson } from "./InstantLessonContext";
 import { getS3ImageUrl } from "../../lib/imageUtils";
 import { Button, ImageWithSkeleton } from "../../components/ui";
 import { InstantLessonDeadlineChip } from "./components/InstantLessonDeadlineChip";
-import { confirmTrainerDecline } from "./confirmTrainerDecline";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
@@ -23,9 +22,11 @@ export function InstantLessonTrainerModal() {
     joinTrainerLesson,
     minimizeTrainerAccepted,
     minimizeTrainerIncoming,
+    acceptError,
   } = useInstantLesson();
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [accepting, setAccepting] = useState(false);
+  const [confirmDecline, setConfirmDecline] = useState(false);
 
   const showModal =
     !!trainerIncoming &&
@@ -42,7 +43,14 @@ export function InstantLessonTrainerModal() {
 
   useEffect(() => {
     if (!showModal) setAccepting(false);
-  }, [showModal]);
+    setConfirmDecline(false);
+  }, [showModal, trainerIncoming?.lessonId]);
+
+  useEffect(() => {
+    if (!confirmDecline) return;
+    const id = setTimeout(() => setConfirmDecline(false), 4000);
+    return () => clearTimeout(id);
+  }, [confirmDecline]);
 
   if (!trainerIncoming || !showModal) return null;
 
@@ -53,9 +61,15 @@ export function InstantLessonTrainerModal() {
   const lessonLabel =
     trainerIncoming.lessonType?.trim() || t("instantLesson.lessonLabel", { minutes });
 
+  // Native Alert opens beneath the iOS FullWindowOverlay and silently blocks touches.
   const promptDecline = () => {
     if (accepting) return;
-    confirmTrainerDecline(traineeName, declineRequest);
+    if (!confirmDecline) {
+      setConfirmDecline(true);
+      return;
+    }
+    setConfirmDecline(false);
+    declineRequest();
   };
 
   const onAccept = () => {
@@ -174,7 +188,11 @@ export function InstantLessonTrainerModal() {
 
               <View style={styles.btnRow}>
                 <Button
-                  label={t("instantLesson.decline")}
+                  label={
+                    confirmDecline
+                      ? t("instantLesson.tapAgainToDecline")
+                      : t("instantLesson.decline")
+                  }
                   leftIcon="close-circle-outline"
                   variant="danger"
                   onPress={promptDecline}
@@ -198,6 +216,11 @@ export function InstantLessonTrainerModal() {
                   style={styles.flex1}
                 />
               </View>
+              {acceptError ? (
+                <Text style={styles.errorText} accessibilityLiveRegion="polite">
+                  {acceptError}
+                </Text>
+              ) : null}
               <Pressable
                 style={styles.notNowBtn}
                 onPress={minimizeTrainerIncoming}
@@ -286,6 +309,12 @@ function useStyles() {
         alignItems: "center",
         gap: space.xs,
         marginTop: space.md,
+      },
+      errorText: {
+        ...typography.bodySm,
+        color: c.danger,
+        textAlign: "center",
+        marginTop: space.sm,
       },
       notNowBtn: {
         alignSelf: "center",

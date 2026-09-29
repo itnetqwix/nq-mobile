@@ -104,6 +104,12 @@ describe("live lesson capture lock", () => {
     expect(surface).toMatch(/iosPipHostEnabled/);
   });
 
+  it("blacks out the whole lesson (not just video) while the capture lock is on", () => {
+    expect(surface).toMatch(
+      /instantRecording\.captureLockActive \? \([\s\S]{0,300}StyleSheet\.absoluteFill[\s\S]{0,200}backgroundColor: "#000"/
+    );
+  });
+
   it("suppresses unauthorized Alert while ignoreOsCaptureWarning", () => {
     expect(surface).toMatch(/ignoreOsCaptureWarning/);
   });

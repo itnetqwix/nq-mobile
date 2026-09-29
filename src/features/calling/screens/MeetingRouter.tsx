@@ -102,7 +102,9 @@ export function MeetingRouter(props: Props) {
           return;
         }
         if (readiness.call_slot?.canJoin === false && !readiness.call_slot?.canTakeOver) {
-          props.navigation.goBack();
+          setRejoinError(
+            "This lesson is already open on another device. Close it there, then tap Retry."
+          );
           return;
         }
         setLastInterruptedSession(null);

@@ -377,7 +377,8 @@
     "manageDevicesSubtitle": "Review or sign out other phones, tablets, and browsers",
     "securityHint": "Devices, app unlock, and wallet",
     "keepOtherDevices": "Keep me signed in on other devices",
-    "keepOtherDevicesSubtitle": "Off = signing in here ends sessions on your other phones and browsers"
+    "keepOtherDevicesSubtitle": "Off = signing in here ends sessions on your other phones and browsers",
+    "shareFeedback": "Share feedback"
   },
   "storage": {
     "title": "Locker & recording",
@@ -496,6 +497,7 @@
       "titleTrainer": "Select videos",
       "titleTrainee": "Share videos with expert",
       "selection": "{{selected}}/{{max}} selected",
+      "replacesOnStage": " · replaces {{count}} on stage",
       "clearAndReturn": "Clear videos and return to live video",
       "loadFailed": "Failed to load videos",
       "emptyAll": "No videos available yet.",
@@ -579,6 +581,14 @@
       "saveFailedDefault": "Could not save your game plan. Check your connection and try again.",
       "cropFailed": "Crop failed",
       "cropFailedDefault": "Crop upload failed."
+    },
+    "screenshotGallery": {
+      "title": "Session screenshots",
+      "subtitle": "Captures are saved for the post-call game plan. Edit titles and notes there at wrap-up.",
+      "empty": "No screenshots yet. Use the camera button during the call.",
+      "frame": "Frame {{index}}",
+      "close": "Close gallery",
+      "continue": "Continue lesson"
     },
     "screenshotDetails": {
       "modalTitle": "Screenshot details",
@@ -1307,6 +1317,15 @@
       "cardLeg": "Card leg"
     }
   },
+  "trainerInsights": {
+    "title": "Your last {{days}} days",
+    "views": "Profile views",
+    "bookings": "Bookings",
+    "earnings": "Earnings",
+    "conversion": "View → booking",
+    "repeat": "Repeat students",
+    "rating": "Rating"
+  },
   "trainerAvailability": {
     "timezoneTitle": "Availability timezone",
     "timezoneSubtitle": "Weekly hours are stored with this zone on your profile.",
@@ -1325,6 +1344,8 @@
     "pickerHour": "Hour",
     "pickerMinute": "Minute",
     "add24h": "24h",
+    "copyToAll": "All days",
+    "copyToAllA11y": "Copy this day's hours to every day",
     "addRange": "Add range",
     "dayEmpty": "Unavailable. Tap \"Add range\" to open this day.",
     "toLabel": "to",
@@ -2189,6 +2210,8 @@
     },
     "alerts": {
       "selectTimeTitle": "Select a time",
+      "preferredTakenTitle": "That time is taken",
+      "preferredTakenBody": "Your usual time is already booked. Pick another time.",
       "selectTimeBody": "Choose an available start time for your session.",
       "selectTimeGoBack": "Go back and choose a start time that fits your session length.",
       "chooseTimeFirst": "Choose a session time first.",
@@ -2203,7 +2226,9 @@
       "bookingFailedTitle": "Booking failed",
       "bookingFailedBody": "Could not book the session. Please try again.",
       "bookingFailedPaidTitle": "Slot taken after payment",
-      "bookingFailedPaidBody": "This time was just taken. Your card payment was refunded automatically — choose another slot."
+      "bookingFailedPaidBody": "This time was just taken. Your card payment was refunded automatically — choose another slot.",
+      "legalReconsentTitle": "Accept updated policies",
+      "legalReconsentBody": "Accept the updated policies, then book again. Any card charge was refunded."
     }
   },
   "notifications": {
@@ -2304,6 +2329,12 @@
       "scheduled_cancelled_trainer": {
         "title": "Session cancelled",
         "description": "A scheduled session was cancelled. No payout will be issued for this booking."
+      },
+      "scheduled_late_cancel_trainer": {
+        "title": "Late cancellation — you'll be paid"
+      },
+      "scheduled_late_cancel_trainee": {
+        "title": "Late cancellation"
       },
       "scheduled_unconfirmed_expired": {
         "title": "Session expired — not confirmed",
@@ -2581,6 +2612,10 @@
     "instantLesson": "Instant session",
     "openInstantRequest": "Open instant request",
     "reviewAndConfirm": "Review & confirm",
+    "bookSameTimeNextWeek": "Book same time next week",
+    "addToCalendar": "Add to calendar",
+    "calendarTitle": "NetQwix lesson with {{name}}",
+    "calendarDetails": "Open NetQwix a few minutes before the start time to join.",
     "joinSession": "Join Session",
     "joinOpensLater": "Join opens closer to session time",
     "emptyOnDate": "No sessions on {{date}}",
@@ -2596,7 +2631,7 @@
       "noShow": "Session missed",
       "trainerCancelled": "Cancelled by expert",
       "traineeCancelled": "Cancelled by enthusiast",
-      "traineeCancelledScheduled": "Cancelled by enthusiast before confirmation",
+      "traineeCancelledScheduled": "Cancelled by enthusiast",
       "unconfirmedExpired": "Unconfirmed — expired at start time",
       "overlapSuperseded": "Cancelled — overlapping session confirmed first",
       "cancelled": "Cancelled"
@@ -2607,8 +2642,92 @@
     "cancelBookingPolicy": "You can cancel while your expert has not confirmed. A full refund is issued automatically.",
     "cancelBookingSuccessTitle": "Booking cancelled",
     "cancelBookingSuccessBody": "Your refund has been initiated. You can track it in Wallet → Activity.",
+    "cancelBookingRefundReviewBody": "We could not confirm the refund automatically. Our team will review it — check Wallet → Activity or contact support.",
     "cancelBookingFailedTitle": "Cancel failed",
     "cancelBookingFailed": "Could not cancel booking.",
+    "cancelConfirmedTitle": "Cancel this session?",
+    "cancelConfirmedCta": "Cancel session",
+    "cancelConfirmedBlocked": "This session can no longer be cancelled.",
+    "cancelConfirmedRefund": "You'll get ${{amount}} back ({{percent}}% of ${{paid}}) to your original payment method or wallet.",
+    "cancelConfirmedNoRefund": "No refund applies this close to the start time.",
+    "cancelConfirmedNoRefundDone": "Your session was cancelled.",
+    "cancelOutcomeUnpaid": "This session wasn't paid for, so there's nothing to refund.",
+    "cancelOutcomeFull": "Full refund: ${{amount}} back to {{to}}.",
+    "cancelOutcomePartial": "${{amount}} back ({{percent}}% of ${{paid}}) to {{to}}.",
+    "refundTo": {
+      "card": "your original card",
+      "wallet": "your NetQwix wallet",
+      "mixed": "your wallet and card, split the way you paid",
+      "unknown": "your original payment method or wallet"
+    },
+    "refundToTheir": {
+      "card": "their original card",
+      "wallet": "their NetQwix wallet",
+      "mixed": "their wallet and card, split the way they paid",
+      "unknown": "their original payment method or wallet"
+    },
+    "cancelBookingBodyTo": "Your Expert hasn't confirmed yet. Cancelling now starts a full refund to {{to}}.",
+    "declineBodyTo": "Your Enthusiast gets a full refund to {{to}} and is notified right away.",
+    "refundWindowPending": "Free to cancel until your Expert confirms.",
+    "refundWindowUntil": "{{percent}}% refund if you cancel before {{when}} — then {{next}}%.",
+    "refundWindowUntilNone": "{{percent}}% refund if you cancel before {{when}} — then no refund.",
+    "refundWindowNow": "Cancelling now refunds {{percent}}%.",
+    "refundWindowNone": "Cancelling now won't be refunded.",
+    "refundPercentChangedTitle": "Refund changed",
+    "refundPercentChangedBody": "The refund window just moved. Here's the updated amount.",
+    "coachCancelCta": "Cancel session",
+    "reschedule": {
+      "title": "Reschedule session",
+      "cta": "Reschedule",
+      "ctaWithCount": "Reschedule ({{count}}/{{max}} used)",
+      "current": "Currently: {{when}}",
+      "requestExplainer": "{{name}} will be asked to accept the new time. Your current time stays booked until they do. Nothing is charged or refunded.",
+      "pendingExplainer": "{{name}} hasn't confirmed yet, so your request moves straight to the new time. Nothing is charged or refunded.",
+      "sendRequest": "Send reschedule request",
+      "moveBooking": "Move to this time",
+      "sentTitle": "Reschedule sent",
+      "sentRequestBody": "{{name}} needs to accept the new time. Your current time stays booked until then.",
+      "sentPendingBody": "Your request moved to the new time. {{name}} still needs to confirm it.",
+      "failedTitle": "Couldn't reschedule",
+      "failed": "Could not reschedule this session.",
+      "trainerAsked": "{{name}} asked to move this session",
+      "waiting": "Waiting for {{name}} to accept the new time",
+      "proposed": "Proposed time: {{when}}",
+      "acceptCta": "Accept new time",
+      "declineCta": "Keep original time",
+      "withdrawCta": "Withdraw request",
+      "declineConfirmTitle": "Decline the new time?",
+      "withdrawConfirmTitle": "Withdraw your reschedule request?",
+      "declineConfirm": "Decline",
+      "withdrawConfirm": "Withdraw",
+      "keepsOriginal": "The session stays at its original time.",
+      "doneTitle": "Reschedule updated",
+      "acceptDone": "New time accepted. Reminders and the join window now follow the new time.",
+      "declineDone": "Declined. The session stays at its original time.",
+      "withdrawDone": "Request withdrawn. The session stays at its original time.",
+      "lastDeclined": "{{name}} declined your last reschedule request.",
+      "lastExpired": "Your last reschedule request expired before it was accepted."
+    },
+    "coachCancelTitle": "Cancel this confirmed session?",
+    "coachCancelBody": "Your Enthusiast gets a full refund to {{to}}. You won't be paid for this session, and they'll be notified right away.",
+    "coachCancelSuccess": "Session cancelled. Your Enthusiast has been refunded.",
+    "cancelPolicyHeading": "Cancellation policy:",
+    "cancelPolicyTierFirst": "• {{hours}}h+ before: {{percent}}%",
+    "cancelPolicyTierUnder": "• Under {{hours}}h: {{percent}}%",
+    "keepSession": "Keep session",
+    "cancelPolicyCoachFoot": "Applies when your Enthusiast cancels — you keep your share of the non-refunded amount (after the platform fee). If you cancel, they get a full refund.",
+    "cancelPolicyTraineeFoot": "Free to cancel while the Expert hasn't confirmed. Refunds go to your original payment method or wallet.",
+    "cancelledBySelf": "You cancelled",
+    "cancelledByCoach": "Your Expert cancelled",
+    "cancelledByTraineeForCoach": "Your Enthusiast cancelled",
+    "cancelledBySupport": "NetQwix support cancelled",
+    "cancelledAutomatically": "Cancelled automatically",
+    "lateCancelPaidAmount": "Late cancellation — ${{amount}} was added to your wallet ({{share}}% of your earnings).",
+    "lateCancelPaidShare": "Late cancellation — you receive {{share}}% of your earnings for this session.",
+    "cancelNoPayout": "No payout for this session.",
+    "cancelNoRefundApplied": "No refund — cancelled inside the cancellation window.",
+    "cancelRefundedAmount": "${{amount}} refunded ({{percent}}%) to your original payment method or wallet.",
+    "cancelRefundedPercent": "{{percent}}% refunded to your original payment method or wallet.",
     "cancelling": "Cancelling…",
     "offlineTitle": "Offline",
     "offlineCancelBody": "You're offline — we'll cancel this booking when you're back online.",
@@ -2762,7 +2881,9 @@
       "keep": "Keep",
       "declineFailed": "Could not decline session.",
       "declineFailedTitle": "Decline failed",
-      "offlineDeclineBody": "You're offline — we'll send the decline when you're back online."
+      "offlineDeclineBody": "You're offline — we'll send the decline when you're back online.",
+      "declinedRefundReviewTitle": "Session declined",
+      "declinedRefundReviewBody": "The refund needs a manual review — our team will process it."
     }
   },
   "instantLesson": {
@@ -2829,6 +2950,7 @@
     "confirming": "Confirming…",
     "notNow": "Not now",
     "notNowA11y": "Respond later from dashboard",
+    "tapAgainToDecline": "Tap again to decline",
     "trainerWaitingBody": "{{name}} is waiting. Tap below to enter the live lesson when you are ready.",
     "requestTitle": "Instant Lesson Request",
     "accept": "Accept",
@@ -3505,6 +3627,15 @@
     "leave": "Leave",
     "connecting": "Connecting to session…",
     "extensionNotice": "Enthusiast added +{{minutes}} min to this lesson",
+    "recordingConsent": {
+      "title": "Record this lesson?",
+      "joinBody": "Your plan includes private recording{{quality}} of this lesson screen and both voices, saved only to your locker. Start now or tap Record anytime later.",
+      "startBody": "Records this lesson screen and both voices to your private locker{{quality}}; your partner sees a REC badge but can't open it. Your phone may show a recording indicator — that's NetQwix.",
+      "notNow": "Not now",
+      "yesRecord": "Yes, record",
+      "cancel": "Cancel",
+      "startRecording": "Start recording"
+    },
     "departure": {
       "enthusiastChoseStay": "{{enthusiast}} chose to stay",
       "waitingForExpertRejoin": "Waiting for {{expert}} to rejoin",
@@ -3615,5 +3746,53 @@
       "instantRequests": "Instant session requests",
       "open": "Open"
     }
+  },
+  "feedback": {
+    "title": "Share your feedback",
+    "subtitle": "Found a bug or have an idea? We read every message.",
+    "typeLabel": "What kind of feedback?",
+    "types": {
+      "issue": "Issue",
+      "idea": "Idea",
+      "praise": "Praise",
+      "other": "Other"
+    },
+    "messageLabel": "Message",
+    "placeholders": {
+      "issue": "What went wrong? What did you expect to happen?",
+      "idea": "What would make NetQwix better for you?",
+      "praise": "What do you love? We’ll pass it on to the team.",
+      "other": "Tell us what you think…"
+    },
+    "addScreenshot": "Add screenshot",
+    "screenshotHint": "Optional, max 5MB",
+    "screenshotTooLarge": "Screenshot must be 5MB or smaller.",
+    "removeScreenshot": "Remove screenshot",
+    "anonymous": "Send anonymously",
+    "anonymousHint": "We won’t attach your name or account.",
+    "contextHint": "We’ll include your app version and device type to help us investigate.",
+    "send": "Send feedback",
+    "sending": "Sending…",
+    "sendFailed": "Could not send feedback. Please try again.",
+    "thanksTitle": "Thanks for the feedback!",
+    "thanksBody": "Every message is read by the NetQwix team and helps shape what we build next."
+  },
+  "packages": {
+    "bannerTitle": "Lesson package · {{remaining}} of {{total}} left",
+    "bannerBody": "Already paid. Nothing is charged today.",
+    "bookWithPackage": "Book with package",
+    "sectionTitle": "Lesson packages",
+    "perLesson": "{{price}} per lesson",
+    "save": "save {{pct}}% ({{amount}})",
+    "youHave": "You have {{count}} prepaid {{minutes}}-min lessons. Pick a time and choose \"Book with package\".",
+    "pinPrompt": "Paid from your wallet balance. Enter your wallet PIN to confirm.",
+    "buyFor": "Buy for {{price}}",
+    "purchased": "Package purchased: {{lessons}} lessons ready to book.",
+    "purchaseFailed": "Could not buy this package."
+  },
+  "waitlist": {
+    "join": "Notify me when a slot opens",
+    "joined": "We'll notify you when a slot opens",
+    "leave": "Stop notifying me"
   }
 }

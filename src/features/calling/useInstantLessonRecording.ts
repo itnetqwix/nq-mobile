@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AppState } from "react-native";
+import { Alert, AppState, Platform } from "react-native";
 import type { Socket } from "socket.io-client";
 
 import { INSTANT_LESSON_SOCKET_EVENTS } from "../../lib/sessions/sessionContract";
@@ -33,13 +33,17 @@ import {
 } from "./lessonStageFrameSampler";
 import { fetchSessionJoinReadiness } from "./sessionLiveApi";
 import {
-  confirmSessionRecordingUpload,
+  deleteLocalRecording,
   postRecordingConsent,
-  requestSessionRecordingUpload,
-  uploadSessionRecordingFile,
-  uploadSessionRecordingMultipart,
+  uploadRecordingTake,
   type SessionRecordingFormat,
 } from "./sessionRecordingApi";
+import {
+  removePendingTake,
+  runExclusive,
+  savePendingTake,
+  type PendingRecordingTake,
+} from "./pendingRecordingQueue";
 import {
   recordingQualityLabel,
   recordingQualityLabelFromLongEdge,
@@ -57,6 +61,7 @@ import {
 import type { StageFrameCaptureOpts } from "./useMeetingScreenshot";
 import * as FileSystem from "expo-file-system/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { FLAGS, useFeatureFlag } from "../../lib/featureFlags";
 
 export const INSTANT_RECORDING_CAPTURE_ENABLED = true;
 
@@ -120,6 +125,10 @@ export function useInstantLessonRecording({
     useState<RecordingQualityTiers | null>(null);
   const captureQualityRef = useRef<RecordingQualityTiers | null>(null);
   captureQualityRef.current = captureQuality;
+  // iOS native record predates the flag; only the new Android recorder is gated.
+  const nativeRecordingV2On = useFeatureFlag(FLAGS.nativeRecordingV2);
+  const nativeRecordAllowedRef = useRef(false);
+  nativeRecordAllowedRef.current = Platform.OS !== "android" || nativeRecordingV2On;
   const recordingDeclinedRef = useRef(false);
   const autoStartArmedRef = useRef(false);
   const autoRetryCountRef = useRef(0);
@@ -361,7 +370,7 @@ export function useInstantLessonRecording({
       // ponytail: no mid-lesson segment flush — segments were never concatenated,
       // so a take saved only its last ~4s. Frames stay on disk (native compose
       // decodes one at a time); ceiling is LESSON_STAGE_FRAME_MAX JPEGs of tmp
-      // disk. Upgrade path: Android MediaProjection like iOS ReplayKit.
+      // disk. Only reached where native record is unavailable (Android 9 and older).
       frameSamplerRef.current = startLessonStageFrameSampler(
         captureRecordingFrame,
         intervalMs
@@ -430,37 +439,24 @@ export function useInstantLessonRecording({
           device_class: meta?.device_class,
           capture_mode: captureModeRef.current,
         };
-        let usedMultipart = false;
-        try {
-          usedMultipart = await uploadSessionRecordingMultipart({
-            sessions: sessionId,
-            trainee: traineeId,
-            localUri,
-            format,
-            meta: captureMeta,
-          });
-        } catch (err) {
-          // Multipart was started — don't create a second take via single PUT.
-          throw err instanceof Error
-            ? err
-            : new Error("Multipart recording upload failed.");
-        }
-        if (!usedMultipart) {
-          const { url, key } = await requestSessionRecordingUpload({
-            sessions: sessionId,
-            trainee: traineeId,
-            format,
-          });
-          if (!url) throw new Error("Could not prepare session recording upload.");
-          await uploadSessionRecordingFile(url, localUri, format);
-          if (key) {
-            await confirmSessionRecordingUpload({
-              sessions: sessionId,
-              key,
-              ...captureMeta,
-            });
-          }
-        }
+        const take: PendingRecordingTake = {
+          localUri,
+          sessions: sessionId,
+          trainee: traineeId,
+          format,
+          meta: captureMeta,
+          createdAt: Date.now(),
+        };
+        // Queue first: if the app is backgrounded or killed mid-upload,
+        // SessionLifecycleBridge resumes it on the next foreground.
+        await savePendingTake(take).catch(() => undefined);
+        const ran = await runExclusive(localUri, async () => {
+          await uploadRecordingTake(take);
+          return true;
+        });
+        if (!ran) return;
+        await removePendingTake(localUri).catch(() => undefined);
+        void deleteLocalRecording(localUri).catch(() => undefined);
         hadUploadedTakeRef.current = true;
         setHadRecordingThisSession(true);
         pendingUploadRef.current = null;
@@ -744,9 +740,13 @@ export function useInstantLessonRecording({
   useEffect(() => {
     if (!localRecordingLive) return;
     const sub = AppState.addEventListener("change", (next) => {
-      if (next === "background") {
-        void finalizeAndUpload();
+      if (next !== "background") return;
+      // Android MediaProjection keeps recording in its foreground service
+      // (and PiP reports "background"); iOS ReplayKit stops when backgrounded.
+      if (Platform.OS === "android" && captureModeRef.current === "native_screen") {
+        return;
       }
+      void finalizeAndUpload();
     });
     return () => sub.remove();
   }, [finalizeAndUpload, localRecordingLive]);
@@ -846,14 +846,26 @@ export function useInstantLessonRecording({
       }
 
       // Prefer OS-backed screen record for all Plus+ when the native module is ready.
-      if (isNativeLessonRecordAvailable()) {
-        const nativeOk = await startNativeLessonRecord({
+      if (nativeRecordAllowedRef.current && isNativeLessonRecordAvailable()) {
+        const nativeStart = await startNativeLessonRecord({
           width: size.width,
           height: size.height > 0 ? size.height : size.width,
           bitrate: size.bitrate > 0 ? size.bitrate : 2_000_000,
           fps: size.fps > 0 ? size.fps : 24,
         });
-        if (nativeOk) {
+        if (nativeStart === "declined") {
+          // User said no to the OS prompt — no silent fallback, no auto-retry.
+          recordingDeclinedRef.current = true;
+          startedRef.current = false;
+          clearIntentionalCapture(0);
+          if (insecureHoldActiveRef.current) {
+            releaseLessonCaptureInsecureHold();
+            insecureHoldActiveRef.current = false;
+          }
+          captureMetaRef.current = null;
+          return false;
+        }
+        if (nativeStart === "ok") {
           nativeRecordActiveRef.current = true;
           captureModeRef.current = "native_screen";
           setCaptureMode("native_screen");
@@ -979,11 +991,9 @@ export function useInstantLessonRecording({
   const autoStartFromJoinOptIn = useCallback(
     async (opts?: { manual?: boolean }) => {
       joinConsentAcceptedRef.current = true;
-      try {
-        await postRecordingConsent({ sessions: sessionId, accept: true });
-      } catch {
-        /* best effort */
-      }
+      void postRecordingConsent({ sessions: sessionId, accept: true }).catch(
+        () => {}
+      );
       setJoinOptInOpen(false);
       setConsentOpen(false);
       const ok = await beginRecording({ manual: !!opts?.manual });
@@ -1007,6 +1017,8 @@ export function useInstantLessonRecording({
   useEffect(() => {
     if (lessonTimerStatus !== "running" || !bothInLesson) return;
     if (!canRecord || recordingDeclinedRef.current) return;
+    // Unanswered join prompt ≠ consent; acceptJoinOptIn starts the take itself.
+    if (!joinConsentAcceptedRef.current) return;
     if (startedRef.current || localRecordingLive) return;
     if (autoStartArmedRef.current) return;
     autoStartArmedRef.current = true;

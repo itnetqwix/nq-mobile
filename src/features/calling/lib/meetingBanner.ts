@@ -25,11 +25,12 @@ export function buildReadinessBanner(
     if (!hasClips) return null;
     return input.localReady ? "Video Syncing..." : "Loading videos…";
   }
+  // The timer chip already shows "STARTING 0:0x" — a second countdown banner just clutters the top.
   if (
     input.sessionPhase === LESSON_SESSION_PHASE.COUNTDOWN &&
     input.countdownSecondsLeft != null
   ) {
-    return `Both ready — starting in ${input.countdownSecondsLeft}s`;
+    return null;
   }
   if (input.sessionPhase === LESSON_SESSION_PHASE.BOTH_READY) {
     return "Both ready — starting soon…";

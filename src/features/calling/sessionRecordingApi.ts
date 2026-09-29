@@ -2,6 +2,9 @@ import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
 import { putFileToPresignedUrl } from "../../lib/presignedPut";
 import * as FileSystem from "expo-file-system/legacy";
+import { File, Paths } from "expo-file-system";
+import { uploadAllParts, withRetry } from "./recordingUploadParts";
+import { resumePendingTakes, type PendingRecordingTake } from "./pendingRecordingQueue";
 
 export type SessionRecordingFormat = "webm" | "m4a" | "mp4";
 
@@ -40,6 +43,11 @@ export async function requestSessionRecordingUpload(payload: {
 }
 
 const MULTIPART_PART_BYTES = 5 * 1024 * 1024;
+
+function normalizeFileUri(localUri: string): string {
+  const u = localUri.trim();
+  return u.startsWith("file://") ? u : u.startsWith("/") ? `file://${u}` : u;
+}
 
 function contentTypeForFormat(format: SessionRecordingFormat): string {
   return format === "m4a"
@@ -82,15 +90,15 @@ export async function uploadSessionRecordingMultipart(opts: {
     return false;
   }
   const contentType = contentTypeForFormat(opts.format);
-  const fileRes = await fetch(opts.localUri);
-  const blob = await fileRes.blob();
-  if (blob.size < 64) {
+  const source = new File(normalizeFileUri(opts.localUri));
+  const totalBytes = source.size ?? 0;
+  if (totalBytes < 64) {
     throw new Error("Recording was empty.");
   }
-  const parts: Array<{ ETag: string; PartNumber: number }> = [];
-  const totalParts = Math.max(1, Math.ceil(blob.size / MULTIPART_PART_BYTES));
 
-  const uploadOne = async (partNumber: number, slice: Blob) => {
+  // Read one 5MB slice at a time into a temp part file and PUT it natively —
+  // loading the whole take (hundreds of MB) into JS crashed long lessons.
+  const uploadOne = async (partNumber: number, start: number, end: number) => {
     const partRes = await apiClient.post(API_ROUTES.report.sessionRecordingPartUrl, {
       sessions: opts.sessions,
       key: init.key,
@@ -102,40 +110,47 @@ export async function uploadSessionRecordingMultipart(opts: {
     if (!url || typeof url !== "string") {
       throw new Error("Could not prepare upload part.");
     }
-    const put = await fetch(url, {
-      method: "PUT",
-      body: slice,
-      headers: { "Content-Type": contentType },
-    });
-    if (!put.ok) {
-      throw new Error(`Part upload failed (${put.status}).`);
+    const partFile = new File(Paths.cache, `nq-rec-part-${init.uploadId}-${partNumber}`);
+    const handle = source.open();
+    try {
+      handle.offset = start;
+      partFile.write(handle.readBytes(end - start));
+    } finally {
+      handle.close();
     }
-    const etag = (put.headers.get("ETag") || put.headers.get("etag") || "").replace(
-      /"/g,
-      ""
-    );
-    if (!etag) throw new Error("Part upload missing ETag.");
-    return { ETag: etag, PartNumber: partNumber };
+    try {
+      const put = await FileSystem.uploadAsync(url, partFile.uri, {
+        httpMethod: "PUT",
+        uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+        headers: { "Content-Type": contentType },
+      });
+      if (put.status < 200 || put.status >= 300) {
+        throw new Error(`Part upload failed (${put.status}).`);
+      }
+      const headers = put.headers ?? {};
+      const etag = String(headers.ETag ?? headers.etag ?? headers.Etag ?? "").replace(
+        /"/g,
+        ""
+      );
+      if (!etag) throw new Error("Part upload missing ETag.");
+      return { ETag: etag, PartNumber: partNumber };
+    } finally {
+      try {
+        partFile.delete();
+      } catch {
+        /* ignore */
+      }
+    }
   };
 
-  const CONCURRENCY = 3;
-  for (let startPart = 1; startPart <= totalParts; startPart += CONCURRENCY) {
-    const batch: Promise<{ ETag: string; PartNumber: number }>[] = [];
-    for (
-      let partNumber = startPart;
-      partNumber < startPart + CONCURRENCY && partNumber <= totalParts;
-      partNumber += 1
-    ) {
-      const start = (partNumber - 1) * MULTIPART_PART_BYTES;
-      const end = Math.min(start + MULTIPART_PART_BYTES, blob.size);
-      batch.push(uploadOne(partNumber, blob.slice(start, end)));
-    }
-    const done = await Promise.all(batch);
-    parts.push(...done);
-  }
-  parts.sort((a, b) => a.PartNumber - b.PartNumber);
+  const parts = await uploadAllParts({
+    totalBytes,
+    partBytes: MULTIPART_PART_BYTES,
+    concurrency: 3,
+    uploadPart: uploadOne,
+  });
 
-  await apiClient.post(API_ROUTES.report.confirmSessionRecording, {
+  await withRetry(() => apiClient.post(API_ROUTES.report.confirmSessionRecording, {
     sessions: opts.sessions,
     key: init.key,
     uploadId: init.uploadId,
@@ -148,8 +163,50 @@ export async function uploadSessionRecordingMultipart(opts: {
     device_class: opts.meta?.device_class,
     capture_mode: opts.meta?.capture_mode ?? "view_shot",
     display_surface: opts.meta?.display_surface ?? null,
-  });
+  }), 2);
   return true;
+}
+
+/** Multipart first, single PUT when the backend declines multipart. */
+export async function uploadRecordingTake(take: PendingRecordingTake): Promise<void> {
+  const meta = (take.meta ?? {}) as Parameters<
+    typeof uploadSessionRecordingMultipart
+  >[0]["meta"];
+  const usedMultipart = await uploadSessionRecordingMultipart({
+    sessions: take.sessions,
+    trainee: take.trainee,
+    localUri: take.localUri,
+    format: take.format,
+    meta,
+  });
+  if (usedMultipart) return;
+  // Presigned PUT URLs expire after 60s, so every attempt asks for a new one.
+  const key = await withRetry(async () => {
+    const res = await requestSessionRecordingUpload({
+      sessions: take.sessions,
+      trainee: take.trainee,
+      format: take.format,
+    });
+    if (!res.url) throw new Error("Could not prepare session recording upload.");
+    await uploadSessionRecordingFile(res.url, take.localUri, take.format);
+    return res.key;
+  });
+  if (key) {
+    await confirmSessionRecordingUpload({ sessions: take.sessions, key, ...meta });
+  }
+}
+
+export function deleteLocalRecording(uri: string): Promise<void> {
+  return FileSystem.deleteAsync(normalizeFileUri(uri), { idempotent: true });
+}
+
+export function resumePendingRecordingUploads() {
+  return resumePendingTakes({
+    upload: uploadRecordingTake,
+    fileExists: async (uri) =>
+      (await FileSystem.getInfoAsync(normalizeFileUri(uri))).exists,
+    deleteFile: deleteLocalRecording,
+  });
 }
 
 export async function confirmSessionRecordingUpload(payload: {
@@ -285,11 +342,7 @@ export async function uploadSessionRecordingFile(
 ): Promise<void> {
   const contentType =
     format === "m4a" ? "audio/mp4" : format === "mp4" ? "video/mp4" : "video/webm";
-  const normalizedUri = localUri.trim().startsWith("file://")
-    ? localUri.trim()
-    : localUri.trim().startsWith("/")
-      ? `file://${localUri.trim()}`
-      : localUri.trim();
+  const normalizedUri = normalizeFileUri(localUri);
   const filePath = normalizedUri.split("?")[0];
   const info = await FileSystem.getInfoAsync(filePath);
   if (!info.exists) {

@@ -31,12 +31,15 @@ export async function fetchDayAvailability(params: {
   trainerId: string;
   bookedDateIso: string;
   traineeTimeZone: string;
+  /** Reschedule: treat this booking's own slot as free (server verifies ownership). */
+  excludeSessionId?: string;
 }): Promise<CheckSlotResponse> {
   const res = await apiClient.post(API_ROUTES.trainee.checkSlot, {
     trainer_id: params.trainerId,
     booked_date: params.bookedDateIso,
     traineeTimeZone: params.traineeTimeZone,
     slotTime: { from: "00:00", to: "23:59" },
+    ...(params.excludeSessionId ? { exclude_session_id: params.excludeSessionId } : {}),
   });
   return unwrapApiData<CheckSlotResponse>(res);
 }
@@ -90,7 +93,8 @@ export type BookSessionPayload = {
   charging_price: number;
   time_zone: string;
   coupon_code?: string;
-  payment_method?: "wallet" | "mixed";
+  payment_method?: "wallet" | "mixed" | "package";
+  package_credit_id?: string;
   wallet_amount?: number;
   pin_session_token?: string;
   payment_intent_id?: string;

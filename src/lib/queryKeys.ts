@@ -13,8 +13,14 @@ export const queryKeys = {
     lookup: (lessonId: string) => ["sessionLookup", lessonId] as const,
     joinReadiness: (lessonId: string) => ["session", "join-readiness", lessonId] as const,
     handoff: (sessionId: string) => ["session", "handoff", sessionId] as const,
+    cancelQuote: (sessionId: string) => ["session", "cancel-quote", sessionId] as const,
   },
   scheduledMeetings: ["scheduledMeetings"] as const,
+  packages: {
+    all: ["packages"] as const,
+    offers: (trainerId: string) => ["packages", "offers", trainerId] as const,
+    credits: (trainerId: string) => ["packages", "credits", trainerId] as const,
+  },
   notifications: {
     all: ["notifications"] as const,
     inbox: ["notifications"] as const,
@@ -71,6 +77,7 @@ export const queryKeys = {
   },
   trainer: {
     myStats: ["trainer", "myStats"] as const,
+    insights: ["trainer", "insights"] as const,
     slots: ["trainerSlots"] as const,
     schedule: ["trainerSchedule"] as const,
     promoCodes: ["trainerPromoCodes"] as const,

@@ -30,9 +30,6 @@ function normalizeOnlineTrainerRows(raw: unknown): any[] {
       status: t.status,
       trainer_verification: t.trainer_verification,
       extraInfo: t.extraInfo,
-      stripe_account_id: t.stripe_account_id,
-      is_kyc_completed: t.is_kyc_completed,
-      commission: t.commission,
       is_online: listedOnline,
     });
   }
@@ -116,12 +113,36 @@ export type BookedSessionStatus = "booked" | "confirmed" | "canceled" | "complet
 /** PUT /user/update-booked-session/:id — trainer confirm / cancel (web parity). */
 export async function updateBookedSessionStatus(
   sessionId: string,
-  booked_status: BookedSessionStatus
-): Promise<any> {
+  booked_status: BookedSessionStatus,
+  extra?: { expected_refund_percent?: number }
+): Promise<{ result?: any; refund?: { refunded: boolean; error?: string; percent?: number } }> {
   const { data } = await apiClient.put(API_ROUTES.user.updateBookedSession(sessionId), {
     booked_status,
+    ...extra,
   });
-  return data?.result ?? data;
+  return data ?? {};
+}
+
+export type CancelQuote = {
+  allowed: boolean;
+  blocked_reason: string | null;
+  basis: "pending" | "trainer_cancel" | "policy_tier";
+  refund_percent: number;
+  paid_amount: number;
+  refund_amount: number;
+  hours_before_start: number | null;
+  tiers: { minHoursBefore: number; refundPercent: number }[];
+  policy_version: number | null;
+  /** When the refund next drops (trainee, confirmed sessions only). */
+  next_change_at?: string | null;
+  next_refund_percent?: number | null;
+  refund_destination?: "wallet" | "card" | "mixed" | null;
+};
+
+/** GET /user/booked-session/:id/cancel-quote — refund the caller gets if they cancel now. */
+export async function fetchCancelQuote(sessionId: string): Promise<CancelQuote> {
+  const { data } = await apiClient.get(API_ROUTES.user.cancelQuote(sessionId));
+  return data?.quote;
 }
 
 export type EndSessionEarlyResponse = {
@@ -219,6 +240,15 @@ export async function fetchSessionDepartureStatus(
   return (data?.data ?? data?.result ?? data) as SessionDepartureResponse;
 }
 
+export type SessionCancellation = {
+  cancelled_by: "trainee" | "trainer" | "admin" | "system";
+  cancelled_at: string | null;
+  refund_percent: number | null;
+  late_cancel: boolean;
+  refunded_amount: number | null;
+  coach_payout_amount: number | null;
+};
+
 export type SessionDetailResponse = {
   session: Record<string, unknown>;
   trainer: Record<string, unknown> | null;
@@ -231,8 +261,54 @@ export type SessionDetailResponse = {
     reason_label?: string | null;
     transfer?: Record<string, unknown> | null;
   };
+  /** Null unless the booking is cancelled. Amounts in dollars. */
+  cancellation?: SessionCancellation | null;
+  cancellation_policy?: { tiers: { minHoursBefore: number; refundPercent: number }[] } | null;
   ops_events?: Array<Record<string, unknown>>;
+  extension_breakdown?: Array<Record<string, unknown>>;
+  payment_summary?: Record<string, unknown> | null;
+  reschedule?: RescheduleInfo | null;
+  reschedule_history?: Array<{
+    from_start_time: string | null;
+    to_start_time: string | null;
+    changed_by_role: "trainee" | "trainer" | null;
+    mode: "pending_edit" | "accepted_request" | null;
+    at: string | null;
+  }>;
 };
+
+/** `reschedule` block on session rows + detail; the server decides eligibility. */
+export type RescheduleInfo = {
+  allowed: boolean;
+  mode: "pending_edit" | "request" | null;
+  blocked_reason: string | null;
+  count: number;
+  max: number;
+  request: {
+    status: "pending" | "accepted" | "declined" | "withdrawn" | "expired";
+    start_time: string | null;
+    end_time: string | null;
+    decline_reason: string | null;
+  } | null;
+};
+
+/** POST /user/booked-session/:id/reschedule — trainee moves a pending booking or asks to move a confirmed one. */
+export async function requestReschedule(
+  sessionId: string,
+  slot: { booked_date: string; session_start_time: string; session_end_time: string; time_zone: string }
+): Promise<{ mode?: "pending_edit" | "request" }> {
+  const { data } = await apiClient.post(API_ROUTES.user.reschedule(sessionId), slot);
+  return data?.data ?? data?.result ?? data ?? {};
+}
+
+/** POST /user/booked-session/:id/reschedule/respond — coach accept/decline, trainee withdraw. */
+export async function respondReschedule(
+  sessionId: string,
+  action: "accept" | "decline" | "withdraw"
+): Promise<unknown> {
+  const { data } = await apiClient.post(API_ROUTES.user.rescheduleRespond(sessionId), { action });
+  return data?.data ?? data?.result ?? data;
+}
 
 /** Full session payload for booking detail modals (trainer + trainee). */
 export async function fetchSessionDetail(bookingId: string): Promise<SessionDetailResponse> {
@@ -277,15 +353,22 @@ export type MyTrainerStats = {
         title?: string;
         remarksInfo?: string;
         comment?: string;
+        coach_reply?: string;
+        coach_reply_at?: string;
       };
     };
   }>;
 };
 
+/** Empty text removes the reply; server enforces owner-only, 500 chars, 7-day edit window. */
+export async function replyToReview(sessionId: string, reply: string): Promise<void> {
+  await apiClient.put(API_ROUTES.trainer.reviewReply(sessionId), { reply });
+}
+
 export async function fetchMyTrainerStats(): Promise<MyTrainerStats> {
   const res = await apiClient.get(API_ROUTES.trainer.myStats, {
     _skipAuthSignOut: true,
-  } as { _skipAuthSignOut: boolean });
+  });
   const raw = (res.data?.data ?? res.data?.result ?? res.data ?? {}) as Partial<MyTrainerStats>;
   return {
     avgRating: typeof raw.avgRating === "number" ? raw.avgRating : null,
@@ -484,6 +567,38 @@ export async function postWriteUs(payload: WriteUsPayload): Promise<void> {
   await apiClient.post(API_ROUTES.user.writeUs, payload);
 }
 
+export type FeedbackType = "issue" | "idea" | "praise" | "other";
+
+export type FeedbackPayload = {
+  type: FeedbackType;
+  message: string;
+  anonymous: boolean;
+  platform: "ios" | "android";
+  appVersion?: string;
+  screen?: string;
+  screenshot?: { uri: string; mimeType: string; name: string } | null;
+};
+
+/** Multipart so the optional screenshot rides in the same request (5MB cap server-side). */
+export async function postFeedback(payload: FeedbackPayload): Promise<void> {
+  const form = new FormData();
+  form.append("type", payload.type);
+  form.append("message", payload.message);
+  form.append("anonymous", String(payload.anonymous));
+  form.append("platform", payload.platform);
+  if (payload.appVersion) form.append("app_version", payload.appVersion);
+  if (payload.screen) form.append("page_url", payload.screen);
+  if (payload.screenshot) {
+    const { uri, mimeType, name } = payload.screenshot;
+    // @ts-expect-error — RN FormData accepts the { uri, name, type } shape.
+    form.append("screenshot", { uri, name, type: mimeType });
+  }
+  await apiClient.post(API_ROUTES.user.feedback, form, {
+    headers: { "Content-Type": "multipart/form-data" },
+    timeout: 30_000,
+  });
+}
+
 /**
  * Web parity "Raise concern" — used for both "Report a technical issue" and "Request a refund".
  * Tied to a specific booking via `booking_id`.
@@ -545,6 +660,8 @@ export type BrowseTrainersParams = {
   limit?: number;
   /** Trainee IANA timezone — directory returns today-only slot counts in this zone. */
   traineeTimeZone?: string;
+  /** Single-trainer lookup (rebook / deep link). */
+  trainerId?: string;
 };
 
 export async function fetchTrainersWithSlots(params?: BrowseTrainersParams): Promise<any[]> {
@@ -569,6 +686,7 @@ export async function fetchTrainersWithSlots(params?: BrowseTrainersParams): Pro
   if (params?.traineeTimeZone?.trim()) {
     query.traineeTimeZone = params.traineeTimeZone.trim();
   }
+  if (params?.trainerId) query.trainerId = params.trainerId;
 
   const res = await apiClient.get(API_ROUTES.trainee.getTrainersWithSlots, { params: query });
   const body = res.data as Record<string, unknown>;
@@ -1066,14 +1184,14 @@ export async function setOnlineBackgroundGrace(graceMinutes = 60): Promise<void>
   await apiClient.put(
     API_ROUTES.user.onlineBackgroundGrace,
     { graceMinutes },
-    { _skipAuthSignOut: true } as { _skipAuthSignOut: boolean }
+    { _skipAuthSignOut: true }
   );
 }
 
 export async function clearOnlineBackgroundGrace(): Promise<void> {
   await apiClient.delete(API_ROUTES.user.onlineBackgroundGrace, {
     _skipAuthSignOut: true,
-  } as { _skipAuthSignOut: boolean });
+  });
 }
 
 export async function findNetqwixUserByEmail(email: string): Promise<any | null> {

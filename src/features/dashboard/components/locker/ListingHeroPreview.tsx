@@ -9,6 +9,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { Skeleton } from "../../../../components/ui";
+import { useThemeColors } from "../../../../theme";
 import { resolvePdfForViewing } from "../../../../lib/resolvePdfForViewing";
 import { resolveSessionRecordingPlaybackUrl } from "../../../calling/sessionRecordingApi";
 
@@ -42,13 +43,16 @@ const PAGE1_HTML = `<!DOCTYPE html>
         return pdf.getPage(1);
       }).then(function (page) {
         var base = page.getViewport({ scale: 1 });
-        var scale = Math.min(1.4, 360 / Math.max(base.width, 1));
+        var scale = Math.min(2, 520 / Math.max(base.height, 1));
         var viewport = page.getViewport({ scale: scale });
         var canvas = document.createElement("canvas");
         canvas.width = Math.max(1, Math.floor(viewport.width));
         canvas.height = Math.max(1, Math.floor(viewport.height));
-        return page.render({ canvasContext: canvas.getContext("2d"), viewport: viewport }).promise.then(function () {
-          post("img:" + canvas.toDataURL("image/jpeg", 0.72));
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () {
+          post("img:" + canvas.toDataURL("image/jpeg", 0.82));
         });
       }).catch(function (err) {
         post("error:" + (err && err.message ? err.message : "render"));
@@ -77,10 +81,11 @@ function injectPdf(web: WebView, base64: string) {
 
 type PdfCaptureProps = {
   source: string;
+  cacheKey: string;
   onDone: (uri: string | null) => void;
 };
 
-function PdfPageCapture({ source, onDone }: PdfCaptureProps) {
+function PdfPageCapture({ source, cacheKey, onDone }: PdfCaptureProps) {
   const webRef = useRef<WebView>(null);
   const done = useRef(false);
   const onDoneRef = useRef(onDone);
@@ -99,7 +104,7 @@ function PdfPageCapture({ source, onDone }: PdfCaptureProps) {
     let cancelled = false;
     void (async () => {
       try {
-        const dest = cacheFile("pdf-page1", source);
+        const dest = cacheFile("pdf-page1", cacheKey);
         const existing = await FileSystem.getInfoAsync(dest);
         if (existing.exists) {
           if (!cancelled) finish(dest);
@@ -121,7 +126,7 @@ function PdfPageCapture({ source, onDone }: PdfCaptureProps) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [source]);
+  }, [source, cacheKey]);
 
   useEffect(() => {
     if (!shellReady || !base64 || !webRef.current) return;
@@ -145,7 +150,7 @@ function PdfPageCapture({ source, onDone }: PdfCaptureProps) {
       finish(null);
       return;
     }
-    const dest = cacheFile("pdf-page1", source);
+    const dest = cacheFile("pdf-page1", cacheKey);
     void FileSystem.writeAsStringAsync(dest, b64, {
       encoding: FileSystem.EncodingType.Base64,
     })
@@ -208,23 +213,33 @@ function finishPdf(source: string, uri: string | null, cache = true) {
   notifyPdf();
 }
 
+/** US Letter portrait — used until the rendered page reports its real size. */
+const DEFAULT_PAGE_ASPECT = 612 / 792;
+const PAGE_INSET = 10;
+
 export function PdfFirstPageThumb({
   pdfSource,
+  version,
   width,
   height,
   fallback,
 }: {
   pdfSource: string;
+  /** Bump when the plan is re-published; PDF keys can be reused per session. */
+  version?: string | number | null;
   width: number;
   height: number;
   fallback: React.ReactNode;
 }) {
-  const key = `pdf:${pdfSource}`;
+  const c = useThemeColors();
+  const cacheKey = version ? `${pdfSource}|${version}` : pdfSource;
+  const key = `pdf:${cacheKey}`;
   const cached = mem.get(key);
   const [uri, setUri] = useState<string | null>(cached === undefined ? null : cached);
   const [loading, setLoading] = useState(cached === undefined);
+  const [aspect, setAspect] = useState(DEFAULT_PAGE_ASPECT);
   const [, setTick] = useState(0);
-  const owner = !uri && loading && pdfOwner === pdfSource;
+  const owner = !uri && loading && pdfOwner === cacheKey;
 
   useEffect(() => {
     const bump = () => setTick((n) => n + 1);
@@ -243,7 +258,7 @@ export function PdfFirstPageThumb({
     let cancelled = false;
     setLoading(true);
     void (async () => {
-      const dest = cacheFile("pdf-page1", pdfSource);
+      const dest = cacheFile("pdf-page1", cacheKey);
       const existing = await FileSystem.getInfoAsync(dest);
       if (existing.exists) {
         mem.set(key, dest);
@@ -253,7 +268,7 @@ export function PdfFirstPageThumb({
         }
         return;
       }
-      const result = await enqueuePdf(pdfSource);
+      const result = await enqueuePdf(cacheKey);
       if (!cancelled) {
         setUri(result);
         setLoading(false);
@@ -261,18 +276,28 @@ export function PdfFirstPageThumb({
     })();
     return () => {
       cancelled = true;
-      if (pdfOwner === pdfSource) finishPdf(pdfSource, null, false);
+      if (pdfOwner === cacheKey) finishPdf(cacheKey, null, false);
     };
-  }, [pdfSource, key]);
+  }, [cacheKey, key]);
 
   if (uri) {
+    // Whole page as a paper sheet — `cover` in a wide card cropped the portrait page to a strip.
+    const pageH = Math.max(1, height - PAGE_INSET * 2);
+    const pageW = Math.min(width - PAGE_INSET * 2, pageH * aspect);
     return (
-      <Image
-        source={{ uri }}
-        style={{ width, height }}
-        contentFit="cover"
-        accessibilityLabel="First page of PDF"
-      />
+      <View style={[styles.pageStage, { width, height, backgroundColor: c.surfaceMuted }]}>
+        <Image
+          source={{ uri }}
+          style={[styles.pageSheet, { width: pageW, height: pageH, borderColor: c.border }]}
+          contentFit="contain"
+          onLoad={(e) => {
+            const w = e.source?.width;
+            const h = e.source?.height;
+            if (w && h) setAspect(w / h);
+          }}
+          accessibilityLabel="First page of PDF"
+        />
+      </View>
     );
   }
 
@@ -280,7 +305,11 @@ export function PdfFirstPageThumb({
     <>
       {loading ? <Skeleton width={width} height={height} radius={0} /> : fallback}
       {owner ? (
-        <PdfPageCapture source={pdfSource} onDone={(next) => finishPdf(pdfSource, next)} />
+        <PdfPageCapture
+          source={pdfSource}
+          cacheKey={cacheKey}
+          onDone={(next) => finishPdf(cacheKey, next)}
+        />
       ) : null}
     </>
   );
@@ -394,6 +423,17 @@ export function SessionRecordingThumb({
 }
 
 const styles = StyleSheet.create({
+  pageStage: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  pageSheet: {
+    backgroundColor: "#ffffff",
+    borderRadius: 3,
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowColor: "#000",
+    shadowOpacity: 0.14,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
   offscreen: {
     position: "absolute",
     width: 8,

@@ -43,7 +43,7 @@ import { sortTrainersForDiscover } from "../../dashboard/lib/sortTrainersForDisc
 import { pickMostLikedTrainerIds } from "../lib/trainerUtils";
 import { Icon } from "@/components/ui";
 
-type Props = { bookLessonTrainerId?: string };
+type Props = { bookLessonTrainerId?: string; preferredStart?: string; preferredDuration?: number };
 
 function useBookExpertStyles() {
   return useThemedStyles((colors) =>
@@ -128,7 +128,7 @@ function useBookExpertStyles() {
   );
 }
 
-export function BookExpertScreen({ bookLessonTrainerId }: Props) {
+export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferredDuration }: Props) {
   const { t } = useAppTranslation();
   const { user } = useAuth();
   const isGuest = useGuestMode();
@@ -223,14 +223,35 @@ export function BookExpertScreen({ bookLessonTrainerId }: Props) {
     [mergedRows]
   );
 
+  const [rebookPreferred, setRebookPreferred] = useState<{ start: string; duration?: number } | null>(null);
+
+  // Deep link / rebook: the coach may be outside the current category filter, so fall back to an id lookup.
+  const { data: linkedTrainer } = useQuery({
+    queryKey: ["trainerById", bookLessonTrainerId, traineeTimeZone],
+    queryFn: async () =>
+      (await fetchTrainersWithSlots({ trainerId: bookLessonTrainerId, traineeTimeZone }))[0] ?? null,
+    enabled: !!bookLessonTrainerId && !directoryLoading,
+    staleTime: 60_000,
+  });
+
   useEffect(() => {
-    if (!bookLessonTrainerId || mergedRows.length === 0) return;
-    const match = mergedRows.find((t) => String(t._id) === String(bookLessonTrainerId));
-    if (match) {
+    if (!bookLessonTrainerId || directoryLoading) return;
+    const match =
+      mergedRows.find((t) => String(t._id) === String(bookLessonTrainerId)) ?? linkedTrainer;
+    if (!match) return;
+    if (preferredStart && !isGuest) {
+      setRebookPreferred({ start: preferredStart, duration: preferredDuration });
+      setScheduleTrainer(match);
+    } else {
       setProfileTrainer(match);
-      navigation.setParams({ featureId: "book-lesson", bookLessonTrainerId: undefined });
     }
-  }, [bookLessonTrainerId, mergedRows, navigation]);
+    navigation.setParams({
+      featureId: "book-lesson",
+      bookLessonTrainerId: undefined,
+      bookLessonPreferredStart: undefined,
+      bookLessonPreferredDuration: undefined,
+    });
+  }, [bookLessonTrainerId, mergedRows, linkedTrainer, directoryLoading, preferredStart, preferredDuration, isGuest, navigation]);
 
   return (
     <View style={styles.root}>
@@ -244,7 +265,12 @@ export function BookExpertScreen({ bookLessonTrainerId }: Props) {
           <ScheduledBookingWizardModal
             visible={!!scheduleTrainer}
             trainer={scheduleTrainer}
-            onDismiss={() => setScheduleTrainer(null)}
+            preferredStartIso={rebookPreferred?.start}
+            preferredDurationMinutes={rebookPreferred?.duration}
+            onDismiss={() => {
+              setScheduleTrainer(null);
+              setRebookPreferred(null);
+            }}
           />
         </>
       ) : null}

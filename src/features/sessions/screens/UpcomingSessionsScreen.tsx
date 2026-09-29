@@ -50,6 +50,9 @@ import {
   isSessionTerminalForUI,
   normalizeSessionStatus,
 } from "../../../lib/sessions/sessionUtils";
+import { sameTimeNextWeekIso } from "../../../lib/sessions/rebook";
+import { addSessionToCalendar } from "../../../lib/calendar/addToCalendar";
+import { navigateToBookTrainer } from "../../../navigation/navigationRef";
 import { InstantLessonDeadlineChip } from "../../instant-lesson/components/InstantLessonDeadlineChip";
 import { InstantLessonSessionActions } from "../../instant-lesson/components/InstantLessonSessionActions";
 import { SessionEarlyEndActions } from "../components/SessionEarlyEndActions";
@@ -200,6 +203,10 @@ function SessionCard({
   const joinDeadlineMs = getInstantJoinDeadlineMs(session);
 
   const refundChip = getSessionRefundChip(session);
+  const rebookStartIso =
+    !isTrainer && !instant && status === "completed"
+      ? sameTimeNextWeekIso(getSessionStart(session)?.toISOString())
+      : null;
 
   const handleJoin = () => {
     const lessonId = session._id ?? session.id;
@@ -363,6 +370,29 @@ function SessionCard({
                 {getJoinDisabledReason(session) || t("sessions.joinOpensLater")}
               </Text>
             ) : null}
+            {!joinEnabled && !instant && session.start_time ? (
+              <Pressable
+                style={({ pressed }) => [styles.ctaPill, styles.ctaPillOutline, pressed && { opacity: 0.9 }]}
+                onPress={() =>
+                  void addSessionToCalendar(String(session._id ?? session.id ?? ""), {
+                    title: t("sessions.calendarTitle", {
+                      name,
+                      defaultValue: "NetQwix lesson with {{name}}",
+                    }),
+                    startsAt: session.start_time,
+                    endsAt: session.end_time || undefined,
+                    description: t("sessions.calendarDetails", {
+                      defaultValue: "Open NetQwix a few minutes before the start time to join.",
+                    }),
+                  })
+                }
+              >
+                <Icon name="calendar-outline" size={16} color={c.textMuted} />
+                <Text style={styles.ctaPillOutlineText}>
+                  {t("sessions.addToCalendar", { defaultValue: "Add to calendar" })}
+                </Text>
+              </Pressable>
+            ) : null}
           </>
         ) : null}
         {compactCta === "details" ? (
@@ -372,6 +402,21 @@ function SessionCard({
           >
             <Text style={styles.ctaPillOutlineText}>
               {terminal ? t("sessions.viewBookingDetails") : t("sessions.details", { defaultValue: "Details" })}
+            </Text>
+          </Pressable>
+        ) : null}
+        {rebookStartIso && other?._id ? (
+          <Pressable
+            style={({ pressed }) => [styles.ctaPill, styles.ctaPillPrimary, pressed && { opacity: 0.9 }]}
+            onPress={() =>
+              navigateToBookTrainer(String(other._id), {
+                startIso: rebookStartIso,
+                durationMinutes: Number(session.duration ?? session.lesson_duration) || undefined,
+              })
+            }
+          >
+            <Text style={styles.ctaPillPrimaryText}>
+              {t("sessions.bookSameTimeNextWeek", { defaultValue: "Book same time next week" })}
             </Text>
           </Pressable>
         ) : null}

@@ -30,6 +30,7 @@ import InCallManager from "react-native-incall-manager";
 import { CALL_EVENTS } from "./callEvents";
 import { peerJoinAction } from "./rejoinHandshake";
 import { reportOpsEvent } from "../ops/opsEventsApi";
+import { track } from "../../lib/analytics";
 import { buildIceConfig, DEFAULT_ICE_SERVERS, sanitizeIceServers } from "./iceServers";
 import { isWebRTCModuleLinked } from "./nativeCallAvailability";
 import {
@@ -108,6 +109,7 @@ const log = (...args: any[]) => {
 export class NativeCallEngine {
   private socket: Socket;
   private sessionId: string;
+  private joinTracked = false;
   private fromUser: CallParticipant;
   private toUser: CallParticipant;
   private role: SessionRole;
@@ -1064,6 +1066,10 @@ export class NativeCallEngine {
     const send = () => {
       log("emitting ON_CALL_JOIN", userInfo);
       this.socket.emit(CALL_EVENTS.ON_CALL_JOIN, { userInfo });
+      if (!this.joinTracked) {
+        this.joinTracked = true;
+        track("lesson_joined", { booking_id: String(this.sessionId) });
+      }
     };
     if (this.socket.connected) {
       send();

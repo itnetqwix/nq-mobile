@@ -971,6 +971,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                             return (
                               <PdfFirstPageThumb
                                 pdfSource={pdfKey}
+                                version={item.updatedAt ? String(item.updatedAt) : undefined}
                                 width={cardWidth}
                                 height={PLAN_HERO_HEIGHT}
                                 fallback={shot}

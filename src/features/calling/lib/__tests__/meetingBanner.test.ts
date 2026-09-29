@@ -23,14 +23,14 @@ describe("buildReadinessBanner", () => {
     );
   });
 
-  it("shows countdown copy", () => {
+  it("leaves the countdown to the timer chip; keeps both-ready copy", () => {
     expect(
       buildReadinessBanner({
         ...base,
         sessionPhase: LESSON_SESSION_PHASE.COUNTDOWN,
         countdownSecondsLeft: 7,
       })
-    ).toBe("Both ready — starting in 7s");
+    ).toBeNull();
     expect(
       buildReadinessBanner({
         ...base,

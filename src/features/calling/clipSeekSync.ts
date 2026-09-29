@@ -5,8 +5,8 @@
 export const CLIP_PLAYER_TIME_UPDATE_SEC = 0.1;
 /** Non-scrub remote seeks only — live scrub applies immediately. */
 export const TRAINEE_SEEK_DEBOUNCE_MS = 100;
-/** ~60fps scrub emits so trainee frames track the trainer thumb (web range onChange). */
-export const TRAINER_SCRUB_EMIT_MS = 16;
+/** ~30fps scrub emits — trainee ClipPlayer seeks per event via clipScrubBus; faster floods its JS thread. */
+export const TRAINER_SCRUB_EMIT_MS = 33;
 /**
  * Scrub seek tolerance (seconds) while dragging.
  * expo-video: modest tolerance mid-scrub for throughput; commit uses 0 for accuracy.

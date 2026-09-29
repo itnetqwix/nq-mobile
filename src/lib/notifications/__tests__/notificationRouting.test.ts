@@ -1,5 +1,6 @@
 jest.mock("../../../navigation/navigationRef", () => ({
   navigationRef: { isReady: () => false, navigate: jest.fn() },
+  navigateToBookTrainer: jest.fn(),
 }));
 
 import { buildNotificationRoute } from "../notificationRouting";
@@ -11,6 +12,9 @@ describe("buildNotificationRoute cancelled/expired kinds", () => {
     "instant_lesson_accept_expired",
     "instant_lesson_join_expired",
     "scheduled_cancelled",
+    "scheduled_late_cancel_trainee",
+    "reschedule_requested_trainer",
+    "reschedule_accepted_trainee",
   ] as const;
 
   it.each(expiredKinds)("%s opens upcoming-sessions, not Meeting", (kind) => {
@@ -30,5 +34,13 @@ describe("buildNotificationRoute cancelled/expired kinds", () => {
       data: { kind: "instant_lesson_accepted", lessonId: "sess-2" },
     });
     expect(route).toEqual({ kind: "meeting", lessonId: "sess-2" });
+  });
+
+  it.each(["abandoned_checkout", "waitlist_slot_open"])("%s opens the coach", (kind) => {
+    const route = buildNotificationRoute({
+      title: "Book your session",
+      data: { kind, trainerId: "t-1" },
+    });
+    expect(route).toEqual({ kind: "trainer", trainerId: "t-1" });
   });
 });

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { DateTime } from "luxon";
 import {
   ActivityIndicator,
   Modal,
@@ -248,7 +249,16 @@ export function SessionHandoffScreen({
             </Text>
           ) : null}
           {!isTrainer && summary?.can_rebook && onRebook ? (
-            <Button label="Book again" variant="secondary" leftIcon="calendar-outline" onPress={onRebook} />
+            <Button
+              label={
+                summary.rebook_suggestion
+                  ? `Book same time next week · ${DateTime.fromISO(summary.rebook_suggestion.start_iso).toFormat("ccc h:mm a")}`
+                  : "Book again"
+              }
+              variant="secondary"
+              leftIcon="calendar-outline"
+              onPress={onRebook}
+            />
           ) : null}
           <Button label="Done" variant={ratingAlreadyDone ? "primary" : "ghost"} onPress={onDone} />
         </View>

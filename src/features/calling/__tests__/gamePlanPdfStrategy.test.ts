@@ -42,9 +42,9 @@ describe("gamePlanPdfStrategy", () => {
     expect(shouldGenerateClientGamePlanPdf([{ imageUrl: "a.png" }])).toBe(false);
   });
 
-  it("prefers client PDF on Android even when server stitch is enabled", () => {
+  it("uses server stitch on Android too when enabled", () => {
     (Platform as { OS: string }).OS = "android";
-    expect(shouldGenerateClientGamePlanPdf([{ imageUrl: "a.png" }])).toBe(true);
+    expect(shouldGenerateClientGamePlanPdf([{ imageUrl: "a.png" }])).toBe(false);
   });
 });
 

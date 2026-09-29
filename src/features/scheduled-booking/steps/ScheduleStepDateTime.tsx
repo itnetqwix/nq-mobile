@@ -57,6 +57,7 @@ type Props = {
   onApplySuggestion?: (suggestion: SmartScheduleSuggestion) => void;
   onNext: () => void;
   stepTransitioning?: boolean;
+  continueLabel?: string;
 };
 
 const PERIOD_ICONS: Record<TimeOfDayGroup, IconName> = {
@@ -86,6 +87,7 @@ export function ScheduleStepDateTime({
   onApplySuggestion,
   onNext,
   stepTransitioning = false,
+  continueLabel,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -415,7 +417,7 @@ export function ScheduleStepDateTime({
         testID="schedule-datetime-continue"
         summary={selectionSummary}
         summaryHint={selectionHint}
-        label={t("scheduledBooking.datetime.continue")}
+        label={continueLabel ?? t("scheduledBooking.datetime.continue")}
         onPress={onNext}
         disabled={!canContinue}
         loading={stepTransitioning}

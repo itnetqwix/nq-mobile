@@ -17,6 +17,8 @@ import {
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 
 export type FormFieldProps = TextInputProps & {
+  /** Forwarded to the inner TextInput (React 19 ref-as-prop), e.g. for focus chaining. */
+  ref?: React.Ref<TextInput>;
   label?: string;
   hint?: string;
   error?: string;

@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AccountType } from "../../../constants/accountType";
 import { durations } from "../../../theme/motion";
 import { navigateToBookTrainer, navigateToMyLocker, navigateToWalletTopUp } from "../../../navigation/navigationRef";
+import { track } from "../../../lib/analytics";
 import {
   invalidateSessionsNow,
   patchSessionInQueryCaches,
@@ -514,9 +515,20 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
         onRebook={
           !isTrainer && handoffSummary?.can_rebook && handoffSummary?.peer?._id
             ? () => {
+                const suggestion = handoffSummary.rebook_suggestion;
+                track("rebook_clicked", {
+                  trainer_id: handoffSummary.peer!._id,
+                  booking_id: handoffSummary.sessionId,
+                  props: { source: "handoff", suggested: !!suggestion },
+                });
                 setHandoffOpen(false);
                 onExit();
-                navigateToBookTrainer(handoffSummary.peer!._id);
+                navigateToBookTrainer(
+                  handoffSummary.peer!._id,
+                  suggestion
+                    ? { startIso: suggestion.start_iso, durationMinutes: suggestion.duration_minutes }
+                    : null
+                );
               }
             : undefined
         }

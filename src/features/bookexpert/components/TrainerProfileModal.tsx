@@ -65,6 +65,10 @@ import {
 import { trainerProfileViewerFlags } from "../../../lib/trainer/trainerProfileViewer";
 import { Icon } from "@/components/ui";
 import { CalendarDayIcon } from "../../../components/ui/CalendarDayIcon";
+import { track } from "../../../lib/analytics";
+import { TrainerPackagesSection } from "../../packages/TrainerPackagesSection";
+import { FLAGS, useFeatureFlag } from "../../../lib/featureFlags";
+import { WaitlistToggle } from "../../waitlist/WaitlistToggle";
 
 type Props = {
   visible: boolean;
@@ -99,6 +103,7 @@ export function TrainerProfileModal({
   onSchedule,
 }: Props) {
   const { t } = useAppTranslation();
+  const packagesOn = useFeatureFlag(FLAGS.lessonPackages);
   const themeColors = useThemeColors();
   const styles = useMemo(() => makeStyles(themeColors), [themeColors]);
   const insets = useSafeAreaInsets();
@@ -136,6 +141,10 @@ export function TrainerProfileModal({
     );
     onDismiss();
   }, [visible, isSelf, onDismiss, t]);
+
+  useEffect(() => {
+    if (visible && trainerId && !isSelf) track("trainer_profile_viewed", { trainer_id: trainerId });
+  }, [visible, trainerId, isSelf]);
 
   const { data: enriched, isLoading } = useQuery({
     queryKey: ["trainerProfile", trainerId, traineeTimeZone],
@@ -567,6 +576,13 @@ export function TrainerProfileModal({
             </ProfileSection>
             ) : null}
 
+            {showBooking && !isGuest && trainerId ? (
+              <>
+                <WaitlistToggle trainerId={trainerId} />
+                {packagesOn ? <TrainerPackagesSection trainerId={trainerId} /> : null}
+              </>
+            ) : null}
+
             {categories.length > 0 && (
               <ProfileSection title={t("expertProfile.specialties")} styles={styles}>
                 <View style={styles.catWrap}>
@@ -684,6 +700,11 @@ export function TrainerProfileModal({
                       </View>
                       {!!r.title && <Text style={styles.reviewTitle}>{r.title}</Text>}
                       {!!r.remarks && <Text style={styles.reviewBody}>{r.remarks}</Text>}
+                      {!!r.coachReply && (
+                        <Text style={[styles.reviewBody, { fontStyle: "italic" }]}>
+                          {t("expertProfile.coachReply", { defaultValue: "Coach reply: {{reply}}", reply: r.coachReply })}
+                        </Text>
+                      )}
                     </View>
                   ))}
                   {hiddenReviewCount > 0 ? (

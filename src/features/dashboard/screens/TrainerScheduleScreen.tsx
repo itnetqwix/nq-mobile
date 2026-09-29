@@ -350,6 +350,12 @@ export function TrainerScheduleScreen() {
     );
   };
 
+  const copyDayToAll = (dayIdx: number) => {
+    setDays((prev) =>
+      prev.map((d) => ({ ...d, slots: prev[dayIdx].slots.map((s) => ({ ...s })) }))
+    );
+  };
+
   const removeSlot = (dayIdx: number, slotIdx: number) => {
     setDays((prev) =>
       prev.map((d, di) =>
@@ -483,6 +489,16 @@ export function TrainerScheduleScreen() {
             <View style={styles.dayHeader}>
               <Text style={styles.dayTitle}>{d.day}</Text>
               <View style={styles.dayHeaderActions}>
+                {d.slots.length > 0 ? (
+                  <Pressable
+                    style={styles.addBtn}
+                    onPress={() => copyDayToAll(dayIdx)}
+                    accessibilityLabel={t("trainerAvailability.copyToAllA11y")}
+                  >
+                    <Icon name="copy-outline" size={16} color={c.brandNavy} />
+                    <Text style={styles.addBtnText}>{t("trainerAvailability.copyToAll")}</Text>
+                  </Pressable>
+                ) : null}
                 <Pressable style={styles.addBtn} onPress={() => addSlot(dayIdx, true)}>
                   <Icon name="sunny-outline" size={16} color={c.brandNavy} />
                   <Text style={styles.addBtnText}>{t("trainerAvailability.add24h")}</Text>

@@ -158,7 +158,7 @@ export const LIVE_LESSON_MOBILE_WIRES: MobileJourneyWire[] = [
     id: "LL-IN-03",
     title: "Incoming instant call",
     files: [
-      "src/features/instant-lesson/components/InstantLessonIncomingCallOverlay.tsx",
+      "src/features/instant-lesson/InstantLessonTrainerModal.tsx",
       "src/features/instant-lesson/instantLessonIncomingNotifications.ts",
     ],
     must: [/instant|incoming|accept|decline/i],

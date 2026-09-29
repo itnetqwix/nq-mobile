@@ -1,30 +1,26 @@
 /**
  * Keyboard-safe modal shell for forms with TextInput fields.
  * Use for any Modal + TextInput combo to prevent the keyboard from covering inputs/actions.
+ *
+ * KeyboardAvoidingView is the only keyboard mechanism here: stacking it with
+ * `automaticallyAdjustKeyboardInsets` or keyboard-height padding double-counts
+ * the keyboard and leaves a jumpy gap above it.
  */
-import React, { useMemo } from "react";
+import React from "react";
 import {
-  Keyboard,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
-  TouchableWithoutFeedback,
   View,
   type ModalProps,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  computeScrollKeyboardPadding,
-  keyboardAvoidingBehavior,
-  keyboardScrollExtraInset,
-  useKeyboardSheetInsets,
-} from "../../lib/keyboard";
+import { keyboardAvoidingBehavior, useKeyboardSheetInsets } from "../../lib/keyboard";
 import { pageSheetKeyboardOffset } from "../../lib/ui/useOverlaySheetStyles";
-import { space } from "../../theme";
+import { space, useThemeColors } from "../../theme";
 
 export type KeyboardFormModalProps = {
   visible: boolean;
@@ -35,7 +31,7 @@ export type KeyboardFormModalProps = {
   presentationStyle?: ModalProps["presentationStyle"];
   animationType?: ModalProps["animationType"];
   transparent?: boolean;
-  /** Extra bottom padding inside ScrollView content (default: insets.bottom + 96). */
+  /** Bottom padding inside ScrollView content (default: insets.bottom + space.md). */
   scrollBottomPadding?: number;
   keyboardVerticalOffset?: number;
   contentContainerStyle?: StyleProp<ViewStyle>;
@@ -56,33 +52,13 @@ export function KeyboardFormModal({
   style,
 }: KeyboardFormModalProps) {
   const insets = useSafeAreaInsets();
-  const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
+  const c = useThemeColors();
+  const { keyboardOpen } = useKeyboardSheetInsets();
   const isPageSheet = presentationStyle === "pageSheet";
   const kavOffset =
     keyboardVerticalOffset ??
     (isPageSheet ? pageSheetKeyboardOffset(insets) : insets.top + 8);
-  const footerSlot = footer ? 88 : 0;
-
-  const bottomPad = useMemo(() => {
-    if (scrollBottomPadding != null && !keyboardOpen) return scrollBottomPadding;
-    const closed = scrollBottomPadding ?? insets.bottom + 96;
-    return (
-      computeScrollKeyboardPadding({
-        keyboardOpen,
-        keyboardHeight,
-        safeBottom: insets.bottom,
-        closedBottomPad: footer ? space.md : closed,
-        footerSlot,
-      }) + keyboardScrollExtraInset(keyboardOpen, keyboardHeight)
-    );
-  }, [
-    footer,
-    footerSlot,
-    insets.bottom,
-    keyboardHeight,
-    keyboardOpen,
-    scrollBottomPadding,
-  ]);
+  const bottomPad = scrollBottomPadding ?? (footer ? space.md : insets.bottom + space.md);
 
   return (
     <Modal
@@ -97,25 +73,30 @@ export function KeyboardFormModal({
         behavior={keyboardAvoidingBehavior()}
         keyboardVerticalOffset={kavOffset}
       >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <ScrollView
-            style={styles.flex}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
-            contentContainerStyle={[
-              styles.scrollContent,
-              isPageSheet ? styles.scrollContentPageSheet : null,
-              { paddingBottom: bottomPad },
-              contentContainerStyle,
-            ]}
-            showsVerticalScrollIndicator={false}
-          >
-            {children}
-          </ScrollView>
-        </TouchableWithoutFeedback>
+        <ScrollView
+          style={styles.flex}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={[
+            styles.scrollContent,
+            isPageSheet ? styles.scrollContentPageSheet : null,
+            { paddingBottom: bottomPad },
+            contentContainerStyle,
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </ScrollView>
         {footer ? (
-          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+          <View
+            style={[
+              styles.footer,
+              {
+                borderTopColor: c.border,
+                paddingBottom: keyboardOpen ? space.sm : Math.max(insets.bottom, space.md),
+              },
+            ]}
+          >
             {footer}
           </View>
         ) : null}
@@ -138,6 +119,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingTop: space.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(0,0,0,0.08)",
   },
 });

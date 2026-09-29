@@ -18,20 +18,37 @@ import { ScheduleStepDuration } from "./steps/ScheduleStepDuration";
 import { ScheduleStepPromo } from "./steps/ScheduleStepPromo";
 import { useScheduledBookingWizard } from "./useScheduledBookingWizard";
 import { RecordingCheckoutToggle } from "../booking/RecordingCheckoutToggle";
+import { PackageCreditBanner } from "../packages/PackageCreditBanner";
 
 type Props = {
   visible: boolean;
   trainer: Record<string, unknown> | null;
   onDismiss: () => void;
   onBooked?: () => void;
+  preferredStartIso?: string | null;
+  preferredDurationMinutes?: number | null;
 };
 
-export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBooked }: Props) {
+export function ScheduledBookingWizardModal({
+  visible,
+  trainer,
+  onDismiss,
+  onBooked,
+  preferredStartIso,
+  preferredDurationMinutes,
+}: Props) {
   const { t  } = useAppTranslation();
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   const scrollBottomPad = useKeyboardScrollPadding(space.xl);
-  const w = useScheduledBookingWizard({ visible, trainer, onDismiss, onBooked });
+  const w = useScheduledBookingWizard({
+    visible,
+    trainer,
+    onDismiss,
+    onBooked,
+    preferredStartIso,
+    preferredDurationMinutes,
+  });
 
   // Show hold countdown when < 120s remain so user knows to act quickly
   const [holdSecsLeft, setHoldSecsLeft] = useState<number | null>(null);
@@ -166,6 +183,14 @@ export function ScheduledBookingWizardModal({ visible, trainer, onDismiss, onBoo
               stepTransitioning={w.stepTransitioning}
             />
           )}
+
+          {(w.step === "promo" || w.step === "payment") && w.packageCredit ? (
+            <PackageCreditBanner
+              credit={w.packageCredit}
+              loading={w.submitIsPending}
+              onUse={w.submitWithPackage}
+            />
+          ) : null}
 
           {w.step === "payment" && (
             <WizardStepPayment
