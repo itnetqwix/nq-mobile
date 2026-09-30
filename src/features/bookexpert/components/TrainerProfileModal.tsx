@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Modal,
   Pressable,
@@ -8,15 +7,25 @@ import {
   StyleSheet,
   Text,
   View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from "react-native";
+import Animated, { FadeInLeft, FadeOutLeft, LinearTransition } from "react-native-reanimated";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
+import { durations } from "../../../theme/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import {
   Button,
   OnlinePulseBorder,
+  PressableScale,
   ProfileAvatar,
+  ProfileHeaderSkeleton,
+  Skeleton,
   VerifiedBadge,
 } from "../../../components/ui";
+import { notify } from "../../../lib/ui/notify";
 import { fetchTrainersWithSlots } from "../../home/api/homeApi";
 import { fetchDayAvailability } from "../../scheduled-booking/scheduledBookingApi";
 import { countOpenDaySlots } from "../../scheduled-booking/daySlotChips";
@@ -175,9 +184,22 @@ export function TrainerProfileModal({
 
   const [showAllReviews, setShowAllReviews] = useState(false);
   const [footerHeight, setFooterHeight] = useState(0);
+  const reduceMotion = useReduceMotion();
+  // Card CTA position in scroll content: card y (in ScrollView) + CTA box (in card).
+  const instantCardY = useRef(0);
+  const instantCtaBottom = useRef(0);
+  const [cardCtaScrolledPast, setCardCtaScrolledPast] = useState(false);
   useEffect(() => {
     if (!visible) setShowAllReviews(false);
+    setCardCtaScrolledPast(false);
   }, [visible, trainerId]);
+
+  const onProfileScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!instantCtaBottom.current) return;
+    setCardCtaScrolledPast(
+      e.nativeEvent.contentOffset.y > instantCardY.current + instantCtaBottom.current
+    );
+  };
 
   const data = (enriched ?? trainer) as Record<string, unknown> | null;
   const todayDaySlots = todayAvailabilityQuery.data?.daySlots ?? [];
@@ -230,6 +252,8 @@ export function TrainerProfileModal({
 
   const showInstantCard = showBooking && online && canBook && !hideForMissingPin;
   const firstName = name.trim().split(/\s+/)[0] || name;
+  // One instant CTA on screen: the footer's appears once the card's has scrolled away.
+  const showFooterInstant = !showInstantCard || cardCtaScrolledPast;
 
   const showHeroActions =
     showPeerConnect ||
@@ -247,11 +271,11 @@ export function TrainerProfileModal({
 
   const openSchedule = () => {
     if (hideForMissingPin) {
-      Alert.alert("Not available", "This expert isn’t available right now.");
+      notify.info("This expert isn’t available right now.");
       return;
     }
     if (!canBook) {
-      Alert.alert("Not bookable yet", bookability.message);
+      notify.info(bookability.message);
       return;
     }
     requireAuth(() => {
@@ -268,11 +292,11 @@ export function TrainerProfileModal({
   const openInstant = () => {
     if (!online) return;
     if (hideForMissingPin) {
-      Alert.alert("Not available", "This expert isn’t available right now.");
+      notify.info("This expert isn’t available right now.");
       return;
     }
     if (!canBook) {
-      Alert.alert("Not bookable yet", bookability.message);
+      notify.info(bookability.message);
       return;
     }
     requireAuth(() => {
@@ -317,8 +341,22 @@ export function TrainerProfileModal({
         </View>
 
         {isLoading ? (
-          <View style={styles.loading}>
-            <ActivityIndicator size="large" color={themeColors.brandNavy} />
+          <View style={styles.loading} accessibilityLabel={t("common.loading", { defaultValue: "Loading" })}>
+            <ProfileHeaderSkeleton />
+            <View style={styles.loadingSection}>
+              <Skeleton width="45%" height={14} />
+              <View style={styles.todaySlotsRow}>
+                <Skeleton width={88} height={48} radius={radii.lg} />
+                <Skeleton width={88} height={48} radius={radii.lg} />
+                <Skeleton width={88} height={48} radius={radii.lg} />
+              </View>
+            </View>
+            <View style={styles.loadingSection}>
+              <Skeleton width="30%" height={14} />
+              <Skeleton width="100%" height={12} />
+              <Skeleton width="85%" height={12} />
+              <Skeleton width="70%" height={12} />
+            </View>
           </View>
         ) : (
           <ScrollView
@@ -332,6 +370,8 @@ export function TrainerProfileModal({
               },
             ]}
             showsVerticalScrollIndicator={false}
+            onScroll={showInstantCard ? onProfileScroll : undefined}
+            scrollEventThrottle={32}
           >
             <View style={styles.heroCard}>
               <View style={styles.heroRow}>
@@ -474,19 +514,27 @@ export function TrainerProfileModal({
             </View>
 
             {showInstantCard ? (
-              <View style={styles.instantCard}>
-                <View style={styles.instantLiveRow}>
+              <View
+                style={styles.instantCard}
+                onLayout={(e: LayoutChangeEvent) => {
+                  instantCardY.current = e.nativeEvent.layout.y;
+                }}
+              >
+                <View style={styles.instantLivePill}>
                   <View style={styles.liveDot} />
                   <Text style={styles.instantLiveLabel}>
                     {t("expertProfile.instantCardLive", { name: firstName })}
                   </Text>
                 </View>
-                <Text style={styles.instantTitle}>
-                  {t("expertProfile.instantCardTitle", { name: firstName })}
-                </Text>
-                <Text style={styles.instantBody}>{t("expertProfile.instantCardBody")}</Text>
+                <View style={styles.instantCopy}>
+                  <Text style={styles.instantTitle}>
+                    {t("expertProfile.instantCardTitle", { name: firstName })}
+                  </Text>
+                  <Text style={styles.instantBody}>{t("expertProfile.instantCardBody")}</Text>
+                </View>
 
                 <View style={styles.instantSteps}>
+                  <View style={styles.instantStepsTrack} />
                   {(
                     [
                       ["time-outline", t("expertProfile.instantStepPick")],
@@ -496,21 +544,31 @@ export function TrainerProfileModal({
                   ).map(([icon, label], i) => (
                     <View key={icon} style={styles.instantStep}>
                       <View style={styles.instantStepIcon}>
-                        <Icon name={icon} size={16} color={themeColors.brandNavy} />
+                        <Icon name={icon} size={18} color={themeColors.brandNavy} />
+                        <View style={styles.instantStepBadge}>
+                          <Text style={styles.instantStepBadgeText}>{i + 1}</Text>
+                        </View>
                       </View>
                       <Text style={styles.instantStepText} numberOfLines={2}>
-                        {`${i + 1}. ${label}`}
+                        {label}
                       </Text>
                     </View>
                   ))}
                 </View>
 
-                <Button
-                  label={t("expertProfile.instantCardCta")}
-                  leftIcon="flash"
-                  size="lg"
-                  onPress={openInstant}
-                />
+                <View
+                  onLayout={(e: LayoutChangeEvent) => {
+                    const { y, height } = e.nativeEvent.layout;
+                    instantCtaBottom.current = y + height;
+                  }}
+                >
+                  <Button
+                    label={t("expertProfile.instantCardCta")}
+                    leftIcon="flash"
+                    size="lg"
+                    onPress={openInstant}
+                  />
+                </View>
                 <View style={styles.instantRefundRow}>
                   <Icon name="shield-checkmark-outline" size={14} color={themeColors.success} />
                   <Text style={styles.instantRefund}>
@@ -544,7 +602,8 @@ export function TrainerProfileModal({
                         : null;
                       const bookable = !slot.status || slot.status === "available";
                       return (
-                        <Pressable
+                        <PressableScale
+                          pressedScale={0.94}
                           key={slot.iso ?? `${slot.time}-${slot.status ?? "open"}`}
                           style={[
                             styles.todaySlotChip,
@@ -570,7 +629,7 @@ export function TrainerProfileModal({
                               {statusLabel}
                             </Text>
                           ) : null}
-                        </Pressable>
+                        </PressableScale>
                       );
                     })}
                   </View>
@@ -752,11 +811,13 @@ export function TrainerProfileModal({
                       </View>
                       {!!r.title && <Text style={styles.reviewTitle}>{r.title}</Text>}
                       {!!r.remarks && <Text style={styles.reviewBody}>{r.remarks}</Text>}
-                      {!!r.coachReply && (
-                        <Text style={[styles.reviewBody, { fontStyle: "italic" }]}>
-                          {t("expertProfile.coachReply", { defaultValue: "Coach reply: {{reply}}", reply: r.coachReply })}
+                      {r.replies.map((m) => (
+                        <Text key={m._id} style={[styles.reviewBody, { fontStyle: "italic" }]}>
+                          {m.authorRole === "trainer"
+                            ? t("expertProfile.coachReply", { defaultValue: "Coach reply: {{reply}}", reply: m.text })
+                            : t("expertProfile.traineeReply", { defaultValue: "Enthusiast: {{reply}}", reply: m.text })}
                         </Text>
-                      )}
+                      ))}
                     </View>
                   ))}
                   {hiddenReviewCount > 0 ? (
@@ -787,17 +848,26 @@ export function TrainerProfileModal({
             <Text style={styles.footerHint}>{t("expertProfile.instantOfflineHint")}</Text>
           ) : null}
           <View style={styles.footerBtns}>
-            <View style={{ flex: 1 }}>
-              <Button
-                label={t("expertProfile.instantLesson")}
-                leftIcon="flash"
-                variant={online && canBook ? "primary" : "secondary"}
-                disabled={!online || !canBook}
-                onPress={openInstant}
-                accessibilityState={{ disabled: !online || !canBook }}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
+            {showFooterInstant ? (
+              <Animated.View
+                style={{ flex: 1 }}
+                entering={reduceMotion ? undefined : FadeInLeft.duration(durations.slow)}
+                exiting={reduceMotion ? undefined : FadeOutLeft.duration(durations.base)}
+              >
+                <Button
+                  label={t("expertProfile.instantLesson")}
+                  leftIcon="flash"
+                  variant={online && canBook ? "primary" : "secondary"}
+                  disabled={!online || !canBook}
+                  onPress={openInstant}
+                  accessibilityState={{ disabled: !online || !canBook }}
+                />
+              </Animated.View>
+            ) : null}
+            <Animated.View
+              style={{ flex: 1 }}
+              layout={reduceMotion ? undefined : LinearTransition.duration(durations.slow)}
+            >
               <Button
                 label={t("expertProfile.schedule")}
                 variant={online ? "secondary" : "primary"}
@@ -812,7 +882,7 @@ export function TrainerProfileModal({
                 onPress={openSchedule}
                 accessibilityState={{ disabled: !canBook }}
               />
-            </View>
+            </Animated.View>
           </View>
         </View>
         ) : null}
@@ -834,7 +904,8 @@ function makeStyles(colors: AppColors) {
       borderBottomColor: colors.border,
     },
     headerTitle: { ...typography.titleSm, color: colors.text, fontWeight: "700" },
-    loading: { flex: 1, alignItems: "center", justifyContent: "center" },
+    loading: { flex: 1, padding: space.md, gap: space.md },
+    loadingSection: { gap: space.sm },
     scroll: { flex: 1 },
     scrollContent: { paddingTop: 0, gap: 0 },
     heroCard: {
@@ -1072,41 +1143,74 @@ function makeStyles(colors: AppColors) {
     footerBtns: { flexDirection: "row", gap: 8 },
     instantCard: {
       margin: space.md,
-      marginBottom: 0,
       padding: space.md,
-      gap: space.sm,
+      gap: space.md,
       borderRadius: radii.lg,
-      borderWidth: 1.5,
-      borderColor: colors.success,
+      borderWidth: 1,
+      borderColor: `${colors.success}55`,
       backgroundColor: colors.surfaceElevated,
     },
-    instantLiveRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-    instantLiveLabel: {
-      ...typography.caption,
-      color: colors.success,
-      fontWeight: "800",
-      letterSpacing: 0.6,
-      textTransform: "uppercase",
+    instantLivePill: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: radii.pill,
+      backgroundColor: `${colors.success}18`,
     },
+    instantLiveLabel: { ...typography.caption, color: colors.success, fontWeight: "700" },
+    instantCopy: { gap: 4 },
     instantTitle: { ...typography.titleSm, color: colors.text, fontWeight: "800" },
-    instantBody: { ...typography.body, color: colors.textMuted },
-    instantSteps: { flexDirection: "row", gap: space.sm, marginVertical: 4 },
-    instantStep: { flex: 1, alignItems: "center", gap: 6 },
+    instantBody: { ...typography.bodySm, color: colors.textSecondary, lineHeight: 20 },
+    instantSteps: {
+      flexDirection: "row",
+      paddingVertical: space.sm,
+      paddingHorizontal: 4,
+      borderRadius: radii.md,
+      backgroundColor: colors.surface,
+    },
+    // Connector behind the icons: spans first→last icon centre (each step is 1/3 wide).
+    instantStepsTrack: {
+      position: "absolute",
+      top: space.sm + 19,
+      left: "18%",
+      right: "18%",
+      height: 1,
+      backgroundColor: colors.border,
+    },
+    instantStep: { flex: 1, alignItems: "center", gap: 6, paddingHorizontal: 4 },
     instantStepIcon: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
+      width: 38,
+      height: 38,
+      borderRadius: 19,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.brandAccentSubtle,
+      borderWidth: 2,
+      borderColor: colors.surface,
     },
+    instantStepBadge: {
+      position: "absolute",
+      top: -4,
+      right: -6,
+      minWidth: 16,
+      height: 16,
+      borderRadius: 8,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.brandNavy,
+    },
+    instantStepBadgeText: { fontSize: 10, fontWeight: "800", color: colors.brandTextOn },
     instantStepText: {
       ...typography.caption,
       color: colors.text,
       textAlign: "center",
       fontWeight: "600",
+      lineHeight: 16,
     },
-    instantRefundRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-    instantRefund: { ...typography.caption, color: colors.textMuted, flexShrink: 1 },
+    instantRefundRow: { flexDirection: "row", alignItems: "flex-start", gap: 6, marginTop: -4 },
+    instantRefund: { ...typography.caption, color: colors.textMuted, flex: 1, lineHeight: 16 },
   });
 }

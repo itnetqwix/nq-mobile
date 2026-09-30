@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -8,7 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Button, ImageWithSkeleton } from "../../../components/ui";
+import { Button, ImageWithSkeleton, Skeleton } from "../../../components/ui";
 import { fetchSessionDetail } from "../../home/api/homeApi";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import {
@@ -33,6 +32,7 @@ import {
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { SessionBillSummary } from "./SessionBillSummary";
+import { ReviewReplyThread } from "../../dashboard/components/ReviewReplyThread";
 import { TrainerEarningsBreakdown } from "../../payments/TrainerEarningsBreakdown";
 import { Icon } from "@/components/ui";
 import {
@@ -189,9 +189,7 @@ export function BookingDetailsModal({
             </Pressable>
           </View>
 
-          {loading ? (
-            <ActivityIndicator color={c.brandNavy} style={{ marginVertical: space.md }} />
-          ) : null}
+          {loading ? <Skeleton height={3} radius={2} style={{ marginBottom: space.sm }} /> : null}
 
           <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
             <View style={styles.partyRow}>
@@ -490,6 +488,36 @@ export function BookingDetailsModal({
                     styles={styles}
                   />
                 ) : null}
+                {(ratings?.trainee?.title || ratings?.trainee?.remarksInfo) ? (
+                  <View style={{ marginTop: space.xs }}>
+                    {ratings.trainee.title ? <Text style={styles.reviewTitle}>{ratings.trainee.title}</Text> : null}
+                    {ratings.trainee.remarksInfo ? (
+                      <Text style={styles.reviewBody}>{ratings.trainee.remarksInfo}</Text>
+                    ) : null}
+                  </View>
+                ) : null}
+                {traineeRating != null ? (
+                  <ReviewReplyThread
+                    sessionId={sessionId}
+                    replies={ratings?.trainee?.replies ?? []}
+                    viewerRole={isTrainer ? "trainer" : "trainee"}
+                    onPosted={(replies) =>
+                      setDetail((prev: any) => {
+                        const base = prev?.session ?? merged;
+                        return {
+                          ...(prev ?? {}),
+                          session: {
+                            ...base,
+                            ratings: {
+                              ...base?.ratings,
+                              trainee: { ...base?.ratings?.trainee, replies },
+                            },
+                          },
+                        };
+                      })
+                    }
+                  />
+                ) : null}
               </Section>
             ) : null}
 
@@ -577,6 +605,8 @@ function useStyles() {
         marginBottom: space.md,
       },
       title: { ...typography.titleSm, color: c.text },
+      reviewTitle: { ...typography.label, color: c.text, fontWeight: "600" },
+      reviewBody: { ...typography.bodySm, color: c.textSecondary, marginTop: 2, lineHeight: 20 },
       partyRow: { flexDirection: "row", alignItems: "center", gap: space.md, marginBottom: space.md },
       partyText: { flex: 1 },
       partyLabel: { ...typography.caption, color: c.textMuted },

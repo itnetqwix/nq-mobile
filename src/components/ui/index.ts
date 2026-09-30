@@ -41,6 +41,9 @@ export {
 export { SectionHeader, type SectionHeaderProps } from "./SectionHeader";
 export { SegmentedControl, type SegmentOption } from "./SegmentedControl";
 export { Sheet, type SheetProps } from "./Sheet";
+export { ConfirmSheet, type ConfirmSheetProps } from "./ConfirmSheet";
+export { PressableScale, type PressableScaleProps } from "./PressableScale";
+export { FeedbackToastHost } from "./FeedbackToastHost";
 export { Skeleton, type SkeletonProps } from "./Skeleton";
 export { SetupStepProgress } from "./SetupStepProgress";
 export {

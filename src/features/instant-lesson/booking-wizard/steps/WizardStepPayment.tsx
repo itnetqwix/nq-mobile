@@ -3,7 +3,6 @@ import { isStripePublishableKeyConfigured, STRIPE_APPLE_MERCHANT_IDENTIFIER } fr
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   Pressable,
   StyleSheet,
@@ -133,6 +132,11 @@ export function WizardStepPayment({
   const [setupError, setSetupError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [paySuccess, setPaySuccess] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
+  const showPayError = useCallback((message: string) => {
+    haptics.error();
+    setPayError(message);
+  }, []);
   const [paymentReady, setPaymentReady] = useState(false);
   const [payMethod, setPayMethod] = useState<CheckoutPayMethod>("card");
   const [pin, setPin] = useState("");
@@ -367,6 +371,8 @@ export function WizardStepPayment({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberate key gate
   }, [bootstrapKey]);
 
+  useEffect(() => setPayError(null), [payMethod]);
+
   useEffect(() => {
     if (!wallet.walletPayEnabled || payableAmount <= 0) {
       setPayMethod("card");
@@ -399,6 +405,7 @@ export function WizardStepPayment({
 
   const handleWalletPay = useCallback(async () => {
     if (!requireOnlineForMoney()) return;
+    setPayError(null);
     setPaying(true);
     try {
       await wallet.refetchBalance();
@@ -423,7 +430,7 @@ export function WizardStepPayment({
         pricingQuote: walletPricingQuote ?? pricingQuote,
       });
     } catch (e: unknown) {
-      Alert.alert("Wallet payment", getApiErrorMessage(e, "Could not verify PIN."));
+      showPayError(getApiErrorMessage(e, "Could not verify PIN."));
     } finally {
       setPaying(false);
     }
@@ -441,6 +448,7 @@ export function WizardStepPayment({
 
   const handleMixedPay = useCallback(async () => {
     if (!requireOnlineForMoney()) return;
+    setPayError(null);
     setPaying(true);
     try {
       await wallet.refetchBalance();
@@ -497,9 +505,7 @@ export function WizardStepPayment({
       const { error } = await presentPaymentSheet();
       if (error) {
         void clearPendingPayment(bookingType);
-        if (error.code !== "Canceled") {
-          Alert.alert("Payment failed", error.message);
-        }
+        if (error.code !== "Canceled") showPayError(error.message);
         return;
       }
       const intentId = setup.paymentIntentId ?? setup.clientSecret?.split("_secret_")[0] ?? null;
@@ -513,7 +519,7 @@ export function WizardStepPayment({
         pricingQuote,
       });
     } catch (e: unknown) {
-      Alert.alert("Payment", getApiErrorMessage(e, "Could not complete mixed payment."));
+      showPayError(getApiErrorMessage(e, "Could not complete mixed payment."));
     } finally {
       setPaying(false);
     }
@@ -537,15 +543,14 @@ export function WizardStepPayment({
       await completePayment({ paymentIntentId: null, chargingPrice: 0 });
       return;
     }
+    setPayError(null);
     setPaying(true);
     try {
       void stashPendingPayment(bookingType);
       const { error } = await presentPaymentSheet();
       if (error) {
         void clearPendingPayment(bookingType);
-        if (error.code !== "Canceled") {
-          Alert.alert("Payment failed", error.message);
-        }
+        if (error.code !== "Canceled") showPayError(error.message);
         return;
       }
       const intentId =
@@ -796,6 +801,13 @@ export function WizardStepPayment({
         </Pressable>
       ) : null}
 
+      {payError && !loading && !setupError ? (
+        <View style={styles.payErrorRow} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          <Icon name="alert-circle-outline" size={16} color={c.danger} />
+          <Text style={styles.payErrorText}>{payError}</Text>
+        </View>
+      ) : null}
+
       {!loading && !setupError && !isFree && payMethod === "card" && priceInfo?.clientSecret && online ? (
         <PlatformPayButtonRow
           clientSecret={priceInfo.clientSecret}
@@ -812,7 +824,7 @@ export function WizardStepPayment({
               pricingQuote,
             });
           }}
-          onError={(msg) => Alert.alert("Payment failed", msg)}
+          onError={showPayError}
         />
       ) : null}
     </View>
@@ -822,6 +834,17 @@ export function WizardStepPayment({
 function usePaymentStyles() {
   return useStaticStyles((palette) =>
     StyleSheet.create({
+      payErrorRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 6,
+        padding: space.sm,
+        borderRadius: radii.md,
+        backgroundColor: palette.danger + "12",
+        borderWidth: 1,
+        borderColor: palette.danger + "40",
+      },
+      payErrorText: { flex: 1, fontSize: 13, lineHeight: 18, color: palette.danger, fontWeight: "600" },
       secureHeader: {
         flexDirection: "row",
         alignItems: "flex-start",

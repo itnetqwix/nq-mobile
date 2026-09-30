@@ -310,10 +310,20 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
           />
         ) : null}
 
+        {isLoading && clip.thumbUri ? (
+          <Image
+            source={{ uri: clip.thumbUri }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            blurRadius={16}
+            transition={120}
+            pointerEvents="none"
+          />
+        ) : null}
         {(isLoading || (!isPlaying && !scrubbing)) && (
           <Pressable style={styles.centerTap} onPress={togglePlay}>
             {isLoading ? (
-              <ActivityIndicator size="large" color={c.brandTextOn} />
+              <ActivityIndicator size={clip.thumbUri ? "small" : "large"} color={c.brandTextOn} />
             ) : (
               <View style={styles.centerPlay}>
                 <Icon

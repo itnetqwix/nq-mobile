@@ -3,7 +3,6 @@ import { FlashList } from "@shopify/flash-list";
 import { useDebouncedValue, SEARCH_API_DEBOUNCE_MS } from "../../../lib/timing";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,7 +13,15 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { CommunityCardSkeleton, EmptyState, ImageWithSkeleton, MorphRefreshScrollSurface } from "../../../components/ui";
+import {
+  CommunityCardSkeleton,
+  ConfirmSheet,
+  EmptyState,
+  ImageWithSkeleton,
+  MorphRefreshScrollSurface,
+  PressableScale,
+} from "../../../components/ui";
+import { notify } from "../../../lib/ui/notify";
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
@@ -197,8 +204,9 @@ function MemberCard({
         </Pressable>
         <View style={styles.actions}>
           {status === "none" ? (
-            <Pressable
-              style={({ pressed }) => [styles.connectBtn, pressed && { opacity: 0.9 }]}
+            <PressableScale
+              style={styles.connectBtn}
+              haptic="press"
               onPress={() => onAction(userId, "add")}
               disabled={actionBusy}
               accessibilityRole="button"
@@ -207,7 +215,7 @@ function MemberCard({
               <Text style={styles.connectBtnText}>
                 {t("community.connect", { defaultValue: "Connect" })}
               </Text>
-            </Pressable>
+            </PressableScale>
           ) : null}
           {status === "request_sent" ? (
             <Pressable
@@ -222,15 +230,16 @@ function MemberCard({
             </Pressable>
           ) : null}
           {status === "request_received" ? (
-            <Pressable
-              style={({ pressed }) => [styles.connectBtn, pressed && { opacity: 0.9 }]}
+            <PressableScale
+              style={styles.connectBtn}
+              haptic="press"
               onPress={() => onAction(userId, "accept")}
               disabled={actionBusy}
             >
               <Text style={styles.connectBtnText}>
                 {t("community.accept", { defaultValue: "Accept" })}
               </Text>
-            </Pressable>
+            </PressableScale>
           ) : null}
           {status === "friends" ? (
             <>
@@ -358,14 +367,18 @@ export function CommunityScreen() {
     return map;
   }, [incomingRequests, currentUserId]);
 
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, FriendStatus>>({});
+  const [removeTarget, setRemoveTarget] = useState<string | null>(null);
   const getStatus = useCallback(
     (userId: string): FriendStatus => {
+      const override = statusOverrides[userId];
+      if (override) return override;
       if (friendIds.has(userId)) return "friends";
       if (sentRequestIds.has(userId)) return "request_sent";
       if (receivedRequestByUserId.has(userId)) return "request_received";
       return "none";
     },
-    [friendIds, sentRequestIds, receivedRequestByUserId]
+    [statusOverrides, friendIds, sentRequestIds, receivedRequestByUserId]
   );
 
   const filteredMembers = useMemo(() => {
@@ -418,59 +431,82 @@ export function CommunityScreen() {
     setFilter("trainers");
   }, []);
 
-  const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: queryKeys.friends.all });
-    queryClient.invalidateQueries({ queryKey: queryKeys.friends.requests });
-    queryClient.invalidateQueries({ queryKey: queryKeys.presence.communityAll });
+  const invalidateAll = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.friends.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.friends.requests }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.presence.communityAll }),
+    ]);
+
+  const setOverride = (userId: string, status: FriendStatus | null) =>
+    setStatusOverrides((prev) => {
+      const next = { ...prev };
+      if (status) next[userId] = status;
+      else delete next[userId];
+      return next;
+    });
+
+  /** Show the expected status immediately; drop the override once fresh data lands. */
+  const runOptimistic = async (userId: string, optimistic: FriendStatus, request: () => Promise<unknown>) => {
+    setOverride(userId, optimistic);
+    try {
+      await request();
+      return true;
+    } catch (e: any) {
+      notify.error(e?.response?.data?.message ?? e?.message ?? t("community.errorGeneric"));
+      return false;
+    } finally {
+      await invalidateAll().catch(() => {});
+      setOverride(userId, null);
+    }
   };
 
   const handleAction = useCallback(
     async (userId: string, action: string) => {
+      if (action === "remove") {
+        setRemoveTarget(userId);
+        return;
+      }
       setActionBusy(true);
       try {
         if (action === "add") {
-          await postSendFriendRequest(userId);
+          const ok = await runOptimistic(userId, "request_sent", () => postSendFriendRequest(userId));
+          if (!ok) return;
           emitNotification({
             title: "Friend Request",
             description: "You have a new friend request.",
             receiverId: userId,
             type: NOTIFICATION_TYPES.TRANSCATIONAL,
           });
-          Alert.alert(t("community.sentTitle"), t("community.sentBody"));
+          notify.success(t("community.sentBody"), {
+            action: {
+              label: t("common.undo", { defaultValue: "Undo" }),
+              onPress: () => void runOptimistic(userId, "none", () => postCancelFriendRequest(userId)),
+            },
+          });
         } else if (action === "cancel") {
-          await postCancelFriendRequest(userId);
-          Alert.alert(t("community.cancelledTitle"), t("community.cancelledBody"));
+          if (await runOptimistic(userId, "none", () => postCancelFriendRequest(userId))) {
+            notify.info(t("community.cancelledBody"));
+          }
         } else if (action === "accept") {
           const requestId = receivedRequestByUserId.get(userId);
-          if (requestId) await postAcceptFriendRequest(requestId);
-          Alert.alert(t("community.acceptedTitle", { defaultValue: "Connected" }), t("community.acceptedBody", { defaultValue: "You are now friends." }));
-        } else if (action === "remove") {
-          Alert.alert(t("community.removeTitle"), t("community.removeBody"), [
-            { text: t("community.no"), style: "cancel" },
-            {
-              text: t("community.remove"),
-              style: "destructive",
-              onPress: async () => {
-                await postRemoveFriend(userId);
-                invalidateAll();
-              },
-            },
-          ]);
-          setActionBusy(false);
-          return;
+          const ok = await runOptimistic(userId, "friends", async () => {
+            if (requestId) await postAcceptFriendRequest(requestId);
+          });
+          if (ok) notify.success(t("community.acceptedBody", { defaultValue: "You are now friends." }));
         }
-        invalidateAll();
-      } catch (e: any) {
-        Alert.alert(
-          t("common.error"),
-          e?.response?.data?.message ?? e?.message ?? t("community.errorGeneric")
-        );
       } finally {
         setActionBusy(false);
       }
     },
     [emitNotification, receivedRequestByUserId, t]
   );
+
+  const confirmRemove = () => {
+    const userId = removeTarget;
+    setRemoveTarget(null);
+    if (userId) void runOptimistic(userId, "none", () => postRemoveFriend(userId));
+  };
 
   const handleMessage = useCallback(
     async (userId: string, name: string, picture?: string) => {
@@ -496,7 +532,7 @@ export function CommunityScreen() {
           e?.response?.data?.error ??
           e?.message ??
           t("community.openChatError");
-        Alert.alert(t("common.error"), String(msg));
+        notify.error(String(msg));
       } finally {
         setMessageBusy(false);
       }
@@ -818,6 +854,17 @@ export function CommunityScreen() {
           />
         )}
       </MorphRefreshScrollSurface>
+
+      <ConfirmSheet
+        visible={!!removeTarget}
+        title={t("community.removeTitle")}
+        description={t("community.removeBody")}
+        confirmLabel={t("community.remove")}
+        cancelLabel={t("community.no")}
+        destructive
+        onConfirm={confirmRemove}
+        onCancel={() => setRemoveTarget(null)}
+      />
 
       {profileTarget ? (
         <TraineeProfileModal

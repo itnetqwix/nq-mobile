@@ -1,4 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
+import { haptics } from "../../lib/haptics";
+import { useReduceMotion } from "../../lib/a11y/useReduceMotion";
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -220,13 +229,7 @@ export function ScheduledBookingWizardModal({
           )}
 
           {w.step === "confirm" && holdSecsLeft !== null && holdSecsLeft < 120 ? (
-            <View style={styles.holdCountdown}>
-              <Text style={styles.holdCountdownText}>
-                {holdSecsLeft > 0
-                  ? `Slot held for ${holdSecsLeft}s — confirm soon`
-                  : "Hold expired — slot may have been taken"}
-              </Text>
-            </View>
+            <HoldCountdownBanner secsLeft={holdSecsLeft} styles={styles} />
           ) : null}
 
           {w.step === "confirm" && (
@@ -265,6 +268,49 @@ export function ScheduledBookingWizardModal({
   );
 }
 
+const URGENT_HOLD_SECS = 30;
+
+function HoldCountdownBanner({
+  secsLeft,
+  styles,
+}: {
+  secsLeft: number;
+  styles: ReturnType<typeof useStyles>;
+}) {
+  const reduceMotion = useReduceMotion();
+  const urgent = secsLeft > 0 && secsLeft <= URGENT_HOLD_SECS;
+  const pulse = useSharedValue(1);
+  const warned = useRef(false);
+
+  useEffect(() => {
+    if (urgent && !warned.current) {
+      warned.current = true;
+      haptics.warning();
+    }
+    if (urgent && !reduceMotion) {
+      pulse.value = withRepeat(withTiming(1.03, { duration: 500 }), -1, true);
+    } else {
+      cancelAnimation(pulse);
+      pulse.value = 1;
+    }
+  }, [urgent, reduceMotion, pulse]);
+
+  const animated = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+
+  return (
+    <Animated.View
+      style={[styles.holdCountdown, secsLeft === 0 && styles.holdExpired, animated]}
+      accessibilityLiveRegion={urgent ? "assertive" : "polite"}
+    >
+      <Text style={styles.holdCountdownText}>
+        {secsLeft > 0
+          ? `Slot held for ${secsLeft}s — confirm soon`
+          : "Hold expired — slot may have been taken"}
+      </Text>
+    </Animated.View>
+  );
+}
+
 function useStyles() {
   return useThemedStyles((c) =>
     StyleSheet.create({
@@ -287,6 +333,7 @@ function useStyles() {
         backgroundColor: c.warning ?? "#F59E0B",
         borderRadius: 8,
       },
+      holdExpired: { backgroundColor: c.danger },
       holdCountdownText: {
         color: "#fff",
         fontSize: 13,

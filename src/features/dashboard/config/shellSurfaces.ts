@@ -37,6 +37,8 @@ export type ShellSurfaceMeta = {
   subtitle: string;
   webContext: string;
   allowedRoles: readonly AccountTypeValue[];
+  /** Screen renders its own `<Header>` — the navigator must not also show its default header. */
+  hasOwnHeader?: boolean;
 };
 
 export const SHELL_SURFACES: readonly ShellSurfaceMeta[] = [
@@ -178,6 +180,7 @@ export const SHELL_SURFACES: readonly ShellSurfaceMeta[] = [
     subtitle: "Ratings and written feedback from trainees after sessions.",
     webContext: "Mobile-only — GET /trainer/my-stats reviews list.",
     allowedRoles: [AccountType.TRAINER],
+    hasOwnHeader: true,
   },
   {
     id: "trainerInsights",
@@ -185,6 +188,7 @@ export const SHELL_SURFACES: readonly ShellSurfaceMeta[] = [
     subtitle: "Profile views, bookings, earnings and NetQwix growth tips.",
     webContext: "/dashboard/insights — GET /trainer/insights (tiers follow locker plan analyticsLevel).",
     allowedRoles: [AccountType.TRAINER],
+    hasOwnHeader: true,
   },
 ] as const;
 

@@ -73,7 +73,7 @@ export function HomeNavigator() {
           const meta = shellSurfaceById(route.params.surfaceId);
           return {
             title: meta ? localizedShellTitle(i18n.t, meta) : "NetQwix",
-            headerShown: true,
+            headerShown: !meta?.hasOwnHeader,
           };
         }}
       />

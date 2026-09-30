@@ -1,11 +1,17 @@
+export type TrainerReviewReplyMessage = {
+  _id: string;
+  authorRole: "trainer" | "trainee";
+  text: string;
+  createdAt?: string;
+};
+
 export type TrainerReview = {
   id: string;
   traineeName: string;
   sessionRating: number;
   title?: string;
   remarks?: string;
-  coachReply?: string;
-  coachReplyAt?: string;
+  replies: TrainerReviewReplyMessage[];
   updatedAt?: string;
 };
 
@@ -330,7 +336,7 @@ export function extractTrainerReviews(trainer: Record<string, unknown> | null | 
       sessionRating: score,
       title: (trainee?.title as string) || undefined,
       remarks: (trainee?.remarksInfo as string) || undefined,
-      coachReply: (trainee?.coach_reply as string) || undefined,
+      replies: Array.isArray(trainee?.replies) ? (trainee.replies as TrainerReviewReplyMessage[]) : [],
       updatedAt: (row?.updatedAt as string) || undefined,
     });
   }

@@ -11,7 +11,6 @@
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -33,6 +32,9 @@ import { useSubmitGuard } from "../../../lib/timing";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { Icon } from "@/components/ui";
+import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
+import { haptics } from "../../../lib/haptics";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 
 type Props = {
   visible: boolean;
@@ -143,6 +145,27 @@ export function RatingsModal({
       btnPrimary: { backgroundColor: palette.brandNavy },
       btnPrimaryFull: { flex: 1, width: "100%" },
       btnPrimaryText: { color: palette.brandTextOn, fontWeight: "700" },
+      errorRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.xs,
+        marginTop: space.sm,
+        padding: space.sm,
+        borderRadius: radii.md,
+        backgroundColor: palette.dangerSubtle,
+      },
+      errorText: { ...typography.bodySm, color: palette.danger, flex: 1 },
+      thanksBadge: {
+        alignSelf: "center",
+        width: 64,
+        height: 64,
+        borderRadius: 32,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.warningSubtle,
+        marginTop: space.md,
+        marginBottom: space.sm,
+      },
     })
   );
   const [submitted, setSubmitted] = useState(false);
@@ -152,6 +175,12 @@ export function RatingsModal({
   const [title, setTitle] = useState("");
   const [remarks, setRemarks] = useState("");
   const { submitting, guard: guardSubmit } = useSubmitGuard();
+  const [formError, setFormError] = useState<string | null>(null);
+  const reduceMotion = useReduceMotion();
+  const fail = (message: string) => {
+    haptics.error();
+    setFormError(message);
+  };
 
   const isTrainer = accountType === AccountType.TRAINER;
   /** Trainee and trainer both submit after an in-call lesson before leaving. */
@@ -168,8 +197,7 @@ export function RatingsModal({
   const handleSubmit = async () => {
     await guardSubmit(async () => {
       if (session === 0 || audio === 0) {
-        Alert.alert(
-          t("postSessionRating.alertStarsTitle", { defaultValue: "Please rate" }),
+        fail(
           t("postSessionRating.alertStarsBody", {
             defaultValue: "Choose stars for session and audio/video.",
           })
@@ -177,8 +205,7 @@ export function RatingsModal({
         return;
       }
       if (!isTrainer && recommend === 0) {
-        Alert.alert(
-          t("postSessionRating.alertStarsTitle", { defaultValue: "Please rate" }),
+        fail(
           t("postSessionRating.alertRecommend", {
             defaultValue: "Tell us whether you'd recommend your Expert.",
           })
@@ -186,14 +213,14 @@ export function RatingsModal({
         return;
       }
       if (!isFromCall && (!title.trim() || !remarks.trim())) {
-        Alert.alert(
-          t("postSessionRating.alertDetailsTitle", { defaultValue: "Add details" }),
+        fail(
           t("postSessionRating.alertDetailsBody", {
             defaultValue: "Please include a title and short remark.",
           })
         );
         return;
       }
+      setFormError(null);
       try {
         await postRating({
           booking_id: bookingId,
@@ -205,11 +232,11 @@ export function RatingsModal({
           accountType: accountType ?? undefined,
         });
         reset();
+        haptics.success();
         setSubmitted(true);
         onSubmitted?.();
       } catch (err: any) {
-        Alert.alert(
-          t("postSessionRating.submitFailedTitle", { defaultValue: "Could not submit" }),
+        fail(
           err?.response?.data?.message ??
             err?.message ??
             t("postSessionRating.submitFailedBody", { defaultValue: "Please try again." })
@@ -325,6 +352,17 @@ export function RatingsModal({
                       numberOfLines={isFromCall ? 3 : 4}
                     />
 
+                    {formError ? (
+                      <Animated.View
+                        entering={reduceMotion ? undefined : FadeIn.duration(160)}
+                        style={styles.errorRow}
+                        accessibilityLiveRegion="polite"
+                      >
+                        <Icon name="alert-circle-outline" size={16} color={c.danger} />
+                        <Text style={styles.errorText}>{formError}</Text>
+                      </Animated.View>
+                    ) : null}
+
                     <View style={styles.row}>
                       {!mandatorySubmit ? (
                         <Pressable
@@ -360,7 +398,13 @@ export function RatingsModal({
                   </>
                 ) : (
                   <>
-                    <Text style={styles.title}>
+                    <Animated.View
+                      entering={reduceMotion ? undefined : ZoomIn.springify().damping(10)}
+                      style={styles.thanksBadge}
+                    >
+                      <Icon name="star" size={34} color={c.warning} />
+                    </Animated.View>
+                    <Text style={[styles.title, { textAlign: "center" }]}>
                       {t("postSessionRating.thanksTitle", {
                         defaultValue: "Thank you for your feedback!",
                       })}

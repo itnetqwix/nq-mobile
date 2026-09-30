@@ -89,12 +89,12 @@ function LastUsedBadge({ label }: { label: string }) {
 function useSocialAuthStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      wrap: { marginTop: space.md },
+      wrap: { marginTop: space.xs },
       dividerRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.sm,
-        marginBottom: space.md,
+        marginBottom: space.sm,
       },
       line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: palette.border },
       or: { ...typography.caption, fontWeight: "600", color: palette.textMuted },

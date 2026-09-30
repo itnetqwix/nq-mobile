@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { notify } from "../../lib/ui/notify";
 import {
   ActivityIndicator,
   Alert,
@@ -432,11 +433,8 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
       onSessionUpdated?.(optimistic);
       // Backend emitBookingStatusUpdated already notifies the trainee.
       await invalidateSessionsCache();
-      Alert.alert(
-        t("sessions.actionModal.sessionConfirmedTitle"),
-        t("sessions.actionModal.sessionConfirmedBody"),
-        [{ text: t("common.ok"), onPress: onClose }]
-      );
+      notify.success(t("sessions.actionModal.sessionConfirmedBody"));
+      onClose();
     } catch (e: unknown) {
       if (priorStatus) {
         setLocalSession(viewSession);
@@ -579,8 +577,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
               });
               removeSessionFromQueryCaches(queryClient, sessionId);
               await invalidateSessionsCache();
-              Alert.alert(
-                t("sessions.cancelBookingSuccessTitle", { defaultValue: "Booking cancelled" }),
+              notify.success(
                 res.refund?.refunded === false
                   ? t("sessions.cancelBookingRefundReviewBody")
                   : expectedPercent > 0
@@ -588,8 +585,9 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                         defaultValue: "Your refund has been initiated. You can track it in Wallet → Activity.",
                       })
                     : t("sessions.cancelConfirmedNoRefundDone", { defaultValue: "Your session was cancelled." }),
-                [{ text: t("common.ok", { defaultValue: "OK" }), onPress: onClose }]
+                { durationMs: 4500 }
               );
+              onClose();
             } catch (e: unknown) {
               const reason = (e as { response?: { data?: { reason_code?: string } } })?.response?.data
                 ?.reason_code;

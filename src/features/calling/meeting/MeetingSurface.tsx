@@ -113,6 +113,7 @@ import { MeetingPeerJoinedToast } from "../components/MeetingPeerJoinedToast";
 import { NetworkLessonBanner } from "../components/NetworkLessonBanner";
 import { SessionEndedNoticeSheet } from "../components/SessionEndedNoticeSheet";
 import { RecordingUpgradeSheet } from "../components/RecordingUpgradeSheet";
+import { AudioRouteSheet } from "../components/AudioRouteSheet";
 import type { ContentRect } from "../annotationCoords";
 import { DualVideoStrip } from "../components/DualVideoStrip";
 import { useInstantLessonRecording } from "../useInstantLessonRecording";
@@ -292,30 +293,8 @@ export function MeetingSurface({
   // Only offer Rejoin when the partner is still here and we're online — otherwise it's their drop or ours to wait out.
   const showReconnectFailed = reconnectFailed || (mediaStuck && partnerInSession && networkOnline);
   const { pushLocalToast } = useNotifications();
-  const openAudioOutputPicker = useCallback(() => {
-    const options: Array<{ text: string; onPress?: () => void; style?: "cancel" }> = [
-      {
-        text: `Speaker${audioRoute.route === "speaker" ? " (current)" : ""}`,
-        onPress: () => audioRoute.setAudioRoute("speaker"),
-      },
-      {
-        text: `Earpiece${audioRoute.route === "earpiece" ? " (current)" : ""}`,
-        onPress: () => audioRoute.setAudioRoute("earpiece"),
-      },
-    ];
-    if (audioRoute.hasBluetooth) {
-      options.push({
-        text: `Bluetooth${audioRoute.route === "bluetooth" ? " (current)" : ""}`,
-        onPress: () => audioRoute.setAudioRoute("bluetooth"),
-      });
-    }
-    options.push({
-      text: "Auto",
-      onPress: () => audioRoute.setAudioRoute("auto"),
-    });
-    options.push({ text: "Cancel", style: "cancel" });
-    Alert.alert("Audio output", "Choose where call audio plays.", options);
-  }, [audioRoute]);
+  const [audioSheetOpen, setAudioSheetOpen] = useState(false);
+  const openAudioOutputPicker = useCallback(() => setAudioSheetOpen(true), []);
 
   /** Small client-side unlock once backend marks the lesson LIVE (after
    *  VIDEO_READY + 10s countdown). Until then keep timerBufferElapsed false. */
@@ -2050,6 +2029,13 @@ export function MeetingSurface({
           !!instantRecording.uploading ||
           !!instantRecording.localRecordingLive
         }
+      />
+      <AudioRouteSheet
+        visible={audioSheetOpen}
+        onClose={() => setAudioSheetOpen(false)}
+        current={audioRoute.route}
+        hasBluetooth={audioRoute.hasBluetooth}
+        onSelect={audioRoute.setAudioRoute}
       />
       <RecordingUpgradeSheet
         visible={!!instantRecording.upgradePromptOpen}

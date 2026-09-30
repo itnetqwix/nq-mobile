@@ -17,23 +17,23 @@ export function AuthScreenLayout({ title, subtitle, children, footer, style }: P
   const c = useThemeColors();
   const styles = StyleSheet.create({
     brand: { alignItems: "center", width: "100%" },
-    title: { ...typography.titleLg, color: c.text, marginTop: space.md, textAlign: "center" },
+    title: { ...typography.titleLg, color: c.text, marginTop: space.sm, textAlign: "center" },
     subtitle: {
       ...typography.bodyMd,
       color: c.textMuted,
-      marginTop: space.xs,
-      marginBottom: space.md,
+      marginTop: space.xxs,
+      marginBottom: space.sm,
       textAlign: "center",
-      lineHeight: 22,
+      lineHeight: 20,
     },
     card: {
       backgroundColor: c.surfaceElevated,
       borderRadius: 16,
       borderWidth: 1,
       borderColor: c.border,
-      padding: space.lg,
+      padding: space.md,
     },
-    footer: { marginTop: space.lg },
+    footer: { marginTop: space.sm },
     scrollContent: { flexGrow: 1 },
   });
 

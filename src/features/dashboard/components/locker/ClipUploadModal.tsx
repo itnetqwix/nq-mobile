@@ -39,6 +39,7 @@ import { FLOATING_TAB_BAR_HEIGHT } from "../../../../navigation/FloatingTabBar";
 import { keyboardAvoidingBehavior } from "../../../../lib/keyboard";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../../lib/haptics";
+import { notify } from "../../../../lib/ui/notify";
 import { pageSheetPaddingTop } from "../../../../lib/ui/useOverlaySheetStyles";
 import { AnimatedProgressBar } from "../../../../lib/motion/AnimatedProgressBar";
 import { useKeyboardSheetInsets } from "../../../../lib/keyboard/useKeyboardSheetInsets";
@@ -822,9 +823,7 @@ export function ClipUploadModal({
           }
         }
 
-        haptics.success();
-        Alert.alert(
-          t("capture.batchUploadedTitle", { defaultValue: "Upload complete" }),
+        notify.success(
           t("capture.batchUploadedBody", {
             defaultValue: "{{count}} clip(s) uploaded successfully.",
             count: batchVideos.length,
@@ -855,8 +854,7 @@ export function ClipUploadModal({
               userId: user?._id != null ? String(user._id) : null,
             });
           }
-          Alert.alert(
-            t("capture.uploadQueuedTitle", { defaultValue: "Upload queued" }),
+          notify.info(
             t("capture.batchUploadQueuedBody", {
               defaultValue:
                 "{{count}} clip(s) will upload when you're back online.",
@@ -987,15 +985,13 @@ export function ClipUploadModal({
         await notifyClipShareEmails([clipId]).catch(() => {});
       }
 
-      haptics.success();
       if (captureClipId && !uploadForFriend) {
         await deleteCapturedClip(
           user?._id != null ? String(user._id) : null,
           captureClipId
         ).catch(() => {});
       }
-      Alert.alert(
-        t("locker.uploadedTitle"),
+      notify.success(
         uploadForFriend
           ? t("friends.uploadForFriend.success", { name: uploadForFriend.name })
           : shareTarget === SHARE_FRIENDS
@@ -1034,8 +1030,7 @@ export function ClipUploadModal({
           captureClipId: captureClipId ?? undefined,
           userId: user?._id != null ? String(user._id) : null,
         });
-        Alert.alert(
-          t("capture.uploadQueuedTitle", { defaultValue: "Upload queued" }),
+        notify.info(
           t("capture.uploadQueuedBody", {
             defaultValue:
               "You're offline or the connection dropped. We'll upload this clip when you're back online.",

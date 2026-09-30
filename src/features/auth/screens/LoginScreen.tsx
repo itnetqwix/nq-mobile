@@ -128,7 +128,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
         </>
       }
     >
-      <Stack gap="md">
+      <Stack gap="sm">
         <HomeBannerStrip
           onDeepLink={(url) => {
             try {
@@ -185,9 +185,9 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
             onPress={() => setRememberMe((v) => !v)}
             accessibilityRole="button"
             accessibilityLabel={t("auth.rememberMe")}
+            accessibilityHint={t("auth.rememberMeHint")}
           >
             <Text style={styles.rememberLabel}>{t("auth.rememberMe")}</Text>
-            <Text style={styles.rememberHint}>{t("auth.rememberMeHint")}</Text>
           </Pressable>
         </View>
         <Button
@@ -235,18 +235,18 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
 function useLoginStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      linkWrap: { marginTop: space.md, alignItems: "center" },
+      linkWrap: { marginTop: space.sm, alignItems: "center" },
       link: { color: palette.brandAccent, fontSize: 15, fontWeight: "600" },
       createAccountRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
         gap: 6,
-        marginTop: space.md,
-        paddingVertical: 8,
+        marginTop: space.sm,
+        paddingVertical: 4,
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: palette.border,
-        paddingTop: space.md,
+        paddingTop: space.sm,
       },
       guestRow: {
         flexDirection: "row",
@@ -262,9 +262,9 @@ function useLoginStyles() {
         flexDirection: "row",
         alignItems: "center",
         gap: space.sm,
-        minHeight: 44,
+        minHeight: 32,
       },
-      rememberCopy: { flex: 1, gap: 2 },
+      rememberCopy: { flex: 1 },
       rememberLabel: { ...typography.bodySm, color: palette.text, fontWeight: "600" },
       rememberHint: { ...typography.caption, color: palette.textMuted },
       lastUsedBanner: {
@@ -284,7 +284,7 @@ function useLoginStyles() {
         flexDirection: "row",
         alignItems: "center",
         gap: space.sm,
-        paddingVertical: space.md,
+        paddingVertical: space.sm,
         paddingHorizontal: space.md,
         borderRadius: 12,
         borderWidth: 1,

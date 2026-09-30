@@ -473,7 +473,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
           {visibleSteps.map((s, i) => (
             <React.Fragment key={s}>
               {i > 0 ? (
-                <Icon name="chevron-forward" size={14} color={c.textMuted} />
+                <Icon name="chevron-forward" size={10} color={c.textMuted} />
               ) : null}
               <StepPill
                 label={stepLabel(t, s, isSsoSignup)}
@@ -807,7 +807,14 @@ function StepPill({
         done && !active && styles.pillDone,
       ]}
     >
-      <Text style={[styles.pillText, (active || done) && styles.pillTextActive]}>{label}</Text>
+      <Text
+        style={[styles.pillText, (active || done) && styles.pillTextActive]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
+      >
+        {label}
+      </Text>
     </View>
   );
 }
@@ -860,13 +867,15 @@ function useSignUpStyles() {
       stepRow: {
         flexDirection: "row",
         alignItems: "center",
-        flexWrap: "wrap",
-        gap: space.xs,
-        marginVertical: space.md,
+        flexWrap: "nowrap",
+        gap: 2,
+        marginVertical: space.sm,
       },
       pill: {
-        paddingHorizontal: 10,
-        paddingVertical: 6,
+        flexShrink: 1,
+        minWidth: 0,
+        paddingHorizontal: 6,
+        paddingVertical: 5,
         borderRadius: radii.pill,
         backgroundColor: palette.surfaceElevated,
         borderWidth: 1,
@@ -877,7 +886,7 @@ function useSignUpStyles() {
         borderColor: palette.brandAccent,
       },
       pillDone: { borderColor: palette.success },
-      pillText: { fontSize: 12, fontWeight: "600", color: palette.textMuted },
+      pillText: { fontSize: 10, fontWeight: "600", color: palette.textMuted },
       pillTextActive: { color: palette.brandNavy },
       sectionLabel: {
         fontSize: 14,

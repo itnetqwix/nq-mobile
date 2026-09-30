@@ -339,6 +339,13 @@ export async function fetchRecentTrainees(): Promise<any[]> {
   );
 }
 
+export type ReviewReplyMessage = {
+  _id: string;
+  authorRole: "trainer" | "trainee";
+  text: string;
+  createdAt?: string;
+};
+
 export type MyTrainerStats = {
   avgRating: number | null;
   reviewCount: number;
@@ -356,16 +363,16 @@ export type MyTrainerStats = {
         title?: string;
         remarksInfo?: string;
         comment?: string;
-        coach_reply?: string;
-        coach_reply_at?: string;
+        replies?: ReviewReplyMessage[];
       };
     };
   }>;
 };
 
-/** Empty text removes the reply; server enforces owner-only, 500 chars, 7-day edit window. */
-export async function replyToReview(sessionId: string, reply: string): Promise<void> {
-  await apiClient.put(API_ROUTES.trainer.reviewReply(sessionId), { reply });
+/** Appends a message to the review thread; server enforces participant-only, 500 chars. */
+export async function postReviewReply(sessionId: string, text: string): Promise<ReviewReplyMessage[]> {
+  const res = await apiClient.post(API_ROUTES.trainer.reviewReplies(sessionId), { text });
+  return (res.data?.data?.replies ?? []) as ReviewReplyMessage[];
 }
 
 export async function fetchMyTrainerStats(): Promise<MyTrainerStats> {

@@ -39,8 +39,9 @@ import { brandImages } from "../../../constants/images";
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { haptics } from "../../../lib/haptics";
+import { notify } from "../../../lib/ui/notify";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { Icon } from "@/components/ui";
+import { ConfirmSheet, Icon } from "@/components/ui";
 
 export function CapturedLibraryScreen() {
   const { t } = useAppTranslation();
@@ -338,10 +339,8 @@ export function CapturedLibraryScreen() {
               thumbUri,
             });
           }
-          haptics.success();
           void load();
-          Alert.alert(
-            t("capture.library.importDoneTitle", { defaultValue: "Videos imported" }),
+          notify.success(
             t("capture.library.importDoneBody", {
               defaultValue:
                 "{{count}} videos ready. Select them to upload or share with friends.",
@@ -349,7 +348,7 @@ export function CapturedLibraryScreen() {
             })
           );
         } catch {
-          Alert.alert(t("common.error"), t("capture.library.saveErrorBody"));
+          notify.error(t("capture.library.saveErrorBody"));
         }
       })();
     });
@@ -410,10 +409,7 @@ export function CapturedLibraryScreen() {
     void (async () => {
       const exists = await capturedClipFileExists(clip.uri);
       if (!exists) {
-        Alert.alert(
-          t("capture.library.clipUnavailableTitle"),
-          t("capture.library.clipUnavailableBody")
-        );
+        notify.error(t("capture.library.clipUnavailableBody"));
         return;
       }
       const idx = clips.findIndex((row) => row.id === clip.id);
@@ -437,37 +433,36 @@ export function CapturedLibraryScreen() {
     setSelected(new Set());
   };
 
+  const [pendingDeleteIds, setPendingDeleteIds] = useState<string[] | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
   const confirmDelete = (ids: string[]) => {
     if (ids.length === 0) return;
     haptics.warning();
-    Alert.alert(
-      t("capture.library.deleteTitle"),
-      ids.length === 1
-        ? t("capture.library.deleteBodyOne")
-        : t("capture.library.deleteBodyMany", { count: ids.length }),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("capture.library.delete"),
-          style: "destructive",
-          onPress: async () => {
-            for (const id of ids) {
-              await deleteCapturedClip(userId, id);
-            }
-            if (viewerClip && ids.includes(viewerClip.id)) setViewerClip(null);
-            exitSelectMode();
-            void load();
-            haptics.success();
-            Alert.alert(
-              t("capture.library.deletedTitle"),
-              ids.length === 1
-                ? t("capture.library.deletedBodyOne")
-                : t("capture.library.deletedBodyMany", { count: ids.length })
-            );
-          },
-        },
-      ]
-    );
+    setPendingDeleteIds(ids);
+  };
+
+  const runDelete = async () => {
+    const ids = pendingDeleteIds ?? [];
+    setDeleting(true);
+    try {
+      for (const id of ids) {
+        await deleteCapturedClip(userId, id);
+      }
+      if (viewerClip && ids.includes(viewerClip.id)) setViewerClip(null);
+      exitSelectMode();
+      void load();
+      notify.success(
+        ids.length === 1
+          ? t("capture.library.deletedBodyOne")
+          : t("capture.library.deletedBodyMany", { count: ids.length })
+      );
+    } catch {
+      notify.error(t("common.error"));
+    } finally {
+      setDeleting(false);
+      setPendingDeleteIds(null);
+    }
   };
 
   const pickClipsForShare = (): CapturedClip[] => {
@@ -813,11 +808,7 @@ export function CapturedLibraryScreen() {
                 await deleteCapturedClip(userId, viewerClip.id);
                 setViewerClip(null);
                 void load();
-                haptics.success();
-                Alert.alert(
-                  t("capture.library.deletedTitle"),
-                  t("capture.library.deletedFromDevice")
-                );
+                notify.success(t("capture.library.deletedFromDevice"));
               }
             : undefined
         }
@@ -839,6 +830,21 @@ export function CapturedLibraryScreen() {
           setShareClip(null);
         }}
         onSelect={openShareTarget}
+      />
+      <ConfirmSheet
+        visible={!!pendingDeleteIds}
+        title={t("capture.library.deleteTitle")}
+        description={
+          pendingDeleteIds?.length === 1
+            ? t("capture.library.deleteBodyOne")
+            : t("capture.library.deleteBodyMany", { count: pendingDeleteIds?.length ?? 0 })
+        }
+        confirmLabel={t("capture.library.delete")}
+        cancelLabel={t("common.cancel")}
+        destructive
+        busy={deleting}
+        onConfirm={() => void runDelete()}
+        onCancel={() => setPendingDeleteIds(null)}
       />
     </View>
   );

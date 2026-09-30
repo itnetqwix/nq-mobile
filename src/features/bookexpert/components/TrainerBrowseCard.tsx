@@ -1,6 +1,6 @@
 import React from "react";
-import { Image, Pressable, StyleSheet, Text, View, Alert } from "react-native";
-import { OnlinePulseBorder, VerifiedBadge } from "../../../components/ui";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { OnlinePulseBorder, PressableScale, VerifiedBadge } from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
 import {
@@ -113,8 +113,8 @@ export function TrainerBrowseCard({
           </Text>
         </Pressable>
       ) : null}
-      <Pressable
-        style={({ pressed }) => [pressed && { opacity: 0.92 }]}
+      <PressableScale
+        pressedScale={0.985}
         onPress={() => onPress(trainer)}
         accessibilityRole="button"
         accessibilityLabel={t("bookExpert.viewProfileA11y", { name })}
@@ -196,16 +196,17 @@ export function TrainerBrowseCard({
             <FriendSocialStrip trainer={trainer} />
           </View>
         </View>
-      </Pressable>
+      </PressableScale>
       {!compact && nextSlots.length > 0 ? (
         <View style={styles.slotsStrip}>
           <Icon name="time-outline" size={13} color={themeColors.textMuted} />
           <Text style={styles.slotsStripHint}>{t("bookExpert.todayOpenLabel")}</Text>
           {nextSlots.map((slot) => (
-            <Pressable
+            <PressableScale
               key={slot.iso || `${slot.label}-${slot.time}`}
               onPress={() => onSchedule(trainer)}
               style={styles.slotChip}
+              pressedScale={0.94}
               accessibilityRole="button"
               accessibilityLabel={t("bookExpert.bookSlotA11y", {
                 day: slot.label,
@@ -214,7 +215,7 @@ export function TrainerBrowseCard({
             >
               <Text style={styles.slotChipDay}>{slot.label}</Text>
               <Text style={styles.slotChipTime}>{slot.time}</Text>
-            </Pressable>
+            </PressableScale>
           ))}
         </View>
       ) : null}
@@ -230,27 +231,22 @@ export function TrainerBrowseCard({
           ) : (
             <View style={styles.heartSpacer} />
           )}
-          <Pressable
+          <PressableScale
             style={[
               styles.actionBtn,
               styles.actionBtnFlex,
               (!showOnline || !canBook) && styles.actionBtnDisabled,
             ]}
-            onPress={() => {
-              if (!canBook) {
-                Alert.alert("Not bookable yet", bookability.message);
-                return;
-              }
-              if (showOnline) onBook(trainer);
-            }}
+            haptic="press"
+            onPress={() => onBook(trainer)}
             disabled={!showOnline || !canBook}
           >
             <Icon name="flash" size={14} color={themeColors.brandTextOn} />
             <Text style={styles.actionBtnText} numberOfLines={1}>
               {t("bookExpert.instant")}
             </Text>
-          </Pressable>
-          <Pressable
+          </PressableScale>
+          <PressableScale
             testID="book-expert-schedule"
             style={[
               styles.actionBtn,
@@ -258,21 +254,24 @@ export function TrainerBrowseCard({
               styles.actionBtnFlex,
               !canBook && styles.actionBtnDisabled,
             ]}
-            onPress={() => {
-              if (!canBook) {
-                Alert.alert("Not bookable yet", bookability.message);
-                return;
-              }
-              onSchedule(trainer);
-            }}
+            haptic="press"
+            onPress={() => onSchedule(trainer)}
             disabled={!canBook}
           >
             <Icon name="calendar-outline" size={14} color={themeColors.brandNavy} />
             <Text style={[styles.actionBtnText, styles.actionBtnTextOutline]} numberOfLines={1}>
               {t("traineeDiscover.bookSession")}
             </Text>
-          </Pressable>
+          </PressableScale>
         </View>
+        {!canBook && !compact ? (
+          <View style={styles.notBookableRow}>
+            <Icon name="information-circle-outline" size={13} color={themeColors.textMuted} />
+            <Text style={styles.notBookableText} numberOfLines={2}>
+              {bookability.message}
+            </Text>
+          </View>
+        ) : null}
       </View>
     </View>
     </OnlinePulseBorder>
@@ -282,6 +281,8 @@ export function TrainerBrowseCard({
 function useCardStyles() {
   return useThemedStyles((colors) =>
     StyleSheet.create({
+    notBookableRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
+    notBookableText: { ...typography.caption, color: colors.textMuted, flex: 1 },
     card: {
       backgroundColor: colors.surfaceElevated,
       borderRadius: radii.lg,

@@ -28,6 +28,7 @@ import { useNotifications } from "../NotificationContext";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { localizeNotificationItem } from "../../../lib/intl/notificationCopy";
 import { FadeInView } from "../../../lib/motion/FadeInView";
+import { haptics } from "../../../lib/haptics";
 import { Icon, type IconName } from "@/components/ui";
 
 function getNotificationIcon(title?: string): IconName {
@@ -121,13 +122,14 @@ function NotificationItem({
 type ShellNav = NativeStackNavigationProp<RootStackParamList>;
 
 export function NotificationsScreen() {
+  const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useNotificationListStyles();
   const bottomPad = useFloatingTabBarBottomInset(space.md);
   const navigation = useNavigation<ShellNav>();
   const { markFirstPageRead, refreshInbox } = useNotifications();
 
-  const { data: notifications = [], isLoading, isRefetching, refetch } = useQuery({
+  const { data: notifications = [], isLoading, isError, isRefetching, refetch } = useQuery({
     queryKey: queryKeys.notifications.inbox,
     queryFn: () => fetchNotifications(1, 50),
     staleTime: 30_000,
@@ -158,6 +160,7 @@ export function NotificationsScreen() {
         data: (item?.data ?? item?.payload ?? {}) as Record<string, unknown>,
       });
       if (!route) return;
+      haptics.tap();
       try {
         if (route.kind === "shell") {
           (navigation as any).push("ShellSurface", { surfaceId: route.surfaceId });
@@ -181,6 +184,22 @@ export function NotificationsScreen() {
     return (
       <View style={{ flex: 1 }}>
         <SkeletonGroup count={6} renderRow={() => <NotificationRowSkeleton />} />
+      </View>
+    );
+  }
+
+  if (isError && notifications.length === 0) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", padding: space.lg }}>
+        <EmptyState
+          icon="cloud-offline-outline"
+          title={t("notifications.loadFailed", { defaultValue: "Couldn't load notifications" })}
+          description={t("notifications.loadFailedBody", {
+            defaultValue: "Check your connection and try again.",
+          })}
+          actionLabel={t("common.retry", { defaultValue: "Try again" })}
+          onAction={() => void refetch()}
+        />
       </View>
     );
   }

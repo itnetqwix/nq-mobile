@@ -17,6 +17,7 @@ import { InstantLessonTraineeModal } from "../features/instant-lesson/InstantLes
 import { InstantLessonTrainerModal } from "../features/instant-lesson/InstantLessonTrainerModal";
 import { MeetingRouter } from "../features/calling/screens/MeetingRouter";
 import { NotificationToast } from "../features/notifications/NotificationToast";
+import { FeedbackToastHost } from "../components/ui/FeedbackToastHost";
 import { OnboardingWalkthrough } from "../features/onboarding/OnboardingWalkthrough";
 import {
   IntroOnboardingScreen,
@@ -223,6 +224,7 @@ export function RootNavigator() {
           <OnboardingWalkthrough />
         </>
       )}
+      <FeedbackToastHost />
     </>
   );
 }

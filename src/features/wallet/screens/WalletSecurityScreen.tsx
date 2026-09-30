@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Card } from "../../../components/ui";
+import { Button, Card, Skeleton } from "../../../components/ui";
+import { notify } from "../../../lib/ui/notify";
+import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import {
   biometricWalletLabel,
@@ -67,7 +69,15 @@ export function WalletSecurityScreen() {
       },
       stepText: { ...typography.caption, fontWeight: "700" },
       card: { gap: space.md },
-      loading: { paddingVertical: space.xl, alignItems: "center" },
+      errorRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.xs,
+        padding: space.sm,
+        borderRadius: radii.md,
+        backgroundColor: palette.dangerSubtle,
+      },
+      errorText: { ...typography.bodySm, color: palette.danger, flex: 1 },
     })
   );
 
@@ -88,6 +98,15 @@ export function WalletSecurityScreen() {
   const [resetToken, setResetToken] = useState<string | null>(null);
   const [otpCode, setOtpCode] = useState("");
   const [otpTarget, setOtpTarget] = useState<string | null>(null);
+  const [pinError, setPinError] = useState<string | null>(null);
+  const fail = (message: string) => {
+    haptics.error();
+    setPinError(message);
+  };
+  const typed = (setter: (v: string) => void) => (v: string) => {
+    setPinError(null);
+    setter(v);
+  };
 
   const pinSet = balance?.pinSet === true;
   const balanceReady = !balanceLoading && balance != null;
@@ -128,7 +147,7 @@ export function WalletSecurityScreen() {
   const handleSetFlow = async () => {
     if (mode === "set") {
       if (pin.length !== 6) {
-        Alert.alert(t("wallet.pinAlertTitle"), t("wallet.pinEnter6"));
+        fail(t("wallet.pinEnter6"));
         return;
       }
       setMode("confirm");
@@ -137,7 +156,7 @@ export function WalletSecurityScreen() {
     }
     if (mode === "confirm") {
       if (confirmPin !== pin) {
-        Alert.alert(t("wallet.pinAlertTitle"), t("wallet.pinMismatch"));
+        fail(t("wallet.pinMismatch"));
         setPin("");
         setConfirmPin("");
         setMode("set");
@@ -149,22 +168,16 @@ export function WalletSecurityScreen() {
         if (resetToken) {
           await confirmPinReset(pin, resetToken);
           setResetToken(null);
-          Alert.alert(
-            t("wallet.pinResetTitle", { defaultValue: "PIN reset" }),
-            t("wallet.pinResetSuccess", { defaultValue: "Your wallet PIN was reset." })
-          );
+          notify.success(t("wallet.pinResetSuccess", { defaultValue: "Your wallet PIN was reset." }));
         } else {
           await setWalletPin(pin, {
             currentPin: changeProof?.currentPin,
             pinSessionToken: changeProof?.pinSessionToken,
           });
           setChangeProof(null);
-          Alert.alert(
-            t("wallet.pinSetAlertTitle"),
-            wasChange
+          notify.success(wasChange
               ? t("wallet.pinChangedSuccess", { defaultValue: "Your wallet PIN was updated." })
-              : t("wallet.pinSetSuccess")
-          );
+              : t("wallet.pinSetSuccess"));
         }
         await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
         try {
@@ -177,10 +190,7 @@ export function WalletSecurityScreen() {
         setConfirmPin("");
         setMode("verify");
       } catch (e: unknown) {
-        Alert.alert(
-          t("wallet.errorTitle"),
-          getApiErrorMessage(e, t("wallet.pinSetFailed", { defaultValue: "Could not set PIN." }))
-        );
+        fail(getApiErrorMessage(e, t("wallet.pinSetFailed", { defaultValue: "Could not set PIN." })));
       } finally {
         setBusy(false);
       }
@@ -194,22 +204,16 @@ export function WalletSecurityScreen() {
       setOtpTarget(res.target ?? t("wallet.registeredEmail", { defaultValue: "your registered email" }));
       setOtpCode("");
       setMode("otp");
-      Alert.alert(
-        t("wallet.forgotPinTitle", { defaultValue: "Forgot PIN" }),
-        res.target
+      notify.info(res.target
           ? t("wallet.forgotPinOtpSent", {
               defaultValue: "We sent a verification code to {{target}}.",
               target: res.target,
             })
           : t("wallet.forgotPinOtpSentGeneric", {
               defaultValue: "We sent a verification code to your registered email.",
-            })
-      );
+            }));
     } catch (e: unknown) {
-      Alert.alert(
-        t("wallet.errorTitle"),
-        getApiErrorMessage(e, t("wallet.forgotPinFailed", { defaultValue: "Could not start PIN reset." }))
-      );
+      fail(getApiErrorMessage(e, t("wallet.forgotPinFailed", { defaultValue: "Could not start PIN reset." })));
     } finally {
       setBusy(false);
     }
@@ -217,10 +221,7 @@ export function WalletSecurityScreen() {
 
   const handleVerifyOtp = async () => {
     if (otpCode.trim().length !== 6) {
-      Alert.alert(
-        t("wallet.pinAlertTitle"),
-        t("wallet.forgotPinEnterOtp", { defaultValue: "Enter the 6-digit code from your email." })
-      );
+      fail(t("wallet.forgotPinEnterOtp", { defaultValue: "Enter the 6-digit code from your email." }));
       return;
     }
     setBusy(true);
@@ -233,15 +234,9 @@ export function WalletSecurityScreen() {
       setMode("set");
       setPin("");
       setConfirmPin("");
-      Alert.alert(
-        t("wallet.forgotPinTitle", { defaultValue: "Forgot PIN" }),
-        t("wallet.forgotPinVerified", { defaultValue: "Verified. Choose a new 6-digit PIN." })
-      );
+      notify.info(t("wallet.forgotPinVerified", { defaultValue: "Verified. Choose a new 6-digit PIN." }));
     } catch (e: unknown) {
-      Alert.alert(
-        t("wallet.errorTitle"),
-        getApiErrorMessage(e, t("wallet.forgotPinOtpInvalid", { defaultValue: "Invalid verification code." }))
-      );
+      fail(getApiErrorMessage(e, t("wallet.forgotPinOtpInvalid", { defaultValue: "Invalid verification code." })));
     } finally {
       setBusy(false);
     }
@@ -249,7 +244,7 @@ export function WalletSecurityScreen() {
 
   const handleChangeVerify = async () => {
     if (pin.length !== 6) {
-      Alert.alert(t("wallet.pinAlertTitle"), t("wallet.pinEnterYour6"));
+      fail(t("wallet.pinEnterYour6"));
       return;
     }
     setBusy(true);
@@ -260,18 +255,12 @@ export function WalletSecurityScreen() {
       setMode("set");
       setPin("");
       setConfirmPin("");
-      Alert.alert(
-        t("wallet.verified"),
-        t("wallet.changePinVerified", { defaultValue: "Verified. Choose your new PIN." })
-      );
+      notify.success(t("wallet.changePinVerified", { defaultValue: "Verified. Choose your new PIN." }));
     } catch (e: unknown) {
-      Alert.alert(
-        t("wallet.errorTitle"),
-        getApiErrorMessage(
+      fail(getApiErrorMessage(
           e,
           t("wallet.pinVerifyFailed", { defaultValue: "Current PIN verification failed." })
-        )
-      );
+        ));
     } finally {
       setBusy(false);
     }
@@ -295,7 +284,7 @@ export function WalletSecurityScreen() {
 
   const handleVerify = async () => {
     if (pin.length !== 6) {
-      Alert.alert(t("wallet.pinAlertTitle"), t("wallet.pinEnterYour6"));
+      fail(t("wallet.pinEnterYour6"));
       return;
     }
     const okBio = await requireBiometricForWallet(t("wallet.verifyWalletPinPrompt"), {
@@ -309,13 +298,10 @@ export function WalletSecurityScreen() {
         throw new Error("No PIN session returned. Try again.");
       }
       await savePinSession(res.pinSessionToken);
-      Alert.alert(t("wallet.verified"), t("wallet.verifiedBody"));
+      notify.success(t("wallet.verifiedBody"));
       setPin("");
     } catch (e: unknown) {
-      Alert.alert(
-        t("wallet.errorTitle"),
-        getApiErrorMessage(e, t("wallet.pinVerifyFailed", { defaultValue: "Could not verify PIN." }))
-      );
+      fail(getApiErrorMessage(e, t("wallet.pinVerifyFailed", { defaultValue: "Could not verify PIN." })));
     } finally {
       setBusy(false);
     }
@@ -326,8 +312,14 @@ export function WalletSecurityScreen() {
 
   if (!balanceReady) {
     return (
-      <View style={[styles.root, styles.loading]}>
-        <ActivityIndicator size="large" />
+      <View style={[styles.root, styles.content]} accessibilityLabel={t("common.loading", { defaultValue: "Loading" })}>
+        <View style={styles.hero}>
+          <Skeleton width={56} height={56} radius={28} />
+          <Skeleton width="60%" height={20} />
+          <Skeleton width="80%" height={14} />
+        </View>
+        <Skeleton height={220} radius={radii.lg} />
+        <Skeleton height={56} radius={radii.lg} />
       </View>
     );
   }
@@ -403,7 +395,10 @@ export function WalletSecurityScreen() {
         <>
           <TextInput
             value={otpCode}
-            onChangeText={(value) => setOtpCode(value.replace(/\D/g, "").slice(0, 6))}
+            onChangeText={(value) => {
+              setPinError(null);
+              setOtpCode(value.replace(/\D/g, "").slice(0, 6));
+            }}
             keyboardType="number-pad"
             textContentType="oneTimeCode"
             autoComplete="one-time-code"
@@ -451,7 +446,7 @@ export function WalletSecurityScreen() {
         </>
       ) : inChangeVerify ? (
         <>
-          <PinPad value={pin} onChange={setPin} disabled={busy || balanceFetching} />
+          <PinPad value={pin} onChange={typed(setPin)} disabled={busy || balanceFetching} />
           <Button
             label={t("wallet.verifyCurrentPin", { defaultValue: "Verify current PIN" })}
             onPress={() => void handleChangeVerify()}
@@ -472,7 +467,7 @@ export function WalletSecurityScreen() {
         </>
       ) : inPinCreation ? (
         <>
-          <PinPad value={activePin} onChange={onPinChange} disabled={busy || balanceFetching} />
+          <PinPad value={activePin} onChange={typed(onPinChange)} disabled={busy || balanceFetching} />
           <Button
             label={mode === "set" ? t("wallet.continue") : t("wallet.setPin")}
             onPress={handleSetFlow}
@@ -497,7 +492,7 @@ export function WalletSecurityScreen() {
         </>
       ) : (
         <>
-          <PinPad value={pin} onChange={setPin} disabled={busy || balanceFetching} />
+          <PinPad value={pin} onChange={typed(setPin)} disabled={busy || balanceFetching} />
           <Button
             label={t("wallet.verifyPinSession")}
             onPress={handleVerify}
@@ -519,6 +514,12 @@ export function WalletSecurityScreen() {
           />
         </>
       )}
+      {pinError ? (
+        <View style={styles.errorRow} accessibilityLiveRegion="polite">
+          <Icon name="alert-circle-outline" size={16} color={c.danger} />
+          <Text style={styles.errorText}>{pinError}</Text>
+        </View>
+      ) : null}
       </Card>
 
       <Card variant="outlined" padding="md">

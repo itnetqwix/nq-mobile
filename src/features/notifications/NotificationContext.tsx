@@ -264,12 +264,13 @@ export function NotificationProvider({
   }, [queryClient, status, dispatch, accountType]);
 
   const markFirstPageRead = useCallback(async () => {
+    dispatch(setUnreadCount(0));
     try {
       await patchNotificationsMarkRead(1);
     } finally {
       await refreshInbox();
     }
-  }, [refreshInbox]);
+  }, [dispatch, refreshInbox]);
 
   /** Pull the inbox once on sign-in + on a coarse interval so badges stay reasonably current. */
   useEffect(() => {

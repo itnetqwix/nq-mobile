@@ -1,5 +1,6 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useMemo } from "react";
+import { useCountUp } from "../../../lib/motion/useCountUp";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MorphRefreshHeader, Skeleton } from "../../../components/ui";
@@ -117,6 +118,7 @@ function TraineeWalletHome({ navigation }: Props) {
     queryFn: fetchPointsBalance,
   });
   const available = balance?.balances?.available ?? 0;
+  const shownAvailable = useCountUp(available);
   const balanceParts = walletBalanceDisplayParts(balance?.balances);
   const fmt = useCurrencyFormatter();
 
@@ -175,7 +177,7 @@ function TraineeWalletHome({ navigation }: Props) {
         ) : (
           <WalletAmountEye
             pinSet={Boolean(balance?.pinSet)}
-            amountText={fmt(available, { currency: balance?.currency })}
+            amountText={fmt(shownAvailable, { currency: balance?.currency })}
             amountStyle={styles.balanceValue}
             iconColor={c.brandTextOn}
           />

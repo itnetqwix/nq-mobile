@@ -1,7 +1,6 @@
 import { DateTime } from "luxon";
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -33,7 +32,7 @@ import {
 } from "../lib/groupTimeSlots";
 import { formatDisplayTime } from "../timeSlotUtils";
 import type { OccupiedSlotChip } from "../daySlotChips";
-import { Icon, type IconName } from "@/components/ui";
+import { Icon, Skeleton, type IconName } from "@/components/ui";
 
 type Props = {
   trainerId?: string;
@@ -230,9 +229,10 @@ export function ScheduleStepDateTime({
       </ScheduleSection>
 
       {smartSuggestionsLoading ? (
-        <View style={styles.suggestionLoading}>
-          <ActivityIndicator color={c.brandNavy} size="small" />
-          <Text style={styles.suggestionLoadingText}>{t("scheduledBooking.datetime.smartLoading")}</Text>
+        <View style={styles.suggestionLoading} accessibilityLabel={t("scheduledBooking.datetime.smartLoading")}>
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} width={96} height={72} radius={radii.lg} />
+          ))}
         </View>
       ) : smartSuggestions.length > 0 ? (
         <ScheduleSection
@@ -296,9 +296,13 @@ export function ScheduleStepDateTime({
         }
       >
         {loading ? (
-          <View style={styles.loadingBox}>
-            <ActivityIndicator color={c.brandNavy} />
-            <Text style={styles.loadingText}>{t("scheduledBooking.datetime.loading")}</Text>
+          <View
+            style={styles.slotSkeletonGrid}
+            accessibilityLabel={t("scheduledBooking.datetime.loading")}
+          >
+            {Array.from({ length: 8 }, (_, i) => (
+              <Skeleton key={i} width="23%" height={40} radius={radii.md} />
+            ))}
           </View>
         ) : errorMessage ? (
           <View style={styles.emptyCard}>
@@ -476,10 +480,6 @@ function useStyles() {
         gap: space.sm,
         paddingVertical: space.xs,
       },
-      suggestionLoadingText: {
-        ...typography.caption,
-        color: palette.textMuted,
-      },
       suggestionStrip: { gap: space.sm, paddingVertical: space.xs },
       suggestionCard: {
         width: 132,
@@ -509,12 +509,13 @@ function useStyles() {
         fontWeight: "800",
         color: palette.brandNavy,
       },
-      loadingBox: {
-        alignItems: "center",
-        paddingVertical: space.lg,
-        gap: space.sm,
+      slotSkeletonGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+        rowGap: space.sm,
+        paddingVertical: space.xs,
       },
-      loadingText: { ...typography.bodySm, color: palette.textMuted },
       emptyCard: {
         alignItems: "center",
         paddingVertical: space.lg,

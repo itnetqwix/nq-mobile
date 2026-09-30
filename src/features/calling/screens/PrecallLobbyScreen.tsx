@@ -30,7 +30,17 @@ import {
   fetchLessonCallSlotStatus,
   postLessonCallSlotTakeover,
 } from "../api/lessonCallSlotApi";
-import { fetchSessionJoinReadiness } from "../sessionLiveApi";
+import { fetchSessionJoinReadiness, type SessionJoinReadiness } from "../sessionLiveApi";
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
+import { useOnlinePresence } from "../../socket/useOnlinePresence";
+import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
 import { precallNetworkLabel } from "../meetingUx";
 import { meetingTheme } from "../meetingTheme";
 import { useCallPreferences } from "../useCallPreferences";
@@ -73,11 +83,111 @@ type Props = {
  * call engine can re-acquire its own (this avoids "device busy" issues
  * on some Android handsets).
  */
+/** Soft breathing camera glyph while the preview stream spins up. */
+function PulsingCameraPlaceholder() {
+  const reduceMotion = useReduceMotion();
+  const pulse = useSharedValue(0.45);
+  useEffect(() => {
+    if (reduceMotion) return;
+    pulse.value = withRepeat(withTiming(1, { duration: 700 }), -1, true);
+    return () => cancelAnimation(pulse);
+  }, [pulse, reduceMotion]);
+  const style = useAnimatedStyle(() => ({
+    opacity: pulse.value,
+    transform: [{ scale: 0.94 + pulse.value * 0.06 }],
+  }));
+  return (
+    <Animated.View
+      style={[
+        {
+          width: 72,
+          height: 72,
+          borderRadius: 36,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: meetingTheme.previewIconMuted + "33",
+        },
+        style,
+      ]}
+    >
+      <Icon name="videocam-outline" size={30} color={meetingTheme.text} />
+    </Animated.View>
+  );
+}
+
+/** Tells the user whether the other participant is already online. */
+function PeerReadyStrip({
+  peer,
+  online,
+}: {
+  peer: NonNullable<SessionJoinReadiness["peer"]>;
+  online: boolean;
+}) {
+  const c = useThemeColors();
+  const reduceMotion = useReduceMotion();
+  const ring = useSharedValue(0);
+  const firstName = (peer.fullname ?? "").trim().split(/\s+/)[0] || (peer.role === "trainer" ? "Your coach" : "Your student");
+
+  useEffect(() => {
+    if (online) haptics.tap();
+    if (!online || reduceMotion) {
+      cancelAnimation(ring);
+      ring.value = 0;
+      return;
+    }
+    ring.value = withRepeat(withTiming(1, { duration: 1400 }), -1, false);
+  }, [online, reduceMotion, ring]);
+
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: 1 - ring.value,
+    transform: [{ scale: 1 + ring.value * 1.6 }],
+  }));
+
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        padding: space.sm,
+        marginBottom: space.sm,
+        borderRadius: radii.lg,
+        borderWidth: 1,
+        borderColor: online ? c.success + "55" : c.border,
+        backgroundColor: online ? c.success + "12" : c.surfaceElevated,
+      }}
+      accessibilityLiveRegion="polite"
+    >
+      <ProfileAvatar user={peer as Record<string, unknown>} name={peer.fullname ?? ""} size={36} />
+      <View style={{ flex: 1 }}>
+        <Text style={[typography.bodySm, { color: c.text, fontWeight: "700" }]} numberOfLines={1}>
+          {online ? `${firstName} is online` : `Waiting for ${firstName}`}
+        </Text>
+        <Text style={[typography.caption, { color: c.textMuted }]} numberOfLines={1}>
+          {online ? "Ready when you are, join to start" : "You can join now; they'll see you as soon as they arrive"}
+        </Text>
+      </View>
+      <View style={{ width: 12, height: 12, alignItems: "center", justifyContent: "center" }}>
+        {online ? (
+          <Animated.View
+            style={[
+              { position: "absolute", width: 10, height: 10, borderRadius: 5, backgroundColor: c.success },
+              ringStyle,
+            ]}
+          />
+        ) : null}
+        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: online ? c.success : c.neutral300 }} />
+      </View>
+    </View>
+  );
+}
+
 export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const { isOnline } = useOnlinePresence();
 
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [permissionDenied, setPermissionDenied] = useState(false);
@@ -433,6 +543,13 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
         </View>
       </View>
 
+      {readiness?.peer ? (
+        <PeerReadyStrip
+          peer={readiness.peer}
+          online={isOnline(readiness.peer._id)}
+        />
+      ) : null}
+
       <View style={[styles.previewWrap, { backgroundColor: meetingTheme.previewBg, maxHeight: previewMaxHeight, height: previewMaxHeight }]}>
         {streamId && videoTrack && cameraOn ? (
           <RTCView
@@ -461,7 +578,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
               </>
             ) : !stream ? (
               <>
-                <ActivityIndicator color={meetingTheme.text} />
+                <PulsingCameraPlaceholder />
                 <Text style={styles.previewText}>{t("precall.starting")}</Text>
               </>
             ) : (

@@ -63,6 +63,19 @@ export function WizardStepClips({
         You'll review everything before payment on the next steps.
       </Text>
 
+      <Pressable
+        testID="wizard-clips-continue"
+        style={[sharedStepStyles.primaryBtn, submitting && sharedStepStyles.btnDisabled]}
+        onPress={onNext}
+        disabled={submitting}
+        accessibilityRole="button"
+      >
+        <Text style={sharedStepStyles.primaryBtnText}>
+          {clipsContinueLabel(selectedClipIds.length)}
+        </Text>
+        <Icon name="arrow-forward" size={18} color={c.brandTextOn} />
+      </Pressable>
+
       {clipsQuery.isLoading ? (
         <ActivityIndicator color={c.iconPrimary} style={{ marginVertical: space.lg }} />
       ) : clipsQuery.isError ? (
@@ -107,19 +120,6 @@ export function WizardStepClips({
           {CLIP_LIMIT_MESSAGE}
         </Text>
       ) : null}
-
-      <Pressable
-        testID="wizard-clips-continue"
-        style={[sharedStepStyles.primaryBtn, submitting && sharedStepStyles.btnDisabled]}
-        onPress={onNext}
-        disabled={submitting}
-        accessibilityRole="button"
-      >
-        <Text style={sharedStepStyles.primaryBtnText}>
-          {clipsContinueLabel(selectedClipIds.length)}
-        </Text>
-        <Icon name="arrow-forward" size={18} color={c.brandTextOn} />
-      </Pressable>
     </View>
   );
 }

@@ -1,10 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { FlashList } from "@shopify/flash-list";
 import {
-  ActionSheetIOS,
   ActivityIndicator,
-  Alert,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -19,6 +16,7 @@ import {
   EmptyState,
   FriendRowSkeleton,
   MorphRefreshScrollSurface,
+  PressableScale,
   PresenceDot,
   SegmentedControl,
   SkeletonGroup,
@@ -43,6 +41,8 @@ import { ChatRoomScreen } from "../../chats/screens/ChatRoomScreen";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { FriendDetailScreen } from "./FriendDetailScreen";
 import { Icon } from "@/components/ui";
+import { notify } from "../../../lib/ui/notify";
+import { FriendActionsSheet, type FriendActionTarget } from "../components/FriendActionsSheet";
 
 const PRIMARY_TABS = [
   { key: "friends", labelKey: "friends.tabs.friends" },
@@ -72,6 +72,9 @@ const REPORT_REASON_KEYS = [
   "friends.reportReasons.other",
 ] as const;
 
+const friendUserId = (f: any) => String((f?.receiverId ?? f?.senderId ?? f)?._id ?? "");
+const apiError = (e: any, fallback: string) => e?.response?.data?.error ?? fallback;
+
 /** Thin wrapper over the shared `Avatar` that preserves this screen's exact pixel sizing. */
 function Avatar({ uri, name, size = 48 }: { uri?: string; name?: string; size?: number }) {
   return (
@@ -88,18 +91,14 @@ function FriendCard({
   index,
   onMessage,
   messageBusy,
-  onRemove,
-  onBlock,
-  onReport,
+  onMore,
   onOpen,
 }: {
   friend: any;
   index: number;
   onMessage: (userId: string, name: string, picture?: string) => void;
   messageBusy: boolean;
-  onRemove: (userId: string, name: string) => void;
-  onBlock: (userId: string, name: string) => void;
-  onReport: (userId: string, name: string) => void;
+  onMore: (target: FriendActionTarget) => void;
   onOpen: (friend: any) => void;
 }) {
   const { t } = useAppTranslation();
@@ -111,37 +110,10 @@ function FriendCard({
   const userId = String(user?._id ?? "");
   const online = isOnline(userId) || !!user?.is_online;
 
-  const showActions = () => {
-    const options = [
-      t("friends.removeFriend"),
-      t("friends.blockUser"),
-      t("friends.reportUser"),
-      t("common.cancel"),
-    ];
-
-    if (Platform.OS === "ios") {
-      ActionSheetIOS.showActionSheetWithOptions(
-        { options, destructiveButtonIndex: 1, cancelButtonIndex: 3, title: name },
-        (idx) => {
-          if (idx === 0) onRemove(userId, name);
-          else if (idx === 1) onBlock(userId, name);
-          else if (idx === 2) onReport(userId, name);
-        }
-      );
-    } else {
-      Alert.alert(name, t("friends.chooseAction"), [
-        { text: t("friends.removeFriend"), onPress: () => onRemove(userId, name), style: "destructive" },
-        { text: t("friends.blockUser"), onPress: () => onBlock(userId, name), style: "destructive" },
-        { text: t("friends.reportUser"), onPress: () => onReport(userId, name) },
-        { text: t("common.cancel"), style: "cancel" },
-      ]);
-    }
-  };
-
   return (
     <FadeInView index={index}>
       <View style={styles.card}>
-        <Pressable style={styles.cardTapArea} onPress={() => onOpen(friend)}>
+        <PressableScale style={styles.cardTapArea} pressedScale={0.98} onPress={() => onOpen(friend)}>
           <View style={styles.avatarWrap}>
             <Avatar uri={user?.profile_picture} name={name} size={44} />
             {online ? (
@@ -160,10 +132,11 @@ function FriendCard({
               </Text>
             )}
           </View>
-        </Pressable>
+        </PressableScale>
         <View style={styles.cardActions}>
-          <Pressable
+          <PressableScale
             style={styles.iconBtn}
+            pressedScale={0.9}
             onPress={() => onMessage(userId, name, user?.profile_picture)}
             disabled={messageBusy}
             accessibilityLabel={t("friends.message")}
@@ -173,10 +146,16 @@ function FriendCard({
             ) : (
               <Icon name="chatbubble-outline" size={20} color={c.brandNavy} />
             )}
-          </Pressable>
-          <Pressable onPress={showActions} hitSlop={8} style={styles.iconBtn}>
+          </PressableScale>
+          <PressableScale
+            onPress={() => onMore({ userId, name })}
+            hitSlop={8}
+            pressedScale={0.9}
+            style={styles.iconBtn}
+            accessibilityLabel={t("friends.chooseAction")}
+          >
             <Icon name="ellipsis-horizontal" size={20} color={c.textMuted} />
-          </Pressable>
+          </PressableScale>
         </View>
       </View>
     </FadeInView>
@@ -318,107 +297,121 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
     staleTime: 60_000,
   });
 
+  const [actionTarget, setActionTarget] = useState<FriendActionTarget | null>(null);
+  const reportReasons = REPORT_REASON_KEYS.map((key) => t(key));
+
+  /** Optimistically drop matching rows; returns a rollback. */
+  const dropFrom = useCallback(
+    (key: readonly unknown[], match: (row: any) => boolean) => {
+      const prev = queryClient.getQueryData<any[]>(key);
+      if (Array.isArray(prev)) queryClient.setQueryData(key, prev.filter((row) => !match(row)));
+      return () => queryClient.setQueryData(key, prev);
+    },
+    [queryClient]
+  );
+
   const handleAccept = async (requestId: string) => {
-    await postAcceptFriendRequest(requestId);
-    queryClient.invalidateQueries({ queryKey: queryKeys.friends.requests });
-    queryClient.invalidateQueries({ queryKey: queryKeys.friends.list });
+    const rollback = dropFrom(queryKeys.friends.requests, (r) => r?._id === requestId);
+    try {
+      await postAcceptFriendRequest(requestId);
+      notify.success(t("friends.accepted"));
+    } catch (e: any) {
+      rollback();
+      notify.error(apiError(e, t("common.error")));
+    } finally {
+      queryClient.invalidateQueries({ queryKey: queryKeys.friends.requests });
+      queryClient.invalidateQueries({ queryKey: queryKeys.friends.list });
+    }
   };
 
   const handleReject = async (requestId: string) => {
-    await postRejectFriendRequest(requestId);
-    queryClient.invalidateQueries({ queryKey: queryKeys.friends.requests });
+    const rollback = dropFrom(queryKeys.friends.requests, (r) => r?._id === requestId);
+    try {
+      await postRejectFriendRequest(requestId);
+    } catch (e: any) {
+      rollback();
+      notify.error(apiError(e, t("common.error")));
+    } finally {
+      queryClient.invalidateQueries({ queryKey: queryKeys.friends.requests });
+    }
   };
 
   const handleCancelRequest = async (receiverId: string) => {
     setCancelBusy(true);
+    const rollback = dropFrom(
+      queryKeys.friends.sentRequests,
+      (r) => String(r?.receiverId?._id ?? r?.receiverId) === receiverId
+    );
     try {
       await apiClient.post(API_ROUTES.user.cancelFriendRequest, { receiverId });
-      queryClient.invalidateQueries({ queryKey: queryKeys.friends.sentRequests });
     } catch (e: any) {
-      Alert.alert(t("common.error"), e?.response?.data?.error ?? t("friends.couldNotCancel"));
+      rollback();
+      notify.error(apiError(e, t("friends.couldNotCancel")));
     } finally {
       setCancelBusy(false);
+      queryClient.invalidateQueries({ queryKey: queryKeys.friends.sentRequests });
     }
   };
 
-  const handleRemoveFriend = useCallback(async (friendId: string, name: string) => {
-    Alert.alert(t("friends.removeConfirmTitle"), t("friends.removeConfirmBody", { name }), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("friends.remove"),
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await apiClient.post(API_ROUTES.user.removeFriend, { friendId });
-            queryClient.invalidateQueries({ queryKey: queryKeys.friends.list });
-            Alert.alert(t("common.done"), t("friends.removedBody", { name }));
-          } catch (e: any) {
-            Alert.alert(t("common.error"), e?.response?.data?.error ?? t("friends.couldNotRemove"));
-          }
-        },
-      },
-    ]);
-  }, [queryClient, t]);
-
-  const handleBlockUser = useCallback(async (userId: string, name: string) => {
-    Alert.alert(t("friends.blockConfirmTitle"), t("friends.blockConfirmBody", { name }), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("friends.block"),
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await apiClient.post(API_ROUTES.user.blockUser, { userId });
-            queryClient.invalidateQueries({ queryKey: queryKeys.friends.list });
-            queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
-            Alert.alert(t("common.done"), t("friends.blockedBody", { name }));
-          } catch (e: any) {
-            Alert.alert(t("common.error"), e?.response?.data?.error ?? t("friends.couldNotBlock"));
-          }
-        },
-      },
-    ]);
-  }, [queryClient, t]);
-
-  const handleReportUser = useCallback((userId: string, name: string) => {
-    const reportReasons = REPORT_REASON_KEYS.map((key) => t(key));
-    if (Platform.OS === "ios") {
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          options: [...reportReasons, t("common.cancel")],
-          cancelButtonIndex: reportReasons.length,
-          title: t("friends.reportTitle", { name }),
-        },
-        async (idx) => {
-          if (idx >= reportReasons.length) return;
-          try {
-            await apiClient.post(API_ROUTES.user.reportUser, {
-              userId,
-              reason: reportReasons[idx],
-            });
-            Alert.alert(t("common.done"), t("friends.reportedBody"));
-          } catch (e: any) {
-            Alert.alert(t("common.error"), e?.response?.data?.error ?? t("friends.couldNotReport"));
-          }
+  // ponytail: undo = delay the remove call 5s; a refetch inside that window briefly re-shows the row.
+  const handleRemoveFriend = useCallback(
+    ({ userId, name }: FriendActionTarget) => {
+      const rollback = dropFrom(queryKeys.friends.list, (f) => friendUserId(f) === userId);
+      let undone = false;
+      const timer = setTimeout(async () => {
+        if (undone) return;
+        try {
+          await apiClient.post(API_ROUTES.user.removeFriend, { friendId: userId });
+        } catch (e: any) {
+          rollback();
+          notify.error(apiError(e, t("friends.couldNotRemove")));
+        } finally {
+          queryClient.invalidateQueries({ queryKey: queryKeys.friends.list });
         }
-      );
-    } else {
-      Alert.alert(t("friends.reportTitle", { name }), t("friends.pickReason"), [
-        ...reportReasons.map((reason) => ({
-          text: reason,
-          onPress: async () => {
-            try {
-              await apiClient.post(API_ROUTES.user.reportUser, { userId, reason });
-              Alert.alert(t("common.done"), t("friends.reportedBody"));
-            } catch (e: any) {
-              Alert.alert(t("common.error"), e?.response?.data?.error ?? t("friends.couldNotReport"));
-            }
+      }, 5000);
+      notify.success(t("friends.removedBody", { name }), {
+        durationMs: 5000,
+        action: {
+          label: t("common.undo", { defaultValue: "Undo" }),
+          onPress: () => {
+            undone = true;
+            clearTimeout(timer);
+            rollback();
           },
-        })),
-        { text: t("common.cancel"), style: "cancel" },
-      ]);
-    }
-  }, [t]);
+        },
+      });
+    },
+    [dropFrom, queryClient, t]
+  );
+
+  const handleBlockUser = useCallback(
+    async ({ userId, name }: FriendActionTarget) => {
+      const rollback = dropFrom(queryKeys.friends.list, (f) => friendUserId(f) === userId);
+      try {
+        await apiClient.post(API_ROUTES.user.blockUser, { userId });
+        notify.success(t("friends.blockedBody", { name }));
+        queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
+      } catch (e: any) {
+        rollback();
+        notify.error(apiError(e, t("friends.couldNotBlock")));
+      } finally {
+        queryClient.invalidateQueries({ queryKey: queryKeys.friends.list });
+      }
+    },
+    [dropFrom, queryClient, t]
+  );
+
+  const handleReportUser = useCallback(
+    async ({ userId }: FriendActionTarget, reason: string) => {
+      try {
+        await apiClient.post(API_ROUTES.user.reportUser, { userId, reason });
+        notify.success(t("friends.reportedBody"));
+      } catch (e: any) {
+        notify.error(apiError(e, t("friends.couldNotReport")));
+      }
+    },
+    [t]
+  );
 
   const handleMessage = useCallback(
     async (userId: string, name: string, picture?: string) => {
@@ -438,7 +431,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
             partner: { _id: userId, fullname: name, profile_picture: picture },
           });
         } else {
-          Alert.alert(t("common.error"), t("friends.couldNotOpenChat"));
+          notify.error(t("friends.couldNotOpenChat"));
         }
       } catch (e: any) {
         const msg =
@@ -446,7 +439,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
           e?.response?.data?.error ??
           e?.message ??
           t("friends.couldNotOpenChat");
-        Alert.alert(t("common.error"), String(msg));
+        notify.error(String(msg));
       } finally {
         setMessageBusy(false);
       }
@@ -499,9 +492,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
                   index={index}
                   onMessage={handleMessage}
                   messageBusy={messageBusy}
-                  onRemove={handleRemoveFriend}
-                  onBlock={handleBlockUser}
-                  onReport={handleReportUser}
+                  onMore={setActionTarget}
                   onOpen={setActiveFriend}
                 />
               ) : tabKey === "sent" ? (
@@ -638,6 +629,14 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
         </Pressable>
       ) : null}
       <View style={styles.body}>{renderTabBody()}</View>
+      <FriendActionsSheet
+        target={actionTarget}
+        reportReasons={reportReasons}
+        onClose={() => setActionTarget(null)}
+        onRemove={handleRemoveFriend}
+        onBlock={handleBlockUser}
+        onReport={handleReportUser}
+      />
     </View>
   );
 }

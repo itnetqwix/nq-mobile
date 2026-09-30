@@ -232,7 +232,7 @@ export const API_ROUTES = {
     getRecentTrainees: "/trainer/get-recent-trainees",
     getTraineeClips: "/trainer/get-trainee-clips",
     myStats: "/trainer/my-stats",
-    reviewReply: (sessionId: string) => `/trainer/reviews/${sessionId}/reply`,
+    reviewReplies: (sessionId: string) => `/trainer/reviews/${sessionId}/replies`,
     insights: "/trainer/insights",
     profile: "/trainer/profile",
     createMoneyRequest: "/trainer/create-money-request",

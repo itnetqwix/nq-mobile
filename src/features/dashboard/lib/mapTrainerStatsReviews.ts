@@ -24,8 +24,7 @@ export function mapTrainerStatsReviews(
       sessionRating: score,
       title: (trainee as { title?: string } | undefined)?.title || undefined,
       remarks: remarks ? String(remarks) : undefined,
-      coachReply: trainee?.coach_reply || undefined,
-      coachReplyAt: trainee?.coach_reply_at || undefined,
+      replies: trainee?.replies ?? [],
       updatedAt: row.updatedAt,
     });
   }
