@@ -28,7 +28,7 @@ export function MeetingTrainerOverflowMenu({ items, onSelect, disabled }: Props)
       <Pressable
         onPress={() => setOpen(true)}
         disabled={disabled}
-        hitSlop={8}
+        hitSlop={10}
         style={({ pressed }) => [
           styles.trigger,
           pressed && { opacity: 0.85 },
@@ -37,7 +37,7 @@ export function MeetingTrainerOverflowMenu({ items, onSelect, disabled }: Props)
         accessibilityRole="button"
         accessibilityLabel="More options"
       >
-        <Icon name="ellipsis-vertical" size={16} color={meetingTheme.text} />
+        <Icon name="ellipsis-vertical" size={14} color={meetingTheme.chromeIcon} />
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
@@ -74,14 +74,14 @@ export function MeetingTrainerOverflowMenu({ items, onSelect, disabled }: Props)
 
 const styles = StyleSheet.create({
   trigger: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: meetingTheme.surfaceElevated,
+    backgroundColor: meetingTheme.chromeBtnBg,
     borderWidth: 1,
-    borderColor: meetingTheme.border,
+    borderColor: meetingTheme.chromeBorder,
   },
   backdrop: {
     flex: 1,

@@ -27,15 +27,15 @@ export function MeetingRecordingTraineeNotice({
 }) {
   return (
     <View style={[styles.recordNotice, { top }]} pointerEvents="box-none">
-      <View style={styles.recordNoticeCard} pointerEvents="auto">
-        <Text style={styles.recordNoticeTitle}>Recording in progress</Text>
-        <Text style={styles.recordNoticeBody}>
-          They're recording a private copy of this session into their locker.
-        </Text>
-        <Pressable onPress={onDismiss} style={styles.recordNoticeBtn}>
-          <Text style={styles.recordNoticeBtnText}>Got it</Text>
-        </Pressable>
-      </View>
+      <Pressable
+        onPress={onDismiss}
+        style={styles.peerRecordPill}
+        accessibilityRole="alert"
+        accessibilityLabel="They're recording this session"
+      >
+        <View style={styles.peerRecordDot} />
+        <Text style={styles.peerRecordText}>They're recording</Text>
+      </Pressable>
     </View>
   );
 }
@@ -277,6 +277,28 @@ const styles = StyleSheet.create({
     zIndex: 60,
     elevation: 12,
     alignItems: "center",
+  },
+  peerRecordPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: meetingTheme.recordNoticeBg,
+    borderWidth: 1,
+    borderColor: meetingTheme.recordNoticeBorder,
+  },
+  peerRecordDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: meetingTheme.recordingDot,
+  },
+  peerRecordText: {
+    color: meetingTheme.text,
+    fontSize: 13,
+    fontWeight: "700",
   },
   recordNoticeCard: {
     maxWidth: 340,

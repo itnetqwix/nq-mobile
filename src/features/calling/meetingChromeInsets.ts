@@ -8,7 +8,7 @@ export const STAGE_TOP_CLEARANCE = 46;
 /** Height of the DualVideoStrip shown below clips in clip mode. */
 export const DUAL_VIDEO_STRIP_HEIGHT = 102;
 /** Default single-row annotation toolbar height before onLayout measurement. */
-export const ANNOTATION_TOOLBAR_HEIGHT = 56;
+export const ANNOTATION_TOOLBAR_HEIGHT = 44;
 
 export type MeetingChromeInsetInput = {
   safeTop: number;

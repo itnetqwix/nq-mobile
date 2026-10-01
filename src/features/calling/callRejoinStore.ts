@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   clearLiveLessonCrashContext,
   getLiveLessonCrashContext,
+  setLiveLessonCrashContext,
   type LiveLessonCrashContext,
 } from "./liveLessonCrashContext";
 
@@ -113,6 +114,7 @@ export function getActiveCallLesson(): { lessonId: string; partnerName?: string 
 export function startCallHeartbeat(lessonId: string, partnerName?: string) {
   let stopped = false;
   activeLesson = { lessonId, partnerName };
+  setLiveLessonCrashContext({ lessonId });
   const write = () => {
     if (stopped) return;
     const record: HeartbeatRecord = {

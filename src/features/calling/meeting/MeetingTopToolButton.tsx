@@ -41,11 +41,11 @@ const topToolStyles = StyleSheet.create({
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: meetingTheme.barBg,
+    backgroundColor: meetingTheme.chromeBtnBg,
     borderWidth: 1,
-    borderColor: meetingTheme.barBorder,
+    borderColor: meetingTheme.chromeBorder,
   },
   btnActive: {
-    borderColor: meetingTheme.text,
+    borderColor: meetingTheme.chromeIcon,
   },
 });

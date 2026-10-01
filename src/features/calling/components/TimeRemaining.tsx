@@ -343,6 +343,7 @@ const styles = StyleSheet.create({
   leading: {
     flexDirection: "row",
     alignItems: "center",
+    alignSelf: "stretch",
     gap: 6,
   },
   toolbar: {
@@ -368,14 +369,9 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     paddingHorizontal: 10,
     borderRadius: 999,
-    backgroundColor: meetingTheme.chipDefaultBg,
+    backgroundColor: meetingTheme.chromeBtnBg,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.14)",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
-    elevation: 2,
+    borderColor: meetingTheme.chromeBorder,
   },
   pillStarting: {
     borderColor: "rgba(46, 204, 113, 0.55)",
@@ -404,13 +400,13 @@ const styles = StyleSheet.create({
   },
   syncHint: {
     fontSize: 10,
-    color: "rgba(255, 255, 255, 0.45)",
+    color: meetingTheme.chromeIconMuted,
     fontStyle: "italic",
   },
   statusHintBelow: {
     marginTop: 4,
     fontSize: 10,
-    color: meetingTheme.textMuted,
+    color: meetingTheme.chromeTextMuted,
     maxWidth: 180,
     textAlign: "right",
   },

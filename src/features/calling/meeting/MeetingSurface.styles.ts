@@ -5,7 +5,7 @@ import { meetingTheme } from "../meetingTheme";
 export const meetingSurfaceStyles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: meetingTheme.background,
+    backgroundColor: meetingTheme.chromeBg,
   },
   peerScreenshotChip: {
     position: "absolute",

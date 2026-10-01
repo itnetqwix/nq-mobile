@@ -68,7 +68,12 @@ export function useCallDegradation({
             correlation_id: sessionId,
           });
         }
-        if (poorStreakRef.current >= poorThreshold) {
+        // Weak media on a live link is handled by adaptive tiering; a reconnect here
+        // tears down both phones' peer connections and makes quality worse.
+        const iceDown =
+          stats.iceConnectionState === "disconnected" ||
+          stats.iceConnectionState === "failed";
+        if (poorStreakRef.current >= poorThreshold && iceDown) {
           poorStreakRef.current = 0;
           recoverConnection();
         }

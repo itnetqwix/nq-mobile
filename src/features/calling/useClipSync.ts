@@ -411,9 +411,9 @@ export function useClipSync({
           setPlayingByClipId,
           setPlaybackRateByVideoId
         );
-        if (clips.length < 2) {
-          setLockMode(false);
-        }
+        // A new clip set never inherits the previous pair's lock.
+        lockModeRef.current = false;
+        setLockMode(false);
         flushPendingRemotePlay();
         return;
       }
@@ -1106,6 +1106,7 @@ export function useClipSync({
           return mb - ma;
         })
         .slice(0, 2);
+      const selectionChanged = !sameClipSelectionIds(selectedClipsRef.current, normalized);
       applyClipsToState(
         normalized,
         setSelectedClips,
@@ -1115,8 +1116,9 @@ export function useClipSync({
         setPlayingByClipId,
         setPlaybackRateByVideoId
       );
-      if (normalized.length < 2) {
-        clearLockMode(shouldEmit);
+      // A new clip set never inherits the previous pair's lock.
+      if (selectionChanged || normalized.length < 2) {
+        clearLockMode(shouldEmit && lockModeRef.current);
       }
       if (!shouldEmit) return;
       socket!.emit(CLIP_EVENTS.ON_VIDEO_SELECT, {

@@ -415,7 +415,12 @@ export function ClipPickerModal({
     if (sessionClips.length > 0) {
       opts.push({ key: "session", label: t("calling.clipPicker.sessionTab") });
     }
-    opts.push({ key: "locker", label: t("locker.myClips") });
+    opts.push({
+      key: "locker",
+      label: isTraineeAudience
+        ? t("locker.myClips")
+        : t("calling.clipPicker.myVideosTab", { defaultValue: "My Videos" }),
+    });
     if (!isTraineeAudience && tabCounts.trainee > 0) {
       opts.push({
         key: "trainee",
@@ -429,7 +434,7 @@ export function ClipPickerModal({
       opts.push({
         key: "library",
         label: t("calling.clipPicker.libraryTab", {
-          defaultValue: "Library",
+          defaultValue: "NetQwix Library",
         }),
       });
     }

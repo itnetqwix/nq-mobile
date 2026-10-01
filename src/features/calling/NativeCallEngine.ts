@@ -38,6 +38,12 @@ import {
   type LessonNetworkTier,
 } from "./lessonNetworkTier";
 import { isBenignWebRtcSignalingError } from "./webrtcSignalingErrors";
+import {
+  intervalPacketLossPct,
+  parseWebRtcStatsReport,
+  type InboundCounters,
+} from "./callQualityUtils";
+import { setLiveLessonCrashContext } from "./liveLessonCrashContext";
 import type {
   CallEngineStatus,
   CallParticipant,
@@ -154,6 +160,15 @@ export class NativeCallEngine {
   private rebuildInFlight = false;
   private lastRebuildAt = 0;
   private static readonly MIN_REBUILD_GAP_MS = 4_000;
+  /**
+   * ponytail: rolling-window cap on PC rebuilds — 21 rebuilds in 8 min preceded an iOS crash.
+   * Past the cap we only ICE-restart and stay "reconnecting"; upgrade path is exponential backoff.
+   */
+  private static readonly REBUILD_BUDGET = 3;
+  private static readonly REBUILD_WINDOW_MS = 60_000;
+  private rebuildTimestamps: number[] = [];
+  private deferredRebuildTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastInboundCounters: { gen: number; counters: InboundCounters } | null = null;
 
   constructor(cfg: NativeCallEngineConfig, events: NativeCallEngineEvents = {}) {
     this.socket = cfg.socket;
@@ -315,6 +330,10 @@ export class NativeCallEngine {
     this.disposed = true;
     this.setStatus("ended");
     this.clearIceDisconnectTimer();
+    if (this.deferredRebuildTimer) {
+      clearTimeout(this.deferredRebuildTimer);
+      this.deferredRebuildTimer = null;
+    }
 
     this.socketBindings.forEach((off) => off());
     this.socketBindings = [];
@@ -400,7 +419,13 @@ export class NativeCallEngine {
 
   private async applySenderBitrateCap(maxBitrate: number) {
     const pc = this.pc as RTCPeerConnection | null;
-    if (!pc?.getSenders) return;
+    if (!pc?.getSenders || this.disposed || this.rebuildInFlight) return;
+    if (
+      (pc as any).connectionState === "closed" ||
+      (pc as any).signalingState === "closed"
+    ) {
+      return;
+    }
     try {
       const senders = pc.getSenders();
       const videoSender = senders.find((s) => s.track?.kind === "video");
@@ -475,7 +500,7 @@ export class NativeCallEngine {
       ) {
         if (this.tryIceRestart()) return;
         log("ICE recovery — reconnecting peer after sustained disconnect");
-        this.reconnectPeer();
+        this.reconnectPeer("ice_timeout");
       }
     }, ms);
   }
@@ -668,7 +693,12 @@ export class NativeCallEngine {
       log("ON_CALL_JOIN received from peer", ui, action);
       this.remoteJoined = true;
       if (action === "renegotiate" && this.localStream) {
-        this.resetPeerConnectionForRenegotiation();
+        if (!this.resetPeerConnectionForRenegotiation("renegotiate")) {
+          this.deferRebuild(() => {
+            if (!this.resetPeerConnectionForRenegotiation("renegotiate")) return;
+            if (this.shouldInitiateOffer()) void this.createAndSendOffer();
+          });
+        }
         // Echo so the rejoiner (fresh PC, waiting to offer) hears us.
         this.emitJoin();
       }
@@ -892,7 +922,11 @@ export class NativeCallEngine {
     if (this.disposed) return;
     const st = this.status;
     if (st === "idle" || st === "ended" || st === "preparing") return;
-    this.rotatePeerIdentity();
+    // A rotated peerId/joinGeneration makes the partner renegotiate (full PC rebuild);
+    // on a live PC we only need to re-announce presence.
+    if ((this.pc as any)?.connectionState !== "connected") {
+      this.rotatePeerIdentity();
+    }
     this.emitJoin();
   }
 
@@ -902,7 +936,7 @@ export class NativeCallEngine {
   }
 
   /** Rebuild WebRTC after partner returns (optional — also handled on ON_CALL_JOIN). */
-  reconnectPeer(): void {
+  reconnectPeer(trigger: string = "recover"): void {
     if (this.disposed) return;
     const now = Date.now();
     if (this.rebuildInFlight) {
@@ -911,6 +945,15 @@ export class NativeCallEngine {
     }
     if (now - this.lastRebuildAt < NativeCallEngine.MIN_REBUILD_GAP_MS) {
       log("reconnectPeer skipped — min rebuild gap");
+      return;
+    }
+    if (!this.admitRebuild(trigger)) {
+      this.tryIceRestart();
+      this.setStatus("reconnecting");
+      this.deferRebuild(() => {
+        const st = (this.pc as any)?.connectionState as string | undefined;
+        if (st !== "connected") this.reconnectPeer(trigger);
+      });
       return;
     }
     this.rebuildInFlight = true;
@@ -944,14 +987,15 @@ export class NativeCallEngine {
   }
 
   /** Drop a dead connection so the next join can offer/answer. Keep local media. */
-  private resetPeerConnectionForRenegotiation(): void {
-    if (this.disposed) return;
+  private resetPeerConnectionForRenegotiation(trigger: string): boolean {
+    if (this.disposed) return false;
     const now = Date.now();
-    if (this.rebuildInFlight) return;
+    if (this.rebuildInFlight) return false;
     if (now - this.lastRebuildAt < NativeCallEngine.MIN_REBUILD_GAP_MS) {
       log("renegotiate rebuild skipped — min rebuild gap");
-      return;
+      return false;
     }
+    if (!this.admitRebuild(trigger)) return false;
     this.rebuildInFlight = true;
     this.lastRebuildAt = now;
     this.pcGeneration += 1;
@@ -971,6 +1015,38 @@ export class NativeCallEngine {
     } finally {
       this.rebuildInFlight = false;
     }
+    return true;
+  }
+
+  /** Rolling-window rebuild cap; tags the crash context with what triggered the rebuild. */
+  private admitRebuild(trigger: string): boolean {
+    const now = Date.now();
+    this.rebuildTimestamps = this.rebuildTimestamps.filter(
+      (t) => now - t < NativeCallEngine.REBUILD_WINDOW_MS
+    );
+    if (this.rebuildTimestamps.length >= NativeCallEngine.REBUILD_BUDGET) {
+      log("rebuild skipped — budget exhausted", trigger);
+      return false;
+    }
+    this.rebuildTimestamps.push(now);
+    setLiveLessonCrashContext({ recoveryTrigger: trigger });
+    return true;
+  }
+
+  /** Run `fn` once the min gap and rolling budget allow another rebuild. Latest call wins. */
+  private deferRebuild(fn: () => void): void {
+    if (this.disposed) return;
+    const now = Date.now();
+    const gapWait = this.lastRebuildAt + NativeCallEngine.MIN_REBUILD_GAP_MS - now;
+    const budgetWait =
+      this.rebuildTimestamps.length >= NativeCallEngine.REBUILD_BUDGET
+        ? this.rebuildTimestamps[0] + NativeCallEngine.REBUILD_WINDOW_MS - now
+        : 0;
+    if (this.deferredRebuildTimer) clearTimeout(this.deferredRebuildTimer);
+    this.deferredRebuildTimer = setTimeout(() => {
+      this.deferredRebuildTimer = null;
+      if (!this.disposed) fn();
+    }, Math.max(gapWait, budgetWait, 0) + 50);
   }
 
   private async drainPendingIce() {
@@ -998,7 +1074,15 @@ export class NativeCallEngine {
       (this.pc.signalingState === "have-local-offer" || !!this.pc.remoteDescription);
     if (blocked) {
       if (!allowRebuild || !this.localStream) return;
-      this.resetPeerConnectionForRenegotiation();
+      if (!this.resetPeerConnectionForRenegotiation("remote_offer_glare")) {
+        // Never drop the partner's offer — retry once the rebuild gap/budget allows.
+        this.deferRebuild(() => {
+          if (this.resetPeerConnectionForRenegotiation("remote_offer_glare")) {
+            void this.applyRemoteOffer(offer, false);
+          }
+        });
+        return;
+      }
       return this.applyRemoteOffer(offer, false);
     }
     if (!this.pc) {
@@ -1207,71 +1291,44 @@ export class NativeCallEngine {
     usingRelay: boolean;
   }> {
     const pc = this.pc as any;
-    if (!pc?.getStats) {
+    const gen = this.pcGeneration;
+    if (
+      !pc?.getStats ||
+      this.disposed ||
+      this.rebuildInFlight ||
+      pc.connectionState === "closed" ||
+      pc.signalingState === "closed"
+    ) {
       return {
         rttMs: null,
         jitterMs: null,
         packetLossPct: null,
-        iceConnectionState: "unknown",
+        iceConnectionState: pc?.iceConnectionState ?? "unknown",
         usingRelay: this.usingRelay,
       };
     }
     try {
       const report = await pc.getStats();
-      let rttMs: number | null = null;
-      let jitterMs: number | null = null;
-      let packetsLost = 0;
-      let packetsReceived = 0;
-
-      let relayLocal = false;
-      let relayRemote = false;
-
-      report.forEach((stat: any) => {
-        if (!stat) return;
-        if (
-          stat.type === "local-candidate" &&
-          String(stat.candidateType || stat.type) === "relay"
-        ) {
-          relayLocal = true;
-        }
-        if (
-          stat.type === "remote-candidate" &&
-          String(stat.candidateType || "") === "relay"
-        ) {
-          relayRemote = true;
-        }
-        if (
-          (stat.type === "candidate-pair" || stat.type === "candidatepair") &&
-          stat.nominated &&
-          typeof stat.currentRoundTripTime === "number"
-        ) {
-          rttMs = Math.round(stat.currentRoundTripTime * 1000);
-          if (stat.localCandidateType === "relay") relayLocal = true;
-          if (stat.remoteCandidateType === "relay") relayRemote = true;
-        }
-        if (stat.type === "inbound-rtp" && (stat.kind === "audio" || stat.kind === "video")) {
-          if (typeof stat.jitter === "number") {
-            jitterMs = Math.max(jitterMs ?? 0, Math.round(stat.jitter * 1000));
-          }
-          if (typeof stat.packetsLost === "number") {
-            packetsLost += stat.packetsLost;
-          }
-          if (typeof stat.packetsReceived === "number") {
-            packetsReceived += stat.packetsReceived;
-          }
-        }
-      });
-
-      const total = packetsLost + packetsReceived;
-      const packetLossPct =
-        total > 0 ? Math.min(100, (packetsLost / total) * 100) : null;
-      const ice = (this.pc as any)?.iceConnectionState as string | undefined;
-      this.usingRelay = relayLocal || relayRemote;
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) {
+        return {
+          rttMs: null,
+          jitterMs: null,
+          packetLossPct: null,
+          iceConnectionState: "unknown",
+          usingRelay: this.usingRelay,
+        };
+      }
+      const parsed = parseWebRtcStatsReport(report);
+      const prev =
+        this.lastInboundCounters?.gen === gen ? this.lastInboundCounters.counters : null;
+      const packetLossPct = intervalPacketLossPct(prev, parsed.counters);
+      this.lastInboundCounters = { gen, counters: parsed.counters };
+      this.usingRelay = parsed.usingRelay;
       return {
-        rttMs,
-        jitterMs,
+        rttMs: parsed.rttMs,
+        jitterMs: parsed.jitterMs,
         packetLossPct,
-        iceConnectionState: ice ?? "unknown",
+        iceConnectionState: (pc.iceConnectionState as string | undefined) ?? "unknown",
         usingRelay: this.usingRelay,
       };
     } catch {

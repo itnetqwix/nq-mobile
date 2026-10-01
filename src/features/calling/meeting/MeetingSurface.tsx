@@ -1276,31 +1276,10 @@ export function MeetingSurface({
 
   const handleTrainerOverflow = useCallback(
     (action: TrainerOverflowAction) => {
-      switch (action) {
-        case "lock":
-          handleToggleLock();
-          break;
-        case "audio":
-          openAudioOutputPicker();
-          break;
-        case "record":
-          if (instantRecording.localRecordingLive) {
-            if (instantRecording.requestStop) instantRecording.requestStop();
-            else instantRecording.stopTrainerRecording();
-          } else if (instantRecording.openStartFlow) {
-            instantRecording.openStartFlow();
-          } else {
-            instantRecording.toggleTrainerRecording();
-          }
-          break;
-        case "screenshots":
-          setScreenshotSheetOpen(true);
-          break;
-        default:
-          break;
-      }
+      if (action === "audio") openAudioOutputPicker();
+      else if (action === "screenshots") setScreenshotSheetOpen(true);
     },
-    [handleToggleLock, instantRecording, openAudioOutputPicker, setScreenshotSheetOpen]
+    [openAudioOutputPicker, setScreenshotSheetOpen]
   );
 
   // Android FLAG_SECURE while live — blocks OS/third-party recorders (banking-style).
@@ -1723,7 +1702,7 @@ export function MeetingSurface({
         setMeetingBounds({ width, height });
       }}
     >
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle="dark-content" />
 
       <MeetingIosPipHost
         stream={remoteStream}

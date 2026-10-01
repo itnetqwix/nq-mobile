@@ -18,7 +18,9 @@
         "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "378280665890-gdb7rkg1t181kksi0et73ridtrop0hnh.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "378280665890-gdb7rkg1t181kksi0et73ridtrop0hnh.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "1091317890785-h3crivkdgccmsi82th74b5p41p9dmr8e.apps.googleusercontent.com",
-        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "1091317890785-mhmf8e37ge3v57cqi6u5r6iffqtne9n7.apps.googleusercontent.com"
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "1091317890785-mhmf8e37ge3v57cqi6u5r6iffqtne9n7.apps.googleusercontent.com",
+        "SENTRY_ALLOW_FAILURE": "true",
+        "EXPO_PUBLIC_APP_ENV": "development"
       },
       "channel": "development"
     },
@@ -37,7 +39,9 @@
         "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "378280665890-gdb7rkg1t181kksi0et73ridtrop0hnh.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "378280665890-gdb7rkg1t181kksi0et73ridtrop0hnh.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "1091317890785-h3crivkdgccmsi82th74b5p41p9dmr8e.apps.googleusercontent.com",
-        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "1091317890785-mhmf8e37ge3v57cqi6u5r6iffqtne9n7.apps.googleusercontent.com"
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "1091317890785-mhmf8e37ge3v57cqi6u5r6iffqtne9n7.apps.googleusercontent.com",
+        "SENTRY_ALLOW_FAILURE": "true",
+        "EXPO_PUBLIC_APP_ENV": "preview"
       },
       "channel": "preview"
     },
@@ -57,7 +61,9 @@
         "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "378280665890-gdb7rkg1t181kksi0et73ridtrop0hnh.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "378280665890-gdb7rkg1t181kksi0et73ridtrop0hnh.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "1091317890785-h3crivkdgccmsi82th74b5p41p9dmr8e.apps.googleusercontent.com",
-        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "1091317890785-mhmf8e37ge3v57cqi6u5r6iffqtne9n7.apps.googleusercontent.com"
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "1091317890785-mhmf8e37ge3v57cqi6u5r6iffqtne9n7.apps.googleusercontent.com",
+        "SENTRY_ALLOW_FAILURE": "true",
+        "EXPO_PUBLIC_APP_ENV": "production"
       },
       "channel": "production"
     },

@@ -25,7 +25,9 @@ export type AnnotationTool =
   | "text";
 
 const STROKE_COLORS = [...meetingTheme.annotationStrokePalette];
-const ICON_SIZE = 20;
+const ICON_SIZE = 16;
+/** Keeps ~42px touch targets while buttons render at web-parity 30px. */
+const HIT_SLOP = 6;
 
 type Props = {
   tool: AnnotationTool;
@@ -130,6 +132,7 @@ export function MeetingAnnotationToolbar({
               haptics.impact();
               onToggleDrawing();
             }}
+            hitSlop={HIT_SLOP}
             style={[styles.chip, drawingEnabled && styles.chipActive]}
             accessibilityLabel={drawingEnabled ? "Stop drawing" : "Draw"}
             accessibilityRole="button"
@@ -150,6 +153,7 @@ export function MeetingAnnotationToolbar({
                     haptics.select();
                     onToolChange(t.id);
                   }}
+                  hitSlop={HIT_SLOP}
                   style={({ pressed }) => [
                     styles.toolBtn,
                     tool === t.id && styles.toolBtnActive,
@@ -175,6 +179,7 @@ export function MeetingAnnotationToolbar({
                     onUndo();
                   }}
                   disabled={!canUndo}
+                  hitSlop={HIT_SLOP}
                   style={({ pressed }) => [
                     styles.toolBtn,
                     !canUndo && styles.toolBtnDisabled,
@@ -190,35 +195,41 @@ export function MeetingAnnotationToolbar({
                   />
                 </Pressable>
               ) : null}
+            </>
+          ) : null}
 
-              {canLock && onToggleLock ? (
-                <Pressable
-                  onPress={() => {
-                    haptics.select();
-                    onToggleLock();
-                  }}
-                  style={({ pressed }) => [
-                    styles.toolBtn,
-                    lockMode && styles.toolBtnActive,
-                    pressed && styles.toolBtnPressed,
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={lockMode ? "Unlock dual scrub" : "Lock dual scrub"}
-                  accessibilityState={{ selected: lockMode }}
-                >
-                  <LockGlyph
-                    locked={lockMode}
-                    size={ICON_SIZE}
-                    color={lockMode ? meetingTheme.onPrimary : meetingTheme.text}
-                  />
-                </Pressable>
-              ) : null}
+          {canLock && onToggleLock ? (
+            <Pressable
+              onPress={() => {
+                haptics.select();
+                onToggleLock();
+              }}
+              hitSlop={HIT_SLOP}
+              style={({ pressed }) => [
+                styles.toolBtn,
+                lockMode && styles.toolBtnActive,
+                pressed && styles.toolBtnPressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={lockMode ? "Unlock dual scrub" : "Lock dual scrub"}
+              accessibilityState={{ selected: lockMode }}
+            >
+              <LockGlyph
+                locked={lockMode}
+                size={ICON_SIZE}
+                color={lockMode ? meetingTheme.onPrimary : meetingTheme.text}
+              />
+            </Pressable>
+          ) : null}
 
+          {drawingEnabled ? (
+            <>
               <Pressable
                 onPress={() => {
                   haptics.warning();
                   onClear();
                 }}
+                hitSlop={HIT_SLOP}
                 style={({ pressed }) => [styles.toolBtn, pressed && styles.toolBtnPressed]}
                 accessibilityRole="button"
                 accessibilityLabel="Eraser / clear drawings"
@@ -292,20 +303,20 @@ const styles = StyleSheet.create({
   rowShell: {
     maxWidth: "100%",
     borderRadius: 12,
-    backgroundColor: meetingTheme.toolbarBg,
+    backgroundColor: meetingTheme.annotationToolbarBg,
     overflow: "hidden",
   },
   rowContent: {
     flexDirection: "row",
     flexWrap: "nowrap",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 6,
   },
   chip: {
-    width: 36,
-    height: 36,
+    width: 30,
+    height: 30,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -315,8 +326,8 @@ const styles = StyleSheet.create({
     backgroundColor: meetingTheme.chipActiveGreen,
   },
   toolBtn: {
-    width: 36,
-    height: 36,
+    width: 30,
+    height: 30,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -333,15 +344,15 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   colorSwatchHit: {
-    width: 28,
-    height: 36,
+    width: 22,
+    height: 30,
     alignItems: "center",
     justifyContent: "center",
   },
   colorSwatch: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
     borderWidth: 1.5,
     borderColor: "transparent",
   },

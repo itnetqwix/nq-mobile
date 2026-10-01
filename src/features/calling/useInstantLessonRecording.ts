@@ -24,6 +24,7 @@ const FRAME_PROBE_ATTEMPTS = 5;
 const FRAME_PROBE_GAP_MS = 300;
 const AUTO_RETRY_MAX = 3;
 const AUTO_RETRY_MS = 1500;
+const PEER_RECORDING_NOTICE_MS = 2000;
 import { muxLessonRecordingUpload } from "./lessonRecordingCompose";
 import {
   LESSON_STAGE_FRAME_FPS_CAP,
@@ -113,6 +114,11 @@ export function useInstantLessonRecording({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [peerRecordingLive, setPeerRecordingLive] = useState(false);
   const [traineeNoticeOpen, setTraineeNoticeOpen] = useState(false);
+  useEffect(() => {
+    if (!traineeNoticeOpen) return;
+    const t = setTimeout(() => setTraineeNoticeOpen(false), PEER_RECORDING_NOTICE_MS);
+    return () => clearTimeout(t);
+  }, [traineeNoticeOpen]);
   const uploading = useRecordingUploadStore((s) =>
     Object.values(s.uploads).some(
       (u) => u.sessionId === sessionId && u.status === "uploading"

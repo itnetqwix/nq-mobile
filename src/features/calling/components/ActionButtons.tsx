@@ -107,7 +107,7 @@ export function ActionButtons({
           <Icon
             name={micEnabled ? "mic" : "mic-off"}
             size={ICON}
-            color={micEnabled ? meetingTheme.text : meetingTheme.white}
+            color={micEnabled ? meetingTheme.chromeIcon : meetingTheme.white}
           />
         </RoundButton>
 
@@ -120,12 +120,12 @@ export function ActionButtons({
           <Icon
             name={cameraEnabled ? "videocam" : "videocam-off"}
             size={ICON}
-            color={cameraEnabled ? meetingTheme.text : meetingTheme.white}
+            color={cameraEnabled ? meetingTheme.chromeIcon : meetingTheme.white}
           />
         </RoundButton>
 
         <RoundButton onPress={switchCamera} accessibilityLabel="Switch camera" haptic="select">
-          <Icon name="camera-reverse-outline" size={ICON} color={meetingTheme.text} />
+          <Icon name="camera-reverse-outline" size={ICON} color={meetingTheme.chromeIcon} />
         </RoundButton>
 
         {onToggleAudioRoute ? (
@@ -134,7 +134,7 @@ export function ActionButtons({
             accessibilityLabel={`Audio route ${audioRouteLabel ?? "Auto"}`}
             haptic="tap"
           >
-            <Icon name="volume-high-outline" size={ICON} color={meetingTheme.text} />
+            <Icon name="volume-high-outline" size={ICON} color={meetingTheme.chromeIcon} />
           </RoundButton>
         ) : null}
 
@@ -151,7 +151,7 @@ export function ActionButtons({
             <Icon
               name={cameraStripCollapsed ? "eye-outline" : "eye-off-outline"}
               size={ICON}
-              color={!cameraStripCollapsed ? meetingTheme.onPrimary : meetingTheme.text}
+              color={!cameraStripCollapsed ? meetingTheme.chromeActiveIcon : meetingTheme.chromeIcon}
             />
           </RoundButton>
         ) : null}
@@ -168,7 +168,7 @@ export function ActionButtons({
             <LockGlyph
               locked={!!clipLockActive}
               size={ICON}
-              color={clipLockActive ? meetingTheme.onPrimary : meetingTheme.text}
+              color={clipLockActive ? meetingTheme.chromeActiveIcon : meetingTheme.chromeIcon}
             />
           </RoundButton>
         ) : null}
@@ -187,7 +187,7 @@ export function ActionButtons({
             <Icon
               name="clapperboard"
               size={ICON}
-              color={inClipMode ? meetingTheme.onPrimary : meetingTheme.text}
+              color={inClipMode ? meetingTheme.chromeActiveIcon : meetingTheme.chromeIcon}
             />
           </RoundButton>
         ) : null}
@@ -202,7 +202,7 @@ export function ActionButtons({
             <Icon
               name="draw"
               size={ICON}
-              color={annotationArmed ? meetingTheme.onPrimary : meetingTheme.text}
+              color={annotationArmed ? meetingTheme.chromeActiveIcon : meetingTheme.chromeIcon}
             />
           </RoundButton>
         ) : null}
@@ -217,7 +217,7 @@ export function ActionButtons({
             <Icon
               name="camera-outline"
               size={ICON}
-              color={screenshotCapturing ? meetingTheme.iconMuted : meetingTheme.text}
+              color={screenshotCapturing ? meetingTheme.chromeIconMuted : meetingTheme.chromeIcon}
             />
           </RoundButton>
         ) : null}
@@ -302,9 +302,9 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     gap: 6,
     borderRadius: 999,
-    backgroundColor: meetingTheme.barBg,
+    backgroundColor: meetingTheme.chromeBg,
     borderWidth: 1,
-    borderColor: meetingTheme.barBorder,
+    borderColor: meetingTheme.chromeBorder,
     minHeight: ACTION_BAR_HEIGHT,
   },
   btn: {
@@ -313,9 +313,9 @@ const styles = StyleSheet.create({
     borderRadius: BTN / 2,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: meetingTheme.surfaceElevated,
+    backgroundColor: meetingTheme.chromeBtnBg,
     borderWidth: 1,
-    borderColor: meetingTheme.border,
+    borderColor: meetingTheme.chromeBorder,
   },
   btnWide: {
     width: "auto",
@@ -337,8 +337,8 @@ const styles = StyleSheet.create({
     borderColor: meetingTheme.danger,
   },
   btnActive: {
-    backgroundColor: meetingTheme.text,
-    borderColor: meetingTheme.text,
+    backgroundColor: meetingTheme.chromeActiveBg,
+    borderColor: meetingTheme.chromeActiveBg,
   },
   btnDisabled: {
     opacity: 0.45,

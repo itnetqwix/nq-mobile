@@ -173,7 +173,15 @@
       ],
       "@logrocket/react-native",
       "expo-video",
-      "expo-audio"
+      "expo-audio",
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "organization": "netqwix",
+          "project": "mobile-application"
+        }
+      ]
     ],
     "extra": {
       "eas": {

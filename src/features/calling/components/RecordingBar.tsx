@@ -2,7 +2,7 @@
  * Recording control cluster — web `MeetingRecordControl` chrome parity.
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { meetingTheme } from "../meetingTheme";
 import type { RecordingUiState } from "../useInstantLessonRecording";
@@ -14,7 +14,6 @@ type Props = {
   uiState: RecordingUiState;
   elapsedSeconds: number;
   disabled?: boolean;
-  peerRecording?: boolean;
   /** Capture quality ladder ≤ plan max. Hidden when < 2 options. */
   qualityOptions?: RecordingQualityTiers[];
   selectedQuality?: RecordingQualityTiers | null;
@@ -33,7 +32,7 @@ function formatElapsed(total: number) {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-function tierLabel(tier: RecordingQualityTiers): string {
+export function tierLabel(tier: RecordingQualityTiers): string {
   return tier === "2k" ? "2K" : tier;
 }
 
@@ -42,7 +41,6 @@ export function RecordingBar({
   uiState,
   elapsedSeconds,
   disabled = false,
-  peerRecording = false,
   qualityOptions = [],
   selectedQuality = null,
   onSelectQuality,
@@ -77,7 +75,7 @@ export function RecordingBar({
     return () => loop.stop();
   }, [pulse, uiState]);
 
-  if (!visible && !peerRecording) return null;
+  if (!visible) return null;
 
   const time = formatElapsed(elapsedSeconds);
   const showQualityPicker =
@@ -88,14 +86,6 @@ export function RecordingBar({
 
   return (
     <View style={styles.wrap} pointerEvents="box-none">
-      {peerRecording && uiState === "idle" ? (
-        <View style={[styles.chromeChip, styles.peerChip]} accessibilityRole="text">
-          <Text style={styles.peerLabel} maxFontSizeMultiplier={1.2}>
-            They’re recording
-          </Text>
-        </View>
-      ) : null}
-
       {showQualityPicker ? (
         // One chip that cycles tiers — a full tier row overflowed the top bar on phones.
         <Pressable
@@ -114,7 +104,7 @@ export function RecordingBar({
           <Text style={styles.qualityTextActive} maxFontSizeMultiplier={1.2}>
             {tierLabel(selectedQuality ?? qualityOptions[0])}
           </Text>
-          <Icon name="chevron-down" size={11} color={meetingTheme.white} />
+          <Icon name="chevron-down" size={11} color={meetingTheme.chromeIcon} />
         </Pressable>
       ) : null}
 
@@ -158,7 +148,7 @@ export function RecordingBar({
               accessibilityRole="button"
               accessibilityLabel="Pause recording"
             >
-              <Icon name="pause" size={12} color={meetingTheme.white} />
+              <Icon name="pause" size={12} color={meetingTheme.chromeIcon} />
             </Pressable>
           ) : uiState === "paused" && canPause ? (
             <Pressable
@@ -168,7 +158,7 @@ export function RecordingBar({
               accessibilityRole="button"
               accessibilityLabel="Resume recording"
             >
-              <Icon name="play" size={12} color={meetingTheme.white} />
+              <Icon name="play" size={12} color={meetingTheme.chromeIcon} />
             </Pressable>
           ) : null}
           <Pressable
@@ -186,41 +176,6 @@ export function RecordingBar({
   );
 }
 
-/** @deprecated Prefer RecordingBar with uiState props. */
-export function MeetingRecordingBarLegacy(props: {
-  active: boolean;
-  peerActive?: boolean;
-  onStop?: () => void;
-}) {
-  const [elapsed, setElapsed] = useState(0);
-  const startedAt = useRef<number | null>(null);
-  useEffect(() => {
-    if (!props.active) {
-      startedAt.current = null;
-      setElapsed(0);
-      return;
-    }
-    startedAt.current = Date.now();
-    const id = setInterval(() => {
-      if (!startedAt.current) return;
-      setElapsed(Math.floor((Date.now() - startedAt.current) / 1000));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [props.active]);
-  return (
-    <RecordingBar
-      visible={props.active || !!props.peerActive}
-      uiState={props.active ? "recording" : "idle"}
-      elapsedSeconds={elapsed}
-      peerRecording={!!props.peerActive && !props.active}
-      onStart={() => {}}
-      onPause={() => {}}
-      onResume={() => {}}
-      onStop={() => props.onStop?.()}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
   wrap: {
     flexDirection: "row",
@@ -233,7 +188,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
   },
   qualityTextActive: {
-    color: meetingTheme.white,
+    color: meetingTheme.chromeIcon,
     fontSize: 11,
     fontWeight: "700",
   },
@@ -244,17 +199,9 @@ const styles = StyleSheet.create({
     minHeight: 30,
     paddingHorizontal: 10,
     borderRadius: 999,
-    backgroundColor: meetingTheme.chipDefaultBg,
+    backgroundColor: meetingTheme.chromeBtnBg,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.14)",
-  },
-  peerChip: {
-    backgroundColor: meetingTheme.pillBgCollapsed,
-  },
-  peerLabel: {
-    color: "rgba(255, 255, 255, 0.85)",
-    fontSize: 11,
-    fontWeight: "700",
+    borderColor: meetingTheme.chromeBorder,
   },
   startBtn: {
     flexDirection: "row",
@@ -287,7 +234,7 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
     paddingRight: 6,
     borderRadius: 999,
-    backgroundColor: meetingTheme.chipDefaultBg,
+    backgroundColor: meetingTheme.chromeBtnBg,
     borderWidth: 1,
     borderColor: "rgba(239, 68, 68, 0.45)",
   },
@@ -304,7 +251,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#facc15",
   },
   timerLabel: {
-    color: meetingTheme.white,
+    color: meetingTheme.chromeIcon,
     fontSize: 12,
     fontWeight: "800",
     fontVariant: ["tabular-nums"],
@@ -313,9 +260,9 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 999,
-    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    backgroundColor: meetingTheme.chromeBg,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.2)",
+    borderColor: meetingTheme.chromeBorder,
     alignItems: "center",
     justifyContent: "center",
   },

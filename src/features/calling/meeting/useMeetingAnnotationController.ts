@@ -215,16 +215,11 @@ export function useMeetingAnnotationController({
     return () => cancelAnimationFrame(raf);
   }, [annotationSourcePane, clipFocusIndex, lockedDualClip, syncMeasuredAnnotationRect]);
 
+  // Closing must never clear strokes — only the toolbar Clear button does.
   const handleAnnotationToggle = useCallback(() => {
-    if (annotationToolbarOpen) {
-      setAnnotationToolbarOpen(false);
-      return;
-    }
-    if (annotationArmed) {
+    if (annotationToolbarOpen || annotationArmed) {
       setAnnotationArmed(false);
       setAnnotationToolbarOpen(false);
-      drawingSync.clearCanvas();
-      setAnnotationLayerKey((k) => k + 1);
       drawingSync.setTrainerDrawingEnabled(false);
       return;
     }
@@ -239,7 +234,6 @@ export function useMeetingAnnotationController({
       setAnnotationArmed(false);
       setAnnotationToolbarOpen(false);
       drawingSync.setTrainerDrawingEnabled(false);
-      setAnnotationLayerKey((k) => k + 1);
       return;
     }
     if (!drawUnlocked) return;

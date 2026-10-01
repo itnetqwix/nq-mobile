@@ -1,12 +1,11 @@
 import React from "react";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
 import {
   AnnotationToolbar,
 } from "../annotation";
 import { ActionButtons } from "../components/ActionButtons";
-import { ConnectionQualityPill } from "../components/ConnectionQualityPill";
 import { MeetingExtendChip } from "../components/MeetingExtendChip";
 import { RecordingBar } from "../components/RecordingBar";
 import { TimeRemaining } from "../components/TimeRemaining";
@@ -15,6 +14,7 @@ import {
   type TrainerOverflowAction,
 } from "../components/MeetingTrainerOverflowMenu";
 import { meetingTheme } from "../meetingTheme";
+import { brandImages } from "../../../constants/images";
 import { EXTEND_PROMPT_SECONDS } from "../sessionExtensionWindows";
 import type { ExtensionPhase } from "../sessionExtensionFlowLogic";
 import { LESSON_SESSION_PHASE } from "../../../lib/sessions/sessionContract";
@@ -47,6 +47,7 @@ type InstantRecordingChrome = {
   requestStop?: () => void;
   recordingUiState?: RecordingUiState;
   elapsedSeconds?: number;
+  canPauseRecording?: boolean;
   traineeNoticeOpen: boolean;
   dismissTraineeNotice: () => void;
   uploading: boolean;
@@ -141,7 +142,6 @@ export function MeetingChrome(props: {
     partnerInSession,
     reconnectFailed,
     chrome,
-    networkAdaptive,
     audioRoute,
     openAudioOutputPicker,
     instantRecording,
@@ -226,11 +226,7 @@ export function MeetingChrome(props: {
     recordingUiState === "recording" ||
     recordingUiState === "paused";
 
-  const showRecordingPeerOnly =
-    !!instantRecording.peerRecordingLive && recordingUiState === "idle";
-
-  const showRecordingControls =
-    showRecordingOptIn || showRecordingActive || showRecordingPeerOnly;
+  const showRecordingControls = showRecordingOptIn || showRecordingActive;
 
   const recordingBar = (
     <RecordingBar
@@ -241,13 +237,6 @@ export function MeetingChrome(props: {
         !!instantRecording.recordButtonDisabled &&
         !instantRecording.localRecordingLive
       }
-      peerRecording={
-        !!instantRecording.peerRecordingLive &&
-        !instantRecording.localRecordingLive
-      }
-      qualityOptions={instantRecording.captureQualityOptions}
-      selectedQuality={instantRecording.captureQuality}
-      onSelectQuality={instantRecording.setCaptureQuality}
       onStart={() => {
         if (instantRecording.openStartFlow) {
           instantRecording.openStartFlow();
@@ -284,7 +273,7 @@ export function MeetingChrome(props: {
           onPress={openAudioOutputPicker}
           label={`Audio: ${audioRoute.routeLabel}`}
         >
-          <Icon name="volume-high-outline" size={16} color={meetingTheme.text} />
+          <Icon name="volume-high-outline" size={16} color={meetingTheme.chromeIcon} />
         </MeetingTopToolButton>
       ) : null}
       {isTrainer && partnerInSession ? (
@@ -310,7 +299,7 @@ export function MeetingChrome(props: {
 
   return (
     <>
-      {!isTrainer && instantRecording.traineeNoticeOpen ? (
+      {instantRecording.traineeNoticeOpen ? (
         <MeetingRecordingTraineeNotice
           top={chrome.insets.top + 100}
           onDismiss={instantRecording.dismissTraineeNotice}
@@ -335,23 +324,6 @@ export function MeetingChrome(props: {
           onDismiss={() => instantRecording.clearGateLoadError?.()}
         />
       ) : null}
-
-      {/* Website parity: network quality sits on its own left row under the top tools. */}
-      <Animated.View
-        entering={topEnter}
-        pointerEvents="box-none"
-        style={{
-          position: "absolute",
-          top: chrome.topChrome + 38,
-          left: 12,
-          zIndex: 50,
-          elevation: 10,
-        }}
-      >
-        <ConnectionQualityPill
-          videoPausedForNetwork={networkAdaptive.videoPausedForNetwork}
-        />
-      </Animated.View>
 
       {/* Top chrome mirrors web: tool cluster + timer on the top-right lane. */}
       <Animated.View
@@ -400,7 +372,19 @@ export function MeetingChrome(props: {
             : undefined
         }
         onCrossThreshold={onTimerCrossThreshold}
-        toolbarSlot={showRecordingControls || showTraineeExtend || partnerInSession ? topToolbar : undefined}
+        leadingTools={
+          <Image
+            source={brandImages.netqwixFullLogo}
+            style={{ height: 26, width: 76 }}
+            resizeMode="contain"
+            accessibilityLabel="NetQwix"
+          />
+        }
+        toolbarSlot={
+          showRecordingControls || showTraineeExtend || partnerInSession
+            ? topToolbar
+            : undefined
+        }
         stackToolbarBelowTimer={false}
       />
       </Animated.View>

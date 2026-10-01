@@ -33,6 +33,7 @@ const DEFAULT_POOR_SAMPLES = 3;
 const MANUAL_VIDEO_OVERRIDE_MS = 120_000;
 const FAIR_SAMPLES_BEFORE_BANNER = 2;
 const POOR_SAMPLES_BEFORE_SLOW_MODE = 2;
+const GOOD_SAMPLES_BEFORE_NORMAL = 2;
 
 export function useAdaptiveLessonNetwork({
   enabled,
@@ -55,6 +56,7 @@ export function useAdaptiveLessonNetwork({
   );
   const poorStreakRef = useRef(0);
   const fairStreakRef = useRef(0);
+  const goodStreakRef = useRef(0);
   const manualVideoOverrideUntilRef = useRef(0);
   const pollMsRef = useRef(pollMsGood);
 
@@ -102,6 +104,7 @@ export function useAdaptiveLessonNetwork({
       setLocalBucket("poor");
       poorStreakRef.current = 0;
       fairStreakRef.current = 0;
+      goodStreakRef.current = 0;
       pollMsRef.current = pollMsDegraded;
       return;
     }
@@ -167,9 +170,14 @@ export function useAdaptiveLessonNetwork({
       } else {
         poorStreakRef.current = 0;
         fairStreakRef.current = 0;
-        setMode("normal");
-        pollMsRef.current = pollMsGood;
+        goodStreakRef.current += 1;
+        // Each tier change re-applies camera constraints; one good sample must not flap it.
+        if (goodStreakRef.current >= GOOD_SAMPLES_BEFORE_NORMAL) {
+          setMode("normal");
+          pollMsRef.current = pollMsGood;
+        }
       }
+      if (bucket === "poor" || bucket === "fair") goodStreakRef.current = 0;
 
       schedule(pollMsRef.current);
     };

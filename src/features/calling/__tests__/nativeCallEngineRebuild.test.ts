@@ -32,4 +32,22 @@ describe("NativeCallEngine rebuild serialization", () => {
     expect(src).toMatch(/tryIceRestart/);
     expect(src).toMatch(/restartIce/);
   });
+
+  it("caps rebuilds in a rolling window and tags the crash trigger", () => {
+    expect(src).toMatch(/REBUILD_BUDGET = 3/);
+    expect(src).toMatch(/admitRebuild\(trigger\)/);
+    expect(src).toMatch(/recoveryTrigger: trigger/);
+    expect(src).toMatch(/deferRebuild/);
+  });
+
+  it("does not rotate peer identity on a connected PC (avoids partner rebuild)", () => {
+    const body = src.slice(src.indexOf("rejoinSignal(): void"), src.indexOf("updateIceServers("));
+    expect(body).toMatch(/connectionState !== "connected"\) \{\s*this\.rotatePeerIdentity\(\)/);
+  });
+
+  it("skips getStats while a rebuild is in flight", () => {
+    const body = src.slice(src.indexOf("async getRealtimeNetworkStats"));
+    expect(body).toMatch(/this\.rebuildInFlight/);
+    expect(body).toMatch(/intervalPacketLossPct/);
+  });
 });
