@@ -16,6 +16,8 @@ export type PendingRecordingTake = {
   format: "webm" | "m4a" | "mp4";
   meta?: Record<string, unknown>;
   createdAt: number;
+  /** Server take of the last unfinished attempt; retries replace it. */
+  takeId?: string;
 };
 
 type Storage = Pick<typeof AsyncStorage, "getItem" | "setItem">;
@@ -42,6 +44,19 @@ export async function savePendingTake(
 ): Promise<void> {
   const list = (await read(storage)).filter((t) => t.localUri !== take.localUri);
   list.push(take);
+  await storage.setItem(PENDING_RECORDINGS_KEY, JSON.stringify(list));
+}
+
+/** Patch a queued take; no-op once it has left the queue (never re-adds). */
+export async function updatePendingTake(
+  localUri: string,
+  patch: Partial<PendingRecordingTake>,
+  storage: Storage = AsyncStorage
+): Promise<void> {
+  const list = await read(storage);
+  const idx = list.findIndex((t) => t.localUri === localUri);
+  if (idx < 0) return;
+  list[idx] = { ...list[idx], ...patch };
   await storage.setItem(PENDING_RECORDINGS_KEY, JSON.stringify(list));
 }
 

@@ -4,7 +4,11 @@ import { putFileToPresignedUrl } from "../../lib/presignedPut";
 import * as FileSystem from "expo-file-system/legacy";
 import { File, Paths } from "expo-file-system";
 import { uploadAllParts, withRetry } from "./recordingUploadParts";
-import { resumePendingTakes, type PendingRecordingTake } from "./pendingRecordingQueue";
+import {
+  resumePendingTakes,
+  updatePendingTake,
+  type PendingRecordingTake,
+} from "./pendingRecordingQueue";
 
 export type SessionRecordingFormat = "webm" | "m4a" | "mp4";
 
@@ -18,28 +22,33 @@ export async function requestSessionRecordingUpload(payload: {
   trainee: string;
   format?: SessionRecordingFormat;
   multipart?: boolean;
+  /** Unfinished take this attempt supersedes (server drops it). */
+  replaceTakeId?: string | null;
 }): Promise<{
   url?: string;
   key: string;
   uploadId?: string;
   multipart?: boolean;
+  takeId: string | null;
 }> {
   const res = await apiClient.post(API_ROUTES.report.addSessionRecording, {
     sessions: payload.sessions,
     trainee: payload.trainee,
     format: payload.format ?? "webm",
     ...(payload.multipart ? { multipart: true } : {}),
+    ...(payload.replaceTakeId ? { replace_take_id: payload.replaceTakeId } : {}),
   });
   const body = unwrap(res.data);
   const key = typeof body.key === "string" ? body.key : "";
+  const takeId = typeof body.take_id === "string" ? body.take_id : null;
   if (body.multipart === true && typeof body.uploadId === "string") {
-    return { key, uploadId: body.uploadId, multipart: true };
+    return { key, uploadId: body.uploadId, multipart: true, takeId };
   }
   const url = body?.url;
   if (!url || typeof url !== "string") {
     throw new Error("Could not prepare session recording upload.");
   }
-  return { url, key, multipart: false };
+  return { url, key, multipart: false, takeId };
 }
 
 const MULTIPART_PART_BYTES = 8 * 1024 * 1024;
@@ -81,13 +90,18 @@ export async function uploadSessionRecordingMultipart(opts: {
     display_surface?: string | null;
   };
   onProgress?: (fraction: number) => void;
+  replaceTakeId?: string | null;
+  /** Called with the new server take before any bytes upload. */
+  onTakeCreated?: (takeId: string | null) => Promise<void> | void;
 }): Promise<boolean> {
   const init = await requestSessionRecordingUpload({
     sessions: opts.sessions,
     trainee: opts.trainee,
     format: opts.format,
     multipart: true,
+    replaceTakeId: opts.replaceTakeId,
   });
+  await opts.onTakeCreated?.(init.takeId);
   if (!init.multipart || !init.uploadId || !init.key) {
     return false;
   }
@@ -180,6 +194,15 @@ export async function uploadRecordingTake(
   const meta = (take.meta ?? {}) as Parameters<
     typeof uploadSessionRecordingMultipart
   >[0]["meta"];
+  // Every attempt replaces the previous unfinished server take, so retries and
+  // resumes never pile up orphan takes the cron later marks "failed".
+  let replaceTakeId = take.takeId ?? null;
+  const remember = async (takeId: string | null) => {
+    if (!takeId) return;
+    replaceTakeId = takeId;
+    take.takeId = takeId;
+    await updatePendingTake(take.localUri, { takeId }).catch(() => undefined);
+  };
   const usedMultipart = await uploadSessionRecordingMultipart({
     sessions: take.sessions,
     trainee: take.trainee,
@@ -187,6 +210,8 @@ export async function uploadRecordingTake(
     format: take.format,
     meta,
     onProgress: opts?.onProgress,
+    replaceTakeId,
+    onTakeCreated: remember,
   });
   if (usedMultipart) return;
   // Presigned PUT URLs expire after 60s, so every attempt asks for a new one.
@@ -195,7 +220,9 @@ export async function uploadRecordingTake(
       sessions: take.sessions,
       trainee: take.trainee,
       format: take.format,
+      replaceTakeId,
     });
+    await remember(res.takeId);
     if (!res.url) throw new Error("Could not prepare session recording upload.");
     await uploadSessionRecordingFile(res.url, take.localUri, take.format);
     return res.key;

@@ -13,7 +13,8 @@ export type ExtensionAvailabilityCode =
   | "coach_outside_hours"
   | "slot_ends_soon"
   | "next_booking_conflict"
-  | "invalid_minutes";
+  | "invalid_minutes"
+  | "limit_reached";
 
 export type ExtensionQuote = {
   allowed: boolean;
@@ -110,13 +111,15 @@ async function postWithIdempotencyRetry<T>(
 export async function fetchSessionExtensionQuote(
   sessionId: string,
   minutes: number,
-  promoCode?: string
+  promoCode?: string,
+  paymentMethodHint?: string
 ): Promise<ExtensionQuote> {
   const res = await apiClient.get(API_ROUTES.trainee.sessionExtensionQuote, {
     params: {
       sessionId,
       minutes,
       ...(promoCode?.trim() ? { promoCode: promoCode.trim() } : {}),
+      ...(paymentMethodHint ? { paymentMethodHint } : {}),
     },
   });
   const data = (res.data as { data?: ExtensionQuote })?.data ?? res.data;

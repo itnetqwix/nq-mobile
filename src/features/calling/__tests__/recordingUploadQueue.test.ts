@@ -4,6 +4,7 @@ import {
   removePendingTake,
   resumePendingTakes,
   savePendingTake,
+  updatePendingTake,
   type PendingRecordingTake,
 } from "../pendingRecordingQueue";
 
@@ -94,6 +95,16 @@ describe("pending recording queue", () => {
     await removePendingTake("file:///a.mp4", storage);
     const left = JSON.parse(storage.map.get(PENDING_RECORDINGS_KEY)!);
     expect(left.map((t: PendingRecordingTake) => t.localUri)).toEqual(["file:///b.mp4"]);
+  });
+
+  it("remembers the server take id for retries, never re-adding an uploaded take", async () => {
+    const storage = memoryStorage();
+    await savePendingTake(take("file:///a.mp4"), storage);
+    await updatePendingTake("file:///a.mp4", { takeId: "take1" }, storage);
+    expect(JSON.parse(storage.map.get(PENDING_RECORDINGS_KEY)!)[0].takeId).toBe("take1");
+    await removePendingTake("file:///a.mp4", storage);
+    await updatePendingTake("file:///a.mp4", { takeId: "take2" }, storage);
+    expect(JSON.parse(storage.map.get(PENDING_RECORDINGS_KEY)!)).toEqual([]);
   });
 
   it("resumes uploads, keeps failures, drops missing or expired files", async () => {

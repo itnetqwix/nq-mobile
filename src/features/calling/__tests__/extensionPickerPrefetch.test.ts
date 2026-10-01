@@ -52,9 +52,21 @@ describe("extension picker prefetch", () => {
     expect(modal).toContain("ExtensionPickerPrefetch");
     expect(modal).toContain("prefetchGetCachedQuote");
     expect(modal).toContain("prefetchLoadOptions");
-    expect(modal).toContain("enrichPricing");
+    expect(modal).toContain("prefetchFetchQuote");
     expect(modal).toContain("meetingPrimaryBtn");
     expect(modal).toContain("meetingTheme.modalPrimary");
-    expect(modal).toContain("quoteLoading && !quote?.allowed");
+    expect(modal).toContain("disabledReason");
+  });
+
+  it("uses the server pricingQuote instead of a second pricing call", () => {
+    const modal = read("components/SessionExtensionModal.tsx");
+    expect(modal).not.toContain("fetchSessionPricingQuote");
+    expect(modal).not.toContain("enrichPricing");
+  });
+
+  it("prefetch cache expires so stale availability/price is revalidated", () => {
+    const hook = read("hooks/useExtensionPickerPrefetch.ts");
+    expect(hook).toContain("EXTENSION_CACHE_TTL_MS");
+    expect(hook).toContain("isQuoteFresh");
   });
 });

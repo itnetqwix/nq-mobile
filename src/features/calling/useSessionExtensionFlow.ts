@@ -556,8 +556,8 @@ export function useSessionExtensionFlow({
   /** Helper: fetch a fresh quote (used by the trainee modal to refresh price
    *  when the user toggles minutes before triggering /request). */
   const fetchQuote = useCallback(
-    (minutes: number, promoCode?: string) =>
-      fetchSessionExtensionQuote(sessionId, minutes, promoCode),
+    (minutes: number, promoCode?: string, paymentMethodHint?: string) =>
+      fetchSessionExtensionQuote(sessionId, minutes, promoCode, paymentMethodHint),
     [sessionId]
   );
 
