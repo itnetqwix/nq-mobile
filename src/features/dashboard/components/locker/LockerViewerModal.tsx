@@ -25,7 +25,7 @@ import { downloadVideoToLibrary } from "../../../../lib/media/downloadVideoToLib
 import { openPdfWithSystemFallback } from "../../../../lib/openPdfExternally";
 import { gamePlanShareUrl } from "../../../../lib/publicPdfShareUrl";
 import { WEB_APP_ORIGIN } from "../../../../config/env";
-import { resolvePdfForViewing } from "../../../../lib/resolvePdfForViewing";
+import { resolvePdfForViewingWithTimeout } from "../../../../lib/resolvePdfForViewing";
 import { LockerAudioPlayer } from "./LockerAudioPlayer";
 import { nextViewerPlaybackRate } from "../../../../components/media/NetQwixVideoControls";
 import {
@@ -102,14 +102,17 @@ type LockerVideoSurfaceProps = Omit<NativeMediaSurfaceProps, "mode" | "onError">
 /** Video surface that retries the alternate S3/CDN host before surfacing an error. */
 function LockerVideoSurface({ uri, onError, ...rest }: LockerVideoSurfaceProps) {
   const [activeUri, setActiveUri] = useState(uri);
+  const fallbackAttemptedRef = useRef(false);
 
   useEffect(() => {
     setActiveUri(uri);
+    fallbackAttemptedRef.current = false;
   }, [uri]);
 
   const handleError = useCallback(() => {
     const alt = getAlternatePlaybackUrl(activeUri);
-    if (alt && alt !== activeUri) {
+    if (!fallbackAttemptedRef.current && alt && alt !== activeUri) {
+      fallbackAttemptedRef.current = true;
       setActiveUri(alt);
       return;
     }
@@ -301,12 +304,14 @@ export function LockerViewerModal({
 
     void (async () => {
       try {
-        const resolved = await resolvePdfForViewing(currentUri);
+        const resolved = await resolvePdfForViewingWithTimeout(currentUri);
         if (cancelled) return;
         setPdfLocalUri(resolved.localUri);
         setPdfAccessUrl(resolved.accessUrl);
         setPdfFileUri(resolved.fileUri);
-        setLoading(false);
+        const canRenderInApp =
+          !!resolved.fileUri || resolved.localUri.startsWith("file://");
+        setLoading(canRenderInApp);
       } catch (e) {
         if (!cancelled) {
           setLoading(false);
@@ -586,9 +591,12 @@ export function LockerViewerModal({
                   <InAppPdfWebView
                     fileUri={pdfFileUri || pdfLocalUri!}
                     onReady={() => setLoading(false)}
-                    onError={() => {
-                      // Keep Open PDF available — in-app render can fail offline (CDN).
+                    onError={(message) => {
                       setLoading(false);
+                      setError(true);
+                      setErrorDetail(
+                        message || "The PDF preview could not be rendered."
+                      );
                     }}
                   />
                   <View style={styles.pdfIosOpenRow} pointerEvents="box-none">

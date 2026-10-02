@@ -223,8 +223,10 @@ export function MeetingChrome(props: {
 
   const showRecordingActive =
     instantRecording.localRecordingLive ||
+    recordingUiState === "starting" ||
     recordingUiState === "recording" ||
-    recordingUiState === "paused";
+    recordingUiState === "paused" ||
+    recordingUiState === "finalizing";
 
   const showRecordingControls = showRecordingOptIn || showRecordingActive;
 

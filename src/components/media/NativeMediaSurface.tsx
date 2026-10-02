@@ -8,6 +8,8 @@ import { immersiveMediaColors } from "../../theme";
 import { MediaLoadingOverlay } from "./MediaLoadingOverlay";
 import { NetQwixVideoControls } from "./NetQwixVideoControls";
 
+export const MEDIA_LOAD_TIMEOUT_MS = 25_000;
+
 export type NativeMediaSurfaceProps = {
   uri: string;
   mode: "image" | "video";
@@ -67,6 +69,8 @@ function NativeVideoPlayer({
   onToggleLandscape,
 }: NativeVideoPlayerProps) {
   const readyOnce = useRef(false);
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
   const [videoInitialLoading, setVideoInitialLoading] = useState(true);
   const [isBuffering, setIsBuffering] = useState(false);
   const [userPaused, setUserPaused] = useState(startPaused);
@@ -128,9 +132,22 @@ function NativeVideoPlayer({
     onReady?.();
   }, [onReady, isActive, startPaused, player]);
 
+  const failInitialLoad = useCallback(() => {
+    readyOnce.current = true;
+    setVideoInitialLoading(false);
+    setIsBuffering(false);
+    onErrorRef.current?.();
+  }, []);
+
+  useEffect(() => {
+    if (!videoInitialLoading) return;
+    const timer = setTimeout(failInitialLoad, MEDIA_LOAD_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [failInitialLoad, uri, videoInitialLoading]);
+
   useEventListener(player, "statusChange", ({ status }) => {
     if (status === "error") {
-      onError?.();
+      failInitialLoad();
       return;
     }
     if (status === "loading") {

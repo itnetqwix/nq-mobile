@@ -22,4 +22,19 @@ describe("resolveCaptureSize maxLongEdge", () => {
     });
     expect(size.longEdge).toBeLessThanOrEqual(360);
   });
+
+  it("preserves a tall phone screen aspect instead of forcing 9:16", () => {
+    const size = resolveCaptureSize({
+      planId: "pro_10gb",
+      deviceClass: "phone",
+      orientation: "portrait",
+      sourceW: 430,
+      sourceH: 932,
+      maxLongEdge: 720,
+    });
+
+    expect(size.height).toBe(720);
+    expect(size.width / size.height).toBeCloseTo(430 / 932, 2);
+    expect(size.width / size.height).not.toBeCloseTo(9 / 16, 2);
+  });
 });

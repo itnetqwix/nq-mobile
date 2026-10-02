@@ -46,6 +46,33 @@ export type ResolvedPdfForViewing = {
   readAccessDir: string | undefined;
 };
 
+export const PDF_RESOLVE_TIMEOUT_MS = 30_000;
+
+export async function resolvePdfForViewingWithTimeout(
+  sourceUri: string,
+  timeoutMs = PDF_RESOLVE_TIMEOUT_MS
+): Promise<ResolvedPdfForViewing> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    return await Promise.race([
+      resolvePdfForViewing(sourceUri),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () =>
+            reject(
+              new Error(
+                "Opening the PDF timed out. Check your connection and try again."
+              )
+            ),
+          timeoutMs
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /** Presigned GET when possible, then cache locally for in-app PDF preview. */
 export async function resolvePdfForViewing(sourceUri: string): Promise<ResolvedPdfForViewing> {
   let accessUrl = sourceUri;

@@ -55,6 +55,7 @@ import { Icon } from "@/components/ui";
 const STILL_ONLY_MIN_STRIP = 8;
 /** Delay before downloading remote clip for scrub filmstrip (avoids dual-clip + WebRTC saturation). */
 const REMOTE_SCRUB_CACHE_PREWARM_MS = 1500;
+export const CLIP_INITIAL_LOAD_TIMEOUT_MS = 25_000;
 
 export type ClipPlayerHandle = {
   play: () => Promise<void> | void;
@@ -333,6 +334,13 @@ export function ClipPlayer({
   useEffect(() => {
     setInitialLoading(true);
     setPlaybackError(false);
+    setMidPlayBuffering(false);
+    midPlayBufferingRef.current = false;
+    onMidPlayBufferingRef.current?.(false);
+    if (midPlayWaitingTimerRef.current) {
+      clearTimeout(midPlayWaitingTimerRef.current);
+      midPlayWaitingTimerRef.current = null;
+    }
     loadedRef.current = false;
     readyNotifiedRef.current = false;
     pendingPlayRef.current = isPlayingRef.current;
@@ -975,6 +983,11 @@ export function ClipPlayer({
 
   useEventListener(player, "statusChange", ({ status }) => {
     if (status === "error") {
+      if (midPlayWaitingTimerRef.current) {
+        clearTimeout(midPlayWaitingTimerRef.current);
+        midPlayWaitingTimerRef.current = null;
+      }
+      setMidPlayStall(false);
       setInitialLoading(false);
       setPlaybackError(true);
       return;
@@ -1004,6 +1017,16 @@ export function ClipPlayer({
       }
     }
   });
+
+  useEffect(() => {
+    if (!mediaUri || !initialLoading) return;
+    const timer = setTimeout(() => {
+      setMidPlayStall(false);
+      setInitialLoading(false);
+      setPlaybackError(true);
+    }, CLIP_INITIAL_LOAD_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [initialLoading, mediaUri, retryKey, setMidPlayStall]);
 
   useEventListener(player, "videoTrackChange", ({ videoTrack }) => {
     const size = videoTrack?.size;
@@ -1191,25 +1214,25 @@ export function ClipPlayer({
     setPlaybackError(false);
     setInitialLoading(true);
     setRetryKey((k) => k + 1);
-  }, []);
+    void player.replaceAsync({ uri: mediaUri }).catch(() => {
+      setInitialLoading(false);
+      setPlaybackError(true);
+    });
+  }, [mediaUri, player]);
 
-  if (!mediaUri && !playbackError) {
+  if (!mediaUri) {
     return (
       <View style={styles.wrap}>
-        <ClipPosterLayer uri={resolvedPoster} onError={() => setPosterFailed(true)} />
-        <View
-          style={[
-            styles.loadingChipWrap,
-            resolvedPoster ? styles.loadingChipWrapBottom : styles.loadingChipWrapCenter,
-          ]}
-          pointerEvents="none"
-        >
-          <View style={styles.loadingChip}>
-            <ActivityIndicator size="small" color="#fff" />
-            <Text style={styles.loadingChipText}>
-              {resolvedPoster ? "Preparing video…" : "Loading video…"}
-            </Text>
-          </View>
+        <View style={styles.errorOverlay}>
+          <Icon
+            name="alert-circle-outline"
+            size={28}
+            color={meetingTheme.clipMuted}
+          />
+          <Text style={styles.errorTitle}>Video unavailable</Text>
+          <Text style={styles.errorBody}>
+            This clip does not have a playable video source.
+          </Text>
         </View>
       </View>
     );

@@ -3,7 +3,14 @@
  */
 
 import React, { useEffect, useRef } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Animated,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { meetingTheme } from "../meetingTheme";
 import type { RecordingUiState } from "../useInstantLessonRecording";
 import type { RecordingQualityTiers } from "../recordingQuality";
@@ -123,6 +130,25 @@ export function RecordingBar({
         </Pressable>
       ) : null}
 
+      {visible &&
+      (uiState === "starting" || uiState === "finalizing") ? (
+        <View
+          style={styles.busyChip}
+          accessibilityRole="progressbar"
+          accessibilityLabel={
+            uiState === "starting"
+              ? "Starting recording"
+              : "Preparing recording"
+          }
+          accessibilityLiveRegion="polite"
+        >
+          <ActivityIndicator size="small" color={meetingTheme.chromeIcon} />
+          <Text style={styles.busyLabel} maxFontSizeMultiplier={1.2}>
+            {uiState === "starting" ? "Starting…" : "Preparing recording…"}
+          </Text>
+        </View>
+      ) : null}
+
       {visible && (uiState === "recording" || uiState === "paused") ? (
         <View
           style={[styles.liveChip, uiState === "paused" ? styles.livePaused : null]}
@@ -225,6 +251,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.2,
+  },
+  busyChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 30,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: meetingTheme.chromeBtnBg,
+    borderWidth: 1,
+    borderColor: meetingTheme.chromeBorder,
+  },
+  busyLabel: {
+    color: meetingTheme.chromeIcon,
+    fontSize: 11,
+    fontWeight: "700",
   },
   liveChip: {
     flexDirection: "row",

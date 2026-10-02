@@ -69,6 +69,13 @@ export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps)
   const pipTopSafe = p.chromeTop + 44;
 
   if (p.inLiveFocus) {
+    const focusSecondaryStream = p.isTrainer
+      ? () =>
+          p.meetingLayout.focusStream(
+            p.focusedIsLocal ? p.peerId : p.myId
+          )
+      : undefined;
+
     return (
       <DraggableVideoPip
         tileId={p.focusedIsLocal ? "remote" : "local"}
@@ -99,11 +106,9 @@ export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps)
         }}
         onHide={() => {}}
         onRestore={() => {}}
-        onExpand={
-          p.isTrainer
-            ? () => p.meetingLayout.focusStream(p.focusedIsLocal ? p.peerId : p.myId)
-            : undefined
-        }
+        focusOnTap={!!focusSecondaryStream}
+        onFocus={focusSecondaryStream}
+        onExpand={focusSecondaryStream}
         resizable={p.isTrainer}
         onSizeChange={(w, h) => {
           if (p.isTrainer) {

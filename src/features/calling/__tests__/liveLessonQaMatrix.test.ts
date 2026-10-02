@@ -229,4 +229,16 @@ describe("live lesson structural smoke", () => {
     const clipMini = read("components/ClipMiniPip.tsx");
     expect(clipMini).toContain("film-outline");
   });
+
+  it("shows explicit recording preparation states before upload progress", () => {
+    const recording = read("useInstantLessonRecording.ts");
+    const bar = read("components/RecordingBar.tsx");
+
+    expect(recording).toContain('"starting"');
+    expect(recording).toContain('"finalizing"');
+    expect(recording).toContain('setRecordingUiState("starting")');
+    expect(recording).toContain('setRecordingUiState("finalizing")');
+    expect(bar).toContain("Preparing recording…");
+    expect(bar).toContain("Starting…");
+  });
 });

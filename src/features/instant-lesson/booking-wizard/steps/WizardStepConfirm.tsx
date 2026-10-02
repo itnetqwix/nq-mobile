@@ -1,5 +1,13 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { Avatar, Icon } from "@/components/ui";
 import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../../theme";
 import { reviewContinueLabel } from "../constants";
@@ -34,6 +42,7 @@ type Props = {
   payableAmount: number;
   isSubmitting: boolean;
   onContinue: () => void;
+  showContinueButton?: boolean;
 };
 
 /** Web InstantReviewStep parity — last look before payment. */
@@ -53,6 +62,7 @@ export function WizardStepConfirm({
   payableAmount,
   isSubmitting,
   onContinue,
+  showContinueButton = true,
 }: Props) {
   const c = useThemeColors();
   const shared = useSharedStepStyles();
@@ -66,7 +76,6 @@ export function WizardStepConfirm({
       minute: "2-digit",
     })
   );
-  const isFree = payableAmount <= 0;
   const chargeTotal = chargeTotalDollars(pricingQuote) ?? payableAmount;
   const rows: Array<[string, string]> = [
     ["Session", "Instant lesson"],
@@ -135,21 +144,60 @@ export function WizardStepConfirm({
         complete. You can cancel from the waiting screen if they do not accept within 2 minutes.
       </Text>
 
-      <Pressable
-        testID="wizard-confirm-continue"
-        style={[shared.primaryBtn, (isSubmitting || (quoteLoading && !isFree)) && shared.btnDisabled]}
-        disabled={isSubmitting || (quoteLoading && !isFree)}
-        onPress={onContinue}
-        accessibilityRole="button"
-      >
-        {isSubmitting ? (
-          <ActivityIndicator color={c.brandTextOn} />
-        ) : (
-          <Icon name="flash" size={16} color={c.brandTextOn} />
-        )}
-        <Text style={shared.primaryBtnText}>{reviewContinueLabel(chargeTotal, isFree)}</Text>
-      </Pressable>
+      {showContinueButton ? (
+        <WizardConfirmButton
+          pricingQuote={pricingQuote}
+          payableAmount={payableAmount}
+          quoteLoading={quoteLoading}
+          isSubmitting={isSubmitting}
+          onContinue={onContinue}
+        />
+      ) : null}
     </View>
+  );
+}
+
+export function WizardConfirmButton({
+  pricingQuote,
+  payableAmount,
+  quoteLoading = false,
+  isSubmitting,
+  onContinue,
+  style,
+}: Pick<
+  Props,
+  | "pricingQuote"
+  | "payableAmount"
+  | "quoteLoading"
+  | "isSubmitting"
+  | "onContinue"
+> & {
+  style?: StyleProp<ViewStyle>;
+}) {
+  const c = useThemeColors();
+  const shared = useSharedStepStyles();
+  const isFree = payableAmount <= 0;
+  const chargeTotal = chargeTotalDollars(pricingQuote) ?? payableAmount;
+  const disabled = isSubmitting || (quoteLoading && !isFree);
+
+  return (
+    <Pressable
+      testID="wizard-confirm-continue"
+      style={[shared.primaryBtn, style, disabled && shared.btnDisabled]}
+      disabled={disabled}
+      onPress={onContinue}
+      accessibilityRole="button"
+      accessibilityState={{ disabled, busy: isSubmitting }}
+    >
+      {isSubmitting ? (
+        <ActivityIndicator color={c.brandTextOn} />
+      ) : (
+        <Icon name="flash" size={16} color={c.brandTextOn} />
+      )}
+      <Text style={shared.primaryBtnText}>
+        {reviewContinueLabel(chargeTotal, isFree)}
+      </Text>
+    </Pressable>
   );
 }
 

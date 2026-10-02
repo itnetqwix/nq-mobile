@@ -1,12 +1,12 @@
 import React from "react";
-import { Modal, ScrollView, View } from "react-native";
+import { Modal, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   pageSheetPaddingBottom,
   pageSheetPaddingTop,
   useOverlaySheetStyles,
 } from "../../../lib/ui/useOverlaySheetStyles";
-import { space } from "../../../theme";
+import { space, useThemedStyles } from "../../../theme";
 import { navigateToWalletSecurity, navigateToWalletTopUp } from "../../../navigation/navigationRef";
 import type { InstantLessonBookingWizardModalProps } from "./types";
 import { useInstantLessonBookingWizard } from "./useInstantLessonBookingWizard";
@@ -14,7 +14,10 @@ import { WizardHeader } from "./WizardHeader";
 import { WizardStepMotion } from "./WizardStepMotion";
 import { WizardTitleBlock } from "./WizardTitleBlock";
 import { WizardStepClips } from "./steps/WizardStepClips";
-import { WizardStepConfirm } from "./steps/WizardStepConfirm";
+import {
+  WizardConfirmButton,
+  WizardStepConfirm,
+} from "./steps/WizardStepConfirm";
 import { WizardStepDuration } from "./steps/WizardStepDuration";
 import { WizardStepPayment } from "./steps/WizardStepPayment";
 
@@ -24,7 +27,9 @@ import { WizardStepPayment } from "./steps/WizardStepPayment";
 export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }: InstantLessonBookingWizardModalProps) {
   const insets = useSafeAreaInsets();
   const overlay = useOverlaySheetStyles();
+  const styles = useStyles();
   const w = useInstantLessonBookingWizard({ visible, trainer, onDismiss });
+  const bottomPadding = pageSheetPaddingBottom(insets, 12);
 
   if (!trainer) return null;
 
@@ -41,7 +46,7 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
           overlay.root,
           {
             paddingTop: pageSheetPaddingTop(insets),
-            paddingBottom: pageSheetPaddingBottom(insets, 12),
+            paddingBottom: w.step === "confirm" ? 0 : bottomPadding,
           },
         ]}
       >
@@ -112,6 +117,7 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
               payableAmount={w.payableAmount}
               isSubmitting={w.submitIsPending}
               onContinue={w.goNext}
+              showContinueButton={false}
             />
           )}
 
@@ -139,7 +145,40 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
           </WizardStepMotion>
         </ScrollView>
         )}
+
+        {w.step === "confirm" ? (
+          <View
+            testID="wizard-confirm-footer"
+            style={[styles.stickyFooter, { paddingBottom: bottomPadding }]}
+          >
+            <WizardConfirmButton
+              pricingQuote={w.durationPreviewQuote}
+              payableAmount={w.payableAmount}
+              quoteLoading={w.durationQuoteLoading}
+              isSubmitting={w.submitIsPending}
+              onContinue={w.goNext}
+              style={styles.footerButton}
+            />
+          </View>
+        ) : null}
       </View>
     </Modal>
+  );
+}
+
+function useStyles() {
+  return useThemedStyles((c) =>
+    StyleSheet.create({
+      stickyFooter: {
+        paddingHorizontal: space.md,
+        paddingTop: space.sm,
+        backgroundColor: c.surfaceElevated,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: c.border,
+      },
+      footerButton: {
+        marginTop: 0,
+      },
+    })
   );
 }

@@ -28,6 +28,7 @@ import {
   type PipAvoidBand,
   type PipEdge,
 } from "../pipDragMath";
+import { shouldCapturePipTap } from "../pipGesture";
 
 export type { PipAvoidBand, PipEdge };
 export {
@@ -225,7 +226,11 @@ export function DraggableVideoPip({
   const responder = useMemo(
     () =>
       PanResponder.create({
-        onStartShouldSetPanResponder: () => false,
+        // Claim a plain tap when this tile can focus. Previously the responder
+        // only activated after movement, so the tap-to-focus release path was
+        // unreachable unless the trainer first dragged the tile.
+        onStartShouldSetPanResponder: () =>
+          shouldCapturePipTap(latest.current),
         onMoveShouldSetPanResponder: (_, gesture) =>
           !latest.current.disabled &&
           !latest.current.isHidden &&

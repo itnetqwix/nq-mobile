@@ -61,3 +61,9 @@ export function detectMobileOrientation(): "portrait" | "landscape" {
   const { width, height } = Dimensions.get("window");
   return height >= width ? "portrait" : "landscape";
 }
+
+/** Logical screen dimensions preserve the same aspect as native screen capture. */
+export function detectMobileScreenSize(): { width: number; height: number } {
+  const { width, height } = Dimensions.get("screen");
+  return { width, height };
+}

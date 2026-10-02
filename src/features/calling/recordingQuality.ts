@@ -113,6 +113,24 @@ function even(n: number): number {
   return x % 2 === 0 ? x : x - 1;
 }
 
+function sizeForSourceAspect(
+  longEdge: number,
+  sourceW: number,
+  sourceH: number
+): { width: number; height: number } | null {
+  if (sourceW <= 0 || sourceH <= 0) return null;
+  if (sourceH >= sourceW) {
+    return {
+      width: even((longEdge * sourceW) / sourceH),
+      height: even(longEdge),
+    };
+  }
+  return {
+    width: even(longEdge),
+    height: even((longEdge * sourceH) / sourceW),
+  };
+}
+
 export function resolveCaptureSize(opts: {
   planId: unknown;
   deviceClass?: RecordingDeviceClass;
@@ -145,9 +163,14 @@ export function resolveCaptureSize(opts: {
     orientation === "portrait" ||
     (orientation !== "landscape" && opts.deviceClass === "phone");
 
+  const sourceAspectSize = sizeForSourceAspect(longEdge, srcW, srcH);
   let width: number;
   let height: number;
-  if (preferPortrait) {
+  if (sourceAspectSize) {
+    // Screen recordings must keep the actual device/stage aspect. Forcing a
+    // tall phone display into 9:16 visibly squashes the captured lesson.
+    ({ width, height } = sourceAspectSize);
+  } else if (preferPortrait) {
     height = even(longEdge);
     width = even((height * 9) / 16);
   } else if (longEdge <= 360) {

@@ -32,4 +32,16 @@ describe("booking clips web parity", () => {
     const hook = read("booking-wizard/useInstantLessonBookingWizard.ts");
     expect(hook).not.toContain("Limit reached");
   });
+
+  it("keeps the step-three request CTA outside the scrolling review content", () => {
+    const modal = read(
+      "booking-wizard/InstantLessonBookingWizardModal.tsx"
+    );
+    const scrollEnd = modal.indexOf("</ScrollView>");
+    const footer = modal.indexOf('testID="wizard-confirm-footer"');
+
+    expect(scrollEnd).toBeGreaterThan(-1);
+    expect(footer).toBeGreaterThan(scrollEnd);
+    expect(modal).toContain("showContinueButton={false}");
+  });
 });

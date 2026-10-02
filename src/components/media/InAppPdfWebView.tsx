@@ -4,11 +4,19 @@
  */
 
 import * as FileSystem from "expo-file-system/legacy";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 
 import { buildPdfJsViewerHtml } from "../../lib/pdfJsViewerHtml";
+
+export const PDF_RENDER_TIMEOUT_MS = 25_000;
 
 type Props = {
   /** Local file:// URI of a validated PDF. */
@@ -33,14 +41,28 @@ export function InAppPdfWebView({ fileUri, onReady, onError }: Props) {
   const webRef = useRef<WebView>(null);
   const onReadyRef = useRef(onReady);
   const onErrorRef = useRef(onError);
+  const settledRef = useRef(false);
   onReadyRef.current = onReady;
   onErrorRef.current = onError;
 
   const sourceFile = useMemo(() => ensureFileUri(fileUri), [fileUri]);
   const shellHtml = useMemo(() => buildPdfJsViewerHtml("", "inject"), []);
 
+  const reportReady = useCallback(() => {
+    if (settledRef.current) return;
+    settledRef.current = true;
+    onReadyRef.current?.();
+  }, []);
+
+  const reportError = useCallback((message: string) => {
+    if (settledRef.current) return;
+    settledRef.current = true;
+    onErrorRef.current?.(message);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
+    settledRef.current = false;
     setBase64(null);
     setBootError(null);
     setShellReady(false);
@@ -59,7 +81,7 @@ export function InAppPdfWebView({ fileUri, onReady, onError }: Props) {
         const msg = e instanceof Error ? e.message : "PDF preview failed.";
         if (!cancelled) {
           setBootError(msg);
-          onErrorRef.current?.(msg);
+          reportError(msg);
         }
       }
     })();
@@ -67,7 +89,14 @@ export function InAppPdfWebView({ fileUri, onReady, onError }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [sourceFile]);
+  }, [reportError, sourceFile]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      reportError("PDF preview timed out. Check your connection and try again.");
+    }, PDF_RENDER_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [reportError, sourceFile]);
 
   useEffect(() => {
     if (!shellReady || !base64 || !webRef.current) return;
@@ -95,8 +124,10 @@ export function InAppPdfWebView({ fileUri, onReady, onError }: Props) {
   const onMessage = (ev: WebViewMessageEvent) => {
     const data = String(ev.nativeEvent.data ?? "");
     if (data === "shell-ready") setShellReady(true);
-    else if (data === "ready") onReadyRef.current?.();
-    else if (data.startsWith("error:")) onErrorRef.current?.(data.slice(6) || "render");
+    else if (data === "ready") reportReady();
+    else if (data.startsWith("error:")) {
+      reportError(data.slice(6) || "PDF preview failed to render.");
+    }
   };
 
   if (bootError) {
@@ -129,8 +160,8 @@ export function InAppPdfWebView({ fileUri, onReady, onError }: Props) {
       domStorageEnabled
       setSupportMultipleWindows={false}
       onMessage={onMessage}
-      onError={() => onErrorRef.current?.("webview")}
-      onHttpError={() => onErrorRef.current?.("http")}
+      onError={() => reportError("PDF preview could not start.")}
+      onHttpError={() => reportError("PDF preview resources could not load.")}
     />
   );
 }

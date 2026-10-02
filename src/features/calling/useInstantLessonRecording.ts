@@ -58,6 +58,7 @@ import {
 import {
   detectMobileDeviceClass,
   detectMobileOrientation,
+  detectMobileScreenSize,
   scaleFrameUrisToCaptureSize,
 } from "./scaleRecordingFrames";
 import type { StageFrameCaptureOpts } from "./useMeetingScreenshot";
@@ -69,7 +70,12 @@ export const INSTANT_RECORDING_CAPTURE_ENABLED = true;
 
 const CAPTURE_QUALITY_PREF_KEY = "nq.recording.captureQuality.";
 
-export type RecordingUiState = "idle" | "recording" | "paused";
+export type RecordingUiState =
+  | "idle"
+  | "starting"
+  | "recording"
+  | "paused"
+  | "finalizing";
 
 type RecordingGate = {
   can_record: boolean;
@@ -487,6 +493,7 @@ export function useInstantLessonRecording({
       return;
     }
     finalizeInFlightRef.current = true;
+    setRecordingUiState("finalizing");
     const silent = !!opts?.silent;
     try {
       // Keep intentionalCaptureRef until native/view-shot stop finishes so
@@ -516,7 +523,6 @@ export function useInstantLessonRecording({
           clearIntentionalCapture();
         }
         setLocalRecordingLive(false);
-        setRecordingUiState("idle");
         accumulatedMsRef.current = 0;
         segmentStartedAtRef.current = null;
         setElapsedSeconds(0);
@@ -535,10 +541,13 @@ export function useInstantLessonRecording({
           captureMetaRef.current ||
           (() => {
             const deviceClass = detectMobileDeviceClass();
+            const screen = detectMobileScreenSize();
             const size = resolveCaptureSize({
               planId: gate?.plan_id || "plus_5gb",
               deviceClass,
               orientation: detectMobileOrientation(),
+              sourceW: screen.width,
+              sourceH: screen.height,
             });
             return { ...size, device_class: deviceClass };
           })();
@@ -563,7 +572,6 @@ export function useInstantLessonRecording({
       const durationSeconds = readElapsedSeconds();
       startedRef.current = false;
       setLocalRecordingLive(false);
-      setRecordingUiState("idle");
       accumulatedMsRef.current = 0;
       segmentStartedAtRef.current = null;
       setElapsedSeconds(0);
@@ -584,10 +592,13 @@ export function useInstantLessonRecording({
         captureMetaRef.current ||
         (() => {
           const deviceClass = detectMobileDeviceClass();
+          const screen = detectMobileScreenSize();
           const size = resolveCaptureSize({
             planId: gate?.plan_id || "plus_5gb",
             deviceClass,
             orientation: detectMobileOrientation(),
+            sourceW: screen.width,
+            sourceH: screen.height,
             maxLongEdge:
               gate?.recording_max_height && gate.recording_max_height > 0
                 ? gate.recording_max_height
@@ -637,6 +648,7 @@ export function useInstantLessonRecording({
       if (!silent) Alert.alert("Recording", msg);
     } finally {
       finalizeInFlightRef.current = false;
+      setRecordingUiState("idle");
     }
   }, [
     clearIntentionalCapture,
@@ -760,6 +772,8 @@ export function useInstantLessonRecording({
   const beginRecording = useCallback(
     async (opts?: { manual?: boolean }): Promise<boolean> => {
       const manual = !!opts?.manual;
+      setRecordingUiState("starting");
+      try {
       let gateSnap = gate;
       if (!gateSnap?.can_record) {
         gateSnap = await refreshGate();
@@ -777,6 +791,7 @@ export function useInstantLessonRecording({
       }
       ensureMicOn?.();
       const deviceClass = detectMobileDeviceClass();
+      const screen = detectMobileScreenSize();
       const chosenLong =
         captureQualityRef.current
           ? longEdgeForTier(captureQualityRef.current)
@@ -787,6 +802,8 @@ export function useInstantLessonRecording({
         planId: gateSnap.plan_id || "plus_5gb",
         deviceClass,
         orientation: detectMobileOrientation(),
+        sourceW: screen.width,
+        sourceH: screen.height,
         maxLongEdge:
           chosenLong && chosenLong > 0
             ? Math.min(
@@ -953,6 +970,26 @@ export function useInstantLessonRecording({
       autoRetryCountRef.current = 0;
       clearAutoRetryTimer();
       return true;
+      } catch (error) {
+        startedRef.current = false;
+        clearIntentionalCapture(0);
+        if (insecureHoldActiveRef.current) {
+          releaseLessonCaptureInsecureHold();
+          insecureHoldActiveRef.current = false;
+        }
+        captureMetaRef.current = null;
+        if (manual) {
+          Alert.alert(
+            "Recording",
+            error instanceof Error
+              ? error.message
+              : "Couldn't start recording. Try again."
+          );
+        }
+        return false;
+      } finally {
+        if (!startedRef.current) setRecordingUiState("idle");
+      }
     },
     [
       bothInLesson,
@@ -1139,7 +1176,13 @@ export function useInstantLessonRecording({
   }, [finalizeAndUpload, recordingUiState]);
 
   const openStartFlow = useCallback(() => {
-    if (localRecordingLive || startedRef.current) return;
+    if (
+      localRecordingLive ||
+      startedRef.current ||
+      recordingUiState !== "idle"
+    ) {
+      return;
+    }
     if (!canRecord) {
       setUpgradePromptOpen(true);
       return;
@@ -1150,7 +1193,12 @@ export function useInstantLessonRecording({
       return;
     }
     setConsentOpen(true);
-  }, [autoStartFromJoinOptIn, canRecord, localRecordingLive]);
+  }, [
+    autoStartFromJoinOptIn,
+    canRecord,
+    localRecordingLive,
+    recordingUiState,
+  ]);
 
   const toggleRecording = useCallback(() => {
     if (localRecordingLive || startedRef.current) {
@@ -1204,7 +1252,10 @@ export function useInstantLessonRecording({
 
   const showRecordingBar =
     INSTANT_RECORDING_CAPTURE_ENABLED &&
-    (localRecordingLive || peerRecordingLive);
+    (localRecordingLive ||
+      peerRecordingLive ||
+      recordingUiState === "starting" ||
+      recordingUiState === "finalizing");
 
   const showRecordingOptIn =
     INSTANT_RECORDING_CAPTURE_ENABLED &&
@@ -1214,14 +1265,21 @@ export function useInstantLessonRecording({
       lessonTimerStatus === "paused" ||
       lessonTimerStatus === "waiting");
 
-  const recordButtonDisabled = !canRecord;
+  const recordButtonDisabled =
+    !canRecord ||
+    recordingUiState === "starting" ||
+    recordingUiState === "finalizing";
   const recordButtonTitle = !canRecord
     ? recordBlockedMessage
     : recordingUiState === "recording"
         ? "Recording…"
         : recordingUiState === "paused"
           ? "Paused"
-          : "Record";
+          : recordingUiState === "starting"
+            ? "Starting…"
+            : recordingUiState === "finalizing"
+              ? "Preparing recording…"
+              : "Record";
 
   const replayRecordingSocketState = useCallback(() => {
     if (!startedRef.current && !localRecordingLive) return;
