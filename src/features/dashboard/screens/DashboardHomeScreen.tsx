@@ -83,6 +83,8 @@ import { ProfilePhotoRequiredBanner } from "../components/shared/ProfilePhotoReq
 import { ReferFriendsBanner } from "../components/shared/ReferFriendsBanner";
 import { LiveLessonDashboardBanners } from "../../calling/components/LiveLessonDashboardBanners";
 import { TrainerProfileModal } from "../../bookexpert/components/TrainerProfileModal";
+import { TraineeProfileModal } from "../../students/components/TraineeProfileModal";
+import { useTraineeActions } from "../../students/hooks/useTraineeActions";
 import { InstantLessonBookingWizardModal } from "../../instant-lesson/booking-wizard";
 import { ScheduledBookingWizardModal } from "../../scheduled-booking/ScheduledBookingWizardModal";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -376,6 +378,8 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
   const styles = useDashboardHomeStyles();
   const [aiOpen, setAiOpen] = useState(false);
   const [profileTrainer, setProfileTrainer] = useState<Record<string, unknown> | null>(null);
+  const [profileTrainee, setProfileTrainee] = useState<Record<string, unknown> | null>(null);
+  const traineeActions = useTraineeActions();
   const [wizardTrainer, setWizardTrainer] = useState<Record<string, unknown> | null>(null);
   const [scheduleTrainer, setScheduleTrainer] = useState<Record<string, unknown> | null>(null);
   const { user, accountType, patchUser } = useAuth();
@@ -1039,7 +1043,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
               onOpenSessions={() => openFeature("upcoming-sessions")}
               onOpenClips={() => openShell("clips")}
               onOpenStudents={() => openFeature("students")}
-              onSelectRecentTrainee={() => openFeature("students")}
+              onSelectRecentTrainee={setProfileTrainee}
               onOpenSurface={openShell}
               onOpenReviews={() => openShell("trainerReviews")}
               onSessionPress={openSession}
@@ -1062,6 +1066,17 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
       <Modal visible={aiOpen} animationType="slide" onRequestClose={() => setAiOpen(false)}>
         <AIAssistantScreen onClose={() => setAiOpen(false)} />
       </Modal>
+      {profileTrainee ? (
+        <TraineeProfileModal
+          visible
+          trainee={profileTrainee}
+          onDismiss={() => setProfileTrainee(null)}
+          onMessage={() => void traineeActions.handleMessage(profileTrainee)}
+          onNudge={() => void traineeActions.handleNudge(profileTrainee)}
+          messageBusy={traineeActions.messageBusyId === String(profileTrainee._id ?? "")}
+          nudgeBusy={traineeActions.nudgeBusyId === String(profileTrainee._id ?? "")}
+        />
+      ) : null}
       {trainerSoftGate ? null : (
         <LockerLiveLessonBanner
           nowSessions={nowSessions}

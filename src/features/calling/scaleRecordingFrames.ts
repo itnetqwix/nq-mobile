@@ -62,8 +62,9 @@ export function detectMobileOrientation(): "portrait" | "landscape" {
   return height >= width ? "portrait" : "landscape";
 }
 
-/** Logical screen dimensions preserve the same aspect as native screen capture. */
+/** Physical screen pixels — native capture sources are pixels, so points would cap a 2K take near 850p. */
 export function detectMobileScreenSize(): { width: number; height: number } {
-  const { width, height } = Dimensions.get("screen");
-  return { width, height };
+  const { width, height, scale } = Dimensions.get("screen");
+  const s = scale > 0 ? scale : 1;
+  return { width: Math.round(width * s), height: Math.round(height * s) };
 }

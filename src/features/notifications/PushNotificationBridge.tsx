@@ -13,11 +13,12 @@
 
 import { useEffect } from "react";
 import * as Notifications from "expo-notifications";
-import { AppState } from "react-native";
+import { Alert, AppState, Linking } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { useAuth } from "../auth/context/AuthContext";
 import { routePushNotificationTap } from "../../lib/notifications/notificationRouting";
+import { revokeSessionRecordingPublicLink } from "../calling/sessionRecordingApi";
 import { presentNativeInstantLessonIncoming } from "../instant-lesson/InstantLessonCallKeepBridge";
 import {
   configureInstantLessonNotificationCategories,
@@ -251,5 +252,33 @@ function handlePushTap(title: string, data: Record<string, unknown>) {
       emitInstantLessonIncomingRequest(payload);
     }
   }
+  if (kind === "session_recording_public_link" && typeof data.url === "string") {
+    promptPartnerPublicRecordingLink(title, data.url);
+    return;
+  }
   routePushNotificationTap(title, data);
+}
+
+/** Lesson partner: watch the public link or turn it off (revoke by token). */
+function promptPartnerPublicRecordingLink(title: string, url: string) {
+  const token = url.split("/r/")[1]?.split(/[?#]/)[0] ?? "";
+  Alert.alert(
+    title || "Lesson recording shared publicly",
+    "Anyone with this link can watch your lesson. You can turn it off.",
+    [
+      { text: "Close", style: "cancel" },
+      {
+        text: "Turn off link",
+        style: "destructive",
+        onPress: () => {
+          void revokeSessionRecordingPublicLink({ token })
+            .then(() => Alert.alert("Public link turned off."))
+            .catch((e: unknown) =>
+              Alert.alert("", e instanceof Error ? e.message : "Could not turn off link.")
+            );
+        },
+      },
+      { text: "Watch", onPress: () => void Linking.openURL(url) },
+    ]
+  );
 }

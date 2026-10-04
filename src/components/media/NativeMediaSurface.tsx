@@ -161,6 +161,15 @@ function NativeVideoPlayer({
     }
   });
 
+  // statusChange won't fire if the source was already ready before the listener attached.
+  useEffect(() => {
+    if (player.status === "readyToPlay") {
+      setDurationSeconds(player.duration || 0);
+      finishInitialLoad();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player, uri, startPaused]);
+
   useEventListener(player, "timeUpdate", ({ currentTime }) => {
     setProgressSeconds(currentTime || 0);
     if (player.duration > 0) setDurationSeconds(player.duration);

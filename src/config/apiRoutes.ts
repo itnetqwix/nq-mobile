@@ -346,6 +346,8 @@ export const API_ROUTES = {
     hideSessionRecording: "/report/hide-session-recording",
     sessionRecordingUrl: "/report/session-recording-url",
     shareSessionRecording: "/report/share-session-recording",
+    sessionRecordingPublicLink: "/report/session-recording-public-link",
+    sessionRecordingPublicLinkRevoke: "/report/session-recording-public-link/revoke",
     removeImage: "/report/remove-image",
     cropImage: "/report/crop-image",
     get: "/report/get",

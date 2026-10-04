@@ -37,4 +37,18 @@ describe("resolveCaptureSize maxLongEdge", () => {
     expect(size.width / size.height).toBeCloseTo(430 / 932, 2);
     expect(size.width / size.height).not.toBeCloseTo(9 / 16, 2);
   });
+
+  it("reaches the 2K long edge from a pixel-sized iPhone screen", () => {
+    const size = resolveCaptureSize({
+      planId: "max_25gb",
+      deviceClass: "phone",
+      orientation: "portrait",
+      sourceW: 1179,
+      sourceH: 2556,
+      maxLongEdge: 1440,
+    });
+
+    expect(size.height).toBe(1440);
+    expect(size.width / size.height).toBeCloseTo(1179 / 2556, 2);
+  });
 });

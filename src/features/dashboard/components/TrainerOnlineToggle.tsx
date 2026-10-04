@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { radii, space, typography, useThemeColors, useThemedStyles, type AppColors } from "../../../theme";
+import { radii, space, typography, useScaledTypography, useThemeColors, useThemedStyles, type AppColors } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
 import { Icon } from "@/components/ui";
 import { useNetworkOnline } from "../../../lib/networkStatusStore";
@@ -59,6 +59,7 @@ export function TrainerOnlineToggle({
   const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
+  const text = useScaledTypography();
   const deviceOnline = useNetworkOnline();
   const onlineColors = useMemo(() => presencePalette(c, true), [c]);
   const offlineColors = useMemo(() => presencePalette(c, false), [c]);
@@ -162,38 +163,43 @@ export function TrainerOnlineToggle({
   const offlineA11y = t("trainerOnline.offlineA11y");
 
   if (compact) {
+    const knobX = blend.interpolate({ inputRange: [0, 1], outputRange: [2, 13] });
+    const trackColor = blend.interpolate({
+      inputRange: [0, 1],
+      outputRange: [c.iconMuted, onlineColors.switchTrack],
+    });
     return (
-      <View
-        style={styles.compactRow}
+      <Pressable
+        onPress={() => handleChange(!displayOnline)}
+        disabled={blockOnline}
+        hitSlop={10}
+        style={({ pressed }) => [
+          styles.compactPill,
+          displayOnline ? styles.compactPillOnline : styles.compactPillOffline,
+          (pressed || blockOnline) && { opacity: blockOnline ? 0.55 : 0.85 },
+        ]}
         accessibilityRole="switch"
         accessibilityState={{ checked: displayOnline, disabled: blockOnline }}
         accessibilityLabel={displayOnline ? onlineA11y : offlineA11y}
       >
         <Animated.View style={[styles.compactDot, { backgroundColor: dotColor }]} />
-        <Pressable
-          style={styles.compactLabelWrap}
-          onPress={() => handleChange(!displayOnline)}
-          disabled={blockOnline}
+        <Text
+          style={[
+            text.caption,
+            styles.compactLabel,
+            { color: displayOnline ? onlineColors.title : c.textSecondary },
+          ]}
+          numberOfLines={1}
         >
-          <Text style={styles.compactLabel} numberOfLines={1}>
-            {displayOnline ? t("trainerOnline.online") : t("trainerOnline.offline")}
-          </Text>
-          {!deviceOnline ? (
-            <Text style={styles.compactDeviceHint} numberOfLines={1}>
-              {t("trainerOnline.deviceOfflineShort", { defaultValue: "No network" })}
-            </Text>
-          ) : null}
-        </Pressable>
-        <Switch
-          value={displayOnline}
-          onValueChange={handleChange}
-          disabled={blockOnline}
-          trackColor={{ false: offlineColors.switchTrack, true: onlineColors.switchTrack }}
-          thumbColor={c.brandTextOn}
-          ios_backgroundColor={displayOnline ? onlineColors.switchTrack : offlineColors.switchTrack}
-          style={[styles.compactSwitch, blockOnline ? { opacity: 0.55 } : null]}
-        />
-      </View>
+          {displayOnline ? t("trainerOnline.online") : t("trainerOnline.offline")}
+          {!deviceOnline
+            ? ` · ${t("trainerOnline.deviceOfflineShort", { defaultValue: "No network" })}`
+            : ""}
+        </Text>
+        <Animated.View style={[styles.compactTrack, { backgroundColor: trackColor }]}>
+          <Animated.View style={[styles.compactKnob, { transform: [{ translateX: knobX }] }]} />
+        </Animated.View>
+      </Pressable>
     );
   }
 
@@ -368,41 +374,44 @@ function useStyles() {
         transform: Platform.OS === "ios" ? [{ scaleX: 0.92 }, { scaleY: 0.92 }] : [],
         margin: Platform.OS === "ios" ? -2 : 0,
       },
-      compactRow: {
+      compactPill: {
         flexDirection: "row",
         alignItems: "center",
         gap: 6,
-        minHeight: 40,
-        paddingHorizontal: 2,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: radii.pill,
+        borderWidth: 1,
+        maxWidth: "100%",
+      },
+      compactPillOnline: {
+        backgroundColor: palette.successSubtle,
+        borderColor: palette.success,
+      },
+      compactPillOffline: {
+        backgroundColor: palette.surfaceMuted,
+        borderColor: palette.borderSubtle,
       },
       compactDot: {
-        width: 10,
-        height: 10,
-        borderRadius: 5,
-      },
-      compactLabelWrap: {
-        flexShrink: 1,
-        marginRight: 2,
-        justifyContent: "center",
+        width: 8,
+        height: 8,
+        borderRadius: 4,
       },
       compactLabel: {
-        ...typography.caption,
         fontWeight: "700",
-        color: palette.text,
-        lineHeight: 12,
-        textAlignVertical: "center",
+        flexShrink: 1,
       },
-      compactDeviceHint: {
-        ...typography.caption,
-        fontWeight: "500",
-        color: palette.textMuted,
-        fontSize: 10,
-        lineHeight: 12,
-        marginTop: 1,
+      compactTrack: {
+        width: 26,
+        height: 15,
+        borderRadius: 8,
+        justifyContent: "center",
       },
-      compactSwitch: {
-        transform: Platform.OS === "ios" ? [{ scaleX: 0.82 }, { scaleY: 0.82 }] : [],
-        marginLeft: "auto" as const,
+      compactKnob: {
+        width: 11,
+        height: 11,
+        borderRadius: 6,
+        backgroundColor: palette.brandTextOn,
       },
     })
   );

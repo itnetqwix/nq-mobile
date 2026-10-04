@@ -148,6 +148,25 @@ export function parseReportScreenshotItems(raw: unknown): ReportScreenshotItem[]
   return out;
 }
 
+/** Append keys missing from `base` (by basename); keeps base captions + order. */
+export function mergeReportScreenshotItems(
+  base: ReportScreenshotItem[],
+  extraKeys: string[]
+): ReportScreenshotItem[] {
+  const out = [...base];
+  for (const key of extraKeys) {
+    const k = String(key || "").trim();
+    if (!k) continue;
+    const idx = findReportItemIndex(out, k);
+    if (idx >= 0) {
+      out[idx] = { ...out[idx], imageUrl: preferReportImageKey(out[idx].imageUrl, k) };
+    } else {
+      out.push({ imageUrl: k, title: "", description: "" });
+    }
+  }
+  return out;
+}
+
 /** Build reportData payload for `/report/create` from items or keys. */
 export function toReportDataPayload(
   items: ReportScreenshotItem[]

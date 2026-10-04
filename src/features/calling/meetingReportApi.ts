@@ -5,6 +5,13 @@ function delay(ms: number) {
   return new Promise<void>((resolve) => setTimeout(resolve, ms));
 }
 
+/** Network drop, timeout, 5xx, 408, 429 — worth retrying. 4xx validation/auth is not. */
+export function isRetryableRequestError(err: unknown): boolean {
+  const status = (err as { response?: { status?: number } } | null)?.response?.status;
+  if (!status) return true;
+  return status >= 500 || status === 408 || status === 429;
+}
+
 async function postWithRetry<T>(
   url: string,
   payload: unknown,
@@ -17,11 +24,8 @@ async function postWithRetry<T>(
       return res.data as T;
     } catch (err) {
       lastError = err;
-      const isNetwork =
-        err instanceof Error &&
-        (/network error/i.test(err.message) || err.message === "Network Error");
-      if (!isNetwork || i === attempts - 1) throw err;
-      await delay(600 * (i + 1));
+      if (!isRetryableRequestError(err) || i === attempts - 1) throw err;
+      await delay(800 * 2 ** i);
     }
   }
   throw lastError;

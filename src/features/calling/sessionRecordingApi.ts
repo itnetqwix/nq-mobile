@@ -363,6 +363,35 @@ export async function shareSessionRecordingWithPartner(
   });
 }
 
+/** Anonymous watch link (`/r/{token}`); returns the existing link when one is live. */
+export async function createSessionRecordingPublicLink(
+  sessions: string,
+  takeId: string
+): Promise<{ url: string; expiresAt: string | null }> {
+  const res = await apiClient.post(API_ROUTES.report.sessionRecordingPublicLink, {
+    sessions,
+    take_id: takeId,
+  });
+  const body = unwrap(res.data);
+  if (typeof body?.url !== "string") throw new Error("Could not create a share link.");
+  return {
+    url: body.url,
+    expiresAt: typeof body.expires_at === "string" ? body.expires_at : null,
+  };
+}
+
+/** Owner by take, or lesson partner by the link token (from the push notification). */
+export async function revokeSessionRecordingPublicLink(
+  target: { sessions: string; takeId: string } | { token: string }
+): Promise<void> {
+  await apiClient.post(
+    API_ROUTES.report.sessionRecordingPublicLinkRevoke,
+    "token" in target
+      ? { token: target.token }
+      : { sessions: target.sessions, take_id: target.takeId }
+  );
+}
+
 export async function hideSessionRecording(
   sessions: string,
   opts?: { takeId?: string | null }

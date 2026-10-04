@@ -2,10 +2,11 @@
  * Post-call game plan — web `reportModal.jsx` parity with improved mobile UX.
  */
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -48,6 +49,8 @@ import { ReportImageCropModal } from "./ReportImageCropModal";
 import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
 import {
   forgetPdfImageCache,
+  mergeReportScreenshotItems,
+  normalizeReportImageKeys,
   parseReportScreenshotItems,
   PDF_FRAME_IMAGE_MISSING_PLACEHOLDER,
   reportScreenshotPreviewUrls,
@@ -58,6 +61,14 @@ import {
   toReportDataPayload,
 } from "../reportDataUtils";
 import { buildGamePlanPdfHtml } from "../gamePlanPdfHtml";
+import {
+  clearGamePlanDraft,
+  markGamePlanEditorActive,
+  readGamePlanDraft,
+  syncGamePlanDraft,
+  writeGamePlanDraft,
+  type GamePlanLocalDraft,
+} from "../gamePlanDraftStore";
 import { shouldGenerateClientGamePlanPdf, shouldUseServerGamePlanPdfStitch } from "../gamePlanPdfStrategy";
 import { isPdfPrintAvailable, printHtmlToPdfFile } from "../pdfPrint";
 import { sendChatTextMessage } from "../../chats/lib/sendChatText";
@@ -289,8 +300,44 @@ export function SessionGamePlanModal({
   const [cropIndex, setCropIndex] = useState<number | null>(null);
   const [cropUri, setCropUri] = useState<string | null>(null);
 
+  // Load reruns must not depend on profile/name props — reruns used to wipe typed text.
+  const loadCtxRef = useRef({ trainerName, traineeName, authUser });
+  useEffect(() => {
+    loadCtxRef.current = { trainerName, traineeName, authUser };
+  }, [trainerName, traineeName, authUser]);
+
+  /** JSON of the last state known to be on the server; autosave skips when equal. */
+  const baselineRef = useRef<string | null>(null);
+  const loadFailedRef = useRef(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  const snapshotOf = (t: string, tp: string, items: ReportScreenshotItem[]) =>
+    JSON.stringify({
+      t: t.trim(),
+      tp: tp.trim(),
+      i: items.map((x) => [x.imageUrl, x.title ?? "", x.description ?? ""]),
+    });
+
+  const buildDraft = (
+    t: string,
+    tp: string,
+    items: ReportScreenshotItem[]
+  ): GamePlanLocalDraft => ({
+    sessionId,
+    trainerId,
+    traineeId,
+    title: t,
+    topic: tp,
+    items: toReportDataPayload(items),
+    wasPublished: publishStatus === "published",
+    updatedAt: Date.now(),
+  });
+
   const load = useCallback(async () => {
     setLoading(true);
+    setHydrated(false);
+    const { trainerName, traineeName, authUser } = loadCtxRef.current;
+    const local = await readGamePlanDraft(sessionId);
     try {
       const [res, timeline, sessionRow, readiness] = await Promise.all([
         fetchSessionReport({
@@ -303,9 +350,37 @@ export function SessionGamePlanModal({
         fetchSessionJoinReadiness(sessionId).catch(() => null),
       ]);
       const data = res?.data ?? res;
-      setReportItems(parseReportScreenshotItems(data?.reportData));
-      setTitle(sanitizeGamePlanField(data?.title));
-      setTopic(sanitizeGamePlanField(data?.description));
+      const serverItems = parseReportScreenshotItems(data?.reportData);
+      const serverTitle = sanitizeGamePlanField(data?.title);
+      const serverTopic = sanitizeGamePlanField(data?.description);
+      baselineRef.current = snapshotOf(serverTitle, serverTopic, serverItems);
+      loadFailedRef.current = false;
+      const serverUpdatedMs = data?.updatedAt ? new Date(data.updatedAt).getTime() : 0;
+      const restore =
+        local &&
+        local.updatedAt > serverUpdatedMs &&
+        snapshotOf(local.title, local.topic, local.items) !== baselineRef.current;
+      if (restore) {
+        setTitle(local.title);
+        setTopic(local.topic);
+        setReportItems(
+          mergeReportScreenshotItems(
+            local.items,
+            serverItems.map((i) => i.imageUrl)
+          )
+        );
+        Alert.alert(
+          t("calling.gamePlan.restoredTitle", { defaultValue: "Unsaved edits restored" }),
+          t("calling.gamePlan.restoredBody", {
+            defaultValue: "We restored the game plan edits saved on this device.",
+          })
+        );
+      } else {
+        if (local) void clearGamePlanDraft(sessionId);
+        setReportItems(serverItems);
+        setTitle(serverTitle);
+        setTopic(serverTopic);
+      }
       const ps = data?.publish_status;
       setPublishStatus(ps === "draft" || ps === "published" ? ps : null);
 
@@ -382,15 +457,98 @@ export function SessionGamePlanModal({
         updatedAt: data?.updatedAt ?? null,
       });
     } catch {
-      setReportItems([]);
+      // Never drop device-saved edits on a failed GET.
+      loadFailedRef.current = true;
+      baselineRef.current = null;
+      setTitle(local?.title ?? "");
+      setTopic(local?.topic ?? "");
+      setReportItems(local?.items ?? []);
+      if (local) {
+        Alert.alert(
+          t("calling.gamePlan.offlineRestoredTitle", { defaultValue: "Offline" }),
+          t("calling.gamePlan.offlineRestoredBody", {
+            defaultValue:
+              "Could not reach the server — showing your edits saved on this device.",
+          })
+        );
+      }
     } finally {
       setLoading(false);
+      setHydrated(true);
     }
-  }, [sessionId, trainerId, traineeId, trainerName, traineeName, authUser]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, trainerId, traineeId]);
 
   useEffect(() => {
     if (visible) void load();
   }, [visible, load]);
+
+  // Autosave every edit to this device until the server confirms a save.
+  const latestDraftRef = useRef<GamePlanLocalDraft | null>(null);
+  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelAutosave = () => {
+    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+    autosaveTimerRef.current = null;
+  };
+  useEffect(() => {
+    cancelAutosave();
+    if (!visible || !hydrated) {
+      latestDraftRef.current = null;
+      return;
+    }
+    if (snapshotOf(title, topic, reportItems) === baselineRef.current) {
+      latestDraftRef.current = null;
+      return;
+    }
+    const draft = buildDraft(title, topic, reportItems);
+    latestDraftRef.current = draft;
+    autosaveTimerRef.current = setTimeout(() => void writeGamePlanDraft(draft), 400);
+    return cancelAutosave;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, hydrated, title, topic, reportItems]);
+
+  // Flush the pending debounce when the app backgrounds or the editor unmounts.
+  useEffect(() => {
+    if (!visible) return;
+    markGamePlanEditorActive(sessionId, true);
+    const flush = () => {
+      if (latestDraftRef.current) void writeGamePlanDraft(latestDraftRef.current);
+    };
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active") flush();
+    });
+    return () => {
+      flush();
+      sub.remove();
+      markGamePlanEditorActive(sessionId, false);
+    };
+  }, [visible, sessionId]);
+
+  /**
+   * Leaving with unsaved edits: keep them on the device and push a server draft
+   * in the background. Published plans stay local-only (a draft save would unpublish).
+   */
+  const keepUnsavedAsDraft = () => {
+    const draft = latestDraftRef.current;
+    if (!draft) return;
+    cancelAutosave();
+    latestDraftRef.current = null;
+    void (async () => {
+      await writeGamePlanDraft(draft);
+      if (draft.wasPublished) return;
+      await syncGamePlanDraft(draft);
+    })();
+  };
+
+  const handleClose = () => {
+    keepUnsavedAsDraft();
+    onClose();
+  };
+
+  const handleDiscard = () => {
+    keepUnsavedAsDraft();
+    onDiscard?.();
+  };
 
   const updateItemField = (
     index: number,
@@ -582,10 +740,34 @@ export function SessionGamePlanModal({
           ? "publish"
           : "draft";
     setSavingAction(action);
+    // Device copy first — whatever happens to the request, nothing is lost.
+    cancelAutosave();
+    let items = reportItems;
+    const draft = buildDraft(planTitle, topic, items);
+    await writeGamePlanDraft(draft);
     try {
+      // GET failed earlier: re-merge server screenshots so the save can't wipe them.
+      if (loadFailedRef.current) {
+        try {
+          const res = await fetchSessionReport({
+            sessions: sessionId,
+            trainer: trainerId,
+            trainee: traineeId,
+          });
+          items = mergeReportScreenshotItems(
+            items,
+            normalizeReportImageKeys((res?.data ?? res)?.reportData)
+          );
+          setReportItems(items);
+          loadFailedRef.current = false;
+        } catch {
+          /* save anyway — retries/fallback below still protect the edits */
+        }
+      }
+
       let pdfAttached = false;
       let uploadedPdfKey: string | null = null;
-      const payloadItems = toReportDataPayload(reportItems);
+      const payloadItems = toReportDataPayload(items);
       const serverStitchFallback = shouldUseServerGamePlanPdfStitch(payloadItems);
       const tryClientPdf = shouldGenerateClientGamePlanPdf(payloadItems);
 
@@ -643,21 +825,47 @@ export function SessionGamePlanModal({
       }
 
       setSaveStep("report");
-      const saveRes = await saveSessionGamePlan({
+      const basePayload = {
         sessions: sessionId,
         trainer: trainerId,
         trainee: traineeId,
         title: planTitle,
         topic: topic.trim() || planTitle,
         reportData: payloadItems,
-        publish,
-        ...(pdfAttached
-          ? {
-              clientPdfUploaded: true,
-              ...(uploadedPdfKey ? { pdfKey: uploadedPdfKey } : {}),
-            }
-          : {}),
-      });
+      };
+      let saveRes: unknown;
+      try {
+        saveRes = await saveSessionGamePlan({
+          ...basePayload,
+          publish,
+          ...(pdfAttached
+            ? {
+                clientPdfUploaded: true,
+                ...(uploadedPdfKey ? { pdfKey: uploadedPdfKey } : {}),
+              }
+            : {}),
+        });
+      } catch (publishErr) {
+        if (!publish || publishStatus === "published") throw publishErr;
+        // Publish failed: land it as a server draft so the plan is never lost.
+        await saveSessionGamePlan({ ...basePayload, publish: false });
+        await clearGamePlanDraft(sessionId);
+        latestDraftRef.current = null;
+        baselineRef.current = snapshotOf(planTitle, topic, items);
+        Alert.alert(
+          t("calling.gamePlan.publishFellBackTitle", { defaultValue: "Saved as draft" }),
+          t("calling.gamePlan.publishFellBackBody", {
+            defaultValue:
+              "Could not publish right now — your plan was saved as a draft in Game Plans. Publish it from there.",
+          })
+        );
+        onSaved?.();
+        onClose();
+        return;
+      }
+      await clearGamePlanDraft(sessionId);
+      latestDraftRef.current = null;
+      baselineRef.current = snapshotOf(planTitle, topic, items);
       const saveData = (saveRes as { data?: Record<string, unknown> })?.data ?? saveRes;
       const pdfStatus = String(
         (saveData as { game_plan_pdf_status?: string })?.game_plan_pdf_status ?? ""
@@ -720,7 +928,15 @@ export function SessionGamePlanModal({
       onClose();
     } catch (e: unknown) {
       const msg = getApiErrorMessage(e, t("calling.gamePlan.saveFailedDefault"));
-      Alert.alert(t("calling.gamePlan.saveFailed"), msg);
+      const kept = draft.wasPublished
+        ? t("calling.gamePlan.keptOnDevicePublished", {
+            defaultValue: "Your changes are kept on this device — reopen this plan to retry.",
+          })
+        : t("calling.gamePlan.keptOnDevice", {
+            defaultValue:
+              "Your game plan is saved on this device and will be saved as a draft automatically when you're back online.",
+          });
+      Alert.alert(t("calling.gamePlan.saveFailed"), `${msg}\n\n${kept}`);
     } finally {
       setSavingAction(null);
       setSaveStep("idle");
@@ -753,19 +969,13 @@ export function SessionGamePlanModal({
                 <Text style={styles.sub}>{t("calling.gamePlan.subtitle")}</Text>
               </View>
               <Pressable
-                onPress={() => {
-                  if (postCallFlow) {
-                    onDiscard?.();
-                    return;
-                  }
-                  onClose();
-                }}
+                onPress={postCallFlow ? handleDiscard : handleClose}
                 style={styles.closeBtn}
                 hitSlop={8}
                 disabled={saving}
                 accessibilityLabel={
                   postCallFlow
-                    ? t("calling.gamePlan.discard", { defaultValue: "Discard" })
+                    ? t("calling.gamePlan.skipForNow", { defaultValue: "Skip for now" })
                     : t("common.close")
                 }
               >
@@ -915,11 +1125,11 @@ export function SessionGamePlanModal({
                   <View style={styles.footerSecondaryRow}>
                     <Pressable
                       style={[styles.footerSecondaryBtn, saving && styles.btnDisabled]}
-                      onPress={() => onDiscard?.()}
+                      onPress={handleDiscard}
                       disabled={saving}
                     >
                       <Text style={styles.footerSecondaryText} numberOfLines={1}>
-                        {t("calling.gamePlan.discard", { defaultValue: "Discard" })}
+                        {t("calling.gamePlan.skipForNow", { defaultValue: "Skip for now" })}
                       </Text>
                     </Pressable>
                     <Pressable

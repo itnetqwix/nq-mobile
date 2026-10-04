@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Pressable,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -28,7 +29,9 @@ import { AccountType } from "../../../constants/accountType";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing";
 import {
+  createSessionRecordingPublicLink,
   resolveSessionRecordingPlaybackUrl,
+  revokeSessionRecordingPublicLink,
   shareSessionRecordingWithPartner,
   type RecordingQuality,
   type RecordingRendition,
@@ -337,6 +340,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     recordingRenditions?: RecordingRendition[];
     recordingQuality?: RecordingQuality | null;
     recordingTakeId?: string | null;
+    recordingTake?: SessionRecordingTake | null;
   } | null>(null);
 
   const [passwordFlow, setPasswordFlow] = useState<{
@@ -411,6 +415,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
       recordingRenditions: playback.renditions,
       recordingQuality: playback.quality,
       recordingTakeId: takeId,
+      recordingTake: take ?? null,
     });
   };
 
@@ -524,6 +529,67 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                 );
               }
             })();
+          },
+        },
+      ]
+    );
+  };
+
+  const sharePublicLink = (sessionId: string, take: SessionRecordingTake | null | undefined) => {
+    const takeId = take?._id ? String(take._id) : "";
+    if (!sessionId || !takeId || take?.status !== "ready") return;
+    const run = async () => {
+      try {
+        const { url } = await createSessionRecordingPublicLink(sessionId, takeId);
+        if (!take?.public_share_url) void reportsQ.refetch();
+        // iOS reads `url` (rich preview); Android only shares `message`.
+        await Share.share({ message: url, url });
+      } catch (e: unknown) {
+        Alert.alert(
+          t("sessionRecordings.publicLinkFailed", { defaultValue: "Couldn't create link" }),
+          e instanceof Error ? e.message : ""
+        );
+      }
+    };
+    if (take?.public_share_url) {
+      void run();
+      return;
+    }
+    Alert.alert(
+      t("sessionRecordings.publicLinkTitle", { defaultValue: "Share a public link?" }),
+      t("sessionRecordings.publicLinkBody", {
+        defaultValue:
+          "Anyone with the link can watch this lesson without an account. Your lesson partner is notified and can turn it off.",
+      }),
+      [
+        { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
+        {
+          text: t("sessionRecordings.publicLinkCreate", { defaultValue: "Create link" }),
+          onPress: () => void run(),
+        },
+      ]
+    );
+  };
+
+  const revokePublicLink = (sessionId: string, take: SessionRecordingTake | null | undefined) => {
+    const takeId = take?._id ? String(take._id) : "";
+    if (!sessionId || !takeId) return;
+    Alert.alert(
+      t("sessionRecordings.publicLinkRevokeTitle", { defaultValue: "Turn off public link?" }),
+      t("sessionRecordings.publicLinkRevokeBody", {
+        defaultValue: "Anyone who has the link will no longer be able to watch.",
+      }),
+      [
+        { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
+        {
+          text: t("sessionRecordings.publicLinkRevoke", { defaultValue: "Turn off" }),
+          style: "destructive",
+          onPress: () => {
+            void revokeSessionRecordingPublicLink({ sessions: sessionId, takeId })
+              .then(() => reportsQ.refetch())
+              .catch((e: unknown) =>
+                Alert.alert("", e instanceof Error ? e.message : "Could not turn off link.")
+              );
           },
         },
       ]
@@ -1121,20 +1187,52 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                                 {take?.status === "ready" &&
                                 (take?.is_owner === true ||
                                   String(take?.owner_id || "") === myId) ? (
-                                  <Pressable
-                                    onPress={() => shareRecording(item, take)}
-                                    hitSlop={8}
-                                    style={styles.shareLink}
-                                    accessibilityRole="button"
-                                    accessibilityLabel="Share with lesson partner"
-                                  >
-                                    <Icon name="share-outline" size={13} color={c.brand} />
-                                    <Text style={styles.shareLinkText}>
-                                      {t("sessionRecordings.shareWithPartner", {
-                                        defaultValue: "Share with lesson partner",
+                                  <View style={styles.shareRow}>
+                                    <Pressable
+                                      onPress={() => shareRecording(item, take)}
+                                      hitSlop={8}
+                                      style={styles.shareLink}
+                                      accessibilityRole="button"
+                                      accessibilityLabel="Share with lesson partner"
+                                    >
+                                      <Icon name="people-outline" size={13} color={c.brand} />
+                                      <Text style={styles.shareLinkText}>
+                                        {t("sessionRecordings.shareWithPartner", {
+                                          defaultValue: "Share with lesson partner",
+                                        })}
+                                      </Text>
+                                    </Pressable>
+                                    <Pressable
+                                      onPress={() => sharePublicLink(sessionId, take)}
+                                      hitSlop={8}
+                                      style={styles.shareLink}
+                                      accessibilityRole="button"
+                                      accessibilityLabel={t("sessionRecordings.publicLinkA11y", {
+                                        defaultValue: "Share a public link anyone can watch",
                                       })}
-                                    </Text>
-                                  </Pressable>
+                                    >
+                                      <Icon name="link-outline" size={13} color={c.brand} />
+                                      <Text style={styles.shareLinkText}>
+                                        {t("sessionRecordings.shareLink", { defaultValue: "Share link" })}
+                                      </Text>
+                                    </Pressable>
+                                    {take.public_share_url ? (
+                                      <Pressable
+                                        onPress={() => revokePublicLink(sessionId, take)}
+                                        hitSlop={8}
+                                        style={styles.shareLink}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={t("sessionRecordings.publicLinkRevokeTitle", {
+                                          defaultValue: "Turn off public link?",
+                                        })}
+                                      >
+                                        <Icon name="close-circle-outline" size={13} color={c.textMuted} />
+                                        <Text style={[styles.shareLinkText, { color: c.textMuted }]}>
+                                          {t("sessionRecordings.linkOn", { defaultValue: "Link on · Turn off" })}
+                                        </Text>
+                                      </Pressable>
+                                    ) : null}
+                                  </View>
                                 ) : null}
                               </>
                             );
@@ -1195,6 +1293,17 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         recordingRenditions={viewer?.recordingRenditions}
         recordingQuality={viewer?.recordingQuality}
         recordingTakeId={viewer?.recordingTakeId}
+        onShareExternal={
+          viewer?.recordingSessionId &&
+          viewer.recordingTake?.status === "ready" &&
+          (viewer.recordingTake.is_owner === true ||
+            String(viewer.recordingTake.owner_id || "") === myId)
+            ? () => sharePublicLink(viewer.recordingSessionId!, viewer.recordingTake)
+            : undefined
+        }
+        shareAccessibilityLabel={t("sessionRecordings.publicLinkA11y", {
+          defaultValue: "Share a public link anyone can watch",
+        })}
       />
       <SessionRecordingPasswordSheet
         visible={!!passwordFlow}
@@ -1479,12 +1588,18 @@ function useStyles() {
         fontSize: 12,
         fontWeight: "700",
       },
+      shareRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "center",
+        columnGap: space.md,
+        marginTop: 8,
+      },
       shareLink: {
         flexDirection: "row",
         alignItems: "center",
         gap: 4,
-        marginTop: 8,
-        alignSelf: "flex-start",
+        minHeight: 32,
       },
       shareLinkText: {
         ...typography.bodySm,

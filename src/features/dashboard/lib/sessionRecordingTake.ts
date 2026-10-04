@@ -19,6 +19,9 @@ export type ViewerRecordingTake = {
   qualities?: string[];
   share_expires_at?: string | null;
   share_password_required?: boolean;
+  /** Owner only: live anonymous watch link. */
+  public_share_url?: string | null;
+  public_share_expires_at?: string | null;
 };
 
 function takeCreatedMs(t: ViewerRecordingTake): number {

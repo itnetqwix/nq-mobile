@@ -40,6 +40,9 @@ import { useOfflineActionQueueFlusher } from "../lib/offline/offlineActionQueue"
 import "../features/sessions/offlineBookingActionQueue";
 import "../features/capture/captureUploadQueue";
 import { useOfflineChatMutationsFlusher } from "../features/chats/lib/offlineChatMutations";
+import { useGamePlanDraftSync } from "../features/calling/gamePlanDraftStore";
+import { useAuth } from "../features/auth/context/AuthContext";
+import { AccountType } from "../constants/accountType";
 import { ThemeProvider } from "../theme/ThemeContext";
 import { CoachMarkProvider } from "../features/onboarding";
 import i18n from "../i18n";
@@ -76,6 +79,13 @@ function SystemStateHooks() {
   useOfflineChatQueueFlusher();
   useOfflineChatMutationsFlusher();
   useOfflineActionQueueFlusher();
+  const { status, accountType, user } = useAuth();
+  const u = user as { _id?: string; id?: string } | null;
+  useGamePlanDraftSync(
+    status === "signedIn" && accountType === AccountType.TRAINER
+      ? String(u?._id ?? u?.id ?? "") || null
+      : null
+  );
   return null;
 }
 
