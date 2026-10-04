@@ -220,6 +220,10 @@ export function ClipUploadModal({
   const [batchThumbs, setBatchThumbs] = useState<Record<string, string>>({});
   const [prepareOpen, setPrepareOpen] = useState(false);
   const [batchProgress, setBatchProgress] = useState<BatchUploadProgress | null>(null);
+  const [batchCats, setBatchCats] = useState<
+    Record<string, { categoryId: string; subcategoryId: string }>
+  >({});
+  const [batchItemPct, setBatchItemPct] = useState<Record<string, number>>({});
   const [categoryAccordionOpen, setCategoryAccordionOpen] = useState(true);
   const [subcategoryAccordionOpen, setSubcategoryAccordionOpen] = useState(false);
   const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
@@ -332,6 +336,45 @@ export function ClipUploadModal({
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const subcategories = selectedCategory?.subcategories ?? [];
 
+  /** Coaches upload under their profile sport; they only choose a subcategory per clip. */
+  const trainerCategory = useMemo(
+    () =>
+      isTrainer && profileCategory
+        ? categories.find((c) => c.name.toLowerCase() === profileCategory.toLowerCase())
+        : undefined,
+    [categories, isTrainer, profileCategory]
+  );
+
+  const batchCatFor = useCallback(
+    (uri: string) =>
+      batchCats[uri] ?? {
+        categoryId: trainerCategory?.id ?? "",
+        subcategoryId: trainerCategory?.subcategories?.[0]?.id ?? "",
+      },
+    [batchCats, trainerCategory]
+  );
+
+  const setBatchCat = (
+    uri: string,
+    patch: Partial<{ categoryId: string; subcategoryId: string }>
+  ) => {
+    haptics.select();
+    setBatchCats((prev) => {
+      const base = prev[uri] ?? batchCatFor(uri);
+      const next = { ...base, ...patch };
+      if (patch.categoryId != null && patch.categoryId !== base.categoryId) {
+        next.subcategoryId = "";
+      }
+      return { ...prev, [uri]: next };
+    });
+  };
+
+  const batchItemComplete = (uri: string) => {
+    const sel = batchCatFor(uri);
+    const cat = categories.find((c) => c.id === sel.categoryId);
+    return !!cat && (!(cat.subcategories?.length) || !!sel.subcategoryId);
+  };
+
   const { data: allFriends = [] } = useQuery<any[]>({
     queryKey: queryKeys.friends.forClipShare,
     queryFn: fetchFriends,
@@ -368,6 +411,8 @@ export function ClipUploadModal({
       setWorkingVideos([]);
       setPrepareOpen(false);
       setBatchProgress(null);
+      setBatchCats({});
+      setBatchItemPct({});
       setCategoryAccordionOpen(true);
       setSubcategoryAccordionOpen(false);
     }
@@ -536,6 +581,7 @@ export function ClipUploadModal({
     setWorkingVideos(next);
     setBatchTitles({});
     setBatchThumbs({});
+    setBatchCats({});
     setTitle("");
     setActiveBatchIndex(0);
   };
@@ -551,6 +597,11 @@ export function ClipUploadModal({
           setTitle(batchTitles[only.uri]?.trim() || "");
           setThumbUri(batchThumbs[only.uri] ?? only.thumbUri ?? null);
           setVideoAsset(toPickerAsset(only));
+          const sel = batchCatFor(only.uri);
+          if (sel.categoryId) {
+            setCategoryId(sel.categoryId);
+            setSubcategoryId(sel.subcategoryId);
+          }
         } else if (next.length === 0) {
           setVideoAsset(null);
           setThumbUri(null);
@@ -568,9 +619,14 @@ export function ClipUploadModal({
         delete copy[uri];
         return copy;
       });
+      setBatchCats((prev) => {
+        const copy = { ...prev };
+        delete copy[uri];
+        return copy;
+      });
       setActiveBatchIndex(0);
     },
-    [uploadBusy, batchTitles, batchThumbs, toPickerAsset]
+    [uploadBusy, batchTitles, batchThumbs, toPickerAsset, batchCatFor]
   );
 
   const openPrepareForBatchIndex = useCallback(
@@ -623,7 +679,9 @@ export function ClipUploadModal({
 
   const batchReady =
     !isBatch ||
-    batchVideos.every((v) => (batchTitles[v.uri]?.trim().length ?? 0) > 0);
+    batchVideos.every(
+      (v) => (batchTitles[v.uri]?.trim().length ?? 0) > 0 && batchItemComplete(v.uri)
+    );
 
   const hasVideoSource = isBatch ? batchVideos.length > 0 : !!videoAsset;
 
@@ -678,11 +736,7 @@ export function ClipUploadModal({
     if (!canSubmit) return;
     haptics.tap();
 
-    if (!categoryId) {
-      Alert.alert(t("locker.uploadFailedTitle"), t("locker.selectCategoryFirst"));
-      return;
-    }
-    if (subcategories.length > 0 && !subcategoryId) {
+    if (!isBatch && (!categoryId || (subcategories.length > 0 && !subcategoryId))) {
       Alert.alert(t("locker.uploadFailedTitle"), t("locker.selectCategoryFirst"));
       return;
     }
@@ -699,6 +753,7 @@ export function ClipUploadModal({
     if (isBatch) {
       setUploadBusy(true);
       setBatchProgress(null);
+      setBatchItemPct({});
       type PreparedBatchItem = {
         clip: {
           id: string;
@@ -713,6 +768,9 @@ export function ClipUploadModal({
         thumbUri: string;
         title: string;
         captureClipId?: string;
+        category?: string;
+        category_id: string;
+        subcategory_id: string;
       };
       let preparedItems: PreparedBatchItem[] | null = null;
       try {
@@ -778,7 +836,12 @@ export function ClipUploadModal({
                 })
               );
             }
+            const sel = batchCatFor(v.uri);
             return {
+              category:
+                categories.find((cat) => cat.id === sel.categoryId)?.name ?? profileCategory,
+              category_id: sel.categoryId,
+              subcategory_id: sel.subcategoryId,
               clip: {
                 id: v.captureClipId ?? v.uri,
                 uri: v.uri,
@@ -800,14 +863,23 @@ export function ClipUploadModal({
         const { clipIds } = await uploadCapturedClipsBatch({
           items,
           videoMime,
-          category: selectedCategory?.name ?? profileCategory,
-          category_id: categoryId,
-          subcategory_id: subcategoryId,
           shareOptions,
           targetUserId: uploadForFriend?.id,
           keepCapturedClips: !!uploadForFriend,
           userId: user?._id != null ? String(user._id) : null,
-          onProgress: setBatchProgress,
+          onProgress: (p) => {
+            setBatchProgress(p);
+            const uri = items[p.index - 1]?.videoUri;
+            if (!uri) return;
+            // Video bytes dominate; thumbnail is the last 5%.
+            const pct =
+              p.phase === "video"
+                ? Math.round(p.videoPercent * 0.95)
+                : p.phase === "thumb"
+                  ? 95 + Math.round(p.videoPercent * 0.05)
+                  : 100;
+            setBatchItemPct((prev) => ({ ...prev, [uri]: Math.max(prev[uri] ?? 0, pct) }));
+          },
         });
 
         if (
@@ -845,9 +917,9 @@ export function ClipUploadModal({
               videoSizeBytes: fileBytes > 0 ? fileBytes : 1,
               thumbUri: item.thumbUri,
               title: item.title,
-              category: selectedCategory?.name ?? profileCategory,
-              category_id: categoryId,
-              subcategory_id: subcategoryId,
+              category: item.category,
+              category_id: item.category_id,
+              subcategory_id: item.subcategory_id,
               shareOptions,
               targetUserId: uploadForFriend?.id,
               captureClipId: item.captureClipId,
@@ -1047,7 +1119,12 @@ export function ClipUploadModal({
     }
   };
 
-  const showCategoryPicker = !isTrainer || !profileCategory || !categoryId;
+  const showCategoryPicker = !isBatch && (!isTrainer || !profileCategory || !categoryId);
+  const overallBatchPct = batchVideos.length
+    ? Math.round(
+        batchVideos.reduce((sum, v) => sum + (batchItemPct[v.uri] ?? 0), 0) / batchVideos.length
+      )
+    : 0;
 
   const handleClose = () => {
     haptics.tap();
@@ -1250,6 +1327,93 @@ export function ClipUploadModal({
                       placeholderTextColor={c.textMuted}
                       editable={!uploadBusy}
                     />
+                    {(() => {
+                      const sel = batchCatFor(v.uri);
+                      const itemCat = categories.find((cat) => cat.id === sel.categoryId);
+                      const itemSubs = itemCat?.subcategories ?? [];
+                      const pct = batchItemPct[v.uri];
+                      return (
+                        <>
+                          {trainerCategory ? (
+                            <Text style={styles.muted}>
+                              {t("locker.sportFromProfile")}: {trainerCategory.name}
+                            </Text>
+                          ) : (
+                            <>
+                              <Text style={styles.label}>{t("locker.sportCategory")}</Text>
+                              {catLoading ? (
+                                <ActivityIndicator color={c.brandNavy} />
+                              ) : (
+                                <View style={styles.chips}>
+                                  {categories.map((cat) => {
+                                    const on = sel.categoryId === cat.id;
+                                    return (
+                                      <Pressable
+                                        key={cat.id}
+                                        style={[styles.chip, on && styles.chipOn]}
+                                        onPress={() => setBatchCat(v.uri, { categoryId: cat.id })}
+                                        disabled={uploadBusy}
+                                      >
+                                        <Text
+                                          style={[styles.chipText, on && styles.chipTextOn]}
+                                          numberOfLines={1}
+                                        >
+                                          {cat.name}
+                                        </Text>
+                                      </Pressable>
+                                    );
+                                  })}
+                                </View>
+                              )}
+                            </>
+                          )}
+                          {itemSubs.length > 0 ? (
+                            <>
+                              <Text style={styles.label}>{t("locker.subcategory")}</Text>
+                              <View style={styles.chips}>
+                                {itemSubs.map((s) => {
+                                  const on = sel.subcategoryId === s.id;
+                                  return (
+                                    <Pressable
+                                      key={s.id}
+                                      style={[styles.chip, on && styles.chipOn]}
+                                      onPress={() => setBatchCat(v.uri, { subcategoryId: s.id })}
+                                      disabled={uploadBusy}
+                                    >
+                                      <Text
+                                        style={[styles.chipText, on && styles.chipTextOn]}
+                                        numberOfLines={1}
+                                      >
+                                        {s.name}
+                                      </Text>
+                                    </Pressable>
+                                  );
+                                })}
+                              </View>
+                            </>
+                          ) : null}
+                          {uploadBusy ? (
+                            <View style={styles.batchProgress}>
+                              <View style={styles.progressRow}>
+                                <Text style={styles.progressLabel}>
+                                  {pct == null
+                                    ? t("locker.preparingUpload")
+                                    : pct >= 100
+                                      ? t("common.done", { defaultValue: "Done" })
+                                      : t("locker.uploadingVideo")}
+                                </Text>
+                                <Text style={styles.progressPercent}>{pct ?? 0}%</Text>
+                              </View>
+                              <AnimatedProgressBar
+                                percent={pct ?? 0}
+                                trackStyle={styles.progressTrack}
+                                fillStyle={styles.progressFill}
+                              />
+                            </View>
+                          ) : null}
+                        </>
+                      );
+                    })()}
                   </View>
                 );
               })}
@@ -1271,7 +1435,7 @@ export function ClipUploadModal({
             </>
           ) : null}
 
-          {isTrainer && !!profileCategory && categoryId && (
+          {!isBatch && isTrainer && !!profileCategory && categoryId && (
             <View style={styles.categoryReadonly}>
               <Text style={styles.label}>{t("locker.sportFromProfile")}</Text>
               <Text style={styles.profileCat}>{profileCategory}</Text>
@@ -1325,6 +1489,8 @@ export function ClipUploadModal({
             </>
           )}
 
+          {!isBatch ? (
+          <>
           <Pressable
             style={styles.accordionHeader}
             onPress={() => setSubcategoryAccordionOpen((v) => !v)}
@@ -1368,6 +1534,8 @@ export function ClipUploadModal({
             <Text style={styles.accordionValue}>
               {subcategories.find((s) => s.id === subcategoryId)?.name ?? ""}
             </Text>
+          ) : null}
+          </>
           ) : null}
 
           {!uploadForFriend && (
@@ -1536,14 +1704,23 @@ export function ClipUploadModal({
 
           {uploadBusy && batchProgress ? (
             <View style={styles.progressBlock}>
-              <Text style={styles.progressLabel}>
-                {t("capture.uploadingBatch", {
-                  defaultValue: "Uploading {{index}} of {{total}}: {{title}}",
-                  index: batchProgress.index,
-                  total: batchProgress.total,
-                  title: batchProgress.clipTitle,
-                })}
-              </Text>
+              <View style={styles.progressRow}>
+                <Text style={[styles.progressLabel, { flex: 1 }]} numberOfLines={2}>
+                  {t("capture.uploadingBatch", {
+                    defaultValue: "Uploading {{index}} of {{total}}: {{title}}",
+                    index: batchProgress.index,
+                    total: batchProgress.total,
+                    title: batchProgress.clipTitle,
+                  })}
+                </Text>
+                <Text style={styles.progressPercent}>{overallBatchPct}%</Text>
+              </View>
+              <AnimatedProgressBar
+                percent={overallBatchPct}
+                trackStyle={styles.progressTrack}
+                fillStyle={styles.progressFill}
+              />
+              <Text style={styles.progressHint}>{t("locker.keepAppOpen")}</Text>
             </View>
           ) : null}
 
@@ -1684,6 +1861,12 @@ export function ClipUploadModal({
               setBatchTitles((prev) => {
                 const copy = { ...prev };
                 copy[nextUri] = copy[prevUri] ?? "";
+                delete copy[prevUri];
+                return copy;
+              });
+              setBatchCats((prev) => {
+                if (!prev[prevUri]) return prev;
+                const copy = { ...prev, [nextUri]: prev[prevUri]! };
                 delete copy[prevUri];
                 return copy;
               });
@@ -1935,6 +2118,7 @@ function useStyles() {
         borderColor: palette.border,
         backgroundColor: palette.surfaceElevated,
       },
+      batchProgress: { gap: 6, marginTop: space.xs },
       batchDeleteBtn: {
         padding: 8,
         borderRadius: radii.sm,

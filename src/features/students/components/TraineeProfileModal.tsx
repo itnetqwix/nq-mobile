@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
   Modal,
   Pressable,
@@ -16,8 +16,6 @@ import { radii, space, typography, useThemeColors } from "../../../theme";
 import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 import { useTraineeLockerData } from "../hooks/useTraineeLockerData";
 import { Icon } from "@/components/ui";
-
-type TabId = "profile" | "videos" | "gamePlans";
 
 type FriendStatus = "none" | "friends" | "request_sent" | "request_received";
 
@@ -45,7 +43,6 @@ export function TraineeProfileModal({
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
-  const [activeTab, setActiveTab] = useState<TabId>("profile");
 
   const traineeId = trainee ? String(trainee._id ?? "") : "";
   const { clips, gamePlans, access, isLoading, error, refreshAll } =
@@ -81,12 +78,6 @@ export function TraineeProfileModal({
   const joined = trainee.createdAt
     ? new Date(String(trainee.createdAt)).toLocaleDateString()
     : "";
-
-  const tabs: { id: TabId; label: string }[] = [
-    { id: "profile", label: t("trainees.tabProfile", { defaultValue: "Profile" }) },
-    { id: "videos", label: t("trainees.tabVideos", { defaultValue: "Videos" }) },
-    { id: "gamePlans", label: t("trainees.tabGamePlans", { defaultValue: "Game Plans" }) },
-  ];
 
   const resolvedFriendStatus: FriendStatus | undefined =
     friendStatus ??
@@ -127,36 +118,10 @@ export function TraineeProfileModal({
           <View style={{ width: 44 }} />
         </View>
 
-        <View style={[styles.tabRow, { borderBottomColor: c.border }]}>
-          {tabs.map((tab) => {
-            const selected = activeTab === tab.id;
-            return (
-              <Pressable
-                key={tab.id}
-                onPress={() => setActiveTab(tab.id)}
-                style={[
-                  styles.tab,
-                  selected && { borderBottomColor: c.brandNavy },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.tabLabel,
-                    { color: selected ? c.brandNavy : c.textMuted },
-                  ]}
-                >
-                  {tab.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
           showsVerticalScrollIndicator={false}
         >
-          {activeTab === "profile" ? (
             <>
               <View style={styles.hero}>
                 <ProfileAvatar user={trainee} name={name} size={80} />
@@ -227,10 +192,12 @@ export function TraineeProfileModal({
                 </View>
               ) : null}
             </>
-          ) : null}
 
-          {activeTab === "videos" ? (
-            <>
+            <View style={[styles.section, { borderTopColor: c.border }]}>
+              <Text style={[styles.sectionTitle, { color: c.text }]}>
+                {t("trainees.tabVideos", { defaultValue: "Videos" })}
+                {flatClips.length > 0 ? ` (${flatClips.length})` : ""}
+              </Text>
               {isLoading ? (
                 <SkeletonGroup count={3} renderRow={() => <ClipRowSkeleton />} />
               ) : error ? (
@@ -277,21 +244,17 @@ export function TraineeProfileModal({
                   </View>
                 ))
               )}
-            </>
-          ) : null}
+            </View>
 
-          {activeTab === "gamePlans" ? (
-            <>
+          {/* Shared load error is already shown in the Videos section. */}
+          {!error ? (
+            <View style={[styles.section, { borderTopColor: c.border }]}>
+              <Text style={[styles.sectionTitle, { color: c.text }]}>
+                {t("trainees.tabGamePlans", { defaultValue: "Game Plans" })}
+                {flatPlans.length > 0 ? ` (${flatPlans.length})` : ""}
+              </Text>
               {isLoading ? (
                 <SkeletonGroup count={3} renderRow={() => <ClipRowSkeleton />} />
-              ) : error ? (
-                <EmptyState
-                  icon="alert-circle-outline"
-                  title={t("common.error")}
-                  description={error}
-                  actionLabel={t("common.tryAgain", { defaultValue: "Try again" })}
-                  onAction={() => void refreshAll()}
-                />
               ) : !access?.canViewGamePlans ? (
                 <EmptyState
                   icon="lock-closed-outline"
@@ -324,7 +287,7 @@ export function TraineeProfileModal({
                   </View>
                 ))
               )}
-            </>
+            </View>
           ) : null}
         </ScrollView>
       </View>
@@ -343,18 +306,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerTitle: { ...typography.titleSm },
-  tabRow: {
-    flexDirection: "row",
-    borderBottomWidth: StyleSheet.hairlineWidth,
+  section: {
+    paddingTop: space.md,
+    marginTop: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  tab: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 10,
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
-  },
-  tabLabel: { ...typography.label, fontWeight: "600" },
+  sectionTitle: { ...typography.bodyMd, fontWeight: "700", marginBottom: space.sm },
   content: { paddingHorizontal: space.md, paddingTop: space.md },
   hero: {
     flexDirection: "row",

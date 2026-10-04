@@ -35,6 +35,9 @@ export type BatchClipItem = {
   thumbUri: string;
   title: string;
   captureClipId?: string;
+  category?: string;
+  category_id: string;
+  subcategory_id: string;
 };
 
 export type BatchUploadProgress = {
@@ -48,9 +51,6 @@ export type BatchUploadProgress = {
 export async function uploadCapturedClipsBatch(params: {
   items: BatchClipItem[];
   videoMime: string;
-  category?: string;
-  category_id: string;
-  subcategory_id: string;
   shareOptions: ClipConfirmPayload["shareOptions"];
   targetUserId?: string;
   keepCapturedClips?: boolean;
@@ -76,9 +76,9 @@ export async function uploadCapturedClipsBatch(params: {
       videoSizeBytes: fileBytes,
       thumbUri: item.thumbUri,
       title: item.title.trim(),
-      category: params.category,
-      category_id: params.category_id,
-      subcategory_id: params.subcategory_id,
+      category: item.category,
+      category_id: item.category_id,
+      subcategory_id: item.subcategory_id,
       shareOptions: params.shareOptions,
       targetUserId: params.targetUserId,
       onVideoProgress: (percent) => {
