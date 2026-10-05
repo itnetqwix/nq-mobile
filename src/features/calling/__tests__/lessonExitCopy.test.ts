@@ -15,9 +15,9 @@ import {
 } from "../lessonExitCopy";
 
 describe("lessonExitCopy", () => {
-  it("labels hangup as Leave lesson for both roles", () => {
+  it("keeps the trainer action compact while preserving trainee copy", () => {
     expect(leaveLessonHangupLabel(false)).toBe("Leave lesson");
-    expect(leaveLessonHangupLabel(true)).toBe("Leave lesson");
+    expect(leaveLessonHangupLabel(true)).toBe("Leave");
     expect(leaveLessonConfirmTitle()).toBe("Leave lesson?");
     expect(leaveLessonConfirmPrimary()).toBe("Leave");
   });

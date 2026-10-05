@@ -210,6 +210,8 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   controlsFooter: {
+    height: 48,
+    width: "100%",
     backgroundColor: "transparent",
     paddingTop: 0,
     paddingBottom: 0,

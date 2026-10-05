@@ -263,6 +263,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
   const c = useThemeColors();
   const { width: windowWidth } = useWindowDimensions();
   const cardWidth = windowWidth - space.md * 2;
+  const heroWidth = Math.min(148, Math.max(120, Math.round(windowWidth * 0.32)));
   const isTrainer = accountType !== AccountType.TRAINEE;
   const { socket } = useSocket();
 
@@ -1010,7 +1011,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                       })}
                       accessibilityHint={t("gamePlans.tapToPreview")}
                     >
-                      <View style={styles.planHero}>
+                      <View style={[styles.planHero, { width: heroWidth }]}>
                         {(() => {
                           const placeholder = (
                             <View style={[styles.planHeroPlaceholder, { backgroundColor: km.bg }]}>
@@ -1020,7 +1021,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                           const shot = screenshotUri ? (
                             <ImageWithSkeleton
                               uri={screenshotUri}
-                              width={cardWidth}
+                              width={heroWidth}
                               height={PLAN_HERO_HEIGHT}
                               borderRadius={0}
                               resizeMode="cover"
@@ -1033,7 +1034,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                               <PdfFirstPageThumb
                                 pdfSource={pdfKey}
                                 version={item.updatedAt ? String(item.updatedAt) : undefined}
-                                width={cardWidth}
+                                width={heroWidth}
                                 height={PLAN_HERO_HEIGHT}
                                 fallback={shot}
                               />
@@ -1044,7 +1045,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                               <SessionRecordingThumb
                                 sessionId={sessionId}
                                 takeId={take?._id ? String(take._id) : null}
-                                width={cardWidth}
+                                width={heroWidth}
                                 height={PLAN_HERO_HEIGHT}
                                 fallback={placeholder}
                               />
@@ -1408,6 +1409,8 @@ function useStyles() {
         gap: space.sm,
       },
       planCard: {
+        flexDirection: "row",
+        minHeight: PLAN_HERO_HEIGHT,
         borderRadius: radii.lg,
         borderWidth: 1,
         borderColor: palette.border,
@@ -1421,8 +1424,9 @@ function useStyles() {
         backgroundColor: palette.surfaceMuted,
       },
       planHero: {
+        width: 148,
         height: PLAN_HERO_HEIGHT,
-        width: "100%",
+        flexShrink: 0,
         position: "relative",
         backgroundColor: palette.surfaceMuted,
       },
@@ -1477,6 +1481,8 @@ function useStyles() {
         borderColor: palette.borderSubtle,
       },
       planBody: {
+        flex: 1,
+        minWidth: 0,
         padding: space.md,
         gap: 4,
       },

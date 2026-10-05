@@ -211,13 +211,6 @@ export function buildGamePlanPdfHtml(
   items: ReportScreenshotItem[],
   meta?: GamePlanPdfMeta
 ): string {
-  const sessionNotes = planNotes.trim();
-  const purpose =
-    meta?.purpose?.trim() ||
-    sessionNotes ||
-    (meta?.sessionKindLabel?.trim()
-      ? `Created for ${meta.sessionKindLabel.trim().toLowerCase()}.`
-      : "Session game plan with annotated frames.");
   const frameCount = Math.max(imgDataUrls.length, items.length);
   const createdBy = meta?.trainerName?.trim() || "Expert";
   const traineeName = meta?.traineeName?.trim() || "Enthusiast";
@@ -244,11 +237,6 @@ export function buildGamePlanPdfHtml(
   );
 
   // Cover meta (Expert/Enthusiast/Lesson/Frames) removed — matches backend stitch.
-  const coverNotesHtml =
-    sessionNotes && sessionNotes !== purpose
-      ? `<p class="coverNotes"><strong>Plan notes</strong><br/>${esc(sessionNotes)}</p>`
-      : "";
-
   const footerMetaRows = footerRows
     .map(
       (row) =>
@@ -814,10 +802,7 @@ export function buildGamePlanPdfHtml(
         <header class="masthead">
           <div class="mastCell"><span class="mastLabel">Student</span><span class="mastValue">${esc(masthead.student)}</span></div>
           <div class="mastCell"><span class="mastLabel">Date</span><span class="mastValue">${esc(masthead.date || "—")}</span></div>
-          <div class="mastCell"><span class="mastLabel">Topic</span><span class="mastValue">${esc(planTitle)}</span></div>
         </header>
-        <p class="coverPurpose">${esc(purpose)}</p>
-        ${coverNotesHtml}
       </div>
       ${coverFrames}
     </section>

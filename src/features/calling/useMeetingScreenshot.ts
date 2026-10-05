@@ -372,7 +372,6 @@ export function useMeetingScreenshot({
             : undefined;
 
         let localUri: string | null = null;
-        let usedVisibleStageShot = false;
         const stageShotPane: 0 | 1 | null =
           clipSources?.length === 1
             ? (clipSources[0]!.paneIndex ?? 0)
@@ -383,15 +382,10 @@ export function useMeetingScreenshot({
           // A stage view-shot can be stacked, hide a pane, or pass with one black pane.
           localUri = await captureFromClipSources(clipSources);
         } else if (clipSources?.length) {
-          const stageShot = await acceptNonBlankCapture(
-            await captureViewShot(captureTargetRef)
-          );
-          if (stageShot) {
-            localUri = stageShot;
-            usedVisibleStageShot = true;
-          } else {
-            localUri = await captureFromClipSources(clipSources);
-          }
+          // Single clips must use the raw frame too. A stage view-shot includes
+          // letterboxing/chrome, but annotation UVs are relative to the video
+          // frame; burning onto the stage image shifts strokes in the PDF.
+          localUri = await captureFromClipSources(clipSources);
         }
 
         if (!localUri && captureLiveFrame && isLiveVideoReady?.()) {
@@ -410,7 +404,7 @@ export function useMeetingScreenshot({
 
         // Clip thumbnail path burns per-pane inside captureFromClipSources.
         // Stage shot / live still need burn-in (Skia rarely appears in view-shot).
-        if ((!clipSources?.length || usedVisibleStageShot) && applyAnnotationBurnIn) {
+        if (!clipSources?.length && applyAnnotationBurnIn) {
           try {
             const burned = await applyAnnotationBurnIn(localUri, stageShotPane);
             const ok = await acceptNonBlankCapture(burned);

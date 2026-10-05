@@ -90,7 +90,7 @@ export function ActionButtons({
         if (h > 0) onLayoutHeight?.(h);
       }}
     >
-      {/* ponytail: horizontal scroll so Leave lesson doesn't wrap onto a 2nd row on narrow phones */}
+      {/* ponytail: one horizontal row keeps the action bar usable on narrow phones. */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -296,6 +296,7 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
+    flexWrap: "nowrap",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 8,
@@ -319,9 +320,9 @@ const styles = StyleSheet.create({
   },
   btnWide: {
     width: "auto",
-    minWidth: 72,
+    minWidth: 54,
     height: BTN_END_H,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     borderRadius: BTN_END_H / 2,
     backgroundColor: meetingTheme.danger,
     borderColor: meetingTheme.danger,

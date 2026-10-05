@@ -60,7 +60,6 @@ import type {
 } from "../../../navigation/types";
 import type { DashboardRouteId } from "../config/dashboardRoutes";
 import {
-  DashboardEmptyWelcome,
   HomeSection,
   LockerHub,
   SessionListSection,
@@ -692,12 +691,6 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
     });
   }, [upcomingConfirmedKey, isTrainer]);
 
-  const showEmptyDashboard =
-    !loadingSessions &&
-    nowSessions.length === 0 &&
-    pendingSessions.length === 0 &&
-    upcomingConfirmed.length === 0;
-
   const resumeBook = useCallback(
     (trainer: Record<string, unknown>, mode: "instant" | "schedule") => {
       if (mode === "schedule") {
@@ -847,17 +840,6 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
                   } as any)
                 }
               />
-
-              {showEmptyDashboard ? (
-                <HomeSection testID="home-empty-sessions-hint" title={t("dashboardHome.upcomingSessions")}>
-                  <DashboardEmptyWelcome
-                    onBookLesson={() =>
-                      (navigation as { navigate: (name: string) => void }).navigate("Schedule")
-                    }
-                    onOpenClips={() => openShell("clips")}
-                  />
-                </HomeSection>
-              ) : null}
 
               {isTrainer && upcomingConfirmed.length > 0 && nowSessions.length === 0 && (
                 <SessionListSection

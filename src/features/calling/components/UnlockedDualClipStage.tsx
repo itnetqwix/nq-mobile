@@ -183,6 +183,8 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   controlsDock: {
+    height: 48,
+    width: "100%",
     flexShrink: 0,
     paddingTop: 0,
     paddingBottom: 0,

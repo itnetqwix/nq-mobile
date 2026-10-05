@@ -1298,6 +1298,12 @@ export function ClipPlayer({
               />
             </View>
           </View>
+          {/* Native VideoView surfaces can consume multi-touch on some devices.
+              Keep a transparent gesture target above the video but below
+              annotations and the stage controls. */}
+          {zoomGesturesEnabled ? (
+            <View style={styles.gestureSurface} pointerEvents="box-only" />
+          ) : null}
           {/* Outside scale: size to the painted contain box so dual top/expand
               hit targets match VideoView (not a stuck letterbox / hidden overlay). */}
           {annotationOverlay && frameRect.width > 0 && frameRect.height > 0 ? (
@@ -1410,6 +1416,10 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
     backgroundColor: meetingTheme.clipStage,
+  },
+  gestureSurface: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 3,
   },
   player: {
     width: "100%",

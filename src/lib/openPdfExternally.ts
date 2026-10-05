@@ -19,9 +19,10 @@ export async function openPdfWithSystemFallback(
   const preferredLocal = fileUri || localUri;
   const title = options?.title?.trim() || "Game plan PDF";
   const shareLink =
-    options?.planIdShareUrl?.trim() ||
     publicPdfShareUrl(accessUrl) ||
-    publicPdfShareUrl(fallbackUri);
+    publicPdfShareUrl(fallbackUri) ||
+    options?.planIdShareUrl?.trim() ||
+    null;
   const shareMessage = shareLink
     ? `Check out this game plan on NetQwix: ${title}\n${shareLink}`
     : title;

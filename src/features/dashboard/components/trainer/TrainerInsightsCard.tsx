@@ -23,8 +23,6 @@ export function TrainerInsightsCard({ onPress }: { onPress?: () => void }) {
 
   const d = q.data;
   if (!d) return null;
-  const tip = d.suggestions.find((s) => s.tone !== "upgrade");
-
   const tiles = [
     { label: t("trainerInsights.views"), value: String(d.current.profileViews), change: d.change.profileViews },
     { label: t("trainerInsights.bookings"), value: String(d.current.bookings), change: d.change.bookings },
@@ -78,15 +76,6 @@ export function TrainerInsightsCard({ onPress }: { onPress?: () => void }) {
             </View>
           ))}
         </View>
-        {tip ? (
-          <View style={[styles.tip, { backgroundColor: c.warningSubtle }]}>
-            <Icon name="bulb-outline" size={14} color={c.warningText} />
-            <Text style={[typography.caption, { color: c.warningText, flex: 1 }]} numberOfLines={2}>
-              {t("trainerInsights.suggestsPrefix", { defaultValue: "NetQwix suggests:" })}{" "}
-              {t(`trainerInsights.tips.${tip.id}.title`, { defaultValue: tip.title })}
-            </Text>
-          </View>
-        ) : null}
       </Card>
     </Pressable>
   );
@@ -101,5 +90,4 @@ const styles = StyleSheet.create({
   tile: { flexBasis: "31%", flexGrow: 1, padding: space.sm, borderRadius: 10, gap: 2 },
   label: { ...typography.caption },
   value: { ...typography.label, fontWeight: "800" },
-  tip: { flexDirection: "row", alignItems: "center", gap: space.xs, padding: space.sm, borderRadius: 10 },
 });

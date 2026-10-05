@@ -528,6 +528,51 @@ export function useInstantLessonRecording({
         setElapsedSeconds(0);
         emitRecording(false, false);
         if (!nativeUri) {
+          if (frames.length >= 2) {
+            const meta =
+              captureMetaRef.current ||
+              (() => {
+                const deviceClass = detectMobileDeviceClass();
+                const screen = detectMobileScreenSize();
+                const size = resolveCaptureSize({
+                  planId: gate?.plan_id || "plus_5gb",
+                  deviceClass,
+                  orientation: detectMobileOrientation(),
+                  sourceW: screen.width,
+                  sourceH: screen.height,
+                });
+                return { ...size, device_class: deviceClass };
+              })();
+            const sizedFrames = await scaleFrameUrisToCaptureSize(frames, meta);
+            const fallbackAsset = await muxLessonRecordingUpload({
+              frameUris: sizedFrames,
+              audioUri: null,
+              frameDurationMs,
+              bitrate: meta.bitrate > 0 ? meta.bitrate : undefined,
+            });
+            void Promise.all(
+              [...new Set([...frames, ...sizedFrames])].map((uri) =>
+                FileSystem.deleteAsync(uri.startsWith("/") ? `file://${uri}` : uri, {
+                  idempotent: true,
+                }).catch(() => undefined)
+              )
+            );
+            if (fallbackAsset) {
+              const uploadPromise = uploadRecordingAsset(
+                fallbackAsset.uri,
+                fallbackAsset.format,
+                durationSeconds,
+                { silent }
+              ).then(() => undefined);
+              uploadInFlightRef.current = uploadPromise;
+              void uploadPromise.finally(() => {
+                if (uploadInFlightRef.current === uploadPromise) {
+                  uploadInFlightRef.current = null;
+                }
+              });
+              return;
+            }
+          }
           setUploadError("Could not save the screen recording file.");
           if (!silent) {
             Alert.alert(
@@ -537,6 +582,13 @@ export function useInstantLessonRecording({
           }
           return;
         }
+        void Promise.all(
+          frames.map((uri) =>
+            FileSystem.deleteAsync(uri.startsWith("/") ? `file://${uri}` : uri, {
+              idempotent: true,
+            }).catch(() => undefined)
+          )
+        );
         const meta =
           captureMetaRef.current ||
           (() => {
@@ -867,6 +919,9 @@ export function useInstantLessonRecording({
           nativeRecordActiveRef.current = true;
           captureModeRef.current = "native_screen";
           setCaptureMode("native_screen");
+          // Keep a lightweight fallback in case native capture stops without
+          // producing a finalized file on a device or OS build.
+          startStageSamplerIfNeeded(size.fps);
           const now = Date.now();
           captureStartedAtRef.current = now;
           accumulatedMsRef.current = 0;

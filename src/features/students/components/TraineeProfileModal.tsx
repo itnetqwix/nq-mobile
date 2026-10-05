@@ -15,6 +15,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors } from "../../../theme";
 import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 import { useTraineeLockerData } from "../hooks/useTraineeLockerData";
+import { LockerClipsGrid } from "../../dashboard/components/locker/LockerClipsGrid";
 import { Icon } from "@/components/ui";
 
 type FriendStatus = "none" | "friends" | "request_sent" | "request_received";
@@ -221,19 +222,18 @@ export function TraineeProfileModal({
                   description={t("friends.detail.noClipsBody")}
                 />
               ) : (
-                flatClips.map((clip) => (
-                  <View
-                    key={String(clip._id)}
-                    style={[styles.mediaRow, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}
-                  >
-                    <ClipThumbnailImage
-                      clip={clip}
-                      width={56}
-                      height={56}
-                      borderRadius={radii.sm}
-                      accessibilityLabel={String(clip.title ?? "")}
-                    />
-                    <View style={styles.mediaText}>
+                <LockerClipsGrid
+                  items={flatClips}
+                  keyExtractor={(clip) => String(clip._id)}
+                  renderItem={(clip, _index, cellSize) => (
+                    <View style={styles.clipTile}>
+                      <ClipThumbnailImage
+                        clip={clip}
+                        width={cellSize}
+                        height={cellSize}
+                        borderRadius={radii.sm}
+                        accessibilityLabel={String(clip.title ?? "")}
+                      />
                       <Text style={[styles.mediaTitle, { color: c.text }]} numberOfLines={1}>
                         {clip.title}
                       </Text>
@@ -241,8 +241,8 @@ export function TraineeProfileModal({
                         {clip.categoryName} • {clip.subcategoryName}
                       </Text>
                     </View>
-                  </View>
-                ))
+                  )}
+                />
               )}
             </View>
 
@@ -349,6 +349,9 @@ const styles = StyleSheet.create({
     padding: space.sm,
     borderRadius: radii.md,
     borderWidth: 1,
+    marginBottom: space.sm,
+  },
+  clipTile: {
     marginBottom: space.sm,
   },
   planIcon: {
