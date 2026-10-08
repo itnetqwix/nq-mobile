@@ -136,7 +136,11 @@ export type CancelQuote = {
   /** When the refund next drops (trainee, confirmed sessions only). */
   next_change_at?: string | null;
   next_refund_percent?: number | null;
+  /** End of the post-booking free-cancel window, when it applies. */
+  grace_ends_at?: string | null;
   refund_destination?: "wallet" | "card" | "mixed" | null;
+  /** Coach caller only: monthly cancel-after-accept count and the fine this cancel would add. */
+  coach_penalty?: import("../../../lib/sessions/cancellationPolicy").CoachPenaltyPreview | null;
 };
 
 /** GET /user/booked-session/:id/cancel-quote — refund the caller gets if they cancel now. */
@@ -266,7 +270,10 @@ export type SessionDetailResponse = {
   };
   /** Null unless the booking is cancelled. Amounts in dollars. */
   cancellation?: SessionCancellation | null;
-  cancellation_policy?: { tiers: { minHoursBefore: number; refundPercent: number }[] } | null;
+  cancellation_policy?: {
+    tiers: { minHoursBefore: number; refundPercent: number }[];
+    grace?: { minutes: number; minHoursBeforeStart: number };
+  } | null;
   ops_events?: Array<Record<string, unknown>>;
   extension_breakdown?: Array<Record<string, unknown>>;
   payment_summary?: Record<string, unknown> | null;

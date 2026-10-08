@@ -2459,6 +2459,9 @@
       "scheduled_late_cancel_trainee": {
         "title": "Late cancellation"
       },
+      "coach_cancellation_fine": {
+        "title": "Cancellation fine applied"
+      },
       "scheduled_unconfirmed_expired": {
         "title": "Session expired — not confirmed",
         "description": "Your expert did not confirm before the start time. The booking was cancelled and your payment is being returned to your wallet."
@@ -2804,6 +2807,8 @@
     "refundWindowPending": "Free to cancel until your Expert confirms.",
     "refundWindowUntil": "{{percent}}% refund if you cancel before {{when}} — then {{next}}%.",
     "refundWindowUntilNone": "{{percent}}% refund if you cancel before {{when}} — then no refund.",
+    "refundWindowGrace": "Just booked: free to cancel until {{when}} — then {{next}}%.",
+    "refundWindowGraceNone": "Just booked: free to cancel until {{when}} — then no refund.",
     "refundWindowNow": "Cancelling now refunds {{percent}}%.",
     "refundWindowNone": "Cancelling now won't be refunded.",
     "refundPercentChangedTitle": "Refund changed",
@@ -2847,6 +2852,9 @@
     "cancelPolicyHeading": "Cancellation policy:",
     "cancelPolicyTierFirst": "• {{hours}}h+ before: {{percent}}%",
     "cancelPolicyTierUnder": "• Under {{hours}}h: {{percent}}%",
+    "cancelPolicyGrace": "Changed your mind? Cancel within {{minutes}} min of booking for a full refund (when the session is {{hours}}h+ away).",
+    "coachPenaltyCount": "This is cancellation {{nth}} after accepting this month ({{free}} free).",
+    "coachPenaltyFine": "A ${{amount}} cancellation fine will be taken from your wallet, or from your next earnings if your balance is short.",
     "keepSession": "Keep session",
     "cancelPolicyCoachFoot": "Applies when your Enthusiast cancels — you keep your share of the non-refunded amount (after the platform fee). If you cancel, they get a full refund.",
     "cancelPolicyTraineeFoot": "Free to cancel while the Expert hasn't confirmed. Refunds go to your original payment method or wallet.",

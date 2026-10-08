@@ -57,7 +57,7 @@ describe("signup age policy", () => {
 
   it("validates DOB for enthusiast vs expert", () => {
     const recent = new Date();
-    const tooYoungEnthusiast = `${recent.getUTCFullYear() - 5}-01-01`;
+    const childEnthusiast = `${recent.getUTCFullYear() - 5}-01-01`;
     const okEnthusiast = "2010-06-15";
     const tooYoungExpert = "2015-01-01";
     const okExpert = "2005-01";
@@ -65,9 +65,7 @@ describe("signup age policy", () => {
     expect(validateSignupDateOfBirth("", AccountType.TRAINEE)).toMatch(
       /select birth month and year/i
     );
-    expect(validateSignupDateOfBirth(tooYoungEnthusiast, AccountType.TRAINEE)).toMatch(
-      /at least/
-    );
+    expect(validateSignupDateOfBirth(childEnthusiast, AccountType.TRAINEE)).toBeNull();
     expect(validateSignupDateOfBirth(okEnthusiast, AccountType.TRAINEE)).toBeNull();
     expect(validateSignupDateOfBirth(tooYoungExpert, AccountType.TRAINER)).toMatch(/at least/);
     expect(validateSignupDateOfBirth(okExpert, AccountType.TRAINER)).toBeNull();

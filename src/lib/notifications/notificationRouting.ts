@@ -40,6 +40,7 @@ export function buildNotificationRoute(item: {
   if (
     kind === "trainer_payout_setup_reminder" ||
     kind === "wallet_payout_setup" ||
+    kind === "coach_cancellation_fine" ||
     title.includes("settlement account") ||
     (title.includes("settlement") && title.includes("account"))
   ) {

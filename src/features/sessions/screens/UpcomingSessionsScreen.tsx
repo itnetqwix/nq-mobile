@@ -202,6 +202,13 @@ function SessionCard({
   const acceptDeadlineMs = getInstantAcceptDeadlineMs(session);
   const joinDeadlineMs = getInstantJoinDeadlineMs(session);
 
+  const startMs = getSessionStart(session)?.getTime();
+  const traineeCanCancel =
+    !isTrainer &&
+    !instant &&
+    !terminal &&
+    (pending || (status === "confirmed" && startMs != null && startMs > Date.now()));
+
   const refundChip = getSessionRefundChip(session);
   const rebookStartIso =
     !isTrainer && !instant && status === "completed"
@@ -402,6 +409,20 @@ function SessionCard({
           >
             <Text style={styles.ctaPillOutlineText}>
               {terminal ? t("sessions.viewBookingDetails") : t("sessions.details", { defaultValue: "Details" })}
+            </Text>
+          </Pressable>
+        ) : null}
+        {traineeCanCancel ? (
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.ctaPill, styles.ctaPillDanger, pressed && { opacity: 0.9 }]}
+            onPress={() => openSession(session, { intent: "cancel" })}
+          >
+            <Icon name="close-circle-outline" size={16} color={c.danger} />
+            <Text style={styles.ctaPillDangerText}>
+              {pending
+                ? t("sessions.cancelBookingCta", { defaultValue: "Cancel booking" })
+                : t("sessions.cancelConfirmedCta", { defaultValue: "Cancel session" })}
             </Text>
           </Pressable>
         ) : null}
@@ -815,6 +836,18 @@ function useScreenStyles() {
         fontSize: 13,
       },
       ctaPillDisabled: { opacity: 0.55 },
+      ctaPillDanger: {
+        minHeight: 44,
+        borderWidth: 1,
+        borderColor: palette.danger,
+        backgroundColor: palette.dangerSubtle,
+      },
+      ctaPillDangerText: {
+        ...typography.label,
+        fontWeight: "700",
+        color: palette.danger,
+        fontSize: 13,
+      },
       joinHint: {
         ...typography.caption,
         color: palette.textMuted,

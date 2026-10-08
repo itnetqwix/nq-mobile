@@ -6,6 +6,7 @@ import React, {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import { AppState, type AppStateStatus } from "react-native";
 import { AccountType } from "../../constants/accountType";
@@ -34,8 +35,10 @@ const POLL_MS = 120_000;
 const OPEN_RETRY_DELAYS_MS = [0, 500, 1200, 2500];
 const PENDING_FETCH_COOLDOWN_MS = 45_000;
 
+type SessionOpenIntent = "cancel";
+
 type SessionBookingContextValue = {
-  openSession: (session: any) => void;
+  openSession: (session: any, opts?: { intent?: SessionOpenIntent }) => void;
   closeSession: () => void;
   activeSession: any | null;
   pendingSessions: any[];
@@ -104,13 +107,17 @@ export function SessionBookingProvider({ children }: { children: React.ReactNode
     void loadPending();
   }, [loadPending]);
 
-  const openSession = useCallback((session: any) => {
+  const [openIntent, setOpenIntent] = useState<SessionOpenIntent | null>(null);
+
+  const openSession = useCallback((session: any, opts?: { intent?: SessionOpenIntent }) => {
     if (!session) return;
     lastPopupIdRef.current = null;
+    setOpenIntent(opts?.intent ?? null);
     dispatch(setActiveSession(session));
   }, [dispatch]);
 
   const closeSession = useCallback(() => {
+    setOpenIntent(null);
     dispatch(setActiveSession(null));
   }, [dispatch]);
 
@@ -119,6 +126,7 @@ export function SessionBookingProvider({ children }: { children: React.ReactNode
     const id = String(session._id ?? session.id ?? "");
     if (!id) return;
     lastPopupIdRef.current = id;
+    setOpenIntent(null);
     dispatch(setActiveSession(session));
   }, [dispatch]);
 
@@ -263,6 +271,7 @@ export function SessionBookingProvider({ children }: { children: React.ReactNode
         visible={!!activeSession}
         session={activeSession}
         onClose={closeSession}
+        intent={openIntent}
         onSessionUpdated={(session) => dispatch(setActiveSession(session))}
       />
     </SessionBookingContext.Provider>

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { notify } from "../../lib/ui/notify";
 import {
   ActivityIndicator,
@@ -82,6 +82,7 @@ import {
 import {
   describeCancelOutcome,
   describeCancellationTiers,
+  describeCoachPenalty,
   describeRefundWindow,
   refundDestinationLabel,
 } from "../../lib/sessions/cancellationPolicy";
@@ -101,9 +102,11 @@ type Props = {
   session: any | null;
   onClose: () => void;
   onSessionUpdated?: (session: any) => void;
+  /** Open straight into the cancel confirm (card "Cancel" pill). */
+  intent?: "cancel" | null;
 };
 
-export function SessionActionModal({ visible, session, onClose, onSessionUpdated }: Props) {
+export function SessionActionModal({ visible, session, onClose, onSessionUpdated, intent }: Props) {
   // Confirm/decline notifications are owned by the backend booking emitters —
   // this modal must not call useNotifications (kept as a hard non-dependency).
   const { t } = useAppTranslation();
@@ -615,13 +618,19 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
 
   const handleCoachCancel = useCallback(() => {
     if (!sessionId) return;
+    const penaltyLine = describeCoachPenalty(t, cancelQuoteQ.data?.coach_penalty);
     Alert.alert(
       t("sessions.coachCancelTitle", { defaultValue: "Cancel this confirmed session?" }),
-      t("sessions.coachCancelBody", {
-        to: refundDestinationLabel(t, cancelQuoteQ.data?.refund_destination, "their"),
-        defaultValue:
-          "Your Enthusiast gets a full refund to {{to}}. You won't be paid for this session, and they'll be notified right away.",
-      }),
+      [
+        t("sessions.coachCancelBody", {
+          to: refundDestinationLabel(t, cancelQuoteQ.data?.refund_destination, "their"),
+          defaultValue:
+            "Your Enthusiast gets a full refund to {{to}}. You won't be paid for this session, and they'll be notified right away.",
+        }),
+        penaltyLine,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
       [
         { text: t("sessions.keepSession", { defaultValue: "Keep session" }), style: "cancel" },
         {
@@ -731,6 +740,21 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
     queryClient,
     t,
   ]);
+
+  // Card "Cancel" pill: show the confirm once per open; later status changes must not re-prompt.
+  const intentHandledRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!visible) {
+      intentHandledRef.current = null;
+      return;
+    }
+    if (intent !== "cancel" || isTrainer || instant || !sessionId) return;
+    if (intentHandledRef.current === sessionId) return;
+    intentHandledRef.current = sessionId;
+    // ponytail: fixed delay so iOS doesn't drop an Alert raised mid modal-present; upgrade to Modal onShow if it flakes.
+    const open = pending && !terminal ? handleTraineeCancel : traineeCanCancelConfirmed ? handleConfirmedCancel : null;
+    if (open) setTimeout(() => void open(), 400);
+  }, [visible, intent, sessionId, isTrainer, instant, pending, terminal, traineeCanCancelConfirmed, handleTraineeCancel, handleConfirmedCancel]);
 
   const runRescheduleAction = useCallback(
     async (action: "accept" | "decline" | "withdraw") => {
@@ -1375,6 +1399,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
               {!instant && !terminal && !completed ? (
                 <CancellationPolicyNote
                   tiers={viewSession?._cancellation_policy?.tiers}
+                  grace={viewSession?._cancellation_policy?.grace}
                   forCoach={isTrainer}
                 />
               ) : null}

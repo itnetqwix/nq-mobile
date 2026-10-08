@@ -13,8 +13,55 @@ export type CancelQuoteCopyInput = {
   refund_amount: number;
   next_change_at?: string | null;
   next_refund_percent?: number | null;
+  grace_ends_at?: string | null;
   refund_destination?: RefundDestination;
 };
+
+/** Free-cancel window after booking (server `CANCELLATION_GRACE`). */
+export type CancellationGrace = { minutes: number; minHoursBeforeStart: number };
+
+export function describeCancellationGrace(
+  t: TFunction,
+  grace: CancellationGrace | null | undefined
+): string | null {
+  if (!grace?.minutes) return null;
+  return t("sessions.cancelPolicyGrace", {
+    minutes: grace.minutes,
+    hours: grace.minHoursBeforeStart,
+    defaultValue:
+      "Changed your mind? Cancel within {{minutes}} min of booking for a full refund (when the session is {{hours}}h+ away).",
+  });
+}
+
+export type CoachPenaltyPreview =
+  | { enabled: false }
+  | {
+      enabled: true;
+      counts: boolean;
+      monthly_cancels: number;
+      free_limit: number;
+      fine_minor: number | null;
+      currency: string;
+    };
+
+/** Monthly cancel-after-accept count and any fine, for the coach cancel confirm; null when it doesn't apply. */
+export function describeCoachPenalty(
+  t: TFunction,
+  penalty: CoachPenaltyPreview | null | undefined
+): string | null {
+  if (!penalty?.enabled || !penalty.counts) return null;
+  const count = t("sessions.coachPenaltyCount", {
+    nth: penalty.monthly_cancels + 1,
+    free: penalty.free_limit,
+    defaultValue: "This is cancellation {{nth}} after accepting this month ({{free}} free).",
+  });
+  if (penalty.fine_minor == null || penalty.fine_minor <= 0) return count;
+  return `${count} ${t("sessions.coachPenaltyFine", {
+    amount: (penalty.fine_minor / 100).toFixed(2),
+    defaultValue:
+      "A ${{amount}} cancellation fine will be taken from your wallet, or from your next earnings if your balance is short.",
+  })}`;
+}
 
 /** One bullet line per tier, furthest-from-start first. */
 export function describeCancellationTiers(
@@ -127,6 +174,19 @@ export function describeRefundWindow(
   }
   if (quote.basis !== "policy_tier") return null;
   const pct = quote.refund_percent;
+  if (quote.grace_ends_at && quote.next_refund_percent != null) {
+    const when = formatWhen(new Date(quote.grace_ends_at));
+    return quote.next_refund_percent > 0
+      ? t("sessions.refundWindowGrace", {
+          when,
+          next: quote.next_refund_percent,
+          defaultValue: "Just booked: free to cancel until {{when}} — then {{next}}%.",
+        })
+      : t("sessions.refundWindowGraceNone", {
+          when,
+          defaultValue: "Just booked: free to cancel until {{when}} — then no refund.",
+        });
+  }
   if (quote.next_change_at && quote.next_refund_percent != null) {
     const when = formatWhen(new Date(quote.next_change_at));
     const key =

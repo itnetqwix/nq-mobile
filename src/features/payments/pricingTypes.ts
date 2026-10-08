@@ -16,7 +16,10 @@ export type PricingQuote = {
   walletPortionCents?: number;
   cardPortionCents?: number;
   /** Present for `session_booking` quotes — the tiers that will be snapshotted on the booking. */
-  cancellationPolicy?: { tiers: { minHoursBefore: number; refundPercent: number }[] } | null;
+  cancellationPolicy?: {
+    tiers: { minHoursBefore: number; refundPercent: number }[];
+    grace?: { minutes: number; minHoursBeforeStart: number };
+  } | null;
 };
 
 export function chargeTotalDollars(quote: PricingQuote | null | undefined): number | null {

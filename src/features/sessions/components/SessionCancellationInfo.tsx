@@ -4,16 +4,20 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemedStyles } from "../../../theme";
 import type { SessionCancellation } from "../../home/api/homeApi";
 import {
+  describeCancellationGrace,
   describeCancellationTiers,
+  type CancellationGrace,
   type CancellationTier,
 } from "../../../lib/sessions/cancellationPolicy";
 
 export function CancellationPolicyNote({
   tiers,
+  grace,
   forCoach = false,
   style,
 }: {
   tiers: CancellationTier[] | null | undefined;
+  grace?: CancellationGrace | null;
   forCoach?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -21,6 +25,7 @@ export function CancellationPolicyNote({
   const styles = useStyles();
   const lines = describeCancellationTiers(t, tiers);
   if (!lines.length) return null;
+  const graceLine = forCoach ? null : describeCancellationGrace(t, grace);
   return (
     <View style={[styles.box, style]}>
       <Text style={styles.title}>
@@ -31,6 +36,7 @@ export function CancellationPolicyNote({
           {line}
         </Text>
       ))}
+      {graceLine ? <Text style={styles.body}>{graceLine}</Text> : null}
       <Text style={styles.foot}>
         {forCoach
           ? t("sessions.cancelPolicyCoachFoot", {

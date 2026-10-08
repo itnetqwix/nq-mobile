@@ -14,6 +14,7 @@ export const NOTIFICATION_KIND_AUDIENCE: Record<string, NotificationAudience> = 
   instant_lesson_join_expired_trainer: "trainer",
   scheduled_cancelled_trainer: "trainer",
   scheduled_late_cancel_trainer: "trainer",
+  coach_cancellation_fine: "trainer",
   scheduled_unconfirmed_expired_trainer: "trainer",
   scheduled_overlap_superseded_trainer: "trainer",
   verification_approved: "trainer",

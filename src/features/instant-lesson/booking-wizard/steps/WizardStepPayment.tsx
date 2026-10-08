@@ -678,6 +678,7 @@ export function WizardStepPayment({
       {bookingType !== "instant" ? (
         <CancellationPolicyNote
           tiers={activePricingQuote?.cancellationPolicy?.tiers}
+          grace={activePricingQuote?.cancellationPolicy?.grace}
           style={{ marginHorizontal: 0, marginTop: space.md }}
         />
       ) : null}
