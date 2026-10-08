@@ -16,6 +16,8 @@ type Props = {
   seeAllLabel?: string;
   onSeeAll?: () => void;
   onSessionPress: (session: Record<string, unknown>) => void;
+  /** Trainee rows get a Cancel button that calls this. */
+  onSessionCancel?: (session: Record<string, unknown>) => void;
   testID?: string;
   /** Show count badge in header */
   count?: number;
@@ -31,6 +33,7 @@ function SessionListSectionInner({
   seeAllLabel,
   onSeeAll,
   onSessionPress,
+  onSessionCancel,
   testID,
   count,
 }: Props) {
@@ -69,6 +72,7 @@ function SessionListSectionInner({
           session={session}
           accountType={accountType}
           onPress={() => onSessionPress(session)}
+          onCancel={onSessionCancel ? () => onSessionCancel(session) : undefined}
           isLast={idx === preview.length - 1 && !showSeeAll}
         />
       ))}

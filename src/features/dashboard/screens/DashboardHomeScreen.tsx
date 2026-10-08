@@ -815,6 +815,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
                   seeAllLabel={t("dashboardHome.reviewPendingRequests", { count: pendingSessions.length })}
                   onSeeAll={() => openFeature("upcoming-sessions")}
                   onSessionPress={openSession}
+                  onSessionCancel={(session) => openSession(session, { intent: "cancel" })}
                   testID="home-pending-session-requests"
                 />
               ) : null}

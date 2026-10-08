@@ -29,6 +29,8 @@ type Props = {
   session: Record<string, unknown>;
   accountType: string | null;
   onPress?: () => void;
+  /** Trainee scheduled sessions: shows a Cancel button (pending, or confirmed before start). */
+  onCancel?: () => void;
   /** Hide bottom border on last item in a list */
   isLast?: boolean;
   /** Trainer dashboard schedule — roomier layout with full-width join CTA */
@@ -52,6 +54,7 @@ export function SessionPreviewRow({
   session,
   accountType,
   onPress,
+  onCancel,
   isLast,
   scheduleVariant = false,
 }: Props) {
@@ -160,6 +163,30 @@ export function SessionPreviewRow({
     />
   ) : null;
 
+  const startMs = getSessionStart(session)?.getTime();
+  const canCancel =
+    !!onCancel &&
+    !isTrainer &&
+    !instant &&
+    startMs != null &&
+    startMs > Date.now() &&
+    (pending || status === "confirmed");
+  const cancelBlock = canCancel ? (
+    <Button
+      label={
+        pending
+          ? t("sessions.cancelBookingCta", { defaultValue: "Cancel booking" })
+          : t("sessions.cancelConfirmedCta", { defaultValue: "Cancel session" })
+      }
+      leftIcon="close-circle-outline"
+      size="sm"
+      variant="danger"
+      fullWidth={scheduleVariant}
+      onPress={onCancel}
+      style={{ marginTop: 6, minHeight: 44 }}
+    />
+  ) : null;
+
   const pendingLabel = pending
     ? instant
       ? isTrainer
@@ -217,6 +244,7 @@ export function SessionPreviewRow({
           ) : null}
           {!scheduleVariant ? joinBlock : null}
           {!scheduleVariant ? calendarBlock : null}
+          {!scheduleVariant ? cancelBlock : null}
         </View>
         {onPress && !scheduleVariant ? (
           <Icon name="chevron-forward" size={18} color={c.textMuted} />
@@ -224,6 +252,7 @@ export function SessionPreviewRow({
       </View>
       {scheduleVariant ? joinBlock : null}
       {scheduleVariant ? calendarBlock : null}
+      {scheduleVariant ? cancelBlock : null}
     </>
   );
 

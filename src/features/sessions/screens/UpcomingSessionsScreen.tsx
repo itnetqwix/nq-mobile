@@ -494,24 +494,13 @@ export function UpcomingSessionsScreen() {
 
   const todayKey = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
-  /**
-   * Active tabs (upcoming/confirmed) merge both statuses because the backend may
-   * file an active instant lesson under either bucket depending on whether the
-   * trainer joined yet. This ensures rejoinable instant lessons always surface
-   * regardless of server-side bookkeeping.
-   */
+  /** Backend `upcoming` = booked + confirmed in one query, so both active tabs share it. */
   const { data: rawSessions = [], isLoading, refetch } = useQuery({
     queryKey: queryKeys.sessions.list(activeTab),
-    queryFn: async () => {
-      if (activeTab === "upcoming" || activeTab === "confirmed") {
-        const [upcoming, confirmed] = await Promise.all([
-          fetchScheduledMeetings("upcoming").catch(() => []),
-          fetchScheduledMeetings("confirmed").catch(() => []),
-        ]);
-        return dedupeSessionsById([...upcoming, ...confirmed]);
-      }
-      return fetchScheduledMeetings(activeTab);
-    },
+    queryFn: () =>
+      fetchScheduledMeetings(
+        activeTab === "upcoming" || activeTab === "confirmed" ? "upcoming" : activeTab
+      ),
     staleTime: 60_000,
   });
 

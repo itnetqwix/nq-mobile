@@ -2815,13 +2815,13 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/home/SessionListSection.tsx": {
-    "mtime": 1780638494.0503988,
-    "ast_hash": "402e0939ec2a1333f518bcb5aae866a1",
+    "mtime": 1791457274.4091723,
+    "ast_hash": "6f7846ba4f3b923370f604c49d7639fc",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/home/SessionPreviewRow.tsx": {
-    "mtime": 1788512161.5219088,
-    "ast_hash": "0c1ddfd1b9088953d313a0c685de093f",
+    "mtime": 1791457266.805294,
+    "ast_hash": "448ff3ac5c648f8c60cd7d625341e9e5",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/home/TopRatedExpertsSection.tsx": {
@@ -3235,8 +3235,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/DashboardHomeScreen.tsx": {
-    "mtime": 1791220335.5553796,
-    "ast_hash": "0ecd06513382d3f85c477ff13b946e92",
+    "mtime": 1791457279.2819347,
+    "ast_hash": "49148accdddfb69f40fbd63730b6696d",
     "semantic_hash": ""
   },
   "src/features/dashboard/screens/EditProfileScreen.tsx": {
@@ -4070,8 +4070,8 @@
     "semantic_hash": ""
   },
   "src/features/sessions/SessionLifecycleBridge.tsx": {
-    "mtime": 1791220335.5112908,
-    "ast_hash": "86e89459f9a5fe02515360fd21bbfa83",
+    "mtime": 1791457710.0650768,
+    "ast_hash": "b1da4c350b9288d72938870a39a34974",
     "semantic_hash": ""
   },
   "src/features/sessions/__tests__/offlineBookingActionQueue.test.ts": {
@@ -4130,8 +4130,8 @@
     "semantic_hash": ""
   },
   "src/features/sessions/screens/UpcomingSessionsScreen.tsx": {
-    "mtime": 1791453975.2689512,
-    "ast_hash": "a125017dbdf54bb99018004959ff0892",
+    "mtime": 1791457689.247216,
+    "ast_hash": "c64f9a40ba434f60b8a4b20ffddb5052",
     "semantic_hash": ""
   },
   "src/features/settings/__tests__/privacyReaders.test.ts": {

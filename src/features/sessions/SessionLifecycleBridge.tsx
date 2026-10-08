@@ -86,45 +86,21 @@ export function SessionLifecycleBridge() {
           !force && now - lastSessionsFetchRef.current < SESSIONS_FETCH_COOLDOWN_MS;
         const staleTime = force ? 0 : SESSIONS_FETCH_COOLDOWN_MS;
 
+        // Backend `upcoming` already includes every confirmed row.
         let rows: Record<string, unknown>[] = [];
         if (skipFetch) {
           const cachedUpcoming = queryClient.getQueryData<any[]>(queryKeys.sessions.upcoming);
-          const cachedConfirmed = queryClient.getQueryData<any[]>(
-            queryKeys.sessions.list("confirmed")
-          );
-          if (Array.isArray(cachedUpcoming) || Array.isArray(cachedConfirmed)) {
-            const seen = new Set<string>();
-            for (const r of [...(cachedUpcoming ?? []), ...(cachedConfirmed ?? [])]) {
-              const id = String(r._id ?? r.id ?? "");
-              if (!id || seen.has(id)) continue;
-              seen.add(id);
-              rows.push(r as Record<string, unknown>);
-            }
-          }
+          if (Array.isArray(cachedUpcoming)) rows = cachedUpcoming;
         }
 
         if (rows.length === 0) {
           try {
-            const [upcoming, confirmed] = await Promise.all([
-              queryClient.fetchQuery({
-                queryKey: queryKeys.sessions.upcoming,
-                queryFn: () => fetchScheduledMeetings("upcoming"),
-                staleTime,
-              }),
-              queryClient.fetchQuery({
-                queryKey: queryKeys.sessions.list("confirmed"),
-                queryFn: () => fetchScheduledMeetings("confirmed"),
-                staleTime,
-              }),
-            ]);
+            rows = await queryClient.fetchQuery({
+              queryKey: queryKeys.sessions.upcoming,
+              queryFn: () => fetchScheduledMeetings("upcoming"),
+              staleTime,
+            });
             lastSessionsFetchRef.current = Date.now();
-            const seen = new Set<string>();
-            for (const r of [...upcoming, ...confirmed]) {
-              const id = String(r._id ?? r.id ?? "");
-              if (!id || seen.has(id)) continue;
-              seen.add(id);
-              rows.push(r as Record<string, unknown>);
-            }
           } catch {
             return;
           }
