@@ -742,19 +742,22 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   ]);
 
   // Card "Cancel" pill: show the confirm once per open; later status changes must not re-prompt.
+  // iOS drops an Alert raised while the modal is still presenting, so wait for `onShow`.
   const intentHandledRef = useRef<string | null>(null);
+  const [modalShown, setModalShown] = useState(false);
   useEffect(() => {
     if (!visible) {
       intentHandledRef.current = null;
+      setModalShown(false);
       return;
     }
+    if (!modalShown) return;
     if (intent !== "cancel" || isTrainer || instant || !sessionId) return;
     if (intentHandledRef.current === sessionId) return;
     intentHandledRef.current = sessionId;
-    // ponytail: fixed delay so iOS doesn't drop an Alert raised mid modal-present; upgrade to Modal onShow if it flakes.
     const open = pending && !terminal ? handleTraineeCancel : traineeCanCancelConfirmed ? handleConfirmedCancel : null;
-    if (open) setTimeout(() => void open(), 400);
-  }, [visible, intent, sessionId, isTrainer, instant, pending, terminal, traineeCanCancelConfirmed, handleTraineeCancel, handleConfirmedCancel]);
+    if (open) void open();
+  }, [visible, modalShown, intent, sessionId, isTrainer, instant, pending, terminal, traineeCanCancelConfirmed, handleTraineeCancel, handleConfirmedCancel]);
 
   const runRescheduleAction = useCallback(
     async (action: "accept" | "decline" | "withdraw") => {
@@ -846,7 +849,13 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
     : status.charAt(0).toUpperCase() + status.slice(1);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      onShow={() => setModalShown(true)}
+    >
       <View style={overlay.backdrop}>
         <Pressable
           style={StyleSheet.absoluteFillObject}

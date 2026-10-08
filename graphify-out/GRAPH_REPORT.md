@@ -1,16 +1,16 @@
 # Graph Report - nq-mobile  (2026-10-08)
 
 ## Corpus Check
-- 1318 files · ~1,044,965 words
+- 1318 files · ~1,044,972 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 11969 nodes · 27959 edges · 579 communities (533 shown, 46 thin omitted)
+- 11969 nodes · 27959 edges · 577 communities (531 shown, 46 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 303 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a5c82173`
+- Built from commit: `11bd15d5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -520,6 +520,7 @@
 - [[_COMMUNITY_Community 502|Community 502]]
 - [[_COMMUNITY_Community 503|Community 503]]
 - [[_COMMUNITY_Community 504|Community 504]]
+- [[_COMMUNITY_Community 505|Community 505]]
 - [[_COMMUNITY_Community 506|Community 506]]
 - [[_COMMUNITY_Community 507|Community 507]]
 - [[_COMMUNITY_Community 508|Community 508]]
@@ -566,10 +567,7 @@
 - [[_COMMUNITY_Community 554|Community 554]]
 - [[_COMMUNITY_Community 555|Community 555]]
 - [[_COMMUNITY_Community 556|Community 556]]
-- [[_COMMUNITY_Community 557|Community 557]]
-- [[_COMMUNITY_Community 558|Community 558]]
 - [[_COMMUNITY_Community 559|Community 559]]
-- [[_COMMUNITY_Community 561|Community 561]]
 - [[_COMMUNITY_Community 562|Community 562]]
 - [[_COMMUNITY_Community 563|Community 563]]
 - [[_COMMUNITY_Community 564|Community 564]]
@@ -626,7 +624,7 @@
 - 4-file cycle: `src/components/ui/EmptyState.tsx -> src/features/system-states/presets/systemStateRegistry.ts -> src/features/system-states/presets/types.ts -> src/components/ui/index.ts -> src/components/ui/EmptyState.tsx`
 - 5-file cycle: `src/features/wallet/components/TrainerEarningsPanel.tsx -> src/features/wallet/components/TrainerWithdrawSection.tsx -> src/features/wallet/navigation/WalletNavigator.tsx -> src/features/wallet/screens/WalletHomeScreen.tsx -> src/features/wallet/components/TrainerWalletHome.tsx -> src/features/wallet/components/TrainerEarningsPanel.tsx`
 
-## Communities (579 total, 46 thin omitted)
+## Communities (577 total, 46 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.21
@@ -634,7 +632,7 @@ Nodes (13): putProfile(), getTrainerExtra(), needsTrainerProfileSetup(), saveTra
 
 ### Community 1 - "Community 1"
 Cohesion: 0.05
-Nodes (57): parseAiEnvelope(), ReviewAnalysisPayload, fetchReviewAnalysis(), fetchSmartSchedule(), SmartSchedulePayload, SmartScheduleSuggestion, UseVoiceInputOptions, VoiceInputError (+49 more)
+Nodes (55): parseAiEnvelope(), ReviewAnalysisPayload, fetchReviewAnalysis(), fetchSmartSchedule(), SmartSchedulePayload, SmartScheduleSuggestion, UseVoiceInputOptions, VoiceInputError (+47 more)
 
 ### Community 2 - "Community 2"
 Cohesion: 0.11
@@ -669,8 +667,8 @@ Cohesion: 0.03
 Nodes (73): AnnotationLayer(), CallEngineState, CallParticipant, CallSessionInfo, BackgroundBlurBadge(), positionStyles, Props, styles (+65 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.13
-Nodes (28): capitalize(), departedRolePhrase(), departureEndHint(), departureEndLabel(), departureModalBody(), departureModalTitle(), departureReasonLine(), DepartureRole (+20 more)
+Cohesion: 0.09
+Nodes (41): capitalize(), departedRolePhrase(), departureEndHint(), departureEndLabel(), departureModalBody(), departureModalTitle(), departureReasonLine(), DepartureRole (+33 more)
 
 ### Community 11 - "Community 11"
 Cohesion: 0.03
@@ -733,8 +731,8 @@ Cohesion: 0.03
 Nodes (72): wallet, activity, activitySub, addFunds, addFundsSecurely, addFundsSecurelySub, amountUsd, applePaySuffix (+64 more)
 
 ### Community 26 - "Community 26"
-Cohesion: 0.06
-Nodes (63): Props, Props, ScheduleBookingCalendar(), useStyles(), WEEKDAY_KEYS, DayAvailabilityState, useMonthAvailabilityMap(), GroupedTimeSlots (+55 more)
+Cohesion: 0.05
+Nodes (66): Props, Props, ScheduleBookingCalendar(), useStyles(), WEEKDAY_KEYS, DayAvailabilityState, useMonthAvailabilityMap(), GroupedTimeSlots (+58 more)
 
 ### Community 27 - "Community 27"
 Cohesion: 0.04
@@ -761,8 +759,8 @@ Cohesion: 0.17
 Nodes (17): AppRoot(), setLiveLessonCrashContextSink(), attachLogRocketSessionHeader(), clearLogRocketUser(), getLogRocketSessionUrlSync(), identifyLogRocketUser(), initMobileLogRocket(), LogRocketUser (+9 more)
 
 ### Community 33 - "Community 33"
-Cohesion: 0.06
-Nodes (43): initiatorWaitingTitle(), partnerStayedLeaveLabel(), partnerStayedTitle(), waitingAfterDeclineTitle(), RecordingQualityTiers, ExtensionPhase, RecordingUiState, chipLabel() (+35 more)
+Cohesion: 0.07
+Nodes (33): useCall(), leaveLessonHangupLabel(), RecordingQualityTiers, ExtensionPhase, RecordingUiState, ActionButtons(), ActionButtonsMediaOverride, Props (+25 more)
 
 ### Community 34 - "Community 34"
 Cohesion: 0.03
@@ -856,10 +854,6 @@ Nodes (57): settings, about, account, accountType, activeSessions, activeSession
 Cohesion: 0.18
 Nodes (15): ageFromDob(), DOB_MONTH_OPTIONS, dobYearOptions(), isMonthYearOnly(), lastDayOfMonthUtc(), minAgeForAccountType(), parseDateOfBirth(), toMonthYearValue() (+7 more)
 
-### Community 57 - "Community 57"
-Cohesion: 0.08
-Nodes (24): buildPdfJsViewerHtml(), PdfJsViewerMode, pdfReadAccessDirectoryFromFileUri(), s3KeyFromMediaUri(), pdfReadAccessDirectory(), ResolvedPdfForViewing, resolvePdfForViewing(), resolvePdfForViewingWithTimeout() (+16 more)
-
 ### Community 58 - "Community 58"
 Cohesion: 0.05
 Nodes (59): clipUriScheme(), isRemoteClipMediaUri(), normalizeClipMediaUri(), ClipScrubEvent, Listener, listeners, publishClipScrub(), subscribeClipScrub() (+51 more)
@@ -869,8 +863,8 @@ Cohesion: 0.09
 Nodes (21): bucketizeNetworkQuality(), buildCallQualitySocketPayload(), InboundCounters, intervalPacketLossPct(), isPoorNetwork(), NetworkStatsSnapshot, ParsedWebRtcStats, parseWebRtcStatsReport() (+13 more)
 
 ### Community 60 - "Community 60"
-Cohesion: 0.13
-Nodes (22): CheckoutPayMethod, WalletPayMethodPicker(), Args, fetchSessionPricingQuote(), SessionQuoteProduct, PricingPaymentMethodHint, resolvePaymentMethodHint(), pickString() (+14 more)
+Cohesion: 0.11
+Nodes (25): CheckoutPayMethod, WalletPayMethodPicker(), LoadingSuccessLabel(), Props, styles, Args, fetchSessionPricingQuote(), SessionQuoteProduct (+17 more)
 
 ### Community 61 - "Community 61"
 Cohesion: 0.04
@@ -949,8 +943,8 @@ Cohesion: 0.02
 Nodes (107): styles, styles, IANA_TIME_ZONES, shadows, Banner(), BannerProps, BannerTone, getTonePalette() (+99 more)
 
 ### Community 80 - "Community 80"
-Cohesion: 0.12
-Nodes (56): ChecklistItem, markDismissed(), pickNextSession(), PreClassChecklistSheetProps, readDismissedMap(), SessionLike, getStatusTone(), Props (+48 more)
+Cohesion: 0.14
+Nodes (47): ChecklistItem, markDismissed(), pickNextSession(), PreClassChecklistSheetProps, readDismissedMap(), SessionLike, isJoinWindowOpen(), joinDeadlineMs() (+39 more)
 
 ### Community 81 - "Community 81"
 Cohesion: 0.05
@@ -993,8 +987,8 @@ Cohesion: 0.09
 Nodes (28): ExtensionAutoPayDecision, resolveExtensionAutoPay(), ExtensionPickerPrefetch, FALLBACK_EXTENSION_DURATIONS, formatCountdown(), Props, SessionExtensionModal(), styles (+20 more)
 
 ### Community 91 - "Community 91"
-Cohesion: 0.06
-Nodes (47): fetchInstantLessonEligibility(), RecordingCheckoutToggle(), styles, clipsContinueLabel(), INSTANT_LESSON_DURATIONS, reviewContinueLabel(), WIZARD_STEPS, wizardStepIndex() (+39 more)
+Cohesion: 0.08
+Nodes (41): fetchInstantLessonEligibility(), RecordingCheckoutToggle(), styles, clipsContinueLabel(), INSTANT_LESSON_DURATIONS, reviewContinueLabel(), WIZARD_STEPS, wizardStepIndex() (+33 more)
 
 ### Community 92 - "Community 92"
 Cohesion: 0.17
@@ -1081,8 +1075,8 @@ Cohesion: 0.13
 Nodes (14): isInstantDurationAllowed(), isScheduledSlotInPast(), shouldOpenTrainerScheduledBookingPopup(), INSTANT_ALLOWED_DURATIONS, INSTANT_PHASE, InstantAllowedDuration, OPEN_RETRY_DELAYS_MS, SessionBookingContext (+6 more)
 
 ### Community 113 - "Community 113"
-Cohesion: 0.10
-Nodes (22): RecordingQuality, RecordingRendition, MeetingWatermark(), Props, styles, isLikelyAudio(), isLikelyPdf(), openPdfWithSystemFallback() (+14 more)
+Cohesion: 0.07
+Nodes (32): MeetingWatermark(), Props, styles, isLikelyAudio(), isLikelyPdf(), openPdfWithSystemFallback(), buildPdfJsViewerHtml(), PdfJsViewerMode (+24 more)
 
 ### Community 114 - "Community 114"
 Cohesion: 0.26
@@ -1533,8 +1527,8 @@ Cohesion: 0.30
 Nodes (9): HomeMainCont(), Props, HomeUploadInviteRow(), Props, Props, RecentUsersGrid(), Props, TrainerBoxCard() (+1 more)
 
 ### Community 226 - "Community 226"
-Cohesion: 0.11
-Nodes (19): listViewerRecordingTakes(), pickViewerRecordingTake(), recordingCardKind(), recordingStatusLabel(), recordingTakeLabel(), multi, owned, ViewerRecordingTake (+11 more)
+Cohesion: 0.06
+Nodes (33): RecordingQuality, RecordingRendition, listViewerRecordingTakes(), pickViewerRecordingTake(), recordingCardKind(), recordingStatusLabel(), recordingTakeLabel(), multi (+25 more)
 
 ### Community 227 - "Community 227"
 Cohesion: 0.13
@@ -1546,15 +1540,15 @@ Nodes (14): description, put, put, put, put, /admin/update-global-commission, /a
 
 ### Community 229 - "Community 229"
 Cohesion: 0.14
-Nodes (14): post, post, post, post, post, post, paths, /admin/user-assets/{id} (+6 more)
+Nodes (14): post, post, post, post, post, post, paths, /ai/recommend-trainers (+6 more)
 
 ### Community 230 - "Community 230"
 Cohesion: 0.17
 Nodes (13): devDependencies, @expo/ngrok, jest, patch-package, ts-jest, @types/jest, @types/luxon, @types/react (+5 more)
 
 ### Community 231 - "Community 231"
-Cohesion: 0.05
-Nodes (47): useCall(), EscrowMilestone, escrowMilestoneCopy(), escrowMilestoneFromTimerWarning(), stashPendingSessionRating(), useSessionExtensionFlow, MeetingJoinBanner(), Props (+39 more)
+Cohesion: 0.06
+Nodes (44): EscrowMilestone, escrowMilestoneCopy(), escrowMilestoneFromTimerWarning(), stashPendingSessionRating(), useSessionExtensionFlow, MeetingJoinBanner(), Props, styles (+36 more)
 
 ### Community 232 - "Community 232"
 Cohesion: 0.11
@@ -1661,8 +1655,8 @@ Cohesion: 0.20
 Nodes (10): 2.1 Direction (one clear aesthetic), 2.2 Color tokens, 2.3 Typography, 2.4 Layout tokens, 2.5 Elevation & motion, 2.6 Logo & brand assets, 2. Visual design system (generate first), App chrome (dark) (+2 more)
 
 ### Community 261 - "Community 261"
-Cohesion: 0.11
-Nodes (18): fetchScheduledMeetings(), ActiveCall, Listener, listeners, notifyListeners(), registerActiveCall(), unregisterActiveCall(), useActiveCallSessionId() (+10 more)
+Cohesion: 0.13
+Nodes (15): fetchScheduledMeetings(), ActiveCall, Listener, listeners, notifyListeners(), registerActiveCall(), unregisterActiveCall(), useActiveCallSessionId() (+7 more)
 
 ### Community 262 - "Community 262"
 Cohesion: 0.07
@@ -1865,8 +1859,8 @@ Cohesion: 0.33
 Nodes (3): backendAvailable, backendRoot, srcRoot
 
 ### Community 315 - "Community 315"
-Cohesion: 0.08
-Nodes (36): AUTH_NO_SIGNOUT_PATHS, AuthAxiosMeta, AxiosRequestConfig, bearerFromAuthHeader(), getAuthAxiosMeta(), GUEST_OR_OPTIONAL_AUTH_SOFT_401_PATHS, isAuthCredentialExchangePath(), isAuthNoSignOutPath() (+28 more)
+Cohesion: 0.06
+Nodes (43): AUTH_NO_SIGNOUT_PATHS, AuthAxiosMeta, AxiosRequestConfig, bearerFromAuthHeader(), getAuthAxiosMeta(), GUEST_OR_OPTIONAL_AUTH_SOFT_401_PATHS, isAuthCredentialExchangePath(), isAuthNoSignOutPath() (+35 more)
 
 ### Community 316 - "Community 316"
 Cohesion: 0.40
@@ -1989,8 +1983,8 @@ Cohesion: 0.40
 Nodes (5): description, primary, secondary, title, empty_dashboard
 
 ### Community 346 - "Community 346"
-Cohesion: 0.40
-Nodes (5): description, primary, title, systemStates, no_results
+Cohesion: 0.50
+Nodes (4): description, primary, title, no_results
 
 ### Community 347 - "Community 347"
 Cohesion: 0.40
@@ -2385,8 +2379,8 @@ Cohesion: 0.50
 Nodes (4): description, primary, title, maintenance
 
 ### Community 445 - "Community 445"
-Cohesion: 0.50
-Nodes (4): description, primary, title, not_found
+Cohesion: 0.40
+Nodes (5): description, primary, title, systemStates, not_found
 
 ### Community 446 - "Community 446"
 Cohesion: 0.50
@@ -2628,10 +2622,6 @@ Nodes (43): captureClipFrames(), captureClipFrameUri(), cropFrameToZoomPan(), ui
 Cohesion: 0.22
 Nodes (6): cache, EMPTY, failedSends, first, second, third
 
-### Community 519 - "Community 519"
-Cohesion: 0.48
-Nodes (5): asRecord(), CreatePaymentIntentPayload, parseCreatePaymentIntentResponse(), readClientSecret(), resolvePaymentIntentBookingType()
-
 ### Community 520 - "Community 520"
 Cohesion: 0.20
 Nodes (10): common, back, cancel, close, done, error, loading, ok (+2 more)
@@ -2657,8 +2647,8 @@ Cohesion: 0.20
 Nodes (10): common, back, cancel, close, done, error, loading, ok (+2 more)
 
 ### Community 548 - "Community 548"
-Cohesion: 0.10
-Nodes (23): DepartedSessionDashboardBanners(), LiveLessonDashboardBanners(), Props, Props, SessionEarlyEndActions(), useStyles(), ParentNav, navigateToNotifications() (+15 more)
+Cohesion: 0.08
+Nodes (35): DepartedSessionDashboardBanners(), InstantLessonDeadlineChip(), Props, useStyles(), LiveLessonDashboardBanners(), Props, Props, SessionEarlyEndActions() (+27 more)
 
 ### Community 550 - "Community 550"
 Cohesion: 0.10
@@ -2748,7 +2738,7 @@ Nodes (7): guestSettings, bannerBody, bannerTitle, languageSaved, replayIntro, s
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `useThemeColors()` connect `Community 17` to `Community 0`, `Community 1`, `Community 2`, `Community 128`, `Community 257`, `Community 261`, `Community 9`, `Community 267`, `Community 12`, `Community 11`, `Community 14`, `Community 143`, `Community 16`, `Community 26`, `Community 27`, `Community 28`, `Community 155`, `Community 158`, `Community 30`, `Community 29`, `Community 546`, `Community 548`, `Community 292`, `Community 165`, `Community 42`, `Community 300`, `Community 310`, `Community 57`, `Community 571`, `Community 60`, `Community 320`, `Community 193`, `Community 70`, `Community 72`, `Community 589`, `Community 78`, `Community 79`, `Community 80`, `Community 88`, `Community 90`, `Community 219`, `Community 91`, `Community 93`, `Community 218`, `Community 95`, `Community 97`, `Community 226`, `Community 225`, `Community 100`, `Community 101`, `Community 231`, `Community 232`, `Community 105`, `Community 107`, `Community 235`, `Community 111`, `Community 124`, `Community 113`, `Community 244`, `Community 245`, `Community 117`, `Community 247`, `Community 120`, `Community 252`?**
+- **Why does `useThemeColors()` connect `Community 17` to `Community 0`, `Community 1`, `Community 2`, `Community 128`, `Community 257`, `Community 261`, `Community 9`, `Community 267`, `Community 12`, `Community 11`, `Community 14`, `Community 143`, `Community 16`, `Community 26`, `Community 27`, `Community 28`, `Community 155`, `Community 158`, `Community 30`, `Community 29`, `Community 546`, `Community 548`, `Community 292`, `Community 165`, `Community 42`, `Community 300`, `Community 310`, `Community 571`, `Community 60`, `Community 320`, `Community 193`, `Community 70`, `Community 72`, `Community 589`, `Community 78`, `Community 79`, `Community 80`, `Community 88`, `Community 90`, `Community 219`, `Community 91`, `Community 93`, `Community 218`, `Community 95`, `Community 97`, `Community 226`, `Community 225`, `Community 100`, `Community 101`, `Community 231`, `Community 232`, `Community 105`, `Community 107`, `Community 235`, `Community 111`, `Community 124`, `Community 113`, `Community 244`, `Community 245`, `Community 117`, `Community 247`, `Community 120`, `Community 252`?**
   _High betweenness centrality (0.095) - this node is a cross-community bridge._
 - **Why does `useAuth()` connect `Community 17` to `Community 0`, `Community 1`, `Community 128`, `Community 2`, `Community 261`, `Community 265`, `Community 9`, `Community 267`, `Community 12`, `Community 11`, `Community 143`, `Community 144`, `Community 275`, `Community 26`, `Community 27`, `Community 155`, `Community 29`, `Community 30`, `Community 158`, `Community 546`, `Community 290`, `Community 548`, `Community 294`, `Community 300`, `Community 566`, `Community 571`, `Community 60`, `Community 320`, `Community 198`, `Community 70`, `Community 72`, `Community 77`, `Community 88`, `Community 90`, `Community 91`, `Community 218`, `Community 93`, `Community 224`, `Community 226`, `Community 100`, `Community 101`, `Community 232`, `Community 105`, `Community 107`, `Community 109`, `Community 112`, `Community 245`, `Community 117`, `Community 247`, `Community 123`, `Community 252`?**
   _High betweenness centrality (0.030) - this node is a cross-community bridge._
@@ -2757,7 +2747,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **What connects `name`, `slug`, `scheme` to the rest of the system?**
   _6231 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.0461357625624449 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.049074074074074076 - nodes in this community are weakly interconnected._
 - **Should `Community 2` be split into smaller, more focused modules?**
   _Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected._
 - **Should `Community 3` be split into smaller, more focused modules?**
