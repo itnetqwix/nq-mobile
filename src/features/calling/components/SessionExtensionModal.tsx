@@ -388,8 +388,15 @@ export function SessionExtensionModal({
           text: "Cancel request",
           style: "destructive",
           onPress: async () => {
-            await cancelRequest("user_dismissed_modal");
-            onDismiss();
+            const ok = await cancelRequest("user_dismissed_modal");
+            if (ok) {
+              onDismiss();
+            } else {
+              Alert.alert(
+                "Couldn't cancel",
+                "The request is still open. Check your connection and try again."
+              );
+            }
           },
         },
       ]);

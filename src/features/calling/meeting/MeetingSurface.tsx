@@ -1345,6 +1345,7 @@ export function MeetingSurface({
       status: lessonTimer.status,
       pauseReason: lessonTimer.pauseReason,
       remainingSeconds: lessonTimer.remainingSeconds ?? 0,
+      graceSecondsLeft: lessonTimer.graceSecondsLeft,
     },
     extensionPhase: extensionFlow.state.phase,
     departurePrompt: departure.prompt,

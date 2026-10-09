@@ -113,3 +113,48 @@ export function shouldApplyPendingExtensionSync(args: {
     args.currentPhase === "paying"
   );
 }
+
+/**
+ * User-facing copy for the reason codes the server puts on REJECTED / CANCELLED /
+ * EXPIRED events. Raw codes (`payment_window_elapsed`) must never reach the UI.
+ */
+function reasonCopyTable(expert: string): Record<string, string> {
+  return {
+    trainer_rejected: `${expert} declined the extension.`,
+    trainer_offline_timeout: `${expert} didn't respond in time.`,
+    expired_before_trainer_response: `${expert} didn't respond in time.`,
+    payment_window_elapsed: "The payment window ran out, so the extension was cancelled.",
+    reconcile_expired: "This extension request expired.",
+    session_ended: "The lesson ended before the extension could be completed.",
+    user_cancelled: "Extension request cancelled.",
+    next_booking_conflict: `${expert} has another lesson right after this one.`,
+    schedule_unavailable: `${expert} isn't available for that extra time.`,
+  };
+}
+
+/** A server code looks like `snake_case` (optionally `code:detail`); a sentence does not. */
+const LOOKS_LIKE_CODE = /^[a-z0-9]+(?:_[a-z0-9]+)*(?::.*)?$/;
+
+export function extensionReasonCopy(
+  reason: string | null | undefined,
+  fallback: string,
+  expertLabel = "Your Expert"
+): string {
+  const raw = String(reason ?? "").trim();
+  if (!raw) return fallback;
+  const table = reasonCopyTable(expertLabel);
+  const known = table[raw] ?? table[raw.split(":")[0]];
+  if (known) return known;
+  // Unknown code: show the generic message. A readable sentence passes through.
+  return LOOKS_LIKE_CODE.test(raw) ? fallback : raw;
+}
+
+/** What to tell the user when the cancel request itself failed (the server row is still live). */
+export function extensionCancelFailureMessage(err: unknown): string {
+  const e = err as { response?: { data?: { error?: unknown; message?: unknown } } } | null;
+  if (!e?.response) {
+    return "No connection — we couldn't cancel the request. Check your connection and try again.";
+  }
+  const serverMsg = e.response.data?.error ?? e.response.data?.message;
+  return serverMsg ? String(serverMsg) : "Couldn't cancel the extension. Try again.";
+}

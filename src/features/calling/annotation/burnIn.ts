@@ -46,7 +46,10 @@ export function annotationStrokesToBurnInRemote(
   kind?: AnnotationStroke["kind"];
   text?: string;
   shapeBounds?: { x0: number; y0: number; x1: number; y1: number };
-  coordSpace: "contentUv";
+  coordSpace: "contentUv" | "normalizedCanvas";
+  contentAspect?: { width: number; height: number };
+  contentFit?: "contain" | "cover";
+  sourceCanvasSize?: CanvasSize;
   paneIndex?: 0 | 1;
   stage?: "clip" | "live";
 }> {
@@ -64,7 +67,12 @@ export function annotationStrokesToBurnInRemote(
           y1: s.shapeBounds.v1,
         }
       : undefined,
-    coordSpace: "contentUv" as const,
+    // UV against the source media frame only when the stroke says which frame;
+    // otherwise it is UV over the layer box and must not be read as media UV.
+    coordSpace: (s.contentAspect ? "contentUv" : "normalizedCanvas") as "contentUv" | "normalizedCanvas",
+    contentAspect: s.contentAspect,
+    contentFit: s.contentFit,
+    sourceCanvasSize: s.sourceCanvasSize,
     paneIndex: s.paneIndex,
     stage: s.stage,
   }));

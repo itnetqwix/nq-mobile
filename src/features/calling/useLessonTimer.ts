@@ -141,6 +141,10 @@ export function useLessonTimer({
   const [pendingExtensionRequest, setPendingExtensionRequest] =
     useState<PendingExtensionRequestSnapshot | null>(null);
   const [endedBy, setEndedBy] = useState<LessonEndedBy | null>(null);
+  /** Local deadline (ms) of the post-0:00 extension grace, derived from the
+   *  server's seconds-remaining at receipt so client clock skew cannot skew it. */
+  const [graceDeadline, setGraceDeadline] = useState<number | null>(null);
+  const [graceSecondsLeft, setGraceSecondsLeft] = useState<number | null>(null);
 
   const stopInterval = useCallback(() => {
     if (intervalRef.current) {
@@ -259,6 +263,11 @@ export function useLessonTimer({
         pendingExtensionRequest: nextPending,
       } = state;
       setStatus(s || "waiting");
+      setGraceDeadline(
+        s === "paused" && typeof state.graceRemainingSeconds === "number"
+          ? Date.now() + state.graceRemainingSeconds * 1000
+          : null
+      );
       if (typeof trainerConnected === "boolean") {
         setTrainerConnectedFromState(trainerConnected);
       }
@@ -313,6 +322,7 @@ export function useLessonTimer({
 
     const handleStarted = (data: any) => {
       if (!matches(data)) return;
+      setGraceDeadline(null);
       setStatus("running");
       if (data.startedAt && data.duration) {
         startLessonTimer({
@@ -340,6 +350,11 @@ export function useLessonTimer({
       if (!matches(data)) return;
       setStatus("paused");
       setPauseReason(data?.reason ?? null);
+      setGraceDeadline(
+        typeof data?.graceRemainingSeconds === "number"
+          ? Date.now() + data.graceRemainingSeconds * 1000
+          : null
+      );
       stopInterval();
       setAuthoritativeTimer((prev) => ({
         sessionId,
@@ -351,6 +366,7 @@ export function useLessonTimer({
 
     const handleResumed = (data: any) => {
       if (!matches(data)) return;
+      setGraceDeadline(null);
       setStatus("running");
       setPauseReason(null);
       startLessonTimer({
@@ -363,6 +379,7 @@ export function useLessonTimer({
 
     const handleEnded = (data: any) => {
       if (!matches(data)) return;
+      setGraceDeadline(null);
       setStatus("ended");
       const endedByUserId = data?.endedByUserId ? String(data.endedByUserId) : null;
       if (endedByUserId || data?.endReason) {
@@ -391,6 +408,7 @@ export function useLessonTimer({
 
     const handleExtended = (data: any) => {
       if (!matches(data)) return;
+      setGraceDeadline(null);
       setStatus("running");
       setPauseReason(null);
       setPendingExtensionRequest(null);
@@ -463,6 +481,19 @@ export function useLessonTimer({
     stopInterval,
     onServerTimeWarning,
   ]);
+
+  /** Tick the grace countdown once a second while the lesson is held at 0:00. */
+  useEffect(() => {
+    if (graceDeadline == null) {
+      setGraceSecondsLeft(null);
+      return;
+    }
+    const tick = () =>
+      setGraceSecondsLeft(Math.max(0, Math.ceil((graceDeadline - Date.now()) / 1000)));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [graceDeadline]);
 
   /** Bootstrap from join-readiness REST snapshot until the socket catches up. */
   useEffect(() => {
@@ -635,6 +666,8 @@ export function useLessonTimer({
     traineeConnected: traineeConnectedFromState,
     bothConnectedFromSync,
     pauseReason,
+    /** Seconds until the held-at-0:00 lesson ends unless extended; null when not in grace. */
+    graceSecondsLeft,
     pendingExtensionRequest,
     endedBy,
     requestStart,

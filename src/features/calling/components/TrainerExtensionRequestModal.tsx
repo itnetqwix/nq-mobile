@@ -96,7 +96,9 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
           </View>
           <Text style={styles.sub}>
             {isPaying
-              ? `You accepted. Session is paused while they pay for +${request?.minutes ?? 0} min. Time left: ${formatCountdown(expiryCountdown)}.`
+              ? state.paymentStarted
+                ? `Payment in progress for +${request?.minutes ?? 0} min — the lesson stays paused until it goes through.`
+                : `You accepted. Session is paused while they pay for +${request?.minutes ?? 0} min. Time left: ${formatCountdown(expiryCountdown)}.`
               : traineeName
               ? t("meeting.departure.extensionWants", {
                   name: traineeName,
@@ -135,7 +137,9 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
             <ActivityIndicator color={meetingTheme.modalPrimary} />
             <Text style={styles.countdownText}>
               {isPaying
-                ? `Payment window ${formatCountdown(expiryCountdown)}`
+                ? state.paymentStarted
+                  ? "Paying now…"
+                  : `Payment window ${formatCountdown(expiryCountdown)}`
                 : `Auto-decline in ${formatCountdown(expiryCountdown)}`}
             </Text>
           </View>
@@ -149,7 +153,7 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
             fullWidth
           />
           <Button
-            label={busy === "reject" ? "Declining…" : "Reject"}
+            label={busy === "reject" ? "Declining…" : "Decline"}
             onPress={handleReject}
             disabled={busy != null}
             variant="ghost"

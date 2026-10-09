@@ -131,6 +131,8 @@ export function useMeetingScreenshotGlue(args: {
         baseUri: localUri,
         strokes: prepared as any,
         canvasSize,
+        // The live capture host is a cover-crop of the stream; clip frames are whole.
+        baseFit: wantStage === "live" ? "cover" : "frame",
       });
       if (offscreen) return offscreen;
       return burnInHostRef.current?.composite(localUri, prepared as any, canvasSize) ?? null;

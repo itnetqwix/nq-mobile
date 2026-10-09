@@ -21,6 +21,8 @@ import { setLastInterruptedSession } from "../callRejoinStore";
 import { useActiveCallSessionId } from "../activeCallRegistry";
 import { PostSessionRatingBanner } from "../../sessions/components/PostSessionRatingBanner";
 import { SessionRejoinReminderBanner } from "./SessionRejoinReminderBanner";
+import { TipPromptBanner } from "../../tips/TipPromptBanner";
+import { shouldOfferTipPrompt } from "../../tips/tipEligibility";
 import { queryKeys } from "../../../lib/queryKeys";
 
 type Props = {
@@ -233,6 +235,13 @@ export function DepartedSessionDashboardBanners({
     };
   }, [ratingIdsKey, isTrainer]);
 
+  // One tip nudge at a time, and only when nothing more urgent (rejoin, rating) is showing.
+  const tipPromptSession = useMemo(() => {
+    if (isTrainer || ratingSessions.length > 0 || rejoinSessionIds.length > 0) return null;
+    if (inProgressActive.length > 0) return null;
+    return completedSessions.find((s) => shouldOfferTipPrompt(s, false)) ?? null;
+  }, [isTrainer, ratingSessions, rejoinSessionIds, inProgressActive, completedSessions]);
+
   return (
     <>
       {rejoinSessionIds.map((sessionId) => {
@@ -266,6 +275,16 @@ export function DepartedSessionDashboardBanners({
           />
         );
       })}
+      {tipPromptSession ? (
+        <TipPromptBanner
+          key={`tip-${String(tipPromptSession._id ?? tipPromptSession.id ?? "")}`}
+          sessionId={String(tipPromptSession._id ?? tipPromptSession.id ?? "")}
+          trainerName={(() => {
+            const p = getOtherParty(tipPromptSession, false);
+            return p?.fullname || p?.fullName;
+          })()}
+        />
+      ) : null}
     </>
   );
 }

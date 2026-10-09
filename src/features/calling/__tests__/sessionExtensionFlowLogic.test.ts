@@ -1,5 +1,7 @@
 import {
+  extensionCancelFailureMessage,
   extensionDismissPrompt,
+  extensionReasonCopy,
   isTerminalExtensionPhase,
   phaseFromExtensionStatus,
   shouldApplyPendingExtensionSync,
@@ -77,5 +79,46 @@ describe("sessionExtensionFlowLogic", () => {
         dismissedRequestIds: dismissed,
       })
     ).toBe(true);
+  });
+});
+
+describe("extensionReasonCopy", () => {
+  it("never shows a raw server code", () => {
+    expect(extensionReasonCopy("payment_window_elapsed", "x")).toContain("payment window");
+    expect(extensionReasonCopy("trainer_offline_timeout", "x", "Expert")).toBe(
+      "Expert didn't respond in time."
+    );
+    expect(extensionReasonCopy("reconcile_expired", "x")).not.toContain("reconcile");
+  });
+
+  it("falls back for unknown or empty codes", () => {
+    expect(extensionReasonCopy("brand_new_code", "Extension expired.")).toBe("Extension expired.");
+    expect(extensionReasonCopy("extension_expired:db_blip", "Fallback")).toBe("Fallback");
+    expect(extensionReasonCopy("", "Fallback")).toBe("Fallback");
+    expect(extensionReasonCopy(null, "Fallback")).toBe("Fallback");
+  });
+
+  it("passes a readable sentence through", () => {
+    expect(extensionReasonCopy("Coach has a lesson at 5:00 PM.", "Fallback")).toBe(
+      "Coach has a lesson at 5:00 PM."
+    );
+  });
+});
+
+describe("extensionCancelFailureMessage", () => {
+  it("offline: says there is no connection (the request is still open)", () => {
+    expect(extensionCancelFailureMessage(new Error("Network Error"))).toContain("No connection");
+  });
+
+  it("server refused (e.g. payment in progress): shows the server's reason", () => {
+    expect(
+      extensionCancelFailureMessage({
+        response: { data: { error: "Payment is in progress. Try again in a moment." } },
+      })
+    ).toBe("Payment is in progress. Try again in a moment.");
+  });
+
+  it("server error with no message: generic retry copy", () => {
+    expect(extensionCancelFailureMessage({ response: { data: {} } })).toContain("Try again");
   });
 });

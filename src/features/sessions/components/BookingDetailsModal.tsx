@@ -35,6 +35,13 @@ import { SessionBillSummary } from "./SessionBillSummary";
 import { ReviewReplyThread } from "../../dashboard/components/ReviewReplyThread";
 import { TrainerEarningsBreakdown } from "../../payments/TrainerEarningsBreakdown";
 import { Icon } from "@/components/ui";
+import { FLAGS, useFeatureFlag } from "../../../lib/featureFlags";
+import { TipSheet } from "../../tips/TipSheet";
+import { TranscriptSheet } from "../../tips/TranscriptSheet";
+import { fetchSessionTips, formatMinor, type SessionTip } from "../../tips/tipsApi";
+import { canSendTip, tipBlockedNote } from "../../tips/tipEligibility";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidateSessionsNow } from "../../../lib/queryInvalidation";
 import {
   billExtensionsFromDetail,
   formatExtensionBreakdownLine,
@@ -83,8 +90,29 @@ export function BookingDetailsModal({
   const emDash = t("sessions.bookingDetails.emDash");
   const [loading, setLoading] = useState(false);
   const [detail, setDetail] = useState<any | null>(null);
+  const [tipOpen, setTipOpen] = useState(false);
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
+  const [tips, setTips] = useState<SessionTip[]>([]);
+  const [tipsVersion, setTipsVersion] = useState(0);
+  const queryClient = useQueryClient();
+  const transcriptionOn = useFeatureFlag(FLAGS.lessonTranscription);
 
   const sessionId = String(session?._id ?? session?.id ?? "");
+
+  useEffect(() => {
+    if (!visible || !sessionId) return;
+    let cancelled = false;
+    fetchSessionTips(sessionId)
+      .then((rows) => {
+        if (!cancelled) setTips(Array.isArray(rows) ? rows : []);
+      })
+      .catch(() => {
+        if (!cancelled) setTips([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, sessionId, tipsVersion]);
 
   useEffect(() => {
     if (!visible || !sessionId) return;
@@ -172,6 +200,8 @@ export function BookingDetailsModal({
     ratings?.trainer?.sessionRating ?? ratings?.trainer_rating ?? null;
   const traineeRating =
     ratings?.trainee?.sessionRating ?? ratings?.trainee_rating ?? null;
+  const canTip = canSendTip(merged, isTrainer);
+  const tipNote = completed ? tipBlockedNote(merged, isTrainer) : null;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -521,6 +551,20 @@ export function BookingDetailsModal({
               </Section>
             ) : null}
 
+            {tips.length > 0 || tipNote ? (
+              <Section title="Tips" styles={styles}>
+                {tips.map((tip) => (
+                  <Row
+                    key={tip.id}
+                    label={isTrainer ? "Tip received" : "You tipped"}
+                    value={`${formatMinor(isTrainer ? tip.trainerNetMinor : tip.tipMinor, tip.currency)} · ${fmtDate(tip.createdAt, emDash)}${tip.status === "refunded" ? " · Refunded" : ""}`}
+                    styles={styles}
+                  />
+                ))}
+                {tipNote ? <Text style={styles.tzLine}>{tipNote}</Text> : null}
+              </Section>
+            ) : null}
+
             <Text style={styles.bookingId}>
               {t("sessions.bookingDetails.bookingId", { id: sessionId })}
             </Text>
@@ -532,6 +576,22 @@ export function BookingDetailsModal({
                     label={t("sessions.bookingDetails.rateSession")}
                     leftIcon="star-outline"
                     onPress={onRateSession}
+                  />
+                ) : null}
+                {transcriptionOn ? (
+                  <Button
+                    label="Lesson transcript"
+                    variant="secondary"
+                    leftIcon="document-text-outline"
+                    onPress={() => setTranscriptOpen(true)}
+                  />
+                ) : null}
+                {canTip ? (
+                  <Button
+                    label={tips.some((tip) => tip.status === "succeeded") ? "Send another tip" : "Send a tip"}
+                    variant="secondary"
+                    leftIcon="heart-outline"
+                    onPress={() => setTipOpen(true)}
                   />
                 ) : null}
                 {onReportIssue ? (
@@ -547,6 +607,22 @@ export function BookingDetailsModal({
           </ScrollView>
         </Pressable>
       </Pressable>
+      <TipSheet
+        visible={tipOpen}
+        sessionId={sessionId}
+        trainerName={otherName}
+        onClose={() => setTipOpen(false)}
+        onTipped={() => {
+          setTipsVersion((v) => v + 1);
+          invalidateSessionsNow(queryClient);
+        }}
+      />
+      <TranscriptSheet
+        visible={transcriptOpen}
+        bookingId={sessionId}
+        peerName={otherName}
+        onClose={() => setTranscriptOpen(false)}
+      />
     </Modal>
   );
 }

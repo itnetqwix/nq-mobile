@@ -6,6 +6,7 @@ import { radii, space, typography, useThemedStyles } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useCurrencyFormatter } from "../../../lib/intl";
 import { fetchTrainerEarnings } from "../walletApi";
+import { TrainerTipsCard } from "../../tips/TrainerTipsCard";
 import { TrainerWithdrawSection } from "./TrainerWithdrawSection";
 import { WalletAmountEye } from "./WalletAmountEye";
 
@@ -40,6 +41,7 @@ export function TrainerEarningsPanel() {
   const pendingPayout = fmt(earnings?.balances?.pending_payout ?? 0, { currency });
 
   return (
+    <>
     <View style={styles.card}>
       <Text style={styles.label}>
         {t("wallet.withdraw.availableLabel", { defaultValue: "Available balance" })}
@@ -60,5 +62,7 @@ export function TrainerEarningsPanel() {
 
       <TrainerWithdrawSection />
     </View>
+    <TrainerTipsCard />
+    </>
   );
 }

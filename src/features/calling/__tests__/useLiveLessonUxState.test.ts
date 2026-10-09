@@ -147,4 +147,43 @@ describe("useLiveLessonUxState", () => {
     });
     expect(state.timerHint?.toLowerCase()).toContain("paying to extend");
   });
+
+  describe("extension grace (held at 0:00)", () => {
+    const grace = (over: Record<string, unknown> = {}) => ({
+      status: "paused",
+      pauseReason: "extension_grace",
+      remainingSeconds: 0,
+      graceSecondsLeft: 102,
+      ...over,
+    });
+
+    it("tells the Enthusiast to extend, with the countdown", () => {
+      const state = useLiveLessonUxState({ ...baseArgs, lessonTimer: grace() });
+      expect(state.timerHint).toContain("extend now");
+      expect(state.timerHint).toContain("1:42");
+    });
+
+    it("tells the coach the Enthusiast has a window, not that it is paying yet", () => {
+      const state = useLiveLessonUxState({ ...baseArgs, isTrainer: true, lessonTimer: grace() });
+      expect(state.timerHint).toContain("waiting for the");
+      expect(state.timerHint).toContain("1:42");
+      expect(state.timerHint?.toLowerCase()).not.toContain("paying");
+    });
+
+    it("still reads sensibly before the first countdown tick arrives", () => {
+      const state = useLiveLessonUxState({ ...baseArgs, lessonTimer: grace({ graceSecondsLeft: null }) });
+      expect(state.timerHint).toContain("extend now");
+      expect(state.timerHint).not.toContain("null");
+    });
+
+    it("an accepted request inside grace switches to the paying hint", () => {
+      const state = useLiveLessonUxState({
+        ...baseArgs,
+        isTrainer: true,
+        lessonTimer: grace({ pauseReason: "extension_accepted", graceSecondsLeft: null }),
+        extensionPhase: "awaiting_payment",
+      });
+      expect(state.timerHint?.toLowerCase()).toContain("paying to extend");
+    });
+  });
 });

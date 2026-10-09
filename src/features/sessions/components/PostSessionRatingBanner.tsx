@@ -22,6 +22,9 @@ import {
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { Icon } from "@/components/ui";
+import { TipSheet } from "../../tips/TipSheet";
+import { dismissTipPrompt } from "../../tips/TipPromptBanner";
+import { fetchTipQuote } from "../../tips/tipsApi";
 
 type Props = {
   session: Record<string, unknown>;
@@ -68,6 +71,7 @@ export function PostSessionRatingBanner({
   /** null = still asking the server; "unknown" = offline → show banner, never auto-open. */
   const [rated, setRated] = useState<boolean | "unknown" | null>(alreadyRated ? true : null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [tipOpen, setTipOpen] = useState(false);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -127,8 +131,28 @@ export function PostSessionRatingBanner({
     setRated(true);
     setModalOpen(false);
     onRated?.(sessionId);
+    if (!isTrainer) {
+      // Offer a tip only when the server says tipping is on and allowance remains.
+      void fetchTipQuote({ sessionId })
+        .then((q) => setTipOpen(q.remainingMinor >= q.minTipMinor))
+        .catch(() => undefined);
+    }
   }, [queryClient, sessionId, session, isTrainer, onRated]);
 
+  if (rated === true && tipOpen) {
+    return (
+      <TipSheet
+        visible
+        sessionId={sessionId}
+        trainerName={otherPartyName}
+        onClose={() => {
+          void dismissTipPrompt(sessionId);
+          setTipOpen(false);
+        }}
+        onTipped={() => invalidateSessionsNow(queryClient)}
+      />
+    );
+  }
   if (hidden || rated === null || rated === true || !sessionId) return null;
   if (!eligible && !forcedFromDepartedStay) return null;
 

@@ -50,6 +50,8 @@ import {
 import { fetchWalletBalance } from "../wallet/walletApi";
 import { shouldCancelExtensionOnPaymentFailure } from "./extensionPaymentRecoverability";
 import {
+  extensionCancelFailureMessage,
+  extensionReasonCopy,
   phaseFromExtensionStatus,
   shouldApplyPendingExtensionSync,
   stripeCancelExtensionMessage,
@@ -76,6 +78,8 @@ export type ExtensionFlowState = {
   request: ExtensionRequestSnapshot | null;
   /** Last user-facing error / terminal reason. */
   message: string | null;
+  /** The Enthusiast has begun paying (server PAYMENT_STARTED); the coach sees "paying now". */
+  paymentStarted?: boolean;
 };
 
 const initialState: ExtensionFlowState = {
@@ -220,8 +224,16 @@ export function useSessionExtensionFlow({
       setState((prev) => ({
         phase,
         request: prev.request,
-        message: payload?.reason ?? defaultMsg,
+        message: extensionReasonCopy(payload?.reason, defaultMsg, expertLabel),
       }));
+    };
+
+    const handlePaymentStarted = (payload: any) => {
+      if (!sameSession(payload)) return;
+      const reqId = payload?.requestId;
+      const tracking = lastRequestIdRef.current;
+      if (tracking && reqId && String(tracking) !== String(reqId)) return;
+      setState((prev) => (prev.request ? { ...prev, paymentStarted: true } : prev));
     };
 
     const handleRejected = (p: any) =>
@@ -247,6 +259,7 @@ export function useSessionExtensionFlow({
 
     socket.on(EXTENSION_EVENTS.REQUESTED, handleRequested);
     socket.on(EXTENSION_EVENTS.ACCEPTED, handleAccepted);
+    socket.on(EXTENSION_EVENTS.PAYMENT_STARTED, handlePaymentStarted);
     socket.on(EXTENSION_EVENTS.REJECTED, handleRejected);
     socket.on(EXTENSION_EVENTS.CANCELLED, handleCancelled);
     socket.on(EXTENSION_EVENTS.EXPIRED, handleExpired);
@@ -255,6 +268,7 @@ export function useSessionExtensionFlow({
     return () => {
       socket.off(EXTENSION_EVENTS.REQUESTED, handleRequested);
       socket.off(EXTENSION_EVENTS.ACCEPTED, handleAccepted);
+      socket.off(EXTENSION_EVENTS.PAYMENT_STARTED, handlePaymentStarted);
       socket.off(EXTENSION_EVENTS.REJECTED, handleRejected);
       socket.off(EXTENSION_EVENTS.CANCELLED, handleCancelled);
       socket.off(EXTENSION_EVENTS.EXPIRED, handleExpired);
@@ -357,13 +371,18 @@ export function useSessionExtensionFlow({
     [dismissSyncRequestId, isTrainer, sessionId, phaseFromRequest]
   );
 
-  /** Cancel (trainee aborts pending OR fails payment). */
+  /**
+   * Cancel (trainee aborts pending OR fails payment). Resolves true once the
+   * server confirms the request is gone. On failure the request is KEPT: the
+   * server row is still live (and may hold the lesson clock paused), so
+   * pretending it was cancelled would strand the user on a dismissed modal.
+   */
   const cancelRequest = useCallback(
-    async (reason?: string) => {
+    async (reason?: string): Promise<boolean> => {
       const requestId = state.request?.requestId ?? lastRequestIdRef.current;
       if (!requestId) {
         reset();
-        return;
+        return true;
       }
       try {
         const res = await cancelExtensionRequest({
@@ -381,14 +400,23 @@ export function useSessionExtensionFlow({
         } else {
           reset();
         }
-      } catch {
-        /** Swallow — the server will still auto-expire and the socket event
-         *  will reset state for everyone. */
-        dismissSyncRequestId(requestId);
-        reset();
+        return true;
+      } catch (e: any) {
+        setState((prev) => ({ ...prev, message: extensionCancelFailureMessage(e) }));
+        return false;
       }
     },
     [dismissSyncRequestId, phaseFromRequest, reset, sessionId, state.request?.requestId]
+  );
+
+  /** The confirm call returned: don't wait for the APPLIED socket event, which a dropped socket never delivers. */
+  const markApplied = useCallback(
+    (requestId: string) => {
+      dismissSyncRequestId(requestId);
+      lastRequestIdRef.current = null;
+      setState({ phase: "applied", request: null, message: null });
+    },
+    [dismissSyncRequestId]
   );
 
   /** Trainee pays via card or wallet for the currently accepted request. */
@@ -445,6 +473,7 @@ export function useSessionExtensionFlow({
             quoteId: quoteId,
             couponCode: options.couponCode,
           });
+          markApplied(req.requestId);
           return true;
         }
 
@@ -524,6 +553,7 @@ export function useSessionExtensionFlow({
           quoteId: quoteId,
           couponCode: options.couponCode,
         });
+        markApplied(req.requestId);
         return true;
       } catch (e: any) {
         const msg =
@@ -547,6 +577,7 @@ export function useSessionExtensionFlow({
     [
       cancelRequest,
       initPaymentSheet,
+      markApplied,
       presentPaymentSheet,
       sessionId,
       state.request,

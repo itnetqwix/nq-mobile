@@ -35,6 +35,8 @@ type Args = {
     status: string;
     pauseReason: string | null;
     remainingSeconds: number;
+    /** Seconds left in the post-0:00 extension grace (null when not in grace). */
+    graceSecondsLeft?: number | null;
   };
   extensionPhase: ExtensionPhase;
   departurePrompt: SessionDeparturePrompt | null;
@@ -77,13 +79,24 @@ export function useLiveLessonUxState(input: Args): LiveLessonUxState {
     suppressRejoinBlockedModal = false,
   } = input;
 
+  const inExtensionGrace =
+    lessonTimer.status === "paused" && lessonTimer.pauseReason === "extension_grace";
+  const graceClock =
+    lessonTimer.graceSecondsLeft != null ? ` (${formatCountdown(lessonTimer.graceSecondsLeft)})` : "";
+  const graceHint = inExtensionGrace
+    ? isTrainer
+      ? `Time is up — waiting for the ${getRoleTerm("trainee")} to extend${graceClock}`
+      : `Time is up — extend now or the lesson ends${graceClock}`
+    : null;
+
   const extensionPausedHint =
-    lessonTimer.status === "paused" &&
+    graceHint ??
+    (lessonTimer.status === "paused" &&
     (lessonTimer.pauseReason === "extension_accepted" ||
       lessonTimer.pauseReason === "extension" ||
       lessonTimer.pauseReason === "extension_pending")
       ? "Paused — Enthusiast is paying to extend"
-      : null;
+      : null);
 
   const departurePresenceHint =
     departureWaitingAfterDecline && !isTrainer
@@ -113,6 +126,7 @@ export function useLiveLessonUxState(input: Args): LiveLessonUxState {
   });
 
   const timerHint = (() => {
+    if (graceHint) return graceHint;
     if (
       lessonTimer.status === "paused" &&
       (lessonTimer.pauseReason === "extension_accepted" ||

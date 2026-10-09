@@ -15,7 +15,7 @@ import {
 } from "@shopify/react-native-skia";
 import * as FileSystem from "expo-file-system/legacy";
 
-import { mapStrokesToImagePixels } from "./annotationBurnInMap";
+import { mapStrokesToImagePixels, type BurnInBaseFit } from "./annotationBurnInMap";
 import {
   projectStrokesForTarget,
   remoteStrokePath,
@@ -51,8 +51,10 @@ export async function composeAnnotationBurnInJpeg(args: {
   strokes: RemoteStroke[];
   canvasSize: { width: number; height: number };
   projection?: AnnotationProjectionOptions;
+  /** "cover" for the live capture host (cover-cropped stream); "frame" for full clip frames. */
+  baseFit?: BurnInBaseFit;
 }): Promise<string | null> {
-  const { baseUri, strokes, canvasSize, projection } = args;
+  const { baseUri, strokes, canvasSize, projection, baseFit } = args;
   if (!strokes.length || canvasSize.width < 2 || canvasSize.height < 2) return null;
 
   try {
@@ -85,7 +87,7 @@ export async function composeAnnotationBurnInJpeg(args: {
           ...projection,
           contentFit: projection.contentFit ?? "cover",
         })
-      : mapStrokesToImagePixels(strokes, canvasSize, imageSize);
+      : mapStrokesToImagePixels(strokes, canvasSize, imageSize, { baseFit });
 
     for (const stroke of scaled) {
       if ((stroke.kind === "text" || stroke.text) && stroke.text) {
