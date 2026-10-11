@@ -552,7 +552,7 @@ export function ClipUploadModal({
 
   const videoMime = normalizeCaptureVideoMime(videoAsset?.mimeType);
 
-  const pickVideo = async () => {
+  const pickVideo = async (append = false) => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
       Alert.alert(t("locker.permissionTitle"), t("locker.permissionLibrary"));
@@ -566,7 +566,20 @@ export function ClipUploadModal({
       quality: 1,
     });
     if (result.canceled || !result.assets?.length) return;
-    const { accepted, issues } = partitionPickerAssets(result.assets, maxClipBytes);
+    const remainingSlots = Math.max(0, 5 - (append ? workingVideos.length : 0));
+    if (append && remainingSlots === 0) {
+      Alert.alert(
+        t("locker.uploadFailedTitle"),
+        t("capture.maxBatchVideos", {
+          defaultValue: "You can upload up to 5 videos at a time.",
+        })
+      );
+      return;
+    }
+    const { accepted, issues } = partitionPickerAssets(
+      result.assets.slice(0, append ? remainingSlots : 5),
+      maxClipBytes
+    );
     if (issues.length) {
       Alert.alert(t("locker.uploadFailedTitle"), summarizeClipIssues(issues));
     }
@@ -578,12 +591,16 @@ export function ClipUploadModal({
       fileSizeBytes: asset.fileSize ?? undefined,
       mimeType: normalizeCaptureVideoMime(asset.mimeType, asset.fileName),
     }));
-    setWorkingVideos(next);
-    setBatchTitles({});
-    setBatchThumbs({});
-    setBatchCats({});
-    setTitle("");
-    setActiveBatchIndex(0);
+    setWorkingVideos((previous) => (append ? [...previous, ...next] : next));
+    if (!append) {
+      setBatchTitles({});
+      setBatchThumbs({});
+      setBatchCats({});
+      setTitle("");
+      setActiveBatchIndex(0);
+    } else {
+      setActiveBatchIndex(workingVideos.length);
+    }
   };
 
   const removeBatchClip = useCallback(
@@ -742,13 +759,19 @@ export function ClipUploadModal({
     }
 
     const shareOptions = buildShareOptionsForUpload({
-      uploadForFriend,
+      uploadForFriend: !!uploadForFriend,
       shareTarget,
       friendIds: selectedFriendIds,
       emails: parsedEmails,
     });
-    const refreshUploaderLocker = shouldRefreshUploaderLocker({ uploadForFriend, shareTarget });
-    const runClipTagging = shouldTagClipAfterUpload({ uploadForFriend, shareTarget });
+    const refreshUploaderLocker = shouldRefreshUploaderLocker({
+      uploadForFriend: !!uploadForFriend,
+      shareTarget,
+    });
+    const runClipTagging = shouldTagClipAfterUpload({
+      uploadForFriend: !!uploadForFriend,
+      shareTarget,
+    });
 
     if (isBatch) {
       setUploadBusy(true);
@@ -1046,7 +1069,13 @@ export function ClipUploadModal({
       });
       setUploadPhase("finalize");
 
-      if (clipId && shouldTagClipAfterUpload({ uploadForFriend, shareTarget })) {
+      if (
+        clipId &&
+        shouldTagClipAfterUpload({
+          uploadForFriend: !!uploadForFriend,
+          shareTarget,
+        })
+      ) {
         apiClient.post(API_ROUTES.ai.tagClip(String(clipId))).catch(() => {});
       }
 
@@ -1072,7 +1101,12 @@ export function ClipUploadModal({
             ? t("locker.uploadEmailBody")
             : t("locker.uploadedBody")
       );
-      if (shouldRefreshUploaderLocker({ uploadForFriend, shareTarget })) {
+      if (
+        shouldRefreshUploaderLocker({
+          uploadForFriend: !!uploadForFriend,
+          shareTarget,
+        })
+      ) {
         dispatch(lockerMutated());
       }
       onUploaded();
@@ -1201,14 +1235,30 @@ export function ClipUploadModal({
             <Pressable
               style={({ pressed }) => [styles.pickBtn, pressed && { opacity: 0.9 }]}
               onPress={() => {
+                const current = workingVideos[activeBatchIndex];
+                if (
+                  current &&
+                  ((batchTitles[current.uri]?.trim().length ?? 0) === 0 ||
+                    !batchItemComplete(current.uri))
+                ) {
+                  Alert.alert(
+                    t("locker.uploadFailedTitle"),
+                    t("capture.completeCurrentVideo", {
+                      defaultValue: "Complete the current video before adding another.",
+                    })
+                  );
+                  return;
+                }
                 haptics.tap();
-                void pickVideo();
+                void pickVideo(workingVideos.length > 0);
               }}
               disabled={thumbBusy || uploadBusy || initializingVideo}
             >
               <Icon name="folder-open-outline" size={22} color={c.brandNavy} />
               <Text style={styles.pickBtnText}>
-                {workingVideos.length > 0 ? t("locker.replaceVideo") : t("locker.chooseVideo")}
+                {workingVideos.length > 0
+                  ? t("capture.addAnotherVideo", { defaultValue: "Add another video" })
+                  : t("locker.chooseVideo")}
               </Text>
             </Pressable>
           )}
@@ -1274,9 +1324,27 @@ export function ClipUploadModal({
               {batchVideos.map((v, idx) => {
                 const thumb = batchThumbs[v.uri] ?? v.thumbUri ?? null;
                 const mime = normalizeCaptureVideoMime(v.mimeType, v.fileName);
+                const expanded = idx === activeBatchIndex;
+                const sel = batchCatFor(v.uri);
+                const itemCat = categories.find((cat) => cat.id === sel.categoryId);
+                const itemSub = itemCat?.subcategories.find(
+                  (sub) => sub.id === sel.subcategoryId
+                );
+                const pct = batchItemPct[v.uri];
                 return (
                   <View key={v.uri} style={styles.batchCard}>
-                    <View style={styles.previewRow}>
+                    <Pressable
+                      style={styles.batchHeader}
+                      onPress={() => {
+                        if (uploadBusy) return;
+                        setActiveBatchIndex(idx);
+                        setVideoAsset(toPickerAsset(v));
+                        setThumbUri(thumb);
+                      }}
+                      disabled={uploadBusy}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded }}
+                    >
                       {thumb ? (
                         <Image source={{ uri: thumb }} style={styles.previewThumb} resizeMode="cover" />
                       ) : (
@@ -1289,8 +1357,30 @@ export function ClipUploadModal({
                           {v.fileName ?? `Clip ${idx + 1}`}
                         </Text>
                         <Text style={styles.muted} numberOfLines={1}>
-                          {mime}
+                          {itemCat?.name ?? mime}
+                          {itemSub?.name ? ` · ${itemSub.name}` : ""}
                         </Text>
+                      </View>
+                      <Icon
+                        name={expanded ? "chevron-up" : "chevron-down"}
+                        size={18}
+                        color={c.textMuted}
+                      />
+                      <Pressable
+                        onPress={(event) => {
+                          event.stopPropagation();
+                          removeBatchClip(v.uri);
+                        }}
+                        hitSlop={10}
+                        disabled={uploadBusy}
+                        accessibilityLabel={t("common.delete", { defaultValue: "Delete" })}
+                        style={styles.batchDeleteBtn}
+                      >
+                        <Icon name="trash-outline" size={20} color={c.dangerText} />
+                      </Pressable>
+                    </Pressable>
+                    {expanded ? (
+                      <View style={styles.batchDetails}>
                         <Pressable
                           style={styles.thumbPickBtn}
                           onPress={() => openPrepareForBatchIndex(idx)}
@@ -1303,37 +1393,19 @@ export function ClipUploadModal({
                             })}
                           </Text>
                         </Pressable>
-                      </View>
-                      <Pressable
-                        onPress={() => removeBatchClip(v.uri)}
-                        hitSlop={10}
-                        disabled={uploadBusy}
-                        accessibilityLabel={t("common.delete", { defaultValue: "Delete" })}
-                        style={styles.batchDeleteBtn}
-                      >
-                        <Icon name="trash-outline" size={20} color={c.dangerText} />
-                      </Pressable>
-                    </View>
-                    <Text style={styles.label}>
-                      {t("locker.titleLabel")} ({idx + 1}/{batchVideos.length})
-                    </Text>
-                    <TextInput
-                      style={styles.input}
-                      value={batchTitles[v.uri] ?? ""}
-                      onChangeText={(text) =>
-                        setBatchTitles((prev) => ({ ...prev, [v.uri]: text }))
-                      }
-                      placeholder=""
-                      placeholderTextColor={c.textMuted}
-                      editable={!uploadBusy}
-                    />
-                    {(() => {
-                      const sel = batchCatFor(v.uri);
-                      const itemCat = categories.find((cat) => cat.id === sel.categoryId);
-                      const itemSubs = itemCat?.subcategories ?? [];
-                      const pct = batchItemPct[v.uri];
-                      return (
-                        <>
+                        <Text style={styles.label}>
+                          {t("locker.titleLabel")} ({idx + 1}/{batchVideos.length})
+                        </Text>
+                        <TextInput
+                          style={styles.input}
+                          value={batchTitles[v.uri] ?? ""}
+                          onChangeText={(text) =>
+                            setBatchTitles((prev) => ({ ...prev, [v.uri]: text }))
+                          }
+                          placeholder=""
+                          placeholderTextColor={c.textMuted}
+                          editable={!uploadBusy}
+                        />
                           {trainerCategory ? (
                             <Text style={styles.muted}>
                               {t("locker.sportFromProfile")}: {trainerCategory.name}
@@ -1367,11 +1439,11 @@ export function ClipUploadModal({
                               )}
                             </>
                           )}
-                          {itemSubs.length > 0 ? (
+                          {itemCat?.subcategories?.length ? (
                             <>
                               <Text style={styles.label}>{t("locker.subcategory")}</Text>
                               <View style={styles.chips}>
-                                {itemSubs.map((s) => {
+                                {itemCat.subcategories.map((s) => {
                                   const on = sel.subcategoryId === s.id;
                                   return (
                                     <Pressable
@@ -1411,9 +1483,17 @@ export function ClipUploadModal({
                               />
                             </View>
                           ) : null}
-                        </>
-                      );
-                    })()}
+                      </View>
+                    ) : pct != null ? (
+                      <View style={styles.collapsedProgress}>
+                        <AnimatedProgressBar
+                          percent={pct}
+                          trackStyle={styles.progressTrack}
+                          fillStyle={styles.progressFill}
+                        />
+                        <Text style={styles.muted}>{pct}%</Text>
+                      </View>
+                    ) : null}
                   </View>
                 );
               })}
@@ -2117,6 +2197,23 @@ function useStyles() {
         borderWidth: 1,
         borderColor: palette.border,
         backgroundColor: palette.surfaceElevated,
+      },
+      batchHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        minHeight: 64,
+      },
+      batchDetails: {
+        gap: space.sm,
+        paddingTop: space.xs,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: palette.border,
+      },
+      collapsedProgress: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
       },
       batchProgress: { gap: 6, marginTop: space.xs },
       batchDeleteBtn: {

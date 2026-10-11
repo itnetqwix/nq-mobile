@@ -77,6 +77,7 @@ import {
   DocumentValidationIcon,
   Note01Icon,
   Download01Icon,
+  EraserIcon,
   Eraser01Icon,
   ExpandIcon,
   EyeIcon,
@@ -347,7 +348,7 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
   /** Web PenOff — draw mode disarmed. */
   "pen-off": PenOffIcon,
   /** Web annotation eraser / clear drawings. */
-  eraser: Eraser01Icon,
+  eraser: EraserIcon,
   "eraser-outline": Eraser01Icon,
   gesture: PaintBrush01Icon,
   "expand-outline": ExpandIcon,

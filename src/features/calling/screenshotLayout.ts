@@ -11,6 +11,10 @@ export function resolveScreenshotClipPanes(args: {
   return [0];
 }
 
+export function isCompleteClipCapture(validCount: number, acceptedCount: number): boolean {
+  return validCount < 2 || acceptedCount >= 2;
+}
+
 /**
  * Legacy vertical dual stacks only — new captures are already side-by-side landscape.
  *

@@ -71,6 +71,7 @@ export function useMeetingPipControllers({
   chrome,
   hasClipStage,
   dualUnlockedSplit = false,
+  dualStackedSplit = false,
   clipSync,
   activeClipUri,
   setClipNaturalSize,
@@ -88,6 +89,8 @@ export function useMeetingPipControllers({
   hasClipStage: boolean;
   /** Both dual unlocked panes visible — mid-stage timeline must stay clear. */
   dualUnlockedSplit?: boolean;
+  /** Both stacked panes visible, including locked mode — protect the upper timeline. */
+  dualStackedSplit?: boolean;
   clipSync: ClipSyncApi;
   activeClipUri: string | null;
   setClipNaturalSize: (v: null) => void;
@@ -108,13 +111,13 @@ export function useMeetingPipControllers({
   const clipPipSafeTop = safeTop + PIP_TOP_EXTRA;
 
   const midTimelineBand = useMemo((): PipAvoidBand | undefined => {
-    if (!dualUnlockedSplit || !meetingBounds) return undefined;
+    if (!dualStackedSplit || !meetingBounds) return undefined;
     return dualUnlockedMidTimelineBand(
       meetingBounds,
       chrome.mainPaneTop,
       chrome.mainPaneBottom
     );
-  }, [dualUnlockedSplit, meetingBounds, chrome.mainPaneTop, chrome.mainPaneBottom]);
+  }, [dualStackedSplit, meetingBounds, chrome.mainPaneTop, chrome.mainPaneBottom]);
 
   const pipAvoidBands = useMemo(
     (): readonly PipAvoidBand[] | undefined =>
@@ -123,8 +126,8 @@ export function useMeetingPipControllers({
   );
 
   const clipLayoutOpts = useMemo(
-    () => ({ dualUnlockedSplit, midTimelineBand }),
-    [dualUnlockedSplit, midTimelineBand]
+    () => ({ dualUnlockedSplit: dualUnlockedSplit || dualStackedSplit, midTimelineBand }),
+    [dualUnlockedSplit, dualStackedSplit, midTimelineBand]
   );
 
   const focusPipSize = useMemo(() => {
@@ -399,9 +402,15 @@ export function useMeetingPipControllers({
     clipLayoutOpts,
   ]);
 
-  // Dual unlocked: nudge already-placed tiles off the mid-pane timeline.
+  // Stacked dual clips: nudge already-placed tiles off the mid-pane timeline.
   useEffect(() => {
-    if (!meetingBounds || !inClipMode || inLiveFocus || !pipAvoidBands?.length) {
+    if (
+      !meetingBounds ||
+      !inClipMode ||
+      !dualStackedSplit ||
+      inLiveFocus ||
+      !pipAvoidBands?.length
+    ) {
       return;
     }
     const tiles: Array<"local" | "remote"> = ["local", "remote"];
@@ -432,6 +441,7 @@ export function useMeetingPipControllers({
   }, [
     meetingBounds,
     inClipMode,
+    dualStackedSplit,
     inLiveFocus,
     pipAvoidBands,
     clipModeLocalPipPosition.x,

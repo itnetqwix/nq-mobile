@@ -6,6 +6,7 @@ import fs from "fs";
 import path from "path";
 
 import { ICON_MAP } from "../../../components/ui/iconMap";
+import { EraserIcon } from "@hugeicons/core-free-icons";
 
 const SRC_ROOT = path.join(__dirname, "../../..");
 
@@ -77,6 +78,7 @@ describe("meeting icon map coverage", () => {
     expect(ICON_MAP["camera-reverse-outline"]).toBeDefined();
     expect(ICON_MAP.clapperboard).toBeDefined();
     expect(ICON_MAP.eraser).toBeDefined();
+    expect(ICON_MAP.eraser).toBe(EraserIcon);
     expect(ICON_MAP.cellular).toBeDefined();
     expect(ICON_MAP.checkbox).toBeDefined();
     expect(ICON_MAP["trophy-outline"]).toBeDefined();

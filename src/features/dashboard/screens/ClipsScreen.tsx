@@ -38,7 +38,11 @@ import { ClipShareFriendsModal } from "../../clips/components/ClipShareFriendsMo
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
 import { dedupeClipsById } from "../../../lib/lists/clipListUtils";
-import { sortClipsByCreatedAtDesc } from "../../clips/sortClipsByCreatedAt";
+import {
+  clipActivityAtMs,
+  sortClipsByActivityDesc,
+  sortClipsByCreatedAtDesc,
+} from "../../clips/sortClipsByCreatedAt";
 import { ClipShareInboxBanner } from "../../clips/components/ClipShareInboxBanner";
 import { shareClipExternally } from "../../clips/lib/shareClipExternally";
 import { SharedClipInfoSheet } from "../../clips/components/SharedClipInfoSheet";
@@ -578,10 +582,23 @@ export function ClipsScreen() {
   const sharedGroups = (sharedQ.data ?? []) as SharedClipsGroup[];
   const libraryGroups = (libraryQ.data ?? []) as NestedCategoryGroup[];
 
-  const sharedClipsFlat = useMemo(() => {
-    const all = sharedGroups.flatMap((grp) => dedupeClipsById(grp.clips));
-    return sortClipsByCreatedAtDesc(dedupeClipsById(all));
+  const orderedSharedGroups = useMemo(() => {
+    return sharedGroups
+      .map((group) => ({
+        ...group,
+        clips: sortClipsByActivityDesc(dedupeClipsById(group.clips)),
+      }))
+      .sort((a, b) => {
+        const newest = (group: SharedClipsGroup) =>
+          Math.max(...group.clips.map((clip) => clipActivityAtMs(clip)), 0);
+        return newest(b) - newest(a);
+      });
   }, [sharedGroups]);
+
+  const sharedClipsFlat = useMemo(() => {
+    const all = orderedSharedGroups.flatMap((grp) => grp.clips);
+    return dedupeClipsById(all);
+  }, [orderedSharedGroups]);
 
   const myClipCount = useMemo(
     () => sharedClipsFlat.length + flattenNestedGroups(myGroups).length,
@@ -963,15 +980,20 @@ export function ClipsScreen() {
               }}
             />
 
-            {sharedClipsFlat.length > 0 ? (
-              <CategorySection
-                title={t("locker.sharedWithYou")}
-                count={sharedClipsFlat.length}
-                defaultOpen
-              >
-                {renderClipsGrid(sharedClipsFlat, "shared-flat", { showRemoveAction: true })}
-              </CategorySection>
-            ) : null}
+            {orderedSharedGroups.length > 0
+              ? orderedSharedGroups.map((group, index) => (
+                  <CategorySection
+                    key={`shared-${group.sharerId ?? index}`}
+                    title={group.sharerName || t("locker.sharedWithYou")}
+                    count={group.clips.length}
+                    defaultOpen={index === 0}
+                  >
+                    {renderClipsGrid(group.clips, `shared-${index}`, {
+                      showRemoveAction: true,
+                    })}
+                  </CategorySection>
+                ))
+              : null}
 
             {myGroups.length > 0 ? (
               <>

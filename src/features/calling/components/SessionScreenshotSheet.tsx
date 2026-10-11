@@ -5,7 +5,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -19,12 +18,14 @@ import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 import {
   parseReportScreenshotItems,
+  reportScreenshotPreviewUrls,
   type ReportScreenshotItem,
 } from "../reportDataUtils";
 import { fetchSessionReport } from "../meetingReportApi";
 import { Button, Icon } from "@/components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
 
 type Props = {
   visible: boolean;
@@ -172,11 +173,17 @@ export function SessionScreenshotSheet({
           >
             {items.map((item, index) => (
               <View key={`${item.imageUrl}-${index}`} style={styles.card}>
-                <Image
-                  source={{ uri: getS3ImageUrl(item.imageUrl) }}
-                  style={styles.thumb}
-                  resizeMode="contain"
-                />
+                {(() => {
+                  const preview = reportScreenshotPreviewUrls(item.imageUrl);
+                  return (
+                    <ScreenshotPdfPreview
+                      uri={preview.primary || getS3ImageUrl(item.imageUrl)}
+                      fallbackUri={preview.fallback}
+                      style={styles.thumb}
+                      resizeMode="contain"
+                    />
+                  );
+                })()}
                 <Text style={styles.frameLabel}>
                   {t("calling.screenshotGallery.frame", { index: index + 1 })}
                 </Text>

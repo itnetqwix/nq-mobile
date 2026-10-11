@@ -37,6 +37,7 @@ import {
   type RecordingRendition,
 } from "../../calling/sessionRecordingApi";
 import { Icon, type IconName } from "@/components/ui";
+import { reportScreenshotPreviewUrls } from "../../calling/reportDataUtils";
 import {
   listViewerRecordingTakes,
   pickViewerRecordingTake,
@@ -950,6 +951,10 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                     mode === "recordings" || !previewShot?.imageUrl
                       ? ""
                       : getS3ImageUrl(previewShot.imageUrl);
+                  const screenshotFallbackUri =
+                    mode === "recordings" || !previewShot?.imageUrl
+                      ? undefined
+                      : reportScreenshotPreviewUrls(previewShot.imageUrl).fallback;
                   const pdfKey =
                     mode === "recordings" || !session?.report
                       ? ""
@@ -1021,6 +1026,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                           const shot = screenshotUri ? (
                             <ImageWithSkeleton
                               uri={screenshotUri}
+                              fallbackUri={screenshotFallbackUri}
                               width={heroWidth}
                               height={PLAN_HERO_HEIGHT}
                               borderRadius={0}

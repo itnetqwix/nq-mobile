@@ -232,7 +232,7 @@ export function MeetingAnnotationToolbar({
                 hitSlop={HIT_SLOP}
                 style={({ pressed }) => [styles.toolBtn, pressed && styles.toolBtnPressed]}
                 accessibilityRole="button"
-                accessibilityLabel="Eraser / clear drawings"
+                accessibilityLabel="Clear drawings"
               >
                 <Icon name="eraser" size={ICON_SIZE} color={meetingTheme.text} />
               </Pressable>

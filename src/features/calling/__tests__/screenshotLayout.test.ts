@@ -1,4 +1,8 @@
-import { resolveScreenshotClipPanes, isStackedDualScreenshotAspect } from "../screenshotLayout";
+import {
+  isCompleteClipCapture,
+  resolveScreenshotClipPanes,
+  isStackedDualScreenshotAspect,
+} from "../screenshotLayout";
 
 describe("resolveScreenshotClipPanes", () => {
   it("captures both panes in split view", () => {
@@ -38,5 +42,16 @@ describe("isStackedDualScreenshotAspect", () => {
     expect(isStackedDualScreenshotAspect(1080, 1440)).toBe(false);
     expect(isStackedDualScreenshotAspect(1080, 1920)).toBe(false);
     expect(isStackedDualScreenshotAspect(1280, 1440)).toBe(false);
+  });
+});
+
+describe("isCompleteClipCapture", () => {
+  it("rejects a dual-pane capture when one pane is missing", () => {
+    expect(isCompleteClipCapture(2, 1)).toBe(false);
+  });
+
+  it("accepts a complete dual-pane capture and single-pane captures", () => {
+    expect(isCompleteClipCapture(2, 2)).toBe(true);
+    expect(isCompleteClipCapture(1, 1)).toBe(true);
   });
 });

@@ -1,7 +1,9 @@
 /** Matrix: R2 — report payload parsing */
 import {
+  mergeReportScreenshotItems,
   normalizeReportImageKeys,
   parseReportScreenshotItems,
+  reportScreenshotPreviewUrls,
   toReportDataPayload,
 } from "../reportDataUtils";
 
@@ -35,9 +37,25 @@ describe("reportDataUtils", () => {
   });
 
   it("resolves bare report keys via data CDN", async () => {
-    const { reportScreenshotUrl } = await import("../reportDataUtils");
-    const url = reportScreenshotUrl("file-123.jpg");
+    const { primary, fallback } = reportScreenshotPreviewUrls("file-123.jpg");
+    const url = primary;
     expect(url).toContain("data.netqwix.com");
     expect(url).toContain("file-123.jpg");
+    expect(fallback).toContain("s3.us-east-2.amazonaws.com");
+  });
+
+  it("merges late upload keys without duplicating report items", () => {
+    expect(
+      mergeReportScreenshotItems(
+        [{ imageUrl: "game-plan-screenshots/trainer/session/frame.jpg", title: "Point" }],
+        ["frame.jpg", "frame-2.jpg"]
+      )
+    ).toEqual([
+      {
+        imageUrl: "game-plan-screenshots/trainer/session/frame.jpg",
+        title: "Point",
+      },
+      { imageUrl: "frame-2.jpg", title: "", description: "" },
+    ]);
   });
 });

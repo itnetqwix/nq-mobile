@@ -23,6 +23,10 @@ export type ClipTaxonomy = {
 export type LockerClip = Record<string, unknown> & {
   _id?: string;
   title?: string;
+  createdAt?: string;
+  created_at?: string;
+  shared_at?: string;
+  sharedAt?: string;
   librarySubmission?: {
     id: string;
     status: string;

@@ -12,6 +12,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../../navigation/types";
 import { allowWebMeetingFallback, shouldUseNativeMeeting } from "../featureFlag";
 import { NativeCallRequiredScreen } from "./NativeCallRequiredScreen";
+import { MeetingSessionUnavailableGate } from "../meeting/MeetingPermissionGates";
 import { PrecallLobbyScreen } from "./PrecallLobbyScreen";
 import { setLastInterruptedSession } from "../callRejoinStore";
 import { fetchSessionJoinReadiness } from "../sessionLiveApi";
@@ -19,6 +20,7 @@ import { SessionRejoinBlockedModal } from "../components/SessionRejoinBlockedMod
 import { meetingTheme } from "../meetingTheme";
 import { durations } from "../../../theme/motion";
 import { useReduceMotion } from "../../../lib/a11y";
+import { isTerminalJoinCode } from "../joinReadinessUi";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Meeting">;
 
@@ -69,6 +71,7 @@ export function MeetingRouter(props: Props) {
   const [rejoinChecking, setRejoinChecking] = useState(skipLobby);
   const [rejoinError, setRejoinError] = useState<string | null>(null);
   const [rejoinBlockedReason, setRejoinBlockedReason] = useState<string | null>(null);
+  const [rejoinUnavailable, setRejoinUnavailable] = useState(false);
 
   const enter = reduceMotion ? undefined : FadeIn.duration(durations.slow);
   const exit = reduceMotion ? undefined : FadeOut.duration(durations.base);
@@ -82,6 +85,7 @@ export function MeetingRouter(props: Props) {
     setRejoinChecking(true);
     setRejoinError(null);
     setRejoinBlockedReason(null);
+    setRejoinUnavailable(false);
     void fetchSessionJoinReadiness(lessonId)
       .then((readiness) => {
         if (!readiness) {
@@ -94,6 +98,10 @@ export function MeetingRouter(props: Props) {
               readiness.join_block_reason ??
                 "You have another session during this time and cannot rejoin."
             );
+            return;
+          }
+          if (isTerminalJoinCode(readiness.join_code)) {
+            setRejoinUnavailable(true);
             return;
           }
           setRejoinError(
@@ -141,6 +149,10 @@ export function MeetingRouter(props: Props) {
         />
       </>
     );
+  }
+
+  if (skipLobby && rejoinUnavailable) {
+    return <MeetingSessionUnavailableGate onGoHome={() => props.navigation.goBack()} />;
   }
 
   if (skipLobby && rejoinError) {

@@ -76,13 +76,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: meetingTheme.navy,
+    backgroundColor: meetingTheme.modalPrimary,
   },
   permBtnSecondary: {
     backgroundColor: "transparent",
     borderWidth: 1,
     borderColor: meetingTheme.controlBorderStrong,
   },
-  permBtnText: { color: meetingTheme.text, fontWeight: "600", fontSize: 15 },
+  permBtnText: {
+    color: meetingTheme.white,
+    fontWeight: "600",
+    fontSize: 15,
+    minHeight: 20,
+    textAlign: "center",
+  },
   permBtnTextSecondary: { color: meetingTheme.textMuted },
 });

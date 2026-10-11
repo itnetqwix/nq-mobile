@@ -64,7 +64,10 @@ export function buildShareOptionsForUpload(args: {
   shareTarget: ClipShareTargetWire;
   friendIds: string[];
   emails: string[];
-}): { type: string; friends?: string[]; emails?: string[] } {
+}):
+  | { type: typeof SHARE_MY_CLIPS }
+  | { type: typeof SHARE_FRIENDS; friends: string[] }
+  | { type: typeof SHARE_BACKEND_NEW_USERS; emails: string[] } {
   if (args.uploadForFriend) {
     return { type: SHARE_MY_CLIPS };
   }

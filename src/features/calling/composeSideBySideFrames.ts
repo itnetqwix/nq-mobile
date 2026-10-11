@@ -6,8 +6,9 @@
 
 import { ImageFormat, Skia } from "@shopify/react-native-skia";
 import * as FileSystem from "expo-file-system/legacy";
+import { SCREENSHOT_JPEG_QUALITY } from "./screenshotCaptureBudgets";
 
-const JPEG_QUALITY = 96;
+const JPEG_QUALITY = Math.round(SCREENSHOT_JPEG_QUALITY * 100);
 const GAP = 3;
 
 function uint8ToBase64(bytes: Uint8Array): string {

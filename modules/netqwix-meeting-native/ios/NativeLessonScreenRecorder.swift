@@ -15,6 +15,11 @@ enum NativeLessonScreenRecorder {
   private static var outputURL: URL?
   private static var sessionStarted = false
   private static var accepting = false
+  private static var ownedCapture = false
+
+  static var isOwnedCapture: Bool {
+    writerQueue.sync { ownedCapture }
+  }
 
   static var isAvailable: Bool {
     RPScreenRecorder.shared().isAvailable
@@ -83,6 +88,7 @@ enum NativeLessonScreenRecorder {
       outputURL = url
       sessionStarted = false
       accepting = true
+      ownedCapture = true
     }
 
     let semaphore = DispatchSemaphore(value: 0)
@@ -122,6 +128,12 @@ enum NativeLessonScreenRecorder {
   }
 
   static func stop() throws -> String {
+    defer {
+      writerQueue.sync {
+        ownedCapture = false
+      }
+    }
+
     let semaphore = DispatchSemaphore(value: 0)
     var stopError: Error?
     RPScreenRecorder.shared().stopCapture { error in
@@ -177,6 +189,7 @@ enum NativeLessonScreenRecorder {
     }
     writerQueue.sync {
       accepting = false
+      ownedCapture = false
       if assetWriter?.status == .writing {
         assetWriter?.cancelWriting()
       }

@@ -22,6 +22,8 @@ const RESIZE_MAP: Record<string, string> = {
 export type ImageWithSkeletonProps = {
   /** Remote URI (or use `source` for local assets). */
   uri?: string | null;
+  /** Optional direct-bucket fallback when the CDN object is not ready yet. */
+  fallbackUri?: string | null;
   /** When set, overrides `uri` (e.g. `require('./x.png')`). */
   source?: ImageSourcePropType;
   width: number;
@@ -43,6 +45,7 @@ export type ImageWithSkeletonProps = {
  */
 export function ImageWithSkeleton({
   uri,
+  fallbackUri,
   source,
   width,
   height,
@@ -75,6 +78,9 @@ export function ImageWithSkeleton({
     "uri" in resolved &&
     typeof (resolved as { uri: string }).uri === "string";
 
+  const [activeUri, setActiveUri] = useState(
+    isRemoteUri ? (resolved as { uri: string }).uri : null
+  );
   const [loaded, setLoaded] = useState(!isRemoteUri);
   const [error, setError] = useState(false);
 
@@ -87,6 +93,7 @@ export function ImageWithSkeleton({
     const nextUri = isRemoteUri ? (resolved as { uri: string }).uri : null;
     if (nextUri !== prevUriRef.current) {
       prevUriRef.current = nextUri;
+      setActiveUri(nextUri);
       setLoaded(!isRemoteUri);
       setError(false);
     }
@@ -97,9 +104,19 @@ export function ImageWithSkeleton({
   }, []);
 
   const handleError = useCallback(() => {
+    if (
+      isRemoteUri &&
+      fallbackUri?.trim() &&
+      activeUri !== fallbackUri.trim()
+    ) {
+      setActiveUri(fallbackUri.trim());
+      setLoaded(false);
+      setError(false);
+      return;
+    }
     setError(true);
     onLoadError?.();
-  }, [onLoadError]);
+  }, [activeUri, fallbackUri, isRemoteUri, onLoadError]);
 
   if (!resolved || error) {
     const iconSize = Math.round(Math.min(width, height) * 0.38);
@@ -126,7 +143,7 @@ export function ImageWithSkeleton({
         </View>
       )}
       <ExpoImage
-        source={resolved}
+        source={isRemoteUri && activeUri ? { uri: activeUri } : resolved}
         style={[styles.img, { opacity: loaded ? 1 : 0 }]}
         contentFit={(RESIZE_MAP[resizeMode] as any) ?? "cover"}
         cachePolicy={cachePolicy}

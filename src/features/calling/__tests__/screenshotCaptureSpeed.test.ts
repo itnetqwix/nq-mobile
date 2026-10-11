@@ -10,6 +10,7 @@ import {
   SCREENSHOT_CAPTURE_MAX_WIDTH,
   SCREENSHOT_COMPOSITE_LAYOUT_DELAY_MS,
   SCREENSHOT_JPEG_QUALITY,
+  fitScreenshotDimensions,
   THUMBNAIL_RETRY_TIMEOUT_MS,
   THUMBNAIL_TIMEOUT_MS,
 } from "../screenshotCaptureBudgets";
@@ -32,5 +33,11 @@ describe("screenshot capture speed budgets", () => {
     expect(SCREENSHOT_JPEG_QUALITY).toBeLessThanOrEqual(0.85);
     expect(SCREENSHOT_CAPTURE_MAX_WIDTH).toBeLessThanOrEqual(1080);
     expect(SCREENSHOT_COMPOSITE_LAYOUT_DELAY_MS).toBeLessThanOrEqual(50);
+  });
+
+  it("caps wide and tall outputs without changing aspect ratio", () => {
+    expect(fitScreenshotDimensions(3840, 2160)).toEqual({ width: 1080, height: 608 });
+    expect(fitScreenshotDimensions(1080, 1920)).toEqual({ width: 608, height: 1080 });
+    expect(fitScreenshotDimensions(720, 480)).toEqual({ width: 720, height: 480 });
   });
 });

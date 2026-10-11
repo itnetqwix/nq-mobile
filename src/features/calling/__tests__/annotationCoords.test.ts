@@ -205,7 +205,7 @@ describe("buildGamePlanPdfHtml layout", () => {
     expect(html).toContain("Forehand topspin");
     expect(html).toContain("Student");
     expect(html).toContain("Alex Trainee");
-    expect(html).toContain("Topic");
+    expect(html).toContain("Date");
     expect(html).toContain("figBadge");
     expect(html).toContain("Expert");
     expect(html).toContain("Coach Pat");

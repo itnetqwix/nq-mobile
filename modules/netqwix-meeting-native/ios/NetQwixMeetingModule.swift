@@ -12,7 +12,7 @@ public class NetQwixMeetingModule: Module {
     Events("onScreenCaptureChanged")
 
     Function("isScreenCaptured") { () -> Bool in
-      UIScreen.main.isCaptured
+      self.isExternallyCaptured()
     }
 
     Function("isNativeLessonRecordAvailable") { () -> Bool in
@@ -34,7 +34,7 @@ public class NetQwixMeetingModule: Module {
         ])
       }
       self.sendEvent("onScreenCaptureChanged", [
-        "captured": UIScreen.main.isCaptured
+        "captured": self.isExternallyCaptured()
       ])
     }
 
@@ -110,5 +110,13 @@ public class NetQwixMeetingModule: Module {
       )
       return url.absoluteString
     }
+  }
+
+  private func isExternallyCaptured() -> Bool {
+    guard UIScreen.main.isCaptured else { return false }
+    if #available(iOS 11.0, *) {
+      return !NativeLessonScreenRecorder.isOwnedCapture
+    }
+    return true
   }
 }

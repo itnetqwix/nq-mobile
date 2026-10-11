@@ -94,6 +94,8 @@ type Props = {
   lockerEdit?: boolean;
   /** PDF Preview CTA — off during live lesson; on for locker edits. */
   allowPdfPreview?: boolean;
+  /** Capture keys that may finish uploading after the report was fetched. */
+  extraKeys?: string[];
   /**
    * Post-call trainer flow: Discard / Save Draft / Publish and notify,
    * then parent advances to rating.
@@ -113,6 +115,7 @@ export function SessionGamePlanModal({
   traineeName,
   lockerEdit = false,
   allowPdfPreview,
+  extraKeys = [],
   postCallFlow = false,
   onDiscard,
   onSaved,
@@ -302,9 +305,11 @@ export function SessionGamePlanModal({
 
   // Load reruns must not depend on profile/name props — reruns used to wipe typed text.
   const loadCtxRef = useRef({ trainerName, traineeName, authUser });
+  const extraKeysRef = useRef(extraKeys);
   useEffect(() => {
     loadCtxRef.current = { trainerName, traineeName, authUser };
-  }, [trainerName, traineeName, authUser]);
+    extraKeysRef.current = extraKeys;
+  }, [trainerName, traineeName, authUser, extraKeys]);
 
   /** JSON of the last state known to be on the server; autosave skips when equal. */
   const baselineRef = useRef<string | null>(null);
@@ -351,9 +356,10 @@ export function SessionGamePlanModal({
       ]);
       const data = res?.data ?? res;
       const serverItems = parseReportScreenshotItems(data?.reportData);
+      const liveItems = mergeReportScreenshotItems(serverItems, extraKeysRef.current);
       const serverTitle = sanitizeGamePlanField(data?.title);
       const serverTopic = sanitizeGamePlanField(data?.description);
-      baselineRef.current = snapshotOf(serverTitle, serverTopic, serverItems);
+      baselineRef.current = snapshotOf(serverTitle, serverTopic, liveItems);
       loadFailedRef.current = false;
       const serverUpdatedMs = data?.updatedAt ? new Date(data.updatedAt).getTime() : 0;
       const restore =
@@ -366,7 +372,7 @@ export function SessionGamePlanModal({
         setReportItems(
           mergeReportScreenshotItems(
             local.items,
-            serverItems.map((i) => i.imageUrl)
+            liveItems.map((i) => i.imageUrl)
           )
         );
         Alert.alert(
@@ -377,7 +383,7 @@ export function SessionGamePlanModal({
         );
       } else {
         if (local) void clearGamePlanDraft(sessionId);
-        setReportItems(serverItems);
+        setReportItems(liveItems);
         setTitle(serverTitle);
         setTopic(serverTopic);
       }
@@ -462,7 +468,9 @@ export function SessionGamePlanModal({
       baselineRef.current = null;
       setTitle(local?.title ?? "");
       setTopic(local?.topic ?? "");
-      setReportItems(local?.items ?? []);
+      setReportItems(
+        mergeReportScreenshotItems(local?.items ?? [], extraKeysRef.current)
+      );
       if (local) {
         Alert.alert(
           t("calling.gamePlan.offlineRestoredTitle", { defaultValue: "Offline" }),
@@ -478,6 +486,11 @@ export function SessionGamePlanModal({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, trainerId, traineeId]);
+
+  useEffect(() => {
+    if (!visible || !hydrated || extraKeys.length === 0) return;
+    setReportItems((prev) => mergeReportScreenshotItems(prev, extraKeys));
+  }, [visible, hydrated, extraKeys]);
 
   useEffect(() => {
     if (visible) void load();

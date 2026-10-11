@@ -601,6 +601,8 @@ export function MeetingSurface({
     dualClipEarly &&
     !lockedDualClipEarly &&
     clipSync.clipFocusIndex == null;
+  const dualStackedSplit =
+    hasClipStage && dualClipEarly && clipSync.clipFocusIndex == null;
   const chrome = useMeetingChromeInsets({
     inClipMode: hasClipStage,
     inlineClipControls: hasClipStage,
@@ -1420,6 +1422,7 @@ export function MeetingSurface({
     chrome,
     hasClipStage,
     dualUnlockedSplit,
+    dualStackedSplit,
     clipSync,
     activeClipUri,
     setClipNaturalSize,

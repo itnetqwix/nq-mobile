@@ -9,11 +9,16 @@ import {
   resolvePresignedObjectKey,
 } from "../../lib/http/extractPresignedUrl";
 
-import { captureClipFrameUri, cropFrameToZoomPan } from "./captureClipScreenshot";
+import {
+  captureClipFrameUri,
+  cropFrameToZoomPan,
+  normalizeScreenshotUri,
+} from "./captureClipScreenshot";
 import { VIEW_SHOT_STRATEGIES } from "./captureLiveVideoFrame";
 import { acceptNonBlankCapture } from "./captureQuality";
 import { composeSideBySideFrames } from "./composeSideBySideFrames";
 import { normalizeReportImageKeys } from "./reportDataUtils";
+import { isCompleteClipCapture } from "./screenshotLayout";
 import {
   SCREENSHOT_CAPTURE_MAX_WIDTH,
   SCREENSHOT_COMPOSITE_LAYOUT_DELAY_MS,
@@ -243,7 +248,11 @@ export function useMeetingScreenshot({
       if (!valid.length) return null;
 
       const frames = await Promise.all(
-        valid.map((s) => captureClipFrameUri(s.uri, s.progressSeconds))
+        valid.map(async (s) => {
+          const first = await captureClipFrameUri(s.uri, s.progressSeconds);
+          if (first) return first;
+          return captureClipFrameUri(s.uri, s.progressSeconds);
+        })
       );
       const accepted: Array<{ uri: string; index: number }> = [];
       for (let i = 0; i < frames.length; i++) {
@@ -299,11 +308,15 @@ export function useMeetingScreenshot({
         const composite = await captureCompositeFromFrames([burned0, burned1]);
         return acceptNonBlankCapture(composite);
       }
+      if (!isCompleteClipCapture(valid.length, accepted.length)) {
+        if (__DEV__) {
+          console.warn("[meeting] screenshot: one clip pane failed; refusing partial capture");
+        }
+        return null;
+      }
+
       if (accepted.length === 1) {
         const only = accepted[0]!;
-        if (__DEV__ && valid.length >= 2) {
-          console.warn("[meeting] screenshot: one clip pane failed, saving the other");
-        }
         return applyZoom(await burnPane(only.uri, only.index), only.index);
       }
 
@@ -319,10 +332,16 @@ export function useMeetingScreenshot({
   );
 
   const runBackgroundUpload = useCallback(
-    (localUri: string, presignPromise: Promise<unknown>, generation: number) => {
+    (
+      localUri: string,
+      presignPromise: Promise<unknown>,
+      generation: number,
+      captureStartedAt = Date.now()
+    ) => {
       void (async () => {
         let pendingKey: string | undefined;
         let pendingUrl: string | undefined;
+        const uploadStartedAt = Date.now();
         try {
           const presignBody = await presignPromise;
           if (uploadGenerationRef.current !== generation) return;
@@ -335,6 +354,17 @@ export function useMeetingScreenshot({
           await putFileToPresignedUrl(pendingUrl, localUri, UPLOAD_MIME);
           if (uploadGenerationRef.current !== generation) return;
           const imageKey = pendingKey || `file-${Date.now()}.jpg`;
+          if (__DEV__) {
+            const info = await FileSystem.getInfoAsync(localUri).catch(() => null);
+            console.info("[meeting] screenshot upload timing", {
+              captureMs: uploadStartedAt - captureStartedAt,
+              uploadMs: Date.now() - uploadStartedAt,
+              bytes:
+                info && "size" in info && typeof info.size === "number"
+                  ? info.size
+                  : undefined,
+            });
+          }
           setCaptureCount((n) => n + 1);
           setScreenshotKeys((prev) => [...new Set([...prev, imageKey])]);
           onUploadReady?.(imageKey);
@@ -356,6 +386,7 @@ export function useMeetingScreenshot({
       setCapturing(true);
       setCaptureStage("capturing");
       const generation = ++uploadGenerationRef.current;
+      const captureStartedAt = Date.now();
 
       const presignPromise = requestScreenshotUpload({
         sessions: sessionId,
@@ -388,7 +419,7 @@ export function useMeetingScreenshot({
           localUri = await captureFromClipSources(clipSources);
         }
 
-        if (!localUri && captureLiveFrame && isLiveVideoReady?.()) {
+        if (!localUri && !clipSources?.length && captureLiveFrame && isLiveVideoReady?.()) {
           localUri = await acceptNonBlankCapture(await captureLiveFrame());
         }
 
@@ -414,6 +445,9 @@ export function useMeetingScreenshot({
           }
         }
 
+        // Clip thumbnails and dual-pane composites can exceed the live-frame
+        // cap even though their source capture succeeded.
+        localUri = await normalizeScreenshotUri(localUri);
         pendingPreviewUriRef.current = localUri;
 
         /** Frame is ready — hide blocker and open details while S3 upload runs. */
@@ -421,7 +455,7 @@ export function useMeetingScreenshot({
         setCaptureStage("idle");
         onCaptured?.({ localUri, imageKey: null });
 
-        runBackgroundUpload(localUri, presignPromise, generation);
+        runBackgroundUpload(localUri, presignPromise, generation, captureStartedAt);
       } catch (e: unknown) {
         uploadGenerationRef.current += 1;
         await disposePendingPreview();

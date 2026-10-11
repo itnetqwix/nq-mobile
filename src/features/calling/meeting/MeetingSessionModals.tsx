@@ -312,6 +312,7 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
             sessionId={lessonId}
             trainerId={myId}
             traineeId={peerId}
+            extraKeys={screenshot.screenshotKeys}
             traineeName={peerDisplayName}
             trainerName={
               (authUser as { fullname?: string })?.fullname ??

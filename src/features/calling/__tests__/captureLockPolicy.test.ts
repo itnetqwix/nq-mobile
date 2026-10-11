@@ -11,6 +11,14 @@ const nativePath = join(
   __dirname,
   "../../../../modules/netqwix-meeting-native/src/index.ts"
 );
+const nativeRecorderPath = join(
+  __dirname,
+  "../../../../modules/netqwix-meeting-native/ios/NativeLessonScreenRecorder.swift"
+);
+const nativeModulePath = join(
+  __dirname,
+  "../../../../modules/netqwix-meeting-native/ios/NetQwixMeetingModule.swift"
+);
 const dualPath = join(__dirname, "../components/DualLiveStage.tsx");
 const hostPath = join(__dirname, "../components/LiveVideoCaptureHost.tsx");
 const stagePath = join(__dirname, "../meeting/MeetingClipAnnotationStage.tsx");
@@ -18,6 +26,8 @@ const surfacePath = join(__dirname, "../meeting/MeetingSurface.tsx");
 
 const rec = readFileSync(recPath, "utf8");
 const native = readFileSync(nativePath, "utf8");
+const nativeRecorder = readFileSync(nativeRecorderPath, "utf8");
+const nativeModule = readFileSync(nativeModulePath, "utf8");
 const dual = readFileSync(dualPath, "utf8");
 const host = readFileSync(hostPath, "utf8");
 const stage = readFileSync(stagePath, "utf8");
@@ -78,6 +88,18 @@ describe("live lesson capture lock", () => {
     expect(native).toMatch(/withLessonCaptureInsecure/);
     expect(native).toMatch(/acquireLessonCaptureInsecureHold/);
     expect(native).toMatch(/releaseLessonCaptureInsecureHold/);
+  });
+
+  it("filters NetQwix-owned ReplayKit capture from external capture detection", () => {
+    expect(nativeRecorder).toMatch(/ownedCapture/);
+    expect(nativeRecorder).toMatch(/ownedCapture = true/);
+    expect(nativeRecorder).toMatch(
+      /defer \{[\s\S]*ownedCapture = false/
+    );
+    expect(nativeModule).toMatch(
+      /return !NativeLessonScreenRecorder\.isOwnedCapture/
+    );
+    expect(nativeModule).toMatch(/self\.isExternallyCaptured\(\)/);
   });
 
   it("DualLiveStage ORs freeze into remote and local stream-off", () => {

@@ -17,3 +17,17 @@ export const LIVE_CAPTURE_SETTLE_MS_ANDROID = 48;
 export const SCREENSHOT_JPEG_QUALITY = 0.82;
 export const SCREENSHOT_CAPTURE_MAX_WIDTH = 1080;
 export const SCREENSHOT_COMPOSITE_LAYOUT_DELAY_MS = 40;
+
+export function fitScreenshotDimensions(
+  width: number,
+  height: number,
+  maxLongEdge = SCREENSHOT_CAPTURE_MAX_WIDTH
+): { width: number; height: number } {
+  const sourceW = Math.max(1, Math.round(width));
+  const sourceH = Math.max(1, Math.round(height));
+  const scale = Math.min(1, maxLongEdge / Math.max(sourceW, sourceH));
+  return {
+    width: Math.max(1, Math.round(sourceW * scale)),
+    height: Math.max(1, Math.round(sourceH * scale)),
+  };
+}

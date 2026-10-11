@@ -326,6 +326,7 @@ export function SessionScreenshotDetailsModal({
         visible={visible}
         onClose={handleClose}
         presentationStyle="pageSheet"
+        keyboardVerticalOffset={0}
         footer={
           <View style={styles.footer}>
             {uploadPending && !imageKey ? (
@@ -423,9 +424,6 @@ export function SessionScreenshotDetailsModal({
           multiline
           numberOfLines={3}
           inputStyle={styles.notesInput}
-          submitBehavior="blurAndSubmit"
-          returnKeyType="done"
-          onSubmitEditing={Keyboard.dismiss}
         />
       </KeyboardFormModal>
 

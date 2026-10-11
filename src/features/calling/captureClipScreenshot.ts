@@ -3,6 +3,9 @@ import { ImageFormat, Skia } from "@shopify/react-native-skia";
 import * as FileSystem from "expo-file-system/legacy";
 import { visibleContainZoomCrop } from "./clipZoomPanUtils";
 import {
+  SCREENSHOT_CAPTURE_MAX_WIDTH,
+  SCREENSHOT_JPEG_QUALITY,
+  fitScreenshotDimensions,
   THUMBNAIL_RETRY_TIMEOUT_MS,
   THUMBNAIL_TIMEOUT_MS,
 } from "./screenshotCaptureBudgets";
@@ -27,7 +30,7 @@ export async function captureClipFrameUri(
       const result = await withTimeout(
         VideoThumbnails.getThumbnailAsync(videoUri, {
           time: ms,
-          quality: 0.92,
+          quality: SCREENSHOT_JPEG_QUALITY,
         }),
         timeoutMs
       );
@@ -99,7 +102,9 @@ export async function cropFrameToZoomPan(
       { x: 0, y: 0, width: outW, height: outH },
       Skia.Paint()
     );
-    const encoded = surface.makeImageSnapshot().encodeToBytes(ImageFormat.JPEG, 96);
+    const encoded = surface
+      .makeImageSnapshot()
+      .encodeToBytes(ImageFormat.JPEG, Math.round(SCREENSHOT_JPEG_QUALITY * 100));
     if (!encoded?.length) return uri;
     const outUri = `${FileSystem.cacheDirectory}nq-zoom-${Date.now()}.jpg`;
     await FileSystem.writeAsStringAsync(outUri, uint8ToBase64(encoded), {
@@ -108,6 +113,49 @@ export async function cropFrameToZoomPan(
     return outUri;
   } catch (e) {
     if (__DEV__) console.warn("[screenshot] zoom crop failed", e);
+    return uri;
+  }
+}
+
+/**
+ * Keep clip/composite output within the same byte and dimension budget as live
+ * captures. Thumbnail APIs return source-sized frames and dual panes can make
+ * a very wide composite even when each source is reasonable.
+ */
+export async function normalizeScreenshotUri(uri: string): Promise<string> {
+  try {
+    const data = await Skia.Data.fromURI(uri);
+    const image = Skia.Image.MakeImageFromEncoded(data);
+    if (!image) return uri;
+    const sourceW = image.width();
+    const sourceH = image.height();
+    const longEdge = Math.max(sourceW, sourceH);
+    if (longEdge <= SCREENSHOT_CAPTURE_MAX_WIDTH) return uri;
+    const { width, height } = fitScreenshotDimensions(
+      sourceW,
+      sourceH,
+      SCREENSHOT_CAPTURE_MAX_WIDTH
+    );
+    const surface =
+      Skia.Surface.MakeOffscreen(width, height) ?? Skia.Surface.Make(width, height);
+    if (!surface) return uri;
+    surface.getCanvas().drawImageRect(
+      image,
+      { x: 0, y: 0, width: sourceW, height: sourceH },
+      { x: 0, y: 0, width, height },
+      Skia.Paint()
+    );
+    const encoded = surface
+      .makeImageSnapshot()
+      .encodeToBytes(ImageFormat.JPEG, Math.round(SCREENSHOT_JPEG_QUALITY * 100));
+    if (!encoded?.length) return uri;
+    const outUri = `${FileSystem.cacheDirectory}nq-screenshot-${Date.now()}.jpg`;
+    await FileSystem.writeAsStringAsync(outUri, uint8ToBase64(encoded), {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+    return outUri;
+  } catch (e) {
+    if (__DEV__) console.warn("[screenshot] output normalization failed", e);
     return uri;
   }
 }
