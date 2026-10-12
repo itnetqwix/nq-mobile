@@ -43,7 +43,7 @@ export type QueuedChatMessage = {
   conversationId?: string | null;
   receiverId?: string | null;
   content: string;
-  type: "text" | "image" | "video" | "voice";
+  type: "text" | "image" | "video" | "voice" | "file";
   mediaUrl?: string | null;
   /** Local file path for media retry after offline / failed upload. */
   localFileUri?: string | null;

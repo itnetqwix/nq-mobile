@@ -12,21 +12,12 @@ export async function muxLessonRecordingUpload(params: {
   const frameDurationMs =
     params.frameDurationMs ?? LESSON_STAGE_FRAME_INTERVAL_MS;
 
-  if (frameUris.length >= 2) {
-    const mp4 = await nativeCompose({
-      frameUris,
-      audioUri,
-      frameDurationMs,
-      bitrate,
-    });
-    if (mp4) {
-      return { uri: mp4, format: "mp4" };
-    }
-  }
-
-  if (audioUri) {
-    return { uri: audioUri, format: "m4a" };
-  }
-
-  return null;
+  if (frameUris.length < 2) return null;
+  const mp4 = await nativeCompose({
+    frameUris,
+    audioUri,
+    frameDurationMs,
+    bitrate,
+  });
+  return mp4 ? { uri: mp4, format: "mp4" } : null;
 }

@@ -19,8 +19,6 @@ import type { MenuStackParamList } from "../../../navigation/types";
 import { openShellSurface } from "../../../navigation/openShellSurface";
 import { space, typography, useThemeColors, useThemedStyles, radii } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
-import { apiClient } from "../../../api/client";
-import { API_ROUTES } from "../../../config/apiRoutes";
 import {
   postUpdateMobileNumber,
   putProfile,
@@ -54,6 +52,7 @@ function resolveHourlyRateFromUser(user: Record<string, unknown> | null | undefi
 
 import { TextInput } from "react-native";
 import { Icon } from "@/components/ui";
+import { fetchEnhancedBio } from "../../ai/aiApi";
 
 function ZomatoFormField({
   label,
@@ -557,8 +556,7 @@ export function EditProfileScreen() {
                 onPress={async () => {
                   try {
                     setEnhancing(true);
-                    const res = await apiClient.get(API_ROUTES.ai.enhanceProfile);
-                    const r = res.data?.result;
+                    const r = await fetchEnhancedBio();
                     if (r?.enhancedBio) {
                       Alert.alert(
                         t("profile.aiBioTitle"),

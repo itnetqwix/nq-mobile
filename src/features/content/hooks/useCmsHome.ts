@@ -5,6 +5,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
+import { useActiveCallLesson } from "../../calling/callRejoinStore";
 import {
   fetchCmsHome,
   type CmsHomeBundle,
@@ -18,6 +19,7 @@ type CmsHomeQueryOpts = {
 };
 
 export function useCmsHome(guest = false, opts?: CmsHomeQueryOpts) {
+  const liveLessonActive = !!useActiveCallLesson();
   return useQuery({
     queryKey: queryKeys.content.home(guest),
     queryFn: () => fetchCmsHome({ guest }),
@@ -25,7 +27,9 @@ export function useCmsHome(guest = false, opts?: CmsHomeQueryOpts) {
     gcTime: 5 * 60_000,
     retry: 2,
     placeholderData: keepPreviousData,
-    enabled: opts?.enabled ?? true,
+    // A live lesson owns the device's memory/network budget. Dashboard CMS
+    // queries must not refetch underneath the call (Hermes OOM: build 50).
+    enabled: (opts?.enabled ?? true) && !liveLessonActive,
     refetchOnMount: opts?.refetchOnMount,
   });
 }

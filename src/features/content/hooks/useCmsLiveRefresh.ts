@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { queryKeys } from "../../../lib/queryKeys";
 import { fetchCmsManifest } from "../api/cmsApi";
+import { useActiveCallLesson } from "../../calling/callRejoinStore";
 
 const POLL_MS = 60_000;
 
@@ -11,12 +12,13 @@ const POLL_MS = 60_000;
  */
 export function useCmsLiveRefresh(enabled = true) {
   const queryClient = useQueryClient();
+  const liveLessonActive = !!useActiveCallLesson();
   const lastVersion = useRef<number | null>(null);
 
   const { data: manifest } = useQuery({
     queryKey: queryKeys.content.cmsManifest,
     queryFn: fetchCmsManifest,
-    enabled,
+    enabled: enabled && !liveLessonActive,
     staleTime: 30_000,
     refetchInterval: POLL_MS,
     refetchOnWindowFocus: false,

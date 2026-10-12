@@ -16,7 +16,10 @@ import { resolveScreenshotClipPanes } from "../screenshotLayout";
 import {
   enqueueScreenshotUpload,
 } from "../screenshotUploadQueue";
-import { useMeetingScreenshot } from "../useMeetingScreenshot";
+import {
+  useMeetingScreenshot,
+  type StageFrameCaptureOpts,
+} from "../useMeetingScreenshot";
 import { useScreenshotUploadRetry } from "../useScreenshotUploadRetry";
 import {
   NOTIFICATION_TYPES,
@@ -208,6 +211,23 @@ export function useMeetingScreenshotGlue(args: {
     },
   });
 
+  const captureRecordingFrame = useCallback(
+    async (opts?: StageFrameCaptureOpts) => {
+      const stageFrame = await screenshot.captureStageFrame(opts);
+      if (stageFrame) return stageFrame;
+      if (!hasClipStage || inLiveFocus) {
+        return captureLiveFrameForScreenshot();
+      }
+      return null;
+    },
+    [
+      captureLiveFrameForScreenshot,
+      hasClipStage,
+      inLiveFocus,
+      screenshot.captureStageFrame,
+    ]
+  );
+
   useScreenshotUploadRetry(isTrainer, {
     sessionId: lessonId,
     onUploaded: (imageKey) => {
@@ -278,6 +298,7 @@ export function useMeetingScreenshotGlue(args: {
     liveCaptureRef,
     screenshotLiveStream,
     screenshot,
+    captureRecordingFrame,
     handleTakeScreenshot,
     screenshotSheetOpen,
     setScreenshotSheetOpen,

@@ -7,7 +7,7 @@ import Animated, { runOnJS } from "react-native-reanimated";
 import type { MainTabParamList } from "./types";
 import { useTabBarAnimatedSceneStyle } from "./TabBarScrollContext";
 
-const TAB_ORDER: (keyof MainTabParamList)[] = ["Home", "Schedule", "Chats"];
+const TAB_ORDER: (keyof MainTabParamList)[] = ["Home", "Schedule", "Chats", "Account"];
 const SWIPE_THRESHOLD = 56;
 
 type Props = {
@@ -40,6 +40,8 @@ export function TabSwipeShell({ tabIndex, children }: Props) {
       navigation.navigate("Schedule");
     } else if (next === "Chats") {
       navigation.navigate("Chats");
+    } else if (next === "Account") {
+      navigation.navigate("Account");
     }
   }, [navigation, tabIndex]);
 
@@ -53,6 +55,8 @@ export function TabSwipeShell({ tabIndex, children }: Props) {
       navigation.navigate("Home", { screen: "DashboardHome" });
     } else if (prev === "Schedule") {
       navigation.navigate("Schedule");
+    } else if (prev === "Chats") {
+      navigation.navigate("Chats");
     }
   }, [navigation, tabIndex, homeAtRoot]);
 

@@ -910,6 +910,7 @@ export function MeetingSurface({
     liveCaptureRef,
     screenshotLiveStream,
     screenshot,
+    captureRecordingFrame,
     handleTakeScreenshot,
     screenshotSheetOpen,
     setScreenshotSheetOpen,
@@ -1015,7 +1016,7 @@ export function MeetingSurface({
     isInstantLesson: isInstant,
     lessonTimerStatus: lessonTimer.status,
     bothInLesson: bothInLesson,
-    captureStageFrame: screenshot.captureStageFrame,
+    captureStageFrame: captureRecordingFrame,
     ensureMicOn,
   });
 
@@ -1820,7 +1821,9 @@ export function MeetingSurface({
             onLocalPipRestore: handleDefaultLivePipRestore,
           },
           {
-            capturing: screenshot.capturing,
+            capturing:
+              screenshot.capturing ||
+              instantRecording.recordingUiState !== "idle",
             compositeFrameUris: screenshot.compositeFrameUris,
             compositeHostRef: screenshot.compositeHostRef,
             onCompositeFramesReady: screenshot.onCompositeFramesReady,

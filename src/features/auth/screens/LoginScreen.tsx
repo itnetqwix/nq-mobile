@@ -1,6 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { FadeInView } from "../../../lib/motion/FadeInView";
+import { useShake } from "../../../lib/motion/useShake";
 import { useLoader } from "../../../components/brand/LoaderProvider";
 import { Button, FormField, PasswordVisibilityToggle, Stack } from "../../../components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -32,6 +35,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
   const [emailError, setEmailError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
 
+  const { style: shakeStyle, shake } = useShake();
   const lastMethod = peekLastAuthMethod();
 
   useEffect(() => {
@@ -48,6 +52,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
       setPasswordError(t("auth.passwordRequired"));
       ok = false;
     } else setPasswordError(undefined);
+    if (!ok) shake();
     return ok;
   };
 
@@ -80,6 +85,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
 
         return;
       }
+      shake();
       Alert.alert(
         t("auth.signInFailed"),
         getApiErrorMessage(err, t("auth.signInFailedBody"))
@@ -128,6 +134,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
         </>
       }
     >
+      <Animated.View style={shakeStyle}>
       <Stack gap="sm">
         <HomeBannerStrip
           onDeepLink={(url) => {
@@ -140,6 +147,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
             }
           }}
         />
+        <FadeInView index={3}>
         <FormField
           label={t("auth.email")}
           autoCapitalize="none"
@@ -153,6 +161,8 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
           error={emailError}
           required
         />
+        </FadeInView>
+        <FadeInView index={4}>
         <FormField
           label={t("auth.password")}
           secureTextEntry={!showPassword}
@@ -172,6 +182,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
             />
           }
         />
+        </FadeInView>
         <View style={styles.rememberRow}>
           <Switch
             value={rememberMe}
@@ -190,6 +201,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
             <Text style={styles.rememberLabel}>{t("auth.rememberMe")}</Text>
           </Pressable>
         </View>
+        <FadeInView index={6}>
         <Button
           label={t("auth.signIn")}
           loading={mutation.isPending}
@@ -197,6 +209,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
           disabled={!email.trim() || !password}
           size="lg"
         />
+        </FadeInView>
         <Pressable
           onPress={() =>
             navigation.navigate("MagicLinkRequest", {
@@ -225,8 +238,9 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
             </View>
           ) : null}
         </Pressable>
-        <SocialAuthButtons navigation={navigation} onTokens={onSocialTokens} />
+        <FadeInView index={9}><SocialAuthButtons navigation={navigation} onTokens={onSocialTokens} /></FadeInView>
       </Stack>
+      </Animated.View>
     </AuthScreenLayout>
     </AuthModalChrome>
   );

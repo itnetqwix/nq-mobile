@@ -63,12 +63,28 @@ import {
 } from "./scaleRecordingFrames";
 import type { StageFrameCaptureOpts } from "./useMeetingScreenshot";
 import * as FileSystem from "expo-file-system/legacy";
+import * as VideoThumbnails from "expo-video-thumbnails";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { FLAGS, useFeatureFlag } from "../../lib/featureFlags";
 
 export const INSTANT_RECORDING_CAPTURE_ENABLED = true;
 
 const CAPTURE_QUALITY_PREF_KEY = "nq.recording.captureQuality.";
+
+async function hasPlayableVideoFile(
+  localUri: string,
+  format: SessionRecordingFormat
+): Promise<boolean> {
+  if (format !== "mp4") return false;
+  try {
+    const info = await FileSystem.getInfoAsync(localUri, { size: true } as any);
+    if (!info.exists || !("size" in info) || Number(info.size) < 64) return false;
+    await VideoThumbnails.getThumbnailAsync(localUri, { time: 0, quality: 0.2 });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export type RecordingUiState =
   | "idle"
@@ -313,10 +329,22 @@ export function useInstantLessonRecording({
   }, []);
 
   useEffect(() => {
+    if (!bothInLesson) return;
+    let foreground = AppState.currentState === "active";
+    const onAppState = (next: string) => {
+      foreground = next === "active";
+      if (foreground) void refreshGate();
+    };
+    const appStateSub = AppState.addEventListener("change", onAppState);
     void refreshGate();
-    const t = setInterval(() => void refreshGate(), 8000);
-    return () => clearInterval(t);
-  }, [refreshGate]);
+    const t = setInterval(() => {
+      if (foreground) void refreshGate();
+    }, 8000);
+    return () => {
+      appStateSub.remove();
+      clearInterval(t);
+    };
+  }, [bothInLesson, refreshGate]);
 
   const canRecord = !!gate?.can_record;
   const captureQualityOptions = gate?.recording_quality_options ?? [];
@@ -425,6 +453,19 @@ export function useInstantLessonRecording({
     ) => {
       if (!sessionId || !traineeId) return;
       const silent = !!opts?.silent;
+      if (!(await hasPlayableVideoFile(localUri, format))) {
+        setUploadError("The recording has no playable video. Please record again.");
+        if (!silent) {
+          Alert.alert(
+            "Recording",
+            "The recording did not contain video frames. Keep the lesson visible and try again."
+          );
+        }
+        await FileSystem.deleteAsync(localUri, { idempotent: true }).catch(
+          () => undefined
+        );
+        return;
+      }
       const started = captureStartedAtRef.current;
       if (started && Date.now() - started < 3000) {
         if (!silent) Alert.alert("Recording", "Recording was too short to save.");
@@ -515,18 +556,30 @@ export function useInstantLessonRecording({
       if (nativeRecordActiveRef.current) {
         const durationSeconds = readElapsedSeconds();
         let nativeUri: string | null = null;
+        let nativeStopError: unknown = null;
         try {
           nativeUri = await stopNativeLessonRecord();
+        } catch (error) {
+          nativeStopError = error;
         } finally {
           nativeRecordActiveRef.current = false;
           startedRef.current = false;
           clearIntentionalCapture();
+          setLocalRecordingLive(false);
+          accumulatedMsRef.current = 0;
+          segmentStartedAtRef.current = null;
+          setElapsedSeconds(0);
+          emitRecording(false, false);
         }
-        setLocalRecordingLive(false);
-        accumulatedMsRef.current = 0;
-        segmentStartedAtRef.current = null;
-        setElapsedSeconds(0);
-        emitRecording(false, false);
+        if (nativeStopError) {
+          const message =
+            nativeStopError instanceof Error
+              ? nativeStopError.message
+              : "The native recorder did not produce a video file.";
+          setUploadError(message);
+          if (!silent) Alert.alert("Recording", message);
+          return;
+        }
         if (!nativeUri) {
           if (frames.length >= 2) {
             const meta =

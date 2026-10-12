@@ -16,6 +16,7 @@ export {
 export { Card, cardStyles, type CardVariant } from "./Card";
 export { Divider, type DividerProps } from "./Divider";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
+export { ErrorState } from "./ErrorState";
 export { FormField, type FormFieldProps } from "./FormField";
 export { PasswordVisibilityToggle } from "./PasswordVisibilityToggle";
 export { ImageWithSkeleton, type ImageWithSkeletonProps } from "./ImageWithSkeleton";

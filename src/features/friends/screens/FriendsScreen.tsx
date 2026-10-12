@@ -1,3 +1,5 @@
+import { blockUserById, reportUserById } from "../../settings/api/privacyApi";
+import { cancelFriendRequest, removeFriend } from "../api/friendsApi";
 import React, { useCallback, useEffect, useState } from "react";
 import { FlashList } from "@shopify/flash-list";
 import {
@@ -24,8 +26,6 @@ import {
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { apiClient } from "../../../api/client";
-import { API_ROUTES } from "../../../config/apiRoutes";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import {
   fetchFriends,
@@ -40,9 +40,10 @@ import { useChatRoomChrome } from "../../chats/hooks/useChatRoomChrome";
 import { ChatRoomScreen } from "../../chats/screens/ChatRoomScreen";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { FriendDetailScreen } from "./FriendDetailScreen";
-import { Icon } from "@/components/ui";
+import { ErrorState, Icon } from "@/components/ui";
 import { notify } from "../../../lib/ui/notify";
 import { FriendActionsSheet, type FriendActionTarget } from "../components/FriendActionsSheet";
+import { createOrGetConversation } from "../../chats/api/chatActionsApi";
 
 const PRIMARY_TABS = [
   { key: "friends", labelKey: "friends.tabs.friends" },
@@ -279,19 +280,19 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
   useChatRoomChrome(!!activeChat);
   const queryClient = useQueryClient();
 
-  const { data: friends = [], isLoading: loadingFriends, isRefetching: refreshingFriends, refetch: refetchFriends } = useQuery({
+  const { data: friends = [], isLoading: loadingFriends, isError: errorFriends, isRefetching: refreshingFriends, refetch: refetchFriends } = useQuery({
     queryKey: queryKeys.friends.list,
     queryFn: fetchFriends,
     staleTime: 120_000,
   });
 
-  const { data: requests = [], isLoading: loadingReqs, isRefetching: refreshingReqs, refetch: refetchReqs } = useQuery({
+  const { data: requests = [], isLoading: loadingReqs, isError: errorReqs, isRefetching: refreshingReqs, refetch: refetchReqs } = useQuery({
     queryKey: queryKeys.friends.requests,
     queryFn: fetchFriendRequests,
     staleTime: 60_000,
   });
 
-  const { data: sentRequests = [], isLoading: loadingSent, isRefetching: refreshingSent, refetch: refetchSent } = useQuery({
+  const { data: sentRequests = [], isLoading: loadingSent, isError: errorSent, isRefetching: refreshingSent, refetch: refetchSent } = useQuery({
     queryKey: queryKeys.friends.sentRequests,
     queryFn: fetchSentFriendRequests,
     staleTime: 60_000,
@@ -343,7 +344,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
       (r) => String(r?.receiverId?._id ?? r?.receiverId) === receiverId
     );
     try {
-      await apiClient.post(API_ROUTES.user.cancelFriendRequest, { receiverId });
+      await cancelFriendRequest(receiverId);
     } catch (e: any) {
       rollback();
       notify.error(apiError(e, t("friends.couldNotCancel")));
@@ -361,7 +362,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
       const timer = setTimeout(async () => {
         if (undone) return;
         try {
-          await apiClient.post(API_ROUTES.user.removeFriend, { friendId: userId });
+          await removeFriend(userId);
         } catch (e: any) {
           rollback();
           notify.error(apiError(e, t("friends.couldNotRemove")));
@@ -388,7 +389,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
     async ({ userId, name }: FriendActionTarget) => {
       const rollback = dropFrom(queryKeys.friends.list, (f) => friendUserId(f) === userId);
       try {
-        await apiClient.post(API_ROUTES.user.blockUser, { userId });
+        await blockUserById(userId);
         notify.success(t("friends.blockedBody", { name }));
         queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
       } catch (e: any) {
@@ -404,7 +405,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
   const handleReportUser = useCallback(
     async ({ userId }: FriendActionTarget, reason: string) => {
       try {
-        await apiClient.post(API_ROUTES.user.reportUser, { userId, reason });
+        await reportUserById(userId, reason);
         notify.success(t("friends.reportedBody"));
       } catch (e: any) {
         notify.error(apiError(e, t("friends.couldNotReport")));
@@ -417,13 +418,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
     async (userId: string, name: string, picture?: string) => {
       setMessageBusy(true);
       try {
-        const res = await apiClient.post(API_ROUTES.chat.conversation, {
-          otherUserId: userId,
-          participantId: userId,
-        });
-        const body = (res as any)?.data ?? res;
-        const conversation = body?.data ?? body?.result ?? body;
-        const convId = conversation?._id ?? conversation?.conversationId;
+        const convId = await createOrGetConversation(userId);
         if (convId) {
           queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
           setActiveChat({
@@ -477,6 +472,12 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
           )}
         />
       );
+    }
+
+    const isError =
+      tabKey === "friends" ? errorFriends : tabKey === "requests" ? errorReqs : errorSent;
+    if (isError && data.length === 0) {
+      return <ErrorState onRetry={() => void refetch()} />;
     }
 
     return (

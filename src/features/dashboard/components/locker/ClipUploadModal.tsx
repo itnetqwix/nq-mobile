@@ -2,20 +2,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountType, canReceiveClipUploads } from "../../../../constants/accountType";
@@ -31,9 +18,7 @@ import {
   enqueueCaptureClipUpload,
   isNetworkRequestError,
 } from "../../../capture/captureUploadQueue";
-import { apiClient } from "../../../../api/client";
-import { API_ROUTES } from "../../../../config/apiRoutes";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
+import { space, useThemeColors } from "../../../../theme";
 import { Button } from "../../../../components/ui";
 import { FLOATING_TAB_BAR_HEIGHT } from "../../../../navigation/FloatingTabBar";
 import { keyboardAvoidingBehavior } from "../../../../lib/keyboard";
@@ -43,30 +28,14 @@ import { notify } from "../../../../lib/ui/notify";
 import { pageSheetPaddingTop } from "../../../../lib/ui/useOverlaySheetStyles";
 import { AnimatedProgressBar } from "../../../../lib/motion/AnimatedProgressBar";
 import { useKeyboardSheetInsets } from "../../../../lib/keyboard/useKeyboardSheetInsets";
-import {
-  SHARE_BACKEND_NEW_USERS,
-  SHARE_EMAIL,
-  SHARE_FRIENDS,
-  SHARE_MY_CLIPS,
-  shareTargetTitleKey,
-  shareTargetSubtitleKey,
-  type ClipShareTargetWire,
-} from "../../../capture/clipUploadShareTarget";
+import { SHARE_BACKEND_NEW_USERS, SHARE_EMAIL, SHARE_FRIENDS, SHARE_MY_CLIPS, shareTargetSubtitleKey, type ClipShareTargetWire } from "../../../capture/clipUploadShareTarget";
 import {
   buildShareOptionsForUpload,
   shouldNotifyClipShareEmails,
   shouldRefreshUploaderLocker,
   shouldTagClipAfterUpload,
 } from "../../../capture/clipUploadRouting";
-import {
-  uploadCapturedClipsBatch,
-  parseShareEmails,
-  normalizeCaptureVideoMime,
-  resolveVideoSizeBytes,
-  describeRejectedCaptureVideo,
-  summarizeClipIssues,
-  type BatchUploadProgress,
-} from "../../../capture/uploadCapturedClipsBatch";
+import { uploadCapturedClipsBatch, normalizeCaptureVideoMime, resolveVideoSizeBytes, describeRejectedCaptureVideo, summarizeClipIssues, type BatchUploadProgress } from "../../../capture/uploadCapturedClipsBatch";
 import { deleteCapturedClip } from "../../../capture/capturedClipsStorage";
 import {
   assertFriendUploadFitsStorage,
@@ -82,6 +51,8 @@ import {
   ClipUploadPrepareModal,
   type PreparedClipUpload,
 } from "./ClipUploadPrepareModal";
+import { requestClipTagging } from "../../../ai/aiApi";
+import { useStyles } from "./clipUploadStyles";
 
 async function generateVideoThumbUri(
   videoUri: string,
@@ -226,9 +197,12 @@ export function ClipUploadModal({
   const [batchItemPct, setBatchItemPct] = useState<Record<string, number>>({});
   const [categoryAccordionOpen, setCategoryAccordionOpen] = useState(true);
   const [subcategoryAccordionOpen, setSubcategoryAccordionOpen] = useState(false);
+  const [batchCategoryOpen, setBatchCategoryOpen] = useState<Record<string, boolean>>({});
+  const [batchSubcategoryOpen, setBatchSubcategoryOpen] = useState<Record<string, boolean>>({});
   const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
   const scrollRef = useRef<ScrollView>(null);
   const [emailPanelY, setEmailPanelY] = useState(0);
+  const [footerHeight, setFooterHeight] = useState(0);
 
   /** Editable session list so multi-select clips can be removed one-by-one. */
   const [workingVideos, setWorkingVideos] = useState<ClipUploadInitialVideo[]>([]);
@@ -367,6 +341,17 @@ export function ClipUploadModal({
       }
       return { ...prev, [uri]: next };
     });
+    if (patch.categoryId != null) {
+      const category = categories.find((item) => item.id === patch.categoryId);
+      setBatchCategoryOpen((prev) => ({ ...prev, [uri]: false }));
+      setBatchSubcategoryOpen((prev) => ({
+        ...prev,
+        [uri]: Boolean(category?.subcategories?.length),
+      }));
+    }
+    if (patch.subcategoryId != null) {
+      setBatchSubcategoryOpen((prev) => ({ ...prev, [uri]: false }));
+    }
   };
 
   const batchItemComplete = (uri: string) => {
@@ -413,6 +398,8 @@ export function ClipUploadModal({
       setBatchProgress(null);
       setBatchCats({});
       setBatchItemPct({});
+      setBatchCategoryOpen({});
+      setBatchSubcategoryOpen({});
       setCategoryAccordionOpen(true);
       setSubcategoryAccordionOpen(false);
     }
@@ -914,7 +901,7 @@ export function ClipUploadModal({
 
         for (const id of clipIds) {
           if (runClipTagging) {
-            apiClient.post(API_ROUTES.ai.tagClip(String(id))).catch(() => {});
+            requestClipTagging(id);
           }
         }
 
@@ -1076,7 +1063,7 @@ export function ClipUploadModal({
           shareTarget,
         })
       ) {
-        apiClient.post(API_ROUTES.ai.tagClip(String(clipId))).catch(() => {});
+        requestClipTagging(clipId);
       }
 
       if (
@@ -1187,8 +1174,11 @@ export function ClipUploadModal({
       : keyboardOpen && Platform.OS === "android"
         ? keyboardHeight
         : 0;
-  const scrollBottomPad = space.md + FOOTER_SCROLL_CLEARANCE + keyboardScrollLift;
+  const scrollBottomPad =
+    footerHeight + space.md + FOOTER_SCROLL_CLEARANCE + keyboardScrollLift;
   const keyboardVerticalOffset = renderAsScreen ? 0 : insets.top + 8;
+  const footerKeyboardOffset =
+    keyboardOpen && Platform.OS === "android" ? keyboardHeight : 0;
 
   const shell = (
       <KeyboardAvoidingView
@@ -1412,56 +1402,100 @@ export function ClipUploadModal({
                             </Text>
                           ) : (
                             <>
-                              <Text style={styles.label}>{t("locker.sportCategory")}</Text>
-                              {catLoading ? (
-                                <ActivityIndicator color={c.brandNavy} />
+                              <Pressable
+                                style={styles.accordionHeader}
+                                onPress={() =>
+                                  setBatchCategoryOpen((prev) => ({
+                                    ...prev,
+                                    [v.uri]: !prev[v.uri],
+                                  }))
+                                }
+                                disabled={uploadBusy}
+                              >
+                                <Text style={styles.label}>{t("locker.sportCategory")}</Text>
+                                <Icon
+                                  name={batchCategoryOpen[v.uri] ? "chevron-up" : "chevron-down"}
+                                  size={18}
+                                  color={c.textMuted}
+                                />
+                              </Pressable>
+                              {batchCategoryOpen[v.uri] ? (
+                                catLoading ? (
+                                  <ActivityIndicator color={c.brandNavy} />
+                                ) : (
+                                  <View style={styles.chips}>
+                                    {categories.map((cat) => {
+                                      const on = sel.categoryId === cat.id;
+                                      return (
+                                        <Pressable
+                                          key={cat.id}
+                                          style={[styles.chip, on && styles.chipOn]}
+                                          onPress={() => setBatchCat(v.uri, { categoryId: cat.id })}
+                                          disabled={uploadBusy}
+                                        >
+                                          <Text
+                                            style={[styles.chipText, on && styles.chipTextOn]}
+                                            numberOfLines={1}
+                                          >
+                                            {cat.name}
+                                          </Text>
+                                        </Pressable>
+                                      );
+                                    })}
+                                  </View>
+                                )
                               ) : (
+                                <Text style={styles.accordionValue}>
+                                  {itemCat?.name ?? t("locker.selectCategoryFirst")}
+                                </Text>
+                              )}
+                            </>
+                          )}
+                          {itemCat?.subcategories?.length ? (
+                            <>
+                              <Pressable
+                                style={styles.accordionHeader}
+                                onPress={() =>
+                                  setBatchSubcategoryOpen((prev) => ({
+                                    ...prev,
+                                    [v.uri]: !prev[v.uri],
+                                  }))
+                                }
+                                disabled={uploadBusy}
+                              >
+                                <Text style={styles.label}>{t("locker.subcategory")}</Text>
+                                <Icon
+                                  name={batchSubcategoryOpen[v.uri] ? "chevron-up" : "chevron-down"}
+                                  size={18}
+                                  color={c.textMuted}
+                                />
+                              </Pressable>
+                              {batchSubcategoryOpen[v.uri] ? (
                                 <View style={styles.chips}>
-                                  {categories.map((cat) => {
-                                    const on = sel.categoryId === cat.id;
+                                  {itemCat.subcategories.map((s) => {
+                                    const on = sel.subcategoryId === s.id;
                                     return (
                                       <Pressable
-                                        key={cat.id}
+                                        key={s.id}
                                         style={[styles.chip, on && styles.chipOn]}
-                                        onPress={() => setBatchCat(v.uri, { categoryId: cat.id })}
+                                        onPress={() => setBatchCat(v.uri, { subcategoryId: s.id })}
                                         disabled={uploadBusy}
                                       >
                                         <Text
                                           style={[styles.chipText, on && styles.chipTextOn]}
                                           numberOfLines={1}
                                         >
-                                          {cat.name}
+                                          {s.name}
                                         </Text>
                                       </Pressable>
                                     );
                                   })}
                                 </View>
+                              ) : (
+                                <Text style={styles.accordionValue}>
+                                  {itemSub?.name ?? t("locker.selectCategoryFirst")}
+                                </Text>
                               )}
-                            </>
-                          )}
-                          {itemCat?.subcategories?.length ? (
-                            <>
-                              <Text style={styles.label}>{t("locker.subcategory")}</Text>
-                              <View style={styles.chips}>
-                                {itemCat.subcategories.map((s) => {
-                                  const on = sel.subcategoryId === s.id;
-                                  return (
-                                    <Pressable
-                                      key={s.id}
-                                      style={[styles.chip, on && styles.chipOn]}
-                                      onPress={() => setBatchCat(v.uri, { subcategoryId: s.id })}
-                                      disabled={uploadBusy}
-                                    >
-                                      <Text
-                                        style={[styles.chipText, on && styles.chipTextOn]}
-                                        numberOfLines={1}
-                                      >
-                                        {s.name}
-                                      </Text>
-                                    </Pressable>
-                                  );
-                                })}
-                              </View>
                             </>
                           ) : null}
                           {uploadBusy ? (
@@ -1548,10 +1582,11 @@ export function ClipUploadModal({
                           key={cat.id}
                           style={[styles.chip, on && styles.chipOn]}
                           onPress={() => {
+                            haptics.select();
                             setCategoryId(cat.id);
                             setSubcategoryId("");
                             setCategoryAccordionOpen(false);
-                            setSubcategoryAccordionOpen(true);
+                            setSubcategoryAccordionOpen(Boolean(cat.subcategories?.length));
                           }}
                           disabled={uploadBusy}
                         >
@@ -1597,6 +1632,7 @@ export function ClipUploadModal({
                       key={s.id}
                       style={[styles.chip, on && styles.chipOn]}
                       onPress={() => {
+                        haptics.select();
                         setSubcategoryId(s.id);
                         setSubcategoryAccordionOpen(false);
                       }}
@@ -1842,8 +1878,14 @@ export function ClipUploadModal({
         <View
           style={[
             styles.footer,
-            { paddingBottom: footerBottomPad },
+            { paddingBottom: footerBottomPad, bottom: footerKeyboardOffset },
           ]}
+          onLayout={(event) => {
+            const nextHeight = event.nativeEvent.layout.height;
+            setFooterHeight((previous) =>
+              Math.abs(previous - nextHeight) < 1 ? previous : nextHeight
+            );
+          }}
         >
           <Text style={styles.footerHint} numberOfLines={2}>
             {!canSubmit && hasVideoSource && !(isBatch || title.trim().length > 0)
@@ -1963,327 +2005,5 @@ export function ClipUploadModal({
         }}
       />
     </>
-  );
-}
-
-function useStyles() {
-  return useThemedStyles((palette) =>
-    StyleSheet.create({
-      flex: { flex: 1, backgroundColor: palette.background },
-      header: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.sm,
-        paddingHorizontal: space.lg,
-        paddingBottom: space.md,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: palette.border,
-        backgroundColor: palette.surfaceElevated,
-      },
-      headerText: { flex: 1, minWidth: 0 },
-      backIcon: { padding: 4 },
-      headerTitle: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
-      headerSub: { ...typography.caption, color: palette.textMuted, marginTop: 2, lineHeight: 18 },
-      headerStorageWarning: {
-        ...typography.caption,
-        color: palette.warningText,
-        marginTop: 4,
-        lineHeight: 18,
-        fontWeight: "600",
-      },
-      headerBatch: { ...typography.caption, color: palette.brandNavy, marginTop: 4, fontWeight: "700" },
-      body: { padding: space.lg, gap: space.md },
-      formCard: {
-        backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.lg,
-        borderWidth: 1,
-        borderColor: palette.border,
-        padding: space.md,
-        gap: space.sm,
-      },
-      pickBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: space.sm,
-        paddingVertical: 16,
-        borderRadius: radii.lg,
-        borderWidth: 1.5,
-        borderStyle: "dashed",
-        borderColor: palette.brandNavy,
-        backgroundColor: palette.brandSubtle,
-      },
-      pickBtnText: { ...typography.bodyMd, fontWeight: "700", color: palette.brandNavy },
-      rowCenter: { flexDirection: "row", alignItems: "center", gap: space.sm },
-      muted: { ...typography.caption, color: palette.textMuted },
-      previewBox: { alignItems: "center", gap: space.sm },
-      previewRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.md,
-        padding: space.sm,
-        borderRadius: radii.md,
-        borderWidth: 1,
-        borderColor: palette.border,
-        backgroundColor: palette.surfaceMuted,
-      },
-      previewThumb: {
-        width: 88,
-        height: 56,
-        borderRadius: radii.sm,
-        backgroundColor: palette.surfaceElevated,
-      },
-      previewThumbPlaceholder: {
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: palette.surfaceMuted,
-      },
-      previewMeta: { flex: 1, gap: 2, minWidth: 0 },
-      thumbPickBtn: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
-      thumbPickText: { ...typography.caption, color: palette.brandNavy, fontWeight: "600" },
-      accordionHeader: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingVertical: 4,
-      },
-      accordionValue: {
-        ...typography.bodySm,
-        color: palette.textSecondary,
-        marginBottom: space.xs,
-        fontWeight: "600",
-      },
-      previewImg: {
-        width: "100%",
-        height: 180,
-        borderRadius: radii.md,
-        backgroundColor: palette.surfaceMuted,
-      },
-      fileMeta: { ...typography.caption, color: palette.textMuted },
-      label: { ...typography.caption, fontWeight: "700", color: palette.text },
-      input: {
-        borderWidth: 1,
-        borderColor: palette.border,
-        borderRadius: radii.md,
-        paddingHorizontal: space.md,
-        paddingVertical: 12,
-        fontSize: 16,
-        color: palette.text,
-        backgroundColor: palette.background,
-      },
-      categoryReadonly: { gap: 4 },
-      profileCat: { ...typography.bodyMd, fontWeight: "600", color: palette.text },
-      chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-      chip: {
-        paddingHorizontal: space.md,
-        paddingVertical: space.sm,
-        borderRadius: radii.pill,
-        borderWidth: 1,
-        borderColor: palette.border,
-        backgroundColor: palette.background,
-        maxWidth: "100%",
-      },
-      chipOn: { borderColor: palette.brandNavy, backgroundColor: palette.brandSubtle },
-      chipText: { ...typography.caption, fontWeight: "600", color: palette.text },
-      chipTextOn: { color: palette.brandNavy },
-      footer: {
-        paddingHorizontal: space.lg,
-        paddingTop: space.sm,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: palette.border,
-        backgroundColor: palette.surfaceElevated,
-        gap: space.sm,
-        zIndex: 2,
-        elevation: 4,
-      },
-      footerHint: { ...typography.caption, color: palette.textMuted, lineHeight: 18 },
-      submit: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        backgroundColor: palette.brandNavy,
-        paddingVertical: 14,
-        borderRadius: radii.md,
-      },
-      submitDisabled: { opacity: 0.45 },
-      submitText: { ...typography.bodyMd, fontWeight: "700", color: palette.brandTextOn },
-      progressBlock: {
-        backgroundColor: palette.surfaceMuted,
-        borderRadius: radii.md,
-        padding: space.md,
-        gap: 8,
-        borderWidth: 1,
-        borderColor: palette.border,
-      },
-      progressRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-      progressLabel: { ...typography.caption, fontWeight: "600", color: palette.text },
-      progressPercent: {
-        ...typography.caption,
-        fontWeight: "700",
-        color: palette.brandNavy,
-        minWidth: 44,
-        textAlign: "right",
-      },
-      progressTrack: {
-        width: "100%",
-        height: 8,
-        backgroundColor: palette.border,
-        borderRadius: 4,
-        overflow: "hidden",
-      },
-      progressFill: { height: "100%", backgroundColor: palette.brandNavy, borderRadius: 4 },
-      progressHint: { ...typography.caption, color: palette.textMuted, fontStyle: "italic" },
-      sectionHeading: {
-        ...typography.label,
-        color: palette.text,
-        marginTop: space.xs,
-      },
-      shareSegment: {
-        flexDirection: "row",
-        gap: space.sm,
-        marginBottom: space.xs,
-      },
-      shareSegmentBtn: {
-        flex: 1,
-        minHeight: 72,
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingHorizontal: space.sm,
-        paddingVertical: space.sm,
-        borderRadius: radii.lg,
-        borderWidth: 1,
-        borderColor: palette.border,
-        backgroundColor: palette.background,
-      },
-      shareSegmentBtnOn: {
-        borderColor: palette.brandNavy,
-        backgroundColor: palette.brandSubtle,
-      },
-      shareSegmentLabel: {
-        ...typography.caption,
-        fontWeight: "600",
-        color: palette.textMuted,
-        textAlign: "center",
-      },
-      shareSegmentLabelOn: { color: palette.brandNavy, fontWeight: "700" },
-      sharePanel: {
-        gap: space.sm,
-        padding: space.md,
-        borderRadius: radii.lg,
-        borderWidth: 1,
-        borderColor: palette.border,
-        backgroundColor: palette.surfaceMuted,
-      },
-      friendChips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-      editVideoBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        paddingVertical: 12,
-        borderRadius: radii.md,
-        borderWidth: 1,
-        borderColor: palette.border,
-        backgroundColor: palette.surfaceElevated,
-      },
-      editVideoBtnText: { ...typography.bodySm, fontWeight: "700", color: palette.brandNavy },
-      batchList: { gap: space.md },
-      batchCard: {
-        gap: space.sm,
-        padding: space.sm,
-        borderRadius: radii.md,
-        borderWidth: 1,
-        borderColor: palette.border,
-        backgroundColor: palette.surfaceElevated,
-      },
-      batchHeader: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.sm,
-        minHeight: 64,
-      },
-      batchDetails: {
-        gap: space.sm,
-        paddingTop: space.xs,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: palette.border,
-      },
-      collapsedProgress: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.sm,
-      },
-      batchProgress: { gap: 6, marginTop: space.xs },
-      batchDeleteBtn: {
-        padding: 8,
-        borderRadius: radii.sm,
-        alignSelf: "flex-start",
-      },
-      batchRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
-      batchIndex: {
-        width: 24,
-        textAlign: "center",
-        fontWeight: "700",
-        color: palette.textMuted,
-      },
-      batchInput: { flex: 1 },
-      emailInput: {
-        paddingVertical: 12,
-        minHeight: 88,
-        lineHeight: 22,
-      },
-      emailChips: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 6,
-        marginTop: 8,
-      },
-      emailChip: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: radii.pill,
-        backgroundColor: palette.brandSubtle,
-        maxWidth: "100%",
-      },
-      emailChipText: {
-        ...typography.caption,
-        color: palette.brandNavy,
-        fontWeight: "700",
-        flexShrink: 1,
-      },
-      emailPreviewRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.sm,
-        marginTop: space.xs,
-      },
-      emailPreviewBlock: { gap: space.xs, marginTop: space.xs },
-      emailPreviewMessage: {
-        ...typography.caption,
-        color: palette.textSecondary,
-        lineHeight: 18,
-      },
-      emailPreviewError: { color: palette.dangerText, fontWeight: "600" },
-      storageRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: space.sm,
-      },
-      storageLabel: { ...typography.caption, color: palette.textMuted, flex: 1 },
-      storagePct: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" },
-      storageTrack: {
-        height: 8,
-        borderRadius: radii.pill,
-        backgroundColor: palette.border,
-        overflow: "hidden",
-      },
-      storageFill: { height: "100%", borderRadius: radii.pill },
-    })
   );
 }

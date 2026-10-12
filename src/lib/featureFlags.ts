@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "../api/client";
 import { API_ROUTES } from "../config/apiRoutes";
 import { useAuth } from "../features/auth/context/AuthContext";
+import { queryKeys } from "./queryKeys";
 
 /** Keep in sync with FLAGS in nq-backend-main/src/modules/featureFlags/featureFlagService.ts */
 export const FLAGS = {
@@ -16,7 +17,7 @@ export const FLAGS = {
 export function useFeatureFlag(key: string): boolean {
   const { user, accountType } = useAuth();
   const { data } = useQuery({
-    queryKey: ["featureFlags", String(user?._id ?? "guest"), accountType ?? ""],
+    queryKey: queryKeys.featureFlags(String(user?._id ?? "guest"), accountType ?? ""),
     queryFn: async () => {
       const res = await apiClient.get(API_ROUTES.analytics.flags, { _skipAuthSignOut: true });
       return (res.data?.data ?? {}) as Record<string, boolean>;

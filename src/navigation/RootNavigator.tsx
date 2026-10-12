@@ -1,3 +1,4 @@
+import { GUEST_BROWSE_ENABLED } from "../config/env";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React, { useEffect, useState } from "react";
 import { BrandBootScreen } from "../components/splash";
@@ -45,7 +46,7 @@ function MainWithAppUnlock() {
   );
 }
 
-/** Splash → intro (first launch) → login/sign-up. No guest browse. */
+/** Splash → intro (first launch) → login/sign-up, or guest Home when GUEST_BROWSE_ENABLED. */
 function UnsignedEntryFlow() {
   // Prefer the cache warmed during bootstrap so we usually resolve synchronously.
   const [introDone, setIntroDone] = useState<boolean | null>(() =>
@@ -72,6 +73,9 @@ function UnsignedEntryFlow() {
       />
     );
   }
+
+  // Browse-first builds show the guest Home; sign-in is requested at booking time (useRequireAuth).
+  if (GUEST_BROWSE_ENABLED) return <MainWithAppUnlock />;
 
   return <AuthNavigator />;
 }

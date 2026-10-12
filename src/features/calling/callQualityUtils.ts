@@ -46,9 +46,18 @@ export function buildCallQualitySocketPayload(
 ) {
   const loss = stats.packetLossPct ?? 0;
   const rttMs = stats.rttMs ?? 0;
-  const audioScore = Math.max(0, Math.min(100, 100 - loss * 8 - Math.max(0, rttMs - 80) * 0.15));
-  const videoScore = Math.max(0, Math.min(100, audioScore - (loss > 2 ? 15 : 0)));
-  const overallScore = Math.round((audioScore + videoScore) / 2);
+  const hasStats = stats.rttMs != null || stats.packetLossPct != null;
+  const audioScore = hasStats
+    ? Math.max(0, Math.min(100, 100 - loss * 8 - Math.max(0, rttMs - 80) * 0.15))
+    : undefined;
+  const videoScore =
+    audioScore == null
+      ? undefined
+      : Math.max(0, Math.min(100, audioScore - (loss > 2 ? 15 : 0)));
+  const overallScore =
+    audioScore == null || videoScore == null
+      ? undefined
+      : Math.round((audioScore + videoScore) / 2);
   return {
     timestamp: Date.now(),
     role,
@@ -56,11 +65,11 @@ export function buildCallQualitySocketPayload(
       audioScore,
       videoScore,
       overallScore,
-      rtt: rttMs / 1000,
+      rtt: stats.rttMs == null ? null : rttMs / 1000,
       usingRelay: !!stats.usingRelay,
     },
     connection: {
-      rtt: rttMs / 1000,
+      rtt: stats.rttMs == null ? null : rttMs / 1000,
       iceConnectionState: stats.iceConnectionState,
     },
   };

@@ -9,12 +9,11 @@ import {
 } from "react-native";
 import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { useActiveCurrency, useCurrencyFormatter } from "../../../lib/intl";
 import type { SmartScheduleSuggestion } from "../../ai/smartScheduleApi";
 import { ScheduleBookingCalendar } from "../components/ScheduleBookingCalendar";
 import {
   ScheduleActionFooter,
-  ScheduleFlowSteps,
-  ScheduleInfoChip,
   ScheduleSection,
   ScheduleStepHero,
 } from "../components/ScheduleStepChrome";
@@ -57,6 +56,8 @@ type Props = {
   onNext: () => void;
   stepTransitioning?: boolean;
   continueLabel?: string;
+  /** Session price for the chosen length; shown in the pinned bar. */
+  expectedPrice?: number;
 };
 
 const PERIOD_ICONS: Record<TimeOfDayGroup, IconName> = {
@@ -87,10 +88,13 @@ export function ScheduleStepDateTime({
   onNext,
   stepTransitioning = false,
   continueLabel,
+  expectedPrice = 0,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useStyles();
+  const fmt = useCurrencyFormatter();
+  const currency = useActiveCurrency();
   const leadHours = SCHEDULED_MIN_LEAD_TIME_MINUTES / 60;
 
   const selectedDay = useMemo(
@@ -143,41 +147,31 @@ export function ScheduleStepDateTime({
   const canContinue =
     !!selectedStartIso && availableDurations.includes(durationMinutes);
 
-  const hasDuration = availableDurations.includes(durationMinutes);
-  const hasTime = !!selectedStartIso;
-  const timesReady =
-    !loading &&
-    !errorMessage &&
-    (startCandidates.length > 0 || occupiedChips.length > 0);
+  const [showCalendar, setShowCalendar] = useState(false);
 
-  const flowSteps = useMemo(
-    () => [
-      {
-        label: t("scheduledBooking.datetime.flowDuration"),
-        done: hasDuration,
-        active: !hasDuration,
-      },
-      {
-        label: t("scheduledBooking.datetime.flowDay"),
-        done: hasTime || timesReady,
-        active: hasDuration && !hasTime && !timesReady,
-      },
-      {
-        label: t("scheduledBooking.datetime.flowTime"),
-        done: hasTime,
-        active: hasDuration && timesReady && !hasTime,
-      },
-    ],
-    [hasDuration, hasTime, timesReady, t]
-  );
+  // Next 14 bookable days as a swipeable strip — the fast path; full calendar is one tap away.
+  const dateStrip = useMemo(() => {
+    const today = DateTime.now().setZone(traineeTz).startOf("day");
+    return Array.from({ length: 14 }, (_, i) => today.plus({ days: i }));
+  }, [traineeTz]);
+
+  const dayStateByIso = useMemo(() => {
+    const m = new Map<string, { state: string; slotCount: number }>();
+    for (const week of weeks) for (const cell of week) m.set(cell.iso, getDayState(cell));
+    return m;
+  }, [weeks, getDayState]);
 
   const selectionSummary = selectedStart
     ? `${selectedStart.toFormat("ccc, MMM d")} · ${formatDisplayTime(selectedStart)} · ${durationMinutes} min`
     : undefined;
 
-  const selectionHint = trainerTimezone
-    ? t("scheduledBooking.datetime.trainerTz", { tz: trainerTimezone })
-    : undefined;
+  const selectionHint =
+    [
+      expectedPrice > 0 ? fmt(expectedPrice, { currency }) : null,
+      trainerTimezone ? t("scheduledBooking.datetime.trainerTz", { tz: trainerTimezone }) : null,
+    ]
+      .filter(Boolean)
+      .join(" · ") || undefined;
 
   return (
     <View testID="schedule-step-datetime" style={styles.root}>
@@ -187,14 +181,16 @@ export function ScheduleStepDateTime({
         subtitle={t("scheduledBooking.datetime.subtitle")}
       />
 
-      <ScheduleInfoChip
-        message={t("scheduledBooking.datetime.leadBanner", { hours: leadHours })}
-      />
-
-      <ScheduleFlowSteps steps={flowSteps} />
+      <Text style={styles.leadNote}>
+        {t("scheduledBooking.datetime.leadBanner", { hours: leadHours })}
+      </Text>
 
       <ScheduleSection title={t("scheduledBooking.datetime.durationFirst")}>
-        <View style={styles.durationRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.durationRow}
+        >
           {SCHEDULED_DURATIONS.map((min) => {
             const on = durationMinutes === min;
             const enabled = availableDurations.length === 0 || availableDurations.includes(min);
@@ -225,7 +221,7 @@ export function ScheduleStepDateTime({
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
       </ScheduleSection>
 
       {smartSuggestionsLoading ? (
@@ -268,20 +264,64 @@ export function ScheduleStepDateTime({
         </ScheduleSection>
       ) : null}
 
-      <ScheduleSection
-        title={t("scheduledBooking.datetime.pickDate")}
-        subtitle={t("scheduledBooking.calendar.horizonNote", { days: SCHEDULE_BOOKING_HORIZON_DAYS })}
-      >
-        <ScheduleBookingCalendar
-          traineeTz={traineeTz}
-          month={calendarMonth}
-          onMonthChange={setCalendarMonth}
-          selectedDateIso={selectedDate}
-          onSelectDate={onSelectDate}
-          weeks={weeks}
-          getDayState={getDayState}
-          isMonthLoading={isMonthLoading}
-        />
+      <ScheduleSection title={t("scheduledBooking.datetime.pickDate")}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.dateStrip}
+        >
+          {dateStrip.map((dt, i) => {
+            const iso = dt.toISODate()!;
+            const on = selectedDay.toISODate() === iso;
+            const info = dayStateByIso.get(iso);
+            const noSlots = info?.state === "none" || info?.state === "occupied";
+            return (
+              <Pressable
+                key={iso}
+                testID="schedule-date-chip"
+                style={[styles.dateChip, on && styles.dateChipOn, noSlots && !on && styles.dateChipDim]}
+                onPress={() => onSelectDate(iso)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+              >
+                <Text style={[styles.dateDow, on && styles.dateTextOn]}>
+                  {i === 0 ? t("scheduledBooking.datetime.today") : dt.toFormat("ccc")}
+                </Text>
+                <Text style={[styles.dateNum, on && styles.dateTextOn]}>{dt.toFormat("d")}</Text>
+                <Text style={[styles.dateMon, on && styles.dateTextOn]}>{dt.toFormat("MMM")}</Text>
+                {info?.state === "available" ? (
+                  <View style={[styles.dateDot, on && styles.dateDotOn]} />
+                ) : (
+                  <View style={styles.dateDotSpacer} />
+                )}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <Pressable
+          onPress={() => setShowCalendar((v) => !v)}
+          style={styles.calendarToggle}
+          accessibilityRole="button"
+        >
+          <Icon name="calendar-outline" size={16} color={c.brandNavy} />
+          <Text style={styles.calendarToggleText}>
+            {showCalendar
+              ? t("scheduledBooking.datetime.hideCalendar")
+              : t("scheduledBooking.datetime.moreDates", { days: SCHEDULE_BOOKING_HORIZON_DAYS })}
+          </Text>
+        </Pressable>
+        {showCalendar ? (
+          <ScheduleBookingCalendar
+            traineeTz={traineeTz}
+            month={calendarMonth}
+            onMonthChange={setCalendarMonth}
+            selectedDateIso={selectedDate}
+            onSelectDate={onSelectDate}
+            weeks={weeks}
+            getDayState={getDayState}
+            isMonthLoading={isMonthLoading}
+          />
+        ) : null}
       </ScheduleSection>
 
       <ScheduleSection
@@ -292,7 +332,7 @@ export function ScheduleStepDateTime({
             : `${t("scheduledBooking.datetime.timesSub", {
                 count: startCandidates.length,
                 tz: traineeTz,
-              })} · ${t("scheduledBooking.datetime.spotsLegend")}`
+              })}`
         }
       >
         {loading ? (
@@ -437,13 +477,36 @@ function useStyles() {
   return useStaticStyles((palette) =>
     StyleSheet.create({
       root: { gap: space.lg, paddingBottom: space.md },
-      durationRow: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: space.sm,
+      leadNote: { ...typography.caption, color: palette.textMuted, marginTop: -space.sm },
+      durationRow: { flexDirection: "row", gap: space.sm, paddingRight: space.md },
+      dateStrip: { gap: space.sm, paddingRight: space.md },
+      dateChip: {
+        width: 64,
+        alignItems: "center",
+        paddingVertical: 10,
+        borderRadius: radii.lg,
+        borderWidth: 1.5,
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
       },
+      dateChipOn: { backgroundColor: palette.brandNavy, borderColor: palette.brandNavy },
+      dateChipDim: { opacity: 0.45 },
+      dateDow: { ...typography.overline, color: palette.textMuted, textTransform: "uppercase" },
+      dateNum: { fontSize: 22, fontWeight: "800", color: palette.text, marginVertical: 2 },
+      dateMon: { ...typography.micro, color: palette.textMuted },
+      dateTextOn: { color: palette.brandTextOn },
+      dateDot: { width: 6, height: 6, borderRadius: 3, marginTop: 6, backgroundColor: palette.success },
+      dateDotOn: { backgroundColor: palette.brandTextOn },
+      dateDotSpacer: { height: 6, marginTop: 6 },
+      calendarToggle: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        alignSelf: "flex-start",
+        paddingVertical: space.xs,
+      },
+      calendarToggleText: { ...typography.label, color: palette.brandNavy, fontWeight: "700" },
       durationChip: {
-        flex: 1,
         minWidth: 72,
         alignItems: "center",
         paddingVertical: 12,
@@ -465,8 +528,7 @@ function useStyles() {
       },
       durationNumOn: { color: palette.brandTextOn },
       durationUnit: {
-        fontSize: 11,
-        fontWeight: "700",
+        ...typography.overline,
         color: palette.textMuted,
         marginTop: 2,
         textTransform: "uppercase",
@@ -568,12 +630,12 @@ function useStyles() {
       },
       timeChip: {
         paddingVertical: 11,
-        paddingHorizontal: 14,
-        borderRadius: radii.pill,
+        paddingHorizontal: 6,
+        borderRadius: radii.lg,
         backgroundColor: palette.surfaceElevated,
         borderWidth: 1.5,
         borderColor: palette.border,
-        minWidth: 88,
+        width: "31.5%",
         alignItems: "center",
       },
       timeChipOn: {
@@ -585,7 +647,7 @@ function useStyles() {
         borderColor: palette.border,
         opacity: 0.72,
       },
-      timeChipText: { fontSize: 14, fontWeight: "700", color: palette.text },
+      timeChipText: { ...typography.bodyMdStrong, color: palette.text },
       timeChipTextOn: { color: palette.brandTextOn },
       timeChipTextBooked: { color: palette.textMuted, fontSize: 13 },
       timeChipPast: { opacity: 0.65 },

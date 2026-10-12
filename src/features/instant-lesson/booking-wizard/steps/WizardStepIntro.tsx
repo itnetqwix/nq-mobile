@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { useThemeColors } from "../../../../theme";
-import { useSharedStepStyles } from "../sharedStepStyles";
+import { useSharedStepStyles } from "../../../booking-core/components/sharedStepStyles";
 import { Icon } from "@/components/ui";
 
 type Props = {

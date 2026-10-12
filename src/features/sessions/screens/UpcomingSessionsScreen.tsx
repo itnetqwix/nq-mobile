@@ -65,13 +65,12 @@ import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { LiveLessonDashboardBanners } from "../../calling/components/LiveLessonDashboardBanners";
-import { Icon } from "@/components/ui";
+import { ErrorState, Icon } from "@/components/ui";
 
 const CALENDAR_COLLAPSED_KEY = "nq.sessions-calendar-collapsed";
 
 const STATUS_TAB_KEYS = [
   { key: "upcoming", labelKey: "sessions.tabUpcoming" },
-  { key: "confirmed", labelKey: "sessions.tabConfirmed" },
   { key: "completed", labelKey: "sessions.tabCompleted" },
   { key: "cancelled", labelKey: "sessions.tabCancelled" },
 ] as const;
@@ -80,13 +79,11 @@ type StatusTab = (typeof STATUS_TAB_KEYS)[number]["key"];
 
 type SessionsTabLabelKey =
   | "sessions.tabUpcoming"
-  | "sessions.tabConfirmed"
   | "sessions.tabCompleted"
   | "sessions.tabCancelled";
 
 const TAB_LABEL_KEYS: Record<StatusTab, SessionsTabLabelKey> = {
   upcoming: "sessions.tabUpcoming",
-  confirmed: "sessions.tabConfirmed",
   completed: "sessions.tabCompleted",
   cancelled: "sessions.tabCancelled",
 };
@@ -195,7 +192,7 @@ function SessionCard({
   const joinEnabled = !terminal && canEnterLesson(session);
   const isRejoin = joinEnabled && !canJoinSession(session);
   const showEarlyEnd =
-    activeTab === "confirmed" &&
+    activeTab === "upcoming" &&
     !terminal &&
     !pending &&
     canPromptEarlySessionEnd(session, isTrainer);
@@ -495,11 +492,11 @@ export function UpcomingSessionsScreen() {
   const todayKey = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   /** Backend `upcoming` = booked + confirmed in one query, so both active tabs share it. */
-  const { data: rawSessions = [], isLoading, refetch } = useQuery({
+  const { data: rawSessions = [], isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.sessions.list(activeTab),
     queryFn: () =>
       fetchScheduledMeetings(
-        activeTab === "upcoming" || activeTab === "confirmed" ? "upcoming" : activeTab
+        activeTab === "upcoming" ? "upcoming" : activeTab
       ),
     staleTime: 60_000,
   });
@@ -663,6 +660,8 @@ export function UpcomingSessionsScreen() {
           renderRow={() => <SessionRowSkeleton />}
           style={styles.list}
         />
+      ) : isError && rawSessions.length === 0 ? (
+        <ErrorState onRetry={() => void refetch()} />
       ) : (
         <FlashList
           ref={listScrollRef}

@@ -1,3 +1,4 @@
+import { blockUserById, reportUserById } from "../../settings/api/privacyApi";
 import {
   AudioModule,
   createAudioPlayer,
@@ -8,6 +9,7 @@ import {
   type AudioRecorder,
 } from "expo-audio";
 import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
@@ -30,15 +32,10 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  CHAT_MESSAGE_ROW_ESTIMATED_HEIGHT,
-  FLASHLIST_PERF_DEFAULTS,
-} from "../../../lib/lists/flatListPerf";
+import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChatMessageListSkeleton, KeyboardStickyComposerLayout } from "../../../components/ui";
-import { apiClient } from "../../../api/client";
-import { API_ROUTES } from "../../../config/apiRoutes";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { space, useThemeColors } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { haptics } from "../../../lib/haptics";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -50,6 +47,7 @@ import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import { useNetworkOnline } from "../../../lib/networkStatusStore";
 import { ChatMediaViewerModal } from "../components/ChatMediaViewerModal";
 import { ChatVideoThumbnail } from "../components/ChatVideoThumbnail";
+import { LockerViewerModal } from "../../dashboard/components/locker/LockerViewerModal";
 import {
   buildChatMediaList,
   inferChatMediaKind,
@@ -107,6 +105,10 @@ import {
   useFailedChatSends,
   type QueuedChatMessage,
 } from "../lib/offlineChatQueue";
+import { fetchChatPolicy } from "../api/chatActionsApi";
+import { VoicePlayer } from "../components/VoicePlayer";
+import { delay, formatDuration, formatLastSeenRelative, formatTime } from "../lib/chatFormat";
+import { useChatRoomStyles } from "./chatRoomStyles";
 
 type Props = {
   conversationId: string;
@@ -145,521 +147,6 @@ const REPORT_REASON_KEYS = [
   "other",
 ] as const;
 
-function formatTime(dateStr: string): string {
-  try {
-    const d = new Date(dateStr);
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  } catch {
-    return "";
-  }
-}
-
-function formatDuration(ms: number): string {
-  const secs = Math.floor(ms / 1000);
-  const m = Math.floor(secs / 60);
-  const s = secs % 60;
-  return `${m}:${s.toString().padStart(2, "0")}`;
-}
-
-function formatLastSeenRelative(dateStr: string | null | undefined, t: TFunction): string {
-  if (!dateStr) return "";
-  try {
-    const d = new Date(dateStr);
-    const now = new Date();
-    const diffMs = now.getTime() - d.getTime();
-    const diffMin = Math.floor(diffMs / 60000);
-    if (diffMin < 1) return t("chats.room.lastSeenJustNow");
-    if (diffMin < 60) return t("chats.room.lastSeenMinutes", { count: diffMin });
-    const diffHrs = Math.floor(diffMin / 60);
-    if (diffHrs < 24) return t("chats.room.lastSeenHours", { count: diffHrs });
-    return d.toLocaleDateString([], { month: "short", day: "numeric" });
-  } catch {
-    return "";
-  }
-}
-
-function delay(ms: number) {
-  return new Promise((r) => setTimeout(r, ms));
-}
-
-function useChatRoomStyles() {
-  return useThemedStyles((themeColors) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: themeColors.surface },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingBottom: 12,
-    backgroundColor: themeColors.surfaceElevated,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: themeColors.border,
-  },
-  keyboardWrap: { flex: 1 },
-  backBtn: { marginRight: -2 },
-  headerProfileTap: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    minWidth: 0,
-  },
-  headerAvatar: { width: 36, height: 36, borderRadius: 18 },
-  headerAvatarFb: { backgroundColor: themeColors.brandNavy, alignItems: "center", justifyContent: "center" },
-  headerAvatarInitial: { color: themeColors.brandTextOn, fontWeight: "700", fontSize: 14 },
-  onlineDot: {
-    width: 10, height: 10, borderRadius: 5, backgroundColor: themeColors.chatPresence,
-    position: "absolute", bottom: 0, right: -1, borderWidth: 2, borderColor: themeColors.surfaceElevated,
-  },
-  headerInfo: { flex: 1 },
-  headerName: { ...typography.titleSm, color: themeColors.text, fontSize: 16 },
-  headerSub: { fontSize: 12, color: themeColors.textMuted, marginTop: 1 },
-  headerSubTyping: { color: themeColors.chatPresence, fontStyle: "italic" },
-  headerMore: { padding: 6 },
-  messageArea: { flex: 1 },
-  messageList: {
-    paddingHorizontal: space.md,
-    paddingTop: space.sm,
-    paddingBottom: space.lg,
-    flexGrow: 1,
-  },
-  messageListEmpty: {
-    flexGrow: 1,
-    paddingTop: space.lg,
-  },
-  messageRow: {
-    width: "100%",
-    paddingVertical: 5,
-  },
-  messageRowMine: { alignItems: "flex-end" },
-  messageRowTheirs: { alignItems: "flex-start" },
-  messageColumn: {
-    maxWidth: "82%",
-    gap: 3,
-  },
-  messageColumnMine: { alignItems: "flex-end" },
-  messageColumnTheirs: { alignItems: "flex-start" },
-  bubblePressable: {
-    alignSelf: "stretch",
-  },
-  bubble: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 18,
-  },
-  bubbleMine: {
-    backgroundColor: themeColors.chatBubbleOutgoing,
-    borderBottomRightRadius: 6,
-  },
-  bubbleTheirs: {
-    backgroundColor: themeColors.chatBubbleIncoming,
-    borderBottomLeftRadius: 6,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: themeColors.borderSubtle,
-  },
-  composer: {
-    backgroundColor: themeColors.surfaceElevated,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: themeColors.border,
-  },
-  offlineChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginHorizontal: 12,
-    marginTop: 8,
-    marginBottom: 2,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: themeColors.neutral900,
-    alignSelf: "center",
-    maxWidth: "94%",
-  },
-  offlineChipText: {
-    flexShrink: 1,
-    color: themeColors.textInverse,
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  replyBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: themeColors.border,
-    backgroundColor: themeColors.surfaceMuted,
-  },
-  replyBarLabel: { fontSize: 11, fontWeight: "700", color: themeColors.primary },
-  replyBarText: { fontSize: 13, color: themeColors.textMuted, marginTop: 2 },
-  replyQuote: {
-    borderLeftWidth: 3,
-    borderLeftColor: themeColors.primary,
-    paddingLeft: 10,
-    paddingVertical: 4,
-    marginBottom: 8,
-    opacity: 0.9,
-  },
-  replyQuoteText: { fontSize: 12, color: themeColors.textMuted },
-  senderName: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: themeColors.primary,
-    paddingHorizontal: 2,
-  },
-  senderNameMine: {
-    color: themeColors.textMuted,
-    fontWeight: "600",
-  },
-  bubbleText: {
-    ...typography.bodyMd,
-    color: themeColors.chatBubbleIncomingText ?? themeColors.text,
-    lineHeight: 22,
-  },
-  bubbleTextMine: { color: themeColors.chatBubbleOutgoingText },
-  bubbleFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    marginTop: 6,
-    gap: 4,
-  },
-  failedHint: {
-    ...typography.caption,
-    color: themeColors.dangerText,
-    fontSize: 11,
-    marginTop: 4,
-    alignSelf: "flex-end",
-  },
-  forwardedLabel: {
-    ...typography.caption,
-    fontSize: 11,
-    fontWeight: "600",
-    color: themeColors.textMuted,
-    marginBottom: 4,
-    fontStyle: "italic",
-  },
-  transcriptText: {
-    ...typography.caption,
-    fontSize: 12,
-    color: themeColors.textMuted,
-    marginTop: 6,
-    fontStyle: "italic",
-  },
-  reactionRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 4,
-    marginTop: 4,
-    alignSelf: "flex-start",
-  },
-  reactionRowMine: { alignSelf: "flex-end" },
-  reactionChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radii.pill,
-    backgroundColor: themeColors.surfaceMuted,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: themeColors.border,
-  },
-  reactionChipMine: {
-    backgroundColor: themeColors.brandSubtle,
-    borderColor: themeColors.brandNavy,
-  },
-  reactionEmoji: { fontSize: 14 },
-  reactionCount: { fontSize: 11, color: themeColors.textMuted, fontWeight: "600" },
-  loadEarlierBtn: {
-    alignSelf: "center",
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    marginBottom: space.sm,
-  },
-  loadEarlierText: { ...typography.caption, color: themeColors.brandNavy, fontWeight: "600" },
-  profileSettingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: themeColors.border,
-    marginTop: 8,
-  },
-  profileSettingLabel: { fontSize: 15, color: themeColors.text },
-  profileSettingValue: { fontSize: 14, color: themeColors.textMuted },
-  bubbleTime: { ...typography.caption, color: themeColors.textMuted, fontSize: 11 },
-  bubbleTimeMine: { color: themeColors.textMuted },
-  mediaThumbnail: { width: 200, height: 200, borderRadius: radii.md, marginBottom: 6 },
-  videoContainer: { position: "relative", width: 200, height: 120, borderRadius: radii.md, overflow: "hidden" },
-  videoPlaceholder: { flex: 1, backgroundColor: "rgba(0,0,0,0.1)", alignItems: "center", justifyContent: "center" },
-  playOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
-  emojiTray: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: themeColors.border,
-    maxHeight: 220,
-  },
-  emojiScroll: { paddingHorizontal: 8, paddingVertical: 10, gap: 2 },
-  emojiBtn: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
-  emojiText: { fontSize: 24 },
-  inputBar: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingTop: 8,
-  },
-  iconBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  textInput: {
-    flex: 1, fontSize: 15, color: themeColors.text, backgroundColor: themeColors.surfaceMuted,
-    borderRadius: 20, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 8,
-    maxHeight: 100, textAlignVertical: "center",
-  },
-  sendBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: themeColors.brandNavy, alignItems: "center", justifyContent: "center" },
-  recordBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-  },
-  emptyChat: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: space.xl,
-    paddingHorizontal: space.lg,
-  },
-  emptyChatText: {
-    ...typography.bodyMd,
-    color: themeColors.textMuted,
-    textAlign: "center",
-  },
-  recordDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: themeColors.danger },
-  recordTime: { fontSize: 16, fontWeight: "600", color: themeColors.text, fontVariant: ["tabular-nums"] },
-  recordLabel: { fontSize: 13, color: themeColors.textMuted },
-  recordCancel: { padding: 6 },
-  recordSend: { width: 40, height: 40, borderRadius: 20, backgroundColor: themeColors.brandNavy, alignItems: "center", justifyContent: "center" },
-  uploadingOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.3)", alignItems: "center", justifyContent: "center" },
-  uploadingCard: {
-    backgroundColor: themeColors.surfaceElevated,
-    borderRadius: 16,
-    padding: 32,
-    alignItems: "center",
-    gap: 12,
-    elevation: 8,
-  },
-  editModalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    justifyContent: "center",
-    padding: space.lg,
-  },
-  editModalCard: {
-    backgroundColor: themeColors.surfaceElevated,
-    borderRadius: radii.md,
-    padding: space.md,
-    gap: space.sm,
-  },
-  editModalTitle: { ...typography.titleSm, color: themeColors.text },
-  editModalInput: {
-    minHeight: 80,
-    borderWidth: 1,
-    borderColor: themeColors.border,
-    borderRadius: radii.sm,
-    padding: space.sm,
-    color: themeColors.text,
-    textAlignVertical: "top",
-  },
-  editModalActions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: space.md,
-  },
-  editModalCancel: { color: themeColors.textMuted, fontWeight: "600" },
-  editModalSave: { color: themeColors.brandNavy, fontWeight: "700" },
-
-  profileTabs: {
-    flexDirection: "row",
-    marginTop: 24,
-    marginHorizontal: 20,
-    borderRadius: radii.md,
-    backgroundColor: themeColors.surfaceMuted,
-    padding: 4,
-  },
-  profileTab: { flex: 1, paddingVertical: 8, alignItems: "center", borderRadius: radii.sm },
-  profileTabActive: { backgroundColor: themeColors.surfaceElevated },
-  profileTabText: { fontSize: 13, color: themeColors.textMuted, fontWeight: "500" },
-  profileTabTextActive: { color: themeColors.brandNavy, fontWeight: "700" },
-  mediaSection: { paddingHorizontal: 20, paddingTop: 16 },
-  mediaGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  mediaGridItem: { width: 100, height: 100, borderRadius: radii.sm },
-  searchSection: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24 },
-  profileSearchBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: themeColors.surfaceMuted,
-    borderRadius: radii.md,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  profileSearchInput: { flex: 1, fontSize: 15, color: themeColors.text },
-  profileEmptyText: { textAlign: "center", color: themeColors.textMuted, marginTop: 20, fontSize: 14 },
-  bubbleHighlight: {
-    borderWidth: 2,
-    borderColor: themeColors.brandAccent,
-  },
-  searchDayHeader: {
-    ...typography.label,
-    color: themeColors.brandNavy,
-    fontWeight: "700",
-    marginTop: space.md,
-    marginBottom: space.xs,
-    paddingHorizontal: 2,
-  },
-  searchHitHighlight: {
-    backgroundColor: themeColors.chatSearchHighlight,
-    fontWeight: "700",
-    color: themeColors.text,
-  },
-  mediaGridVideo: {
-    flex: 1,
-    backgroundColor: themeColors.brandNavy,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radii.sm,
-  },
-  searchHit: {
-    marginTop: 12,
-    padding: 12,
-    backgroundColor: themeColors.surfaceMuted,
-    borderRadius: radii.md,
-  },
-  searchHitTime: { fontSize: 11, color: themeColors.textMuted, marginBottom: 4 },
-  searchHitText: { fontSize: 14, color: themeColors.text, lineHeight: 20 },
-  sheetBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
-  sheetCard: { backgroundColor: themeColors.surfaceElevated, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 12, paddingHorizontal: 24 },
-  sheetHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: themeColors.border, alignSelf: "center", marginBottom: 16 },
-  sheetTitle: { ...typography.titleSm, color: themeColors.text, marginBottom: 20, fontSize: 18 },
-  sheetGrid: { flexDirection: "row", justifyContent: "space-around" },
-  sheetOption: { alignItems: "center", gap: 8, width: 72 },
-  sheetIcon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
-  sheetLabel: { fontSize: 13, color: themeColors.text, fontWeight: "500" },
-  policyBanner: {
-    flexDirection: "row", alignItems: "center", gap: 8,
-    paddingHorizontal: 14, paddingVertical: 8,
-    backgroundColor: themeColors.warningSubtle,
-  },
-  policyText: { flex: 1, fontSize: 12, color: themeColors.warningText, lineHeight: 16 },
-  limitedBar: {
-    flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 8, paddingVertical: 10,
-  },
-  limitedText: { fontSize: 14, color: themeColors.textMuted, fontWeight: "500" },
-  previewBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.95)", justifyContent: "center", alignItems: "center" },
-  previewClose: { position: "absolute", right: 16, zIndex: 10 },
-  profileBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)" },
-  profileCard: { flex: 1, backgroundColor: themeColors.surfaceElevated },
-  profileClose: { position: "absolute", top: 52, right: 16, zIndex: 10, padding: 4 },
-  profileCenter: { alignItems: "center", marginTop: 40 },
-  profileAvatar: { width: 100, height: 100, borderRadius: 50 },
-  profileAvatarFb: { backgroundColor: themeColors.brandNavy, alignItems: "center", justifyContent: "center" },
-  profileAvatarInitial: { color: themeColors.brandTextOn, fontWeight: "700", fontSize: 40 },
-  profileName: { fontSize: 22, fontWeight: "700", color: themeColors.text, marginTop: 16 },
-  profileStatusRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 },
-  profileDot: { width: 10, height: 10, borderRadius: 5 },
-  profileDotOnline: { backgroundColor: themeColors.chatPresence },
-  profileDotOffline: { backgroundColor: themeColors.textMuted },
-  profileStatusText: { fontSize: 14, color: themeColors.textMuted },
-  profileActions: { flexDirection: "row", justifyContent: "center", gap: 40, marginTop: 40 },
-  profileActionBtn: { alignItems: "center", gap: 6 },
-  profileActionText: { fontSize: 13, color: themeColors.textMuted, fontWeight: "500" },
-}));
-}
-
-// ─── Voice note player ──────────────────────────────────────────────────────
-
-function VoicePlayer({ uri, isMine }: { uri: string; isMine: boolean }) {
-  const themeColors = useThemeColors();
-  const { t } = useAppTranslation();
-  const [player, setPlayer] = useState<AudioPlayer | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [pos, setPos] = useState(0);
-  const [dur, setDur] = useState(0);
-
-  useEffect(() => {
-    return () => {
-      if (!player) return;
-      try {
-        player.pause();
-        player.remove();
-      } catch {
-        /* ignore */
-      }
-    };
-  }, [player]);
-
-  const toggle = useCallback(async () => {
-    if (playing && player) {
-      player.pause();
-      setPlaying(false);
-      return;
-    }
-    if (player) {
-      player.play();
-      setPlaying(true);
-      return;
-    }
-    try {
-      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
-      const p = createAudioPlayer({ uri });
-      p.addListener("playbackStatusUpdate", (st) => {
-        setPos((st.currentTime ?? 0) * 1000);
-        setDur((st.duration ?? 0) * 1000);
-        setPlaying(!!st.playing);
-        if (st.didJustFinish) {
-          setPlaying(false);
-          void p.seekTo(0);
-        }
-      });
-      setPlayer(p);
-      p.play();
-      setPlaying(true);
-    } catch {
-      Alert.alert(t("common.error"), t("chats.room.alerts.couldNotPlayAudio"));
-    }
-  }, [uri, player, playing, t]);
-
-  const progress = dur > 0 ? pos / dur : 0;
-  const fg = isMine ? themeColors.chatBubbleOutgoingText : themeColors.primary;
-  const barBg = isMine ? "rgba(30, 58, 90, 0.12)" : themeColors.borderSubtle;
-  const barFill = isMine ? themeColors.primary : themeColors.primary;
-  const timeFg = themeColors.textMuted;
-
-  return (
-    <Pressable onPress={toggle} style={voiceStyles.row}>
-      <Icon name={playing ? "pause" : "play"} size={22} color={fg} />
-      <View style={[voiceStyles.bar, { backgroundColor: barBg }]}>
-        <View style={[voiceStyles.fill, { flex: progress, backgroundColor: barFill }]} />
-        <View style={{ flex: 1 - progress }} />
-      </View>
-      <Text style={[voiceStyles.time, { color: timeFg }]}>{formatDuration(playing ? pos : dur)}</Text>
-    </Pressable>
-  );
-}
-
-const voiceStyles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 8, minWidth: 180 },
-  bar: { flex: 1, height: 4, borderRadius: 2, flexDirection: "row", overflow: "hidden" },
-  fill: {},
-  time: { fontSize: 11, minWidth: 36, textAlign: "right" },
-});
-
 // ─── Main component ─────────────────────────────────────────────────────────
 
 export function ChatRoomScreen({
@@ -691,6 +178,7 @@ export function ChatRoomScreen({
   const [recordSecs, setRecordSecs] = useState(0);
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [mediaViewer, setMediaViewer] = useState<{ index: number } | null>(null);
+  const [pdfViewer, setPdfViewer] = useState<{ uri: string; title: string } | null>(null);
   const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(
     initialHighlightMessageId ?? null
   );
@@ -787,7 +275,7 @@ export function ChatRoomScreen({
         } else {
           setLocalMessages((prev) => prev.filter((m) => m._id !== messageId));
         }
-        queryClient.invalidateQueries({ queryKey: ["chatMessages", conversationId] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.chats.messages(conversationId) });
       } catch (e: any) {
         Alert.alert(
           t("chats.room.alerts.deleteFailedTitle"),
@@ -826,8 +314,7 @@ export function ChatRoomScreen({
     if (isGroup || !partner?._id) return;
     (async () => {
       try {
-        const res = await apiClient.get(API_ROUTES.chat.policy(partner._id));
-        const data = (res as any)?.data?.data ?? (res as any)?.data;
+        const data = await fetchChatPolicy(partner._id);
         if (data) setChatPolicy(data);
       } catch { /* non-critical */ }
     })();
@@ -1219,7 +706,7 @@ export function ChatRoomScreen({
   // ─── Send media ─────────────────────────────────────────────────────────────
 
   const sendMediaMessage = useCallback(
-    async (fileUri: string, fileName: string, mimeType: string, type: "image" | "video" | "voice") => {
+    async (fileUri: string, fileName: string, mimeType: string, type: "image" | "video" | "voice" | "file") => {
       if (!isGroup && !partner?._id) return;
       setUploading(true);
       const tempId = `temp_${Date.now()}`;
@@ -1228,7 +715,9 @@ export function ChatRoomScreen({
           ? t("chats.room.mediaPhoto")
           : type === "video"
             ? t("chats.room.mediaVideo")
-            : t("chats.room.mediaVoice");
+            : type === "voice"
+              ? t("chats.room.mediaVoice")
+              : fileName;
       setLocalMessages((prev) => [...prev, {
         _id: tempId,
         senderId: currentUserId,
@@ -1326,6 +815,27 @@ export function ChatRoomScreen({
       await sendMediaMessage(asset.uri, `photo_${Date.now()}.${ext}`, asset.mimeType ?? `image/${ext}`, "image");
     } catch (e: any) {
       Alert.alert(t("common.error"), e?.message ?? t("chats.room.alerts.couldNotPickImage"));
+    }
+  }, [sendMediaMessage, t]);
+
+  const pickDocument = useCallback(async () => {
+    setShowAttach(false);
+    await delay(400);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: "application/pdf",
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      await sendMediaMessage(
+        asset.uri,
+        asset.name || `document_${Date.now()}.pdf`,
+        asset.mimeType || "application/pdf",
+        "file"
+      );
+    } catch (e: any) {
+      Alert.alert(t("common.error"), e?.message ?? t("chats.room.alerts.uploadFailedBody"));
     }
   }, [sendMediaMessage, t]);
 
@@ -1581,10 +1091,7 @@ export function ChatRoomScreen({
               text: t(`chats.room.reportReasons.${reasonKey}`),
               onPress: async () => {
                 try {
-                  await apiClient.post(API_ROUTES.user.reportUser, {
-                    userId: partner?._id,
-                    reason: t(`chats.room.reportReasons.${reasonKey}`),
-                  });
+                  await reportUserById(partner?._id, t(`chats.room.reportReasons.${reasonKey}`));
                   Alert.alert(
                     t("chats.room.alerts.reportSubmittedTitle"),
                     t("chats.room.alerts.reportSubmittedBody")
@@ -1757,7 +1264,7 @@ export function ChatRoomScreen({
                   style: "destructive",
                   onPress: async () => {
                     try {
-                      await apiClient.post(API_ROUTES.user.blockUser, { userId: partner._id });
+                      await blockUserById(partner._id);
                       Alert.alert(t("common.done"), t("chats.room.alerts.blockDoneBody"));
                       onGoBack();
                     } catch (e: any) {
@@ -1784,10 +1291,7 @@ export function ChatRoomScreen({
                 if (rIdx >= REPORT_REASON_KEYS.length) return;
                 const reasonKey = REPORT_REASON_KEYS[rIdx];
                 try {
-                  await apiClient.post(API_ROUTES.user.reportUser, {
-                    userId: partner._id,
-                    reason: t(`chats.room.reportReasons.${reasonKey}`),
-                  });
+                  await reportUserById(partner._id, t(`chats.room.reportReasons.${reasonKey}`));
                   Alert.alert(
                     t("chats.room.alerts.reportSubmittedTitle"),
                     t("chats.room.alerts.reportSubmittedBody")
@@ -1822,7 +1326,7 @@ export function ChatRoomScreen({
                     style: "destructive",
                     onPress: async () => {
                       try {
-                        await apiClient.post(API_ROUTES.user.blockUser, { userId: partner._id });
+                        await blockUserById(partner._id);
                         Alert.alert(t("common.done"), t("chats.room.alerts.blockDoneBody"));
                         onGoBack();
                       } catch (e: any) {
@@ -1845,10 +1349,7 @@ export function ChatRoomScreen({
                   text: t(`chats.room.reportReasons.${reasonKey}`),
                   onPress: async () => {
                     try {
-                      await apiClient.post(API_ROUTES.user.reportUser, {
-                        userId: partner._id,
-                        reason: t(`chats.room.reportReasons.${reasonKey}`),
-                      });
+                      await reportUserById(partner._id, t(`chats.room.reportReasons.${reasonKey}`));
                       Alert.alert(
                         t("chats.room.alerts.reportSubmittedTitle"),
                         t("chats.room.alerts.reportSubmittedShort")
@@ -1999,6 +1500,21 @@ export function ChatRoomScreen({
                 </Text>
               ) : null}
             </>
+          ) : item.type === "file" && mediaUri ? (
+            <Pressable
+              style={styles.fileCard}
+              onPress={() =>
+                setPdfViewer({
+                  uri: mediaUri,
+                  title: item.content || t("chats.room.mediaFile", { defaultValue: "PDF document" }),
+                })
+              }
+            >
+              <Icon name="document-text-outline" size={28} color={isMine ? themeColors.brandTextOn : themeColors.brandNavy} />
+              <Text style={[styles.fileName, isMine && styles.bubbleTextMine]} numberOfLines={2}>
+                {item.content || t("chats.room.mediaFile", { defaultValue: "PDF document" })}
+              </Text>
+            </Pressable>
           ) : showTextFallback ? (
             <Text style={[styles.bubbleText, isMine && styles.bubbleTextMine]}>
               {mediaKind === "video" && !mediaUri ? t("chats.room.messageFallbackVideo") : item.content}
@@ -2449,6 +1965,12 @@ export function ChatRoomScreen({
               </View>
               <Text style={styles.sheetLabel}>{t("chats.room.sheets.video")}</Text>
             </Pressable>
+            <Pressable style={styles.sheetOption} onPress={pickDocument}>
+              <View style={[styles.sheetIcon, { backgroundColor: themeColors.brandNavy }]}>
+                <Icon name="document-text-outline" size={28} color={themeColors.brandTextOn} />
+              </View>
+              <Text style={styles.sheetLabel}>{t("chats.room.mediaFile", { defaultValue: "PDF" })}</Text>
+            </Pressable>
             <Pressable style={styles.sheetOption} onPress={startRecording}>
               <View style={[styles.sheetIcon, { backgroundColor: themeColors.danger }]}>
                 <Icon name="mic-outline" size={28} color={themeColors.brandTextOn} />
@@ -2464,6 +1986,14 @@ export function ChatRoomScreen({
         items={chatMediaItems}
         initialIndex={mediaViewer?.index ?? 0}
         onClose={() => setMediaViewer(null)}
+      />
+
+      <LockerViewerModal
+        visible={pdfViewer != null}
+        onClose={() => setPdfViewer(null)}
+        uri={pdfViewer?.uri ?? ""}
+        title={pdfViewer?.title ?? t("chats.room.mediaFile", { defaultValue: "PDF document" })}
+        mode="pdf"
       />
 
       {/* User profile modal */}
@@ -2532,7 +2062,7 @@ export function ChatRoomScreen({
                             style: "destructive",
                             onPress: async () => {
                               try {
-                                await apiClient.post(API_ROUTES.user.blockUser, { userId: partner._id });
+                                await blockUserById(partner._id);
                                 Alert.alert(t("common.done"), t("chats.room.alerts.blockDoneBody"));
                                 onGoBack();
                               } catch (e: any) {
@@ -2698,5 +2228,3 @@ export function ChatRoomScreen({
     </View>
   );
 }
-
-

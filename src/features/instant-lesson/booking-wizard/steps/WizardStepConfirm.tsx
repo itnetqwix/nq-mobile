@@ -11,13 +11,13 @@ import {
 import { Avatar, Icon } from "@/components/ui";
 import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../../theme";
 import { reviewContinueLabel } from "../constants";
-import { useSharedStepStyles } from "../sharedStepStyles";
+import { useSharedStepStyles } from "../../../booking-core/components/sharedStepStyles";
 import { PricingBreakdownSummary } from "../../../payments/PricingBreakdownSummary";
 import type { PricingQuote } from "../../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../../payments/pricingTypes";
 import { RecordingCheckoutToggle } from "../../../booking/RecordingCheckoutToggle";
 import type { ClipRow } from "../../instantLessonClipsApi";
-import { AttachedClipsRow } from "../../components/ReviewClipChip";
+import { AttachedClipsRow } from "../../../booking-core/components/ReviewClipChip";
 import type { WizardTrainer } from "../types";
 
 type PromoResultShape = {

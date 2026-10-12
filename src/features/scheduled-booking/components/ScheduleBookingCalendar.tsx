@@ -234,8 +234,7 @@ function useStyles() {
       },
       dayCellDisabled: { opacity: 0.4 },
       dayNum: {
-        fontSize: 15,
-        fontWeight: "700",
+        ...typography.button,
         color: palette.text,
       },
       dayNumOutside: { color: palette.textMuted },

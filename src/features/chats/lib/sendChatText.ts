@@ -29,3 +29,29 @@ export async function sendChatTextMessage(payload: {
     messageId: message?._id ? String(message._id) : undefined,
   };
 }
+
+export async function sendChatFileMessage(payload: {
+  receiverId: string;
+  content: string;
+  mediaUrl: string;
+  conversationId?: string;
+}): Promise<{ conversationId: string; messageId?: string }> {
+  const clientId = `sys_file_${Date.now()}`;
+  const res = await apiClient.post(API_ROUTES.chat.send, {
+    receiverId: payload.receiverId,
+    content: payload.content,
+    type: "file",
+    mediaUrl: payload.mediaUrl,
+    conversationId: payload.conversationId,
+    clientMessageId: clientId,
+  });
+  const data = (res as { data?: { data?: { message?: { _id?: string; conversationId?: string } } } })
+    ?.data?.data;
+  const message = data?.message;
+  const convId = String(message?.conversationId ?? payload.conversationId ?? "");
+  if (!convId) throw new Error("Could not open chat.");
+  return {
+    conversationId: convId,
+    messageId: message?._id ? String(message._id) : undefined,
+  };
+}

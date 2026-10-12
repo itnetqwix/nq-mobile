@@ -1,4 +1,4 @@
-# Full scheduled booking wizard: datetime → duration → clips → promo → payment → confirm.
+# Full scheduled booking wizard: datetime (with length) → review (promo, optional clips) → payment → confirm → booking confirmed.
 # Requires staging trainee, a trainer with future availability, and wallet balance or Stripe test card.
 appId: ${APP_ID}
 env:

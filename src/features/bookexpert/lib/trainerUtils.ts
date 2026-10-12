@@ -186,6 +186,8 @@ export type TrainerNextSlot = {
   time: string;
   /** Optional ISO-ish string for stable keys. */
   iso?: string;
+  /** Set when the chip comes from the live day grid (not the trainer's static slots). */
+  status?: "open" | "booked" | "held" | "buffer" | "yours" | "past";
 };
 
 function normalizeTimeLabel(raw: unknown): string {

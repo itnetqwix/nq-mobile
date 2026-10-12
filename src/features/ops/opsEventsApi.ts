@@ -24,3 +24,15 @@ export function reportOpsEvent(input: ReportOpsEventInput): void {
       console.warn("[opsEventsApi]", input.event_type, err?.message);
     });
 }
+
+export function reportLiveLessonJourneyEvent(input: {
+  event_type: string;
+  session_id: string;
+  title?: string;
+  summary?: string;
+  payload?: Record<string, unknown>;
+  correlation_id?: string;
+}): void {
+  if (!input.session_id) return;
+  reportOpsEvent(input);
+}

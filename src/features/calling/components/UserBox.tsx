@@ -85,7 +85,7 @@ export function UserBox({
 }: UserBoxProps) {
   const streamId = (stream as any)?.toURL?.() ?? null;
   const videoTrackCount = stream?.getVideoTracks?.()?.length ?? 0;
-  const rtcViewKey = streamId ? `${streamId}-v${videoTrackCount}` : "no-stream";
+  const rtcViewKey = streamId ?? "no-stream";
   const displayName =
     user?.fullname || user?.fullName || fallbackLabel || "Waiting…";
   const shownName = compact ? pipFirstName(displayName) : displayName;

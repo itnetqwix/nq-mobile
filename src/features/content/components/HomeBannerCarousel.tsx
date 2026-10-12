@@ -84,7 +84,7 @@ export function HomeBannerCarousel({ guest, onDeepLink }: Props) {
     };
   }, []);
 
-  const { data: bundle } = useCmsHome(guest, { refetchOnMount: "always" });
+  const { data: bundle } = useCmsHome(guest);
 
   const visible = useMemo(() => {
     const all = [

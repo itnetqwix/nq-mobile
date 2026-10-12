@@ -1,3 +1,4 @@
+import { fetchConversations } from "../api/chatActionsApi";
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -11,8 +12,6 @@ import {
   View,
 } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "../../../api/client";
-import { API_ROUTES } from "../../../config/apiRoutes";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
@@ -63,11 +62,7 @@ export function ForwardPickerSheet({
 
   const { data: conversations = [], isLoading } = useQuery<Conversation[]>({
     queryKey: queryKeys.chats.conversations,
-    queryFn: async () => {
-      const res = await apiClient.get(API_ROUTES.chat.conversations);
-      const body = (res as any)?.data ?? res;
-      return body?.data ?? body?.result ?? [];
-    },
+    queryFn: fetchConversations,
     enabled: visible,
     staleTime: 30_000,
   });

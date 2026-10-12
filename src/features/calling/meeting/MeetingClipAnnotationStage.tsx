@@ -127,9 +127,7 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
       {p.isTrainer ? <AnnotationBurnInHost ref={p.burnInHostRef} /> : null}
       {/* Mount only while capturing — always-on 1080×720 RTCView jetsams mid-lesson (practice does the same). */}
       {/* Capture lock: detach RTCView so iOS ReplayKit cannot sample the ghost host. */}
-      {p.isTrainer &&
-      p.capturing &&
-      (!p.hasClipStage || p.inLiveFocus) ? (
+      {p.capturing && (!p.hasClipStage || p.inLiveFocus) ? (
         <LiveVideoCaptureHost
           stream={p.screenshotLiveStream}
           captureRef={p.liveCaptureRef}

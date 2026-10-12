@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { radii, space, typography, useThemedStyles } from "../../theme";
 import { fetchReceivedTips, formatMinor } from "./tipsApi";
+import { queryKeys } from "../../lib/queryKeys";
 
 /** Trainer view: tips received, who sent them and totals. Hidden until the first tip. */
 export function TrainerTipsCard() {
@@ -27,7 +28,7 @@ export function TrainerTipsCard() {
     })
   );
   const { data } = useQuery({
-    queryKey: ["wallet", "session-tips", "received"],
+    queryKey: queryKeys.wallet.sessionTipsReceived,
     queryFn: () => fetchReceivedTips(1, 10),
     staleTime: 30_000,
   });

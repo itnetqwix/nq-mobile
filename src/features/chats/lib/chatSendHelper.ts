@@ -16,7 +16,7 @@ export type ChatSendPayload = {
   conversationId: string;
   receiverId?: string;
   content: string;
-  type: "text" | "image" | "video" | "voice";
+  type: "text" | "image" | "video" | "voice" | "file";
   mediaUrl?: string | null;
   replyToMessageId?: string | null;
   localFileUri?: string | null;

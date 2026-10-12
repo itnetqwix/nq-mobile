@@ -45,6 +45,8 @@ type ClipSyncApi = {
   isPlaying: boolean;
   activeClipId: string | null;
   togglePlay: (playing: boolean) => void;
+  /** Local-only pause (no socket emit). */
+  pauseAllLocal: () => void;
 };
 
 /** Match MeetingCaptureVideoOverlays pipTopSafe (timer chrome above tiles). */
@@ -171,8 +173,11 @@ export function useMeetingPipControllers({
   const inLiveFocus = meetingLayout.focusedStreamId != null;
   const wasInLiveFocusRef = useRef(false);
   useEffect(() => {
-    if (inLiveFocus && !wasInLiveFocusRef.current && clipSync.isPlaying) {
+    if (inLiveFocus && !wasInLiveFocusRef.current) {
+      // Entering live focus must never leave (or start) a clip playing behind it.
+      // Trainer pauses + tells the trainee; trainee also pauses locally right away.
       clipSync.togglePlay(false);
+      clipSync.pauseAllLocal();
     }
     wasInLiveFocusRef.current = inLiveFocus;
   }, [inLiveFocus, clipSync]);
@@ -402,19 +407,19 @@ export function useMeetingPipControllers({
     clipLayoutOpts,
   ]);
 
-  // Stacked dual clips: nudge already-placed tiles off the mid-pane timeline.
+  // Clip mode: nudge already-placed (synced / seeded early) tiles off the bottom timeline,
+  // and off the mid-pane timeline for stacked dual clips.
   useEffect(() => {
     if (
       !meetingBounds ||
       !inClipMode ||
-      !dualStackedSplit ||
-      inLiveFocus ||
-      !pipAvoidBands?.length
+      inLiveFocus
     ) {
       return;
     }
     const tiles: Array<"local" | "remote"> = ["local", "remote"];
     for (const tile of tiles) {
+      if (meetingLayout.tiles[tile].hidden) continue; // parked off-screen on purpose
       const size =
         tile === "local" ? clipModeLocalPipSize : clipModeRemotePipSize;
       const pos =

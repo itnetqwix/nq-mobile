@@ -13,4 +13,7 @@ Repo conventions (graphify, ponytail, frontend-design) live in `.cursor/rules/` 
 @.cursor/rules/ponytail.mdc
 @.cursor/rules/frontend-design.mdc
 
+Structure rules and decisions (booking-core, api layer, lint/CI gates, navigation): `docs/decisions.md`.
+Before finishing: `npm run typecheck && npm run lint && npm run test:app`.
+
 Branch: `main`

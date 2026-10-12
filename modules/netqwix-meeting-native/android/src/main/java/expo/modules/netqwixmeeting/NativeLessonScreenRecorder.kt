@@ -53,6 +53,7 @@ class NativeLessonScreenRecorder(
   private var muxerStarted = false
   private var sawVideoKeyFrame = false
   private var wroteSamples = false
+  private var wroteVideoSamples = false
 
   private lateinit var videoCodec: MediaCodec
   private lateinit var audioCodec: MediaCodec
@@ -259,6 +260,7 @@ class NativeLessonScreenRecorder(
       buf.limit(info.offset + info.size)
       muxer.writeSampleData(if (isVideo) videoTrack else audioTrack, buf, info)
       wroteSamples = true
+      if (isVideo) wroteVideoSamples = true
     }
   }
 
@@ -279,7 +281,7 @@ class NativeLessonScreenRecorder(
     val ok = synchronized(muxLock) {
       try {
         if (muxerStarted) muxer.stop()
-        muxerStarted && wroteSamples
+        muxerStarted && wroteSamples && wroteVideoSamples
       } catch (t: Throwable) {
         Log.w(tag, "muxer stop failed", t)
         false

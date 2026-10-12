@@ -22,6 +22,7 @@ import {
 import { groupCategoriesAlphabetically } from "../lib/trainerUtils";
 import { Icon } from "@/components/ui";
 import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
+import { queryKeys } from "../../../lib/queryKeys";
 
 const SORT_OPTIONS: { key: TrainerBrowseFilters["sortBy"]; label: string }[] = [
   { key: "name", label: "Name (A–Z)" },
@@ -45,7 +46,7 @@ export function TrainerBrowseFiltersSheet({ visible, value, onApply, onDismiss }
   const [draft, setDraft] = useState<TrainerBrowseFilters>(value);
 
   const { data: masterCategories = [] } = useQuery({
-    queryKey: ["sportCategories"],
+    queryKey: queryKeys.master.sportCategories,
     queryFn: fetchSportCategories,
     staleTime: 300_000,
     enabled: visible,

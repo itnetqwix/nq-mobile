@@ -176,7 +176,9 @@ export function useMeetingScreenshot({
         const normalized = uri.split("?")[0];
         const info = await FileSystem.getInfoAsync(normalized);
         if (info.exists && "size" in info && typeof info.size === "number") {
-          if (info.size >= MIN_CAPTURE_BYTES) return uri;
+          if (info.size >= MIN_CAPTURE_BYTES) {
+            return acceptNonBlankCapture(uri);
+          }
         }
       } catch (e) {
         if (__DEV__) console.warn("[meeting] view-shot capture failed", e);

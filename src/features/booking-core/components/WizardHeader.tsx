@@ -9,7 +9,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { durations, easings } from "../../../theme/motion";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import type { WizardStep } from "./types";
+import type { WizardStep } from "../../instant-lesson/booking-wizard/types";
 import { Icon } from "@/components/ui";
 
 type Props = {

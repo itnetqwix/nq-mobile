@@ -1,5 +1,5 @@
 import { useStripe } from "@stripe/stripe-react-native";
-import { isStripePublishableKeyConfigured, STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../../../config/env";
+import { isStripePublishableKeyConfigured, STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../../config/env";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -10,40 +10,39 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { apiClient } from "../../../../api/client";
-import { API_ROUTES } from "../../../../config/apiRoutes";
-import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
-import { idempotencyHeaders, stableIdempotencyKey } from "../../../../lib/idempotency";
-import { stashPendingPayment, clearPendingPayment } from "../../../../lib/pendingPaymentGuard";
-import { requireOnlineForMoney } from "../../../../lib/network/requireOnlineForMoney";
-import { useNetworkOnline } from "../../../../lib/networkStatusStore";
+import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
+import { stableIdempotencyKey } from "../../../lib/idempotency";
+import { createPaymentIntent } from "../../payments/createPaymentIntentApi";
+import { stashPendingPayment, clearPendingPayment } from "../../../lib/pendingPaymentGuard";
+import { requireOnlineForMoney } from "../../../lib/network/requireOnlineForMoney";
+import { useNetworkOnline } from "../../../lib/networkStatusStore";
 import {
   parseCreatePaymentIntentResponse,
   resolvePaymentIntentBookingType,
-} from "../../../../lib/payments/parseCreatePaymentIntentResponse";
-import { radii, space, useStaticStyles, useThemeColors } from "../../../../theme";
-import { useAuth } from "../../../auth/context/AuthContext";
-import { fetchSessionPricingQuote } from "../../../payments/fetchSessionPricingQuote";
-import { resolveTraineeBillingAddress } from "../../../payments/resolveTraineeBillingAddress";
-import { useWalletPaymentOption } from "../../../wallet/hooks/useWalletPaymentOption";
-import { computeWalletPaymentOption } from "../../../wallet/hooks/walletPaymentOptionLogic";
-import { WalletPayMethodPicker, type CheckoutPayMethod } from "../../../wallet/components/WalletPayMethodPicker";
-import { WalletPinSetupBanner } from "../../../wallet/components/WalletPinSetupBanner";
-import { resolveWalletPinSessionForPayment } from "../../../wallet/security/walletPinPaymentFlow";
-import { navigateToWalletSecurity } from "../../../../navigation/navigationRef";
-import { INSTANT_LESSON_DURATIONS } from "../constants";
-import { useSharedStepStyles } from "../sharedStepStyles";
-import { PlatformPayButtonRow } from "../../../../components/payments/PlatformPayButtonRow";
-import { SavedCardHint } from "../../../../components/payments/SavedCardHint";
-import { LoadingSuccessLabel } from "../../../../lib/motion/LoadingSuccessLabel";
-import { haptics } from "../../../../lib/haptics";
-import { useActiveCurrency, useCurrencyFormatter } from "../../../../lib/intl";
-import { useDefaultSavedCard } from "../../../wallet/hooks/useDefaultSavedCard";
+} from "../../../lib/payments/parseCreatePaymentIntentResponse";
+import { radii, space, useStaticStyles, useThemeColors } from "../../../theme";
+import { useAuth } from "../../auth/context/AuthContext";
+import { fetchSessionPricingQuote } from "../../payments/fetchSessionPricingQuote";
+import { resolveTraineeBillingAddress } from "../../payments/resolveTraineeBillingAddress";
+import { useWalletPaymentOption } from "../../wallet/hooks/useWalletPaymentOption";
+import { computeWalletPaymentOption } from "../../wallet/hooks/walletPaymentOptionLogic";
+import { WalletPayMethodPicker, type CheckoutPayMethod } from "../../wallet/components/WalletPayMethodPicker";
+import { WalletPinSetupBanner } from "../../wallet/components/WalletPinSetupBanner";
+import { resolveWalletPinSessionForPayment } from "../../wallet/security/walletPinPaymentFlow";
+import { navigateToWalletSecurity } from "../../../navigation/navigationRef";
+import { INSTANT_LESSON_DURATIONS } from "../../instant-lesson/booking-wizard/constants";
+import { useSharedStepStyles } from "./sharedStepStyles";
+import { PlatformPayButtonRow } from "../../../components/payments/PlatformPayButtonRow";
+import { SavedCardHint } from "../../../components/payments/SavedCardHint";
+import { LoadingSuccessLabel } from "../../../lib/motion/LoadingSuccessLabel";
+import { haptics } from "../../../lib/haptics";
+import { useActiveCurrency, useCurrencyFormatter } from "../../../lib/intl";
+import { useDefaultSavedCard } from "../../wallet/hooks/useDefaultSavedCard";
 
-import { PricingBreakdownSummary } from "../../../payments/PricingBreakdownSummary";
-import { CancellationPolicyNote } from "../../../sessions/components/SessionCancellationInfo";
-import type { PricingQuote } from "../../../payments/pricingTypes";
-import { chargeTotalDollars } from "../../../payments/pricingTypes";
+import { PricingBreakdownSummary } from "../../payments/PricingBreakdownSummary";
+import { CancellationPolicyNote } from "../../sessions/components/SessionCancellationInfo";
+import type { PricingQuote } from "../../payments/pricingTypes";
+import { chargeTotalDollars } from "../../payments/pricingTypes";
 import { Icon } from "@/components/ui";
 import {
   checkoutCtaPhaseLabel,
@@ -51,7 +50,7 @@ import {
   resolveMixedPortions,
   resolveWizardPayableAmount,
   shouldSkipPaymentIntent,
-} from "../../../payments/wizardPaymentLogic";
+} from "../../payments/wizardPaymentLogic";
 
 export type PaymentCompletePayload = {
   paymentIntentId: string | null;
@@ -232,8 +231,7 @@ export function WizardStepPayment({
         if (isStale()) return null;
         setPricingQuote(quote);
 
-        const res = await apiClient.post(
-          API_ROUTES.transaction.createPaymentIntent,
+        const res = await createPaymentIntent(
           {
             amount: amountDollars,
             couponCode: quote?.quoteId ? undefined : couponCode.trim().toLowerCase() || undefined,
@@ -245,16 +243,12 @@ export function WizardStepPayment({
               ? { chargePortionCents: options.chargePortionCents }
               : {}),
           },
-          {
-            headers: idempotencyHeaders(
-              stableIdempotencyKey(
-                "create-pi",
-                bookingType,
-                trainerId,
-                options?.chargePortionCents ?? quote?.chargeTotalCents ?? Math.round(amountDollars * 100)
-              )
-            ),
-          }
+          stableIdempotencyKey(
+            "create-pi",
+            bookingType,
+            trainerId,
+            options?.chargePortionCents ?? quote?.chargeTotalCents ?? Math.round(amountDollars * 100)
+          )
         );
         if (isStale()) return null;
         const parsed = parseCreatePaymentIntentResponse(res);

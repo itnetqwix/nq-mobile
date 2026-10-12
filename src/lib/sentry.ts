@@ -53,6 +53,8 @@ export function initMobileSentry(): void {
     Sentry.setContext("live_lesson", ctx);
     Sentry.setTag("live_lesson", ctx ? "active" : null);
     Sentry.setTag("lesson_id", ctx?.lessonId ?? null);
+    // The admin console and API tag lessons as session_id; keep lesson_id for older dashboards.
+    Sentry.setTag("session_id", ctx?.lessonId ?? null);
     Sentry.setTag("pc_generation", ctx?.pcGeneration != null ? String(ctx.pcGeneration) : null);
     Sentry.setTag("recovery_trigger", ctx?.recoveryTrigger ?? null);
   });

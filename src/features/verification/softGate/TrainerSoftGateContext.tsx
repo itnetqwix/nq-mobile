@@ -8,6 +8,7 @@ import {
   type OnboardingStatus,
   type ReviewStatus,
 } from "../verificationApi";
+import { queryKeys } from "../../../lib/queryKeys";
 
 type SoftGateContextValue = {
   loading: boolean;
@@ -39,7 +40,7 @@ export function TrainerSoftGateProvider({ children }: { children: React.ReactNod
   const enabled = authStatus === "signedIn" && isTrainer;
 
   const q = useQuery({
-    queryKey: ["verification", "status"] as const,
+    queryKey: queryKeys.verification.status,
     queryFn: getVerificationStatus,
     enabled,
     refetchInterval: (query) => {
@@ -61,7 +62,7 @@ export function TrainerSoftGateProvider({ children }: { children: React.ReactNod
       payoutsReady: true, // KYC process removed
       status: s,
       refetch: () => {
-        void qc.invalidateQueries({ queryKey: ["verification", "status"] });
+        void qc.invalidateQueries({ queryKey: queryKeys.verification.status });
       },
     };
   }, [enabled, q.data, q.isLoading, qc]);

@@ -12,7 +12,7 @@ import {
 import { MAX_CLIPS, WIZARD_STEPS, wizardStepIndex } from "./constants";
 import { parseInstantBookingMeta } from "./parseInstantBookingLessonId";
 import type { WizardStep, WizardTrainer } from "./types";
-import type { PaymentCompletePayload } from "./steps/WizardStepPayment";
+import type { PaymentCompletePayload } from "../../booking-core/components/WizardStepPayment";
 import { idempotencyHeaders, newIdempotencyKey } from "../../../lib/idempotency";
 import { clearPendingPayment } from "../../../lib/pendingPaymentGuard";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -39,6 +39,7 @@ import {
   validateWalletPinBeforeSubmit,
 } from "../../wallet/security/walletPinPaymentFlow";
 import { getTrainerBookability } from "../../../lib/trainer/bookability";
+import { useBookingClips, useBookingPromo, useBookingPayment } from "../../booking-core";
 import { getTrainerHourlyRate } from "../../bookexpert/lib/trainerUtils";
 
 function trainerIdOf(t: WizardTrainer): string {
@@ -86,32 +87,21 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
 
   const [step, setStep] = useState<WizardStep>("duration");
   const [durationMinutes, setDurationMinutesState] = useState(30);
-  const setDurationMinutes = useCallback((minutes: number) => {
-    setDurationMinutesState(minutes);
-    setPromoResult(null);
-    setCouponError("");
-  }, []);
-  const [couponCode, setCouponCode] = useState("");
-  const [couponError, setCouponError] = useState("");
-  const [selectedClipIds, setSelectedClipIds] = useState<string[]>([]);
-  const [paymentIntentId, setPaymentIntentId] = useState<string | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<"wallet" | "card" | "mixed" | undefined>();
-  const [pinSessionToken, setPinSessionToken] = useState<string | undefined>();
-  const [walletAmount, setWalletAmount] = useState<number | undefined>();
-  const [quoteId, setQuoteId] = useState<string | undefined>();
-  const [chargingPrice, setChargingPrice] = useState(0);
-  const [pricingQuote, setPricingQuote] = useState<PricingQuote | null>(null);
-  const [promoValidating, setPromoValidating] = useState(false);
-  const [promoResult, setPromoResult] = useState<{
-    valid: boolean;
-    discount_type?: string;
-    discount_value?: number;
-    discount_amount?: number;
-    final_amount?: number;
-    display_label?: string;
-    sponsor_type?: string | null;
-  } | null>(null);
-  const [visiblePromos, setVisiblePromos] = useState<any[]>([]);
+  const {
+    paymentIntentId,
+    setPaymentIntentId,
+    paymentMethod,
+    pinSessionToken,
+    walletAmount,
+    quoteId,
+    setQuoteId,
+    chargingPrice,
+    setChargingPrice,
+    pricingQuote,
+    setPricingQuote,
+    handlePaymentComplete,
+    resetPayment,
+  } = useBookingPayment();
 
   const tid = trainerIdOf(trainer);
   const tname = trainerNameOf(trainer);
@@ -119,62 +109,16 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     (user as Record<string, unknown>)?.stripe_account_id ?? ""
   );
 
-  const handlePaymentComplete = useCallback(
-    (payload: {
-      paymentIntentId: string | null;
-      chargingPrice: number;
-      paymentMethod?: "wallet" | "card" | "mixed";
-      walletAmount?: number;
-      pinSessionToken?: string;
-      quoteId?: string;
-      pricingQuote?: PricingQuote | null;
-    }) => {
-      setPaymentIntentId(payload.paymentIntentId);
-      setChargingPrice(payload.chargingPrice);
-      setPaymentMethod(payload.paymentMethod);
-      setWalletAmount(payload.walletAmount);
-      setPinSessionToken(payload.pinSessionToken);
-      setQuoteId(payload.quoteId ?? payload.pricingQuote?.quoteId);
-      if (payload.pricingQuote) setPricingQuote(payload.pricingQuote);
-    },
-    []
-  );
 
-  const resetWizard = useCallback(() => {
-    setStep("duration");
-    setDurationMinutesState(30);
-    setCouponCode("");
-    setCouponError("");
-    setSelectedClipIds([]);
-    bookIdempotencyKeyRef.current = null;
-    setPaymentIntentId(null);
-    setPaymentMethod(undefined);
-    setPinSessionToken(undefined);
-    setQuoteId(undefined);
-    setChargingPrice(0);
-    setPromoResult(null);
-    setPromoValidating(false);
-  }, []);
 
   useEffect(() => {
     if (visible) {
-      const promoUrl = tid
-        ? `${API_ROUTES.promo.visible}?trainer_id=${encodeURIComponent(tid)}`
-        : API_ROUTES.promo.visible;
-      apiClient
-        .get(promoUrl)
-        .then((res: any) => setVisiblePromos(res?.data?.data || []))
-        .catch(() => {});
       void queryClient.prefetchQuery({
         queryKey: queryKeys.wallet.balance,
         queryFn: fetchWalletBalance,
       });
     }
-  }, [visible, queryClient, tid]);
-
-  useEffect(() => {
-    if (!visible) resetWizard();
-  }, [visible, resetWizard]);
+  }, [visible, queryClient]);
 
   const eligibilityQuery = useQuery({
     queryKey: queryKeys.instant.eligibility(tid, durationMinutes),
@@ -182,38 +126,6 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
     enabled: visible && !!tid && durationMinutes > 0,
     staleTime: 15_000,
   });
-
-  const clipsQuery = useQuery({
-    queryKey: queryKeys.instant.wizardClips,
-    queryFn: fetchMyClipsForBooking,
-    // Web parity: locker loads on open so the clips step renders without a spinner.
-    enabled: visible,
-    staleTime: 30_000,
-  });
-
-  const flatClips = clipsQuery.data ?? [];
-  const selectedClips = useMemo(
-    () => flatClips.filter((clip) => selectedClipIds.includes(String(clip._id))),
-    [flatClips, selectedClipIds]
-  );
-
-  const toggleClip = useCallback((id: string) => {
-    setSelectedClipIds((prev) => {
-      if (prev.includes(id)) return prev.filter((x) => x !== id);
-      // WizardStepClips shows the limit notice inline; this is the state guard.
-      if (prev.length >= MAX_CLIPS) return prev;
-      return [...prev, id];
-    });
-  }, []);
-
-  const validateCoupon = useCallback(() => {
-    if (couponCode.length > 50) {
-      setCouponError("Promo code cannot exceed 50 characters.");
-      return false;
-    }
-    setCouponError("");
-    return true;
-  }, [couponCode]);
 
   const trainerHourlyRate = getTrainerHourlyRate(trainer as Record<string, unknown>) ?? 0;
   const bookability = useMemo(
@@ -223,100 +135,50 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
   const expectedPrice = Number(((trainerHourlyRate / 60) * durationMinutes).toFixed(2));
   const requiresPayment = trainerHourlyRate > 0 && expectedPrice > 0;
 
-  const handleApplyPromo = useCallback(async () => {
-    if (!couponCode.trim()) {
-      setCouponError("Please enter a promo code.");
-      return;
-    }
-    if (!validateCoupon()) return;
-    setPromoValidating(true);
-    try {
-      const res = await apiClient.post(API_ROUTES.promo.validate, {
-        code: couponCode.trim(),
-        booking_type: "instant",
-        amount: expectedPrice,
-        trainer_id: tid || undefined,
-      });
-      const data = res?.data;
-      if (data?.valid) {
-        setPromoResult(data);
-        setCouponError("");
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.referral.checkoutPreview(
-            "instant",
-            expectedPrice,
-            couponCode.trim(),
-            tid
-          ),
-        });
-      } else {
-        setPromoResult(null);
-        setCouponError(data?.reason || "Invalid promo code.");
-      }
-    } catch (err) {
-      setPromoResult(null);
-      setCouponError(getApiErrorMessage(err, "Failed to validate promo code."));
-    } finally {
-      setPromoValidating(false);
-    }
-  }, [couponCode, validateCoupon, expectedPrice, queryClient, tid]);
+  const { selectedClipIds, clipsQuery, flatClips, selectedClips, toggleClip, resetClips } =
+    useBookingClips(visible);
 
-  const handleRemovePromo = useCallback(() => {
-    setCouponCode("");
-    setPromoResult(null);
-    setCouponError("");
-  }, []);
-
-  const checkoutPreviewQuery = useQuery({
-    queryKey: queryKeys.referral.checkoutPreview(
-      "instant",
-      expectedPrice,
-      couponCode.trim(),
-      tid
-    ),
-    queryFn: () =>
-      postReferralPreviewCheckout({
-        amount: expectedPrice,
-        booking_type: "instant",
-        coupon_code: couponCode.trim() || undefined,
-        trainer_id: tid || undefined,
-      }),
-    enabled: visible && expectedPrice > 0,
-    staleTime: 20_000,
-  });
-
-  const promoDiscountAmount = useMemo(() => {
-    const preview = checkoutPreviewQuery.data?.promoDiscount;
-    if (preview != null && preview > 0) return Number(preview);
-    if (promoResult?.valid && promoResult.discount_amount != null) {
-      return Number(promoResult.discount_amount);
-    }
-    return 0;
-  }, [checkoutPreviewQuery.data, promoResult]);
-
-  const promoSponsorType = useMemo(
-    () =>
-      promoSponsorFromResult(promoResult) ??
-      checkoutPreviewQuery.data?.promoSponsorType ??
-      undefined,
-    [promoResult, checkoutPreviewQuery.data]
-  );
-
-  const promoLabel = useMemo(
-    () => promoDisplayLabel(promoSponsorType, promoResult?.display_label),
-    [promoSponsorType, promoResult?.display_label]
-  );
-
-  const payableAmount = useMemo(() => {
-    const preview = checkoutPreviewQuery.data;
-    if (preview?.finalPrice != null) return Number(preview.finalPrice);
-    if (promoResult?.valid && promoResult.final_amount != null) {
-      return Number(promoResult.final_amount);
-    }
-    return expectedPrice;
-  }, [checkoutPreviewQuery.data, promoResult, expectedPrice]);
-
+  const {
+    couponCode,
+    setCouponCode,
+    couponError,
+    setCouponError,
+    promoValidating,
+    promoResult,
+    visiblePromos,
+    validateCoupon,
+    handleApplyPromo,
+    handleRemovePromo,
+    clearPromoResult,
+    resetPromo,
+    promoDiscountAmount,
+    promoSponsorType,
+    promoLabel,
+    payableAmount,
+  } = useBookingPromo({ visible, bookingType: "instant", trainerId: tid, expectedPrice });
   const preQuoteAmount = payableAmount;
+
+  const setDurationMinutes = useCallback(
+    (minutes: number) => {
+      setDurationMinutesState(minutes);
+      clearPromoResult();
+    },
+    [clearPromoResult]
+  );
+
+  const resetWizard = useCallback(() => {
+    setStep("duration");
+    setDurationMinutesState(30);
+    resetPromo();
+    resetClips();
+    bookIdempotencyKeyRef.current = null;
+    resetPayment();
+  }, [resetPromo, resetClips, resetPayment]);
+
+  useEffect(() => {
+    if (!visible) resetWizard();
+  }, [visible, resetWizard]);
+
 
   const { data: walletBalance } = useWalletBalance(visible);
   const walletAvailable = walletBalance?.balances?.available ?? 0;

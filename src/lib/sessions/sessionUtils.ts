@@ -761,8 +761,8 @@ export function filterSessionsForStatusTab(
     }
 
     if (isEarlyEndedWithinBookedWindow(session, now)) {
-      if (tab === "confirmed") return true;
-      return false;
+      // Rejoinable after an early end: shown with the active sessions (the screen no longer has a Confirmed tab).
+      return tab === "confirmed" || tab === "upcoming";
     }
 
     if (isLessonEffectivelyEnded(session, now)) return false;

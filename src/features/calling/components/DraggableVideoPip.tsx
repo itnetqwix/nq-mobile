@@ -147,10 +147,37 @@ export function DraggableVideoPip({
   React.useEffect(() => {
     // Don't fight the finger — parent re-renders mid-drag must not reset pan.
     if (draggingRef.current) return;
-    pan.setValue({ x: position.x, y: position.y });
-    dragStart.current = position;
-    releasePos.current = position;
-  }, [position.x, position.y, pan]);
+    // Synced / persisted / pre-inset positions can sit over the timeline — clamp the
+    // rendered spot, not just the drag result.
+    const placed = bounds && !isHidden
+      ? clampPipPosition(
+          position.x,
+          position.y,
+          bounds,
+          safeTop,
+          reservedBottom,
+          width,
+          height,
+          avoidBands
+        )
+      : position;
+    pan.setValue({ x: placed.x, y: placed.y });
+    dragStart.current = placed;
+    releasePos.current = placed;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    position.x,
+    position.y,
+    pan,
+    bounds?.width,
+    bounds?.height,
+    safeTop,
+    reservedBottom,
+    width,
+    height,
+    avoidBands,
+    isHidden,
+  ]);
 
   const settleTo = useCallback(
     (rawX: number, rawY: number, notify: boolean) => {

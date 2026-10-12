@@ -11,7 +11,7 @@ import {
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
-import { EmptyState, MorphRefreshScrollSurface, SkeletonGroup, TrainerBrowseCardSkeleton } from "../../../components/ui";
+import { EmptyState, ErrorState, MorphRefreshScrollSurface, SkeletonGroup, TrainerBrowseCardSkeleton } from "../../../components/ui";
 import {
   FLASHLIST_PERF_DEFAULTS,
 } from "../../../lib/lists/flatListPerf";
@@ -178,6 +178,7 @@ export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferre
   const {
     data: directoryRows = [],
     isLoading: directoryLoading,
+    isError: directoryError,
     isRefetching: directoryRefetching,
     refetch: refetchDirectory,
   } = useQuery({
@@ -227,7 +228,7 @@ export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferre
 
   // Deep link / rebook: the coach may be outside the current category filter, so fall back to an id lookup.
   const { data: linkedTrainer } = useQuery({
-    queryKey: ["trainerById", bookLessonTrainerId, traineeTimeZone],
+    queryKey: queryKeys.trainer.byId(bookLessonTrainerId, traineeTimeZone),
     queryFn: async () =>
       (await fetchTrainersWithSlots({ trainerId: bookLessonTrainerId, traineeTimeZone }))[0] ?? null,
     enabled: !!bookLessonTrainerId && !directoryLoading,
@@ -267,6 +268,13 @@ export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferre
             trainer={scheduleTrainer}
             preferredStartIso={rebookPreferred?.start}
             preferredDurationMinutes={rebookPreferred?.duration}
+            onBooked={() => {
+              try {
+                navigation.getParent()?.navigate("Schedule" as never);
+              } catch {
+                /* stay on browse */
+              }
+            }}
             onDismiss={() => {
               setScheduleTrainer(null);
               setRebookPreferred(null);
@@ -361,6 +369,8 @@ export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferre
           style={styles.list}
           renderRow={() => <TrainerBrowseCardSkeleton />}
         />
+      ) : directoryError && mergedRows.length === 0 ? (
+        <ErrorState onRetry={() => void refetchDirectory()} />
       ) : (
         <MorphRefreshScrollSurface
           style={{ flex: 1 }}

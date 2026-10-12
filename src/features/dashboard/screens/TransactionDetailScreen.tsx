@@ -101,7 +101,7 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
   const timelineKey = ledgerEntryId ?? bookingId ?? "";
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["transaction-detail", bookingId, ledgerEntryId],
+    queryKey: queryKeys.transactions.detail(bookingId, ledgerEntryId),
     queryFn: async () => {
       if (ledgerEntryId) return fetchWalletTransactionDetail(ledgerEntryId);
       if (bookingId) return fetchBookingDetail(bookingId);

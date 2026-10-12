@@ -29,8 +29,6 @@ import { queryKeys } from "../../../lib/queryKeys";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { useHorizontalGutter } from "../../../lib/layout/useHorizontalGutter";
-import { apiClient } from "../../../api/client";
-import { API_ROUTES } from "../../../config/apiRoutes";
 import { useAuth } from "../../auth/context/AuthContext";
 import { useTrainerOnlineLookup } from "../hooks/useTrainerOnlineLookup";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
@@ -57,6 +55,8 @@ import type { MenuStackParamList } from "../../../navigation/types";
 import { AccountType } from "../../../constants/accountType";
 import { TraineeProfileModal } from "../../students/components/TraineeProfileModal";
 import { Icon, type IconName } from "@/components/ui";
+import { fetchCommunityUsers } from "../api/communityApi";
+import { createOrGetConversation } from "../../chats/api/chatActionsApi";
 
 type CommunityFilter = "all" | "trainers" | "trainees" | "online" | "friends";
 
@@ -67,19 +67,6 @@ const FILTERS: { key: CommunityFilter; icon: IconName; labelKey: string }[] = [
   { key: "online", icon: "radio-button-on", labelKey: "community.filterOnline" },
   { key: "friends", icon: "heart-outline", labelKey: "community.filterFriends" },
 ];
-
-async function fetchCommunityUsers(search?: string): Promise<any[]> {
-  const res = await apiClient.get(API_ROUTES.user.getAllUsers, {
-    params: search ? { search } : undefined,
-  });
-  const body = res.data;
-  if (Array.isArray(body)) return body;
-  if (body && typeof body === "object") {
-    const nested = (body as Record<string, unknown>).data ?? (body as Record<string, unknown>).result;
-    if (Array.isArray(nested)) return nested;
-  }
-  return [];
-}
 
 function Avatar({ uri, name, size = 52 }: { uri?: string; name?: string; size?: number }) {
   const c = useThemeColors();
@@ -512,13 +499,7 @@ export function CommunityScreen() {
     async (userId: string, name: string, picture?: string) => {
       setMessageBusy(true);
       try {
-        const res = await apiClient.post(API_ROUTES.chat.conversation, {
-          otherUserId: userId,
-          participantId: userId,
-        });
-        const body = (res as any)?.data ?? res;
-        const conversation = body?.data ?? body?.result ?? body;
-        const convId = conversation?._id ?? conversation?.conversationId;
+        const convId = await createOrGetConversation(userId);
         if (convId) {
           queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
           setActiveChat({
@@ -1193,8 +1174,7 @@ function useMemberStyles() {
         borderColor: palette.warning,
       },
       pendingChipText: {
-        fontSize: 11,
-        fontWeight: "700",
+        ...typography.overline,
         color: palette.warning,
       },
       messageBtn: {

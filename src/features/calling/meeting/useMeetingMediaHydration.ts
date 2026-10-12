@@ -87,7 +87,7 @@ export function useMeetingMediaHydration({
     const applyMedia = (media: LessonMediaSnapshot | null | undefined) => {
       if (mediaHydratedRef.current) return;
       if (!hasRestorableMedia(media)) {
-        mediaHydratedRef.current = true;
+        // Do not latch: an early/empty sync must not block the populated one that follows.
         setAllowBookingPreload(true);
         return;
       }
@@ -121,14 +121,21 @@ export function useMeetingMediaHydration({
     socket.on("LESSON_STATE_SYNC", onSync);
     socket.emit("LESSON_STATE_REQUEST", { sessionId: lessonId });
 
+    // Rejoin after a drop: restore clips/strokes again from the server snapshot.
+    const onReconnect = () => {
+      mediaHydratedRef.current = false;
+      socket.emit("LESSON_STATE_REQUEST", { sessionId: lessonId });
+    };
+    socket.io.on("reconnect", onReconnect);
+
     const fallbackId = setTimeout(() => {
-      if (mediaHydratedRef.current) return;
-      mediaHydratedRef.current = true;
+      // Only unblocks booking preload; must not lock out a later populated sync.
       setAllowBookingPreload(true);
     }, 2500);
 
     return () => {
       socket.off("LESSON_STATE_SYNC", onSync);
+      socket.io.off("reconnect", onReconnect);
       clearTimeout(fallbackId);
     };
   }, [socket, lessonId]);

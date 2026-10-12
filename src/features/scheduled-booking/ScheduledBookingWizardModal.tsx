@@ -17,13 +17,16 @@ import {
   pageSheetKeyboardOffset,
   pageSheetPaddingTop,
 } from "../../lib/ui/useOverlaySheetStyles";
-import { WizardHeader } from "../instant-lesson/booking-wizard/WizardHeader";
-import { WizardStepClips } from "../instant-lesson/booking-wizard/steps/WizardStepClips";
-import { WizardStepPayment } from "../instant-lesson/booking-wizard/steps/WizardStepPayment";
+import { WizardHeader, WizardStepClips, WizardStepPayment } from "../booking-core";
 import { navigateToWalletSecurity, navigateToWalletTopUp } from "../../navigation/navigationRef";
+import {
+  ScheduleActionFooterView,
+  ScheduleFooterSlotContext,
+  type ActionFooterProps,
+} from "./components/ScheduleStepChrome";
+import { BookingConfirmedView } from "./components/BookingConfirmedView";
 import { ScheduleStepConfirm } from "./steps/ScheduleStepConfirm";
 import { ScheduleStepDateTime } from "./steps/ScheduleStepDateTime";
-import { ScheduleStepDuration } from "./steps/ScheduleStepDuration";
 import { ScheduleStepPromo } from "./steps/ScheduleStepPromo";
 import { useScheduledBookingWizard } from "./useScheduledBookingWizard";
 import { RecordingCheckoutToggle } from "../booking/RecordingCheckoutToggle";
@@ -50,6 +53,7 @@ export function ScheduledBookingWizardModal({
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   const scrollBottomPad = useKeyboardScrollPadding(space.xl);
+  const [footer, setFooter] = useState<ActionFooterProps | null>(null);
   const w = useScheduledBookingWizard({
     visible,
     trainer,
@@ -92,6 +96,17 @@ export function ScheduledBookingWizardModal({
           behavior={keyboardAvoidingBehavior()}
           keyboardVerticalOffset={pageSheetKeyboardOffset(insets)}
         >
+          {w.booked ? (
+            <BookingConfirmedView
+              trainerName={w.trainerName}
+              whenSummary={w.booked.summary}
+              durationMinutes={w.booked.durationMinutes}
+              onAddToCalendar={() => void w.addBookedToCalendar()}
+              onViewSessions={() => w.finishBooked(true)}
+              onDone={() => w.finishBooked(false)}
+            />
+          ) : (
+            <>
           <WizardHeader
             step={w.step as any}
             stepNum={w.stepNum}
@@ -99,6 +114,7 @@ export function ScheduledBookingWizardModal({
             onGoBack={w.goBack}
           />
 
+          <ScheduleFooterSlotContext.Provider value={setFooter}>
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottomPad }]}
@@ -107,7 +123,6 @@ export function ScheduledBookingWizardModal({
             automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
           >
           {w.step !== "datetime" &&
-          w.step !== "duration" &&
           w.step !== "confirm" &&
           w.step !== "promo" ? (
             <Text style={styles.title}>
@@ -137,33 +152,7 @@ export function ScheduledBookingWizardModal({
               onApplySuggestion={w.applySmartSuggestion}
               onNext={w.goNext}
               stepTransitioning={w.stepTransitioning}
-            />
-          )}
-
-          {w.step === "duration" && (
-            <ScheduleStepDuration
-              durationMinutes={w.durationMinutes}
-              onDurationChange={w.setDurationMinutes}
-              availableDurations={w.availableDurations}
-              hourlyRate={w.hourlyRate}
               expectedPrice={w.expectedPrice}
-              durationPreviewQuote={w.durationPreviewQuote}
-              durationQuoteLoading={w.durationQuoteLoading}
-              sessionTimeSummary={w.sessionTimeSummary}
-              trainerTimeLabel={w.trainerTimeLabel}
-              onPickAnotherTime={w.returnToDateTime}
-              onNext={w.goNext}
-              stepTransitioning={w.stepTransitioning}
-            />
-          )}
-
-          {w.step === "clips" && (
-            <WizardStepClips
-              clipsQuery={w.clipsQuery}
-              flatClips={w.flatClips}
-              selectedClipIds={w.selectedClipIds}
-              onToggleClip={w.toggleClip}
-              onNext={w.goNext}
             />
           )}
 
@@ -190,6 +179,17 @@ export function ScheduledBookingWizardModal({
               onNext={w.goNext}
               onSkip={w.goNext}
               stepTransitioning={w.stepTransitioning}
+            />
+          )}
+
+          {w.step === "promo" && (
+            <WizardStepClips
+              embedded
+              clipsQuery={w.clipsQuery}
+              flatClips={w.flatClips}
+              selectedClipIds={w.selectedClipIds}
+              onToggleClip={w.toggleClip}
+              onNext={w.goNext}
             />
           )}
 
@@ -262,6 +262,14 @@ export function ScheduledBookingWizardModal({
           )}
           {w.step === "confirm" ? <RecordingCheckoutToggle /> : null}
           </ScrollView>
+          </ScheduleFooterSlotContext.Provider>
+          {footer ? (
+            <View style={[styles.pinnedFooter, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+              <ScheduleActionFooterView {...footer} pinned />
+            </View>
+          ) : null}
+            </>
+          )}
         </KeyboardAvoidingView>
       </View>
     </Modal>
@@ -317,6 +325,13 @@ function useStyles() {
       shell: { flex: 1, backgroundColor: c.surface },
       flex: { flex: 1 },
       scroll: { flex: 1 },
+      pinnedFooter: {
+        paddingHorizontal: space.md,
+        paddingTop: space.sm,
+        backgroundColor: c.surface,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: c.border,
+      },
       scrollContent: { paddingHorizontal: space.md, paddingBottom: space.xl },
       title: {
         fontSize: 22,

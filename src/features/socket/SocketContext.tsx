@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { AppState } from "react-native";
 import { io, type Socket } from "socket.io-client";
 import { useAuth } from "../auth/context/AuthContext";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
@@ -53,6 +54,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
     let cancelled = false;
     let createdSocket: Socket | null = null;
+    let cleanupAppState: (() => void) | null = null;
 
     (async () => {
       const tokenRaw = await getAccessToken();
@@ -85,9 +87,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         transports: ["polling", "websocket"],
         forceNew: true,
         reconnection: true,
-        reconnectionAttempts: 10,
-        reconnectionDelay: 1500,
-        reconnectionDelayMax: 10_000,
+        // Never give up mid-lesson; short backoff so a drop heals in seconds, not minutes.
+        reconnectionAttempts: Infinity,
+        reconnectionDelay: 500,
+        reconnectionDelayMax: 3_000,
         timeout: 30_000,
         upgrade: true,
         rememberUpgrade: true,
@@ -145,22 +148,38 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         );
       });
 
-      /** Same cadence as web `portrait-calling` heartbeat (10s). */
-      const heartbeatId = setInterval(() => {
-        if (createdSocket?.connected) createdSocket.emit("HEARTBEAT");
-      }, 10_000);
+      /** Same cadence as web `portrait-calling` heartbeat (10s). Restarted on every (re)connect. */
+      let heartbeatId: ReturnType<typeof setInterval> | null = null;
+      const startHeartbeat = () => {
+        if (heartbeatId) clearInterval(heartbeatId);
+        heartbeatId = setInterval(() => {
+          if (createdSocket?.connected) createdSocket.emit("HEARTBEAT");
+        }, 10_000);
+      };
+      createdSocket.on("connect", startHeartbeat);
+      if (createdSocket.connected) startHeartbeat();
+
+      /** Coming back to the foreground: reconnect now instead of waiting out the backoff. */
+      const appStateSub = AppState.addEventListener("change", (next) => {
+        if (next === "active" && createdSocket && !createdSocket.connected) {
+          createdSocket.connect();
+        }
+      });
+      cleanupAppState = () => appStateSub.remove();
 
       /** Presence → React Query invalidation is handled only by `SocketQueryInvalidationBridge`. */
 
       const onDisconnect = () => {
         if (!cancelled) dispatch(setSocketConnected(false));
-        clearInterval(heartbeatId);
+        if (heartbeatId) clearInterval(heartbeatId);
+        heartbeatId = null;
       };
       createdSocket.on("disconnect", onDisconnect);
     })();
 
     return () => {
       cancelled = true;
+      cleanupAppState?.();
       createdSocket?.disconnect();
       setSocket(null);
       dispatch(setSocketConnected(false));

@@ -402,9 +402,11 @@ export function CallProvider({
         const sessionId = startArgs.sessionId;
         if (sessionId) {
           try {
-            const readiness = await fetchSessionJoinReadiness(sessionId, {
-              refreshIce: true,
-            });
+            // Bounded wait: a hung HTTP call must not hold up the rejoin (keep existing ICE on timeout).
+            const readiness = await Promise.race([
+              fetchSessionJoinReadiness(sessionId, { refreshIce: true }),
+              new Promise<null>((resolve) => setTimeout(() => resolve(null), 3_000)),
+            ]);
             if (readiness?.iceServers?.length) {
               engine.updateIceServers(readiness.iceServers as IceServer[]);
             }

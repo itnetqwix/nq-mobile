@@ -40,7 +40,7 @@ export const LESSON_NETWORK_TIER_CONFIG: Record<
     clipDriftResyncSec: 0.35,
     drawingEmitMinMs: 16,
     hideLocalPipInClipMode: false,
-    iceRecoveryMs: 28_000,
+    iceRecoveryMs: 10_000,
   },
   fair: {
     maxVideoBitrate: 450_000,
@@ -52,7 +52,7 @@ export const LESSON_NETWORK_TIER_CONFIG: Record<
     clipDriftResyncSec: 0.5,
     drawingEmitMinMs: 48,
     hideLocalPipInClipMode: false,
-    iceRecoveryMs: 14_000,
+    iceRecoveryMs: 8_000,
   },
   slow: {
     maxVideoBitrate: 180_000,

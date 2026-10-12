@@ -167,3 +167,10 @@ export const SERVER_GAME_PLAN_PDF_ENABLED = readEnvBool(
   process.env.EXPO_PUBLIC_SERVER_GAME_PLAN_PDF,
   true
 );
+
+/**
+ * Browse-first: signed-out users land on the guest Home and are asked to sign in only when
+ * they book, chat or open the wallet. Off by default — only the public top-trainers endpoint
+ * is unauthenticated, so enable it per build (EXPO_PUBLIC_GUEST_BROWSE=1) and test first.
+ */
+export const GUEST_BROWSE_ENABLED = process.env.EXPO_PUBLIC_GUEST_BROWSE === "1";

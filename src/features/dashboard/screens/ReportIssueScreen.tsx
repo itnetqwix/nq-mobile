@@ -40,6 +40,7 @@ import {
 } from "../../home/api/homeApi";
 import { SessionTimelineCard } from "../../support/SessionTimelineCard";
 import { Icon } from "@/components/ui";
+import { queryKeys } from "../../../lib/queryKeys";
 
 const REASONS: RaiseConcernReason[] = ["Technical issue", "Request for Refund"];
 
@@ -227,23 +228,23 @@ export function ReportIssueScreen() {
   }, [route.params]);
 
   const confirmedQ = useQuery({
-    queryKey: ["raiseConcern", "sessions", "confirmed"],
+    queryKey: queryKeys.support.raiseConcernSessions("confirmed"),
     queryFn: () => fetchScheduledMeetings("confirmed"),
     staleTime: 30_000,
   });
   const completedQ = useQuery({
-    queryKey: ["raiseConcern", "sessions", "completed"],
+    queryKey: queryKeys.support.raiseConcernSessions("completed"),
     queryFn: () => fetchScheduledMeetings("completed"),
     staleTime: 30_000,
   });
   const upcomingQ = useQuery({
-    queryKey: ["raiseConcern", "sessions", "upcoming"],
+    queryKey: queryKeys.support.raiseConcernSessions("upcoming"),
     queryFn: () => fetchScheduledMeetings("upcoming"),
     staleTime: 30_000,
   });
 
   const { data: pastReports = [], isLoading: loadingReports, refetch: refetchReports } = useQuery({
-    queryKey: ["myRaiseConcerns"],
+    queryKey: queryKeys.support.myRaiseConcerns,
     queryFn: fetchMyRaiseConcerns,
     staleTime: 60_000,
   });
@@ -306,7 +307,7 @@ export function ReportIssueScreen() {
       setSubject("");
       setDescription("");
       setRefundLinked("No");
-      queryClient.invalidateQueries({ queryKey: ["myRaiseConcerns"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.support.myRaiseConcerns });
     } catch (e) {
       Alert.alert("Could not submit", getApiErrorMessage(e, "Failed to submit the report."));
     } finally {

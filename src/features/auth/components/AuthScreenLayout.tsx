@@ -1,5 +1,7 @@
 import React from "react";
-import { StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { StyleSheet, Text, type ViewStyle } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import { ScreenContainer } from "../../../components/ui";
 import { FadeInView } from "../../../lib/motion/FadeInView";
@@ -15,6 +17,7 @@ type Props = {
 
 export function AuthScreenLayout({ title, subtitle, children, footer, style }: Props) {
   const c = useThemeColors();
+  const reduceMotion = useReduceMotion();
   const styles = StyleSheet.create({
     brand: { alignItems: "center", width: "100%" },
     title: { ...typography.titleLg, color: c.text, marginTop: space.sm, textAlign: "center" },
@@ -28,10 +31,15 @@ export function AuthScreenLayout({ title, subtitle, children, footer, style }: P
     },
     card: {
       backgroundColor: c.surfaceElevated,
-      borderRadius: 16,
+      borderRadius: 20,
       borderWidth: 1,
       borderColor: c.border,
       padding: space.md,
+      shadowColor: c.brandNavy,
+      shadowOpacity: 0.07,
+      shadowRadius: 18,
+      shadowOffset: { width: 0, height: 8 },
+      elevation: 3,
     },
     footer: { marginTop: space.sm },
     scrollContent: { flexGrow: 1 },
@@ -49,9 +57,12 @@ export function AuthScreenLayout({ title, subtitle, children, footer, style }: P
       style={style}
       contentStyle={styles.scrollContent}
     >
-      <FadeInView index={0} style={styles.brand}>
-        <NetqwixLogo variant="wordmark" fullWidth maxWidth={340} height={88} />
-      </FadeInView>
+      <Animated.View
+        entering={reduceMotion ? undefined : FadeInDown.springify().damping(14).stiffness(110).duration(650)}
+        style={styles.brand}
+      >
+        <NetqwixLogo variant="wordmark" fullWidth maxWidth={300} height={76} />
+      </Animated.View>
       <FadeInView index={1}>
         <Text style={styles.title}>{title}</Text>
         {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}

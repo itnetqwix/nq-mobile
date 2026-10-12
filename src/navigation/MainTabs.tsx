@@ -5,6 +5,7 @@ import { GuestTabGateScreen } from "../features/auth/screens/GuestTabGateScreen"
 import { useGuestMode } from "../features/auth/hooks/useGuestMode";
 import { useAuth } from "../features/auth/context/AuthContext";
 import { AccountType } from "../constants/accountType";
+import { AccountScreen } from "../features/account/screens/AccountScreen";
 import { ScheduleScreen } from "../features/schedule/screens/ScheduleScreen";
 import { BookExpertScreen } from "../features/bookexpert/screens/BookExpertScreen";
 import { SoftGateLockedScreen } from "../features/verification/softGate/SoftGateLockedScreen";
@@ -141,6 +142,29 @@ export function MainTabs() {
         )}
       </Tab.Screen>
 
+      <Tab.Screen
+        name="Account"
+        options={{
+          ...tabHeaderOptions(i18n.t("tabs.account", { defaultValue: "Account" })),
+          tabBarIcon: tabIcon("person-outline"),
+          tabBarLabel: tabLabel(i18n.t("tabs.account", { defaultValue: "Account" })),
+        }}
+      >
+        {() => (
+          <TabSwipeShell tabIndex={3}>
+            {isGuest ? (
+              <GuestTabGateScreen
+                icon="person-outline"
+                titleKey="guest.accountTitle"
+                bodyKey="guest.accountBody"
+              />
+            ) : (
+              <AccountScreen />
+            )}
+          </TabSwipeShell>
+        )}
+      </Tab.Screen>
+
       {showBookNowTab ? (
         <Tab.Screen
           name="BookNow"
@@ -155,10 +179,13 @@ export function MainTabs() {
               />
             ),
             tabBarLabel: tabLabel(i18n.t("tabs.bookNow", { defaultValue: "Book now" })),
+            // Reachable (navigate("BookNow")) but not in the bar: Home owns discovery now.
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: "none" },
           }}
         >
           {() => (
-            <TabSwipeShell tabIndex={3}>
+            <TabSwipeShell tabIndex={4}>
               <BookExpertScreen />
             </TabSwipeShell>
           )}
@@ -171,6 +198,9 @@ export function MainTabs() {
           headerShown: false,
           tabBarIcon: tabIcon("videocam-outline"),
           tabBarLabel: tabLabel(i18n.t("tabs.capture", { defaultValue: "Capture" })),
+          // Reachable from Account / Home shortcuts; the bar shows Home, Sessions, Chats, Account.
+          tabBarButton: () => null,
+          tabBarItemStyle: { display: "none" },
         }}
       >
         {() => (

@@ -88,7 +88,7 @@ export function ShareClipsPanel({ preselectedFriendId }: ShareClipsPanelProps) {
     refetch,
     isRefetching,
   } = useQuery({
-    queryKey: ["capturedClipsForShare", userId],
+    queryKey: queryKeys.locker.capturedForShare(userId),
     queryFn: () => backfillCapturedClipThumbnails(userId),
     staleTime: 30_000,
     enabled: !!userId,

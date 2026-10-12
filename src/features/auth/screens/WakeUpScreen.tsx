@@ -3,12 +3,11 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Button, FormField, Stack } from "../../../components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { space, typography, useThemeColors } from "../../../theme";
-import { apiClient } from "../../../api/client";
-import { API_ROUTES } from "../../../config/apiRoutes";
 import { AuthModalChrome } from "../components/AuthModalChrome";
 import { AuthScreenLayout } from "../components/AuthScreenLayout";
 import type { AuthScreenProps } from "../../../navigation/types";
 import { Icon } from "@/components/ui";
+import { requestWakeUpCode, submitWakeUpCode } from "../api/wakeUpApi";
 
 /**
  * Hibernation wake-up flow (Phase 2 item 16).
@@ -73,11 +72,7 @@ export function WakeUpScreen({ navigation, route }: AuthScreenProps<"WakeUp">) {
     }
     setBusy(true);
     try {
-      const res = await apiClient.post(API_ROUTES.auth.wakeUpStart, {
-        contact: contact.trim(),
-        channel,
-      });
-      const data = res.data?.data ?? res.data;
+      const data = await requestWakeUpCode(contact.trim(), channel);
       if (!data?.accountId) {
         Alert.alert(
           t("wakeUp.noAccountTitle", { defaultValue: "Check your inbox" }),
@@ -114,10 +109,7 @@ export function WakeUpScreen({ navigation, route }: AuthScreenProps<"WakeUp">) {
     if (!code.trim()) return;
     setBusy(true);
     try {
-      await apiClient.post(API_ROUTES.auth.wakeUpConfirm, {
-        accountId,
-        code: code.trim(),
-      });
+      await submitWakeUpCode(accountId, code.trim());
       Alert.alert(
         t("wakeUp.successTitle", { defaultValue: "Welcome back!" }),
         t("wakeUp.successBody", {

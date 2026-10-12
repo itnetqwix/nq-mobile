@@ -16,8 +16,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { KeyboardStickyComposerLayout } from "../../components/ui";
-import { apiClient } from "../../api/client";
-import { API_ROUTES } from "../../config/apiRoutes";
 import { useAuth } from "../auth/context/AuthContext";
 import {
   appendAiMessage,
@@ -41,6 +39,7 @@ import {
 } from "./parseChatAssistantResponse";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import { Icon } from "@/components/ui";
+import { sendAssistantMessages } from "./aiApi";
 
 type Message = {
   id: string;
@@ -301,9 +300,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
           throw new Error("No valid messages to send.");
         }
 
-        const res = await apiClient.post(API_ROUTES.ai.chatAssistant, {
-          messages: history,
-        });
+        const res = await sendAssistantMessages(history);
 
         const { reply, actions } = parseChatAssistantPayload(res.data);
         const text =

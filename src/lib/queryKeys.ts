@@ -13,9 +13,19 @@ export const queryKeys = {
     lookup: (lessonId: string) => ["sessionLookup", lessonId] as const,
     joinReadiness: (lessonId: string) => ["session", "join-readiness", lessonId] as const,
     handoff: (sessionId: string) => ["session", "handoff", sessionId] as const,
+    timeline: (bookingId: unknown) => ["sessionTimeline", bookingId] as const,
     cancelQuote: (sessionId: string) => ["session", "cancel-quote", sessionId] as const,
   },
   scheduledMeetings: ["scheduledMeetings"] as const,
+  verification: {
+    status: ["verification", "status"] as const,
+  },
+  support: {
+    raiseConcernSessions: (kind: "confirmed" | "completed" | "upcoming") =>
+      ["raiseConcern", "sessions", kind] as const,
+    myRaiseConcerns: ["myRaiseConcerns"] as const,
+  },
+  featureFlags: (userId: string, accountType: string) => ["featureFlags", userId, accountType] as const,
   packages: {
     all: ["packages"] as const,
     offers: (trainerId: string) => ["packages", "offers", trainerId] as const,
@@ -30,6 +40,7 @@ export const queryKeys = {
     all: ["wallet"] as const,
     balance: ["wallet", "balance"] as const,
     ledger: ["wallet", "ledger"] as const,
+    sessionTipsReceived: ["wallet", "session-tips", "received"] as const,
     config: ["wallet", "config"] as const,
     earnings: ["wallet", "earnings"] as const,
     stripeConnect: ["wallet", "stripeConnect"] as const,
@@ -84,6 +95,9 @@ export const queryKeys = {
     availabilityAll: ["trainerAvailability"] as const,
     availability: (trainerId: string) => ["trainerAvailability", trainerId] as const,
     profile: (id: string) => ["trainerProfile", id] as const,
+    profileInZone: (id: unknown, tz: unknown) => ["trainerProfile", id, tz] as const,
+    byId: (id: unknown, tz: unknown) => ["trainerById", id, tz] as const,
+    directoryAll: ["trainersDirectory"] as const,
     directory: (hash: string) => ["trainersDirectory", hash] as const,
     directorySearch: (search: string, filterHash: string) =>
       ["trainersDirectory", search, filterHash] as const,
@@ -110,6 +124,7 @@ export const queryKeys = {
     sharedClips: ["locker", "sharedClips"] as const,
     shareInbox: ["locker", "shareInbox"] as const,
     libraryClips: ["locker", "libraryClips"] as const,
+    capturedForShare: (userId: unknown) => ["capturedClipsForShare", userId] as const,
     savedSessions: ["locker", "savedSessions"] as const,
     reports: ["locker", "reports"] as const,
     emailSharePreview: (email: string) => ["locker", "emailSharePreview", email] as const,
@@ -131,6 +146,7 @@ export const queryKeys = {
     ledger: ["pointsLedger"] as const,
   },
   referral: {
+    resolve: (code: unknown, referrerId: unknown) => ["referralResolve", code, referrerId] as const,
     program: ["referralProgram"] as const,
     invites: ["referralInvites"] as const,
     checkoutPreview: (
@@ -142,6 +158,8 @@ export const queryKeys = {
   },
   transactions: {
     bookingListById: ["transactions", "booking-list-by-id"] as const,
+    detail: (bookingId: unknown, ledgerEntryId: unknown) =>
+      ["transaction-detail", bookingId, ledgerEntryId] as const,
   },
   dashboard: {
     aiRecommendations: ["aiRecommendations"] as const,

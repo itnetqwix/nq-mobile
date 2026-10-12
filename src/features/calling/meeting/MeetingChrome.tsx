@@ -377,7 +377,7 @@ export function MeetingChrome(props: {
         leadingTools={
           <Image
             source={brandImages.netqwixFullLogo}
-            style={{ height: 26, width: 76 }}
+            style={{ height: 40, width: 116 }}
             resizeMode="contain"
             accessibilityLabel="NetQwix"
           />

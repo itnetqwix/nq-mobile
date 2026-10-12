@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -156,7 +157,7 @@ export function TrainerProfileModal({
   }, [visible, trainerId, isSelf]);
 
   const { data: enriched, isLoading } = useQuery({
-    queryKey: ["trainerProfile", trainerId, traineeTimeZone],
+    queryKey: queryKeys.trainer.profileInZone(trainerId, traineeTimeZone),
     queryFn: async () => {
       if (!trainerId) return trainer;
       const rows = await fetchTrainersWithSlots({
@@ -269,6 +270,26 @@ export function TrainerProfileModal({
       ? countOpenDaySlots(todayDaySlots)
       : getTrainerTodaySlotsCount(data);
 
+  // iOS silently drops a pageSheet presented while another is still dismissing, so the next
+  // sheet opens from this Modal's onDismiss (fires once the dismiss animation has finished).
+  const pendingHandoffRef = useRef<(() => void) | null>(null);
+  const runPendingHandoff = () => {
+    const next = pendingHandoffRef.current;
+    pendingHandoffRef.current = null;
+    next?.();
+  };
+  const handoffToWizard = (openWizard: () => void) => {
+    if (Platform.OS !== "ios") {
+      onDismiss();
+      openWizard();
+      return;
+    }
+    pendingHandoffRef.current = openWizard;
+    onDismiss();
+    // Safety net in case onDismiss never fires (e.g. the sheet was already hidden).
+    setTimeout(runPendingHandoff, 1200);
+  };
+
   const openSchedule = () => {
     if (hideForMissingPin) {
       notify.info("This expert isn’t available right now.");
@@ -278,10 +299,7 @@ export function TrainerProfileModal({
       notify.info(bookability.message);
       return;
     }
-    requireAuth(() => {
-      onSchedule(data);
-      onDismiss();
-    }, {
+    requireAuth(() => handoffToWizard(() => onSchedule(data)), {
       intent: "book",
       messageKey: "guest.signInToBook",
       trainer: data,
@@ -299,10 +317,7 @@ export function TrainerProfileModal({
       notify.info(bookability.message);
       return;
     }
-    requireAuth(() => {
-      onInstant(data);
-      onDismiss();
-    }, {
+    requireAuth(() => handoffToWizard(() => onInstant(data)), {
       intent: "book",
       messageKey: "guest.signInToBook",
       trainer: data,
@@ -311,7 +326,13 @@ export function TrainerProfileModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onDismiss}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onDismiss}
+      onDismiss={runPendingHandoff}
+    >
       <View style={[styles.root, { paddingTop: pageSheetPaddingTop(insets) }]}>
         <View style={styles.header}>
           <Pressable onPress={onDismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">

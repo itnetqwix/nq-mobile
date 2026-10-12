@@ -69,7 +69,7 @@ export function HomeBannerStrip({ guest, onDeepLink }: Props) {
     };
   }, []);
 
-  const { data } = useCmsHomeStrip(guest, { refetchOnMount: "always" });
+  const { data } = useCmsHomeStrip(guest);
 
   const banner =
     (data ?? []).find((b) => !dismissedIds.includes(String(b._id))) || null;

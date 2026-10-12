@@ -798,7 +798,8 @@ export function ClipPlayer({
       if (!event.scrubbing) {
         enableScrubModeRef.current(false);
         // Overlay clear owned by scrubbing-end handoff (avoids blink before force paint).
-        applyPlayStateRef.current(pendingPlayRef.current);
+        pendingPlayRef.current = false;
+        applyPlayStateRef.current(false);
       }
     });
   }, [player, scrubAcceptLocked, scrubPaneIndex, scrubVideoId, mediaUri]);
@@ -884,7 +885,8 @@ export function ClipPlayer({
       /* ignore */
     }
     if (loadedRef.current) {
-      applyPlayStateRef.current(pendingPlayRef.current);
+      pendingPlayRef.current = false;
+      applyPlayStateRef.current(false);
     }
     return () => clearTimeout(clearTimer);
     // ponytail: intentionally omit `player` — remount mid-drag was clearing thumbs.
@@ -938,6 +940,15 @@ export function ClipPlayer({
     setMidPlayBuffering(stalling);
     onMidPlayBufferingRef.current?.(stalling);
   }, []);
+
+  useEffect(() => {
+    if (isPlaying) return;
+    if (midPlayWaitingTimerRef.current) {
+      clearTimeout(midPlayWaitingTimerRef.current);
+      midPlayWaitingTimerRef.current = null;
+    }
+    setMidPlayStall(false);
+  }, [isPlaying, setMidPlayStall]);
 
   const evaluateMidPlayBuffer = useCallback(() => {
     if (!loadedRef.current || playbackError) return;

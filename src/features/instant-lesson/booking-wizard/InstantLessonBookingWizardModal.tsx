@@ -10,16 +10,16 @@ import { space, useThemedStyles } from "../../../theme";
 import { navigateToWalletSecurity, navigateToWalletTopUp } from "../../../navigation/navigationRef";
 import type { InstantLessonBookingWizardModalProps } from "./types";
 import { useInstantLessonBookingWizard } from "./useInstantLessonBookingWizard";
-import { WizardHeader } from "./WizardHeader";
+import { WizardHeader } from "../../booking-core/components/WizardHeader";
 import { WizardStepMotion } from "./WizardStepMotion";
 import { WizardTitleBlock } from "./WizardTitleBlock";
-import { WizardStepClips } from "./steps/WizardStepClips";
+import { WizardStepClips } from "../../booking-core/components/WizardStepClips";
 import {
   WizardConfirmButton,
   WizardStepConfirm,
 } from "./steps/WizardStepConfirm";
 import { WizardStepDuration } from "./steps/WizardStepDuration";
-import { WizardStepPayment } from "./steps/WizardStepPayment";
+import { WizardStepPayment } from "../../booking-core/components/WizardStepPayment";
 
 /**
  * Trainee instant-lesson booking: duration → clips → review → pay & send (web parity).

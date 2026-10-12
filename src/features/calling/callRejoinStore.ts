@@ -28,10 +28,15 @@ type HeartbeatRecord = {
 
 let state: LastInterruptedSession | null = null;
 const listeners = new Set<() => void>();
+const activeLessonListeners = new Set<() => void>();
 let activeLesson: { lessonId: string; partnerName?: string } | null = null;
 
 function notify() {
   for (const cb of listeners) cb();
+}
+
+function notifyActiveLesson() {
+  for (const cb of activeLessonListeners) cb();
 }
 
 /**
@@ -111,9 +116,37 @@ export function getActiveCallLesson(): { lessonId: string; partnerName?: string 
   return activeLesson;
 }
 
+function subscribeActiveLesson(cb: () => void) {
+  activeLessonListeners.add(cb);
+  return () => activeLessonListeners.delete(cb);
+}
+
+function getActiveLessonSnapshot() {
+  return activeLesson;
+}
+
+/** Lets background bridges pause work while a live lesson owns the device. */
+export function useActiveCallLesson(): {
+  lessonId: string;
+  partnerName?: string;
+} | null {
+  return useSyncExternalStore(
+    subscribeActiveLesson,
+    getActiveLessonSnapshot,
+    getActiveLessonSnapshot
+  );
+}
+
 export function startCallHeartbeat(lessonId: string, partnerName?: string) {
   let stopped = false;
+  /**
+   * AsyncStorage writes can outlive the screen that started them. Serialize
+   * writes so graceful cleanup removes the heartbeat after the last write,
+   * instead of allowing an in-flight write to resurrect it after removeItem.
+   */
+  let writeQueue = Promise.resolve();
   activeLesson = { lessonId, partnerName };
+  notifyActiveLesson();
   setLiveLessonCrashContext({ lessonId });
   const write = () => {
     if (stopped) return;
@@ -123,17 +156,31 @@ export function startCallHeartbeat(lessonId: string, partnerName?: string) {
       updatedAt: Date.now(),
       context: getLiveLessonCrashContext(),
     };
-    AsyncStorage.setItem(HEARTBEAT_KEY, JSON.stringify(record)).catch(() => {});
+    writeQueue = writeQueue
+      .then(() => {
+        if (stopped) return;
+        return AsyncStorage.setItem(HEARTBEAT_KEY, JSON.stringify(record));
+      })
+      .catch(() => {
+        /* heartbeat telemetry is best-effort */
+      });
   };
   write();
   const interval = setInterval(write, HEARTBEAT_INTERVAL_MS);
   return function stopCallHeartbeat() {
     if (stopped) return;
     stopped = true;
-    if (activeLesson?.lessonId === lessonId) activeLesson = null;
+    if (activeLesson?.lessonId === lessonId) {
+      activeLesson = null;
+      notifyActiveLesson();
+    }
     clearLiveLessonCrashContext();
     clearInterval(interval);
-    AsyncStorage.removeItem(HEARTBEAT_KEY).catch(() => {});
+    writeQueue = writeQueue
+      .then(() => AsyncStorage.removeItem(HEARTBEAT_KEY))
+      .catch(() => {
+        /* cleanup is best-effort */
+      });
   };
 }
 

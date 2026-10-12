@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { haptics } from "../../../../lib/haptics";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { SkeletonGroup, TrainerBrowseCardSkeleton } from "../../../../components/ui";
+import { ErrorState, SkeletonGroup, TrainerBrowseCardSkeleton } from "../../../../components/ui";
 import { AccountType } from "../../../../constants/accountType";
 import { fetchSportCategories } from "../../../auth/api/masterApi";
 import { TrainerBrowseCard } from "../../../bookexpert/components/TrainerBrowseCard";
@@ -269,6 +269,8 @@ export function TraineeDiscoverDashboard({
   const {
     data: directoryPages,
     isLoading,
+    isError,
+    refetch,
     isRefetching,
     isFetchingNextPage,
     hasNextPage,
@@ -500,6 +502,8 @@ export function TraineeDiscoverDashboard({
           style={styles.loading}
           renderRow={() => <TrainerBrowseCardSkeleton />}
         />
+      ) : isError && mergedRows.length === 0 ? (
+        <ErrorState onRetry={() => void refetch()} />
       ) : mergedRows.length === 0 ? (
         selectedCategory && altCategories.length > 0 ? (
           <CategoryEmptySuggestions

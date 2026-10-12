@@ -1,4 +1,4 @@
-import React from "react";
+import React, { createContext, useContext, useEffect, useRef } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../theme";
 import { Icon, type IconName } from "@/components/ui";
@@ -144,7 +144,7 @@ export function ScheduleSessionSummary({
   );
 }
 
-type ActionFooterProps = {
+export type ActionFooterProps = {
   summary?: string;
   summaryHint?: string;
   label: string;
@@ -155,7 +155,7 @@ type ActionFooterProps = {
   finePrint?: string;
 };
 
-export function ScheduleActionFooter({
+export function ScheduleActionFooterView({
   summary,
   summaryHint,
   label,
@@ -164,11 +164,12 @@ export function ScheduleActionFooter({
   loading,
   testID,
   finePrint,
-}: ActionFooterProps) {
+  pinned,
+}: ActionFooterProps & { pinned?: boolean }) {
   const c = useThemeColors();
   const styles = useFooterStyles();
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, pinned && styles.rootPinned]}>
       {summary ? (
         <View style={styles.summaryBox}>
           <Icon name="checkmark-circle" size={22} color={c.success} />
@@ -197,6 +198,43 @@ export function ScheduleActionFooter({
       {finePrint ? <Text style={styles.finePrint}>{finePrint}</Text> : null}
     </View>
   );
+}
+
+/**
+ * The wizard modal provides a slot so the primary action stays pinned above the home
+ * indicator (Zomato-style pay bar) instead of scrolling away with the step content.
+ */
+export const ScheduleFooterSlotContext = createContext<
+  ((props: ActionFooterProps | null) => void) | null
+>(null);
+
+export function ScheduleActionFooter(props: ActionFooterProps) {
+  const setSlot = useContext(ScheduleFooterSlotContext);
+  const onPressRef = useRef(props.onPress);
+  onPressRef.current = props.onPress;
+  const { summary, summaryHint, label, disabled, loading, testID, finePrint } = props;
+
+  useEffect(() => {
+    if (!setSlot) return;
+    setSlot({
+      summary,
+      summaryHint,
+      label,
+      disabled,
+      loading,
+      testID,
+      finePrint,
+      onPress: () => onPressRef.current(),
+    });
+  }, [setSlot, summary, summaryHint, label, disabled, loading, testID, finePrint]);
+
+  useEffect(() => {
+    if (!setSlot) return;
+    return () => setSlot(null);
+  }, [setSlot]);
+
+  if (setSlot) return null;
+  return <ScheduleActionFooterView {...props} />;
 }
 
 function useHeroStyles() {
@@ -391,6 +429,7 @@ function useFooterStyles() {
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: palette.border,
       },
+      rootPinned: { marginTop: 0, borderTopWidth: 0, paddingTop: 0 },
       summaryBox: {
         flexDirection: "row",
         alignItems: "flex-start",

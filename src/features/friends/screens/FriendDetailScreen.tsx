@@ -10,7 +10,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { apiClient } from "../../../api/client";
 import {
   Avatar as SharedAvatar,
   Button,
@@ -20,7 +19,6 @@ import {
   Skeleton,
   SkeletonGroup,
 } from "../../../components/ui";
-import { API_ROUTES } from "../../../config/apiRoutes";
 import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, type AppColors, useThemeColors, useThemedStyles } from "../../../theme";
 import { ClipUploadModal } from "../../dashboard/components/locker/ClipUploadModal";
@@ -32,6 +30,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { AccountType } from "../../../constants/accountType";
 import { useAuth } from "../../auth/context/AuthContext";
 import { Icon } from "@/components/ui";
+import { fetchFriendClips, fetchFriendContent, fetchFriendGamePlans } from "../api/friendsApi";
 
 type FriendDetailProps = {
   friend: any;
@@ -75,17 +74,17 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
 
   const summaryQ = useQuery({
     queryKey: queryKeys.friends.content(friendId),
-    queryFn: async () => unwrap<any>(await apiClient.get(API_ROUTES.user.friendContent(friendId))),
+    queryFn: () => fetchFriendContent(friendId),
     enabled: !!friendId,
   });
   const clipsQ = useQuery({
     queryKey: queryKeys.friends.clips(friendId),
-    queryFn: async () => unwrap<any[]>(await apiClient.get(API_ROUTES.user.friendClips(friendId))),
+    queryFn: () => fetchFriendClips(friendId),
     enabled: !!friendId && summaryQ.data?.access?.canViewClips === true,
   });
   const plansQ = useQuery({
     queryKey: queryKeys.friends.gamePlans(friendId),
-    queryFn: async () => unwrap<any[]>(await apiClient.get(API_ROUTES.user.friendGamePlans(friendId))),
+    queryFn: () => fetchFriendGamePlans(friendId),
     enabled: !!friendId && summaryQ.data?.access?.canViewGamePlans !== false,
   });
 

@@ -24,7 +24,7 @@ describe("booking clips web parity", () => {
   });
 
   it("clips step has one continue CTA, no nested scroll, no blocking alert", () => {
-    const step = read("booking-wizard/steps/WizardStepClips.tsx");
+    const step = fs.readFileSync(path.join(__dirname, "../../booking-core/components/WizardStepClips.tsx"), "utf8");
     expect(step).toContain('testID="wizard-clips-continue"');
     expect(step).not.toContain("wizard-clips-skip");
     expect(step).not.toContain("ScrollView");

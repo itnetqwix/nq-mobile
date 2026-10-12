@@ -21,6 +21,12 @@ export async function unarchiveChatConversation(conversationId: string) {
   return res.data;
 }
 
+export async function fetchConversations(): Promise<any[]> {
+  const res = await apiClient.get(API_ROUTES.chat.conversations);
+  const body = (res as any)?.data ?? res;
+  return body?.data ?? body?.result ?? [];
+}
+
 export async function fetchArchivedConversations(): Promise<any[]> {
   const res = await apiClient.get(API_ROUTES.chat.archivedConversations);
   const body = (res as any)?.data ?? res;
@@ -239,4 +245,21 @@ export async function listScheduledMessages(): Promise<ScheduledMessage[]> {
 export async function cancelScheduledMessage(id: string) {
   const res = await apiClient.delete(API_ROUTES.chat.cancelScheduled(id));
   return res.data?.data ?? res.data?.result ?? res.data;
+}
+
+/** Create (or reuse) a 1:1 conversation; resolves to its id, or undefined if the server returned none. */
+export async function createOrGetConversation(userId: string): Promise<string | undefined> {
+  const res = await apiClient.post(API_ROUTES.chat.conversation, {
+    otherUserId: userId,
+    participantId: userId,
+  });
+  const body = (res as any)?.data ?? res;
+  const conversation = body?.data ?? body?.result ?? body;
+  const id = conversation?._id ?? conversation?.conversationId;
+  return id ? String(id) : undefined;
+}
+
+export async function fetchChatPolicy(partnerId: string): Promise<any | undefined> {
+  const res = await apiClient.get(API_ROUTES.chat.policy(partnerId));
+  return (res as any)?.data?.data ?? (res as any)?.data;
 }

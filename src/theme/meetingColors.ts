@@ -21,7 +21,8 @@ export const meetingColors = {
   success: "#22C55E",
   warning: "#F59E0B",
   danger: "#EF4444",
-  videoPlaceholder: "#111827",
+  /** Behind/before video frames: light so remounts match the white chrome. */
+  videoPlaceholder: "#f1f5f9",
   pipShadow: "rgba(0, 0, 0, 0.45)",
   /** Light in-call chrome: top band, bottom control bar and their controls. */
   chromeBg: "#ffffff",

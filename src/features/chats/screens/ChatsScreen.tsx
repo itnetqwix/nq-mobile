@@ -15,7 +15,6 @@ import {
   View,
 } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiClient } from "../../../api/client";
 import {
   Avatar as SharedAvatar,
   ChatRowSkeleton,
@@ -29,7 +28,6 @@ import {
 } from "../../../lib/lists/flatListPerf";
 import { useCombinedScroll } from "../../../lib/refresh/useCombinedScroll";
 import { useMorphRefresh } from "../../../lib/refresh/useMorphRefresh";
-import { API_ROUTES } from "../../../config/apiRoutes";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
@@ -62,14 +60,9 @@ import {
 } from "../lib/chatMediaUpload";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import type { TFunction } from "i18next";
-import { Icon } from "@/components/ui";
+import { ErrorState, Icon } from "@/components/ui";
+import { createOrGetConversation, fetchConversations } from "../api/chatActionsApi";
 import { isEncryptedChatContent } from "../crypto/chatEncryption";
-
-async function fetchConversations(): Promise<any[]> {
-  const res = await apiClient.get(API_ROUTES.chat.conversations);
-  const body = (res as any)?.data ?? res;
-  return body?.data ?? body?.result ?? [];
-}
 
 function formatLastMessagePreview(raw: string, t: TFunction): string {
   const s = String(raw ?? "").trim();
@@ -129,8 +122,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
     borderBottomColor: palette.border,
   },
   listTitle: {
-    fontSize: 17,
-    fontWeight: "700",
+    ...typography.titleSm,
     color: palette.brandNavy,
   },
   searchBar: {
@@ -394,7 +386,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
   const [showAllSelectedMembers, setShowAllSelectedMembers] = useState(false);
   const { isOnline } = useOnlinePresence();
 
-  const { data: conversations = [], isLoading, isRefetching, refetch } = useQuery({
+  const { data: conversations = [], isLoading, isError, isRefetching, refetch } = useQuery({
     queryKey: queryKeys.chats.conversations,
     queryFn: fetchConversations,
     staleTime: 15_000,
@@ -600,13 +592,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
   const openChatWithFriend = useCallback(async (friend: ChatPartner) => {
     setCreatingChat(true);
     try {
-      const res = await apiClient.post(API_ROUTES.chat.conversation, {
-        otherUserId: friend._id,
-        participantId: friend._id,
-      });
-      const body = (res as any)?.data ?? res;
-      const conversation = body?.data ?? body?.result ?? body;
-      const convId = conversation?._id ?? conversation?.conversationId;
+      const convId = await createOrGetConversation(friend._id);
       if (convId) {
         setShowNewChat(false);
         setFriendSearch("");
@@ -741,6 +727,8 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
         <View style={{ padding: space.md }}>
           <SkeletonGroup count={5} renderRow={() => <ChatRowSkeleton />} />
         </View>
+      ) : isError && conversations.length === 0 ? (
+        <ErrorState onRetry={() => void refetch()} />
       ) : debouncedSearch.trim().length >= 2 ? null : (
         <FlashList<any>
           data={filtered as any[]}

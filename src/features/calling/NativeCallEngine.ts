@@ -26,6 +26,9 @@ import {
 } from "react-native-webrtc";
 import type { Socket } from "socket.io-client";
 import InCallManager from "react-native-incall-manager";
+import NetInfo from "@react-native-community/netinfo";
+import * as Device from "expo-device";
+import { Platform } from "react-native";
 
 import { CALL_EVENTS } from "./callEvents";
 import { peerJoinAction } from "./rejoinHandshake";
@@ -81,6 +84,7 @@ export type NativeCallEngineEvents = {
     to_user: string;
     sessionId: string;
     peerId?: string;
+    reason?: "initial" | "reconnect";
   }) => void;
   /** Backend says both sides are in the room; safe to drive the lesson timer. */
   onBothJoined?: () => void;
@@ -140,6 +144,7 @@ export class NativeCallEngine {
   private pendingRemoteIce: RTCIceCandidateInit[] = [];
   private pendingRemoteOffer: RTCSessionDescriptionInit | null = null;
   private socketBindings: Array<() => void> = [];
+  private pendingConnectHandlers = new Set<() => void>();
   private disposed = false;
   private offerInFlight = false;
   private lastHandledJoinPeerId: string | null = null;
@@ -218,6 +223,7 @@ export class NativeCallEngine {
         void this.applyRemoteOffer(offer);
       }
       this.emitJoin();
+      void this.emitClientDiagnostics();
       this.setStatus("joining");
       if (__DEV__ && joinT0 > 0) {
         console.info(
@@ -337,6 +343,10 @@ export class NativeCallEngine {
 
     this.socketBindings.forEach((off) => off());
     this.socketBindings = [];
+    for (const handler of this.pendingConnectHandlers) {
+      this.socket.off("connect", handler);
+    }
+    this.pendingConnectHandlers.clear();
 
     this.pcGeneration += 1;
     this.detachAndClosePc(this.pc);
@@ -351,8 +361,7 @@ export class NativeCallEngine {
       /* noop */
     }
     this.localStream = null;
-    this.remoteStream = null;
-    this.remoteTrackIds.clear();
+    this.clearRemoteStream();
 
     try {
       InCallManager.stop();
@@ -469,36 +478,47 @@ export class NativeCallEngine {
     }
   }
 
-  /** Prefer ICE restart before tearing down the PC (less native churn). */
-  private tryIceRestart(): boolean {
-    const pc = this.pc as any;
-    if (!pc || this.disposed || this.rebuildInFlight) return false;
+  /** Restart ICE and explicitly renegotiate; `restartIce()` alone can stall on native iOS. */
+  private async tryIceRestart(): Promise<boolean> {
+    const pc = this.pc;
+    if (!pc || this.disposed || this.rebuildInFlight || this.offerInFlight) return false;
     if (pc.connectionState === "closed" || pc.signalingState === "closed") {
       return false;
     }
+    const gen = this.pcGeneration;
+    this.offerInFlight = true;
     try {
-      if (typeof pc.restartIce === "function") {
-        pc.restartIce();
-        log("ICE restart requested");
-        return true;
-      }
+      const offer = await pc.createOffer({ iceRestart: true });
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return false;
+      await pc.setLocalDescription(offer);
+      if (this.disposed || this.pc !== pc || this.pcGeneration !== gen) return false;
+      this.socket.emit(CALL_EVENTS.ON_OFFER, {
+        offer,
+        userInfo: this.buildUserInfo(),
+      });
+      log("ICE restart offer sent");
+      return true;
     } catch (err) {
-      log("ICE restart failed", err);
+      if (this.pc === pc && this.pcGeneration === gen) {
+        log("ICE restart failed", err);
+      }
+      return false;
+    } finally {
+      this.offerInFlight = false;
     }
-    return false;
   }
 
   private scheduleIceRecovery() {
     this.clearIceDisconnectTimer();
     const ms = LESSON_NETWORK_TIER_CONFIG[this.networkTier].iceRecoveryMs;
-    this.iceDisconnectTimer = setTimeout(() => {
+    this.iceDisconnectTimer = setTimeout(async () => {
       this.iceDisconnectTimer = null;
       const ice = (this.pc as any)?.iceConnectionState as string | undefined;
       if (
         !this.disposed &&
         (ice === "disconnected" || ice === "failed")
       ) {
-        if (this.tryIceRestart()) return;
+        if (await this.tryIceRestart()) return;
         log("ICE recovery — reconnecting peer after sustained disconnect");
         this.reconnectPeer("ice_timeout");
       }
@@ -581,6 +601,11 @@ export class NativeCallEngine {
          */
         try {
           const remainingVideo = this.remoteStream?.getVideoTracks()?.filter((t) => t.readyState !== "ended") ?? [];
+          try {
+            this.remoteStream?.removeTrack(track);
+          } catch {
+            /* already detached */
+          }
           if (track.kind === "video" && remainingVideo.length === 0 && !this.disposed) {
             this.events.onRemoteStream?.(this.remoteStream);
             this.setStatus("reconnecting");
@@ -948,7 +973,7 @@ export class NativeCallEngine {
       return;
     }
     if (!this.admitRebuild(trigger)) {
-      this.tryIceRestart();
+      void this.tryIceRestart();
       this.setStatus("reconnecting");
       this.deferRebuild(() => {
         const st = (this.pc as any)?.connectionState as string | undefined;
@@ -961,6 +986,7 @@ export class NativeCallEngine {
     this.pcGeneration += 1;
     this.detachAndClosePc(this.pc);
     this.pc = null;
+    this.clearRemoteStream();
     this.remoteTrackIds.clear();
     this.pendingRemoteIce = [];
     this.pendingRemoteOffer = null;
@@ -1001,6 +1027,7 @@ export class NativeCallEngine {
     this.pcGeneration += 1;
     this.detachAndClosePc(this.pc);
     this.pc = null;
+    this.clearRemoteStream();
     this.remoteTrackIds.clear();
     this.pendingRemoteIce = [];
     this.pendingRemoteOffer = null;
@@ -1067,7 +1094,7 @@ export class NativeCallEngine {
   private async applyRemoteOffer(
     offer: RTCSessionDescriptionInit,
     allowRebuild = true
-  ) {
+  ): Promise<void> {
     if (this.disposed) return;
     const blocked =
       !!this.pc &&
@@ -1135,6 +1162,23 @@ export class NativeCallEngine {
     }
   }
 
+  private clearRemoteStream() {
+    const stream = this.remoteStream;
+    this.remoteStream = null;
+    this.remoteTrackIds.clear();
+    if (!stream) return;
+    try {
+      stream.getTracks().forEach((track) => {
+        (track as { onended?: null }).onended = null;
+        track.stop();
+        stream.removeTrack(track);
+      });
+    } catch {
+      /* remote cleanup is best-effort */
+    }
+    this.events.onRemoteStream?.(null);
+  }
+
   /** Log renegotiation races; only surface real failures to the UI. */
   private emitSignalingError(err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
@@ -1158,7 +1202,34 @@ export class NativeCallEngine {
     if (this.socket.connected) {
       send();
     } else {
-      this.socket.once("connect", send);
+      this.queueConnectHandler(send);
+    }
+  }
+
+  /** Give ops the mobile environment snapshot that web clients already send. */
+  private async emitClientDiagnostics(): Promise<void> {
+    if (this.disposed || !this.socket.connected) return;
+    try {
+      const network = await NetInfo.fetch();
+      if (this.disposed || !this.socket.connected) return;
+      this.socket.emit("CLIENT_CALL_DIAGNOSTICS", {
+        sessionId: this.sessionId,
+        role: this.role === "Trainer" ? "trainer" : "trainee",
+        env: {
+          platform: Platform.OS,
+          os: Device.osVersion ?? null,
+          connectionType: network.type ?? null,
+          downlink: (() => {
+            const value = (network.details as { downlink?: unknown } | null | undefined)
+              ?.downlink;
+            return typeof value === "number" ? value : null;
+          })(),
+          hasRTCPeerConnection: true,
+          hasGetUserMedia: true,
+        },
+      });
+    } catch {
+      /* diagnostics must never affect call startup */
     }
   }
 
@@ -1173,8 +1244,18 @@ export class NativeCallEngine {
     if (this.socket.connected) {
       send();
     } else {
-      this.socket.once("connect", send);
+      this.queueConnectHandler(send);
     }
+  }
+
+  private queueConnectHandler(handler: () => void) {
+    if (this.disposed) return;
+    const wrapped = () => {
+      this.pendingConnectHandlers.delete(wrapped);
+      if (!this.disposed) handler();
+    };
+    this.pendingConnectHandlers.add(wrapped);
+    this.socket.on("connect", wrapped);
   }
 
   private buildUserInfo() {

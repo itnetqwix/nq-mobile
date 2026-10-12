@@ -13,7 +13,7 @@ import {
   isSessionEndedFromDeparture,
 } from "../../home/api/homeApi";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { reportOpsEvent } from "../../ops/opsEventsApi";
+import { reportLiveLessonJourneyEvent, reportOpsEvent } from "../../ops/opsEventsApi";
 import { SESSION_DEPARTURE_SOCKET_EVENTS } from "../../../lib/sessions/sessionContract";
 import { patchSessionInQueryCaches } from "../../../lib/queryInvalidation";
 import {
@@ -89,6 +89,16 @@ export function useMeetingPostCallFlow({
   const extensionResetRef = useRef(extensionReset);
   extensionResetRef.current = extensionReset;
 
+  useEffect(() => {
+    if (!lessonId) return;
+    reportLiveLessonJourneyEvent({
+      event_type: "LESSON_STARTED",
+      session_id: lessonId,
+      title: "Live lesson opened",
+      correlation_id: `mobile:lesson-started:${lessonId}`,
+    });
+  }, [lessonId]);
+
   const openHandoff = useCallback(async () => {
     setHandoffLoading(true);
     setHandoffOpen(true);
@@ -133,6 +143,12 @@ export function useMeetingPostCallFlow({
       setAwaitingPartnerEnd(false);
       postCallFlowStartedRef.current = true;
       setPostCallFlowStarted(true);
+      reportLiveLessonJourneyEvent({
+        event_type: "LESSON_ENDED",
+        session_id: lessonId,
+        title: endedByPeer ? "Partner ended the lesson" : "Lesson ended",
+        correlation_id: `mobile:lesson-ended:${lessonId}`,
+      });
       clearTraineeBooking();
       clearTrainerIncoming();
       refreshSessionsAfterLessonEnd();

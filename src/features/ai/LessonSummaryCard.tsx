@@ -7,8 +7,7 @@ import {
   View,
 } from "react-native";
 import { useThemeColors, space, radii, typography } from "../../theme";
-import { apiClient } from "../../api/client";
-import { API_ROUTES } from "../../config/apiRoutes";
+import { fetchLessonSummary } from "./aiApi";
 import { Icon } from "@/components/ui";
 
 type Props = {
@@ -26,9 +25,8 @@ export default function LessonSummaryCard({ sessionId, compact = false }: Props)
   useEffect(() => {
     if (!sessionId) return;
     setLoading(true);
-    apiClient
-      .get(API_ROUTES.ai.lessonSummary(sessionId))
-      .then((res) => setData(res.data?.result || null))
+    fetchLessonSummary(sessionId)
+      .then((result) => setData(result))
       .catch(() => setError(true))
       .finally(() => setLoading(false));
   }, [sessionId]);

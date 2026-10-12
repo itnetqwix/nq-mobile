@@ -88,6 +88,19 @@ describe("live lesson architecture", () => {
     expect(cache).toContain("ensureClipCached");
   });
 
+  it("pauses background CMS work while a live lesson owns the device", () => {
+    const cmsHome = fs.readFileSync(
+      path.join(__dirname, "../../content/hooks/useCmsHome.ts"),
+      "utf8"
+    );
+    const cmsRefresh = fs.readFileSync(
+      path.join(__dirname, "../../content/hooks/useCmsLiveRefresh.ts"),
+      "utf8"
+    );
+    expect(cmsHome).toContain("!liveLessonActive");
+    expect(cmsRefresh).toContain("!liveLessonActive");
+  });
+
   it("presence hook reacts to every leave signal the server sends", () => {
     const presence = read("useSessionPresence.ts");
     // A status the hook ignores is the "frozen tile, no message" bug: the

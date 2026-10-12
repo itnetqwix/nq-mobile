@@ -14,6 +14,7 @@ enum NativeLessonScreenRecorder {
   private static var micAudioInput: AVAssetWriterInput?
   private static var outputURL: URL?
   private static var sessionStarted = false
+  private static var wroteVideoSample = false
   private static var accepting = false
   private static var ownedCapture = false
 
@@ -144,8 +145,10 @@ enum NativeLessonScreenRecorder {
 
     var writer: AVAssetWriter?
     var url: URL?
+    var hadVideoSample = false
     writerQueue.sync {
       accepting = false
+      hadVideoSample = wroteVideoSample
       if sessionStarted, let w = assetWriter, w.status == .writing {
         videoInput?.markAsFinished()
         appAudioInput?.markAsFinished()
@@ -158,7 +161,10 @@ enum NativeLessonScreenRecorder {
       clearState()
     }
 
-    guard let writer, let url else {
+    if !hadVideoSample {
+      writer?.cancelWriting()
+    }
+    guard let writer, let url, hadVideoSample else {
       throw stopError ?? NSError(
         domain: "NetQwixMeeting",
         code: 3,
@@ -216,8 +222,10 @@ enum NativeLessonScreenRecorder {
     case .audioMic: input = micAudioInput
     @unknown default: input = nil
     }
-    if let input, input.isReadyForMoreMediaData {
-      input.append(sample)
+    if let input, input.isReadyForMoreMediaData, input.append(sample) {
+      if type == .video {
+        wroteVideoSample = true
+      }
     }
   }
 
@@ -309,5 +317,6 @@ enum NativeLessonScreenRecorder {
     micAudioInput = nil
     outputURL = nil
     sessionStarted = false
+    wroteVideoSample = false
   }
 }

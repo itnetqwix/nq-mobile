@@ -79,6 +79,12 @@ function build(scale: number) {
     body: mk(14, 22, "400", 0, FONT_REGULAR),
     label: mk(13, 18, "600", 0.1, FONT_SEMIBOLD),
     overline: mk(11, 16, "700", 0.6, FONT_BOLD),
+    /** Emphasised variants for dense UI (chips, tabs, inline errors). Same family as their regular siblings. */
+    bodyLgStrong: mk(16, 24, "600", 0, FONT_SEMIBOLD),
+    bodyMdStrong: mk(14, 22, "700", 0, FONT_BOLD),
+    labelStrong: mk(13, 18, "700", 0.1, FONT_BOLD),
+    captionStrong: mk(12, 16, "600", 0, FONT_SEMIBOLD),
+    micro: mk(11, 14, "600", 0, FONT_SEMIBOLD),
     caption: mk(12, 16, "400", 0, FONT_REGULAR),
     button: mk(15, 20, "700", 0.1, FONT_BOLD),
     monoNumber: mk(16, 20, "700", 1, FONT_MONO),

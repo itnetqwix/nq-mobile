@@ -33,8 +33,11 @@ export function useLessonNetworkOutagePause({
   const pausedByOutageRef = useRef(false);
 
   useEffect(() => {
+    let pauseTimer: ReturnType<typeof setTimeout> | null = null;
+
     if (!enabled || !isTrainer || !socket) {
       outageSinceRef.current = null;
+      pausedByOutageRef.current = false;
       return;
     }
 
@@ -45,25 +48,30 @@ export function useLessonNetworkOutagePause({
         outageSinceRef.current = Date.now();
       }
       const elapsed = Date.now() - outageSinceRef.current;
-      if (
-        elapsed >= OUTAGE_PAUSE_MS &&
-        timerStatus === "running" &&
-        !pausedByOutageRef.current
-      ) {
+      const pause = () => {
+        if (timerStatus !== "running" || pausedByOutageRef.current) return;
         socket.emit("LESSON_TIMER_PAUSE_REQUEST", {
           sessionId,
           reason: "network_outage",
         });
         pausedByOutageRef.current = true;
+      };
+      if (elapsed >= OUTAGE_PAUSE_MS) {
+        pause();
+      } else {
+        pauseTimer = setTimeout(pause, OUTAGE_PAUSE_MS - elapsed);
       }
-      return;
+    } else {
+      outageSinceRef.current = null;
+      if (pausedByOutageRef.current && timerStatus === "paused") {
+        socket.emit("LESSON_TIMER_RESUME_REQUEST", { sessionId });
+        pausedByOutageRef.current = false;
+      }
     }
 
-    outageSinceRef.current = null;
-    if (pausedByOutageRef.current && timerStatus === "paused") {
-      socket.emit("LESSON_TIMER_RESUME_REQUEST", { sessionId });
-      pausedByOutageRef.current = false;
-    }
+    return () => {
+      if (pauseTimer) clearTimeout(pauseTimer);
+    };
   }, [
     enabled,
     isTrainer,

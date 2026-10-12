@@ -13,7 +13,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { EmptyState, MorphRefreshScrollSurface, SkeletonGroup, TransactionRowSkeleton } from "../../../components/ui";
+import { EmptyState, ErrorState, MorphRefreshScrollSurface, SkeletonGroup, TransactionRowSkeleton } from "../../../components/ui";
 import {
   FLASHLIST_PERF_DEFAULTS,
 } from "../../../lib/lists/flatListPerf";
@@ -115,6 +115,7 @@ export function WalletActivityScreen() {
   const {
     data,
     isLoading,
+    isError,
     isRefetching,
     refetch,
     fetchNextPage,
@@ -142,6 +143,10 @@ export function WalletActivityScreen() {
         <SkeletonGroup count={6} gap={space.sm} renderRow={() => <TransactionRowSkeleton />} />
       </View>
     );
+  }
+
+  if (isError && rows.length === 0) {
+    return <ErrorState onRetry={() => void refetch()} />;
   }
 
   return (

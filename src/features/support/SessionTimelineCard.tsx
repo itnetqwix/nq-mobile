@@ -6,6 +6,7 @@ import { Pill } from "../../components/ui";
 import { fetchSessionTimeline } from "../calling/sessionLiveApi";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { Icon } from "@/components/ui";
+import { queryKeys } from "../../lib/queryKeys";
 
 type Props = {
   bookingId: string | undefined | null;
@@ -23,7 +24,7 @@ export function SessionTimelineCard({ bookingId, title = "Session timeline" }: P
   const styles = useStyles();
 
   const q = useQuery({
-    queryKey: ["sessionTimeline", bookingId],
+    queryKey: queryKeys.sessions.timeline(bookingId),
     queryFn: () => fetchSessionTimeline(bookingId!),
     enabled: !!bookingId,
     staleTime: 20_000,

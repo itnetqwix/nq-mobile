@@ -222,6 +222,16 @@ export function ScheduleStepPromo({
         />
       ) : null}
 
+      <View testID="schedule-cancellation-policy" style={styles.policyCard}>
+        <Text style={styles.policyTitle}>{t("scheduledBooking.policy.title")}</Text>
+        {(["beforeConfirm", "expertDeclines", "afterConfirm"] as const).map((k) => (
+          <View key={k} style={styles.policyRow}>
+            <Text style={styles.policyBullet}>•</Text>
+            <Text style={styles.policyText}>{t(`scheduledBooking.policy.${k}`)}</Text>
+          </View>
+        ))}
+      </View>
+
       <ScheduleActionFooter
         testID="schedule-promo-continue"
         label={t("scheduledBooking.promo.continue")}
@@ -262,8 +272,7 @@ function useStyles() {
         padding: space.md,
         backgroundColor: palette.input,
         color: palette.text,
-        fontSize: 16,
-        fontWeight: "600",
+        ...typography.bodyLgStrong,
       },
       inputError: { borderColor: palette.danger },
       applyBtn: {
@@ -297,6 +306,18 @@ function useStyles() {
       promoChipCodeOn: { color: palette.brandTextOn },
       promoChipLabel: { fontSize: 12, color: palette.textMuted, marginTop: 4 },
       promoChipLabelOn: { color: palette.brandTextOn + "CC" },
+      policyCard: {
+        padding: space.md,
+        borderRadius: radii.lg,
+        backgroundColor: palette.surfaceMuted,
+        borderWidth: 1,
+        borderColor: palette.border,
+        gap: space.xs,
+      },
+      policyTitle: { ...typography.label, color: palette.text },
+      policyRow: { flexDirection: "row", gap: space.xs },
+      policyBullet: { ...typography.bodySm, color: palette.textMuted },
+      policyText: { ...typography.bodySm, color: palette.textMuted, flex: 1, lineHeight: 19 },
       skipBtn: {
         alignItems: "center",
         paddingVertical: space.sm,

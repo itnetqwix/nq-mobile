@@ -65,7 +65,6 @@ import {
   SessionListSection,
   TraineeDiscoverDashboard,
 } from "../components/home";
-import { TraineePendingRequestsBanner } from "../components/trainee/TraineePendingRequestsBanner";
 import { TrainerDashboardHub } from "../components/trainer/TrainerDashboardHub";
 import { useTrainerSoftGate } from "../../verification/softGate/TrainerSoftGateContext";
 import AIFloatingButton from "../../ai/AIFloatingButton";
@@ -524,7 +523,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
           queryClient.refetchQueries({ queryKey: queryKeys.presence.onlineUsers }),
           queryClient.refetchQueries({ queryKey: queryKeys.presence.bookExpertOnline }),
           queryClient.refetchQueries({ queryKey: queryKeys.presence.topRatedExperts }),
-          queryClient.refetchQueries({ queryKey: ["trainersDirectory"] }),
+          queryClient.refetchQueries({ queryKey: queryKeys.trainer.directoryAll }),
           queryClient.refetchQueries({ queryKey: queryKeys.trainee.favorites }),
           queryClient.refetchQueries({ queryKey: queryKeys.content.home(false) }),
         );
@@ -732,7 +731,13 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
           profilePicture={(user as any)?.profile_picture}
           user={user as Record<string, unknown> | undefined}
           onSettings={() => openShell("settings")}
-          onPressProfilePhoto={() => void pickAndUploadProfilePhoto()}
+          onPressProfilePhoto={() => {
+            try {
+              navigation.getParent()?.navigate("Account" as never);
+            } catch {
+              void pickAndUploadProfilePhoto();
+            }
+          }}
           onViewTrainer={setProfileTrainer}
           onInstantBook={setWizardTrainer}
           onScheduleBook={setScheduleTrainer}
@@ -796,13 +801,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
                 </HomeSection>
               ) : null}
 
-              {!isTrainer && pendingSessions.length > 0 ? (
-                <TraineePendingRequestsBanner
-                  count={pendingSessions.length}
-                  onPress={() => openFeature("upcoming-sessions")}
-                />
-              ) : null}
-
+              {/* The pending-requests banner already sits at the top of the trainee home; the list below is the detail. */}
               {!isTrainer && (loadingSessions || pendingSessions.length > 0) ? (
                 <SessionListSection
                   title={t("dashboardHome.pendingSessionRequests")}

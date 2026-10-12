@@ -77,7 +77,8 @@
     "sessions": "Sessions",
     "chats": "Chats",
     "bookNow": "Book now",
-    "capture": "Capture"
+    "capture": "Capture",
+    "account": "Account"
   },
   "auth": {
     "signIn": "Sign in",
@@ -2040,6 +2041,8 @@
     "signInTitle": "Sign in required",
     "signInToContinue": "Create a free account or sign in to use this feature.",
     "signInToBook": "Sign in to book instant or scheduled sessions with an expert.",
+    "accountTitle": "Your account",
+    "accountBody": "Sign in to manage your profile, wallet, videos and settings.",
     "sessionsTitle": "Your sessions",
     "sessionsBody": "Sign in to view upcoming sessions, join calls, and manage bookings.",
     "chatsTitle": "Messages",
@@ -2224,6 +2227,12 @@
     "joinWithin": "Join within"
   },
   "scheduledBooking": {
+    "policy": {
+      "title": "Cancellation and refunds",
+      "beforeConfirm": "Cancel any time before your expert confirms for a full refund.",
+      "expertDeclines": "If your expert declines, cancels, or doesn't confirm by the start time, you're refunded in full.",
+      "afterConfirm": "After your expert confirms, contact support to change or cancel."
+    },
     "scheduleWith": "Schedule with {{name}}",
     "availabilityLoadError": "Could not load availability.",
     "requestSentTitle": "Session requested",
@@ -2241,6 +2250,8 @@
       "leadBanner": "Sessions must start at least {{hours}} hours from now so your expert can prepare.",
       "earliestLabel": "Earliest you can book",
       "pickDate": "Choose a day",
+      "moreDates": "Pick from full calendar (next {{days}} days)",
+      "hideCalendar": "Hide calendar",
       "today": "Today",
       "timesTitle": "Available times",
       "timesSub": "{{count}} slots in your timezone ({{tz}})",

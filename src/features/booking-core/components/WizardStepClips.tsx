@@ -1,11 +1,11 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { space, typography, useThemeColors } from "../../../../theme";
-import type { ClipRow } from "../../instantLessonClipsApi";
-import { CLIP_LIMIT_MESSAGE, MAX_CLIPS, clipsContinueLabel } from "../constants";
-import { useSharedStepStyles } from "../sharedStepStyles";
-import { LockerClipTile } from "../../components/LockerClipTile";
+import { space, typography, useThemeColors } from "../../../theme";
+import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
+import { CLIP_LIMIT_MESSAGE, MAX_CLIPS, clipsContinueLabel } from "../../instant-lesson/booking-wizard/constants";
+import { useSharedStepStyles } from "./sharedStepStyles";
+import { LockerClipTile } from "../../instant-lesson/components/LockerClipTile";
 import { Icon } from "@/components/ui";
 
 type Props = {
@@ -16,6 +16,8 @@ type Props = {
   onNext: () => void;
   /** Web parity: tiles lock only while a request is in flight. */
   submitting?: boolean;
+  /** Review-page mode: collapsible optional section, no Continue button (the pinned bar continues). */
+  embedded?: boolean;
 };
 
 /** Web InstantClipsStep parity — the wizard's page sheet scrolls, so no nested list. */
@@ -26,11 +28,14 @@ export function WizardStepClips({
   onToggleClip,
   onNext,
   submitting = false,
+  embedded = false,
 }: Props) {
   const c = useThemeColors();
   const sharedStepStyles = useSharedStepStyles();
   // Root toasts render beneath the page-sheet Modal, so the limit notice lives inline.
   const [limitHint, setLimitHint] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const showBody = !embedded || expanded;
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
     if (hintTimer.current) clearTimeout(hintTimer.current);
@@ -52,17 +57,31 @@ export function WizardStepClips({
 
   return (
     <View testID="wizard-step-clips" style={sharedStepStyles.card}>
-      <View style={styles.headerRow}>
+      <Pressable
+        onPress={embedded ? () => setExpanded((v) => !v) : undefined}
+        disabled={!embedded}
+        accessibilityRole={embedded ? "button" : undefined}
+        accessibilityState={embedded ? { expanded } : undefined}
+        style={styles.headerRow}
+      >
         <Text style={sharedStepStyles.sectionTitle}>Videos (optional)</Text>
-        <Text style={sharedStepStyles.mutedSmall}>
-          {selectedClipIds.length}/{MAX_CLIPS}
+        <View style={styles.headerRight}>
+          <Text style={sharedStepStyles.mutedSmall}>
+            {selectedClipIds.length}/{MAX_CLIPS}
+          </Text>
+          {embedded ? (
+            <Icon name={expanded ? "chevron-up" : "chevron-down"} size={18} color={c.textMuted} />
+          ) : null}
+        </View>
+      </Pressable>
+      {showBody ? (
+        <Text style={sharedStepStyles.muted}>
+          Pick up to {MAX_CLIPS} clips from your locker, including videos shared with you.
+          {embedded ? "" : " You'll review everything before payment on the next steps."}
         </Text>
-      </View>
-      <Text style={sharedStepStyles.muted}>
-        Pick up to {MAX_CLIPS} clips from your locker, including videos shared with you.
-        You'll review everything before payment on the next steps.
-      </Text>
+      ) : null}
 
+      {!embedded ? (
       <Pressable
         testID="wizard-clips-continue"
         style={[sharedStepStyles.primaryBtn, submitting && sharedStepStyles.btnDisabled]}
@@ -75,8 +94,9 @@ export function WizardStepClips({
         </Text>
         <Icon name="arrow-forward" size={18} color={c.brandTextOn} />
       </Pressable>
+      ) : null}
 
-      {clipsQuery.isLoading ? (
+      {!showBody ? null : clipsQuery.isLoading ? (
         <ActivityIndicator color={c.iconPrimary} style={{ marginVertical: space.lg }} />
       ) : clipsQuery.isError ? (
         <View style={{ gap: space.xs }}>
@@ -131,6 +151,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: space.sm,
   },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: space.xs },
   grid: {
     marginTop: space.sm,
     flexDirection: "row",

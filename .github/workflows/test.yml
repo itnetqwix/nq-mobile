@@ -15,6 +15,12 @@ jobs:
           node-version: "20"
           cache: npm
       - run: npm ci --legacy-peer-deps
+      - name: TypeScript (no new errors vs baseline)
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: App unit tests (live-lesson suites have their own scripts)
+        run: npm run test:app
       - run: npm run sync:api-contract
       - name: OpenAPI contract artifact
         run: test -f docs/openapi.mobile.json

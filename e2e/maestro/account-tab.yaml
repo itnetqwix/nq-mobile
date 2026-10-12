@@ -1,0 +1,25 @@
+# Account tab: profile card and shortcuts are reachable from the tab bar.
+# Requires a staging trainee account.
+appId: ${APP_ID}
+env:
+  TRAINEE_EMAIL: ${TRAINEE_EMAIL}
+  TRAINEE_PASSWORD: ${TRAINEE_PASSWORD}
+---
+- launchApp
+- runFlow:
+    file: flows/login-trainee.yaml
+    env:
+      TRAINEE_EMAIL: ${TRAINEE_EMAIL}
+      TRAINEE_PASSWORD: ${TRAINEE_PASSWORD}
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible:
+      id: "account-screen"
+    timeout: 20000
+- assertVisible: "Wallet"
+- assertVisible: "Settings"
+- tapOn: "Wallet"
+- extendedWaitUntil:
+    visible: "Add funds"
+    timeout: 20000
+    optional: true

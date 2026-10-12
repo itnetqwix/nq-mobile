@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { space, typography, useThemeColors } from "../../../theme";
+import { AmbientGlow } from "../../../components/splash/AmbientGlow";
 import type { AuthScreenParams } from "../types/authIntent";
 
 type Props = {
@@ -31,6 +32,7 @@ export function AuthModalChrome({ children }: Props) {
       edges={["top", "bottom"]}
       style={[styles.root, { backgroundColor: c.background }]}
     >
+      <AmbientGlow color={c.brandAccent} intensity={0.16} />
       {contextMessage ? (
         <View style={[styles.contextBanner, { backgroundColor: c.brandAccentSubtle }]}>
           <Text style={[styles.contextText, { color: c.brandNavy }]}>{contextMessage}</Text>

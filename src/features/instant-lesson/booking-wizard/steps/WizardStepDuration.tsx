@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { INSTANT_LESSON_DURATIONS } from "../constants";
-import { useSharedStepStyles } from "../sharedStepStyles";
+import { useSharedStepStyles } from "../../../booking-core/components/sharedStepStyles";
 import { PricingBreakdownSummary } from "../../../payments/PricingBreakdownSummary";
 import type { PricingQuote } from "../../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../../payments/pricingTypes";

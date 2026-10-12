@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ClipThumbnailImage } from "../../../components/ui";
 import { radii, typography, useThemedStyles } from "../../../theme";
-import type { ClipRow } from "../instantLessonClipsApi";
+import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
 
 const THUMB = 48;
 

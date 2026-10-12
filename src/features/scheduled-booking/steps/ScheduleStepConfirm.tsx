@@ -13,8 +13,7 @@ import {
   ScheduleInfoChip,
   ScheduleStepHero,
 } from "../components/ScheduleStepChrome";
-import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
-import { AttachedClipsRow } from "../../instant-lesson/components/ReviewClipChip";
+import { AttachedClipsRow, type ClipRow } from "../../booking-core";
 
 type PromoResult = {
   valid: boolean;
@@ -223,15 +222,13 @@ function useStyles() {
         alignItems: "center",
       },
       summaryKey: {
-        fontSize: 13,
-        fontWeight: "600",
+        ...typography.label,
         color: palette.textMuted,
         width: 84,
       },
       summaryValue: {
         flex: 1,
-        fontSize: 15,
-        fontWeight: "700",
+        ...typography.button,
         color: palette.text,
         lineHeight: 20,
       },

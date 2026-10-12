@@ -254,14 +254,23 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
    * left running only if the app itself dies before this cleanup can run.
    */
   useEffect(() => {
-    if (!peer || !lessonId) return;
+    if (
+      !peer ||
+      !lessonId ||
+      isLoading ||
+      permState !== "granted" ||
+      !me ||
+      !mediaPrefsReady
+    ) {
+      return;
+    }
     const stop = startCallHeartbeat(String(lessonId), peerNameRef.current);
     stopHeartbeatRef.current = stop;
     return () => {
       stop();
       if (stopHeartbeatRef.current === stop) stopHeartbeatRef.current = null;
     };
-  }, [peer, lessonId]);
+  }, [isLoading, lessonId, mediaPrefsReady, me, peer, permState]);
 
   if (isLoading || permState === "checking" || !me || !mediaPrefsReady) {
     return <MeetingConnectingGate />;

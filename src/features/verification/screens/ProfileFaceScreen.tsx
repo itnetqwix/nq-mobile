@@ -31,6 +31,7 @@ import {
   createFaceLivenessSession,
   updateVerificationProfile,
 } from "../verificationApi";
+import { queryKeys } from "../../../lib/queryKeys";
 
 type Props = { onDone: () => void };
 
@@ -69,7 +70,7 @@ export function ProfileFaceScreen({ onDone }: Props) {
   });
 
   const { data: categories = [], isLoading: catsLoading } = useQuery({
-    queryKey: ["sportCategories"],
+    queryKey: queryKeys.master.sportCategories,
     queryFn: fetchSportCategories,
     staleTime: 300_000,
   });

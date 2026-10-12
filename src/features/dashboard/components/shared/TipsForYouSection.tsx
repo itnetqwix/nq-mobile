@@ -45,7 +45,6 @@ export function TipsForYouSection({ guest = false, onDeepLink, trainerContext }:
     refetch,
   } = useCmsHomeTips(guest, {
     enabled: guest || status === "signedIn",
-    refetchOnMount: "always",
   });
 
   const contextualTips = useMemo(() => {

@@ -106,6 +106,7 @@ describe("live lesson edge coverage (QA #7–12)", () => {
       const hook = read("hooks/useLessonNetworkOutagePause.ts");
       expect(hook).toContain("OUTAGE_PAUSE_MS = 45_000");
       expect(hook).toContain("network_outage");
+      expect(hook).toContain("setTimeout(pause");
     });
 
     it("disables adaptive network + banner during leave teardown", () => {

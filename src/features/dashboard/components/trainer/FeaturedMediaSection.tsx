@@ -10,9 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { apiClient } from "../../../../api/client";
 import { Button, Card, FormField } from "../../../../components/ui";
-import { API_ROUTES } from "../../../../config/apiRoutes";
 import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
 import { getS3ImageUrl } from "../../../../lib/imageUtils";
 import { brandImages } from "@/constants/images";
@@ -21,6 +19,7 @@ import { radii, space, typography, useThemeColors, useThemedStyles } from "../..
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { fetchStorageInfo, putProfile } from "../../../home/api/homeApi";
 import { Icon } from "@/components/ui";
+import { requestFeaturedUploadUrl } from "../../api/featuredMediaApi";
 
 export type FeaturedMediaItem = {
   title: string;
@@ -133,13 +132,12 @@ export function FeaturedMediaSection({ user, onUpdated }: Props) {
       } catch {
         /* server still enforces */
       }
-      const signRes = await apiClient.post(API_ROUTES.common.featuredContentUploadUrl, {
+      const uploadInfo = await requestFeaturedUploadUrl({
         filename: fileName,
         fileType: mimeType,
         thumbnail: mediaType === "video" ? "image/jpeg" : mimeType,
         title: title.trim(),
       });
-      const uploadInfo = signRes.data?.data ?? signRes.data;
       const presignedUrl: string | undefined = uploadInfo?.url;
       if (!presignedUrl) throw new Error("Server did not return an upload URL.");
 

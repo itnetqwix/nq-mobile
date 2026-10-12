@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useActiveCallLesson } from "../calling/callRejoinStore";
 
 import { useAuth } from "../auth/context/AuthContext";
 import { acceptLegalDocuments, pendingLegalSlugsFromManifest } from "./api/userLegalApi";
@@ -87,11 +88,12 @@ export function LegalReconsentGate() {
   /** Slugs the backend reported on a 409 — shown even if the manifest cache is stale. */
   const [forcedSlugs, setForcedSlugs] = useState<CmsLegalSlug[]>([]);
   const queryClient = useQueryClient();
+  const liveLessonActive = useActiveCallLesson() != null;
 
   const { data: manifest } = useQuery({
     queryKey: queryKeys.content.cmsManifest,
     queryFn: fetchCmsManifest,
-    enabled: status === "signedIn",
+    enabled: status === "signedIn" && !liveLessonActive,
     staleTime: 30_000,
   });
 

@@ -103,6 +103,7 @@ export type MainTabParamList = {
         open?: ChatTabOpenPayload;
       }
     | undefined;
+  Account: undefined;
   BookNow: undefined;
   Capture: undefined;
 };

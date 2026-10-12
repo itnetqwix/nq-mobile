@@ -41,6 +41,10 @@ export async function blockUserById(userId: string, reason?: string): Promise<vo
   await apiClient.post(API_ROUTES.user.blockUser, { userId, reason });
 }
 
+export async function reportUserById(userId: string, reason: string): Promise<void> {
+  await apiClient.post(API_ROUTES.user.reportUser, { userId, reason });
+}
+
 export async function unblockUserById(userId: string): Promise<void> {
   /**
    * Send the userId in both body and query string — different backend

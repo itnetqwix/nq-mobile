@@ -3,10 +3,9 @@ import { Alert } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { apiClient } from "../../api/client";
-import { API_ROUTES } from "../../config/apiRoutes";
 import { unwrapApiData } from "../../lib/http/unwrapApiData";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
+import { fetchWaitlistJoined, setWaitlistJoined } from "./waitlistApi";
 
 const key = (trainerId: string) => ["waitlist", trainerId] as const;
 
@@ -14,18 +13,14 @@ const key = (trainerId: string) => ["waitlist", trainerId] as const;
 export function WaitlistToggle({ trainerId }: { trainerId: string }) {
   const { t } = useAppTranslation();
   const queryClient = useQueryClient();
-  const url = API_ROUTES.waitlist.trainer(trainerId);
 
   const status = useQuery({
     queryKey: key(trainerId),
-    queryFn: async () => unwrapApiData<{ joined: boolean }>(await apiClient.get(url))?.joined ?? false,
+    queryFn: () => fetchWaitlistJoined(trainerId),
   });
 
   const toggle = useMutation({
-    mutationFn: async (join: boolean) => {
-      const res = join ? await apiClient.post(url) : await apiClient.delete(url);
-      return unwrapApiData<{ joined: boolean }>(res)?.joined ?? join;
-    },
+    mutationFn: (join: boolean) => setWaitlistJoined(trainerId, join),
     onSuccess: (joined) => queryClient.setQueryData(key(trainerId), joined),
     onError: (err) => Alert.alert(t("waitlist.join"), getApiErrorMessage(err, "Could not update waitlist.")),
   });

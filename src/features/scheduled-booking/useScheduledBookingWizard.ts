@@ -33,10 +33,9 @@ import { navigateToWalletTopUp } from "../../navigation/navigationRef";
 import { bookScheduledSession, fetchDayAvailability, holdScheduledSlot, validateSlotRange } from "./scheduledBookingApi";
 import {
   addTraineeClipsToBookedSession,
-  fetchMyClipsForBooking,
-} from "../instant-lesson/instantLessonClipsApi";
-import { parseInstantBookingMeta } from "../instant-lesson/booking-wizard/parseInstantBookingLessonId";
-import { MAX_CLIPS } from "../instant-lesson/booking-wizard/constants";
+  parseInstantBookingMeta,
+  useBookingClips,
+} from "../booking-core";
 import {
   buildStartCandidates,
   formatDisplayTime,
@@ -74,6 +73,7 @@ import { clearPendingPayment } from "../../lib/pendingPaymentGuard";
 import { emitLegalRecheck } from "../../lib/legal/legalRecheckEvents";
 import { fetchLegalAcceptanceStatus } from "../content/api/userLegalApi";
 import { usePackageCreditFor } from "../packages/packagesApi";
+import { useBookingPromo, useBookingPayment } from "../booking-core";
 
 export type ScheduledTrainer = Record<string, unknown> | null;
 
@@ -106,27 +106,30 @@ export function useScheduledBookingWizard({
   );
   const [selectedStartIso, setSelectedStartIso] = useState<string | null>(null);
   const [durationMinutes, setDurationMinutesState] = useState(30);
-  const [selectedClipIds, setSelectedClipIds] = useState<string[]>([]);
-  const [couponCode, setCouponCode] = useState("");
-  const [couponError, setCouponError] = useState("");
-  const [promoValidating, setPromoValidating] = useState(false);
-  const [promoResult, setPromoResult] = useState<{
-    valid: boolean;
-    discount_amount?: number;
-    final_amount?: number;
-    display_label?: string;
-    sponsor_type?: "platform" | "trainer";
-  } | null>(null);
-  const [visiblePromos, setVisiblePromos] = useState<any[]>([]);
-  const [paymentIntentId, setPaymentIntentId] = useState<string | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<"wallet" | "card" | "mixed" | undefined>();
-  const [pinSessionToken, setPinSessionToken] = useState<string | undefined>();
-  const [walletAmount, setWalletAmount] = useState<number | undefined>();
-  const [quoteId, setQuoteId] = useState<string | undefined>();
-  const [chargingPrice, setChargingPrice] = useState(0);
-  const [pricingQuote, setPricingQuote] = useState<PricingQuote | null>(null);
+  const {
+    paymentIntentId,
+    setPaymentIntentId,
+    paymentMethod,
+    pinSessionToken,
+    walletAmount,
+    quoteId,
+    setQuoteId,
+    chargingPrice,
+    setChargingPrice,
+    pricingQuote,
+    setPricingQuote,
+    handlePaymentComplete,
+    resetPayment,
+  } = useBookingPayment();
   const [trainerTimezone, setTrainerTimezone] = useState<string | null>(null);
   const [stepTransitioning, setStepTransitioning] = useState(false);
+  /** Set after the request is sent; the modal swaps the wizard for the confirmation view. */
+  const [booked, setBooked] = useState<{
+    startsAt: Date;
+    endsAt?: Date;
+    summary: string;
+    durationMinutes: number;
+  } | null>(null);
 
   const tid = trainerIdOf(trainer);
   const smartScheduleQuery = useQuery({
@@ -149,32 +152,6 @@ export function useScheduledBookingWizard({
     return d.isValid ? d.toISODate()! : selectedDate.split("T")[0]!;
   }, [selectedDate, traineeTz]);
 
-  const setDurationMinutes = useCallback((minutes: number) => {
-    setDurationMinutesState(minutes);
-    setPromoResult(null);
-    setCouponError("");
-  }, []);
-
-  const resetWizard = useCallback(() => {
-    setStep("datetime");
-    setSelectedDate(DateTime.now().setZone(traineeTz).toISODate()!);
-    setSelectedStartIso(null);
-    setDurationMinutesState(30);
-    setSelectedClipIds([]);
-    setCouponCode("");
-    setCouponError("");
-    setPromoResult(null);
-    setPaymentIntentId(null);
-    setPaymentMethod(undefined);
-    setPinSessionToken(undefined);
-    setQuoteId(undefined);
-    setChargingPrice(0);
-    setTrainerTimezone(null);
-  }, [traineeTz]);
-
-  useEffect(() => {
-    if (!visible) resetWizard();
-  }, [visible, resetWizard]);
 
   const preferredStageRef = useRef<"idle" | "date" | "done">("idle");
   useEffect(() => {
@@ -191,17 +168,6 @@ export function useScheduledBookingWizard({
     if (wanted) setDurationMinutesState(wanted);
   }, [visible, preferredStartIso, preferredDurationMinutes, traineeTz]);
 
-  useEffect(() => {
-    if (visible) {
-      const promoUrl = tid
-        ? `${API_ROUTES.promo.visible}?trainer_id=${encodeURIComponent(tid)}`
-        : API_ROUTES.promo.visible;
-      apiClient
-        .get(promoUrl)
-        .then((res: any) => setVisiblePromos(res?.data?.data || []))
-        .catch(() => {});
-    }
-  }, [visible, tid]);
 
   const dayAvailabilityQuery = useQuery({
     queryKey: queryKeys.scheduled.checkSlot(tid, bookedDateIso, traineeTz),
@@ -218,28 +184,6 @@ export function useScheduledBookingWizard({
     staleTime: 30_000,
     refetchInterval: visible && step === "datetime" ? 60_000 : false,
   });
-
-  const clipsQuery = useQuery({
-    queryKey: queryKeys.instant.wizardClips,
-    queryFn: fetchMyClipsForBooking,
-    enabled: visible,
-    staleTime: 30_000,
-  });
-
-  const flatClips = clipsQuery.data ?? [];
-  const selectedClips = useMemo(
-    () => flatClips.filter((clip) => selectedClipIds.includes(String(clip._id))),
-    [flatClips, selectedClipIds]
-  );
-
-  const toggleClip = useCallback((id: string) => {
-    setSelectedClipIds((prev) => {
-      if (prev.includes(id)) return prev.filter((x) => x !== id);
-      // WizardStepClips shows the limit notice inline; this is the state guard.
-      if (prev.length >= MAX_CLIPS) return prev;
-      return [...prev, id];
-    });
-  }, []);
 
   const slotWindows: SlotWindow[] = useMemo(() => {
     const slots = dayAvailabilityQuery.data?.availableSlots ?? [];
@@ -274,7 +218,7 @@ export function useScheduledBookingWizard({
     }
     setSelectedStartIso(match.toISO());
     // Rebook one-tap: time + length are known, go straight to the checkout steps.
-    setStep("clips");
+    setStep("promo");
   }, [
     preferredStartIso,
     startCandidates,
@@ -457,54 +401,51 @@ export function useScheduledBookingWizard({
     [hourlyRate, durationMinutes]
   );
 
-  const checkoutPreviewQuery = useQuery({
-    queryKey: queryKeys.referral.checkoutPreview(
-      "scheduled",
-      expectedPrice,
-      couponCode.trim(),
-      tid
-    ),
-    queryFn: () =>
-      postReferralPreviewCheckout({
-        amount: expectedPrice,
-        booking_type: "scheduled",
-        coupon_code: couponCode.trim() || undefined,
-        trainer_id: tid || undefined,
-      }),
-    enabled: visible && expectedPrice > 0,
-    staleTime: 20_000,
-  });
+  const { selectedClipIds, clipsQuery, flatClips, selectedClips, toggleClip, resetClips } =
+    useBookingClips(visible);
 
-  const promoDiscountAmount = useMemo(() => {
-    const preview = checkoutPreviewQuery.data?.promoDiscount;
-    if (preview != null && preview > 0) return Number(preview);
-    if (promoResult?.valid && promoResult.discount_amount != null) {
-      return Number(promoResult.discount_amount);
-    }
-    return 0;
-  }, [checkoutPreviewQuery.data, promoResult]);
+  const {
+    couponCode,
+    setCouponCode,
+    couponError,
+    setCouponError,
+    promoValidating,
+    promoResult,
+    visiblePromos,
+    validateCoupon,
+    handleApplyPromo,
+    handleRemovePromo,
+    clearPromoResult,
+    resetPromo,
+    promoDiscountAmount,
+    promoSponsorType,
+    promoLabel,
+    payableAmount,
+  } = useBookingPromo({ visible, bookingType: "scheduled", trainerId: tid, expectedPrice });
 
-  const promoSponsorType = useMemo(
-    () =>
-      promoSponsorFromResult(promoResult) ??
-      checkoutPreviewQuery.data?.promoSponsorType ??
-      undefined,
-    [promoResult, checkoutPreviewQuery.data]
+  const setDurationMinutes = useCallback(
+    (minutes: number) => {
+      setDurationMinutesState(minutes);
+      clearPromoResult();
+    },
+    [clearPromoResult]
   );
 
-  const promoLabel = useMemo(
-    () => promoDisplayLabel(promoSponsorType, promoResult?.display_label),
-    [promoSponsorType, promoResult?.display_label]
-  );
+  const resetWizard = useCallback(() => {
+    setStep("datetime");
+    setSelectedDate(DateTime.now().setZone(traineeTz).toISODate()!);
+    setSelectedStartIso(null);
+    setDurationMinutesState(30);
+    resetClips();
+    resetPromo();
+    setBooked(null);
+    resetPayment();
+    setTrainerTimezone(null);
+  }, [traineeTz, resetPromo, resetClips, resetPayment]);
 
-  const payableAmount = useMemo(() => {
-    const preview = checkoutPreviewQuery.data;
-    if (preview?.finalPrice != null) return Number(preview.finalPrice);
-    if (promoResult?.valid && promoResult.final_amount != null) {
-      return Number(promoResult.final_amount);
-    }
-    return expectedPrice;
-  }, [checkoutPreviewQuery.data, promoResult, expectedPrice]);
+  useEffect(() => {
+    if (!visible) resetWizard();
+  }, [visible, resetWizard]);
 
   const preQuoteAmount = payableAmount;
 
@@ -513,7 +454,7 @@ export function useScheduledBookingWizard({
 
   const { quote: durationPreviewQuote, quoteLoading: durationQuoteLoading } =
     useSessionPricingQuote({
-      enabled: visible && (step === "duration" || step === "promo") && !!tid,
+      enabled: visible && step === "promo" && !!tid,
       productType: "session_booking",
       trainerId: tid,
       expectedPrice,
@@ -551,82 +492,7 @@ export function useScheduledBookingWizard({
   }, [promoDiscountAmount, promoSponsorType]);
 
 
-  const validateCoupon = useCallback(() => {
-    if (couponCode.length > 50) {
-      setCouponError("Promo code cannot exceed 50 characters.");
-      return false;
-    }
-    setCouponError("");
-    return true;
-  }, [couponCode]);
 
-  const handleApplyPromo = useCallback(async (codeOverride?: string) => {
-    const code = (codeOverride ?? couponCode).trim();
-    if (!code) {
-      setCouponError("Please enter a promo code.");
-      return;
-    }
-    if (code.length > 50) {
-      setCouponError("Promo code cannot exceed 50 characters.");
-      return;
-    }
-    if (codeOverride) {
-      setCouponCode(codeOverride);
-    }
-    setPromoValidating(true);
-    try {
-      const res = await apiClient.post(API_ROUTES.promo.validate, {
-        code,
-        booking_type: "scheduled",
-        amount: expectedPrice,
-        trainer_id: tid || undefined,
-      });
-      const data = res?.data;
-      if (data?.valid) {
-        setPromoResult(data);
-        setCouponError("");
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.referral.checkoutPreview("scheduled", expectedPrice, code, tid),
-        });
-      } else {
-        setPromoResult(null);
-        setCouponError(data?.reason || "Invalid promo code.");
-      }
-    } catch (err) {
-      setPromoResult(null);
-      // Generic "Failed to validate…" hid the real cause (401 / network / 500).
-      setCouponError(getApiErrorMessage(err, "Failed to validate promo code."));
-    } finally {
-      setPromoValidating(false);
-    }
-  }, [couponCode, expectedPrice, tid, queryClient]);
-
-  const handleRemovePromo = useCallback(() => {
-    setCouponCode("");
-    setPromoResult(null);
-    setCouponError("");
-  }, []);
-
-  const handlePaymentComplete = useCallback(
-    (payload: {
-      paymentIntentId: string | null;
-      chargingPrice: number;
-      paymentMethod?: "wallet" | "card" | "mixed";
-      walletAmount?: number;
-      pinSessionToken?: string;
-      quoteId?: string;
-      pricingQuote?: PricingQuote | null;
-    }) => {
-      setPaymentIntentId(payload.paymentIntentId);
-      setChargingPrice(payload.chargingPrice);
-      setPaymentMethod(payload.paymentMethod);
-      setWalletAmount(payload.walletAmount);
-      setPinSessionToken(payload.pinSessionToken);
-      setQuoteId(payload.quoteId ?? payload.pricingQuote?.quoteId);
-      if (payload.pricingQuote) setPricingQuote(payload.pricingQuote);
-    },
-    []
-  );
 
   /** Close the sheet and open the re-consent gate before any card charge. Fails open — the API still gates. */
   const blockedByLegalReconsent = useCallback(async () => {
@@ -651,15 +517,6 @@ export function useScheduledBookingWizard({
           return;
         }
         if (tid) track("slot_selected", { trainer_id: tid, props: { start: selectedStartIso } });
-      }
-      if (step === "duration") {
-        if (!selectedStart) {
-          Alert.alert(
-            t("scheduledBooking.alerts.selectTimeTitle"),
-            t("scheduledBooking.alerts.selectTimeGoBack")
-          );
-          return;
-        }
         if (!availableDurations.length) {
           Alert.alert(
             t("scheduledBooking.alerts.noDurationsTitle"),
@@ -667,13 +524,6 @@ export function useScheduledBookingWizard({
           );
           return;
         }
-        const slotOk = await validateCurrentSlot();
-        if (!slotOk.ok) {
-          handleSlotUnavailable(slotOk.message);
-          return;
-        }
-      }
-      if (step === "clips") {
         const slotOk = await validateCurrentSlot();
         if (!slotOk.ok) {
           handleSlotUnavailable(slotOk.message);
@@ -877,39 +727,17 @@ export function useScheduledBookingWizard({
         type: NOTIFICATION_TYPES.TRANSCATIONAL,
       });
       const startJs = selectedStart?.toJSDate();
-      const endJs = sessionEnd?.toJSDate();
-      const cleanup = () => {
+      if (startJs) {
+        setBooked({
+          startsAt: startJs,
+          endsAt: sessionEnd?.toJSDate(),
+          summary: sessionTimeSummary,
+          durationMinutes,
+        });
+      } else {
         onBooked?.();
         onDismiss();
-        resetWizard();
-      };
-      Alert.alert(
-        t("scheduledBooking.requestSentTitle"),
-        t("scheduledBooking.requestSentBody"),
-        [
-          {
-            text: t("scheduledBooking.done"),
-            style: "cancel",
-            onPress: cleanup,
-          },
-          {
-            text: t("scheduledBooking.addToCalendar"),
-            onPress: async () => {
-              if (startJs) {
-                await addEventToCalendar({
-                  title: `NetQwix session with ${tname}`,
-                  startsAt: startJs,
-                  endsAt: endJs,
-                  durationMinutes,
-                  description: t("scheduledBooking.calendarDescription"),
-                  timeZone: traineeTz,
-                });
-              }
-              cleanup();
-            },
-          },
-        ]
-      );
+      }
     },
     onError: (err: unknown) => {
       if ((err as { isLegalReconsent?: boolean })?.isLegalReconsent) {
@@ -1002,12 +830,13 @@ export function useScheduledBookingWizard({
   }, [packageCredit, reserveCurrentSlot, submitMutation, t]);
 
   useEffect(() => {
-    if (!visible || step !== "confirm") return;
+    // Once booked the slot is ours, so re-validating it would wrongly report it as taken.
+    if (!visible || step !== "confirm" || booked) return;
     void (async () => {
       const slotOk = await validateCurrentSlot();
       if (!slotOk.ok) handleSlotUnavailable(slotOk.message);
     })();
-  }, [visible, step, validateCurrentSlot, handleSlotUnavailable]);
+  }, [visible, step, booked, validateCurrentSlot, handleSlotUnavailable]);
 
   const trainerTimeLabel = useMemo(() => {
     if (!selectedStart || !trainerTimezone) return null;
@@ -1018,6 +847,27 @@ export function useScheduledBookingWizard({
     if (!selectedStart || !sessionEnd) return "";
     return `${selectedStart.toFormat("ccc, MMM d")} · ${formatDisplayTime(selectedStart)} – ${formatDisplayTime(sessionEnd)}`;
   }, [selectedStart, sessionEnd]);
+
+  const addBookedToCalendar = useCallback(async () => {
+    if (!booked) return;
+    await addEventToCalendar({
+      title: `NetQwix session with ${tname}`,
+      startsAt: booked.startsAt,
+      endsAt: booked.endsAt,
+      durationMinutes: booked.durationMinutes,
+      description: t("scheduledBooking.calendarDescription"),
+      timeZone: traineeTz,
+    });
+  }, [booked, tname, t, traineeTz]);
+
+  /** Close the confirmation; the wizard state resets when the modal hides. */
+  const finishBooked = useCallback(
+    (openSessions: boolean) => {
+      if (openSessions) onBooked?.();
+      onDismiss();
+    },
+    [onBooked, onDismiss]
+  );
 
   const applySmartSuggestion = useCallback(
     (suggestion: SmartScheduleSuggestion) => {
@@ -1096,6 +946,9 @@ export function useScheduledBookingWizard({
     selectedStart,
     sessionEnd,
     sessionTimeSummary,
+    booked,
+    addBookedToCalendar,
+    finishBooked,
     durationMinutes,
     setDurationMinutes,
     selectedClipIds,
