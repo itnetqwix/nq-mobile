@@ -11,6 +11,14 @@ type HomeStackNavigation = NativeStackNavigationProp<HomeStackParamList>;
  * push so back returns to the previous surface instead of the dashboard.
  */
 export function openShellSurface(navigation: HomeStackNavigation, params: ShellSurfaceParams): void {
+  // Settings now live in the Account tab (there is no separate Settings destination).
+  if (params.surfaceId === "settings") {
+    const tabs = navigation.getParent?.();
+    if (tabs) {
+      (tabs.navigate as (name: string) => void)("Account");
+      return;
+    }
+  }
   const state = navigation.getState();
   const current = state.routes[state.index];
 

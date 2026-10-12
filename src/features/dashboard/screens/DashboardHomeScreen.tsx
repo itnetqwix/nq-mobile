@@ -594,6 +594,11 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
   };
 
   const openShell = (id: ShellSurfaceRouteId, extra?: any) => {
+    // Settings live in the Account tab now.
+    if (id === "settings") {
+      navigation.getParent()?.navigate("Account" as never);
+      return;
+    }
     navigation.navigate("ShellSurface", { surfaceId: id, ...extra });
   };
 

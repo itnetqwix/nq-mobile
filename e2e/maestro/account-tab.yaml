@@ -14,12 +14,21 @@ env:
 - tapOn: "Account"
 - extendedWaitUntil:
     visible:
-      id: "account-screen"
+      id: "account-shortcuts"
     timeout: 20000
-- assertVisible: "Wallet"
-- assertVisible: "Settings"
-- tapOn: "Wallet"
+# Account holds profile, wallet, my content and the settings sections in one screen.
+- assertVisible: "NetQwix Wallet"
+- assertVisible: "Videos"
+- tapOn: "NetQwix Wallet"
 - extendedWaitUntil:
     visible: "Add funds"
     timeout: 20000
+    optional: true
+# Back returns to Account (it has its own stack), not to Home.
+- back
+- assertVisible:
+    id: "account-shortcuts"
+# The drawer is navigation only: no wallet / settings / sign out rows.
+- tapOn:
+    id: "drawer-profile"
     optional: true

@@ -5,7 +5,6 @@ import { GuestTabGateScreen } from "../features/auth/screens/GuestTabGateScreen"
 import { useGuestMode } from "../features/auth/hooks/useGuestMode";
 import { useAuth } from "../features/auth/context/AuthContext";
 import { AccountType } from "../constants/accountType";
-import { AccountScreen } from "../features/account/screens/AccountScreen";
 import { ScheduleScreen } from "../features/schedule/screens/ScheduleScreen";
 import { BookExpertScreen } from "../features/bookexpert/screens/BookExpertScreen";
 import { SoftGateLockedScreen } from "../features/verification/softGate/SoftGateLockedScreen";
@@ -146,6 +145,8 @@ export function MainTabs() {
         name="Account"
         options={{
           ...tabHeaderOptions(i18n.t("tabs.account", { defaultValue: "Account" })),
+          // Signed-in users get the Account stack (its own header); guests get the sign-in gate under the tab header.
+          headerShown: isGuest,
           tabBarIcon: tabIcon("person-outline"),
           tabBarLabel: tabLabel(i18n.t("tabs.account", { defaultValue: "Account" })),
         }}
@@ -159,7 +160,7 @@ export function MainTabs() {
                 bodyKey="guest.accountBody"
               />
             ) : (
-              <AccountScreen />
+              <HomeNavigator variant="account" />
             )}
           </TabSwipeShell>
         )}

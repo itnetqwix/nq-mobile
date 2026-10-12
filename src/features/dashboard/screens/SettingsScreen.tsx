@@ -62,8 +62,14 @@ import { fuzzySearch } from "../../../lib/search/fuzzyMatch";
 import { useDebouncedValue } from "../../../lib/search/useDebouncedValue";
 import { Icon, type IconName } from "@/components/ui";
 import { useSettingsStyles } from "./settingsStyles";
+import { AccountShortcuts } from "../../account/components/AccountShortcuts";
 
-export function SettingsScreen() {
+type SettingsScreenProps = {
+  /** "account" is the Account tab: same settings plus "My content" shortcuts and an Account title. */
+  variant?: "settings" | "account";
+};
+
+export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {}) {
   const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useSettingsStyles();
@@ -648,7 +654,9 @@ export function SettingsScreen() {
     <ScreenContainer scroll padding="md" background={c.surface} clearFloatingTabBar>
       <View style={styles.pageHero}>
         <Text style={styles.pageTitle}>
-          {t("settings.pageTitle", { defaultValue: "Account Settings" })}
+          {variant === "account"
+            ? t("account.pageTitle", { defaultValue: "Account" })
+            : t("settings.pageTitle", { defaultValue: "Account Settings" })}
         </Text>
         <Text style={styles.pageSub}>
           {t("settings.pageSub", {
@@ -729,6 +737,10 @@ export function SettingsScreen() {
           </View>
         </Pressable>
       </View>
+
+      {variant === "account" ? (
+        <AccountShortcuts navigation={navigation} accountType={accountType} />
+      ) : null}
 
       <Card variant="outlined" padding="md" style={styles.searchCard}>
         <View style={[styles.searchInputWrap, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>

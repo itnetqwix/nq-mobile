@@ -5,6 +5,7 @@ import { NetqwixLogo } from "../components/brand/NetqwixLogo";
 import { dashboardRouteById } from "../features/dashboard/config/dashboardRoutes";
 import { shellSurfaceById } from "../features/dashboard/config/shellSurfaces";
 import { DashboardHomeEntry } from "./DashboardHomeEntry";
+import { AccountHomeScreen } from "../features/account/screens/AccountHomeScreen";
 import { DashboardFeatureScreen } from "../features/dashboard/screens/DashboardFeatureScreen";
 import { ShellSurfaceScreen } from "../features/dashboard/screens/ShellSurfaceScreen";
 import { TransactionDetailScreen } from "../features/dashboard/screens/TransactionDetailScreen";
@@ -27,13 +28,18 @@ import type { HomeStackParamList } from "./types";
 
 const Stack = createNativeStackNavigator<HomeStackParamList>();
 
-export function HomeNavigator() {
+type Props = {
+  /** "account" starts on the Account screen; every other screen is shared with the Home stack. */
+  variant?: "home" | "account";
+};
+
+export function HomeNavigator({ variant = "home" }: Props) {
   const c = useThemeColors();
   const header = mainStackHeaderOptions(c);
 
   return (
     <Stack.Navigator
-      initialRouteName="DashboardHome"
+      initialRouteName={variant === "account" ? "AccountHome" : "DashboardHome"}
       screenOptions={{
         ...header,
         headerShown: true,
@@ -55,6 +61,11 @@ export function HomeNavigator() {
             />
           ),
         }}
+      />
+      <Stack.Screen
+        name="AccountHome"
+        component={AccountHomeScreen}
+        options={{ title: i18n.t("tabs.account", { defaultValue: "Account" }) }}
       />
       <Stack.Screen
         name="DashboardFeature"

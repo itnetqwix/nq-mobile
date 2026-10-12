@@ -52,7 +52,9 @@ export type NavMatrixEntry = {
  *
  * Routing rules baked in (Phase 5 decisions):
  *   • Instant booking → ONE canonical destination (`DashboardFeature`).
- *   • Settings → ONLY the More header gear; not duplicated in Tools.
+ *   • Settings → merged into the Account tab (no drawer/More entry).
+ *   • The drawer is navigation only (Home, Sessions, Book Expert, Friends, Community, Practice, Contact, About);
+ *     wallet, videos, game plans, recordings, notifications, report issue, settings and sign-out live in Account.
  *   • Trainer schedule → renamed "Manage availability", lives under Tools only
  *     (the Schedule bottom tab shows booked sessions; this edits weekly slots).
  *   • Schedule / Chats / Home aren't in the matrix — they live as bottom tabs.
@@ -131,7 +133,7 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
     label: "Videos",
     icon: "film-outline",
     target: { kind: "shell", surfaceId: "clips" },
-    surfaces: ["drawer", "more"],
+    surfaces: ["more"],
     group: "tools",
   },
   {
@@ -158,7 +160,7 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
       label: "Game Plans",
       icon: "clipboard-outline",
       target: { kind: "shell", surfaceId: "gamePlans" },
-      surfaces: ["drawer", "more"],
+      surfaces: ["more"],
       group: "tools",
     },
     {
@@ -166,7 +168,7 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
       label: "Session recordings",
       icon: "videocam-outline",
       target: { kind: "shell", surfaceId: "sessionRecordings" },
-      surfaces: ["drawer", "more"],
+      surfaces: ["more"],
       group: "tools",
     },
   {
@@ -174,7 +176,7 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
     label: "Notifications",
     icon: "notifications-outline",
     target: { kind: "shell", surfaceId: "notifications" },
-    surfaces: ["drawer", "more"],
+    surfaces: ["more"],
     group: "tools",
   },
   {
@@ -182,7 +184,7 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
     label: "Wallet",
     icon: "wallet-outline",
     target: { kind: "shell", surfaceId: "wallet" },
-    surfaces: ["drawer", "more"],
+    surfaces: ["more"],
     group: "tools",
   },
   {
@@ -198,7 +200,7 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
     label: "Report An Issue",
     icon: "alert-circle-outline",
     target: { kind: "shell", surfaceId: "reportIssue" },
-    surfaces: ["drawer", "more"],
+    surfaces: ["more"],
     group: "tools",
   },
   {
@@ -222,7 +224,7 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
     label: "Settings",
     icon: "settings-outline",
     target: { kind: "shell", surfaceId: "settings" },
-    surfaces: ["drawer"],
+    surfaces: [],
     group: "tools",
   },
 
@@ -277,7 +279,6 @@ export function navMatrixFor(
       "book-lesson",
       "about-us",
       "contact-us",
-      "settings",
     ]);
     return NAV_MATRIX.filter(
       (entry) => entry.surfaces.includes(surface) && guestIds.has(entry.id)

@@ -37,6 +37,8 @@ export type ShellSurfaceRouteId = ShellSurfaceMeta["id"];
 
 export type HomeStackParamList = {
   DashboardHome: undefined;
+  /** Root of the Account tab (same stack screens as Home, different first screen). */
+  AccountHome: undefined;
   DashboardFeature: {
     featureId: DashboardRouteId;
     bookLessonTrainerId?: string;

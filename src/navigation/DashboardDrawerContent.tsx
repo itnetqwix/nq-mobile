@@ -7,7 +7,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { localizedNavLabel } from "../i18n/navLabels";
 import {
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -31,7 +30,7 @@ import { getActiveNavState, isNavEntryActive } from "./activeNavState";
 import { fetchStorageInfo } from "../features/home/api/homeApi";
 import { canAccessPracticeTools } from "../lib/locker/toolsPack";
 import { AccountType } from "../constants/accountType";
-import { Icon } from "@/components/ui";
+import { Icon, ProfileAvatar } from "@/components/ui";
 
 /** Wordmark uses full drawer width minus horizontal padding (drawer is 300px). */
 const DRAWER_LOGO_HORIZONTAL_PAD = space.md;
@@ -45,7 +44,9 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const isGuest = useGuestMode();
-  const { accountType, signOut } = useAuth();
+  const { accountType, user } = useAuth();
+  const displayName = String((user as Record<string, unknown> | null)?.fullname ?? "");
+  const displayEmail = String((user as Record<string, unknown> | null)?.email ?? "");
   const { openAuth } = useRequireAuth();
   const [allowPracticeTools, setAllowPracticeTools] = useState(true);
   const [allowSessionRecording, setAllowSessionRecording] = useState(true);
@@ -126,13 +127,6 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
     close();
   };
 
-  const onLogout = () => {
-    Alert.alert(t("auth.signOut"), t("auth.signOutConfirm"), [
-      { text: t("common.cancel"), style: "cancel" },
-      { text: t("auth.signOut"), style: "destructive", onPress: () => void signOut() },
-    ]);
-  };
-
   const progress = useDrawerProgress();
   const panelStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 1], [0.85, 1], Extrapolation.CLAMP),
@@ -182,6 +176,31 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
         </View>
       </View>
 
+      {!isGuest ? (
+        <Pressable
+          testID="drawer-profile"
+          onPress={() => goTab("Account")}
+          accessibilityRole="button"
+          accessibilityLabel={t("tabs.account", { defaultValue: "Account" })}
+          style={({ pressed }) => [
+            styles.profileCard,
+            { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+            pressed && styles.rowPressed,
+          ]}
+        >
+          <ProfileAvatar user={user as Record<string, unknown> | null} name={displayName} size={44} />
+          <View style={styles.profileText}>
+            <Text style={[styles.profileName, { color: colors.text }]} numberOfLines={1}>
+              {displayName || t("account.you", { defaultValue: "You" })}
+            </Text>
+            <Text style={[styles.profileSub, { color: colors.textMuted }]} numberOfLines={1}>
+              {displayEmail || t("account.viewAccount", { defaultValue: "View account" })}
+            </Text>
+          </View>
+          <Icon name="chevron-forward" size={18} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
+
       <View style={styles.menuList}>
       {drawerEntries.map((entry) => {
         const active = isNavEntryActive(entry, activeNav);
@@ -223,33 +242,20 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
 
       <View style={styles.spacer} />
 
-      <Pressable
-        style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-        onPress={() => {
-          if (isGuest) {
+      {isGuest ? (
+        <Pressable
+          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          onPress={() => {
             openAuth("Login");
             close();
-            return;
-          }
-          onLogout();
-        }}
-      >
-        <View style={styles.iconWrap}>
-          <Icon
-            name={isGuest ? "log-in-outline" : "log-out-outline"}
-            size={22}
-            color={isGuest ? colors.brandAccent : colors.danger}
-          />
-        </View>
-        <Text
-          style={[
-            styles.rowLabel,
-            { color: isGuest ? colors.brandAccent : colors.danger },
-          ]}
+          }}
         >
-          {isGuest ? t("auth.signIn") : t("auth.signOutLower")}
-        </Text>
-      </Pressable>
+          <View style={styles.iconWrap}>
+            <Icon name="log-in-outline" size={22} color={colors.brandAccent} />
+          </View>
+          <Text style={[styles.rowLabel, { color: colors.brandAccent }]}>{t("auth.signIn")}</Text>
+        </Pressable>
+      ) : null}
     </DrawerContentScrollView>
     </Animated.View>
   );
@@ -272,6 +278,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  profileCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    marginHorizontal: space.sm,
+    marginTop: space.xs,
+    padding: space.sm,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+  },
+  profileText: { flex: 1 },
+  profileName: { ...typography.titleSm },
+  profileSub: { ...typography.caption },
   menuList: {
     marginTop: space.xs,
     paddingTop: 0,
