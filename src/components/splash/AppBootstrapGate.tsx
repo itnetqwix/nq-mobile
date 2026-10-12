@@ -13,7 +13,7 @@ import { AppSplashScreen } from "./AppSplashScreen";
 import {
   SPLASH_EXIT_ANIMATION_MS,
   SPLASH_MAX_WAIT_MS,
-  SPLASH_MIN_DISPLAY_MS,
+  splashRemainingMs,
 } from "./splashConstants";
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -104,7 +104,7 @@ export function AppBootstrapGate({ children, appInitReady = true }: Props) {
     if (!shellReady) return;
 
     const elapsed = Date.now() - bootStartedAt.current;
-    const remaining = Math.max(0, SPLASH_MIN_DISPLAY_MS - elapsed);
+    const remaining = splashRemainingMs(elapsed);
     const timer = setTimeout(beginExit, remaining);
     return () => clearTimeout(timer);
   }, [shellReady, beginExit]);

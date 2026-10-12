@@ -30,7 +30,10 @@ export function AppSplashScreen({ exiting = false, message }: Props) {
 
   const rootStyle = useAnimatedStyle(() => ({
     opacity: interpolate(exit.value, [0, 1], [1, 0]),
-    transform: [{ scale: interpolate(exit.value, [0, 1], [1, 1.04]) }],
+    transform: [
+      { scale: interpolate(exit.value, [0, 1], [1, 1.05]) },
+      { translateY: interpolate(exit.value, [0, 1], [0, -10]) },
+    ],
   }));
 
   return (
