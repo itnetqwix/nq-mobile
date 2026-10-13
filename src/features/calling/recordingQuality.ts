@@ -131,6 +131,16 @@ function sizeForSourceAspect(
   };
 }
 
+/**
+ * Capping a tall portrait phone by its long edge leaves the recording only ~650px wide on Max
+ * (1080x2400 -> 648x1440), which looks soft. Pro/Max size portrait captures by width instead.
+ */
+function portraitWidthTarget(longEdge: number): number {
+  if (longEdge >= 1440) return 1080;
+  if (longEdge >= 1080) return 720;
+  return 0;
+}
+
 export function resolveCaptureSize(opts: {
   planId: unknown;
   deviceClass?: RecordingDeviceClass;
@@ -163,7 +173,12 @@ export function resolveCaptureSize(opts: {
     orientation === "portrait" ||
     (orientation !== "landscape" && opts.deviceClass === "phone");
 
-  const sourceAspectSize = sizeForSourceAspect(longEdge, srcW, srcH);
+  const widthTarget =
+    srcH > srcW && preferPortrait ? Math.min(srcW, portraitWidthTarget(longEdge)) : 0;
+  const sourceAspectSize =
+    widthTarget > 0
+      ? { width: even(widthTarget), height: even((widthTarget * srcH) / srcW) }
+      : sizeForSourceAspect(longEdge, srcW, srcH);
   let width: number;
   let height: number;
   if (sourceAspectSize) {
@@ -187,7 +202,7 @@ export function resolveCaptureSize(opts: {
     height = even(1440);
   }
 
-  if (longEdge < Math.max(width, height)) {
+  if (widthTarget <= 0 && longEdge < Math.max(width, height)) {
     if (preferPortrait) {
       height = even(longEdge);
       width = even((height * 9) / 16);

@@ -5,22 +5,22 @@ const labels = (entries: { label: string }[]) => entries.map((e) => e.label);
 const ids = (entries: { id: string }[]) => entries.map((e) => e.id);
 
 /** Items that now live in the Account tab and must not be repeated in the drawer. */
-const ACCOUNT_ONLY = ["wallet", "clips", "gamePlans", "sessionRecordings", "notifications", "reportIssue", "settings"];
+const ACCOUNT_ONLY = ["wallet", "notifications", "reportIssue", "settings"];
 
-describe("drawer is navigation only", () => {
+describe("drawer holds navigation, my content and expert tools", () => {
   it("trainee drawer", () => {
     const drawer = navMatrixFor("drawer", AccountType.TRAINEE);
-    expect(labels(drawer)).toEqual(["Home", "Sessions", "Book Expert", "Friends", "NQ Community", "Contact Us", "About Us"]);
+    expect(labels(drawer).sort()).toEqual(["About Us", "Book Expert", "Contact Us", "Friends", "Game Plans", "Home", "NQ Community", "Saved Sessions", "Session recordings", "Sessions", "Videos"]);
   });
 
   it("trainer drawer adds Practice Session and has no Book Expert", () => {
     const drawer = navMatrixFor("drawer", AccountType.TRAINER);
-    expect(labels(drawer)).toEqual(["Home", "Sessions", "Friends", "NQ Community", "Practice Session", "Contact Us", "About Us"]);
+    expect(labels(drawer).sort()).toEqual(["About Us", "Contact Us", "Friends", "Game Plans", "Home", "Insights", "NQ Community", "Practice Session", "Reviews", "Saved Sessions", "Session recordings", "Sessions", "Videos"]);
   });
 
   it("guest drawer is the minimum", () => {
     const drawer = navMatrixFor("drawer", null, undefined, { guest: true });
-    expect(labels(drawer)).toEqual(["Home", "Book Expert", "Contact Us", "About Us"]);
+    expect(labels(drawer).sort()).toEqual(["About Us", "Book Expert", "Contact Us", "Home"]);
   });
 
   it.each([AccountType.TRAINEE, AccountType.TRAINER])("%s drawer repeats nothing from Account", (role) => {

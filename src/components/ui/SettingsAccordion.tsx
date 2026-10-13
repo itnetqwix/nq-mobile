@@ -6,6 +6,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { haptics } from "../../lib/haptics";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
+import { FONT_BOLD, FONT_MEDIUM } from "../../theme/fonts";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
 
@@ -77,12 +78,14 @@ function useStyles() {
       headerText: { flex: 1, gap: 1, minWidth: 0 },
       label: {
         ...typography.caption,
+        fontFamily: FONT_BOLD,
         fontWeight: "700",
         textTransform: "uppercase",
         letterSpacing: 0.6,
       },
       summary: {
         ...typography.bodySm,
+        fontFamily: FONT_MEDIUM,
         fontWeight: "500",
       },
       card: {

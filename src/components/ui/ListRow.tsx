@@ -6,6 +6,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { haptics, type HapticKind } from "../../lib/haptics";
+import { FONT_SEMIBOLD } from "../../theme/fonts";
 import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { Icon, type IconName } from "./Icon";
 
@@ -80,7 +81,7 @@ export function ListRow({
       ) : null}
       <View style={[styles.text, { minWidth: 0 }]}>
         <Text
-          style={[titleStyle, { color: titleColor, flexShrink: 1, fontWeight: compact ? "600" : undefined }]}
+          style={[titleStyle, { color: titleColor, flexShrink: 1, fontWeight: compact ? "600" : undefined, ...(compact ? { fontFamily: FONT_SEMIBOLD } : null) }]}
           numberOfLines={2}
           ellipsizeMode="tail"
         >

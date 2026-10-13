@@ -9,7 +9,8 @@ import {
 
 const STORAGE_KEY = "@netqwix:call.lastInterruptedSession";
 const HEARTBEAT_KEY = "@netqwix:call.activeHeartbeat";
-const STALE_AFTER_MS = 10 * 60 * 1000;
+/** Covers the longest lesson plus extensions; the server join-readiness check refuses ended sessions. */
+const STALE_AFTER_MS = 3 * 60 * 60 * 1000;
 const HEARTBEAT_INTERVAL_MS = 15 * 1000;
 
 export type LastInterruptedSession = {
@@ -39,12 +40,15 @@ function notifyActiveLesson() {
   for (const cb of activeLessonListeners) cb();
 }
 
+/** Exposed for tests. */
+export const REJOIN_STALE_AFTER_MS = STALE_AFTER_MS;
+
 /**
  * Tiny in-memory + AsyncStorage store for the "your call just dropped"
  * banner. We persist so a fresh app launch can still surface the rejoin
  * banner if the drop happened seconds earlier (e.g. crash, OS kill).
  *
- * Stored values are evicted automatically after 10 minutes — beyond
+ * Stored values are evicted automatically after 3 hours — beyond
  * that, a rejoin would be too stale to feel relevant.
  *
  * `lastInterruptedSession` alone only gets written from JS-level teardown

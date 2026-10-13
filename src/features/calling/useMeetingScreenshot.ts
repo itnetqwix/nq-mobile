@@ -20,6 +20,7 @@ import { composeSideBySideFrames } from "./composeSideBySideFrames";
 import { normalizeReportImageKeys } from "./reportDataUtils";
 import { isCompleteClipCapture } from "./screenshotLayout";
 import {
+  SCREENSHOT_CAPTURE_WATCHDOG_MS,
   SCREENSHOT_CAPTURE_MAX_WIDTH,
   SCREENSHOT_COMPOSITE_LAYOUT_DELAY_MS,
   SCREENSHOT_JPEG_QUALITY,
@@ -393,6 +394,14 @@ export function useMeetingScreenshot({
       setCaptureStage("capturing");
       const generation = ++uploadGenerationRef.current;
       const captureStartedAt = Date.now();
+      const watchdog = setTimeout(() => {
+        if (uploadGenerationRef.current !== generation) return;
+        uploadGenerationRef.current += 1;
+        setCompositeFrameUris([]);
+        setCapturing(false);
+        setCaptureStage("idle");
+        Alert.alert("Screenshot failed", "The video took too long to respond. Please try again.");
+      }, SCREENSHOT_CAPTURE_WATCHDOG_MS);
 
       const presignPromise = requestScreenshotUpload({
         sessions: sessionId,
@@ -454,6 +463,8 @@ export function useMeetingScreenshot({
         // Clip thumbnails and dual-pane composites can exceed the live-frame
         // cap even though their source capture succeeded.
         localUri = await normalizeScreenshotUri(localUri);
+        // Watchdog already gave up on this capture — don't resurrect it.
+        if (uploadGenerationRef.current !== generation) return;
         pendingPreviewUriRef.current = localUri;
 
         /** Frame is ready — hide blocker and open details while S3 upload runs. */
@@ -471,6 +482,8 @@ export function useMeetingScreenshot({
         Alert.alert("Screenshot failed", msg);
         setCapturing(false);
         setCaptureStage("idle");
+      } finally {
+        clearTimeout(watchdog);
       }
     },
     [

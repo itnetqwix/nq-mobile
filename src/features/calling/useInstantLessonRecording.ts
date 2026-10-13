@@ -118,6 +118,9 @@ type Args = {
   ensureMicOn?: () => void;
 };
 
+/** Safety-net sampler cadence while the native recorder owns the take. */
+const SAFETY_NET_FRAME_INTERVAL_MS = 1_000;
+
 export function useInstantLessonRecording({
   socket,
   sessionId,
@@ -393,7 +396,7 @@ export function useInstantLessonRecording({
   }, [readElapsedSeconds, recordingUiState]);
 
   const startStageSamplerIfNeeded = useCallback(
-    (fps?: number) => {
+    (fps?: number, opts?: { safetyNet?: boolean }) => {
       if (
         !LESSON_STAGE_FRAME_SAMPLER_ENABLED ||
         !captureStageFrameRef.current ||
@@ -409,9 +412,13 @@ export function useInstantLessonRecording({
         LESSON_STAGE_FRAME_FPS_CAP,
         Math.max(2, Math.round(planFps || 10))
       );
-      const intervalMs = Math.round(1000 / cappedFps);
+      // Native screen record is the real take; its sampler is only a slideshow safety net, so
+      // keep it to ~1 fps instead of competing with WebRTC and the UI at up to 10 fps.
+      const intervalMs = opts?.safetyNet
+        ? SAFETY_NET_FRAME_INTERVAL_MS
+        : Math.round(1000 / cappedFps);
       // eslint-disable-next-line no-console
-      console.warn("[recording] sampler start", { fps: cappedFps, intervalMs });
+      console.warn("[recording] sampler start", { fps: cappedFps, intervalMs, safetyNet: !!opts?.safetyNet });
       // ponytail: no mid-lesson segment flush — segments were never concatenated,
       // so a take saved only its last ~4s. Frames stay on disk (native compose
       // decodes one at a time); ceiling is LESSON_STAGE_FRAME_MAX JPEGs of tmp
@@ -974,7 +981,7 @@ export function useInstantLessonRecording({
           setCaptureMode("native_screen");
           // Keep a lightweight fallback in case native capture stops without
           // producing a finalized file on a device or OS build.
-          startStageSamplerIfNeeded(size.fps);
+          startStageSamplerIfNeeded(size.fps, { safetyNet: true });
           const now = Date.now();
           captureStartedAtRef.current = now;
           accumulatedMsRef.current = 0;

@@ -16,6 +16,7 @@
  * still routes the events correctly to the right peer.
  */
 
+import { shouldRetryDroppedReconnect } from "./reconnectRetryPolicy";
 import {
   RTCPeerConnection,
   RTCIceCandidate,
@@ -1035,12 +1036,19 @@ export class NativeCallEngine {
     // connection on both phones — heal the status instead.
     if (trigger === "recover" && this.healIfConnected()) return;
     const now = Date.now();
+    const retryWhenReady = () =>
+      this.deferRebuild(() => {
+        const st = (this.pc as any)?.connectionState as string | undefined;
+        if (shouldRetryDroppedReconnect(st)) this.reconnectPeer(trigger);
+      });
     if (this.rebuildInFlight) {
-      log("reconnectPeer skipped — rebuild already in flight");
+      log("reconnectPeer deferred — rebuild already in flight");
+      retryWhenReady();
       return;
     }
     if (now - this.lastRebuildAt < NativeCallEngine.MIN_REBUILD_GAP_MS) {
-      log("reconnectPeer skipped — min rebuild gap");
+      log("reconnectPeer deferred — min rebuild gap");
+      retryWhenReady();
       return;
     }
     if (!this.admitRebuild(trigger)) {

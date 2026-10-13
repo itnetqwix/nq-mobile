@@ -42,6 +42,8 @@ export type NavMatrixEntry = {
   group?: "dashboard" | "tools";
   /** Role gating. Defaults to all roles. */
   roles?: ReadonlyArray<AccountTypeValue>;
+  /** Drawer section heading. Defaults to `main` (no heading). */
+  drawerSection?: "main" | "content" | "expert" | "help";
   /** Drawer-only role gating (e.g. trainer-only drawer items). */
   drawerRoles?: ReadonlyArray<AccountTypeValue>;
 };
@@ -133,7 +135,8 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
     label: "Videos",
     icon: "film-outline",
     target: { kind: "shell", surfaceId: "clips" },
-    surfaces: ["more"],
+    surfaces: ["drawer", "more"],
+    drawerSection: "content",
     group: "tools",
   },
   {
@@ -160,7 +163,8 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
       label: "Game Plans",
       icon: "clipboard-outline",
       target: { kind: "shell", surfaceId: "gamePlans" },
-      surfaces: ["more"],
+      surfaces: ["drawer", "more"],
+    drawerSection: "content",
       group: "tools",
     },
     {
@@ -168,7 +172,8 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
       label: "Session recordings",
       icon: "videocam-outline",
       target: { kind: "shell", surfaceId: "sessionRecordings" },
-      surfaces: ["more"],
+      surfaces: ["drawer", "more"],
+    drawerSection: "content",
       group: "tools",
     },
   {
@@ -205,6 +210,7 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
   },
   {
     id: "contact-us",
+    drawerSection: "help",
     label: "Contact Us",
     icon: "mail-outline",
     target: { kind: "feature", featureId: "contact-us" },
@@ -213,6 +219,7 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
   },
   {
     id: "about-us",
+    drawerSection: "help",
     label: "About Us",
     icon: "information-circle-outline",
     target: { kind: "feature", featureId: "about-us" },
@@ -244,7 +251,8 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
     label: "Saved Sessions",
     icon: "bookmark-outline",
     target: { kind: "shell", surfaceId: "savedLessons" },
-    surfaces: ["more"],
+    surfaces: ["drawer", "more"],
+    drawerSection: "content",
     group: "tools",
   },
   {
@@ -254,6 +262,24 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
     target: { kind: "shell", surfaceId: "trainerSchedule" },
     surfaces: ["more"],
     group: "tools",
+    roles: [AccountType.TRAINER],
+  },
+  {
+    id: "trainerReviews",
+    label: "Reviews",
+    icon: "star-outline",
+    target: { kind: "shell", surfaceId: "trainerReviews" },
+    surfaces: ["drawer"],
+    drawerSection: "expert",
+    roles: [AccountType.TRAINER],
+  },
+  {
+    id: "trainerInsights",
+    label: "Insights",
+    icon: "trending-up-outline",
+    target: { kind: "shell", surfaceId: "trainerInsights" },
+    surfaces: ["drawer"],
+    drawerSection: "expert",
     roles: [AccountType.TRAINER],
   },
   {

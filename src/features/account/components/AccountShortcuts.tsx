@@ -2,7 +2,6 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { ListRow, SectionHeader, type IconName } from "@/components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { AccountType } from "../../../constants/accountType";
 import { openShellSurface } from "../../../navigation/openShellSurface";
 import type { ShellSurfaceParams } from "../../../navigation/openShellSurface";
 import { radii, space, useThemedStyles } from "../../../theme";
@@ -12,6 +11,7 @@ type Props = {
   /** The Account stack's navigation (so Back returns to Account). */
   navigation: any;
   accountType: string | null | undefined;
+  onShareFeedback: () => void;
 };
 
 type Item = {
@@ -23,11 +23,10 @@ type Item = {
 };
 
 /**
- * "My content" and expert tools for the Account screen. Navigation-only items (Home, Sessions, Book expert,
- * Friends, Community, Contact, About) live in the side drawer and are deliberately not repeated here;
- * wallet, profile, preferences and sign-out are already part of the settings sections below.
+ * Help shortcuts for the Account screen. Navigation, "My content" and expert tools live in the side
+ * drawer and are deliberately not repeated here.
  */
-export function AccountShortcuts({ navigation, accountType }: Props) {
+export function AccountShortcuts({ navigation, accountType, onShareFeedback }: Props) {
   const { t } = useAppTranslation();
   const styles = useStyles();
 
@@ -44,37 +43,26 @@ export function AccountShortcuts({ navigation, accountType }: Props) {
 
   const compact = (items: (Item | null)[]) => items.filter((i): i is Item => i !== null);
 
-  const mine = compact([
-    surface("clips", "film-outline", t("account.videos", { defaultValue: "Videos" }), t("account.videosSub", { defaultValue: "Your locker and clips" })),
-    surface("gamePlans", "document-text-outline", t("account.gamePlans", { defaultValue: "Game plans" })),
-    surface("sessionRecordings", "play-circle-outline", t("account.recordings", { defaultValue: "Session recordings" })),
-    surface("savedLessons", "bookmark-outline", t("account.savedLessons", { defaultValue: "Saved lessons" })),
+  const help = compact([
+    surface("supportChat", "chatbubble-ellipses-outline", t("account.support", { defaultValue: "Chat with support" })),
+    surface("reportIssue", "alert-circle-outline", t("account.reportIssue", { defaultValue: "Report an issue" })),
     {
-      key: "capture",
-      icon: "videocam-outline",
-      title: t("account.capture", { defaultValue: "Record a clip" }),
-      onPress: () => navigation.getParent()?.navigate("Capture"),
+      key: "faq",
+      icon: "help-circle-outline",
+      title: t("settings.faq", { defaultValue: "FAQ" }),
+      onPress: () => navigation.navigate("DashboardFeature", { featureId: "faq" }),
+    },
+    {
+      key: "feedback",
+      icon: "chatbubble-outline",
+      title: t("settings.shareFeedback", { defaultValue: "Share feedback" }),
+      onPress: onShareFeedback,
     },
   ]);
 
-  const expert =
-    accountType === AccountType.TRAINER
-      ? compact([
-          surface("trainerReviews", "star-outline", t("account.reviews", { defaultValue: "Reviews" })),
-          surface("trainerInsights", "trending-up-outline", t("account.insights", { defaultValue: "Insights" })),
-        ])
-      : [];
-
-  const help = compact([
-    surface("supportChat", "chatbubble-ellipses-outline", t("account.support", { defaultValue: "Chat with support" })),
-    surface("reportIssue", "help-circle-outline", t("account.reportIssue", { defaultValue: "Report an issue" })),
-  ]);
-
-  const groups = [
-    { label: t("account.sectionMine", { defaultValue: "My content" }), items: mine },
-    { label: t("account.sectionExpert", { defaultValue: "Expert tools" }), items: expert },
-    { label: t("account.sectionSupport", { defaultValue: "Help" }), items: help },
-  ].filter((g) => g.items.length > 0);
+  const groups = [{ label: t("account.sectionSupport", { defaultValue: "Help" }), items: help }].filter(
+    (g) => g.items.length > 0
+  );
 
   return (
     <View testID="account-shortcuts">

@@ -38,7 +38,7 @@ describe("resolveCaptureSize maxLongEdge", () => {
     expect(size.width / size.height).not.toBeCloseTo(9 / 16, 2);
   });
 
-  it("reaches the 2K long edge from a pixel-sized iPhone screen", () => {
+  it("Max records a portrait phone at 1080 wide, not ~650 wide", () => {
     const size = resolveCaptureSize({
       planId: "max_25gb",
       deviceClass: "phone",
@@ -48,7 +48,42 @@ describe("resolveCaptureSize maxLongEdge", () => {
       maxLongEdge: 1440,
     });
 
-    expect(size.height).toBe(1440);
+    expect(size.width).toBe(1080);
     expect(size.width / size.height).toBeCloseTo(1179 / 2556, 2);
+  });
+
+  it("Pro records a portrait phone at 720 wide", () => {
+    const size = resolveCaptureSize({
+      planId: "pro_10gb",
+      deviceClass: "phone",
+      orientation: "portrait",
+      sourceW: 1080,
+      sourceH: 2400,
+      maxLongEdge: 1080,
+    });
+    expect(size.width).toBe(720);
+  });
+
+  it("never upscales past the screen's own width", () => {
+    const size = resolveCaptureSize({
+      planId: "max_25gb",
+      deviceClass: "phone",
+      orientation: "portrait",
+      sourceW: 720,
+      sourceH: 1600,
+      maxLongEdge: 1440,
+    });
+    expect(size.width).toBeLessThanOrEqual(720);
+  });
+
+  it("Plus stays at 360 long edge", () => {
+    const size = resolveCaptureSize({
+      planId: "plus_5gb",
+      deviceClass: "phone",
+      orientation: "portrait",
+      sourceW: 1080,
+      sourceH: 2400,
+    });
+    expect(size.height).toBeLessThanOrEqual(360);
   });
 });

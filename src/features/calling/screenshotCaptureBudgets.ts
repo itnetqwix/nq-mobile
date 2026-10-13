@@ -3,9 +3,14 @@
  * without pulling expo-video-thumbnails / view-shot native modules.
  */
 
-/** Clip thumbnail: one quick try + one retry (web canvas is near-instant). */
-export const THUMBNAIL_TIMEOUT_MS = 1_500;
-export const THUMBNAIL_RETRY_TIMEOUT_MS = 1_500;
+/**
+ * Clip thumbnail: native frame grab from a (often remote) video must open and seek the file, which
+ * routinely takes more than 1.5s on mobile networks — too tight a budget made captures fail.
+ */
+export const THUMBNAIL_TIMEOUT_MS = 4_000;
+export const THUMBNAIL_RETRY_TIMEOUT_MS = 6_000;
+/** Whole-capture watchdog so the Screenshot button can never stay disabled after a hung capture. */
+export const SCREENSHOT_CAPTURE_WATCHDOG_MS = 25_000;
 
 /** Live RTCView view-shot — lean vs older 4–6 attempt ramps. */
 export const LIVE_CAPTURE_MAX_ATTEMPTS_IOS = 2;

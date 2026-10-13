@@ -22,6 +22,7 @@ import { WebRoutes } from "../../../constants/webRoutes";
 import type { MenuStackParamList, ShellSurfaceRouteId } from "../../../navigation/types";
 import { openHomeStackScreen, openShellSurface } from "../../../navigation/openShellSurface";
 import { space, typography, useThemeColors } from "../../../theme";
+import { FONT_BOLD, FONT_REGULAR } from "../../../theme/fonts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useTheme, type ThemeMode } from "../../../theme/ThemeContext";
@@ -398,18 +399,6 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
 
   const supportRows = useMemo(() => {
     const rows: { icon: IconName; label: string; onPress: () => void }[] = [
-      { icon: "mail-outline", label: t("settings.contactUs"), onPress: () => openDashboard("contact-us") },
-      {
-        icon: "chatbubble-ellipses-outline",
-        label: t("settings.shareFeedback"),
-        onPress: () => setFeedbackOpen(true),
-      },
-      { icon: "help-circle-outline", label: t("settings.faq"), onPress: () => openDashboard("faq") },
-      {
-        icon: "information-circle-outline",
-        label: t("settings.about"),
-        onPress: () => openDashboard("about-us"),
-      },
       {
         icon: "document-text-outline",
         label: t("settings.helpPolicies"),
@@ -739,7 +728,11 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       </View>
 
       {variant === "account" ? (
-        <AccountShortcuts navigation={navigation} accountType={accountType} />
+        <AccountShortcuts
+          navigation={navigation}
+          accountType={accountType}
+          onShareFeedback={() => setFeedbackOpen(true)}
+        />
       ) : null}
 
       <Card variant="outlined" padding="md" style={styles.searchCard}>
@@ -825,33 +818,10 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
         </Card>
       ) : null}
 
-      <SettingsAccordion label={t("settings.account")} defaultOpen>
-        <ListRow
-          density="compact"
-          icon="person-outline"
-          title={t("settings.name")}
-          subtitle={name}
-          hideChevron
-        />
-        <Divider />
-        <ListRow
-          density="compact"
-          icon="mail-outline"
-          title={t("settings.email")}
-          subtitle={email}
-          hideChevron
-        />
-        <Divider />
-        <ListRow
-          density="compact"
-          icon="shield-outline"
-          title={t("settings.accountType")}
-          subtitle={accountType ?? ""}
-          hideChevron
-        />
+      {isTrainer ? (
+        <SettingsAccordion label={t("settings.expertTools", { defaultValue: "Expert settings" })} defaultOpen>
         {isTrainer && (
           <>
-            <Divider />
             <ListRow
               density="compact"
               icon="calendar-outline"
@@ -869,112 +839,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
           </>
         )}
       </SettingsAccordion>
-
-      <SettingsAccordion
-        label={t("settings.appearance")}
-        summary={
-          themeMode === "system"
-            ? t("settings.themeMatchSystem")
-            : themeMode === "light"
-              ? t("settings.themeLight")
-              : t("settings.themeDark")
-        }
-      >
-        {(
-          [
-            ["system", t("settings.themeMatchSystem"), "phone-portrait-outline"],
-            ["light", t("settings.themeLight"), "sunny-outline"],
-            ["dark", t("settings.themeDark"), "moon-outline"],
-          ] as const
-        ).map(([id, label, icon], i) => (
-          <React.Fragment key={id}>
-            {i > 0 ? <Divider /> : null}
-            <ListRow
-              density="compact"
-              icon={icon}
-              title={label}
-              accessibilityLabel={t("settings.themeAccessibility", {
-                label,
-                selected: themeMode === id ? t("settings.themeSelectedSuffix") : "",
-              })}
-              rightAdornment={
-                themeMode === id ? (
-                  <Icon name="checkmark-circle" size={20} color={c.brandAccent} />
-                ) : (
-                  <Icon name="ellipse-outline" size={20} color={c.neutral300} />
-                )
-              }
-              onPress={() => setThemeMode(id as ThemeMode)}
-              haptic="select"
-              hideChevron
-            />
-          </React.Fragment>
-        ))}
-        <Divider />
-        <ListRow
-          density="compact"
-          icon="phone-portrait-outline"
-          title={t("settings.hapticFeedback")}
-          subtitle={t("settings.hapticFeedbackSubtitle")}
-          haptic="none"
-          rightAdornment={
-            <Switch
-              value={hapticsOn}
-              onValueChange={(v) => {
-                setHapticsOn(v);
-                setHapticsEnabled(v);
-                if (v) haptics.tap();
-              }}
-              trackColor={{ false: c.neutral200, true: c.brandAccentSubtle }}
-              thumbColor={hapticsOn ? c.brandAccent : c.neutral100}
-              accessibilityLabel={t("settings.hapticFeedback")}
-            />
-          }
-        />
-      </SettingsAccordion>
-
-      <SettingsAccordion
-        label={`${t("settings.storage")} · ${storagePlanLabel}`}
-        summary={t("settings.storagePlan")}
-      >
-        <ListRow
-          density="compact"
-          icon="cloud-outline"
-          title={t("settings.storagePlan")}
-          subtitle={t("settings.storagePlanSubtitle")}
-          onPress={() => openHomeStackScreen(navigation, "StoragePlan")}
-        />
-      </SettingsAccordion>
-
-      <SettingsAccordion label={t("settings.regionalTitle")} summary={tzDraft}>
-        <ListRow
-          density="compact"
-          icon="globe-outline"
-          title={t("settings.timezone")}
-          subtitle={tzDraft}
-          onPress={() => setTzOpen(true)}
-        />
-        {regionalDirty ? (
-          <>
-            <Divider />
-            <View style={{ padding: space.md }}>
-              <Button
-                label={t("settings.saveRegional")}
-                leftIcon="save-outline"
-                loading={regionalBusy}
-                onPress={() => void saveRegional()}
-              />
-            </View>
-          </>
-        ) : null}
-      </SettingsAccordion>
-
-      <TimeZoneSearchModal
-        visible={tzOpen}
-        selectedId={tzDraft}
-        onClose={() => setTzOpen(false)}
-        onConfirm={(iana) => setTzDraft(iana)}
-      />
+      ) : null}
 
       <SettingsAccordion
         label={t("settings.security")}
@@ -1418,7 +1283,113 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
         })}
       </SettingsAccordion>
 
-      <SettingsAccordion label={t("settings.supportInvites")}>
+      <SettingsAccordion
+        label={t("settings.appearance")}
+        summary={
+          themeMode === "system"
+            ? t("settings.themeMatchSystem")
+            : themeMode === "light"
+              ? t("settings.themeLight")
+              : t("settings.themeDark")
+        }
+      >
+        {(
+          [
+            ["system", t("settings.themeMatchSystem"), "phone-portrait-outline"],
+            ["light", t("settings.themeLight"), "sunny-outline"],
+            ["dark", t("settings.themeDark"), "moon-outline"],
+          ] as const
+        ).map(([id, label, icon], i) => (
+          <React.Fragment key={id}>
+            {i > 0 ? <Divider /> : null}
+            <ListRow
+              density="compact"
+              icon={icon}
+              title={label}
+              accessibilityLabel={t("settings.themeAccessibility", {
+                label,
+                selected: themeMode === id ? t("settings.themeSelectedSuffix") : "",
+              })}
+              rightAdornment={
+                themeMode === id ? (
+                  <Icon name="checkmark-circle" size={20} color={c.brandAccent} />
+                ) : (
+                  <Icon name="ellipse-outline" size={20} color={c.neutral300} />
+                )
+              }
+              onPress={() => setThemeMode(id as ThemeMode)}
+              haptic="select"
+              hideChevron
+            />
+          </React.Fragment>
+        ))}
+        <Divider />
+        <ListRow
+          density="compact"
+          icon="phone-portrait-outline"
+          title={t("settings.hapticFeedback")}
+          subtitle={t("settings.hapticFeedbackSubtitle")}
+          haptic="none"
+          rightAdornment={
+            <Switch
+              value={hapticsOn}
+              onValueChange={(v) => {
+                setHapticsOn(v);
+                setHapticsEnabled(v);
+                if (v) haptics.tap();
+              }}
+              trackColor={{ false: c.neutral200, true: c.brandAccentSubtle }}
+              thumbColor={hapticsOn ? c.brandAccent : c.neutral100}
+              accessibilityLabel={t("settings.hapticFeedback")}
+            />
+          }
+        />
+      </SettingsAccordion>
+
+      <SettingsAccordion
+        label={`${t("settings.storage")} · ${storagePlanLabel}`}
+        summary={t("settings.storagePlan")}
+      >
+        <ListRow
+          density="compact"
+          icon="cloud-outline"
+          title={t("settings.storagePlan")}
+          subtitle={t("settings.storagePlanSubtitle")}
+          onPress={() => openHomeStackScreen(navigation, "StoragePlan")}
+        />
+      </SettingsAccordion>
+
+      <SettingsAccordion label={t("settings.regionalTitle")} summary={tzDraft}>
+        <ListRow
+          density="compact"
+          icon="globe-outline"
+          title={t("settings.timezone")}
+          subtitle={tzDraft}
+          onPress={() => setTzOpen(true)}
+        />
+        {regionalDirty ? (
+          <>
+            <Divider />
+            <View style={{ padding: space.md }}>
+              <Button
+                label={t("settings.saveRegional")}
+                leftIcon="save-outline"
+                loading={regionalBusy}
+                onPress={() => void saveRegional()}
+              />
+            </View>
+          </>
+        ) : null}
+      </SettingsAccordion>
+
+      <TimeZoneSearchModal
+        visible={tzOpen}
+        selectedId={tzDraft}
+        onClose={() => setTzOpen(false)}
+        onConfirm={(iana) => setTzDraft(iana)}
+      />
+
+      <SettingsAccordion label={t("settings.legalMore", { defaultValue: "Legal & more" })}>
         {supportRows.map((row, idx) => (
           <React.Fragment key={row.label}>
             {idx > 0 ? <Divider /> : null}
@@ -1428,16 +1399,6 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       </SettingsAccordion>
 
       <Card variant="outlined" padding={0} style={styles.sectionCard}>
-        <ListRow
-          density="compact"
-          icon="phone-portrait-outline"
-          title={t("settings.activeSessions")}
-          subtitle={t("settings.manageDevicesSubtitle", {
-            defaultValue: "Review or sign out other phones, tablets, and browsers",
-          })}
-          onPress={() => openHomeStackScreen(navigation, "ActiveSessions")}
-        />
-        <Divider />
         <ListRow
           density="compact"
           icon="log-out-outline"
@@ -1484,6 +1445,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
         style={{
           textAlign: "center",
           fontSize: 12,
+          fontFamily: FONT_REGULAR,
           color: c.textMuted,
           paddingTop: space.sm,
         }}
@@ -1505,11 +1467,11 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
           label: DEVDUDES_LABEL,
         })}
       >
-        <Text style={{ fontSize: 12, color: c.textMuted }}>
+        <Text style={{ fontSize: 12, fontFamily: FONT_REGULAR, color: c.textMuted }}>
           {t("settings.footerCreditPrefix", { defaultValue: "Made with " })}
         </Text>
-        <Text style={{ fontSize: 12 }}>{"\u2764\uFE0F"}</Text>
-        <Text style={{ fontSize: 12, color: c.textMuted }}>
+        <Text style={{ fontSize: 12, fontFamily: FONT_REGULAR }}>{"\u2764\uFE0F"}</Text>
+        <Text style={{ fontSize: 12, fontFamily: FONT_REGULAR, color: c.textMuted }}>
           {t("settings.footerCreditBy", { defaultValue: " by " })}
         </Text>
         <Pressable
@@ -1525,6 +1487,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
           <Text
             style={{
               fontSize: 12,
+              fontFamily: FONT_BOLD,
               color: c.brandNavy,
               fontWeight: "700",
               textDecorationLine: "underline",

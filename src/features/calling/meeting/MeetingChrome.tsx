@@ -350,7 +350,7 @@ export function MeetingChrome(props: {
         showCoachControls={isTrainer && !isInstant}
         variant={isInstant ? "instant" : "scheduled"}
         timerLabel={isInstant ? "Lesson time" : "Time remaining"}
-        topInset={chrome.topChrome + 6}
+        topInset={chrome.topChrome - 2}
         alignRight
         onStart={
           !isInstant &&
@@ -377,7 +377,7 @@ export function MeetingChrome(props: {
         leadingTools={
           <Image
             source={brandImages.netqwixFullLogo}
-            style={{ height: 40, width: 116 }}
+            style={{ height: 36, width: 104 }}
             resizeMode="contain"
             accessibilityLabel="NetQwix"
           />

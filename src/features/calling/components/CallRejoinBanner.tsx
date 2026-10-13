@@ -49,12 +49,15 @@ export function CallRejoinBanner() {
         );
         return;
       }
-      if (navigationRef.isReady()) {
-        navigationRef.navigate("Meeting", {
-          lessonId: last.lessonId,
-          skipLobby: true,
-        });
+      if (!navigationRef.isReady()) {
+        // Keep the record so the banner stays and the user can try again.
+        Alert.alert("Could not rejoin", "The app is still starting. Try again in a moment.");
+        return;
       }
+      navigationRef.navigate("Meeting", {
+        lessonId: last.lessonId,
+        skipLobby: true,
+      });
       setLastInterruptedSession(null);
     } catch {
       Alert.alert("Could not rejoin", "Check your connection and try again.");
