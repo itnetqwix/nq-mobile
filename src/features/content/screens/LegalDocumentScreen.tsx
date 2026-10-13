@@ -36,6 +36,8 @@ export function LegalDocumentScreen({ route, navigation }: Props) {
       terms: t("settings.termsConditions"),
       cancellation: t("settings.cancellationPolicy"),
       refund: t("settings.refundPolicy"),
+      cookies: t("settings.cookiePolicy", { defaultValue: "Cookie policy" }),
+      "coach-agreement": t("settings.coachAgreement", { defaultValue: "Coach agreement" }),
     };
     navigation.setOptions({
       title: data?.title ?? titleBySlug[slug],

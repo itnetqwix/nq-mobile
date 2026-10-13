@@ -190,6 +190,12 @@ export function GuestSettingsScreen() {
         />
         <Divider />
         <ListRow
+          icon="finger-print-outline"
+          title={t("settings.cookiePolicy", { defaultValue: "Cookie policy" })}
+          onPress={() => navigation.navigate("LegalDocument", { slug: "cookies" })}
+        />
+        <Divider />
+        <ListRow
           icon="newspaper-outline"
           title={t("cms.blogsTitle")}
           onPress={() => navigation.navigate("Blogs")}

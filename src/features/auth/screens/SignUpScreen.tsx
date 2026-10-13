@@ -675,6 +675,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
             )}
             {/* T&C required on verify step for ALL signup paths */}
             <LegalTermsAcceptance
+              isCoach={isTrainerAccount}
               onOpenLegal={(slug) => navigation.navigate("LegalDocument", { slug })}
             />
             <View style={styles.tcpaRow}>
@@ -728,6 +729,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               }
             />
             <LegalTermsAcceptance
+              isCoach={isTrainerAccount}
               onOpenLegal={(slug) => navigation.navigate("LegalDocument", { slug })}
             />
             <View style={styles.tcpaRow}>

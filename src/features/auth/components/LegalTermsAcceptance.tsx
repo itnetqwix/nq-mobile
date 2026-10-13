@@ -9,9 +9,11 @@ type Props = {
   value?: boolean;
   onValueChange?: (next: boolean) => void;
   onOpenLegal?: (slug: CmsLegalSlug) => void;
+  /** Signing up as an Expert: also link the Coach Agreement. */
+  isCoach?: boolean;
 };
 
-export function LegalTermsAcceptance({ onOpenLegal }: Props) {
+export function LegalTermsAcceptance({ onOpenLegal, isCoach = false }: Props) {
   const { t } = useAppTranslation();
   const styles = useStyles();
 
@@ -44,11 +46,26 @@ export function LegalTermsAcceptance({ onOpenLegal }: Props) {
           })}
         />
         {", "}
-        {t("auth.legalTermsAnd")}{" "}
+        <LinkText
+          slug="cookies"
+          label={t("auth.cookiePolicy", { defaultValue: "Cookie policy" })}
+        />
+        {", "}
+        {isCoach ? null : <>{t("auth.legalTermsAnd")}{" "}</>}
         <LinkText
           slug="refund"
           label={t("auth.refundPolicy", { defaultValue: "Refund policy" })}
         />
+        {isCoach ? (
+          <>
+            {", "}
+            {t("auth.legalTermsAnd")}{" "}
+            <LinkText
+              slug="coach-agreement"
+              label={t("auth.coachAgreement", { defaultValue: "Coach agreement" })}
+            />
+          </>
+        ) : null}
         .
       </Text>
     </View>

@@ -424,6 +424,11 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
         label: t("settings.refundPolicy"),
         onPress: () => openHomeStackScreen(navigation, "LegalDocument", { slug: "refund" }),
       },
+      {
+        icon: "finger-print-outline",
+        label: t("settings.cookiePolicy", { defaultValue: "Cookie policy" }),
+        onPress: () => openHomeStackScreen(navigation, "LegalDocument", { slug: "cookies" }),
+      },
     ];
     if (isTrainer) {
       rows.push({

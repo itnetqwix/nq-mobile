@@ -3,7 +3,13 @@ import { apiClient } from "../../../api/client";
 import { API_BASE_URL } from "../../../config/env";
 import { API_ROUTES } from "../../../config/apiRoutes";
 
-export type CmsLegalSlug = "terms" | "privacy" | "cancellation" | "refund";
+export type CmsLegalSlug =
+  | "terms"
+  | "privacy"
+  | "cancellation"
+  | "refund"
+  | "cookies"
+  | "coach-agreement";
 
 /** Slugs that require in-app re-consent when CMS version bumps (mirrors backend). */
 export const LEGAL_RECONSENT_SLUGS: CmsLegalSlug[] = [

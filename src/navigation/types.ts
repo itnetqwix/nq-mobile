@@ -30,7 +30,9 @@ export type AuthStackParamList = {
   MagicLinkVerify: { email: string; expiresInMinutes?: number };
   /** Hibernation wake-up OTP flow (Phase 2 item 16). */
   WakeUp: { contact?: string } | undefined;
-  LegalDocument: { slug: "terms" | "privacy" | "cancellation" | "refund" };
+  LegalDocument: {
+    slug: "terms" | "privacy" | "cancellation" | "refund" | "cookies" | "coach-agreement";
+  };
 };
 
 export type ShellSurfaceRouteId = ShellSurfaceMeta["id"];
@@ -50,7 +52,9 @@ export type HomeStackParamList = {
   };
   Blogs: undefined;
   BlogPost: { slug: string };
-  LegalDocument: { slug: "terms" | "privacy" | "cancellation" | "refund" };
+  LegalDocument: {
+    slug: "terms" | "privacy" | "cancellation" | "refund" | "cookies" | "coach-agreement";
+  };
   ShellSurface: {
     surfaceId: ShellSurfaceRouteId;
     /** Deep-link into the wallet stack (e.g. Add funds from booking). */

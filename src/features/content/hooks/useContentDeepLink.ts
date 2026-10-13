@@ -50,6 +50,11 @@ const LEGAL_BY_PATH: Record<string, CmsLegalSlug> = {
   refund: "refund",
   "refund-policy": "refund",
   "legal/refund": "refund",
+  cookies: "cookies",
+  "cookie-policy": "cookies",
+  "legal/cookies": "cookies",
+  "coach-agreement": "coach-agreement",
+  "legal/coach-agreement": "coach-agreement",
 };
 
 function pathFromDeepLink(url: string): string {
