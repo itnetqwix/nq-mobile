@@ -49,6 +49,8 @@ type DepartureApi = {
 
 type ScreenshotApi = {
   screenshotKeys: string[];
+  /** True once any frame was captured this lesson (or restored from the server). */
+  hasCaptures?: boolean;
   disposePendingPreview?: () => void;
   replacePendingUpload: (uri: string) => void | Promise<void>;
   refreshScreenshots: () => void | Promise<void>;
@@ -210,16 +212,26 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
 
   const [postCallGamePlan, setPostCallGamePlan] = useState(false);
 
-  // Trainer post-call: skip wrap-up sheet → open PDF game plan immediately.
+  const trainerHasScreenshots =
+    screenshot.hasCaptures ?? screenshot.screenshotKeys.length > 0;
+
+  // Trainer post-call: skip wrap-up sheet → open PDF game plan immediately,
+  // but only if the trainer actually took screenshots. Otherwise go straight to rating.
   useEffect(() => {
     if (!wrapUpOpen || !isTrainer) return;
+    setWrapUpOpen(false);
+    if (!trainerHasScreenshots) {
+      void continueAfterWrapUp();
+      return;
+    }
     gamePlanOpenedFromWrapUpRef.current = true;
     setPostCallGamePlan(true);
-    setWrapUpOpen(false);
     setGamePlanOpen(true);
   }, [
     wrapUpOpen,
     isTrainer,
+    trainerHasScreenshots,
+    continueAfterWrapUp,
     gamePlanOpenedFromWrapUpRef,
     setWrapUpOpen,
     setGamePlanOpen,
