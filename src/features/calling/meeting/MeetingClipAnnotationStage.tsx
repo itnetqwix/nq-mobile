@@ -31,6 +31,8 @@ export type MeetingClipAnnotationStageProps = {
   hasClipStage: boolean;
   inLiveFocus: boolean;
   capturing: boolean;
+  /** Screenshot only — session recording keeps clip timeline/zoom usable. */
+  hideCaptureChrome: boolean;
   compositeFrameUris: string[] | null | undefined;
   compositeHostRef: React.RefObject<View | null> | any;
   onCompositeFramesReady: ((...args: any[]) => void) | undefined;
@@ -112,7 +114,7 @@ export type MeetingClipAnnotationStageProps = {
 export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
   return (
     <>
-      {p.capturing ? (
+      {p.hideCaptureChrome ? (
         <View style={styles.captureOverlay} pointerEvents="none">
           <ActivityIndicator size="small" color={meetingTheme.text} />
         </View>
@@ -196,7 +198,7 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                 onSeek={p.onLockedSeek}
                 seekEnabled={p.isTrainer}
                 onPaneLayout={p.handleAnnotationPaneLayout}
-                capturing={p.capturing}
+                capturing={p.hideCaptureChrome}
                 focusPaneIndex={p.clipFocusIndex}
                 onToggleExpand={(paneIndex) =>
                   p.setClipFocus(
@@ -248,7 +250,7 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                   )
                 }
                 onPaneLayout={p.handleAnnotationPaneLayout}
-                capturing={p.capturing}
+                capturing={p.hideCaptureChrome}
                 clipsInteractive={p.clipsInteractive !== false}
                 bufferedFractions={p.clipBufferedFractions}
               />
@@ -268,7 +270,7 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                     <>
                       <View style={styles.singleClipPlayer}>
                         <ClipPlayer uri={p.activeClipUri!} {...singlePane} />
-                        {!p.capturing &&
+                        {!p.hideCaptureChrome &&
                         singlePane.showZoomControls &&
                         singlePane.onZoomIn &&
                         singlePane.onZoomOut ? (
@@ -278,7 +280,7 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                           />
                         ) : null}
                       </View>
-                      {!p.capturing ? (
+                      {!p.hideCaptureChrome ? (
                         <View style={styles.singleClipControlsDock}>
                           <ClipPlaybackControls
                             variant="inline"
@@ -375,7 +377,14 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
           />
         ) : null}
         {p.captureVideoOverlays ? (
-          <View pointerEvents="box-none" style={styles.captureVideoOverlayLayer}>
+          // PIP coords are meeting-root space; undo the stage padding so they line up.
+          <View
+            pointerEvents="box-none"
+            style={[
+              styles.captureVideoOverlayLayer,
+              { top: -p.chromeMainPaneTop, bottom: -p.chromeMainPaneBottom },
+            ]}
+          >
             {p.captureVideoOverlays}
           </View>
         ) : null}

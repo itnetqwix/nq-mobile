@@ -78,6 +78,7 @@ export type MeetingStageStreamProps = Pick<
 export type MeetingStageCaptureProps = Pick<
   MeetingClipAnnotationStageProps,
   | "capturing"
+  | "hideCaptureChrome"
   | "compositeFrameUris"
   | "compositeHostRef"
   | "onCompositeFramesReady"

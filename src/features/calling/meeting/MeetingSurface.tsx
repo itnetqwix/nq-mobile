@@ -1836,6 +1836,7 @@ export function MeetingSurface({
             capturing:
               screenshot.capturing ||
               instantRecording.recordingUiState !== "idle",
+            hideCaptureChrome: screenshot.capturing,
             compositeFrameUris: screenshot.compositeFrameUris,
             compositeHostRef: screenshot.compositeHostRef,
             onCompositeFramesReady: screenshot.onCompositeFramesReady,
