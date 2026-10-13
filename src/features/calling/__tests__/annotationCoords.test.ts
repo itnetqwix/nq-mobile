@@ -265,3 +265,35 @@ describe("buildGamePlanPdfHtml layout", () => {
     expect(html).toContain("Europe/London");
   });
 });
+
+describe("annotationStrokeScale", () => {
+  const { annotationStrokeScale } = require("../annotationCoords");
+  const landscape = { width: 1920, height: 1080 };
+
+  it("is 1 when both devices show the video at the same size", () => {
+    expect(
+      annotationStrokeScale({ width: 400, height: 225 }, { width: 400, height: 225 }, landscape, "contain")
+    ).toBe(1);
+  });
+
+  it("scales with the video box, not the layer box", () => {
+    // Sender layer was the video box (400 wide); receiver layer is a taller frame whose
+    // contain rect is 200 wide -> half the size.
+    expect(
+      annotationStrokeScale({ width: 400, height: 225 }, { width: 200, height: 400 }, landscape, "contain")
+    ).toBeCloseTo(0.5, 5);
+  });
+
+  it("ignores placeholder sender canvases (1x1 default from snapshots)", () => {
+    expect(
+      annotationStrokeScale({ width: 1, height: 1 }, { width: 400, height: 225 }, landscape, "contain")
+    ).toBe(1);
+    expect(annotationStrokeScale(undefined, { width: 400, height: 225 }, landscape, "contain")).toBe(1);
+  });
+
+  it("clamps extreme ratios", () => {
+    expect(
+      annotationStrokeScale({ width: 3000, height: 1700 }, { width: 100, height: 56 }, null, "contain")
+    ).toBe(0.25);
+  });
+});

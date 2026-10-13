@@ -4,6 +4,11 @@ import {
   getProfileImageUrlFallback,
 } from "../../lib/imageUtils";
 import { colorsLight } from "../../theme/colors";
+import {
+  GAME_PLAN_FRAME_TITLE_MAX,
+  GAME_PLAN_NOTES_MAX,
+  clampGamePlanField,
+} from "./gamePlanLimits";
 
 /** Backend report item shape from `/report/add-image` and `/report/create`. */
 export type ReportScreenshotItem = {
@@ -175,8 +180,8 @@ export function toReportDataPayload(
     .filter((i) => i.imageUrl)
     .map((i) => ({
       imageUrl: i.imageUrl,
-      title: i.title ?? "",
-      description: i.description ?? "",
+      title: clampGamePlanField(i.title, GAME_PLAN_FRAME_TITLE_MAX, { singleLine: true }),
+      description: clampGamePlanField(i.description, GAME_PLAN_NOTES_MAX),
     }));
 }
 

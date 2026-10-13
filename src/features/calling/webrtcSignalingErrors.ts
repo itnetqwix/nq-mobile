@@ -9,6 +9,11 @@ export function isBenignWebRtcSignalingError(message: string | null | undefined)
     m.includes("remote description") ||
     m.includes("called in wrong state") ||
     m.includes("invalidstateerror") ||
+    // Native libwebrtc / DOMException wording: "The object is in an invalid state."
+    // Spaced, so the spaceless token above never matches it.
+    m.includes("invalid state") ||
+    m.includes("invalid_state") ||
+    m.includes("invalidstate") ||
     m.includes("have-local-offer") ||
     (m.includes("sdp") && (m.includes("failed") || m.includes("error")))
   ) {

@@ -77,7 +77,27 @@ function devLocalTransportHint(): string | null {
   );
 }
 
+/** Request id of a failed call: the API's echo, else the one this app sent. */
+export function getApiRequestId(error: unknown): string | undefined {
+  if (!isAxiosError(error)) return undefined;
+  const fromResponse = error.response?.headers?.["x-request-id"];
+  const fromRequest = error.config?.headers?.["X-Request-Id"];
+  const id = fromResponse ?? fromRequest;
+  return typeof id === "string" && id.trim() ? id.trim().slice(0, 64) : undefined;
+}
+
+/**
+ * Server errors (5xx) get a short reference so a screenshot or support message maps straight to the
+ * backend log and Sentry issue (`request_id:<ref>`). Client errors stay clean: the user can fix those.
+ */
 export function getApiErrorMessage(error: unknown, fallback = "Something went wrong"): string {
+  const message = baseApiErrorMessage(error, fallback);
+  const status = isAxiosError(error) ? error.response?.status : undefined;
+  const ref = status !== undefined && status >= 500 ? getApiRequestId(error) : undefined;
+  return ref ? `${message} (Ref: ${ref})` : message;
+}
+
+function baseApiErrorMessage(error: unknown, fallback: string): string {
   const devHint = devLocalTransportHint();
   const transportHint =
     devHint ??

@@ -18,6 +18,13 @@ describe("isBenignWebRtcSignalingError", () => {
     ).toBe(true);
   });
 
+  it("suppresses the native 'object is in an invalid state' wording", () => {
+    expect(isBenignWebRtcSignalingError("The object is in an invalid state.")).toBe(true);
+    expect(isBenignWebRtcSignalingError("The object is in an invalid state")).toBe(true);
+    expect(isBenignWebRtcSignalingError("INVALID_STATE")).toBe(true);
+    expect(isBenignWebRtcSignalingError("Error: InvalidState")).toBe(true);
+  });
+
   it("suppresses missing transceiver.receiver races from react-native-webrtc", () => {
     expect(
       isBenignWebRtcSignalingError(

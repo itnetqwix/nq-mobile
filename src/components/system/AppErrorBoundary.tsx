@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BrandBootScreen } from "../splash/BrandBootScreen";
 import { reportActiveLessonJsCrash } from "../../features/calling/reportLiveLessonIncident";
+import { captureRenderError } from "../../lib/sentry";
 import { space, typography, useThemedStyles } from "../../theme";
 
 type Props = {
@@ -24,6 +25,7 @@ export class AppErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     reportActiveLessonJsCrash(error);
+    captureRenderError(error, info.componentStack);
     if (__DEV__) {
       const frame =
         info.componentStack

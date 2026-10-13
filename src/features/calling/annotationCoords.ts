@@ -336,3 +336,39 @@ export function localVideoPointToOverlayPoint(
   }
   return { x: px + frame.offsetX, y: py + frame.offsetY };
 }
+
+/** Sender canvases below this are placeholders (e.g. the 1x1 default), not real layouts. */
+const MIN_REAL_CANVAS_PX = 32;
+const MIN_STROKE_SCALE = 0.25;
+const MAX_STROKE_SCALE = 4;
+
+/**
+ * Factor to apply to a stroke's pixel line width / text size so it covers the same
+ * fraction of the video on this device as it did on the sender's. Positions already
+ * travel as UV; widths travel as sender pixels and would otherwise look thinner or
+ * thicker whenever the two video boxes differ in size.
+ */
+export function annotationStrokeScale(
+  sourceCanvas: { width: number; height: number } | null | undefined,
+  localCanvas: { width: number; height: number },
+  aspect?: ContentAspect | null,
+  fit: AnnotationFitMode = "contain"
+): number {
+  if (
+    !sourceCanvas ||
+    sourceCanvas.width < MIN_REAL_CANVAS_PX ||
+    sourceCanvas.height < MIN_REAL_CANVAS_PX ||
+    localCanvas.width < MIN_REAL_CANVAS_PX ||
+    localCanvas.height < MIN_REAL_CANVAS_PX
+  ) {
+    return 1;
+  }
+  let ratio = localCanvas.width / sourceCanvas.width;
+  if (aspect && aspect.width > 0 && aspect.height > 0) {
+    const src = getContentRect(sourceCanvas.width, sourceCanvas.height, aspect, fit);
+    const local = getContentRect(localCanvas.width, localCanvas.height, aspect, fit);
+    if (src && local && src.width > 0) ratio = local.width / src.width;
+  }
+  if (!Number.isFinite(ratio) || ratio <= 0) return 1;
+  return Math.min(MAX_STROKE_SCALE, Math.max(MIN_STROKE_SCALE, ratio));
+}

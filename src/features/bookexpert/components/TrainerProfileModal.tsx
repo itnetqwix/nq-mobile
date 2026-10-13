@@ -224,6 +224,28 @@ export function TrainerProfileModal({
     }));
   }, [todayDaySlots, todayIso, traineeTimeZone, data]);
 
+  // iOS silently drops a pageSheet presented while another is still dismissing, so the next
+  // sheet opens from this Modal's onDismiss (fires once the dismiss animation has finished).
+  // Declared above the early return: a hook after it changes the hook count when `trainer`
+  // goes null -> set, which crashes the app ("Rendered more hooks than during the previous render").
+  const pendingHandoffRef = useRef<(() => void) | null>(null);
+  const runPendingHandoff = () => {
+    const next = pendingHandoffRef.current;
+    pendingHandoffRef.current = null;
+    next?.();
+  };
+  const handoffToWizard = (openWizard: () => void) => {
+    if (Platform.OS !== "ios") {
+      onDismiss();
+      openWizard();
+      return;
+    }
+    pendingHandoffRef.current = openWizard;
+    onDismiss();
+    // Safety net in case onDismiss never fires (e.g. the sheet was already hidden).
+    setTimeout(runPendingHandoff, 1200);
+  };
+
   if (!data || isSelf) return null;
 
   const name = getTrainerName(data);
@@ -269,26 +291,6 @@ export function TrainerProfileModal({
     todayDaySlots.length > 0
       ? countOpenDaySlots(todayDaySlots)
       : getTrainerTodaySlotsCount(data);
-
-  // iOS silently drops a pageSheet presented while another is still dismissing, so the next
-  // sheet opens from this Modal's onDismiss (fires once the dismiss animation has finished).
-  const pendingHandoffRef = useRef<(() => void) | null>(null);
-  const runPendingHandoff = () => {
-    const next = pendingHandoffRef.current;
-    pendingHandoffRef.current = null;
-    next?.();
-  };
-  const handoffToWizard = (openWizard: () => void) => {
-    if (Platform.OS !== "ios") {
-      onDismiss();
-      openWizard();
-      return;
-    }
-    pendingHandoffRef.current = openWizard;
-    onDismiss();
-    // Safety net in case onDismiss never fires (e.g. the sheet was already hidden).
-    setTimeout(runPendingHandoff, 1200);
-  };
 
   const openSchedule = () => {
     if (hideForMissingPin) {

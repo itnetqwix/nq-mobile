@@ -32,9 +32,16 @@ import {
   upsertReportScreenshotCaptions,
   type ReportScreenshotItem,
 } from "../reportDataUtils";
+import {
+  GAME_PLAN_FRAME_TITLE_MAX,
+  GAME_PLAN_NOTES_MAX,
+  GAME_PLAN_TITLE_MAX,
+  clampGamePlanField,
+} from "../gamePlanLimits";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { ReportImageCropModal } from "./ReportImageCropModal";
 import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
+import { getLocalScreenshotUri, rememberLocalScreenshot } from "../screenshotLocalCache";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Button, FormField, Icon } from "../../../components/ui";
 import { KeyboardFormModal } from "../../../components/ui/KeyboardFormModal";
@@ -95,14 +102,18 @@ export function SessionScreenshotDetailsModal({
         width: 56,
         height: 40,
         borderRadius: radii.sm,
-        backgroundColor: palette.overlayVideo,
         marginRight: space.sm,
       },
+      headerTextWrap: { flex: 1, paddingRight: space.sm },
       headerTitle: {
         ...typography.titleSm,
         color: palette.text,
-        flex: 1,
-        paddingRight: space.sm,
+      },
+      headerSub: {
+        ...typography.caption,
+        color: palette.textMuted,
+        marginTop: 2,
+        lineHeight: 17,
       },
       closeBtn: {
         width: 36,
@@ -112,33 +123,28 @@ export function SessionScreenshotDetailsModal({
         alignItems: "center",
         justifyContent: "center",
       },
-      preview: {
+      previewWrap: {
         width: "100%",
-        height: 168,
-        backgroundColor: palette.overlayVideo,
-        borderRadius: radii.md,
-      },
-      toolRow: {
-        flexDirection: "row",
-        justifyContent: "flex-end",
-        marginTop: space.sm,
         marginBottom: space.xs,
       },
-      toolBtn: {
+      preview: {
+        width: "100%",
+        maxHeight: 340,
+        borderRadius: radii.lg,
+      },
+      chip: {
+        position: "absolute",
         flexDirection: "row",
         alignItems: "center",
-        gap: space.xs,
-        paddingVertical: 8,
-        paddingHorizontal: 12,
-        minHeight: 44,
-        borderRadius: radii.sm,
-        borderWidth: 1,
-        borderColor: palette.brandNavy,
+        gap: 6,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: radii.pill,
+        backgroundColor: "rgba(15,23,42,0.72)",
       },
-      toolBtnText: {
-        ...typography.label,
-        color: palette.brandNavy,
-      },
+      chipTopLeft: { top: space.sm, left: space.sm },
+      chipBottomRight: { bottom: space.sm, right: space.sm, minHeight: 36 },
+      chipText: { ...typography.caption, fontWeight: "700", color: "#FFFFFF" },
       loadingText: {
         textAlign: "center",
         padding: 40,
@@ -148,9 +154,11 @@ export function SessionScreenshotDetailsModal({
       fieldGap: {
         marginTop: space.md,
       },
+      fieldCount: { ...typography.caption, color: palette.textMuted },
+      fieldCountAtLimit: { color: palette.danger, fontWeight: "700" },
       notesInput: {
         textAlignVertical: "top" as const,
-        minHeight: 80,
+        minHeight: 96,
       },
       footer: {
         gap: space.sm,
@@ -170,6 +178,7 @@ export function SessionScreenshotDetailsModal({
   const [saving, setSaving] = useState(false);
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [cropOpen, setCropOpen] = useState(false);
+  const [previewAspect, setPreviewAspect] = useState(4 / 3);
   const [queuedSave, setQueuedSave] = useState<{ title: string; description: string } | null>(
     null
   );
@@ -207,8 +216,8 @@ export function SessionScreenshotDetailsModal({
         sessions: sessionId,
         trainer: trainerId,
         trainee: traineeId,
-        title: planTitle,
-        topic: planTopic,
+        title: clampGamePlanField(planTitle, GAME_PLAN_TITLE_MAX, { singleLine: true }),
+        topic: clampGamePlanField(planTopic, GAME_PLAN_NOTES_MAX),
         reportData: toReportDataPayload(reportData),
       });
       setDescription("");
@@ -285,6 +294,10 @@ export function SessionScreenshotDetailsModal({
       ? remotePreview?.fallback
       : undefined;
 
+  // The photo as captured on this device — first choice, so the preview is never a black box.
+  const savedLocalUri = imageKey ? getLocalScreenshotUri(imageKey) : null;
+  const uploaded = !!imageKey && !uploadPending;
+
   const handleClose = () => {
     Keyboard.dismiss();
     onClose();
@@ -354,15 +367,26 @@ export function SessionScreenshotDetailsModal({
             <ScreenshotPdfPreview
               uri={previewUri}
               fallbackUri={previewFallback}
+              localUri={savedLocalUri}
               style={styles.headerThumb}
               resizeMode="cover"
+              compact
             />
           ) : null}
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {t("calling.screenshotDetails.modalTitle", {
-              defaultValue: "Screenshot details",
-            })}
-          </Text>
+          <View style={styles.headerTextWrap}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {t("calling.screenshotDetails.modalTitle", {
+                defaultValue: "Screenshot details",
+              })}
+            </Text>
+            {keyboardOpen ? null : (
+              <Text style={styles.headerSub} numberOfLines={2}>
+                {t("calling.screenshotDetails.subtitle", {
+                  defaultValue: "Add a title and a short note. They appear with this frame in the game plan PDF.",
+                })}
+              </Text>
+            )}
+          </View>
           <Pressable
             style={styles.closeBtn}
             onPress={handleClose}
@@ -375,26 +399,40 @@ export function SessionScreenshotDetailsModal({
         </View>
 
         {keyboardOpen ? null : previewUri ? (
-          <>
+          <View style={styles.previewWrap}>
             <ScreenshotPdfPreview
               uri={previewUri}
               fallbackUri={previewFallback}
-              style={styles.preview}
+              localUri={savedLocalUri}
+              style={[styles.preview, { aspectRatio: previewAspect }]}
               resizeMode="contain"
+              onSize={(w, h) => {
+                if (w > 0 && h > 0) setPreviewAspect(Math.min(2.4, Math.max(0.6, w / h)));
+              }}
             />
-            <View style={styles.toolRow}>
-              <Pressable
-                style={styles.toolBtn}
-                onPress={() => setCropOpen(true)}
-                accessibilityRole="button"
-              >
-                <Icon name="crop-outline" size={18} color={c.brandNavy} />
-                <Text style={styles.toolBtnText}>
-                  {t("calling.screenshotDetails.crop")}
-                </Text>
-              </Pressable>
+            <View style={[styles.chip, styles.chipTopLeft]} pointerEvents="none">
+              {uploaded ? (
+                <Icon name="checkmark-circle" size={14} color="#FFFFFF" />
+              ) : (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              )}
+              <Text style={styles.chipText}>
+                {uploaded
+                  ? t("calling.screenshotDetails.uploaded", { defaultValue: "Saved" })
+                  : t("calling.screenshotDetails.uploadingChip", { defaultValue: "Uploading…" })}
+              </Text>
             </View>
-          </>
+            <Pressable
+              style={[styles.chip, styles.chipBottomRight]}
+              onPress={() => setCropOpen(true)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("calling.screenshotDetails.crop")}
+            >
+              <Icon name="crop-outline" size={16} color="#FFFFFF" />
+              <Text style={styles.chipText}>{t("calling.screenshotDetails.crop")}</Text>
+            </Pressable>
+          </View>
         ) : loading ? (
           <ActivityIndicator size="large" color={c.brandNavy} />
         ) : (
@@ -405,10 +443,24 @@ export function SessionScreenshotDetailsModal({
 
         <FormField
           label={t("calling.screenshotDetails.titleLabel", { defaultValue: "Title" })}
+          labelAdornment={
+            <Text
+              style={[
+                styles.fieldCount,
+                title.length >= GAME_PLAN_FRAME_TITLE_MAX && styles.fieldCountAtLimit,
+              ]}
+            >
+              {"  "}
+              {title.length}/{GAME_PLAN_FRAME_TITLE_MAX}
+            </Text>
+          }
           containerStyle={styles.fieldGap}
           placeholder={t("calling.screenshotDetails.frameTitlePlaceholder")}
           value={title}
-          onChangeText={setTitle}
+          onChangeText={(v) =>
+            setTitle(clampGamePlanField(v, GAME_PLAN_FRAME_TITLE_MAX, { singleLine: true }))
+          }
+          maxLength={GAME_PLAN_FRAME_TITLE_MAX}
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => notesRef.current?.focus()}
@@ -417,12 +469,24 @@ export function SessionScreenshotDetailsModal({
         <FormField
           ref={notesRef}
           label={t("calling.screenshotDetails.notesLabel", { defaultValue: "Notes" })}
+          labelAdornment={
+            <Text
+              style={[
+                styles.fieldCount,
+                description.length >= GAME_PLAN_NOTES_MAX && styles.fieldCountAtLimit,
+              ]}
+            >
+              {"  "}
+              {description.length}/{GAME_PLAN_NOTES_MAX}
+            </Text>
+          }
           containerStyle={styles.fieldGap}
           placeholder={t("calling.screenshotDetails.descriptionPlaceholder")}
           value={description}
-          onChangeText={setDescription}
+          onChangeText={(v) => setDescription(clampGamePlanField(v, GAME_PLAN_NOTES_MAX))}
+          maxLength={GAME_PLAN_NOTES_MAX}
           multiline
-          numberOfLines={3}
+          numberOfLines={4}
           inputStyle={styles.notesInput}
         />
       </KeyboardFormModal>
@@ -447,6 +511,7 @@ export function SessionScreenshotDetailsModal({
                 await putFileToPresignedUrl(uploadUrl, uri, "image/jpeg");
                 const newKey =
                   resolvePresignedObjectKey(presignBody, uploadUrl) ?? imageKey;
+                await rememberLocalScreenshot(newKey, uri);
                 onImageKeyUpdated?.(newKey);
                 if (newKey !== imageKey) {
                   Alert.alert(

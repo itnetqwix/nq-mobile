@@ -591,7 +591,16 @@
       "keptOnDevice": "Your game plan is saved on this device and will be saved as a draft automatically when you're back online.",
       "keptOnDevicePublished": "Your changes are kept on this device — reopen this plan to retry.",
       "cropFailed": "Crop failed",
-      "cropFailedDefault": "Crop upload failed."
+      "cropFailedDefault": "Crop upload failed.",
+      "planTitleLabel": "Plan title",
+      "planNotesLabel": "Session summary",
+      "screenshotsLabel": "Screenshots",
+      "reorderHint": "Use the arrows to reorder",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "imageRetry": "Screenshot didn't load. Tap to retry.",
+      "imageFailedTitle": "Couldn't load screenshot",
+      "imageFailedHint": "Tap to try again"
     },
     "screenshotGallery": {
       "title": "Session screenshots",
@@ -629,7 +638,10 @@
       "cropSaved": "Crop saved",
       "cropSavedBody": "The cropped frame was uploaded to your game plan.",
       "cropFailed": "Crop failed",
-      "cropFailedDefault": "Crop upload failed."
+      "cropFailedDefault": "Crop upload failed.",
+      "subtitle": "Add a title and a short note. They appear with this frame in the game plan PDF.",
+      "uploaded": "Saved",
+      "uploadingChip": "Uploading…"
     },
     "network": {
       "videoPaused": "Video paused",

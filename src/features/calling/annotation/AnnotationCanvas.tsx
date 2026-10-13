@@ -18,6 +18,7 @@ import { runOnJS } from "react-native-reanimated";
 
 import { useThemedStyles } from "../../../theme";
 import {
+  annotationStrokeScale,
   canvasPointToContentUV,
   contentUVToCanvasPoint,
   isOverlayPointInContent,
@@ -39,6 +40,8 @@ import type {
 import type { PanPoint } from "../clipZoomPanUtils";
 
 type LocalStroke = { path: SkPath; color: string; width: number };
+
+const TEXT_FONT_SIZE = 16;
 
 function isTextStroke(s: AnnotationStroke): boolean {
   return !!s.text;
@@ -92,6 +95,7 @@ export function AnnotationCanvas({
   const [current, setCurrent] = useState<LocalStroke | null>(null);
   const pointsRef = useRef<LayerPoint[]>([]);
   const startRef = useRef<LayerPoint | null>(null);
+  const fontCacheRef = useRef(new Map<number, ReturnType<typeof matchFont>>());
   const canvasSizeRef = useRef<CanvasSize>({ width: 1, height: 1 });
   const [canvasSize, setCanvasSize] = useState<CanvasSize>({ width: 1, height: 1 });
 
@@ -461,11 +465,36 @@ export function AnnotationCanvas({
       }
       if (stage === "live" && s.stage === "clip") return false;
       if (stage === "clip" && s.stage === "live") return false;
-      // Expert paints text via textLabels; skip here to avoid a blank Path fallback.
-      if (commitToRemoteLayer && isTextStroke(s)) return false;
+      // Text is always painted via displayTextLabels (expert: local labels, enthusiast:
+      // remote labels). Drawing it here too doubled it on the enthusiast side.
+      if (isTextStroke(s)) return false;
       return true;
     });
-  }, [commitToRemoteLayer, filterPaneIndex, remoteStrokes, stage]);
+  }, [filterPaneIndex, remoteStrokes, stage]);
+
+  /** Line width / text size follow the video's on-screen size, like the UV positions do. */
+  const strokeScaleFor = useCallback(
+    (stroke: AnnotationStroke) =>
+      annotationStrokeScale(
+        stroke.sourceCanvasSize,
+        canvasSize,
+        stroke.contentAspect ?? contentAspect,
+        stroke.contentFit ?? contentFit
+      ),
+    [canvasSize, contentAspect, contentFit]
+  );
+
+  const fontForSize = useCallback((size: number) => {
+    const key = Math.round(size);
+    const cache = fontCacheRef.current;
+    let f = cache.get(key);
+    if (!f) {
+      // ponytail: matchFont can return null on first frame — keep trying each render.
+      f = matchFont({ fontSize: key }) ?? undefined;
+      if (f) cache.set(key, f);
+    }
+    return f ?? null;
+  }, []);
 
   const remoteRendered = useMemo(() => {
     return visibleRemotes.map((stroke, i) => {
@@ -490,16 +519,18 @@ export function AnnotationCanvas({
         path = annotationStrokePath(stroke.kind, pts);
         if (isText && pts[0]) textPos = pts[0];
       }
+      const scale = strokeScaleFor(stroke);
       return {
         key: `r-${i}`,
         path,
         color: stroke.color,
-        width: stroke.width,
+        width: stroke.width * scale,
         text: isText ? stroke.text : undefined,
         textPos,
+        textSize: TEXT_FONT_SIZE * scale,
       };
     });
-  }, [canvasSize, syncUVToPoint, visibleRemotes]);
+  }, [canvasSize, strokeScaleFor, syncUVToPoint, visibleRemotes]);
 
   // Labels shown on this device (Expert local + Enthusiast remote receive).
   const displayTextLabels = useMemo(() => {
@@ -520,9 +551,6 @@ export function AnnotationCanvas({
   const visible = enabled || showRemoteLayer;
   if (!visible) return null;
 
-  // ponytail: matchFont can return null on first frame — keep trying each render.
-  const font = matchFont({ fontSize: 16 }) ?? matchFont({ fontSize: 18 });
-
   return (
     <View style={styles.fill} onLayout={onLayout} pointerEvents={enabled ? "auto" : "none"}>
       <GestureDetector gesture={pan}>
@@ -531,13 +559,13 @@ export function AnnotationCanvas({
             {showRemoteLayer
               ? remoteRendered.map((r) => (
                   <React.Fragment key={r.key}>
-                    {r.text && r.textPos && font ? (
+                    {r.text && r.textPos && fontForSize(r.textSize) ? (
                       <SkiaText
                         x={r.textPos.x}
                         y={r.textPos.y}
                         text={r.text}
                         color={Skia.Color(r.color)}
-                        font={font}
+                        font={fontForSize(r.textSize)}
                       />
                     ) : !r.text ? (
                       <Path
@@ -570,6 +598,7 @@ export function AnnotationCanvas({
               const p = uv
                 ? syncUVToPoint(uv.u, uv.v, canvasSize, t.contentAspect, t.contentFit)
                 : null;
+              const font = fontForSize(TEXT_FONT_SIZE * strokeScaleFor(t));
               if (!p || !t.text || !font) return null;
               return (
                 <SkiaText

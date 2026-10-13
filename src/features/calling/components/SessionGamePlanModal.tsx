@@ -62,6 +62,18 @@ import {
 } from "../reportDataUtils";
 import { buildGamePlanPdfHtml } from "../gamePlanPdfHtml";
 import {
+  forgetLocalScreenshot,
+  getLocalScreenshotUri,
+  rememberLocalScreenshot,
+} from "../screenshotLocalCache";
+import {
+  GAME_PLAN_FRAME_TITLE_MAX,
+  GAME_PLAN_NOTES_MAX,
+  GAME_PLAN_TITLE_MAX,
+  clampGamePlanField,
+  clampGamePlanItems,
+} from "../gamePlanLimits";
+import {
   clearGamePlanDraft,
   markGamePlanEditorActive,
   readGamePlanDraft,
@@ -107,6 +119,8 @@ type Props = {
   onSaved?: () => void;
   onClose: () => void;
 };
+
+const DEFAULT_SHOT_ASPECT = 4 / 3;
 
 export function SessionGamePlanModal({
   visible,
@@ -170,13 +184,13 @@ export function SessionGamePlanModal({
         borderColor: palette.border,
         borderRadius: radii.md,
         paddingHorizontal: 14,
-        paddingVertical: 14,
-        fontSize: 16,
+        paddingVertical: 12,
+        fontSize: 15,
         color: palette.text,
-        backgroundColor: palette.surfaceElevated,
-        marginBottom: space.sm + 4,
+        backgroundColor: palette.background,
+        marginBottom: space.md,
       },
-      inputMulti: { minHeight: 100, textAlignVertical: "top" },
+      inputMulti: { minHeight: 84, textAlignVertical: "top" },
       emptyCard: {
         alignItems: "center",
         padding: space.lg,
@@ -194,43 +208,104 @@ export function SessionGamePlanModal({
         textAlign: "center",
         lineHeight: 19,
       },
-      shotGrid: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: space.sm,
-        justifyContent: "space-between",
+      planCard: {
+        padding: space.md,
+        gap: 0,
       },
-      shotCard: {
-        width: "48.5%",
-        marginBottom: space.sm,
-        gap: 6,
-        padding: space.sm,
-      },
-      shotImage: {
-        width: "100%",
-        aspectRatio: 16 / 10,
-        minHeight: 96,
-        borderRadius: radii.sm + 2,
-        backgroundColor: palette.overlayVideo,
-      },
-      shotIndex: {
-        ...typography.caption,
-        fontWeight: "700",
-        color: palette.brandNavy,
-      },
-      shotNotes: { marginTop: 2, minHeight: 52, marginBottom: 0, fontSize: 13, paddingVertical: 8 },
-      shotTitleInput: {
-        marginBottom: 0,
-        fontSize: 13,
-        paddingVertical: 8,
-        paddingHorizontal: 10,
-      },
-      shotToolbar: {
+      fieldLabelRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
+        justifyContent: "space-between",
+        marginBottom: 6,
       },
+      fieldLabel: {
+        ...typography.caption,
+        fontWeight: "700",
+        color: palette.text,
+      },
+      fieldCount: { ...typography.caption, color: palette.textMuted },
+      fieldCountAtLimit: { color: palette.danger, fontWeight: "700" },
+      inputLast: { marginBottom: 0 },
+      sectionHeaderRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        marginTop: space.lg,
+        marginBottom: 10,
+      },
+      sectionLabelInline: { marginBottom: 0, marginTop: 0 },
+      countPill: {
+        minWidth: 22,
+        paddingHorizontal: 7,
+        paddingVertical: 2,
+        borderRadius: radii.pill,
+        backgroundColor: palette.surfaceMuted,
+        alignItems: "center",
+      },
+      countPillText: { ...typography.caption, fontWeight: "800", color: palette.text },
+      sectionHint: {
+        ...typography.caption,
+        color: palette.textMuted,
+        flex: 1,
+        textAlign: "right",
+      },
+      emptyIcon: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.surfaceMuted,
+      },
+      shotList: { gap: space.md },
+      shotCard: {
+        padding: space.md,
+        gap: 0,
+      },
+      shotHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        marginBottom: space.sm + 2,
+      },
+      frameBadge: {
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.brandNavy,
+      },
+      frameBadgeText: { ...typography.caption, fontWeight: "800", color: palette.brandTextOn },
+      frameLabel: { ...typography.label, fontWeight: "700", color: palette.text, flexShrink: 1 },
       shotToolbarSpacer: { flex: 1 },
+      iconBtn: {
+        width: 34,
+        height: 34,
+        borderRadius: 17,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.surfaceMuted,
+      },
+      iconBtnDisabled: { opacity: 0.45 },
+      iconBtnDanger: { backgroundColor: palette.dangerSubtle ?? palette.surfaceMuted },
+      shotImage: {
+        width: "100%",
+        borderRadius: radii.md,
+        marginBottom: space.sm + 4,
+      },
+      shotNotes: {
+        minHeight: 64,
+        marginBottom: 0,
+        fontSize: 14,
+        paddingVertical: 10,
+        textAlignVertical: "top",
+      },
+      shotTitleInput: {
+        marginBottom: space.sm + 2,
+        fontSize: 14,
+        paddingVertical: 10,
+      },
       draftBanner: {
         paddingVertical: space.sm,
         paddingHorizontal: space.sm + 4,
@@ -303,6 +378,16 @@ export function SessionGamePlanModal({
   const [sessionMeta, setSessionMeta] = useState<GamePlanSessionMetaInput | null>(null);
   const [publishStatus, setPublishStatus] = useState<"draft" | "published" | null>(null);
   const [cropIndex, setCropIndex] = useState<number | null>(null);
+  /** Natural aspect per screenshot so each tile is shown at its real shape (no crop, no stretch). */
+  const [shotAspects, setShotAspects] = useState<Record<string, number>>({});
+  const noteShotSize = useCallback((key: string, w: number, h: number) => {
+    if (!(w > 0) || !(h > 0)) return;
+    // Side-by-side dual frames are wide, tall phone frames narrow — keep both readable.
+    const next = Math.min(2.4, Math.max(0.6, w / h));
+    setShotAspects((prev) =>
+      Math.abs((prev[key] ?? 0) - next) < 0.01 ? prev : { ...prev, [key]: next }
+    );
+  }, []);
   const [cropUri, setCropUri] = useState<string | null>(null);
 
   // Load reruns must not depend on profile/name props — reruns used to wipe typed text.
@@ -369,12 +454,14 @@ export function SessionGamePlanModal({
         local.updatedAt > serverUpdatedMs &&
         snapshotOf(local.title, local.topic, local.items) !== baselineRef.current;
       if (restore) {
-        setTitle(local.title);
-        setTopic(local.topic);
+        setTitle(clampGamePlanField(local.title, GAME_PLAN_TITLE_MAX, { singleLine: true }));
+        setTopic(clampGamePlanField(local.topic, GAME_PLAN_NOTES_MAX));
         setReportItems(
-          mergeReportScreenshotItems(
-            local.items,
-            liveItems.map((i) => i.imageUrl)
+          clampGamePlanItems(
+            mergeReportScreenshotItems(
+              local.items,
+              liveItems.map((i) => i.imageUrl)
+            )
           )
         );
         Alert.alert(
@@ -385,9 +472,9 @@ export function SessionGamePlanModal({
         );
       } else {
         if (local) void clearGamePlanDraft(sessionId);
-        setReportItems(liveItems);
-        setTitle(serverTitle);
-        setTopic(serverTopic);
+        setReportItems(clampGamePlanItems(liveItems));
+        setTitle(clampGamePlanField(serverTitle, GAME_PLAN_TITLE_MAX, { singleLine: true }));
+        setTopic(clampGamePlanField(serverTopic, GAME_PLAN_NOTES_MAX));
       }
       const ps = data?.publish_status;
       setPublishStatus(ps === "draft" || ps === "published" ? ps : null);
@@ -468,10 +555,12 @@ export function SessionGamePlanModal({
       // Never drop device-saved edits on a failed GET.
       loadFailedRef.current = true;
       baselineRef.current = null;
-      setTitle(local?.title ?? "");
-      setTopic(local?.topic ?? "");
+      setTitle(clampGamePlanField(local?.title, GAME_PLAN_TITLE_MAX, { singleLine: true }));
+      setTopic(clampGamePlanField(local?.topic, GAME_PLAN_NOTES_MAX));
       setReportItems(
-        mergeReportScreenshotItems(local?.items ?? [], extraKeysRef.current)
+        clampGamePlanItems(
+          mergeReportScreenshotItems(local?.items ?? [], extraKeysRef.current)
+        )
       );
       if (local) {
         Alert.alert(
@@ -573,7 +662,11 @@ export function SessionGamePlanModal({
     setReportItems((prev) => {
       const next = [...prev];
       if (!next[index]) return prev;
-      next[index] = { ...next[index], [field]: value };
+      const clamped =
+        field === "title"
+          ? clampGamePlanField(value, GAME_PLAN_FRAME_TITLE_MAX, { singleLine: true })
+          : clampGamePlanField(value, GAME_PLAN_NOTES_MAX);
+      next[index] = { ...next[index], [field]: clamped };
       return next;
     });
   };
@@ -607,6 +700,7 @@ export function SessionGamePlanModal({
                 trainee: traineeId,
                 filename: item.imageUrl,
               });
+              forgetLocalScreenshot(item.imageUrl);
               setReportItems((prev) => prev.filter((_, i) => i !== index));
             } catch (e: unknown) {
               const msg =
@@ -632,6 +726,12 @@ export function SessionGamePlanModal({
     const newKey =
       resolvePresignedObjectKey(presignBody, uploadUrl) ?? oldFile;
     forgetPdfImageCache(newKey);
+    // The cropped photo is on this device already — show it instead of a possibly stale CDN copy.
+    await rememberLocalScreenshot(newKey, localUri);
+    setShotAspects((prev) => {
+      const { [newKey]: _drop, ...rest } = prev;
+      return rest;
+    });
     setReportItems((prev) => {
       const next = [...prev];
       if (!next[index]) return prev;
@@ -670,8 +770,8 @@ export function SessionGamePlanModal({
       : null;
     const html = buildGamePlanPdfHtml(
       dataUrls,
-      title.trim() || "Session",
-      topic.trim(),
+      clampGamePlanField(title.trim() || "Session", GAME_PLAN_TITLE_MAX, { singleLine: true }),
+      clampGamePlanField(topic.trim(), GAME_PLAN_NOTES_MAX),
       payloadItems,
       {
         ...sessionMeta,
@@ -760,8 +860,11 @@ export function SessionGamePlanModal({
   );
 
   const save = async (publish: boolean, alsoSendToChat = false) => {
-    const planTitle = title.trim() || "Lesson Game Plan";
-    if (!title.trim()) setTitle(planTitle);
+    const planTitle = clampGamePlanField(title.trim() || "Lesson Game Plan", GAME_PLAN_TITLE_MAX, {
+      singleLine: true,
+    }).trim();
+    if (title !== planTitle) setTitle(planTitle);
+    const planTopic = clampGamePlanField(topic.trim(), GAME_PLAN_NOTES_MAX);
     const action: typeof savingAction =
       publish && alsoSendToChat
         ? "publish_notify"
@@ -772,7 +875,7 @@ export function SessionGamePlanModal({
     // Device copy first — whatever happens to the request, nothing is lost.
     cancelAutosave();
     let items = reportItems;
-    const draft = buildDraft(planTitle, topic, items);
+    const draft = buildDraft(planTitle, planTopic, items);
     await writeGamePlanDraft(draft);
     try {
       // GET failed earlier: re-merge server screenshots so the save can't wipe them.
@@ -861,7 +964,7 @@ export function SessionGamePlanModal({
         trainer: trainerId,
         trainee: traineeId,
         title: planTitle,
-        topic: topic.trim() || planTitle,
+        topic: planTopic || planTitle,
         reportData: payloadItems,
       };
       let saveRes: unknown;
@@ -882,7 +985,7 @@ export function SessionGamePlanModal({
         await saveSessionGamePlan({ ...basePayload, publish: false });
         await clearGamePlanDraft(sessionId);
         latestDraftRef.current = null;
-        baselineRef.current = snapshotOf(planTitle, topic, items);
+        baselineRef.current = snapshotOf(planTitle, planTopic, items);
         Alert.alert(
           t("calling.gamePlan.publishFellBackTitle", { defaultValue: "Saved as draft" }),
           t("calling.gamePlan.publishFellBackBody", {
@@ -896,7 +999,7 @@ export function SessionGamePlanModal({
       }
       await clearGamePlanDraft(sessionId);
       latestDraftRef.current = null;
-      baselineRef.current = snapshotOf(planTitle, topic, items);
+      baselineRef.current = snapshotOf(planTitle, planTopic, items);
       const saveData = (saveRes as { data?: Record<string, unknown> })?.data ?? saveRes;
       const pdfStatus = String(
         (saveData as { game_plan_pdf_status?: string })?.game_plan_pdf_status ?? ""
@@ -911,7 +1014,7 @@ export function SessionGamePlanModal({
 
       if (publish && alsoSendToChat) {
         try {
-          await sendSummaryToChat(planTitle, topic.trim(), chatPdfUri);
+          await sendSummaryToChat(planTitle, planTopic, chatPdfUri);
         } catch {
           Alert.alert(
             publish ? t("calling.gamePlan.published") : t("calling.gamePlan.draftSaved"),
@@ -1027,110 +1130,193 @@ export function SessionGamePlanModal({
               automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
             >
               <Text style={styles.sectionLabel}>{t("calling.gamePlan.planDetails")}</Text>
-              <TextInput
-                style={styles.input}
-                placeholder={t("calling.gamePlan.topicPlaceholder")}
-                placeholderTextColor={c.textMuted}
-                value={title}
-                onChangeText={setTitle}
-              />
-              <TextInput
-                style={[styles.input, styles.inputMulti]}
-                placeholder={t("calling.gamePlan.notesPlaceholder")}
-                placeholderTextColor={c.textMuted}
-                value={topic}
-                onChangeText={setTopic}
-                multiline
-              />
+              <View style={[overlay.card, styles.planCard]}>
+                <View style={styles.fieldLabelRow}>
+                  <Text style={styles.fieldLabel}>
+                    {t("calling.gamePlan.planTitleLabel", { defaultValue: "Plan title" })}
+                  </Text>
+                  <Text
+                    style={[styles.fieldCount, title.length >= GAME_PLAN_TITLE_MAX && styles.fieldCountAtLimit]}
+                  >
+                    {title.length}/{GAME_PLAN_TITLE_MAX}
+                  </Text>
+                </View>
+                <TextInput
+                  style={styles.input}
+                  placeholder={t("calling.gamePlan.topicPlaceholder")}
+                  placeholderTextColor={c.textMuted}
+                  value={title}
+                  onChangeText={(v) =>
+                    setTitle(clampGamePlanField(v, GAME_PLAN_TITLE_MAX, { singleLine: true }))
+                  }
+                  maxLength={GAME_PLAN_TITLE_MAX}
+                  returnKeyType="next"
+                />
+                <View style={styles.fieldLabelRow}>
+                  <Text style={styles.fieldLabel}>
+                    {t("calling.gamePlan.planNotesLabel", { defaultValue: "Session summary" })}
+                  </Text>
+                  <Text
+                    style={[styles.fieldCount, topic.length >= GAME_PLAN_NOTES_MAX && styles.fieldCountAtLimit]}
+                  >
+                    {topic.length}/{GAME_PLAN_NOTES_MAX}
+                  </Text>
+                </View>
+                <TextInput
+                  style={[styles.input, styles.inputMulti, styles.inputLast]}
+                  placeholder={t("calling.gamePlan.notesPlaceholder")}
+                  placeholderTextColor={c.textMuted}
+                  value={topic}
+                  onChangeText={(v) => setTopic(clampGamePlanField(v, GAME_PLAN_NOTES_MAX))}
+                  maxLength={GAME_PLAN_NOTES_MAX}
+                  multiline
+                />
+              </View>
 
-              <Text style={[styles.sectionLabel, { marginTop: 20 }]}>
-                {t("calling.gamePlan.screenshots", { count: reportItems.length })}
-              </Text>
+              <View style={styles.sectionHeaderRow}>
+                <Text style={[styles.sectionLabel, styles.sectionLabelInline]}>
+                  {t("calling.gamePlan.screenshotsLabel", { defaultValue: "Screenshots" })}
+                </Text>
+                <View style={styles.countPill}>
+                  <Text style={styles.countPillText}>{reportItems.length}</Text>
+                </View>
+                {reportItems.length > 1 ? (
+                  <Text style={styles.sectionHint} numberOfLines={1}>
+                    {t("calling.gamePlan.reorderHint", { defaultValue: "Use the arrows to reorder" })}
+                  </Text>
+                ) : null}
+              </View>
 
               {loading ? (
                 <ActivityIndicator style={{ marginVertical: space.lg }} color={c.brandNavy} />
               ) : reportItems.length === 0 ? (
                 <View style={[overlay.card, styles.emptyCard]}>
-                  <Icon name="camera-outline" size={32} color={c.textMuted} />
+                  <View style={styles.emptyIcon}>
+                    <Icon name="camera-outline" size={28} color={c.brandNavy} />
+                  </View>
                   <Text style={styles.emptyTitle}>{t("calling.gamePlan.emptyTitle")}</Text>
                   <Text style={styles.emptyBody}>{t("calling.gamePlan.emptyBody")}</Text>
                 </View>
               ) : (
-                <View style={styles.shotGrid}>
+                <View style={styles.shotList}>
                   {reportItems.map((item, index) => {
                     const preview = reportScreenshotPreviewUrls(item.imageUrl);
+                    const aspect = shotAspects[item.imageUrl] ?? DEFAULT_SHOT_ASPECT;
+                    const titleLen = (item.title ?? "").length;
+                    const notesLen = (item.description ?? "").length;
+                    const isFirst = index === 0;
+                    const isLast = index === reportItems.length - 1;
                     return (
-                    <View
-                      key={`${item.imageUrl}-${index}`}
-                      style={[overlay.card, styles.shotCard]}
-                    >
-                      <View style={styles.shotToolbar}>
-                        <Pressable
-                          onPress={() => moveShot(index, -1)}
-                          disabled={index === 0}
-                          hitSlop={8}
-                        >
-                          <Icon
-                            name="chevron-back"
-                            size={18}
-                            color={index === 0 ? c.textMuted : c.brandNavy}
-                          />
-                        </Pressable>
-                        <Pressable
-                          onPress={() => moveShot(index, 1)}
-                          disabled={index === reportItems.length - 1}
-                          hitSlop={8}
-                        >
-                          <Icon
-                            name="chevron-forward"
-                            size={18}
-                            color={
-                              index === reportItems.length - 1
-                                ? c.textMuted
-                                : c.brandNavy
-                            }
-                          />
-                        </Pressable>
-                        <View style={styles.shotToolbarSpacer} />
-                        <Pressable
-                          onPress={() => {
-                            setCropIndex(index);
-                            setCropUri(reportScreenshotUrl(item.imageUrl));
-                          }}
-                          hitSlop={8}
-                        >
-                          <Icon name="crop-outline" size={18} color={c.brandNavy} />
-                        </Pressable>
-                        <Pressable onPress={() => removeShot(index)} hitSlop={8}>
-                          <Icon name="trash-outline" size={18} color={c.danger} />
-                        </Pressable>
+                      <View
+                        key={`${item.imageUrl}-${index}`}
+                        style={[overlay.card, styles.shotCard]}
+                      >
+                        <View style={styles.shotHeader}>
+                          <View style={styles.frameBadge}>
+                            <Text style={styles.frameBadgeText}>{index + 1}</Text>
+                          </View>
+                          <Text style={styles.frameLabel} numberOfLines={1}>
+                            {t("calling.gamePlan.frame", { n: index + 1 })}
+                          </Text>
+                          <View style={styles.shotToolbarSpacer} />
+                          <Pressable
+                            onPress={() => moveShot(index, -1)}
+                            disabled={isFirst}
+                            style={[styles.iconBtn, isFirst && styles.iconBtnDisabled]}
+                            hitSlop={6}
+                            accessibilityRole="button"
+                            accessibilityLabel={t("calling.gamePlan.moveUp", { defaultValue: "Move up" })}
+                          >
+                            <Icon name="chevron-up" size={18} color={isFirst ? c.textMuted : c.brandNavy} />
+                          </Pressable>
+                          <Pressable
+                            onPress={() => moveShot(index, 1)}
+                            disabled={isLast}
+                            style={[styles.iconBtn, isLast && styles.iconBtnDisabled]}
+                            hitSlop={6}
+                            accessibilityRole="button"
+                            accessibilityLabel={t("calling.gamePlan.moveDown", { defaultValue: "Move down" })}
+                          >
+                            <Icon name="chevron-down" size={18} color={isLast ? c.textMuted : c.brandNavy} />
+                          </Pressable>
+                          <Pressable
+                            onPress={() => {
+                              setCropIndex(index);
+                              setCropUri(
+                                getLocalScreenshotUri(item.imageUrl) ??
+                                  reportScreenshotUrl(item.imageUrl)
+                              );
+                            }}
+                            style={styles.iconBtn}
+                            hitSlop={6}
+                            accessibilityRole="button"
+                            accessibilityLabel={t("calling.screenshotDetails.crop", { defaultValue: "Crop" })}
+                          >
+                            <Icon name="crop-outline" size={18} color={c.brandNavy} />
+                          </Pressable>
+                          <Pressable
+                            onPress={() => removeShot(index)}
+                            style={[styles.iconBtn, styles.iconBtnDanger]}
+                            hitSlop={6}
+                            accessibilityRole="button"
+                            accessibilityLabel={t("calling.gamePlan.remove")}
+                          >
+                            <Icon name="trash-outline" size={18} color={c.danger} />
+                          </Pressable>
+                        </View>
+
+                        <ScreenshotPdfPreview
+                          uri={preview.primary}
+                          fallbackUri={preview.fallback}
+                          localUri={getLocalScreenshotUri(item.imageUrl)}
+                          style={[styles.shotImage, { aspectRatio: aspect }]}
+                          onSize={(w, h) => noteShotSize(item.imageUrl, w, h)}
+                        />
+
+                        <View style={styles.fieldLabelRow}>
+                          <Text style={styles.fieldLabel}>
+                            {t("calling.screenshotDetails.titleLabel", { defaultValue: "Title" })}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.fieldCount,
+                              titleLen >= GAME_PLAN_FRAME_TITLE_MAX && styles.fieldCountAtLimit,
+                            ]}
+                          >
+                            {titleLen}/{GAME_PLAN_FRAME_TITLE_MAX}
+                          </Text>
+                        </View>
+                        <TextInput
+                          style={[styles.input, styles.shotTitleInput]}
+                          placeholder={t("calling.gamePlan.frameTitlePlaceholder")}
+                          placeholderTextColor={c.textMuted}
+                          value={item.title ?? ""}
+                          onChangeText={(val) => updateItemField(index, "title", val)}
+                          maxLength={GAME_PLAN_FRAME_TITLE_MAX}
+                        />
+                        <View style={styles.fieldLabelRow}>
+                          <Text style={styles.fieldLabel}>
+                            {t("calling.screenshotDetails.notesLabel", { defaultValue: "Notes" })}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.fieldCount,
+                              notesLen >= GAME_PLAN_NOTES_MAX && styles.fieldCountAtLimit,
+                            ]}
+                          >
+                            {notesLen}/{GAME_PLAN_NOTES_MAX}
+                          </Text>
+                        </View>
+                        <TextInput
+                          style={[styles.input, styles.shotNotes]}
+                          placeholder={t("calling.gamePlan.frameNotesPlaceholder")}
+                          placeholderTextColor={c.textMuted}
+                          value={item.description ?? ""}
+                          onChangeText={(val) => updateItemField(index, "description", val)}
+                          maxLength={GAME_PLAN_NOTES_MAX}
+                          multiline
+                        />
                       </View>
-                      <ScreenshotPdfPreview
-                        uri={preview.primary}
-                        fallbackUri={preview.fallback}
-                        style={styles.shotImage}
-                      />
-                      <Text style={styles.shotIndex}>
-                        {t("calling.gamePlan.frame", { n: index + 1 })}
-                      </Text>
-                      <TextInput
-                        style={[styles.input, styles.shotTitleInput]}
-                        placeholder={t("calling.gamePlan.frameTitlePlaceholder")}
-                        placeholderTextColor={c.textMuted}
-                        value={item.title ?? ""}
-                        onChangeText={(val) => updateItemField(index, "title", val)}
-                      />
-                      <TextInput
-                        style={[styles.input, styles.shotNotes]}
-                        placeholder={t("calling.gamePlan.frameNotesPlaceholder")}
-                        placeholderTextColor={c.textMuted}
-                        value={item.description ?? ""}
-                        onChangeText={(val) =>
-                          updateItemField(index, "description", val)
-                        }
-                        multiline
-                      />
-                    </View>
                     );
                   })}
                 </View>

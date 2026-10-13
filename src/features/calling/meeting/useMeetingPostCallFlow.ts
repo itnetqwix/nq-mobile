@@ -386,11 +386,22 @@ export function useMeetingPostCallFlow({
           // "Confirm & End Session" fully ends the booking (not just leave-and-wait).
           // Partner still in-call gets LESSON_TIMER.ENDED via endLessonEarly.
           await withLeaveApiTimeout(finishSessionWithReason(reason));
+          // Not a failure — and it used to omit the reason it announced, so the
+          // pack showed an unexplained "error". The server also records the end
+          // (SESSION_ENDED); this adds the client-side view of who and why.
           reportOpsEvent({
             event_type: "SESSION_DEPARTURE_INITIATED",
             category: "call",
+            severity: "info",
             session_id: lessonId,
-            title: "User ended session with reason",
+            title: `${isTrainer ? "Coach" : "Trainee"} ended session`,
+            summary: `reason=${reason.reasonCode}`,
+            payload: {
+              role: isTrainer ? "trainer" : "trainee",
+              reasonCode: reason.reasonCode,
+              reasonText: reason.reasonText ?? null,
+              leaveKind: "hard_end",
+            },
           });
           setAwaitingPartnerEnd(false);
           endCallThenOpenPostCall();

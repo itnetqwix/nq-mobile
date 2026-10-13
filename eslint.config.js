@@ -24,6 +24,9 @@ module.exports = [
     },
     plugins: { "@typescript-eslint": tseslint, "react-hooks": reactHooks },
     rules: {
+      // A hook after an early return changes the hook count between renders and crashes the app
+      // ("Rendered more hooks than during the previous render").
+      "react-hooks/rules-of-hooks": "error",
       "no-restricted-imports": [
         "error",
         {

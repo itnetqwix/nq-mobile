@@ -17,6 +17,7 @@ import { runOnJS, useSharedValue } from "react-native-reanimated";
 import { useEventListener } from "expo";
 import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
+import * as VideoThumbnails from "expo-video-thumbnails";
 import { Skia, type SkImage } from "@shopify/react-native-skia";
 import { brandImages } from "../../../constants/images";
 import { clampPanForFrame, type PanPoint } from "../clipZoomPanUtils";
@@ -40,6 +41,12 @@ import {
   type StripEntry,
 } from "../clipScrubThumbnailPump";
 import { ensureClipCached, getCachedClipUri } from "../clipScrubLocalCache";
+import {
+  getKnownClipDisplaySize,
+  pickTrueDisplaySize,
+  resolveClipDisplaySize,
+  type DisplaySize,
+} from "../clipDisplaySize";
 import { bumpScrubCounter, logScrub } from "../clipScrubDebug";
 import {
   clipUriScheme,
@@ -231,6 +238,8 @@ export function ClipPlayer({
   const naturalSizeRef = useRef<{ width: number; height: number } | null>(null);
   /** Codec size before rotation heuristic — re-resolved when the player frame lays out. */
   const rawNaturalSizeRef = useRef<{ width: number; height: number } | null>(null);
+  /** Rotation-correct size from a decoded still — authoritative over the frame-based guess. */
+  const stillSizeRef = useRef<DisplaySize | null>(null);
   const scrubThumbPumpRef = useRef<ScrubThumbnailPump | null>(null);
   const scrubSecSV = useSharedValue(0);
   const scrubActiveSV = useSharedValue(0);
@@ -269,12 +278,14 @@ export function ClipPlayer({
 
   const reportAnnotationRect = useCallback(() => {
     const { w, h } = frameSize.current;
-    const raw = rawNaturalSizeRef.current;
+    const raw = rawNaturalSizeRef.current ?? stillSizeRef.current;
     if (w <= 0 || h <= 0 || !raw || raw.width <= 0 || raw.height <= 0) return;
-    // Re-resolve every layout: dual half-pane vs expand prefer different
-    // orientations for rotation-mistagged tracks. Locking the first resolve
-    // left a center letterbox annotate box while VideoView filled the expand.
-    const resolved = resolveDisplayNaturalSize(w, h, raw.width, raw.height);
+    // A decoded still knows the real orientation, so every device (and web) lands on
+    // the same aspect. Until it arrives, fall back to the frame-based guess — which
+    // flips with pane shape and can pick the wrong orientation, so it is last resort.
+    const resolved =
+      pickTrueDisplaySize(raw, stillSizeRef.current) ??
+      resolveDisplayNaturalSize(w, h, raw.width, raw.height);
     const prev = naturalSizeRef.current;
     if (
       !prev ||
@@ -304,8 +315,13 @@ export function ClipPlayer({
       if (w > 0 && h > 0) {
         reportAnnotationRect();
       } else {
-        naturalSizeRef.current = { width: rawW, height: rawH };
-        onNaturalSize?.(rawW, rawH);
+        const early =
+          pickTrueDisplaySize({ width: rawW, height: rawH }, stillSizeRef.current) ?? {
+            width: rawW,
+            height: rawH,
+          };
+        naturalSizeRef.current = early;
+        onNaturalSize?.(early.width, early.height);
       }
     },
     [onNaturalSize, reportAnnotationRect]
@@ -350,11 +366,36 @@ export function ClipPlayer({
     androidChaseMsRef.current = null;
     naturalSizeRef.current = null;
     rawNaturalSizeRef.current = null;
+    stillSizeRef.current = getKnownClipDisplaySize(mediaUri);
     setBaseContainRect(null);
     if (androidChaseTimerRef.current != null) {
       clearTimeout(androidChaseTimerRef.current);
       androidChaseTimerRef.current = null;
     }
+  }, [mediaUri, retryKey]);
+
+  // Read the clip's real orientation from a decoded still (see clipDisplaySize.ts).
+  // Declared after the reset effect above so it runs after the cache lookup there.
+  const reportAnnotationRectRef = useRef(reportAnnotationRect);
+  reportAnnotationRectRef.current = reportAnnotationRect;
+  useEffect(() => {
+    if (!mediaUri || stillSizeRef.current) return;
+    let alive = true;
+    void resolveClipDisplaySize(mediaUri, async (uri) => {
+      const source = getCachedClipUri(uri) ?? uri;
+      const still = await Promise.race([
+        VideoThumbnails.getThumbnailAsync(source, { time: 0, quality: 0.1 }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 6_000)),
+      ]);
+      return still ? { width: still.width, height: still.height } : null;
+    }).then((size) => {
+      if (!alive || !size) return;
+      stillSizeRef.current = size;
+      reportAnnotationRectRef.current();
+    });
+    return () => {
+      alive = false;
+    };
   }, [mediaUri, retryKey]);
 
   const applyPlayState = useCallback((playing: boolean) => {
@@ -798,8 +839,7 @@ export function ClipPlayer({
       if (!event.scrubbing) {
         enableScrubModeRef.current(false);
         // Overlay clear owned by scrubbing-end handoff (avoids blink before force paint).
-        pendingPlayRef.current = false;
-        applyPlayStateRef.current(false);
+        applyPlayStateRef.current(pendingPlayRef.current);
       }
     });
   }, [player, scrubAcceptLocked, scrubPaneIndex, scrubVideoId, mediaUri]);
@@ -885,8 +925,7 @@ export function ClipPlayer({
       /* ignore */
     }
     if (loadedRef.current) {
-      pendingPlayRef.current = false;
-      applyPlayStateRef.current(false);
+      applyPlayStateRef.current(pendingPlayRef.current);
     }
     return () => clearTimeout(clearTimer);
     // ponytail: intentionally omit `player` — remount mid-drag was clearing thumbs.

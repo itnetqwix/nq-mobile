@@ -399,8 +399,8 @@ export async function fetchMyTrainerStats(): Promise<MyTrainerStats> {
 
 export async function fetchRecentTrainers(): Promise<any[]> {
   const res = await apiClient.get(API_ROUTES.trainee.recentTrainers);
-  const raw = res.data?.result ?? res.data ?? [];
-  return Array.isArray(raw) ? dedupeRowsById(raw) : [];
+  // Backend replies `{ status, data: [...] }`; reading `.result` alone always yielded `[]`.
+  return dedupeRowsById(extractApiArray(res.data));
 }
 
 export type PersonalizedReason =

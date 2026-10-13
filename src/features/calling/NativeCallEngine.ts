@@ -33,9 +33,11 @@ import { Platform } from "react-native";
 import { CALL_EVENTS } from "./callEvents";
 import { peerJoinAction } from "./rejoinHandshake";
 import { reportOpsEvent } from "../ops/opsEventsApi";
+import { getClientSnapshot } from "../ops/clientSnapshot";
 import { track } from "../../lib/analytics";
 import { buildIceConfig, DEFAULT_ICE_SERVERS, sanitizeIceServers } from "./iceServers";
 import { isWebRTCModuleLinked } from "./nativeCallAvailability";
+import { isSameTransportOffer } from "./sdpTransport";
 import {
   LESSON_NETWORK_TIER_CONFIG,
   type LessonNetworkTier,
@@ -139,6 +141,16 @@ export class NativeCallEngine {
    */
   private peerId: string;
   private status: CallEngineStatus = "idle";
+  /** Start of the current `reconnecting` spell; null while not reconnecting. */
+  private reconnectStartedAt: number | null = null;
+  private lastReconnectEndedAt: number | null = null;
+  private reconnectTrigger = "unknown";
+  private reconnectCount = 0;
+  /** Windows the non-offerer has already waited for the offerer's ICE restart. */
+  private passiveIceRecoveryRounds = 0;
+  private callStartedAt: number | null = null;
+  /** Last measured WebRTC round-trip time, seconds. */
+  private lastRttSec: number | null = null;
   private bothJoinedFired = false;
   private remoteJoined = false;
   private pendingRemoteIce: RTCIceCandidateInit[] = [];
@@ -200,6 +212,7 @@ export class NativeCallEngine {
         "Native video calling is unavailable in this build. Reinstall the NetQwix app from TestFlight or the store."
       );
     }
+    this.callStartedAt = Date.now();
     this.setStatus("preparing");
     const joinT0 = __DEV__ ? performance.now() : 0;
 
@@ -223,7 +236,12 @@ export class NativeCallEngine {
         void this.applyRemoteOffer(offer);
       }
       this.emitJoin();
-      void this.emitClientDiagnostics();
+      if (this.socket.connected) {
+        void this.emitClientDiagnostics();
+      } else {
+        // Used to be dropped silently when the socket was still connecting.
+        this.queueConnectHandler(() => void this.emitClientDiagnostics());
+      }
       this.setStatus("joining");
       if (__DEV__ && joinT0 > 0) {
         console.info(
@@ -508,6 +526,23 @@ export class NativeCallEngine {
     }
   }
 
+  /**
+   * If ICE/DTLS is up and the partner's video is flowing, the "reconnecting"
+   * status is stale: restore `connected` and report that nothing needs fixing.
+   */
+  healIfConnected(): boolean {
+    const pc = this.pc as any;
+    if (this.disposed || !pc || !this.remoteJoined) return false;
+    const ice = pc.iceConnectionState as string | undefined;
+    const iceUp = ice === "connected" || ice === "completed";
+    const hasLiveVideo = (this.remoteStream?.getVideoTracks() ?? []).some(
+      (t) => t.readyState !== "ended"
+    );
+    if (pc.connectionState !== "connected" || !iceUp || !hasLiveVideo) return false;
+    if (this.status === "reconnecting") this.setStatus("connected");
+    return true;
+  }
+
   private scheduleIceRecovery() {
     this.clearIceDisconnectTimer();
     const ms = LESSON_NETWORK_TIER_CONFIG[this.networkTier].iceRecoveryMs;
@@ -518,9 +553,32 @@ export class NativeCallEngine {
         !this.disposed &&
         (ice === "disconnected" || ice === "failed")
       ) {
-        if (await this.tryIceRestart()) return;
+        // Only the designated offerer restarts ICE. Both phones sit on the same
+        // wifi and notice the blip together; two simultaneous restart offers
+        // collide (glare) and force a full rebuild. The other phone waits one
+        // more window for that offer before giving up and rebuilding.
+        if (!this.shouldInitiateOffer() && this.passiveIceRecoveryRounds < 1) {
+          this.passiveIceRecoveryRounds += 1;
+          this.scheduleIceRecovery();
+          return;
+        }
+        if (this.shouldInitiateOffer() && (await this.tryIceRestart())) return;
         log("ICE recovery — reconnecting peer after sustained disconnect");
         this.reconnectPeer("ice_timeout");
+      } else if (!this.disposed && this.status === "reconnecting") {
+        // Nothing wrong with ICE: a remote track ended (or the partner flapped)
+        // but the connection is up and video is flowing. Nothing else flips the
+        // status back, so it stayed "reconnecting" and the Rejoin prompt showed
+        // after 45s on a healthy call.
+        const hasLiveVideo = (this.remoteStream?.getVideoTracks() ?? []).some(
+          (t) => t.readyState !== "ended"
+        );
+        if (
+          (this.pc as any)?.connectionState === "connected" &&
+          hasLiveVideo
+        ) {
+          this.setStatus("connected");
+        }
       }
     }, ms);
   }
@@ -608,6 +666,7 @@ export class NativeCallEngine {
           }
           if (track.kind === "video" && remainingVideo.length === 0 && !this.disposed) {
             this.events.onRemoteStream?.(this.remoteStream);
+            this.noteReconnectTrigger("remote_track_ended");
             this.setStatus("reconnecting");
             this.scheduleIceRecovery();
           }
@@ -657,6 +716,7 @@ export class NativeCallEngine {
       log("connectionState", state);
       if (state === "connected") {
         this.clearIceDisconnectTimer();
+        this.passiveIceRecoveryRounds = 0;
         this.setStatus("connected");
         this.emitLessonAction("stream_connected");
         void this.applyVideoAdaptation(this.networkTier);
@@ -665,9 +725,11 @@ export class NativeCallEngine {
         if (state === "failed") {
           this.emitLessonAction("stream_failed", { ice: "failed" });
         }
+        this.noteReconnectTrigger(`ice_${state}`);
         this.setStatus("reconnecting");
         this.scheduleIceRecovery();
       } else if (state === "closed" && !this.disposed) {
+        this.noteReconnectTrigger("pc_closed");
         this.setStatus("reconnecting");
         this.scheduleIceRecovery();
       }
@@ -678,6 +740,7 @@ export class NativeCallEngine {
       const ice = (pc as any).iceConnectionState as string | undefined;
       if (ice === "connected" || ice === "completed") {
         this.clearIceDisconnectTimer();
+        this.passiveIceRecoveryRounds = 0;
       } else if (ice === "disconnected" || ice === "failed") {
         this.scheduleIceRecovery();
       }
@@ -787,7 +850,8 @@ export class NativeCallEngine {
       try {
         await this.pc.addIceCandidate(new RTCIceCandidate(candidate as any));
       } catch (err) {
-        this.events.onError?.(err as Error);
+        // Late candidates racing a closed / renegotiating pc throw invalid-state.
+        this.emitSignalingError(err, "addIceCandidate");
       }
     };
 
@@ -930,6 +994,7 @@ export class NativeCallEngine {
     this.pendingRemoteOffer = null;
     this.lastHandledJoinPeerId = null;
     this.events.onRemoteStream?.(null);
+    this.noteReconnectTrigger("partner_left");
     this.setStatus("reconnecting");
     this.events.onPeerDisconnected?.();
   }
@@ -953,6 +1018,7 @@ export class NativeCallEngine {
       this.rotatePeerIdentity();
     }
     this.emitJoin();
+    void this.emitClientDiagnostics();
   }
 
   /** Apply fresh TURN/STUN credentials before rebuilding the peer connection. */
@@ -963,6 +1029,11 @@ export class NativeCallEngine {
   /** Rebuild WebRTC after partner returns (optional — also handled on ON_CALL_JOIN). */
   reconnectPeer(trigger: string = "recover"): void {
     if (this.disposed) return;
+    // Foreground, socket reconnect and network-back all call this with the
+    // default trigger while the status may still say "reconnecting" for a
+    // cause that already cleared. Rebuilding then tears down a working
+    // connection on both phones — heal the status instead.
+    if (trigger === "recover" && this.healIfConnected()) return;
     const now = Date.now();
     if (this.rebuildInFlight) {
       log("reconnectPeer skipped — rebuild already in flight");
@@ -974,6 +1045,7 @@ export class NativeCallEngine {
     }
     if (!this.admitRebuild(trigger)) {
       void this.tryIceRestart();
+      this.noteReconnectTrigger(`${trigger}_budget`);
       this.setStatus("reconnecting");
       this.deferRebuild(() => {
         const st = (this.pc as any)?.connectionState as string | undefined;
@@ -1004,6 +1076,7 @@ export class NativeCallEngine {
           void this.applyRemoteOffer(offer);
         }
         this.emitJoin();
+        this.noteReconnectTrigger(trigger);
         this.setStatus("reconnecting");
       }
     } finally {
@@ -1096,9 +1169,25 @@ export class NativeCallEngine {
     allowRebuild = true
   ): Promise<void> {
     if (this.disposed) return;
+    // Only a real glare (we already have an offer out) or an offer from a rebuilt
+    // partner connection needs a fresh PC here. An ICE-restart offer — what the
+    // partner sends to repair a wifi blip — arrives on an established PC with a
+    // remote description already set; it used to be treated as a conflict, which
+    // rebuilt this phone's PC and blanked the video for seconds.
+    const current = this.pc;
+    const canAnswerInPlace =
+      !!current &&
+      current.signalingState === "stable" &&
+      !!current.remoteDescription &&
+      isSameTransportOffer(offer.sdp, current.remoteDescription.sdp);
     const blocked =
-      !!this.pc &&
-      (this.pc.signalingState === "have-local-offer" || !!this.pc.remoteDescription);
+      !!current &&
+      !canAnswerInPlace &&
+      (current.signalingState === "have-local-offer" || !!current.remoteDescription);
+    if (canAnswerInPlace) {
+      log("remote ICE-restart offer — answering on the existing connection");
+      this.emitLessonAction("ice_restart_answered");
+    }
     if (blocked) {
       if (!allowRebuild || !this.localStream) return;
       if (!this.resetPeerConnectionForRenegotiation("remote_offer_glare")) {
@@ -1155,7 +1244,7 @@ export class NativeCallEngine {
       });
     } catch (err) {
       if (this.pc === pc && this.pcGeneration === gen) {
-        this.events.onError?.(err as Error);
+        this.emitSignalingError(err, "createOffer");
       }
     } finally {
       this.offerInFlight = false;
@@ -1180,10 +1269,10 @@ export class NativeCallEngine {
   }
 
   /** Log renegotiation races; only surface real failures to the UI. */
-  private emitSignalingError(err: unknown) {
+  private emitSignalingError(err: unknown, source = "signaling") {
     const message = err instanceof Error ? err.message : String(err);
     if (isBenignWebRtcSignalingError(message)) {
-      log("benign signaling error", message);
+      log("benign signaling error", source, message);
       return;
     }
     this.events.onError?.(err instanceof Error ? err : new Error(message));
@@ -1218,6 +1307,10 @@ export class NativeCallEngine {
         env: {
           platform: Platform.OS,
           os: Device.osVersion ?? null,
+          model: Device.modelName ?? null,
+          appVersion: getClientSnapshot().appVersion,
+          nativeBuild: getClientSnapshot().nativeBuild,
+          client: "native_app",
           connectionType: network.type ?? null,
           downlink: (() => {
             const value = (network.details as { downlink?: unknown } | null | undefined)
@@ -1226,6 +1319,8 @@ export class NativeCallEngine {
           })(),
           hasRTCPeerConnection: true,
           hasGetUserMedia: true,
+          // Last measured WebRTC RTT, seconds (same unit as call-quality samples).
+          rtt: this.lastRttSec ?? undefined,
         },
       });
     } catch {
@@ -1275,9 +1370,35 @@ export class NativeCallEngine {
     return String(this.fromUser._id).localeCompare(String(this.toUser._id)) < 0;
   }
 
+  /** Why we are entering `reconnecting` — read when the spell is reported. */
+  private noteReconnectTrigger(trigger: string) {
+    if (this.status !== "reconnecting") this.reconnectTrigger = trigger;
+  }
+
+  private reconnectContext() {
+    const pc = this.pc as any;
+    return {
+      role: this.role === "Trainer" ? "trainer" : "trainee",
+      trigger: this.reconnectTrigger,
+      reconnectCount: this.reconnectCount,
+      iceConnectionState: pc?.iceConnectionState ?? "unknown",
+      connectionState: pc?.connectionState ?? "unknown",
+      signalingState: pc?.signalingState ?? "unknown",
+      pcGeneration: this.pcGeneration,
+      remoteJoined: this.remoteJoined,
+      msSinceCallStart: this.callStartedAt ? Date.now() - this.callStartedAt : null,
+    };
+  }
+
   private setStatus(status: CallEngineStatus) {
     if (this.status === status) return;
+    const prev = this.status;
     this.status = status;
+    if (status === "reconnecting") {
+      this.reconnectStartedAt = Date.now();
+      this.reconnectCount += 1;
+      this.lastReconnectEndedAt = null;
+    }
     if (status === "failed" || status === "reconnecting") {
       reportOpsEvent({
         event_type: "CLIENT_CALL_ERROR",
@@ -1285,15 +1406,48 @@ export class NativeCallEngine {
         severity: status === "failed" ? "error" : "warning",
         session_id: this.sessionId,
         title: `Native call ${status}`,
-        summary: `Call engine entered ${status}`,
+        summary:
+          status === "reconnecting"
+            ? `Call engine entered reconnecting (${this.reconnectTrigger})`
+            : `Call engine entered ${status}`,
         payload: {
           engineStatus: status,
-          iceConnectionState: this.pc?.iceConnectionState ?? "unknown",
-          signalingState: this.pc?.signalingState ?? "unknown",
+          ...this.reconnectContext(),
         },
         // Unique — a session-only key makes later crashes duplicate the first reconnect.
         correlation_id: `${this.sessionId}:${status}:${Date.now()}`,
       });
+      if (status === "reconnecting") {
+        this.emitLessonAction("reconnecting", { trigger: this.reconnectTrigger });
+      }
+    } else if (prev === "reconnecting" && this.reconnectStartedAt != null) {
+      // Leaving `reconnecting`: report how long it lasted and how it ended, so a
+      // warning is never left hanging with no way to tell a blip from a drop.
+      const durationMs = Date.now() - this.reconnectStartedAt;
+      this.reconnectStartedAt = null;
+      this.lastReconnectEndedAt = Date.now();
+      if (status === "connected") {
+        reportOpsEvent({
+          event_type: "CLIENT_CALL_RECOVERED",
+          category: "call",
+          severity: "info",
+          session_id: this.sessionId,
+          title: "Native call recovered",
+          summary: `Recovered after ${Math.round(durationMs / 100) / 10}s (${this.reconnectTrigger})`,
+          payload: { durationMs, ...this.reconnectContext() },
+          correlation_id: `${this.sessionId}:recovered:${Date.now()}`,
+        });
+        this.emitLessonAction("reconnect_recovered", {
+          durationMs,
+          trigger: this.reconnectTrigger,
+        });
+      } else {
+        this.emitLessonAction("reconnect_abandoned", {
+          durationMs,
+          trigger: this.reconnectTrigger,
+          endedAs: status,
+        });
+      }
     }
     this.events.onStatus?.(status);
   }
@@ -1405,6 +1559,7 @@ export class NativeCallEngine {
       const packetLossPct = intervalPacketLossPct(prev, parsed.counters);
       this.lastInboundCounters = { gen, counters: parsed.counters };
       this.usingRelay = parsed.usingRelay;
+      if (parsed.rttMs != null) this.lastRttSec = parsed.rttMs / 1000;
       return {
         rttMs: parsed.rttMs,
         jitterMs: parsed.jitterMs,

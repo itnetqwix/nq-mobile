@@ -91,6 +91,7 @@ import { useMeetingLayout } from "../useMeetingLayout";
 import { useNativeMeetingPip } from "../hooks/useNativeMeetingPip";
 import { setLiveLessonCrashContext } from "../liveLessonCrashContext";
 import { MeetingIosPipHost } from "../components/MeetingIosPipHost";
+import { RemoteVideoStateContext } from "../components/RemoteVideoStateContext";
 import { useCallForegroundRecovery } from "../hooks/useCallForegroundRecovery";
 import { useCallDegradation } from "../hooks/useCallDegradation";
 import { useCallQualityReporter } from "../hooks/useCallQualityReporter";
@@ -1338,6 +1339,7 @@ export function MeetingSurface({
     partnerReconnecting: presence.partnerReconnecting,
     partnerInSession,
     hasRemoteStream: !!remoteStream,
+    remoteCameraOff,
     partnerDisconnected,
     peerDisplayName,
     isTrainer,
@@ -1366,6 +1368,15 @@ export function MeetingSurface({
   });
 
   const meetingStatusBanner = liveLessonUx.statusBanner;
+  // Not while capture freezes the peer tile — a spinner must not end up in a screenshot/recording.
+  const remoteVideoState = useMemo(
+    () => ({
+      peerId: String(peerId),
+      connecting:
+        liveLessonUx.remoteVideoConnecting && !instantRecording.freezeRemoteForCapture,
+    }),
+    [peerId, liveLessonUx.remoteVideoConnecting, instantRecording.freezeRemoteForCapture]
+  );
   const timerStatusHint = liveLessonUx.timerHint;
   const hasSharedClips =
     clipSync.selectedClips.length > 0 || sessionBookingClips.length > 0;
@@ -1699,6 +1710,7 @@ export function MeetingSurface({
     8;
 
   return (
+    <RemoteVideoStateContext.Provider value={remoteVideoState}>
     <View
       style={meetingSurfaceStyles.root}
       pointerEvents="box-none"
@@ -2069,5 +2081,6 @@ export function MeetingSurface({
         </View>
       ) : null}
     </View>
+    </RemoteVideoStateContext.Provider>
   );
 }

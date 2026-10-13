@@ -25,6 +25,7 @@ import {
   SCREENSHOT_JPEG_QUALITY,
 } from "./screenshotCaptureBudgets";
 import { requestScreenshotUpload, fetchSessionReport } from "./meetingReportApi";
+import { rememberLocalScreenshot } from "./screenshotLocalCache";
 
 export type ScreenshotCaptureSource = {
   uri: string;
@@ -367,6 +368,9 @@ export function useMeetingScreenshot({
                   : undefined,
             });
           }
+          // Keep the photo the trainer actually took so the Game Plan page never has to wait
+          // on (or fail to load) the CDN copy.
+          void rememberLocalScreenshot(imageKey, localUri);
           setCaptureCount((n) => n + 1);
           setScreenshotKeys((prev) => [...new Set([...prev, imageKey])]);
           onUploadReady?.(imageKey);

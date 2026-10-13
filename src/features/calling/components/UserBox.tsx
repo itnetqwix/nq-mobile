@@ -11,9 +11,8 @@
  * mini box behaviour.
  */
 
-import React, { useMemo, useRef } from "react";
+import React, { useContext, useMemo, useRef } from "react";
 import {
-  ActivityIndicator,
   Animated,
   Image,
   PanResponder,
@@ -31,6 +30,8 @@ import { Avatar } from "@/components/ui";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import type { CallParticipant } from "../types";
 import { meetingTheme } from "../meetingTheme";
+import { RemoteVideoStateContext } from "./RemoteVideoStateContext";
+import { StreamConnectingGlass } from "./StreamConnectingGlass";
 
 function resolveAvatarUri(profilePicture?: string | null): string | null {
   const uri = getS3ImageUrl(profilePicture);
@@ -62,6 +63,11 @@ export type UserBoxProps = {
   streamOffHint?: string;
   /** PIP tile: camera-off avatar + first name must fit without clipping. */
   compact?: boolean;
+  /**
+   * Show the glass "video is starting" loader while this tile is open and has no video.
+   * Pass false for a parked / hidden tile — a loader on a closed box makes no sense.
+   */
+  showConnectingLoader?: boolean;
 };
 
 /** First word only — PIP tiles are too short for a wrapped full name. */
@@ -81,8 +87,10 @@ export function UserBox({
   fallbackLabel,
   streamOffHint,
   compact = false,
+  showConnectingLoader = true,
   onPress,
 }: UserBoxProps) {
+  const remoteVideo = useContext(RemoteVideoStateContext);
   const streamId = (stream as any)?.toURL?.() ?? null;
   const videoTrackCount = stream?.getVideoTracks?.()?.length ?? 0;
   const rtcViewKey = streamId ?? "no-stream";
@@ -101,6 +109,14 @@ export function UserBox({
   // `remoteVideoOn && !remoteHasVideo` spinner overlay in MeetingLiveStage —
   // this must show even when only one participant is in the room.
   const isConnecting = !isStreamOff && !hasVideo;
+  // The remote tile is flagged "off" while no stream exists yet, so `isConnecting` alone never
+  // fires for the peer — the surface says when the peer is in the lesson and video is pending.
+  const isRemoteConnecting =
+    remoteVideo.connecting &&
+    !!user?._id &&
+    String(user._id) === remoteVideo.peerId;
+  const showGlass =
+    showConnectingLoader && !hasVideo && (isConnecting || isRemoteConnecting);
 
   const media = hasVideo ? (
     <RTCView
@@ -111,6 +127,8 @@ export function UserBox({
       zOrder={zOrder}
       style={StyleSheet.absoluteFill}
     />
+  ) : showGlass ? (
+    <StreamConnectingGlass avatarUri={avatarUri} name={shownName} compact={compact} />
   ) : (
     <View style={[styles.avatarWrap, compact && styles.avatarWrapPip]}>
       {compact ? (
@@ -135,14 +153,7 @@ export function UserBox({
       >
         {shownName}
       </Text>
-      {compact ? null : isConnecting ? (
-        <View style={styles.connectingRow}>
-          <ActivityIndicator size="small" color={meetingTheme.textMuted} />
-          <Text style={[styles.waitingHint, styles.connectingHint]}>
-            {streamOffHint ?? "Connecting video…"}
-          </Text>
-        </View>
-      ) : isStreamOff ? (
+      {compact ? null : isStreamOff ? (
         <Text style={styles.waitingHint}>
           {streamOffHint ?? "Camera off"}
         </Text>
@@ -273,15 +284,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 4,
     textAlign: "center",
-  },
-  connectingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginTop: 4,
-  },
-  connectingHint: {
-    marginTop: 0,
   },
   miniWrap: {
     position: "absolute",

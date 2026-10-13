@@ -23,7 +23,7 @@ type BannerInput = {
 };
 
 /**
- * One banner at a time — priority: camera > reconnecting > connecting video >
+ * One banner at a time — priority: camera > offline > reconnecting > disconnected >
  * waiting / presence copy.
  */
 export function resolveMeetingStatusBanner(input: BannerInput): MeetingStatusBanner {
@@ -57,22 +57,13 @@ export function resolveMeetingStatusBanner(input: BannerInput): MeetingStatusBan
       variant: "warning",
     };
   }
-  if (input.partnerInSession && !input.hasRemoteStream && !input.partnerDisconnected) {
-    return {
-      message: "Connecting live video…",
-      variant: "info",
-    };
-  }
+  // "Connecting live video…" is no longer a banner: the stream tile itself shows a glass
+  // loader (components/StreamConnectingGlass.tsx) while the peer's video is starting.
   if (!input.partnerInSession) {
-    if (
-      !input.isTrainer &&
-      input.trainerConnected &&
-      !input.bothJoined
-    ) {
-      return {
-        message: "Your Expert is in the lesson — connecting live video…",
-        variant: "info",
-      };
+    // Expert already in, enthusiast not yet marked in-session: the tile loader covers it, and
+    // "Waiting for … to join" would be wrong — say nothing.
+    if (!input.isTrainer && input.trainerConnected && !input.bothJoined) {
+      return null;
     }
     if (input.isTrainer && input.traineeConnected === false) {
       return {

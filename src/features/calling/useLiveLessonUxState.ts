@@ -13,6 +13,8 @@ export type LiveLessonModalKind =
 
 export type LiveLessonUxState = {
   statusBanner: MeetingStatusBanner;
+  /** Peer is in the lesson, camera not off, but their video hasn't arrived yet. */
+  remoteVideoConnecting: boolean;
   timerHint: string | null;
   activeModal: LiveLessonModalKind;
   rejoinBlockedReason: string | null;
@@ -25,6 +27,8 @@ type Args = {
   partnerReconnecting: boolean;
   partnerInSession: boolean;
   hasRemoteStream: boolean;
+  /** Peer turned their camera off — nothing is "connecting". */
+  remoteCameraOff?: boolean;
   partnerDisconnected: boolean;
   peerDisplayName: string;
   isTrainer: boolean;
@@ -190,8 +194,17 @@ export function useLiveLessonUxState(input: Args): LiveLessonUxState {
     activeModal = "extension_waiting_coach";
   }
 
+  const remoteVideoConnecting =
+    input.partnerInSession &&
+    !input.hasRemoteStream &&
+    !input.remoteCameraOff &&
+    !input.partnerDisconnected &&
+    !input.partnerReconnecting &&
+    !input.cameraRevoked;
+
   return {
     statusBanner,
+    remoteVideoConnecting,
     timerHint,
     activeModal,
     rejoinBlockedReason,

@@ -6,6 +6,7 @@ import { buildNavigationTheme } from "../theme/navigationTheme";
 import { useTheme } from "../theme/ThemeContext";
 import { RootNavigator } from "../navigation/RootNavigator";
 import { setClarityScreenName } from "../lib/clarity";
+import { setSentryScreen } from "../lib/sentry";
 
 type Props = {
   children?: React.ReactNode;
@@ -27,12 +28,14 @@ export function ThemedNavigationContainer({ children }: Props) {
       onReady={() => {
         routeNameRef.current = navigationRef.getCurrentRoute()?.name;
         setClarityScreenName(routeNameRef.current);
+        setSentryScreen(routeNameRef.current);
       }}
       onStateChange={() => {
         const current = navigationRef.getCurrentRoute()?.name;
         if (routeNameRef.current !== current) {
           routeNameRef.current = current;
           setClarityScreenName(current);
+          setSentryScreen(current);
         }
       }}
     >

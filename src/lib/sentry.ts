@@ -1,5 +1,5 @@
 /**
- * Sentry for React Native — set EXPO_PUBLIC_SENTRY_DSN (EAS env) to enable.
+ * Sentry for React Native — set EXPO_PUBLIC_SENTRY_DSN in `.env` (local dev client) or EAS env to enable.
  * Native crash capture + dSYM/source map upload come from the
  * `@sentry/react-native/expo` config plugin (needs SENTRY_AUTH_TOKEN at build time).
  */
@@ -63,14 +63,73 @@ export function initMobileSentry(): void {
 export function identifySentryUser(user: Record<string, unknown>): void {
   if (!enabled) return;
   const id = user._id ?? user.id;
+  const accountType = typeof user.account_type === "string" ? user.account_type : undefined;
   Sentry.setUser({
     id: id != null ? String(id) : undefined,
-    account_type: typeof user.account_type === "string" ? user.account_type : undefined,
+    account_type: accountType,
   } as Sentry.User);
+  // A tag (not just a user field) so issues can be filtered with `account_type:trainee`, as on web/API.
+  Sentry.setTag("account_type", accountType ?? null);
 }
 
 export function clearSentryUser(): void {
-  if (enabled) Sentry.setUser(null);
+  if (!enabled) return;
+  Sentry.setUser(null);
+  Sentry.setTag("account_type", null);
+}
+
+/** Current screen: a tag on every later event plus a navigation breadcrumb. */
+export function setSentryScreen(name: string | undefined): void {
+  if (!enabled || !name) return;
+  Sentry.setTag("screen", name);
+  Sentry.addBreadcrumb({ category: "navigation", message: name, level: "info" });
+}
+
+/** Report a render error caught by an error boundary (they swallow errors before Sentry sees them). */
+export function captureRenderError(error: Error, componentStack?: string | null): void {
+  if (!enabled) return;
+  Sentry.withScope((scope) => {
+    scope.setTag("handled", "error_boundary");
+    if (componentStack) scope.setContext("react", { componentStack: componentStack.slice(0, 4000) });
+    Sentry.captureException(error);
+  });
+}
+
+export type ApiFailureInfo = {
+  method: string;
+  url: string;
+  status?: number;
+  requestId?: string;
+  message?: string;
+};
+
+/** Collapse ids so every `/trainer/64ab…` failure lands in one Sentry issue. */
+function templatePath(url: string): string {
+  const path = url.split("?")[0].replace(/^https?:\/\/[^/]+/, "");
+  return path.replace(/[a-f0-9]{24}/gi, ":id").replace(/\/\d+(?=\/|$)/g, "/:n");
+}
+
+/**
+ * A failed API call. Always a breadcrumb (so a later crash shows what the app had just tried);
+ * 5xx responses are also reported as their own issue. No request/response bodies are attached.
+ */
+export function recordApiFailure(info: ApiFailureInfo): void {
+  if (!enabled) return;
+  const path = templatePath(info.url);
+  Sentry.addBreadcrumb({
+    category: "api",
+    level: "error",
+    message: `${info.method} ${path} -> ${info.status ?? "no response"}`,
+    data: { status: info.status, request_id: info.requestId },
+  });
+  if (!info.status || info.status < 500) return;
+  Sentry.withScope((scope) => {
+    scope.setTag("api_status", String(info.status));
+    if (info.requestId) scope.setTag("request_id", info.requestId);
+    scope.setFingerprint(["api-5xx", info.method, path, String(info.status)]);
+    scope.setContext("api", { method: info.method, path, status: info.status, message: info.message?.slice(0, 200) });
+    Sentry.captureException(new Error(`API ${info.status}: ${info.method} ${path}`));
+  });
 }
 
 /** Wraps the root so touch breadcrumbs, profiling and the error boundary are attached. */

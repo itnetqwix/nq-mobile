@@ -26,6 +26,12 @@ import {
 } from "./axiosAuthMeta";
 import { isInAuthGracePeriod } from "../lib/auth/authSessionGuard";
 import { refreshAccessToken } from "./authRefresh";
+import { recordApiFailure } from "../lib/sentry";
+
+/** Short id sent as X-Request-Id; the API echoes it, tags its Sentry events with it and logs it. */
+function newRequestId(): string {
+  return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 /**
  * iOS: prefer Expo native fetch (RN XHR POST to the API often hangs forever —
@@ -81,6 +87,7 @@ apiClient.interceptors.request.use(async (config) => {
       })
     );
   }
+  config.headers["X-Request-Id"] = newRequestId();
   const exchangePath = isAuthCredentialExchangePath(config.url);
   if (!exchangePath) {
     const token = await getAccessToken();
@@ -139,6 +146,22 @@ apiClient.interceptors.response.use(
   async (error) => {
     logHttpErrorDebug(error);
     const config = error?.config as InternalAxiosRequestConfig | undefined;
+    if (config && error?.response?.status !== 401) {
+      recordApiFailure({
+        method: (config.method ?? "get").toUpperCase(),
+        url: config.url ?? "",
+        status: error?.response?.status,
+        requestId:
+          (error?.response?.headers?.["x-request-id"] as string | undefined) ??
+          (config.headers?.["X-Request-Id"] as string | undefined),
+        message:
+          typeof error?.response?.data?.error === "string"
+            ? error.response.data.error
+            : typeof error?.response?.data?.message === "string"
+              ? error.response.data.message
+              : undefined,
+      });
+    }
     const meta = config ? getAuthAxiosMeta(config) : {};
     const status = error?.response?.status;
 

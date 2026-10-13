@@ -32,6 +32,50 @@ describe("useLiveLessonUxState", () => {
     socketReconnectFailed: false,
   };
 
+  describe("connecting live video", () => {
+    const waitingForVideo = { ...baseArgs, hasRemoteStream: false };
+
+    it("no longer shows a text banner while the peer's video starts", () => {
+      const state = useLiveLessonUxState(waitingForVideo);
+      expect(state.statusBanner).toBeNull();
+      expect(JSON.stringify(state).toLowerCase()).not.toContain("connecting live video");
+    });
+
+    it("flags the remote tile as connecting when the peer is in and video is pending", () => {
+      expect(useLiveLessonUxState(waitingForVideo).remoteVideoConnecting).toBe(true);
+    });
+
+    it("is not connecting once the stream arrives, or if the peer turned the camera off", () => {
+      expect(useLiveLessonUxState(baseArgs).remoteVideoConnecting).toBe(false);
+      expect(
+        useLiveLessonUxState({ ...waitingForVideo, remoteCameraOff: true }).remoteVideoConnecting
+      ).toBe(false);
+    });
+
+    it("is not connecting while the peer is absent, reconnecting or disconnected", () => {
+      expect(
+        useLiveLessonUxState({ ...waitingForVideo, partnerInSession: false }).remoteVideoConnecting
+      ).toBe(false);
+      expect(
+        useLiveLessonUxState({ ...waitingForVideo, partnerReconnecting: true })
+          .remoteVideoConnecting
+      ).toBe(false);
+      expect(
+        useLiveLessonUxState({ ...waitingForVideo, partnerDisconnected: true })
+          .remoteVideoConnecting
+      ).toBe(false);
+    });
+
+    it("stays silent for an enthusiast whose expert is already in the lesson", () => {
+      const state = useLiveLessonUxState({
+        ...waitingForVideo,
+        partnerInSession: false,
+        bothJoined: false,
+      });
+      expect(state.statusBanner).toBeNull();
+    });
+  });
+
   it("prioritizes departure prompt modal over extension waiting", () => {
     const state = useLiveLessonUxState({
       ...baseArgs,

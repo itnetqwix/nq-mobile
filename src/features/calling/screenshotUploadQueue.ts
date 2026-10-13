@@ -19,6 +19,7 @@ import {
   resolvePresignedObjectKey,
 } from "../../lib/http/extractPresignedUrl";
 import { requestScreenshotUpload } from "./meetingReportApi";
+import { rememberLocalScreenshot } from "./screenshotLocalCache";
 
 const STORAGE_KEY = "nq_pending_screenshot_uploads_v1";
 const UPLOAD_MIME = "image/jpeg";
@@ -150,6 +151,8 @@ export async function flushScreenshotUploadQueue(options?: {
 
       await putFileToPresignedUrl(uploadUrl, item.localUri, UPLOAD_MIME);
       const resolvedKey = imageKey || `file-${Date.now()}.jpg`;
+      // Copy before the source is deleted below.
+      await rememberLocalScreenshot(resolvedKey, item.localUri);
       uploaded += 1;
       options?.onUploaded?.(resolvedKey);
       await FileSystem.deleteAsync(normalized, { idempotent: true }).catch(() => {});

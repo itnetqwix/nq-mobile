@@ -39,7 +39,18 @@ export function qualityLabel(bucket: QualityBucket): string {
   }
 }
 
-/** Build payload expected by backend `CALL_QUALITY_STATS` handler. */
+/** ICE states where a stats window reflects a healthy, flowing path. */
+const SCOREABLE_ICE_STATES = new Set(["connected", "completed"]);
+
+/**
+ * Build payload expected by backend `CALL_QUALITY_STATS` handler.
+ *
+ * While ICE is down or still negotiating (disconnected / failed / checking /
+ * new) the interval is a stall, not a quality reading — scoring it produced a
+ * 0 that raised "Low call quality" in the middle of a reconnect. Raw loss, rtt
+ * and ICE state still go out so the pack can show what happened; only the
+ * score is withheld.
+ */
 export function buildCallQualitySocketPayload(
   stats: NetworkStatsSnapshot,
   role: "trainer" | "trainee"
@@ -47,7 +58,8 @@ export function buildCallQualitySocketPayload(
   const loss = stats.packetLossPct ?? 0;
   const rttMs = stats.rttMs ?? 0;
   const hasStats = stats.rttMs != null || stats.packetLossPct != null;
-  const audioScore = hasStats
+  const scoreable = hasStats && SCOREABLE_ICE_STATES.has(stats.iceConnectionState);
+  const audioScore = scoreable
     ? Math.max(0, Math.min(100, 100 - loss * 8 - Math.max(0, rttMs - 80) * 0.15))
     : undefined;
   const videoScore =
@@ -66,12 +78,14 @@ export function buildCallQualitySocketPayload(
       videoScore,
       overallScore,
       rtt: stats.rttMs == null ? null : rttMs / 1000,
+      packetLossPct: stats.packetLossPct,
       usingRelay: !!stats.usingRelay,
     },
     connection: {
       rtt: stats.rttMs == null ? null : rttMs / 1000,
       iceConnectionState: stats.iceConnectionState,
     },
+    iceConnectionState: stats.iceConnectionState,
   };
 }
 

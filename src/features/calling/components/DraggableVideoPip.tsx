@@ -446,6 +446,8 @@ export function DraggableVideoPip({
         fallbackLabel={fallbackLabel}
         streamOffHint={streamOffHint}
         compact
+        // A tucked-away tile is closed — don't spin a loader on it.
+        showConnectingLoader={!isHidden}
         style={styles.tileInner}
         zOrder={rtcZOrder}
       />
