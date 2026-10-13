@@ -58,6 +58,7 @@ export const API_ROUTES = {
     deleteMe: "/user/me",
     legalStatus: "/user/legal/status",
     legalAccept: "/user/legal/accept",
+    onboardingTour: "/user/onboarding-tour",
     chatPublicKeyMe: "/user/me/chat-public-key",
     chatPublicKey: (userId: string) => `/user/${userId}/chat-public-key` as const,
     signUp: "/user/sign-up",

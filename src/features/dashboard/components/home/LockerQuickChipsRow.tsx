@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fetchStorageInfo } from "../../../home/api/homeApi";
 import { radii, space, useThemeColors, useThemedStyles } from "../../../../theme";
 import { Icon } from "@/components/ui";
+import { TourTarget } from "../../../onboarding/tour";
 
 type Props = {
   accountType: string | null;
@@ -24,7 +25,8 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.buttonRow}>
-        <Pressable
+        <TourTarget id="locker.upload" style={styles.chipSlot}>
+<Pressable
           style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
           onPress={() => onOpenSurface("clips", { triggerUpload: true })}
           accessibilityRole="button"
@@ -35,7 +37,9 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
             Upload
           </Text>
         </Pressable>
-        <Pressable
+</TourTarget>
+        <TourTarget id="locker.gamePlans" style={styles.chipSlot}>
+<Pressable
           style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
           onPress={() => onOpenSurface("gamePlans")}
           accessibilityRole="button"
@@ -46,8 +50,10 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
             Game Plans
           </Text>
         </Pressable>
+</TourTarget>
         {allowSessionRecording ? (
-          <Pressable
+          <TourTarget id="locker.recordings" style={styles.chipSlot}>
+<Pressable
             style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}
             onPress={() => onOpenSurface("sessionRecordings")}
             accessibilityRole="button"
@@ -58,6 +64,7 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
               Recordings
             </Text>
           </Pressable>
+</TourTarget>
         ) : null}
       </View>
     </View>
@@ -78,6 +85,7 @@ function useStyles() {
         gap: 8,
         width: "100%",
       },
+      chipSlot: { flex: 1 },
       btn: {
         flex: 1,
         flexDirection: "row",

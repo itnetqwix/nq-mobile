@@ -9,7 +9,6 @@
  *   } from "@/features/onboarding";
  */
 
-export { OnboardingWalkthrough } from "./OnboardingWalkthrough";
 export {
   CoachMarkProvider,
   useCoachMarkContext,

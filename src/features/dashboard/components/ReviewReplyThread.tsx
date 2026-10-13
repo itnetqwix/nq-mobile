@@ -65,7 +65,13 @@ export function ReviewReplyThread({ sessionId, replies, viewerRole, onPosted }: 
         <Text style={styles.muted}>
           {draft.length}/{MAX_CHARS}
         </Text>
-        <Pressable onPress={() => draft.trim() && post.mutate()} disabled={post.isPending || !draft.trim()} hitSlop={8}>
+        <Pressable
+          onPress={() => draft.trim() && post.mutate()}
+          disabled={post.isPending || !draft.trim()}
+          hitSlop={8}
+          accessibilityRole="button"
+          style={[styles.replyBtn, (post.isPending || !draft.trim()) && { opacity: 0.45 }]}
+        >
           <Text style={styles.replyLink}>
             {post.isPending
               ? t("common.saving", { defaultValue: "Saving…" })
@@ -80,10 +86,12 @@ export function ReviewReplyThread({ sessionId, replies, viewerRole, onPosted }: 
 function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      thread: { marginTop: space.sm, gap: space.xs },
+      thread: { marginTop: space.sm, gap: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.borderSubtle, paddingTop: space.sm },
       replyBox: {
         padding: space.sm,
-        borderRadius: 10,
+        borderRadius: 12,
+        borderLeftWidth: 3,
+        borderLeftColor: palette.brandAccent,
         backgroundColor: palette.surface,
         gap: 2,
       },
@@ -96,11 +104,13 @@ function useStyles() {
         textAlignVertical: "top",
         borderWidth: 1,
         borderColor: palette.borderSubtle,
-        borderRadius: 8,
+        borderRadius: 12,
         padding: space.sm,
+        backgroundColor: palette.surface,
       },
       replyActions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
-      replyLink: { ...typography.label, color: palette.primary, fontWeight: "700" },
+      replyBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: palette.brandSubtle },
+      replyLink: { ...typography.label, color: palette.brandNavy, fontWeight: "700" },
     })
   );
 }

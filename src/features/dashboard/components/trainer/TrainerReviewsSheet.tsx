@@ -14,6 +14,8 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { fetchMyTrainerStats } from "../../../home/api/homeApi";
 import { mapTrainerStatsReviews } from "../../lib/mapTrainerStatsReviews";
 import { Icon } from "@/components/ui";
+import { ReviewCard } from "../../../reviews/ReviewCard";
+import { RatingSummary } from "../../../reviews/RatingSummary";
 
 type Props = {
   visible: boolean;
@@ -72,25 +74,16 @@ export function TrainerReviewsSheet({ visible, onClose }: Props) {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          <RatingSummary average={avg} count={count} ratings={reviews.map((r) => r.sessionRating)} />
           {reviews.map((r) => (
-            <View key={r.id} style={styles.card}>
-              <View style={styles.cardTop}>
-                <Text style={styles.name}>{r.traineeName}</Text>
-                <View style={styles.stars}>
-                  <Icon name="star" size={14} color={c.warning} />
-                  <Text style={styles.score}>{r.sessionRating.toFixed(1)}</Text>
-                </View>
-              </View>
-              {r.title ? <Text style={styles.title}>{r.title}</Text> : null}
-              {r.remarks ? <Text style={styles.body}>{r.remarks}</Text> : null}
-              {!r.title && !r.remarks ? (
-                <Text style={styles.muted}>
-                  {t("trainerDashboard.reviewStarsOnly", {
-                    defaultValue: "Rated the session — no written comment.",
-                  })}
-                </Text>
-              ) : null}
-            </View>
+            <ReviewCard
+              key={r.id}
+              name={r.traineeName}
+              rating={r.sessionRating}
+              title={r.title}
+              remarks={r.remarks}
+              updatedAt={r.updatedAt}
+            />
           ))}
         </ScrollView>
       )}

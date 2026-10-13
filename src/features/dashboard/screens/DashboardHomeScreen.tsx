@@ -1,3 +1,4 @@
+import { LockerTourTrigger } from "../../onboarding/tour";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import {
   ActivityIndicator,
@@ -758,7 +759,10 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
             }
           }}
           leadingContent={
-            <LockerHub accountType={accountType} onOpenFeature={openFeature} onOpenSurface={openShell} />
+            <>
+              <LockerTourTrigger />
+              <LockerHub accountType={accountType} onOpenFeature={openFeature} onOpenSurface={openShell} />
+            </>
           }
           contentContainerStyle={[edgePad, styles.content]}
           onScroll={onHomeScroll}

@@ -12,6 +12,8 @@ import { mapTrainerStatsReviews } from "../lib/mapTrainerStatsReviews";
 import type { TrainerReview } from "../../bookexpert/lib/trainerUtils";
 import { ReviewReplyThread } from "../components/ReviewReplyThread";
 import { Icon } from "@/components/ui";
+import { ReviewCard } from "../../reviews/ReviewCard";
+import { RatingSummary } from "../../reviews/RatingSummary";
 
 /**
  * Full-screen trainer reviews list (replaces the bottom sheet).
@@ -70,27 +72,18 @@ export function TrainerReviewsScreen() {
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
         >
+          <RatingSummary average={avg} count={count} ratings={reviews.map((r) => r.sessionRating)} />
           {reviews.map((r) => (
-            <View key={r.id} style={styles.card}>
-              <View style={styles.cardTop}>
-                <Text style={styles.name}>{r.traineeName}</Text>
-                <View style={styles.stars}>
-                  <Icon name="star" size={14} color={c.warning} />
-                  <Text style={styles.score}>{r.sessionRating.toFixed(1)}</Text>
-                </View>
-              </View>
-              {r.title ? <Text style={styles.title}>{r.title}</Text> : null}
-              {r.remarks ? <Text style={styles.body}>{r.remarks}</Text> : null}
-              {!r.title && !r.remarks ? (
-                <Text style={styles.muted}>
-                  {t("trainerDashboard.reviewStarsOnly", {
-                    defaultValue: "Rated the session — no written comment.",
-                  })}
-                </Text>
-              ) : (
-                <ReviewReply review={r} />
-              )}
-            </View>
+            <ReviewCard
+              key={r.id}
+              name={r.traineeName}
+              rating={r.sessionRating}
+              title={r.title}
+              remarks={r.remarks}
+              updatedAt={r.updatedAt}
+            >
+              {r.title || r.remarks ? <ReviewReply review={r} /> : null}
+            </ReviewCard>
           ))}
         </ScrollView>
       )}

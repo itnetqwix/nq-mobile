@@ -3516,10 +3516,23 @@
     "gotIt": "Got it",
     "dismiss": "Dismiss hint"
   },
+  "reviews": {
+    "label1": "Poor",
+    "label2": "Fair",
+    "label3": "Good",
+    "label4": "Great",
+    "label5": "Excellent",
+    "tapToRate": "Tap a star to rate",
+    "moreDetails": "A bit more detail",
+    "count": "{{count}} reviews"
+  },
   "onboarding": {
     "skip": "Skip",
     "next": "Next",
     "done": "Get started",
+    "tour": {
+      "done": "Got it"
+    },
     "counter": "{{current}} of {{total}}",
     "goToStep": "Go to step {{n}}",
     "steps": {

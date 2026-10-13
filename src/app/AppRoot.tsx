@@ -45,6 +45,7 @@ import { useAuth } from "../features/auth/context/AuthContext";
 import { AccountType } from "../constants/accountType";
 import { ThemeProvider } from "../theme/ThemeContext";
 import { CoachMarkProvider } from "../features/onboarding";
+import { TourProvider } from "../features/onboarding/tour";
 import i18n from "../i18n";
 import { normalizeAppLocale } from "../i18n/languages";
 import { loadPersistedAppLocale } from "../i18n/localeStorage";
@@ -193,6 +194,7 @@ export function AppRoot() {
                         <SessionBookingProvider>
                           <InstantLessonProvider onNavigateToMeeting={navigateToMeeting}>
                             <CoachMarkProvider>
+                            <TourProvider>
                               <NetworkStatusBanner />
                               <LegalReconsentGate />
                               <IosWebViewFetchHost />
@@ -200,6 +202,7 @@ export function AppRoot() {
                               <PostBootBridges />
                               <LogRocketAuthBridge />
                               <ClarityAuthBridge />
+                            </TourProvider>
                             </CoachMarkProvider>
                           </InstantLessonProvider>
                         </SessionBookingProvider>

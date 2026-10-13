@@ -6,6 +6,10 @@
  * stored under one schema regardless of where they were entered.
  *
  * Trainee fills `recommendRating` too; trainer skips it (web parity).
+ *
+ * UI: one large "overall" star control with a live label, compact secondary
+ * ratings, and a remarks box. Whole-star values only (half stars were too
+ * fiddly to hit on a phone). Props and the `postRating` payload are unchanged.
  */
 
 import React, { useState } from "react";
@@ -35,6 +39,10 @@ import { Icon } from "@/components/ui";
 import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
 import { haptics } from "../../../lib/haptics";
 import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
+import { StarRatingInput } from "../../reviews/StarRatingInput";
+import { ratingLabel } from "../../reviews/ratingUtils";
+
+const REMARKS_MAX = 500;
 
 type Props = {
   visible: boolean;
@@ -97,27 +105,48 @@ export function RatingsModal({
         textAlign: "center",
         marginBottom: space.xs,
       },
-      starsRow: {
-        flexDirection: "row",
-        justifyContent: "space-between",
+      heroBadge: {
+        alignSelf: "center",
+        width: 52,
+        height: 52,
+        borderRadius: 26,
         alignItems: "center",
-        paddingVertical: 6,
+        justifyContent: "center",
+        backgroundColor: palette.warningSubtle,
+        marginBottom: space.xs,
       },
-      starsLabel: {
-        ...typography.bodySm,
-        color: palette.text,
-        flex: 1,
-        paddingRight: space.sm,
+      heroStars: { alignItems: "center", gap: space.xs, paddingVertical: space.sm },
+      heroLabel: { ...typography.titleSm, fontWeight: "800", color: palette.text, minHeight: 26 },
+      heroHint: { ...typography.caption, color: palette.textMuted, minHeight: 18 },
+      sectionTitle: {
+        ...typography.caption,
+        fontWeight: "700",
+        color: palette.textMuted,
+        textTransform: "uppercase",
+        letterSpacing: 0.6,
+        marginTop: space.sm,
       },
-      starsInner: { flexDirection: "row", gap: space.xs },
+      detailRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: space.sm,
+        paddingVertical: space.xs + 2,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: palette.borderSubtle,
+      },
+      detailLabel: { ...typography.bodySm, color: palette.text, flexShrink: 1 },
+      counter: { ...typography.caption, color: palette.textMuted, alignSelf: "flex-end", marginTop: 4 },
       input: {
         borderWidth: 1,
         borderColor: palette.border,
-        borderRadius: radii.sm + 2,
+        borderRadius: radii.md,
         paddingHorizontal: space.sm + 4,
         paddingVertical: space.sm + 2,
         fontSize: 14,
         color: palette.text,
+        backgroundColor: palette.surface,
+        marginTop: space.xs,
       },
       textarea: {
         minHeight: 90,
@@ -131,8 +160,8 @@ export function RatingsModal({
       },
       btn: {
         flex: 1,
-        paddingVertical: space.sm + 4,
-        borderRadius: radii.sm + 2,
+        paddingVertical: space.sm + 6,
+        borderRadius: radii.pill,
         alignItems: "center",
         justifyContent: "center",
       },
@@ -183,6 +212,7 @@ export function RatingsModal({
   };
 
   const isTrainer = accountType === AccountType.TRAINER;
+  const overallLabel = ratingLabel(session);
   /** Trainee and trainer both submit after an in-call lesson before leaving. */
   const mandatorySubmit = isFromCall;
 
@@ -296,6 +326,9 @@ export function RatingsModal({
               >
                 {!submitted ? (
                   <>
+                    <View style={styles.heroBadge}>
+                      <Icon name="star" size={26} color={c.warning} />
+                    </View>
                     <Text style={styles.title}>
                       {t("postSessionRating.modalTitle", { defaultValue: "Rate this session" })}
                     </Text>
@@ -315,28 +348,50 @@ export function RatingsModal({
                         .join(" · ")}
                     </Text>
 
-                    <StarsRow
-                      value={session}
-                      onChange={setSession}
-                      label={t("postSessionRating.overall", { defaultValue: "Overall" })}
-                      styles={styles}
-                    />
-                    <StarsRow
-                      value={audio}
-                      onChange={setAudio}
-                      label={t("postSessionRating.av", { defaultValue: "Audio / Video" })}
-                      styles={styles}
-                    />
-                    {!isTrainer && (
-                      <StarsRow
-                        value={recommend}
-                        onChange={setRecommend}
-                        label={t("postSessionRating.recommend", {
-                          defaultValue: "Would you recommend?",
-                        })}
-                        styles={styles}
+                    <View style={styles.heroStars}>
+                      <StarRatingInput
+                        value={session}
+                        onChange={setSession}
+                        size={44}
+                        label={t("postSessionRating.overall", { defaultValue: "Overall" })}
                       />
-                    )}
+                      <Text style={styles.heroLabel} accessibilityLiveRegion="polite">
+                        {overallLabel ? t(overallLabel.key, { defaultValue: overallLabel.defaultValue }) : ""}
+                      </Text>
+                      {session === 0 ? (
+                        <Text style={styles.heroHint}>
+                          {t("reviews.tapToRate", { defaultValue: "Tap a star to rate" })}
+                        </Text>
+                      ) : null}
+                    </View>
+
+                    <Text style={styles.sectionTitle}>
+                      {t("reviews.moreDetails", { defaultValue: "A bit more detail" })}
+                    </Text>
+                    <View style={styles.detailRow}>
+                      <Text style={styles.detailLabel}>
+                        {t("postSessionRating.av", { defaultValue: "Audio / Video" })}
+                      </Text>
+                      <StarRatingInput
+                        value={audio}
+                        onChange={setAudio}
+                        size={26}
+                        label={t("postSessionRating.av", { defaultValue: "Audio / Video" })}
+                      />
+                    </View>
+                    {!isTrainer ? (
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detailLabel}>
+                          {t("postSessionRating.recommend", { defaultValue: "Would you recommend?" })}
+                        </Text>
+                        <StarRatingInput
+                          value={recommend}
+                          onChange={setRecommend}
+                          size={26}
+                          label={t("postSessionRating.recommend", { defaultValue: "Would you recommend?" })}
+                        />
+                      </View>
+                    ) : null}
 
                     <TextInput
                       placeholder={
@@ -349,8 +404,12 @@ export function RatingsModal({
                       onChangeText={setRemarks}
                       style={[styles.input, styles.textarea]}
                       multiline
+                      maxLength={REMARKS_MAX}
                       numberOfLines={isFromCall ? 3 : 4}
                     />
+                    <Text style={styles.counter}>
+                      {remarks.length}/{REMARKS_MAX}
+                    </Text>
 
                     {formError ? (
                       <Animated.View
@@ -431,74 +490,5 @@ export function RatingsModal({
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
     </Modal>
-  );
-}
-
-function StarsRow({
-  value,
-  onChange,
-  label,
-  styles,
-}: {
-  value: number;
-  onChange: (n: number) => void;
-  label: string;
-  styles: {
-    starsRow: object;
-    starsLabel: object;
-    starsInner: object;
-  };
-}) {
-  const c = useThemeColors();
-  return (
-    <View style={styles.starsRow}>
-      <Text style={styles.starsLabel}>
-        {label} · {value.toFixed(1)}
-      </Text>
-      <View style={styles.starsInner}>
-        {[1, 2, 3, 4, 5].map((n) => {
-          const fill = Math.max(0, Math.min(1, value - (n - 1)));
-          return (
-            <View key={n} style={{ width: 30, height: 30 }}>
-              <Icon
-                name="star-outline"
-                size={26}
-                color={c.neutral300}
-                style={{ position: "absolute", left: 2, top: 2 }}
-              />
-              <View
-                style={{
-                  position: "absolute",
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: `${fill * 100}%`,
-                  overflow: "hidden",
-                }}
-              >
-                <Icon
-                  name="star"
-                  size={26}
-                  color={c.warning}
-                  style={{ marginLeft: 2, marginTop: 2 }}
-                />
-              </View>
-              <Pressable
-                onPress={() => onChange(n - 0.5)}
-                hitSlop={2}
-                style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "50%" }}
-                accessibilityLabel={`${n - 0.5} stars`}
-              />
-              <Pressable
-                onPress={() => onChange(n)}
-                hitSlop={2}
-                style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "50%" }}
-                accessibilityLabel={`${n} stars`}
-              />
-            </View>
-          );
-        })}
-      </View>
-    </View>
   );
 }

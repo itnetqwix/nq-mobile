@@ -58,7 +58,8 @@ import {
   type FriendContentSettings,
   type ProfileVisibility,
 } from "../../settings/api/privacyApi";
-import { OnboardingWalkthrough, resetCoachMarks, ProfileCompletionPill } from "../../onboarding";
+import { resetCoachMarks, ProfileCompletionPill } from "../../onboarding";
+import { useTour } from "../../onboarding/tour";
 import { fuzzySearch } from "../../../lib/search/fuzzyMatch";
 import { useDebouncedValue } from "../../../lib/search/useDebouncedValue";
 import { Icon, type IconName } from "@/components/ui";
@@ -84,7 +85,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
    * Closing the modal resets this and also clears the coach-mark "seen"
    * map so the user can re-discover the in-place hints.
    */
-  const [replayTourOpen, setReplayTourOpen] = useState(false);
+  const { replay: replayTour } = useTour();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const closeFeedback = useCallback(() => setFeedbackOpen(false), []);
 
@@ -450,10 +451,15 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
     rows.push({
       icon: "play-circle-outline",
       label: t("settings.replayTour", { defaultValue: "Replay onboarding tour" }),
-      onPress: () => setReplayTourOpen(true),
+      onPress: () => {
+        // Tour spotlights the Locker on Home — go there first, then start.
+        void resetCoachMarks();
+        navigation.getParent()?.navigate("Home" as never);
+        setTimeout(replayTour, 600);
+      },
     });
     return rows;
-  }, [isTrainer, openWeb, openDashboard, openShell, t]);
+  }, [isTrainer, openWeb, openDashboard, openShell, t, navigation, replayTour]);
 
   const searchableRows = useMemo(() => {
     const rows: Array<{
@@ -1503,17 +1509,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
         </Pressable>
       </View>
 
-      {/* Opt-in replay of the legacy modal tour. Coach marks remain the
-          default first-run UX — this is for users who want the overview. */}
-      {replayTourOpen ? (
-        <OnboardingWalkthrough
-          forceOpen
-          onDismiss={() => {
-            setReplayTourOpen(false);
-            void resetCoachMarks();
-          }}
-        />
-      ) : null}
+
 
       <FeedbackSheet visible={feedbackOpen} onClose={closeFeedback} isSignedIn />
     </ScreenContainer>
