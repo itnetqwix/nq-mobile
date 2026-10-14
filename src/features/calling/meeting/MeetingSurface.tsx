@@ -1269,6 +1269,16 @@ export function MeetingSurface({
     },
   });
 
+  // Clips picked mid-lesson were never warmed (only booking clips were): start the disk cache the
+  // moment the selection arrives on either phone so scrubs and replays hit a local file.
+  const selectedClipUrlsKey = clipSync.selectedClips
+    .map((c) => getClipPlaybackUrl(c) ?? "")
+    .join("|");
+  useEffect(() => {
+    if (!selectedClipUrlsKey) return;
+    prewarmBookingClipUrls(selectedClipUrlsKey.split("|"), 2);
+  }, [selectedClipUrlsKey]);
+
   const clipBufferedFractions: [number, number] = [
     clipDurations[0] > 0
       ? Math.min(1, Math.max(0, clipBufferedEnds[0] / clipDurations[0]))

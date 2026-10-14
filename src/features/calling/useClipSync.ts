@@ -43,10 +43,14 @@ import {
 } from "./clipZoomPanUtils";
 import {
   buildLockedSeekSocketPayload,
+  pausedBeaconIntervalMs,
   shouldApplyTraineeRemoteSeek,
   shouldEmitTrainerScrub,
+  shouldHealPlayState,
+  TRAINER_SCRUB_EMIT_MS,
 } from "./clipSeekSync";
 import { publishClipScrub } from "./clipScrubBus";
+import { syncTrace } from "./clipSyncTrace";
 import {
   LESSON_NETWORK_TIER_CONFIG,
   type LessonNetworkTier,
@@ -162,6 +166,18 @@ export function useClipSync({
   const [activeClipUrl, setActiveClipUrl] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playingByClipId, setPlayingByClipId] = useState<Record<string, boolean>>({});
+  const playingByClipIdRef = useRef(playingByClipId);
+  playingByClipIdRef.current = playingByClipId;
+  /** Trainee: last progress the trainer reported per clip, with the local receive time. */
+  const remoteStampRef = useRef<Record<string, { progress: number; at: number }>>({});
+  /** Trainee: trainer is mid-drag (last ON_VIDEO_TIME had scrubbing:true). */
+  const remoteScrubbingRef = useRef(false);
+  const isPlayingRef = useRef(isPlaying);
+  isPlayingRef.current = isPlaying;
+  /** Trainee: clips that finished locally — heartbeats must not restart them. */
+  const locallyEndedRef = useRef<Record<string, boolean>>({});
+  /** True from the first drag move until the commit — the first move pauses (see pauseAtScrubStart). */
+  const scrubActiveRef = useRef(false);
   const [hiddenVideos, setHiddenVideos] = useState<HiddenVideosMap>(EMPTY_HIDDEN);
   const [seekHint, setSeekHint] = useState<SeekHint>(null);
   const [lockMode, setLockMode] = useState(false);
@@ -450,13 +466,20 @@ export function useClipSync({
     const onPlayPause = (payload: any) => {
       if (!matchesSession(payload) || !isFromPeer(payload)) return;
       dropPendingScrub();
+      locallyEndedRef.current = {};
+      remoteScrubbingRef.current = false;
       const both = isBothClipsPayload(payload ?? {}, lockModeRef.current);
       const nextPlaying = playStateFromPayload(payload ?? {});
+      syncTrace("rx", "PLAY_PAUSE", { isPlaying: nextPlaying, both, progress: payload?.progress, sentAt: payload?.sentAt, serverTs: payload?.serverTs });
       // Web coach always sends progress on play — seek before play (same process).
       const progressRaw = seekProgressFromPayload(payload ?? {}) ?? undefined;
       const skew = nextPlaying ? skewSeconds(sentAtFromPayload(payload ?? {})) : 0;
       const progress =
         typeof progressRaw === "number" ? progressRaw + skew : undefined;
+      if (typeof progress === "number") {
+        const stampVid = clipIdFromPayload(payload ?? {});
+        if (stampVid) remoteStampRef.current[String(stampVid)] = { progress, at: Date.now() };
+      }
       const lockRaw = payload?.lockProgresses;
       const lockFromPlay: [number, number] | undefined =
         Array.isArray(lockRaw) &&
@@ -493,6 +516,7 @@ export function useClipSync({
             scrubbing: false,
             lockProgresses: lockFromPlay,
             both: true,
+            playing: nextPlaying,
           });
         } else if (typeof progress === "number") {
           setSeekHint({
@@ -506,6 +530,7 @@ export function useClipSync({
             progressSec: progress,
             scrubbing: false,
             both: true,
+            playing: nextPlaying,
           });
         } else {
           setSeekHint((prev) =>
@@ -553,6 +578,7 @@ export function useClipSync({
           videoId: vid,
           progressSec: progress,
           scrubbing: false,
+          playing: nextPlaying,
         });
       } else {
         setSeekHint((prev) =>
@@ -599,12 +625,34 @@ export function useClipSync({
       if (vid) lastProgressByClipId.current[vid] = progressRaw;
       const isScrubbing = payload?.scrubbing === true;
       const playingHeartbeat = payload?.playing === true || payload?.heartbeat === true;
+      // A seek / commit (not a heartbeat) means the trainer moved: a locally-ended clip may play again.
+      if (!playingHeartbeat) locallyEndedRef.current = {};
       // Honor explicit scrubbing. Only invent scrub for peers that omit the flag
       // (legacy web) so expo-video paints frames while the trainer drags.
       const scrubLikeWeb =
         typeof payload?.scrubbing === "boolean"
           ? isScrubbing
           : !isTrainer && !playingHeartbeat;
+      remoteScrubbingRef.current = scrubLikeWeb;
+      if (!scrubLikeWeb) {
+        syncTrace("rx", playingHeartbeat ? "TIME heartbeat" : "TIME commit", {
+          progress: progressRaw,
+          playing: payload?.playing,
+          both,
+          sentAt: payload?.sentAt,
+          serverTs: payload?.serverTs,
+        });
+      }
+      if (!scrubLikeWeb) {
+        const at = Date.now();
+        if (lockFromPayload) {
+          selectedClipsRef.current.slice(0, 2).forEach((clip, i) => {
+            remoteStampRef.current[String(clipIdOf(clip))] = { progress: lockFromPayload[i], at };
+          });
+        } else if (vid) {
+          remoteStampRef.current[String(vid)] = { progress: progressRaw, at };
+        }
+      }
       // Locked dual scrub: always apply both panes — do not drop on single-clip drift.
       if (!isTrainer && !both && vid) {
         const localProgress = lastLocalProgressRef.current[vid];
@@ -627,6 +675,34 @@ export function useClipSync({
           const clip = selectedClipsRef.current[i];
           const id = clip ? clipIdOf(clip) : null;
           if (id) lastProgressByClipId.current[String(id)] = lockFromPayload[i];
+        }
+      }
+      if (!isTrainer && !scrubLikeWeb && typeof payload?.playing === "boolean") {
+        const endedIds = both
+          ? selectedClipsRef.current.map(clipIdOf)
+          : vid
+            ? [vid]
+            : [];
+        const localPlaying = both
+          ? isPlayingRef.current
+          : !!(vid && playingByClipIdRef.current[vid]);
+        const heal = shouldHealPlayState({
+          scrubbing: false,
+          remotePlaying: payload.playing,
+          localPlaying,
+          localClipEnded: endedIds.some((id) => locallyEndedRef.current[String(id)]),
+        });
+        if (heal !== null) {
+          syncTrace("rx", "heal play state", { heal, localPlaying, progress: progressRaw, both });
+          if (both) {
+            setIsPlaying(heal);
+            if (heal) applyPlayingMapForAllClips(true);
+            else setPlayingByClipId({});
+          } else if (vid) {
+            setIsPlaying(heal);
+            if (heal) setPlayingByClipId({ [vid]: true });
+            else setPlayingByClipId((prev) => ({ ...prev, [vid]: false }));
+          }
         }
       }
       publishClipScrub({
@@ -1175,8 +1251,13 @@ export function useClipSync({
 
   const togglePlay = useCallback(
     (next?: boolean, videoIdOverride?: string | null, options?: { emitSocket?: boolean }) => {
-      if (!isTrainer) return;
-      const shouldEmit = options?.emitSocket !== false && !!socket;
+      // Trainee may only run the local, no-emit variant (clearing stale play state at clip end).
+      if (!isTrainer && options?.emitSocket !== false) return;
+      if (!isTrainer && next === false) {
+        const endedIds = lockMode ? selectedClips.map(clipIdOf) : [videoIdOverride ?? ""];
+        for (const id of endedIds) if (id) locallyEndedRef.current[String(id)] = true;
+      }
+      const shouldEmit = isTrainer && options?.emitSocket !== false && !!socket;
       const bothLocked = lockMode && selectedClips.length >= 2;
       const vid =
         videoIdOverride ??
@@ -1199,6 +1280,7 @@ export function useClipSync({
           Number.isFinite(p1) ? p1 : lockProgresses[1],
         ];
         if (isTrainer && shouldEmit) {
+          syncTrace("tx", "PLAY_PAUSE locked", { isPlaying: nextState, progress: lockSnap[0], lockProgresses: lockSnap });
           socket.emit(
             CLIP_EVENTS.ON_VIDEO_PLAY_PAUSE,
             buildPlayPauseEmitPayload({
@@ -1227,6 +1309,7 @@ export function useClipSync({
       const nextState = typeof next === "boolean" ? next : !current;
       const progress = lastProgressByClipId.current[String(vid)];
       if (isTrainer && shouldEmit) {
+        syncTrace("tx", "PLAY_PAUSE", { isPlaying: nextState, progress, videoId: vid });
         socket.emit(
           CLIP_EVENTS.ON_VIDEO_PLAY_PAUSE,
           buildPlayPauseEmitPayload({
@@ -1270,6 +1353,79 @@ export function useClipSync({
     ]
   );
 
+  /** Mid-drag React state (seekHint / lockProgresses) only needs a refresh a few times a second. */
+  const lastScrubStateAt = useRef(0);
+  const trailingScrubTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const trailingScrubPayload = useRef<Record<string, unknown> | null>(null);
+
+  /** Throttled mid-drag emit with a trailing send, so the last position before a pause is never dropped. */
+  const emitScrubMove = useCallback(
+    (payload: Record<string, unknown>) => {
+      if (!socket) return;
+      const now = Date.now();
+      if (shouldEmitTrainerScrub(now, lastScrubSeekEmit.current)) {
+        lastScrubSeekEmit.current = now;
+        trailingScrubPayload.current = null;
+        socket.emit(CLIP_EVENTS.ON_VIDEO_TIME, payload);
+        return;
+      }
+      trailingScrubPayload.current = payload;
+      if (trailingScrubTimer.current) return;
+      trailingScrubTimer.current = setTimeout(() => {
+        trailingScrubTimer.current = null;
+        const pending = trailingScrubPayload.current;
+        trailingScrubPayload.current = null;
+        if (!pending || !scrubActiveRef.current) return;
+        lastScrubSeekEmit.current = Date.now();
+        socket.emit(CLIP_EVENTS.ON_VIDEO_TIME, pending);
+      }, TRAINER_SCRUB_EMIT_MS);
+    },
+    [socket]
+  );
+
+  /** A commit supersedes any queued mid-drag payload. */
+  const cancelTrailingScrub = useCallback(() => {
+    trailingScrubPayload.current = null;
+    if (trailingScrubTimer.current) {
+      clearTimeout(trailingScrubTimer.current);
+      trailingScrubTimer.current = null;
+    }
+  }, []);
+
+  /**
+   * First move of a timeline drag: pause here and tell the peer once. Pausing at the *start*
+   * (not on release) keeps the heartbeat from replaying a stale position mid-drag and means
+   * tap-seeks / replay seeks never change play state. Unlocked dual only stops the dragged clip.
+   */
+  const pauseAtScrubStart = useCallback(
+    (videoId: string | null, progress: number, lockProgresses?: [number, number]) => {
+      if (lockProgresses) {
+        setIsPlaying(false);
+        setPlayingByClipId({});
+      } else if (videoId) {
+        const othersPlaying = Object.entries(playingByClipIdRef.current).some(
+          ([id, on]) => on && id !== String(videoId)
+        );
+        setPlayingByClipId((prev) => ({ ...prev, [videoId]: false }));
+        if (!othersPlaying) setIsPlaying(false);
+      }
+      if (!isTrainer || !socket) return;
+      const payload = buildPlayPauseEmitPayload({
+        isPlaying: false,
+        both: !!lockProgresses,
+        videoId,
+        userInfo,
+        sessionId,
+        progress,
+        ...(lockProgresses ? { lockProgresses } : {}),
+        sentAt: Date.now(),
+      });
+      syncTrace("tx", "PLAY_PAUSE scrub-start", { isPlaying: false, progress, both: !!lockProgresses });
+      socket.emit(CLIP_EVENTS.ON_VIDEO_PLAY_PAUSE, payload);
+    },
+    [isTrainer, sessionId, socket, userInfo]
+  );
+
   const seek = useCallback(
     (progressSeconds: number, options?: { forceEmit?: boolean; videoId?: string }) => {
       if (!isTrainer) return;
@@ -1278,24 +1434,32 @@ export function useClipSync({
       if (!vid && !bothLocked) return;
       const now = Date.now();
       const isCommit = options?.forceEmit !== false;
-      if (bothLocked) {
-        const paneIdx = options?.videoId
-          ? selectedClips.findIndex((c) => clipIdOf(c) === String(options.videoId))
-          : -1;
-        if (paneIdx === 0 || paneIdx === 1) {
-          setLockProgresses((prev) => {
-            const next: [number, number] = [...prev];
-            next[paneIdx] = progressSeconds;
-            return next;
-          });
+      // PLAY / heartbeats read this — a stale value made the trainee seek back to the old position.
+      if (vid) lastProgressByClipId.current[String(vid)] = progressSeconds;
+      const startedScrub = !isCommit && !scrubActiveRef.current;
+      if (startedScrub) {
+        scrubActiveRef.current = true;
+        pauseAtScrubStart(vid ?? null, progressSeconds);
+      } else if (isCommit) {
+        scrubActiveRef.current = false;
+        cancelTrailingScrub();
+      }
+      // The scrub bus drives the local player; React state only needs the start, ~8Hz updates and the commit.
+      const updateState = isCommit || startedScrub || now - lastScrubStateAt.current >= 120;
+      if (updateState) {
+        lastScrubStateAt.current = now;
+        if (bothLocked) {
+          const paneIdx = options?.videoId
+            ? selectedClips.findIndex((c) => clipIdOf(c) === String(options.videoId))
+            : -1;
+          if (paneIdx === 0 || paneIdx === 1) {
+            setLockProgresses((prev) => {
+              const next: [number, number] = [...prev];
+              next[paneIdx] = progressSeconds;
+              return next;
+            });
+          }
         }
-        setSeekHint({
-          videoId: vid ?? "",
-          progress: progressSeconds,
-          receivedAt: now,
-          scrubbing: !isCommit,
-        });
-      } else {
         setSeekHint({
           videoId: vid ?? "",
           progress: progressSeconds,
@@ -1321,14 +1485,24 @@ export function useClipSync({
       if (isCommit) {
         lastSeekEmit.current = now;
         lastScrubSeekEmit.current = now;
+        syncTrace("tx", "TIME commit", { progress: progressSeconds, videoId: vid });
         socket.emit(CLIP_EVENTS.ON_VIDEO_TIME, payload);
         return;
       }
-      if (!shouldEmitTrainerScrub(now, lastScrubSeekEmit.current)) return;
-      lastScrubSeekEmit.current = now;
-      socket.emit(CLIP_EVENTS.ON_VIDEO_TIME, payload);
+      emitScrubMove(payload);
     },
-    [activeClipId, isTrainer, lockMode, selectedClips.length, sessionId, socket, userInfo]
+    [
+      activeClipId,
+      cancelTrailingScrub,
+      emitScrubMove,
+      isTrainer,
+      lockMode,
+      pauseAtScrubStart,
+      selectedClips.length,
+      sessionId,
+      socket,
+      userInfo,
+    ]
   );
 
   /** Shared locked dual-clip timeline — updates both panes and syncs lockProgresses. */
@@ -1344,15 +1518,27 @@ export function useClipSync({
       const isCommit = options?.forceEmit !== false;
       if (id0) lastProgressByClipId.current[id0] = p0;
       if (id1) lastProgressByClipId.current[id1] = p1;
-      setLockProgresses([p0, p1]);
-      setLockPoint(p0);
-      setSeekHint({
-        videoId: id0 ?? id1 ?? "",
-        progress: p0,
-        receivedAt: now,
-        lockProgresses: [p0, p1],
-        scrubbing: !isCommit,
-      });
+      const startedScrub = !isCommit && !scrubActiveRef.current;
+      if (startedScrub) {
+        scrubActiveRef.current = true;
+        pauseAtScrubStart(id0 ?? id1 ?? null, p0, [p0, p1]);
+      } else if (isCommit) {
+        scrubActiveRef.current = false;
+        cancelTrailingScrub();
+      }
+      // The scrub bus drives the local players; React state only needs the start, ~8Hz updates and the commit.
+      if (isCommit || startedScrub || now - lastScrubStateAt.current >= 120) {
+        lastScrubStateAt.current = now;
+        setLockProgresses([p0, p1]);
+        setLockPoint(p0);
+        setSeekHint({
+          videoId: id0 ?? id1 ?? "",
+          progress: p0,
+          receivedAt: now,
+          lockProgresses: [p0, p1],
+          scrubbing: !isCommit,
+        });
+      }
       publishClipScrub({
         videoId: id0 ?? id1 ?? "",
         progressSec: p0,
@@ -1372,14 +1558,23 @@ export function useClipSync({
       if (isCommit) {
         lastSeekEmit.current = now;
         lastScrubSeekEmit.current = now;
+        syncTrace("tx", "TIME commit locked", { progress: p0, lockProgresses: [p0, p1] });
         socket.emit(CLIP_EVENTS.ON_VIDEO_TIME, payload);
         return;
       }
-      if (!shouldEmitTrainerScrub(now, lastScrubSeekEmit.current)) return;
-      lastScrubSeekEmit.current = now;
-      socket.emit(CLIP_EVENTS.ON_VIDEO_TIME, payload);
+      emitScrubMove(payload);
     },
-    [isTrainer, lockMode, selectedClips, sessionId, socket, userInfo]
+    [
+      cancelTrailingScrub,
+      emitScrubMove,
+      isTrainer,
+      lockMode,
+      pauseAtScrubStart,
+      selectedClips,
+      sessionId,
+      socket,
+      userInfo,
+    ]
   );
 
   /** Local-only pause (no emit): used when live focus swaps so no clip autoplays behind it. */
@@ -1671,62 +1866,106 @@ export function useClipSync({
    * re-arm play if the session is still playing (no auto-pause on peer).
    */
   const softResyncAfterStall = useCallback(() => {
-    if (isTrainer) return;
-    if (!isPlaying) return;
+    if (isTrainer || !isPlayingRef.current) return;
+    // Trainer is mid-drag: live scrub events own the playhead, and play must stay paused.
+    if (remoteScrubbingRef.current) return;
+    const driftSec = LESSON_NETWORK_TIER_CONFIG[networkTierRef.current].clipDriftResyncSec;
+    /** Where the trainer is *now*: last known progress advanced by the time since it was reported. */
+    const estimateRemote = (id: string | null) => {
+      if (!id) return undefined;
+      const stamp = remoteStampRef.current[String(id)];
+      if (stamp) return stamp.progress + (Date.now() - stamp.at) / 1000;
+      return lastProgressByClipId.current[String(id)];
+    };
     const clips = selectedClipsRef.current;
     if (lockModeRef.current && clips.length >= 2) {
-      const id0 = clips[0] ? clipIdOf(clips[0]) : null;
-      const id1 = clips[1] ? clipIdOf(clips[1]) : null;
-      const p0 = id0 ? lastProgressByClipId.current[String(id0)] : undefined;
-      const p1 = id1 ? lastProgressByClipId.current[String(id1)] : undefined;
+      const id0 = clipIdOf(clips[0]);
+      const id1 = clipIdOf(clips[1]);
+      if (locallyEndedRef.current[String(id0)] || locallyEndedRef.current[String(id1)]) return;
+      const p0 = estimateRemote(id0);
+      const p1 = estimateRemote(id1);
       if (typeof p0 !== "number" || typeof p1 !== "number") return;
-      const lockProgresses: [number, number] = [p0, p1];
-      setLockProgresses(lockProgresses);
-      setSeekHint({
-        videoId: "",
-        progress: p0,
-        receivedAt: Date.now(),
-        lockProgresses,
-        scrubbing: false,
-      });
-      publishClipScrub({
-        videoId: "",
-        progressSec: p0,
-        scrubbing: false,
-        lockProgresses,
-        both: true,
-      });
+      const l0 = lastLocalProgressRef.current[String(id0)];
+      const l1 = lastLocalProgressRef.current[String(id1)];
+      const drifted =
+        typeof l0 !== "number" ||
+        typeof l1 !== "number" ||
+        Math.abs(p0 - l0) > driftSec ||
+        Math.abs(p1 - l1) > driftSec;
+      if (drifted) {
+        const lockProgresses: [number, number] = [p0, p1];
+        setLockProgresses(lockProgresses);
+        setSeekHint({
+          videoId: "",
+          progress: p0,
+          receivedAt: Date.now(),
+          lockProgresses,
+          scrubbing: false,
+        });
+        publishClipScrub({
+          videoId: "",
+          progressSec: p0,
+          scrubbing: false,
+          lockProgresses,
+          both: true,
+        });
+      }
       applyPlayingMapForAllClips(true);
       return;
     }
-    const vid =
-      activeClipIdRef.current ??
-      (clips[0] ? clipIdOf(clips[0]) : null);
-    if (!vid) return;
-    const progress = lastProgressByClipId.current[String(vid)];
+    const vid = activeClipIdRef.current ?? (clips[0] ? clipIdOf(clips[0]) : null);
+    if (!vid || locallyEndedRef.current[String(vid)]) return;
+    const progress = estimateRemote(vid);
     if (typeof progress !== "number") return;
-    setSeekHint({
-      videoId: vid,
-      progress,
-      receivedAt: Date.now(),
-      scrubbing: false,
-    });
-    publishClipScrub({
-      videoId: vid,
-      progressSec: progress,
-      scrubbing: false,
-    });
+    const local = lastLocalProgressRef.current[String(vid)];
+    // Re-arm play always; only seek when we really drifted (a blind seek to an old position
+    // made the trainee visibly jump backwards after every stall).
+    if (typeof local !== "number" || Math.abs(progress - local) > driftSec) {
+      setSeekHint({
+        videoId: vid,
+        progress,
+        receivedAt: Date.now(),
+        scrubbing: false,
+      });
+      publishClipScrub({
+        videoId: vid,
+        progressSec: progress,
+        scrubbing: false,
+      });
+    }
     setPlayingByClipId({ [vid]: true });
     setIsPlaying(true);
-  }, [applyPlayingMapForAllClips, isPlaying, isTrainer]);
+  }, [applyPlayingMapForAllClips, isTrainer]);
 
-  /** Trainer: resync heartbeat while clips play (corrects trainee drift). */
+  /**
+   * Latest values for the heartbeat interval. The interval itself must not depend on
+   * `selectedClips` / `userInfo` identity — they change on re-render and kept resetting the timer.
+   */
+  const heartbeatCtxRef = useRef({
+    activeClipId,
+    isPlaying,
+    lockMode,
+    selectedClips,
+    userInfo,
+  });
+  heartbeatCtxRef.current = { activeClipId, isPlaying, lockMode, selectedClips, userInfo };
+  const hasSelectedClips = selectedClips.length > 0;
+
+  /**
+   * Trainer: playback state heartbeat. While playing it corrects trainee drift; while paused
+   * it is a slow `playing:false` beacon so a lost PAUSE (or a trainee that never got the PLAY)
+   * heals itself instead of staying wrong until the next button press.
+   */
   useEffect(() => {
-    if (!isTrainer || !socket || !sessionId || !isPlaying) return;
+    if (!isTrainer || !socket || !sessionId || !hasSelectedClips) return;
     const tick = () => {
-      if (lockMode && selectedClips.length >= 2) {
-        const id0 = selectedClips[0] ? clipIdOf(selectedClips[0]) : null;
-        const id1 = selectedClips[1] ? clipIdOf(selectedClips[1]) : null;
+      // Mid-drag the trainee is already following live scrub events.
+      if (scrubActiveRef.current) return;
+      const { activeClipId: activeId, isPlaying: playing, lockMode: locked, selectedClips: clips, userInfo: info } =
+        heartbeatCtxRef.current;
+      if (locked && clips.length >= 2) {
+        const id0 = clips[0] ? clipIdOf(clips[0]) : null;
+        const id1 = clips[1] ? clipIdOf(clips[1]) : null;
         const p0 = id0 ? lastProgressByClipId.current[String(id0)] : undefined;
         const p1 = id1 ? lastProgressByClipId.current[String(id1)] : undefined;
         if (typeof p0 !== "number" || typeof p1 !== "number" || !id0) return;
@@ -1735,47 +1974,36 @@ export function useClipSync({
           videoId: id0,
           progress: p0,
           both: true,
-          playing: true,
+          playing,
           heartbeat: true,
           scrubbing: false,
           lockMode: true,
           lockProgresses: [p0, p1] as [number, number],
-          userInfo,
+          userInfo: info,
           sessionId,
         });
         return;
       }
-      const vid =
-        activeClipId ??
-        (selectedClips[0] ? clipIdOf(selectedClips[0]) : null);
+      const vid = activeId ?? (clips[0] ? clipIdOf(clips[0]) : null);
       const progress = vid ? lastProgressByClipId.current[String(vid)] : undefined;
       if (typeof progress !== "number") return;
       socket.emit(CLIP_EVENTS.ON_VIDEO_TIME, {
         videoId: vid ?? undefined,
         progress,
         both: false,
-        playing: true,
+        playing,
         heartbeat: true,
         scrubbing: false,
-        lockMode,
-        userInfo,
+        lockMode: locked,
+        userInfo: info,
         sessionId,
       });
     };
     const heartbeatMs =
       LESSON_NETWORK_TIER_CONFIG[networkTierRef.current].clipHeartbeatEmitMs;
-    const id = setInterval(tick, heartbeatMs);
+    const id = setInterval(tick, isPlaying ? heartbeatMs : pausedBeaconIntervalMs(heartbeatMs));
     return () => clearInterval(id);
-  }, [
-    activeClipId,
-    isPlaying,
-    isTrainer,
-    lockMode,
-    selectedClips,
-    sessionId,
-    socket,
-    userInfo,
-  ]);
+  }, [hasSelectedClips, isPlaying, isTrainer, sessionId, socket]);
 
   /** Cold rejoin — apply Redis media snapshot without re-emitting sockets. */
   const applyMediaSnapshot = useCallback(

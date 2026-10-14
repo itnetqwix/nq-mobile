@@ -43,4 +43,16 @@ describe("buildNotificationRoute cancelled/expired kinds", () => {
     });
     expect(route).toEqual({ kind: "trainer", trainerId: "t-1" });
   });
+
+  it("session_recording_ready opens Session recordings, not upcoming-sessions", () => {
+    const route = buildNotificationRoute({
+      title: "Recording ready",
+      data: {
+        kind: "session_recording_ready",
+        sessionId: "sess-rec-1",
+        path: "/dashboard/session-recordings",
+      },
+    });
+    expect(route).toEqual({ kind: "shell", surfaceId: "sessionRecordings" });
+  });
 });

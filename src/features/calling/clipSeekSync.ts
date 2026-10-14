@@ -14,11 +14,15 @@ export const TRAINER_SCRUB_EMIT_MS = 33;
  */
 export const SCRUB_SEEK_TOLERANCE_SEC = 0.12;
 /**
- * Android ExoPlayer `seekTo` is async. Coalesce mid-drag seeks (~30fps) when
- * filmstrip is still cold; warm strip uses still-only path instead.
- * Latest scrub target always wins.
+ * Android ExoPlayer `seekTo` is async. Mid-drag seeks run one at a time, newest target wins:
+ * the next seek starts when the player reports the previous target frame, but never sooner than
+ * this gap after the previous one started (web `SCRUB_SEEK_MIN_GAP_MS` parity, tuned for local files).
  */
-export const ANDROID_SCRUB_CHASE_MS = 33;
+export const ANDROID_SCRUB_CHASE_MS = 50;
+/** Fallback when the player never reports the target (stalled remote seek): free the slot after this. */
+export const ANDROID_SCRUB_CHASE_MAX_WAIT_MS = 150;
+/** A seek counts as landed when currentTime is within this many seconds of the target. */
+export const ANDROID_SCRUB_CHASE_LAND_SEC = 0.2;
 
 /**
  * Coalesce Android chase target: newer mid-scrub ms always replaces pending.
@@ -201,7 +205,9 @@ export function buildLockedSeekSocketPayload(args: {
   progress: number;
   lockProgresses: [number, number];
   scrubbing: boolean;
-  sessionId: string;
+  /** Explicit play state for a scrub commit (e.g. `false` = stop on this frame). */
+  playing?: boolean;
+  sessionId?: string;
   userInfo: Record<string, unknown>;
 }): Record<string, unknown> {
   return {
@@ -210,7 +216,33 @@ export function buildLockedSeekSocketPayload(args: {
     lockProgresses: args.lockProgresses,
     both: true,
     scrubbing: args.scrubbing,
+    ...(typeof args.playing === "boolean" ? { playing: args.playing } : {}),
     userInfo: args.userInfo,
     sessionId: args.sessionId,
   };
+}
+
+/**
+ * Trainee reconciliation from trainer heartbeats / paused beacons (`playing` flag on ON_VIDEO_TIME).
+ * Returns the play state to apply, or null to leave things alone. A single lost or ignored
+ * PLAY / PAUSE otherwise leaves the trainee wrong until the next press.
+ */
+export function shouldHealPlayState(args: {
+  /** Trainer is mid-drag (payload `scrubbing`) or the local player is scrubbing. */
+  scrubbing: boolean;
+  remotePlaying: boolean | undefined;
+  localPlaying: boolean;
+  /** Local clip already reached its end — never restart it from a heartbeat. */
+  localClipEnded: boolean;
+}): boolean | null {
+  if (args.scrubbing) return null;
+  if (typeof args.remotePlaying !== "boolean") return null;
+  if (args.remotePlaying === args.localPlaying) return null;
+  if (args.remotePlaying && args.localClipEnded) return null;
+  return args.remotePlaying;
+}
+
+/** Paused-state beacon cadence: slower than the playing heartbeat, never below 2.5s. */
+export function pausedBeaconIntervalMs(heartbeatMs: number): number {
+  return Math.max(2500, heartbeatMs * 3);
 }

@@ -351,9 +351,10 @@ export function useLessonVideoReadiness({
       if (!bothInLesson) return;
       if (selectedClips.length) emitLoading();
     };
-    socket.on("reconnect", onReconnect);
+    // "reconnect" is a Manager event in socket.io-client v4 — it never fires on the Socket itself.
+    socket.io.on("reconnect", onReconnect);
     return () => {
-      socket.off("reconnect", onReconnect);
+      socket.io.off("reconnect", onReconnect);
     };
   }, [socket, clipKey, bothInLesson, selectedClips.length, emitLoading]);
 

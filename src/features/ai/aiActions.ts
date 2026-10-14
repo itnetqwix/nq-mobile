@@ -28,6 +28,7 @@ export type AiActionType =
   | "open-trainer-profile"
   | "open-schedule"
   | "open-upcoming-sessions"
+  | "open-wallet"
   | "open-wallet-topup"
   | "open-support-chat"
   | "open-report-issue"
@@ -55,6 +56,8 @@ export function describeAiAction(action: AiAction): string {
       return i18n.t("ai.action.editSchedule", { defaultValue: "Edit my schedule" });
     case "open-upcoming-sessions":
       return i18n.t("ai.action.upcomingSessions", { defaultValue: "Upcoming sessions" });
+    case "open-wallet":
+      return i18n.t("ai.action.wallet", { defaultValue: "Open wallet" });
     case "open-wallet-topup":
       return i18n.t("ai.action.topUp", { defaultValue: "Add funds" });
     case "open-support-chat":
@@ -122,6 +125,8 @@ export function runAiAction(action: AiAction): boolean {
       return navShell("trainerSchedule");
     case "open-upcoming-sessions":
       return navFeature("upcoming-sessions");
+    case "open-wallet":
+      return navShell("wallet");
     case "open-wallet-topup":
       return navShell("wallet", { walletScreen: "WalletTopUp" });
     case "open-support-chat":
@@ -163,6 +168,7 @@ export function parseAiActions(value: unknown): AiAction[] {
     "open-trainer-profile",
     "open-schedule",
     "open-upcoming-sessions",
+    "open-wallet",
     "open-wallet-topup",
     "open-support-chat",
     "open-report-issue",

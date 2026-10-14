@@ -133,6 +133,13 @@ export function ClipPlaybackControls({
   const trackWidthSV = useSharedValue(trackWidthPx);
   const trackPageXSV = useSharedValue(0);
   const thumbSizeSV = useSharedValue(metrics.thumbSize);
+  const lastPublishAtSV = useSharedValue(0);
+  // Latest `onSeek` without rebuilding the gesture: the parent hands over a new callback on every
+  // render, and re-creating the Pan mid-drag drops touch events.
+  const onSeekRef = useRef(onSeek);
+  onSeekRef.current = onSeek;
+  const scrubInFlightRef = useRef(false);
+  const lastScrubSecRef = useRef(0);
 
   useEffect(() => {
     maxSV.value = max;
@@ -181,15 +188,17 @@ export function ClipPlaybackControls({
         },
         { key: commit ? "commit" : "move", force: commit }
       );
-      onSeek(sec, commit);
+      lastScrubSecRef.current = sec;
+      onSeekRef.current(sec, commit);
     },
-    [canSeek, max, onSeek]
+    [canSeek, max]
   );
 
   const beginScrub = useCallback(
     (pageX: number) => {
       scrubDebugResetSession("timeline-drag");
       measureTrack();
+      scrubInFlightRef.current = true;
       setScrubbing(true);
       scrubbingSV.value = 1;
       const w = trackWidthRef.current || 1;
@@ -224,6 +233,7 @@ export function ClipPlaybackControls({
         Math.min(max, ((pageX - trackPageXRef.current) / w) * max)
       );
       scrubSecSV.value = sec;
+      scrubInFlightRef.current = false;
       publishSeek(sec, true);
       setScrubbing(false);
       scrubbingSV.value = 0;
@@ -236,6 +246,11 @@ export function ClipPlaybackControls({
   const cancelScrub = useCallback(() => {
     logScrub("gesture", "cancel", {}, { force: true });
     scrubDebugEndSession("timeline-cancel");
+    // A cancelled drag (finger slid off vertically) still has to release the peer from scrubbing.
+    if (scrubInFlightRef.current) {
+      scrubInFlightRef.current = false;
+      onSeekRef.current(lastScrubSecRef.current, true);
+    }
     setScrubbing(false);
     scrubbingSV.value = 0;
     setScrubSeconds(null);
@@ -274,7 +289,7 @@ export function ClipPlaybackControls({
           },
           { force: true }
         );
-        onSeek(sec, true);
+        onSeekRef.current(sec, true);
         setScrubbing(false);
         scrubbingSV.value = 0;
         setScrubSeconds(null);
@@ -284,7 +299,6 @@ export function ClipPlaybackControls({
     [
       canSeek,
       max,
-      onSeek,
       scrubSecSV,
       scrubbingSV,
       trackPageXSV,
@@ -319,6 +333,10 @@ export function ClipPlaybackControls({
         );
         scrubSecSV.value = sec;
         scrubbingSV.value = 1;
+        // Touch samples arrive at 60-120Hz; the JS thread only needs ~60 seeks/s.
+        const now = Date.now();
+        if (now - lastPublishAtSV.value < 16) return;
+        lastPublishAtSV.value = now;
         runOnJS(publishSeek)(sec, false);
       })
       .onEnd((e) => {
@@ -333,6 +351,7 @@ export function ClipPlaybackControls({
     canSeek,
     cancelScrub,
     endScrub,
+    lastPublishAtSV,
     maxSV,
     publishSeek,
     scrubSecSV,

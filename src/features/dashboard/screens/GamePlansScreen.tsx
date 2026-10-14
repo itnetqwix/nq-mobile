@@ -776,10 +776,20 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                   const sessionId = String(
                     item.sessions ?? (item.session as { _id?: string } | undefined)?._id ?? ""
                   );
-                  const recordingReady =
-                    mode === "recordings" &&
-                    take?.status === "ready" &&
+                  const pdfVersion =
+                    session?.game_plan_pdf_version ?? item.updatedAt ?? undefined;
+                  const hasPdfPlan =
+                    mode !== "recordings" &&
                     !!sessionId &&
+                    (!!pdfKey || session?.game_plan_pdf_status === "ready");
+                  const takeStatus = String(take?.status ?? "");
+                  const isRecordingProcessing =
+                    mode === "recordings" &&
+                    (takeStatus === "processing" || takeStatus === "uploading");
+                  const showRecordingThumb =
+                    mode === "recordings" && takeStatus === "ready" && !!sessionId;
+                  const recordingPlayable =
+                    showRecordingThumb &&
                     !(take?.share_password_required && take?.is_owner !== true);
                   const trainerId = String((item.trainer as { _id?: string })?._id ?? item.trainer ?? "");
                   const traineeId = String((item.trainee as { _id?: string })?._id ?? item.trainee ?? "");
@@ -792,27 +802,33 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                   const showUpdated = !isTrainer && !isDraft && isRecentlyUpdated(item.updatedAt);
 
                   const showPlayAffordance =
-                    kind === "video" || kind === "audio" || recordingReady;
+                    kind === "video" || kind === "audio" || recordingPlayable;
+                  const showOwnerShareActions =
+                    mode === "recordings" &&
+                    takeStatus === "ready" &&
+                    (take?.is_owner === true || String(take?.owner_id || "") === myId);
                   const showPreviewAffordance = kind === "image";
                   const previewIcon: IconName =
                     kind === "pdf" ? "document-text-outline" : "expand-outline";
 
                   return (
-                    <Pressable
+                    <View
                       key={`plan-${String(item._id ?? "row")}-${take?._id || take?.take_index || index}`}
-                      style={({ pressed }) => [
-                        styles.planCard,
-                        { width: cardWidth },
-                        pressed && styles.planCardPressed,
-                      ]}
-                      onPress={() => void openPlan(item, take)}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("gamePlans.openPlanA11y", {
-                        title,
-                        defaultValue: "Open {{title}}",
-                      })}
-                      accessibilityHint={t("gamePlans.tapToPreview")}
+                      style={[styles.planCard, { width: cardWidth }]}
                     >
+                      <Pressable
+                        style={({ pressed }) => [
+                          styles.planCardMain,
+                          pressed && styles.planCardPressed,
+                        ]}
+                        onPress={() => void openPlan(item, take)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("gamePlans.openPlanA11y", {
+                          title,
+                          defaultValue: "Open {{title}}",
+                        })}
+                        accessibilityHint={t("gamePlans.tapToPreview")}
+                      >
                       <View style={[styles.planHero, { width: heroWidth }]}>
                         {(() => {
                           const placeholder = (
@@ -832,18 +848,21 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                           ) : (
                             placeholder
                           );
-                          if (pdfKey) {
+                          if (hasPdfPlan) {
                             return (
                               <PdfFirstPageThumb
-                                pdfSource={pdfKey}
-                                version={item.updatedAt ? String(item.updatedAt) : undefined}
+                                pdfSource={pdfKey || undefined}
+                                sessionId={sessionId}
+                                version={
+                                  pdfVersion != null ? String(pdfVersion) : undefined
+                                }
                                 width={heroWidth}
                                 height={PLAN_HERO_HEIGHT}
                                 fallback={shot}
                               />
                             );
                           }
-                          if (recordingReady) {
+                          if (showRecordingThumb) {
                             return (
                               <SessionRecordingThumb
                                 sessionId={sessionId}
@@ -852,6 +871,21 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                                 height={PLAN_HERO_HEIGHT}
                                 fallback={placeholder}
                               />
+                            );
+                          }
+                          if (isRecordingProcessing) {
+                            return (
+                              <View style={{ width: heroWidth, height: PLAN_HERO_HEIGHT }}>
+                                {placeholder}
+                                <View style={styles.heroProcessingOverlay} pointerEvents="none">
+                                  <ActivityIndicator size="small" color={c.brandTextOn} />
+                                  <Text style={styles.heroProcessingText}>
+                                    {t("sessionRecordings.processing", {
+                                      defaultValue: "Processing — ready later today",
+                                    })}
+                                  </Text>
+                                </View>
+                              </View>
                             );
                           }
                           return shot;
@@ -893,14 +927,15 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                               styles.editFab,
                               pressed && { opacity: 0.88, transform: [{ scale: 0.96 }] },
                             ]}
-                            onPress={() =>
+                            onPress={(e) => {
+                              e.stopPropagation?.();
                               setEditPlan({
                                 sessionId,
                                 trainerId,
                                 traineeId,
                                 traineeName: traineeLabel || undefined,
-                              })
-                            }
+                              });
+                            }}
                             hitSlop={10}
                             accessibilityRole="button"
                             accessibilityLabel={t("gamePlans.editPlan", { defaultValue: "Edit game plan" })}
@@ -957,88 +992,42 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
 
                         {mode === "recordings" ? (
                           (() => {
-                            const st = String(visibleTake(item, myId)?.status || "");
-                            const isProcessing = st === "processing" || st === "uploading";
-                            const isFailed = st === "failed";
+                            const isFailed = takeStatus === "failed";
                             const lessonKindLabel = session?.is_instant
                               ? t("gamePlans.instantLesson", { defaultValue: "Instant lesson" })
                               : t("gamePlans.scheduledLesson", { defaultValue: "Scheduled lesson" });
                             return (
-                              <>
-                                <View style={styles.chipRow}>
-                                  {isProcessing ? (
-                                    <View style={[styles.processingChip, { backgroundColor: c.warningSubtle }]}>
-                                      <ActivityIndicator size="small" color={c.warningText} />
-                                      <Text style={[styles.processingChipText, { color: c.warningText }]}>
-                                        {t("sessionRecordings.processing", {
-                                          defaultValue: "Processing — ready later today",
-                                        })}
-                                      </Text>
-                                    </View>
-                                  ) : isFailed ? (
-                                    <Pill
-                                      label={t("sessionRecordings.failed", { defaultValue: "Couldn't save" })}
-                                      tone="danger"
-                                      icon="alert-circle-outline"
-                                    />
-                                  ) : (
-                                    <Pill label={lessonKindLabel} tone="neutral" />
-                                  )}
-                                  {durationLabel ? (
-                                    <Pill label={durationLabel} tone="info" icon="time-outline" />
-                                  ) : null}
-                                </View>
-                                {take?.status === "ready" &&
-                                (take?.is_owner === true ||
-                                  String(take?.owner_id || "") === myId) ? (
-                                  <View style={styles.shareRow}>
-                                    <Pressable
-                                      onPress={() => shareRecording(item, take)}
-                                      hitSlop={8}
-                                      style={styles.shareLink}
-                                      accessibilityRole="button"
-                                      accessibilityLabel="Share with lesson partner"
-                                    >
-                                      <Icon name="people-outline" size={13} color={c.brand} />
-                                      <Text style={styles.shareLinkText}>
-                                        {t("sessionRecordings.shareWithPartner", {
-                                          defaultValue: "Share with lesson partner",
-                                        })}
-                                      </Text>
-                                    </Pressable>
-                                    <Pressable
-                                      onPress={() => sharePublicLink(sessionId, take)}
-                                      hitSlop={8}
-                                      style={styles.shareLink}
-                                      accessibilityRole="button"
-                                      accessibilityLabel={t("sessionRecordings.publicLinkA11y", {
-                                        defaultValue: "Share a public link anyone can watch",
-                                      })}
-                                    >
-                                      <Icon name="link-outline" size={13} color={c.brand} />
-                                      <Text style={styles.shareLinkText}>
-                                        {t("sessionRecordings.shareLink", { defaultValue: "Share link" })}
-                                      </Text>
-                                    </Pressable>
-                                    {take.public_share_url ? (
-                                      <Pressable
-                                        onPress={() => revokePublicLink(sessionId, take)}
-                                        hitSlop={8}
-                                        style={styles.shareLink}
-                                        accessibilityRole="button"
-                                        accessibilityLabel={t("sessionRecordings.publicLinkRevokeTitle", {
-                                          defaultValue: "Turn off public link?",
-                                        })}
-                                      >
-                                        <Icon name="close-circle-outline" size={13} color={c.textMuted} />
-                                        <Text style={[styles.shareLinkText, { color: c.textMuted }]}>
-                                          {t("sessionRecordings.linkOn", { defaultValue: "Link on · Turn off" })}
-                                        </Text>
-                                      </Pressable>
-                                    ) : null}
-                                  </View>
+                              <View style={styles.chipRow}>
+                                {isRecordingProcessing ? (
+                                  <Pill
+                                    label={t("sessionRecordings.processingShort", {
+                                      defaultValue: "Processing",
+                                    })}
+                                    tone="warning"
+                                    icon="hourglass-outline"
+                                  />
+                                ) : isFailed ? (
+                                  <Pill
+                                    label={t("sessionRecordings.failed", { defaultValue: "Couldn't save" })}
+                                    tone="danger"
+                                    icon="alert-circle-outline"
+                                  />
+                                ) : (
+                                  <Pill label={lessonKindLabel} tone="neutral" />
+                                )}
+                                {durationLabel ? (
+                                  <Pill label={durationLabel} tone="info" icon="time-outline" />
                                 ) : null}
-                              </>
+                                {take?.share_password_required && takeStatus === "ready" ? (
+                                  <Pill
+                                    label={t("sessionRecordings.passwordProtected", {
+                                      defaultValue: "Password",
+                                    })}
+                                    tone="brand"
+                                    icon="lock-closed-outline"
+                                  />
+                                ) : null}
+                              </View>
                             );
                           })()
                         ) : (
@@ -1061,7 +1050,58 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                           </View>
                         )}
                       </View>
-                    </Pressable>
+                      </Pressable>
+                      {showOwnerShareActions ? (
+                        <View style={styles.recordingShareFooter}>
+                          <View style={styles.shareRow}>
+                            <Pressable
+                              onPress={() => shareRecording(item, take)}
+                              hitSlop={8}
+                              style={styles.shareLink}
+                              accessibilityRole="button"
+                              accessibilityLabel="Share with lesson partner"
+                            >
+                              <Icon name="people-outline" size={13} color={c.brand} />
+                              <Text style={styles.shareLinkText}>
+                                {t("sessionRecordings.shareWithPartner", {
+                                  defaultValue: "Share with lesson partner",
+                                })}
+                              </Text>
+                            </Pressable>
+                            <Pressable
+                              onPress={() => sharePublicLink(sessionId, take)}
+                              hitSlop={8}
+                              style={styles.shareLink}
+                              accessibilityRole="button"
+                              accessibilityLabel={t("sessionRecordings.publicLinkA11y", {
+                                defaultValue: "Share a public link anyone can watch",
+                              })}
+                            >
+                              <Icon name="link-outline" size={13} color={c.brand} />
+                              <Text style={styles.shareLinkText}>
+                                {t("sessionRecordings.shareLink", { defaultValue: "Share link" })}
+                              </Text>
+                            </Pressable>
+                            {take?.public_share_url ? (
+                              <Pressable
+                                onPress={() => revokePublicLink(sessionId, take)}
+                                hitSlop={8}
+                                style={styles.shareLink}
+                                accessibilityRole="button"
+                                accessibilityLabel={t("sessionRecordings.publicLinkRevokeTitle", {
+                                  defaultValue: "Turn off public link?",
+                                })}
+                              >
+                                <Icon name="close-circle-outline" size={13} color={c.textMuted} />
+                                <Text style={[styles.shareLinkText, { color: c.textMuted }]}>
+                                  {t("sessionRecordings.linkOn", { defaultValue: "Link on · Turn off" })}
+                                </Text>
+                              </Pressable>
+                            ) : null}
+                          </View>
+                        </View>
+                      ) : null}
+                    </View>
                   );
                 })}
               </View>

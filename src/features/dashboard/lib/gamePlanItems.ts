@@ -154,7 +154,7 @@ export type SessionPlanMeta = {
   total_extended_minutes?: number;
   is_instant?: boolean;
   game_plan_pdf_status?: "idle" | "pending" | "ready" | "failed";
-  game_plan_pdf_version?: number;
+  game_plan_pdf_version?: number | string;
 };
 
 export function visibleTake(

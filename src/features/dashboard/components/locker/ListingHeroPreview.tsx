@@ -12,6 +12,7 @@ import { Skeleton } from "../../../../components/ui";
 import { useThemeColors } from "../../../../theme";
 import { resolvePdfForViewing } from "../../../../lib/resolvePdfForViewing";
 import { resolveSessionRecordingPlaybackUrl } from "../../../calling/sessionRecordingApi";
+import { fetchGamePlanPdfLink } from "../../../sessions/lib/gamePlanPdfLink";
 
 const mem = new Map<string, string | null>();
 
@@ -80,12 +81,23 @@ function injectPdf(web: WebView, base64: string) {
 }
 
 type PdfCaptureProps = {
-  source: string;
+  pdfSource?: string;
+  sessionId?: string;
   cacheKey: string;
   onDone: (uri: string | null) => void;
 };
 
-function PdfPageCapture({ source, cacheKey, onDone }: PdfCaptureProps) {
+async function resolvePdfThumbSource(pdfSource?: string, sessionId?: string): Promise<string> {
+  if (sessionId) {
+    const { url } = await fetchGamePlanPdfLink(sessionId);
+    return url;
+  }
+  const src = String(pdfSource ?? "").trim();
+  if (!src) throw new Error("no-source");
+  return src;
+}
+
+function PdfPageCapture({ pdfSource, sessionId, cacheKey, onDone }: PdfCaptureProps) {
   const webRef = useRef<WebView>(null);
   const done = useRef(false);
   const onDoneRef = useRef(onDone);
@@ -110,6 +122,7 @@ function PdfPageCapture({ source, cacheKey, onDone }: PdfCaptureProps) {
           if (!cancelled) finish(dest);
           return;
         }
+        const source = await resolvePdfThumbSource(pdfSource, sessionId);
         const resolved = await resolvePdfForViewing(source);
         const fileUri = resolved.fileUri;
         if (!fileUri) throw new Error("no-file");
@@ -126,7 +139,7 @@ function PdfPageCapture({ source, cacheKey, onDone }: PdfCaptureProps) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [source, cacheKey]);
+  }, [pdfSource, sessionId, cacheKey]);
 
   useEffect(() => {
     if (!shellReady || !base64 || !webRef.current) return;
@@ -219,12 +232,16 @@ const PAGE_INSET = 10;
 
 export function PdfFirstPageThumb({
   pdfSource,
+  sessionId,
   version,
   width,
   height,
   fallback,
 }: {
-  pdfSource: string;
+  /** S3 key or URL when known; optional if `sessionId` is set (server resolves PDF). */
+  pdfSource?: string;
+  /** Preferred for stitched game-plan PDFs (matches web locker list). */
+  sessionId?: string;
   /** Bump when the plan is re-published; PDF keys can be reused per session. */
   version?: string | number | null;
   width: number;
@@ -232,7 +249,10 @@ export function PdfFirstPageThumb({
   fallback: React.ReactNode;
 }) {
   const c = useThemeColors();
-  const cacheKey = version ? `${pdfSource}|${version}` : pdfSource;
+  const baseKey = sessionId
+    ? sessionId
+    : String(pdfSource ?? "").trim();
+  const cacheKey = version ? `${baseKey}|${version}` : baseKey;
   const key = `pdf:${cacheKey}`;
   const cached = mem.get(key);
   const [uri, setUri] = useState<string | null>(cached === undefined ? null : cached);
@@ -250,6 +270,11 @@ export function PdfFirstPageThumb({
   }, []);
 
   useEffect(() => {
+    if (!baseKey) {
+      setUri(null);
+      setLoading(false);
+      return;
+    }
     if (mem.has(key)) {
       setUri(mem.get(key) ?? null);
       setLoading(false);
@@ -306,7 +331,8 @@ export function PdfFirstPageThumb({
       {loading ? <Skeleton width={width} height={height} radius={0} /> : fallback}
       {owner ? (
         <PdfPageCapture
-          source={pdfSource}
+          pdfSource={pdfSource}
+          sessionId={sessionId}
           cacheKey={cacheKey}
           onDone={(next) => finishPdf(cacheKey, next)}
         />
@@ -436,10 +462,10 @@ const styles = StyleSheet.create({
   },
   offscreen: {
     position: "absolute",
-    width: 8,
-    height: 8,
-    opacity: 0,
-    left: -40,
+    width: 120,
+    height: 160,
+    opacity: 0.01,
+    left: -9999,
     top: 0,
   },
 });

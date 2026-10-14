@@ -3913,12 +3913,18 @@
     "clearAction": "Clear",
     "clearA11y": "Clear conversation",
     "suggest": {
-      "findYoga": "Find a yoga expert near me",
-      "rescheduleWednesday": "Reschedule my Wednesday class",
+      "bookExpert": "How do I book an expert?",
+      "instant": "Tell me about instant sessions",
+      "cancelRefund": "How do cancellations and refunds work?",
+      "reschedule": "How do I reschedule a session?",
       "pricing": "How does pricing work?",
-      "refund": "Can I get a refund?",
-      "improveGame": "How do I find the right expert for my game?",
-      "instant": "Tell me about instant sessions"
+      "addFunds": "How do I add funds to my wallet?",
+      "setAvailability": "How do I set my availability?",
+      "getPaid": "How and when do I get paid?",
+      "instantExpert": "How do instant sessions work for experts?",
+      "cancelExpert": "What happens if I cancel a session?",
+      "getVerified": "How do I get verified?",
+      "createGamePlan": "How do I create a game plan?"
     },
     "voice": {
       "start": "Record a voice message",
@@ -3946,6 +3952,7 @@
       "viewTrainer": "View expert",
       "editSchedule": "Edit my schedule",
       "upcomingSessions": "Upcoming sessions",
+      "wallet": "Open wallet",
       "topUp": "Add funds",
       "supportChat": "Chat with support",
       "reportIssue": "Report an issue",

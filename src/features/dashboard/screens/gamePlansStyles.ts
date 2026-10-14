@@ -82,8 +82,6 @@ export function useStyles() {
         gap: space.sm,
       },
       planCard: {
-        flexDirection: "row",
-        minHeight: PLAN_HERO_HEIGHT,
         borderRadius: radii.lg,
         borderWidth: 1,
         borderColor: palette.border,
@@ -91,9 +89,20 @@ export function useStyles() {
         overflow: "hidden",
         ...shadows.sm,
       },
+      planCardMain: {
+        flexDirection: "row",
+        minHeight: PLAN_HERO_HEIGHT,
+      },
       planCardPressed: {
         opacity: 0.94,
         transform: [{ scale: 0.995 }],
+        backgroundColor: palette.surfaceMuted,
+      },
+      recordingShareFooter: {
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: palette.border,
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
         backgroundColor: palette.surfaceMuted,
       },
       planHero: {
@@ -108,6 +117,20 @@ export function useStyles() {
         height: PLAN_HERO_HEIGHT,
         alignItems: "center",
         justifyContent: "center",
+      },
+      heroProcessingOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: palette.mediaScrimLight,
+        gap: 6,
+        paddingHorizontal: space.xs,
+      },
+      heroProcessingText: {
+        ...typography.caption,
+        fontWeight: "700",
+        color: palette.brandTextOn,
+        textAlign: "center",
       },
       heroBadgeRow: {
         position: "absolute",
@@ -272,7 +295,7 @@ export function useStyles() {
         flexWrap: "wrap",
         alignItems: "center",
         columnGap: space.md,
-        marginTop: 8,
+        rowGap: 4,
       },
       shareLink: {
         flexDirection: "row",

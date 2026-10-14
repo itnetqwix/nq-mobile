@@ -84,7 +84,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             ? { "X-NQ-Auth-Session-Id": sanitizeHttpHeaderValue(authSessionId) }
             : {}),
         },
-        transports: ["polling", "websocket"],
+        // WebSocket first: polling-then-upgrade adds a round trip per connect and, if the upgrade
+        // never lands (carrier / proxy), leaves live-lesson scrub events on slow long-polling.
+        transports: ["websocket", "polling"],
         forceNew: true,
         reconnection: true,
         // Never give up mid-lesson; short backoff so a drop heals in seconds, not minutes.

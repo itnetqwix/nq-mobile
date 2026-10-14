@@ -1,3 +1,4 @@
+import { syncTrace } from "../clipSyncTrace";
 import React, { useCallback } from "react";
 
 import {
@@ -257,7 +258,10 @@ export function useMeetingClipStage(args: {
 
   const handleClipSeek = useCallback(
     (paneIndex: 0 | 1, sec: number, commit = true) => {
-      if (!clipsInteractive) return;
+      if (!clipsInteractive) {
+        syncTrace("gate", "trainer input ignored: clips not interactive");
+        return;
+      }
       clipEndedRef.current[paneIndex] = false;
       const duration = clipDurations[paneIndex] || 0;
       const bufferedEnd = clipBufferedEndsRef?.current?.[paneIndex] ?? 0;
@@ -284,7 +288,10 @@ export function useMeetingClipStage(args: {
 
   const handleLockedClipSeek = useCallback(
     (sec: number, commit = true) => {
-      if (!clipsInteractive) return;
+      if (!clipsInteractive) {
+        syncTrace("gate", "trainer input ignored: clips not interactive");
+        return;
+      }
       const current = clipProgressRefs.current as [number, number];
       const [raw0, raw1] = resolveLockedSeekProgresses(
         sec,
@@ -314,7 +321,10 @@ export function useMeetingClipStage(args: {
   );
 
   const handleLockedClipTogglePlay = useCallback(() => {
-    if (!clipsInteractive) return;
+    if (!clipsInteractive) {
+      syncTrace("gate", "trainer input ignored: clips not interactive");
+      return;
+    }
     if (!clipSync.isPlaying) {
       const bothEnded = isClipAtEnd(0) && isClipAtEnd(1);
       if (bothEnded) {
@@ -340,7 +350,10 @@ export function useMeetingClipStage(args: {
 
   const handleClipTogglePlay = useCallback(
     (paneIndex: 0 | 1) => {
-      if (!clipsInteractive) return;
+      if (!clipsInteractive) {
+        syncTrace("gate", "trainer input ignored: clips not interactive");
+        return;
+      }
       const clip = clipSync.selectedClips[paneIndex];
       const id = clip ? clipIdOf(clip) : null;
       if (!id) return;
@@ -368,7 +381,10 @@ export function useMeetingClipStage(args: {
   );
 
   const handleSingleClipTogglePlay = useCallback(() => {
-    if (!clipsInteractive) return;
+    if (!clipsInteractive) {
+      syncTrace("gate", "trainer input ignored: clips not interactive");
+      return;
+    }
     const clip = clipSync.selectedClips[0];
     const id = clip ? clipIdOf(clip) : null;
     if (!id) return;

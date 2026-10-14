@@ -26,6 +26,8 @@ import {
   resolveDisplayNaturalSize,
 } from "../annotationCoords";
 import {
+  ANDROID_SCRUB_CHASE_LAND_SEC,
+  ANDROID_SCRUB_CHASE_MAX_WAIT_MS,
   ANDROID_SCRUB_CHASE_MS,
   CLIP_PLAYER_TIME_UPDATE_SEC,
   SCRUB_SEEK_TOLERANCE_SEC,
@@ -48,6 +50,7 @@ import {
   type DisplaySize,
 } from "../clipDisplaySize";
 import { bumpScrubCounter, logScrub } from "../clipScrubDebug";
+import { syncTrace } from "../clipSyncTrace";
 import {
   clipUriScheme,
   isRemoteClipMediaUri,
@@ -223,8 +226,11 @@ export function ClipPlayer({
   const liveScrubMsRef = useRef<number | null>(null);
   /** Last applied seek (sec) — avoid Android `currentTime` getter (runBlocking). */
   const lastAppliedSeekSecRef = useRef<number | null>(null);
+  const lastAppliedSeekAtRef = useRef(0);
   /** Android chase-seek: in-flight seek + latest thumb target. */
   const androidChaseInFlightRef = useRef(false);
+  const androidChaseTargetSecRef = useRef(0);
+  const androidChaseStartedAtRef = useRef(0);
   const androidChaseMsRef = useRef<number | null>(null);
   const androidChaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Bumped on scrub-end so a late chase timer cannot write after force commit. */
@@ -399,13 +405,18 @@ export function ClipPlayer({
   }, [mediaUri, retryKey]);
 
   const applyPlayState = useCallback((playing: boolean) => {
+    syncTrace("player", playing ? "play()" : "pause()", {
+      videoId: scrubVideoId,
+      loaded: loadedRef.current,
+      scrubbing: scrubbingRef.current,
+    });
     try {
       if (playing) player.play();
       else player.pause();
     } catch {
       /* retry when loaded */
     }
-  }, [player]);
+  }, [player, scrubVideoId]);
   applyPlayStateRef.current = applyPlayState;
 
   const writeCurrentTime = useCallback(
@@ -439,6 +450,7 @@ export function ClipPlayer({
         }
         player.currentTime = t;
         lastAppliedSeekSecRef.current = t;
+        lastAppliedSeekAtRef.current = Date.now();
         bumpScrubCounter("seekApply");
         logScrub(
           "seek",
@@ -467,6 +479,39 @@ export function ClipPlayer({
     [player, scrubVideoId]
   );
 
+  const flushAndroidChaseRef = useRef<() => void>(() => {});
+
+  /** Seek landed (or timed out): release the in-flight slot and chase the newest target, if any. */
+  const finishAndroidChase = useCallback(() => {
+    if (androidChaseTimerRef.current != null) {
+      clearTimeout(androidChaseTimerRef.current);
+      androidChaseTimerRef.current = null;
+    }
+    androidChaseInFlightRef.current = false;
+    // Scrub-end bumps the generation and clears the target — nothing left to chase.
+    if (androidChaseMsRef.current == null) return;
+    const gen = androidChaseGenRef.current;
+    const wait = Math.max(
+      0,
+      ANDROID_SCRUB_CHASE_MS - (Date.now() - androidChaseStartedAtRef.current)
+    );
+    if (wait === 0) {
+      flushAndroidChaseRef.current();
+      return;
+    }
+    androidChaseTimerRef.current = setTimeout(() => {
+      androidChaseTimerRef.current = null;
+      if (gen !== androidChaseGenRef.current) return;
+      flushAndroidChaseRef.current();
+    }, wait);
+  }, []);
+
+  /**
+   * One seek in flight at a time, newest target wins (web `queueVideoSeek` parity). The slot is
+   * released when the player reports the target frame, with a max wait as fallback — a fixed
+   * 33ms timer re-issued seeks long before a remote ExoPlayer seek completed and restarted the
+   * decoder on every tick.
+   */
   const flushAndroidChaseSeek = useCallback(() => {
     if (androidChaseInFlightRef.current) return;
     const ms = androidChaseMsRef.current;
@@ -474,21 +519,18 @@ export function ClipPlayer({
     // Consume current target; newer ticks overwrite androidChaseMsRef while in-flight.
     androidChaseMsRef.current = null;
     androidChaseInFlightRef.current = true;
-    const gen = androidChaseGenRef.current;
-    writeCurrentTime(ms);
+    androidChaseTargetSecRef.current = Math.max(0, ms) / 1000;
+    androidChaseStartedAtRef.current = Date.now();
     if (androidChaseTimerRef.current != null) {
       clearTimeout(androidChaseTimerRef.current);
     }
+    writeCurrentTime(ms);
     androidChaseTimerRef.current = setTimeout(() => {
       androidChaseTimerRef.current = null;
-      androidChaseInFlightRef.current = false;
-      // Scrub-end bumped generation — drop stale chase.
-      if (gen !== androidChaseGenRef.current) return;
-      if (androidChaseMsRef.current != null) {
-        flushAndroidChaseSeek();
-      }
-    }, ANDROID_SCRUB_CHASE_MS);
-  }, [writeCurrentTime]);
+      finishAndroidChase();
+    }, ANDROID_SCRUB_CHASE_MAX_WAIT_MS);
+  }, [finishAndroidChase, writeCurrentTime]);
+  flushAndroidChaseRef.current = flushAndroidChaseSeek;
 
   /**
    * Android mid-scrub: filmstrip when warm; otherwise Exo chase.
@@ -838,6 +880,8 @@ export function ClipPlayer({
       applySeekRef.current(ms, { force: !event.scrubbing });
       if (!event.scrubbing) {
         enableScrubModeRef.current(false);
+        // Explicit play state on the commit beats a stale local `isPlaying` (stop on this frame).
+        if (typeof event.playing === "boolean") pendingPlayRef.current = event.playing;
         // Overlay clear owned by scrubbing-end handoff (avoids blink before force paint).
         applyPlayStateRef.current(pendingPlayRef.current);
       }
@@ -884,6 +928,7 @@ export function ClipPlayer({
     scrubbingRef.current = scrubbing;
     if (scrubbing) {
       applyPlayStateRef.current(false);
+      if (midPlayBufferingRef.current) setMidPlayStall(false);
       // Full-file scrub cache — only when scrubbing starts (not on clip mount).
       if (isRemoteClipMediaUri(mediaUri)) {
         void ensureClipCached(mediaUri).then((local) => {
@@ -911,14 +956,37 @@ export function ClipPlayer({
     const finalMs = latestScrubMsRef.current ?? liveScrubMsRef.current;
     liveScrubMsRef.current = null;
     if (finalMs != null) {
-      applySeekRef.current(finalMs, { force: true });
+      // The commit already went through the scrub bus with force — don't seek the same frame again.
+      const lastApplied = lastAppliedSeekSecRef.current;
+      const alreadyApplied =
+        lastApplied != null &&
+        Math.abs(lastApplied * 1000 - finalMs) < 10 &&
+        Date.now() - lastAppliedSeekAtRef.current < 1500;
+      if (!alreadyApplied) applySeekRef.current(finalMs, { force: true });
       latestScrubMsRef.current = null;
     }
-    const clearTimer = setTimeout(() => {
+    // Keep the still overlay until the decoder shows the released frame (or ~400ms), so the
+    // pre-scrub frame never flashes between the thumbnail strip and the real video.
+    const releasedAt = Date.now();
+    const targetSec = finalMs != null ? Math.max(0, finalMs) / 1000 : null;
+    const clearOverlay = () => {
       scrubThumbPumpRef.current?.clear();
       scrubActiveSV.value = 0;
       setScrubSkiaPaint(false);
-    }, 90);
+    };
+    let clearTimer: ReturnType<typeof setTimeout> | null = null;
+    const pollOverlay = () => {
+      const elapsed = Date.now() - releasedAt;
+      const landed =
+        targetSec == null ||
+        Math.abs((player.currentTime || 0) - targetSec) <= ANDROID_SCRUB_CHASE_LAND_SEC;
+      if ((landed && elapsed >= 90) || elapsed >= 400) {
+        clearOverlay();
+        return;
+      }
+      clearTimer = setTimeout(pollOverlay, 30);
+    };
+    clearTimer = setTimeout(pollOverlay, 90);
     try {
       player.seekTolerance = { toleranceBefore: 0, toleranceAfter: 0 };
     } catch {
@@ -927,7 +995,9 @@ export function ClipPlayer({
     if (loadedRef.current) {
       applyPlayStateRef.current(pendingPlayRef.current);
     }
-    return () => clearTimeout(clearTimer);
+    return () => {
+      if (clearTimer != null) clearTimeout(clearTimer);
+    };
     // ponytail: intentionally omit `player` — remount mid-drag was clearing thumbs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scrubbing]);
@@ -945,8 +1015,19 @@ export function ClipPlayer({
       return;
     }
     pendingSeekMsRef.current = null;
+    // The scrub bus already applied this exact target (PLAY/PAUSE/commit publish both) — a
+    // second force-seek only adds a ±0.02s nudge, a rebuffer and a visible hitch.
+    const lastApplied = lastAppliedSeekSecRef.current;
+    if (
+      lastApplied != null &&
+      Math.abs(lastApplied * 1000 - seekTargetMs) < 10 &&
+      Date.now() - lastAppliedSeekAtRef.current < 1500 &&
+      Math.abs((player.currentTime || 0) * 1000 - seekTargetMs) < 250
+    ) {
+      return;
+    }
     queueSeek(seekTargetMs, false);
-  }, [queueSeek, seekTargetMs, seekNonce]);
+  }, [player, queueSeek, seekTargetMs, seekNonce]);
 
   useEffect(() => {
     if (!loadedRef.current) return;
@@ -993,21 +1074,27 @@ export function ClipPlayer({
     if (!loadedRef.current || playbackError) return;
     if (scrubbingRef.current) return;
     const buffered = player.bufferedPosition;
-    const current = player.currentTime;
+    const current = player.currentTime || 0;
     if (typeof buffered !== "number" || !Number.isFinite(buffered)) return;
-    const ahead = buffered - (current || 0);
+    const ahead = buffered - current;
     const wantsPlay = pendingPlayRef.current;
+    const duration = player.duration;
+    // Nothing left to buffer: a fully-buffered clip (or its last frames) is not a stall.
+    const atEnd =
+      duration > 0 && (buffered >= duration - 0.25 || current >= duration - 0.35);
     // Stall: intended play but little/no buffer ahead of playhead.
-    if (wantsPlay && ahead < 0.25) {
+    if (wantsPlay && !atEnd && ahead < 0.25) {
       if (midPlayWaitingTimerRef.current) return;
+      const startedAt = current;
       midPlayWaitingTimerRef.current = setTimeout(() => {
         midPlayWaitingTimerRef.current = null;
         if (!loadedRef.current || scrubbingRef.current) return;
         const b = player.bufferedPosition;
-        const c = player.currentTime;
-        const a =
-          typeof b === "number" && Number.isFinite(b) ? b - (c || 0) : 0;
-        if (pendingPlayRef.current && a < 0.25) {
+        const c = player.currentTime || 0;
+        const a = typeof b === "number" && Number.isFinite(b) ? b - c : 0;
+        // A real stall freezes the playhead; low buffer while it still advances is just a tight buffer.
+        const advanced = c - startedAt >= 0.05;
+        if (pendingPlayRef.current && a < 0.25 && !advanced) {
           setMidPlayStall(true);
         }
       }, 500);
@@ -1017,7 +1104,7 @@ export function ClipPlayer({
       clearTimeout(midPlayWaitingTimerRef.current);
       midPlayWaitingTimerRef.current = null;
     }
-    if (midPlayBufferingRef.current && ahead >= 0.5) {
+    if (midPlayBufferingRef.current && (atEnd || ahead >= 0.5)) {
       setMidPlayStall(false);
     }
   }, [playbackError, player, setMidPlayStall]);
@@ -1130,8 +1217,26 @@ export function ClipPlayer({
     evaluateMidPlayBuffer();
   });
 
+  // Chase completion: lets the next mid-drag seek start as soon as the previous one landed.
+  // Separate from the listener above, which ignores events while scrubbing.
+  useEventListener(player, "timeUpdate", ({ currentTime }) => {
+    if (!androidChaseInFlightRef.current) return;
+    if (
+      Math.abs((currentTime || 0) - androidChaseTargetSecRef.current) <=
+      ANDROID_SCRUB_CHASE_LAND_SEC
+    ) {
+      finishAndroidChase();
+    }
+  });
+
   useEventListener(player, "playToEnd", () => {
+    if (midPlayWaitingTimerRef.current) {
+      clearTimeout(midPlayWaitingTimerRef.current);
+      midPlayWaitingTimerRef.current = null;
+    }
+    // End first so a stall-recovery resync never re-arms play on a clip that just finished.
     onEndedRef.current?.();
+    setMidPlayStall(false);
   });
 
   const onLayout = useCallback(

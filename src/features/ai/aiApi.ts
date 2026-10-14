@@ -13,8 +13,8 @@ export function requestClipTagging(clipId: string | number): void {
 }
 
 /** Raw response so the caller keeps parsing the assistant envelope itself. */
-export async function sendAssistantMessages(messages: unknown[]) {
-  return apiClient.post(API_ROUTES.ai.chatAssistant, { messages });
+export async function sendAssistantMessages(messages: unknown[], language?: string) {
+  return apiClient.post(API_ROUTES.ai.chatAssistant, language ? { messages, language } : { messages });
 }
 
 export async function fetchLessonSummary(sessionId: string): Promise<any> {

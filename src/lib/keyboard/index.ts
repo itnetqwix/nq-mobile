@@ -1,5 +1,6 @@
 export { useKeyboardSheetInsets } from "./useKeyboardSheetInsets";
 export { useKeyboardScrollPadding } from "./useKeyboardScrollPadding";
+export { useAndroidKeyboardOverlap } from "./useAndroidKeyboardOverlap";
 export {
   computeScrollKeyboardPadding,
   keyboardAvoidingBehavior,

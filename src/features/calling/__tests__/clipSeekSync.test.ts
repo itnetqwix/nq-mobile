@@ -1,4 +1,5 @@
 import {
+  ANDROID_SCRUB_CHASE_MAX_WAIT_MS,
   ANDROID_SCRUB_CHASE_MS,
   buildLockedSeekSocketPayload,
   CLIP_PLAYER_TIME_UPDATE_SEC,
@@ -17,6 +18,8 @@ import {
   shouldResyncClipOnDrift,
   TRAINEE_SEEK_DEBOUNCE_MS,
   TRAINER_SCRUB_EMIT_MS,
+  pausedBeaconIntervalMs,
+  shouldHealPlayState,
 } from "../clipSeekSync";
 
 describe("clipSeekSync", () => {
@@ -25,7 +28,8 @@ describe("clipSeekSync", () => {
     expect(CLIP_PLAYER_TIME_UPDATE_SEC).toBe(0.1);
     expect(TRAINER_SCRUB_EMIT_MS).toBe(33);
     expect(SCRUB_SEEK_TOLERANCE_SEC).toBeCloseTo(0.12);
-    expect(ANDROID_SCRUB_CHASE_MS).toBe(33);
+    expect(ANDROID_SCRUB_CHASE_MS).toBe(50);
+    expect(ANDROID_SCRUB_CHASE_MAX_WAIT_MS).toBeGreaterThan(ANDROID_SCRUB_CHASE_MS);
   });
 
   it("queues Android chase seeks while scrubbing", () => {
@@ -224,5 +228,40 @@ describe("clipSeekSync", () => {
         driftResyncSec: 2,
       })
     ).toBe(true);
+  });
+});
+
+describe("shouldHealPlayState", () => {
+  const base = { scrubbing: false, remotePlaying: true, localPlaying: false, localClipEnded: false };
+
+  it("re-arms play when the trainer is playing and the trainee missed the PLAY", () => {
+    expect(shouldHealPlayState(base)).toBe(true);
+  });
+
+  it("pauses when the trainer is paused and the trainee missed the PAUSE", () => {
+    expect(shouldHealPlayState({ ...base, remotePlaying: false, localPlaying: true })).toBe(false);
+  });
+
+  it("does nothing when states already agree or the flag is absent", () => {
+    expect(shouldHealPlayState({ ...base, localPlaying: true })).toBeNull();
+    expect(shouldHealPlayState({ ...base, remotePlaying: undefined })).toBeNull();
+  });
+
+  it("never fights a drag", () => {
+    expect(shouldHealPlayState({ ...base, scrubbing: true })).toBeNull();
+  });
+
+  it("never restarts a clip that already ended locally, but still allows pausing", () => {
+    expect(shouldHealPlayState({ ...base, localClipEnded: true })).toBeNull();
+    expect(
+      shouldHealPlayState({ ...base, remotePlaying: false, localPlaying: true, localClipEnded: true })
+    ).toBe(false);
+  });
+});
+
+describe("pausedBeaconIntervalMs", () => {
+  it("is slower than the playing heartbeat and never below 2.5s", () => {
+    expect(pausedBeaconIntervalMs(800)).toBe(2500);
+    expect(pausedBeaconIntervalMs(2000)).toBe(6000);
   });
 });

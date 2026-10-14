@@ -2,14 +2,17 @@
  * Keyboard-safe modal shell for forms with TextInput fields.
  * Use for any Modal + TextInput combo to prevent the keyboard from covering inputs/actions.
  *
- * KeyboardAvoidingView is the only keyboard mechanism here: stacking it with
+ * iOS: KeyboardAvoidingView is the only keyboard mechanism — stacking it with
  * `automaticallyAdjustKeyboardInsets` or keyboard-height padding double-counts
  * the keyboard and leaves a jumpy gap above it.
+ * Android: KAV is a no-op, so the root View pads by the *measured* keyboard overlap
+ * (0 when the window already resized), which keeps the footer above the keyboard.
  */
-import React from "react";
+import React, { useRef } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -18,7 +21,11 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { keyboardAvoidingBehavior, useKeyboardSheetInsets } from "../../lib/keyboard";
+import {
+  keyboardAvoidingBehavior,
+  useAndroidKeyboardOverlap,
+  useKeyboardSheetInsets,
+} from "../../lib/keyboard";
 import { pageSheetKeyboardOffset } from "../../lib/ui/useOverlaySheetStyles";
 import { space, useThemeColors } from "../../theme";
 
@@ -59,6 +66,10 @@ export function KeyboardFormModal({
     keyboardVerticalOffset ??
     (isPageSheet ? pageSheetKeyboardOffset(insets) : insets.top + 8);
   const bottomPad = scrollBottomPadding ?? (footer ? space.md : insets.bottom + space.md);
+  const rootRef = useRef<View>(null);
+  const { overlap, onLayout } = useAndroidKeyboardOverlap(rootRef);
+  // Android edge-to-edge: the Modal draws under the status bar (iOS pageSheet clears it itself).
+  const topInset = Platform.OS === "android" && !transparent ? insets.top : 0;
 
   return (
     <Modal
@@ -68,6 +79,12 @@ export function KeyboardFormModal({
       transparent={transparent}
       onRequestClose={onClose}
     >
+      <View
+        ref={rootRef}
+        onLayout={onLayout}
+        collapsable={false}
+        style={[styles.flex, { paddingTop: topInset, paddingBottom: overlap }]}
+      >
       <KeyboardAvoidingView
         style={[styles.flex, style]}
         behavior={keyboardAvoidingBehavior()}
@@ -101,6 +118,7 @@ export function KeyboardFormModal({
           </View>
         ) : null}
       </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

@@ -108,6 +108,15 @@ export function buildNotificationRoute(item: {
     return { kind: "shell", surfaceId: "clips" };
   }
 
+  const path = String(data.path ?? booking?.path ?? "").toLowerCase();
+  if (
+    kind === "session_recording_ready" ||
+    path.includes("session-recordings") ||
+    title.includes("recording ready")
+  ) {
+    return { kind: "shell", surfaceId: "sessionRecordings" };
+  }
+
   if (kind === "chat_message" || kind === "chat") {
     const conversationId = String(data.conversationId ?? "");
     const partnerId = String(data.senderId ?? data.receiverId ?? "");
@@ -225,6 +234,13 @@ export function routePushNotificationTap(
 
   if (kind === "instant_lesson_request") {
     return navigateNotificationRoute({ kind: "tab", tab: "Schedule" });
+  }
+
+  if (kind === "session_recording_ready") {
+    return navigateNotificationRoute({
+      kind: "shell",
+      surfaceId: "sessionRecordings",
+    });
   }
 
   if (

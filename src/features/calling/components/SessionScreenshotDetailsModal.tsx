@@ -160,6 +160,10 @@ export function SessionScreenshotDetailsModal({
         textAlignVertical: "top" as const,
         minHeight: 96,
       },
+      // Keyboard open: preview is collapsed, so give the notes box the freed space.
+      notesInputKeyboard: {
+        minHeight: 132,
+      },
       footer: {
         gap: space.sm,
       },
@@ -340,6 +344,7 @@ export function SessionScreenshotDetailsModal({
         onClose={handleClose}
         presentationStyle="pageSheet"
         keyboardVerticalOffset={0}
+        scrollBottomPadding={space.lg}
         footer={
           <View style={styles.footer}>
             {uploadPending && !imageKey ? (
@@ -487,7 +492,7 @@ export function SessionScreenshotDetailsModal({
           maxLength={GAME_PLAN_NOTES_MAX}
           multiline
           numberOfLines={4}
-          inputStyle={styles.notesInput}
+          inputStyle={[styles.notesInput, keyboardOpen && styles.notesInputKeyboard]}
         />
       </KeyboardFormModal>
 

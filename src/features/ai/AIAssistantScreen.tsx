@@ -18,6 +18,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { KeyboardStickyComposerLayout } from "../../components/ui";
 import { ZizzyMark } from "../../components/brand/ZizzyMark";
+import { AccountType } from "../../constants/accountType";
 import { useAuth } from "../auth/context/AuthContext";
 import {
   appendAiMessage,
@@ -62,17 +63,26 @@ type Message = {
 };
 
 /**
- * First-open suggestion chips. The set is deliberately mixed across
- * intents (find an Expert, manage bookings, account/help) so a user can
- * land somewhere actionable regardless of what brought them here.
+ * First-open suggestion chips, one set per role. Each is answered by a vetted answer on the backend
+ * (nq-backend-main `src/modules/ai/zizzyChips.ts`), so the English text in en.json must stay identical
+ * to the backend list. Other app languages fall back to English for these keys.
  */
-const FIRST_OPEN_SUGGESTIONS = [
-  "ai.suggest.findYoga",
-  "ai.suggest.rescheduleWednesday",
-  "ai.suggest.pricing",
-  "ai.suggest.refund",
-  "ai.suggest.improveGame",
+const ENTHUSIAST_SUGGESTIONS = [
+  "ai.suggest.bookExpert",
   "ai.suggest.instant",
+  "ai.suggest.cancelRefund",
+  "ai.suggest.reschedule",
+  "ai.suggest.pricing",
+  "ai.suggest.addFunds",
+] as const;
+
+const EXPERT_SUGGESTIONS = [
+  "ai.suggest.setAvailability",
+  "ai.suggest.getPaid",
+  "ai.suggest.instantExpert",
+  "ai.suggest.cancelExpert",
+  "ai.suggest.getVerified",
+  "ai.suggest.createGamePlan",
 ] as const;
 
 function welcomeMessage(t: (key: string) => string): Message {
@@ -262,6 +272,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
   const styles = useAiAssistantStyles();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const isExpert = user?.account_type === AccountType.TRAINER;
   const userId = useMemo(
     () => (user?._id as string) ?? (user?.id as string) ?? null,
     [user]
@@ -313,7 +324,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
           throw new Error("No valid messages to send.");
         }
 
-        const res = await sendAssistantMessages(apiHistory);
+        const res = await sendAssistantMessages(apiHistory, i18n.language);
 
         const { reply, actions } = parseChatAssistantPayload(res.data);
         const text =
@@ -366,7 +377,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
         setLoading(false);
       }
     },
-    [t, userId]
+    [i18n.language, t, userId]
   );
 
   const sendMessage = useCallback(
@@ -606,7 +617,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
           {t("ai.tryAsking")}
         </Text>
         <View style={styles.suggestionsWrap}>
-          {FIRST_OPEN_SUGGESTIONS.map((key) => {
+          {(isExpert ? EXPERT_SUGGESTIONS : ENTHUSIAST_SUGGESTIONS).map((key) => {
             const text = t(key);
             return (
               <Pressable

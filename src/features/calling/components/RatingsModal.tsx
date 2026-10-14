@@ -36,7 +36,7 @@ import { useSubmitGuard } from "../../../lib/timing";
 import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { Icon } from "@/components/ui";
-import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { haptics } from "../../../lib/haptics";
 import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { StarRatingInput } from "../../reviews/StarRatingInput";
@@ -458,7 +458,7 @@ export function RatingsModal({
                 ) : (
                   <>
                     <Animated.View
-                      entering={reduceMotion ? undefined : ZoomIn.springify().damping(10)}
+                      entering={reduceMotion ? undefined : FadeIn.duration(160)}
                       style={styles.thanksBadge}
                     >
                       <Icon name="star" size={34} color={c.warning} />

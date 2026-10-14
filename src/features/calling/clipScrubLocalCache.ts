@@ -12,8 +12,8 @@ import { logScrub } from "./clipScrubDebug";
 const inflight = new Map<string, Promise<string | null>>();
 const ready = new Map<string, string>();
 
-/** Max parallel CDN downloads (lobby + call). Queue the rest. */
-const MAX_CONCURRENT_DOWNLOADS = 1;
+/** Max parallel CDN downloads (lobby + call). Queue the rest. Two so a dual-clip pair warms together. */
+const MAX_CONCURRENT_DOWNLOADS = 2;
 let activeDownloads = 0;
 const waitQueue: Array<() => void> = [];
 

@@ -11,6 +11,8 @@ export type ClipScrubEvent = {
   videoId?: string;
   progressSec: number;
   scrubbing: boolean;
+  /** Explicit play state on a scrub commit; overrides a possibly stale local `isPlaying`. */
+  playing?: boolean;
   lockProgresses?: [number, number];
   both?: boolean;
 };
