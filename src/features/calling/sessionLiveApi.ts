@@ -122,6 +122,8 @@ export type SessionHandoffSummary = {
   game_plan_updated_at?: string | null;
   game_plan_pdf_status?: "idle" | "pending" | "ready" | "failed";
   game_plan_publish_status?: "draft" | "published" | null;
+  /** Web viewer link, set once the PDF is ready (same for trainer and trainee). */
+  game_plan_url?: string | null;
   peer: {
     _id: string;
     fullname: string | null;

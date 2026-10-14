@@ -19,6 +19,9 @@ type Args = {
   setLocalMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
   resolveSenderId: (sender: SenderRef) => string;
   onDisappearingTtlChange?: (minutes: number) => void;
+  /** Thread is visible (focused + app foregrounded). Read receipts are only sent while true. */
+  active: boolean;
+  activeRef: { current: boolean };
 };
 
 export function useChatRoomSocketSync({
@@ -31,11 +34,14 @@ export function useChatRoomSocketSync({
   setLocalMessages,
   resolveSenderId,
   onDisappearingTtlChange,
+  active,
+  activeRef,
 }: Args) {
+  // Mark read on open and again each time the thread becomes visible.
   useEffect(() => {
-    if (!socket || !conversationId || !currentUserId) return;
+    if (!socket || !conversationId || !currentUserId || !active) return;
     socket.emit("CHAT_READ", { conversationId, readerId: currentUserId });
-  }, [socket, conversationId, currentUserId]);
+  }, [socket, conversationId, currentUserId, active]);
 
   useEffect(() => {
     if (!socket || !conversationId) return;
@@ -105,7 +111,9 @@ export function useChatRoomSocketSync({
           conversationId,
         });
       }
-      socket.emit("CHAT_READ", { conversationId, readerId: currentUserId });
+      if (activeRef.current) {
+        socket.emit("CHAT_READ", { conversationId, readerId: currentUserId });
+      }
     };
 
     socket.on("CHAT_MESSAGE", handleReceive);
@@ -122,6 +130,7 @@ export function useChatRoomSocketSync({
     messagesKey,
     queryClient,
     setLocalMessages,
+    activeRef,
   ]);
 
   useEffect(() => {

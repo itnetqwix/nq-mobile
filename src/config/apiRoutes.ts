@@ -360,6 +360,8 @@ export const API_ROUTES = {
     removeImage: "/report/remove-image",
     cropImage: "/report/crop-image",
     get: "/report/get",
+    /** Participant-gated signed/CDN URL for the stitched game plan PDF. */
+    pdfUrl: (sessionId: string) => `/report/pdf-url/${encodeURIComponent(sessionId)}` as const,
     getAll: "/report/get-all",
     deleteReport: (id: string) => `/report/delete-report/${id}` as const,
     retryPdf: "/report/retry-pdf",

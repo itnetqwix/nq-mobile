@@ -18,7 +18,14 @@ function conversationId(c: any): string {
  *  server would return on next poll for an incoming message. */
 export function bumpConversationOnIncoming(
   queryClient: QueryClient,
-  incoming: { conversationId: string; senderId: string; lastMessage?: string; createdAt?: string }
+  incoming: {
+    conversationId: string;
+    senderId: string;
+    lastMessage?: string;
+    createdAt?: string;
+    /** False when the thread is open on screen (it reads the message right away). Default true. */
+    countUnread?: boolean;
+  }
 ): void {
   queryClient.setQueryData<any[]>(queryKeys.chats.conversations, (prev) => {
     if (!prev) return prev;
@@ -28,7 +35,7 @@ export function bumpConversationOnIncoming(
     const current = prev[idx];
     const updated = {
       ...current,
-      unreadCount: (current.unreadCount ?? 0) + 1,
+      unreadCount: (current.unreadCount ?? 0) + (incoming.countUnread === false ? 0 : 1),
       lastMessage: incoming.lastMessage ?? current.lastMessage,
       lastMessageAt: now,
       lastMessageSenderId: incoming.senderId,

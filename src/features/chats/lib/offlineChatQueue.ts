@@ -51,6 +51,8 @@ export type QueuedChatMessage = {
   mimeType?: string | null;
   /** S3 key from presign — used to abort orphan objects if send fails. */
   mediaS3Key?: string | null;
+  /** Media descriptors (voice `durationMs`/`waveform`, etc.) sent alongside the message. */
+  meta?: Record<string, unknown> | null;
   replyToMessageId?: string | null;
   /** Used for "X queued · sending now" UI sorting. */
   enqueuedAt: number;
@@ -75,6 +77,11 @@ export type FailedChatSend = {
   content: string;
   type: QueuedChatMessage["type"];
   mediaUrl?: string | null;
+  /** Kept so "tap to retry" can re-upload the file instead of posting a dead local path. */
+  localFileUri?: string | null;
+  fileName?: string | null;
+  mimeType?: string | null;
+  meta?: Record<string, unknown> | null;
   replyToMessageId?: string | null;
   failedAt: number;
 };
@@ -321,6 +328,7 @@ export async function flushOfflineChatQueue(): Promise<{ sent: number; failed: n
           content: item.content,
           type: item.type,
           mediaUrl,
+          meta: item.meta ?? undefined,
           replyToMessageId: item.replyToMessageId ?? undefined,
           clientMessageId: item.clientId,
         });
@@ -355,6 +363,10 @@ export async function flushOfflineChatQueue(): Promise<{ sent: number; failed: n
             content: item.content,
             type: item.type,
             mediaUrl: item.mediaUrl,
+            localFileUri: item.localFileUri,
+            fileName: item.fileName,
+            mimeType: item.mimeType,
+            meta: item.meta,
             replyToMessageId: item.replyToMessageId,
             failedAt: Date.now(),
           });

@@ -5,6 +5,7 @@ import { AppStatusBar } from "../theme/AppStatusBar";
 import { buildNavigationTheme } from "../theme/navigationTheme";
 import { useTheme } from "../theme/ThemeContext";
 import { RootNavigator } from "../navigation/RootNavigator";
+import { signalAppShellReady } from "../components/splash/splashHandoff";
 import { setClarityScreenName } from "../lib/clarity";
 import { setSentryScreen } from "../lib/sentry";
 
@@ -29,6 +30,8 @@ export function ThemedNavigationContainer({ children }: Props) {
         routeNameRef.current = navigationRef.getCurrentRoute()?.name;
         setClarityScreenName(routeNameRef.current);
         setSentryScreen(routeNameRef.current);
+        // First screen is mounted: lets the splash dissolve over a finished Locker / intro / sign-in.
+        signalAppShellReady();
       }}
       onStateChange={() => {
         const current = navigationRef.getCurrentRoute()?.name;

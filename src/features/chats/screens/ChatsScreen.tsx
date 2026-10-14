@@ -783,9 +783,32 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
                       {
                         text: t("chats.deleteChat"),
                         style: "destructive",
+                        // Deleting is irreversible — confirm instead of firing straight from the menu.
                         onPress: () => {
-                          void deleteChatConversation(String(item._id)).then(() =>
-                            queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations })
+                          Alert.alert(
+                            t("chats.deleteChatConfirmTitle", { defaultValue: "Delete this chat?" }),
+                            t("chats.deleteChatConfirmBody", {
+                              defaultValue: "The conversation is removed from your chats. This can't be undone.",
+                            }),
+                            [
+                              { text: t("common.cancel"), style: "cancel" },
+                              {
+                                text: t("chats.deleteChat"),
+                                style: "destructive",
+                                onPress: () => {
+                                  void deleteChatConversation(String(item._id))
+                                    .then(() =>
+                                      queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations })
+                                    )
+                                    .catch((e: any) =>
+                                      Alert.alert(
+                                        t("common.error"),
+                                        e?.response?.data?.message ?? t("chats.deleteChatFailed", { defaultValue: "Could not delete the chat. Try again." })
+                                      )
+                                    );
+                                },
+                              },
+                            ]
                           );
                         },
                       },

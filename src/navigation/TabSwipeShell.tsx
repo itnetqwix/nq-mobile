@@ -6,6 +6,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS } from "react-native-reanimated";
 import type { MainTabParamList } from "./types";
 import { useTabBarAnimatedSceneStyle } from "./TabBarScrollContext";
+import { useIsChatThreadOpen } from "../features/chats/lib/activeChatConversation";
 
 const TAB_ORDER: (keyof MainTabParamList)[] = ["Home", "Schedule", "Chats", "Account"];
 const SWIPE_THRESHOLD = 56;
@@ -30,7 +31,10 @@ export function TabSwipeShell({ tabIndex, children }: Props) {
   const homeAtRoot = useHomeStackAtRoot();
   const sceneStyle = useTabBarAnimatedSceneStyle();
 
-  const swipeEnabled = tabIndex !== 0 || homeAtRoot;
+  const chatThreadOpen = useIsChatThreadOpen();
+
+  // A horizontal swipe inside an open thread used to flip tabs with the room still mounted.
+  const swipeEnabled = (tabIndex !== 0 || homeAtRoot) && !(tabIndex === 2 && chatThreadOpen);
 
   const goNext = useCallback(() => {
     const next = TAB_ORDER[tabIndex + 1];

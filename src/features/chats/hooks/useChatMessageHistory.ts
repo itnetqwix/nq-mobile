@@ -12,8 +12,13 @@ import {
   writeCachedChatMessages,
 } from "../lib/chatHistoryCache";
 import type { ChatMessage } from "../lib/chatMessageModel";
+import { mergeLatestMessagePage } from "../lib/mergeLatestMessagePage";
 
-export function useChatMessageHistory(conversationId: string) {
+export function useChatMessageHistory(
+  conversationId: string,
+  /** Reads current visibility at fetch time; omit to always mark read. */
+  isActiveRef?: { current: boolean }
+) {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [hasMoreOlder, setHasMoreOlder] = useState(true);
@@ -21,18 +26,35 @@ export function useChatMessageHistory(conversationId: string) {
 
   const messagesKey = queryKeys.chats.messages(conversationId);
 
-  const { data: serverMessages = [], isLoading: messagesLoading } = useQuery<ChatMessage[]>({
+  const {
+    data: serverMessages = [],
+    isLoading: messagesLoading,
+    isError: messagesError,
+    refetch: refetchMessages,
+  } = useQuery<ChatMessage[]>({
     queryKey: messagesKey,
     queryFn: async () => {
       try {
-        const rows = await fetchChatMessagesPage(conversationId, 1, CHAT_MESSAGES_PAGE_SIZE);
+        const visible = isActiveRef ? isActiveRef.current : true;
+        const fresh = (await fetchChatMessagesPage(
+          conversationId,
+          1,
+          CHAT_MESSAGES_PAGE_SIZE,
+          visible
+        )) as ChatMessage[];
+        // Refetches only return the newest page — keep any older pages already loaded
+        // instead of resetting pagination and the scroll position with them.
+        const previous = queryClient.getQueryData<ChatMessage[]>(messagesKey);
+        const rows = mergeLatestMessagePage(previous, fresh, CHAT_MESSAGES_PAGE_SIZE);
         await writeCachedChatMessages(conversationId, rows);
-        setPage(1);
-        setHasMoreOlder(rows.length >= CHAT_MESSAGES_PAGE_SIZE);
+        if (!previous?.length) {
+          setPage(1);
+          setHasMoreOlder(fresh.length >= CHAT_MESSAGES_PAGE_SIZE);
+        }
         // The REST call above already marked these messages read server-side
         // — reflect that in the chat-list badge immediately instead of
         // waiting for the next 25s conversations poll.
-        zeroConversationUnreadInCache(queryClient, conversationId);
+        if (visible) zeroConversationUnreadInCache(queryClient, conversationId);
         return rows as ChatMessage[];
       } catch {
         if (!isNetworkOnline()) {
@@ -47,7 +69,8 @@ export function useChatMessageHistory(conversationId: string) {
     },
     enabled: !!conversationId,
     staleTime: 10_000,
-    refetchInterval: isNetworkOnline() ? 15_000 : false,
+    // Sockets push new messages; this is only a safety net for a missed event.
+    refetchInterval: isNetworkOnline() ? 60_000 : false,
   });
 
   const loadEarlierMessages = useCallback(async () => {
@@ -92,6 +115,8 @@ export function useChatMessageHistory(conversationId: string) {
   return {
     serverMessages,
     messagesLoading,
+    messagesError,
+    refetchMessages,
     hasMoreOlder,
     loadingOlder,
     loadEarlierMessages,

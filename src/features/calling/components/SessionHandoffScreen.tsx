@@ -25,6 +25,7 @@ import { openHomeStackScreen } from "../../../navigation/openShellSurface";
 import { useNavigation } from "@react-navigation/native";
 import { useShallow } from "zustand/react/shallow";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { useGamePlanViewer } from "../../sessions/hooks/useGamePlanViewer";
 import {
   uploadPercent,
   useRecordingUploadStore,
@@ -71,6 +72,8 @@ export function SessionHandoffScreen({
     useShallow((s) => Object.values(s.uploads).filter((u) => u.status === "uploading"))
   );
   const saving = recordingSaving || activeUploads.length > 0;
+  const { openGamePlan, busySessionId, viewer: gamePlanViewer } = useGamePlanViewer();
+  const gamePlanLinkReady = !!summary?.game_plan_url && summary.game_plan_pdf_status === "ready";
 
   useEffect(() => {
     if (visible) setBurst(true);
@@ -205,6 +208,15 @@ export function SessionHandoffScreen({
                 }
               />
             ) : null}
+            {isTrainer && gamePlanLinkReady ? (
+              <Button
+                label="Open game plan"
+                variant="secondary"
+                leftIcon="document-text-outline"
+                loading={busySessionId === summary?.sessionId}
+                onPress={() => void openGamePlan(summary!.sessionId, summary?.game_plan_title ?? undefined)}
+              />
+            ) : null}
             {isTrainer && summary?.live_notes_count ? (
               <StatCard
                 icon="create-outline"
@@ -220,6 +232,19 @@ export function SessionHandoffScreen({
                     ? summary.game_plan_title
                     : "Your Expert shared a session plan. Open Game Plans in your locker."}
                 </Text>
+                {gamePlanLinkReady ? (
+                  <Button
+                    label="Open game plan"
+                    leftIcon="document-text-outline"
+                    loading={busySessionId === summary?.sessionId}
+                    onPress={() => void openGamePlan(summary!.sessionId, summary?.game_plan_title ?? undefined)}
+                    style={{ marginTop: space.sm }}
+                  />
+                ) : (
+                  <Text style={[styles.noteLine, { color: c.textMuted, marginTop: 4 }]}>
+                    PDF is being prepared — the link will appear here and in your chat with your Expert.
+                  </Text>
+                )}
               </View>
             ) : null}
             {!isTrainer && summary?.game_plan_status === "pending" ? (
@@ -275,6 +300,7 @@ export function SessionHandoffScreen({
           ) : null}
           <Button label="Done" variant={ratingAlreadyDone ? "primary" : "ghost"} onPress={onDone} />
         </View>
+        {gamePlanViewer}
       </View>
     </Modal>
   );

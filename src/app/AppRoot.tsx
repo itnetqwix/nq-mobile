@@ -56,6 +56,7 @@ import { queryKeys } from "../lib/queryKeys";
 import { StoreProvider } from "../store/StoreProvider";
 import { AppErrorBoundary } from "../components/system/AppErrorBoundary";
 import { AppBootstrapGate } from "../components/splash";
+import { whenSplashCalm } from "../components/splash/splashHandoff";
 import { LazyStripeProvider } from "./LazyStripeProvider";
 import { DeferredNavigation } from "./DeferredNavigation";
 import { LogRocketAuthBridge } from "./LogRocketAuthBridge";
@@ -96,9 +97,13 @@ export function AppRoot() {
   const fontsReady = fontsLoaded || !!fontError;
   const queryClient = useMemo(() => createPersistedQueryClient(), []);
 
+  // Session-replay SDKs are heavy native inits; run them once the launch animation is over (splash still,
+  // app about to mount) so they can't steal frames from it. Sentry, which catches crashes, still starts at once.
   useEffect(() => {
-    initMobileLogRocket();
-    initMobileClarity();
+    return whenSplashCalm(() => {
+      initMobileLogRocket();
+      initMobileClarity();
+    });
   }, []);
 
   useEffect(() => {

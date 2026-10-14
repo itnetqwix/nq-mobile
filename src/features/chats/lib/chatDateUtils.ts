@@ -1,19 +1,26 @@
 export type ChatMessageLike = { _id: string; createdAt?: string };
 
+export type ChatDayLabels = { today: string; yesterday: string; earlier: string };
+
+const DEFAULT_DAY_LABELS: ChatDayLabels = { today: "Today", yesterday: "Yesterday", earlier: "Earlier" };
+
 /** WhatsApp-style day label: Today, Yesterday, weekday+date, or DD/MM/YYYY. */
-export function formatChatDayLabel(iso: string | undefined): string {
-  if (!iso) return "Earlier";
+export function formatChatDayLabel(
+  iso: string | undefined,
+  labels: ChatDayLabels = DEFAULT_DAY_LABELS
+): string {
+  if (!iso) return labels.earlier;
   try {
     const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return "Earlier";
+    if (Number.isNaN(d.getTime())) return labels.earlier;
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const startOfDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
     const diffDays = Math.round(
       (startOfToday.getTime() - startOfDay.getTime()) / (24 * 60 * 60 * 1000)
     );
-    if (diffDays === 0) return "Today";
-    if (diffDays === 1) return "Yesterday";
+    if (diffDays === 0) return labels.today;
+    if (diffDays === 1) return labels.yesterday;
     const withinYear = d.getFullYear() === now.getFullYear();
     if (withinYear) {
       return d.toLocaleDateString(undefined, {
@@ -26,7 +33,7 @@ export function formatChatDayLabel(iso: string | undefined): string {
     const mm = String(d.getMonth() + 1).padStart(2, "0");
     return `${dd}/${mm}/${d.getFullYear()}`;
   } catch {
-    return "Earlier";
+    return labels.earlier;
   }
 }
 
@@ -45,12 +52,13 @@ export type ChatDaySection<T extends ChatMessageLike> = {
 
 /** Ascending sections for SectionList (oldest day first). */
 export function groupMessagesByDayAsc<T extends ChatMessageLike>(
-  messages: T[]
+  messages: T[],
+  labels?: ChatDayLabels
 ): ChatDaySection<T>[] {
   const sorted = sortMessagesAsc(messages);
   const map = new Map<string, T[]>();
   for (const m of sorted) {
-    const title = formatChatDayLabel(m.createdAt);
+    const title = formatChatDayLabel(m.createdAt, labels);
     const bucket = map.get(title);
     if (bucket) bucket.push(m);
     else map.set(title, [m]);

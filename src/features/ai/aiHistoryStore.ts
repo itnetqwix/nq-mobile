@@ -20,19 +20,35 @@
  */
 
 import * as SecureStore from "expo-secure-store";
+import { reapVoiceClips } from "./aiVoiceFiles";
 
 const STORAGE_KEY = "nq.ai-assistant.history.v1";
 const MAX_MESSAGES = 200;
 const MAX_AGE_DAYS = 30;
+/** Voice clips are real files on disk, so keep far fewer of them than text rows. */
+const MAX_VOICE_CLIPS = 20;
+const MAX_VOICE_AGE_DAYS = 14;
 
 export type StoredAiRole = "user" | "assistant";
+
+export type StoredAiAudio = {
+  /** Local file in the app document directory. */
+  uri: string;
+  durationMs: number;
+  /** Waveform packed by `encodeWaveform` (one char per bar). */
+  wf: string;
+};
 
 export type StoredAiMessage = {
   id: string;
   role: StoredAiRole;
+  /** For a voice message this is the transcript (empty until transcribed). */
   content: string;
   /** ms since epoch */
   ts: number;
+  kind?: "voice";
+  audio?: StoredAiAudio;
+  transcriptStatus?: "pending" | "done" | "failed";
 };
 
 type Bag = Record<string, StoredAiMessage[]>;
@@ -68,7 +84,27 @@ function prune(messages: StoredAiMessage[]): StoredAiMessage[] {
   const filtered = messages.filter(
     (m) => typeof m.ts === "number" && m.ts > cutoff && typeof m.content === "string"
   );
-  return filtered.slice(-MAX_MESSAGES);
+  const kept = filtered.slice(-MAX_MESSAGES);
+
+  // Older voice clips lose their audio (the transcript stays) so files don't pile up.
+  const voiceCutoff = Date.now() - MAX_VOICE_AGE_DAYS * 24 * 60 * 60 * 1000;
+  let voiceSeen = 0;
+  for (let i = kept.length - 1; i >= 0; i--) {
+    const m = kept[i];
+    if (!m.audio) continue;
+    voiceSeen++;
+    if (voiceSeen > MAX_VOICE_CLIPS || m.ts < voiceCutoff) {
+      const { audio: _drop, ...rest } = m;
+      kept[i] = rest;
+    }
+  }
+  return kept;
+}
+
+function audioUris(messages: StoredAiMessage[]): Set<string> {
+  const uris = new Set<string>();
+  for (const m of messages) if (m.audio?.uri) uris.add(m.audio.uri);
+  return uris;
 }
 
 export async function loadAiHistory(userId: string | null | undefined): Promise<StoredAiMessage[]> {
@@ -95,11 +131,13 @@ export async function setAiHistory(
   const key = sanitiseKey(userId);
   bag[key] = prune(messages);
   await writeBag(bag);
+  void reapVoiceClips(userId, audioUris(bag[key]));
 }
 
 export async function clearAiHistory(userId: string | null | undefined): Promise<void> {
   const bag = await readBag();
   const key = sanitiseKey(userId);
+  await reapVoiceClips(userId);
   if (!(key in bag)) return;
   delete bag[key];
   await writeBag(bag);

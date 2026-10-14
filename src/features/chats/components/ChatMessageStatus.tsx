@@ -15,7 +15,7 @@ type Props = {
 
 /**
  * WhatsApp-style delivery ticks for 1:1 chat.
- * Single gray/white = sent · double gray = delivered · double blue = read.
+ * Single gray = sent · double gray = delivered · double blue = read.
  */
 export function ChatMessageStatus({ status, pending, failed, isMine = true }: Props) {
   const c = useThemeColors();
@@ -36,9 +36,12 @@ export function ChatMessageStatus({ status, pending, failed, isMine = true }: Pr
     );
   }
 
-  const sentColor = isMine ? c.brandTextOn : c.chatStatusMuted;
-  const deliveredColor = isMine ? "rgba(255,255,255,0.85)" : c.textSecondary;
-  const readColor = isMine ? c.brandTextOn : c.chatStatusRead;
+  // Outgoing bubbles are a pale (light) / deep (dark) blue, not the brand fill, so white
+  // ticks were invisible and "sent" vs "read" looked identical. Grey = sent/delivered
+  // (single vs double check), blue = read, in both themes.
+  const sentColor = c.textMuted;
+  const deliveredColor = c.textMuted;
+  const readColor = c.chatStatusRead;
 
   if (!status || status === "sent") {
     return (

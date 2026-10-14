@@ -1,13 +1,4 @@
 import { blockUserById, reportUserById } from "../../settings/api/privacyApi";
-import {
-  AudioModule,
-  createAudioPlayer,
-  RecordingPresets,
-  requestRecordingPermissionsAsync,
-  setAudioModeAsync,
-  type AudioPlayer,
-  type AudioRecorder,
-} from "expo-audio";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
@@ -19,8 +10,10 @@ import {
   ActivityIndicator,
   Alert,
   Animated,
+  BackHandler,
   Image,
   Keyboard,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -54,6 +47,8 @@ import {
   resolveChatMediaUri,
 } from "../lib/chatMediaUtils";
 import { ChatDaySeparator } from "../components/ChatDaySeparator";
+import { MessageBubble } from "../components/MessageBubble";
+import { computeClusterFlags } from "../lib/chatClusters";
 import { ChatMessageStatus } from "../components/ChatMessageStatus";
 import { ChatPinnedBanner } from "../components/ChatPinnedBanner";
 import {
@@ -91,6 +86,7 @@ import {
 } from "../lib/chatSearchUtils";
 import { useChatE2E } from "../hooks/useChatE2E";
 import { useChatMessageHistory } from "../hooks/useChatMessageHistory";
+import { useChatRoomActive } from "../hooks/useChatRoomActive";
 import { useChatRoomSocketSync } from "../hooks/useChatRoomSocketSync";
 import { setActiveChatConversation } from "../lib/activeChatConversation";
 import type { ChatMessage, SenderRef } from "../lib/chatMessageModel";
@@ -99,14 +95,23 @@ import { isEncryptedChatContent } from "../crypto/chatEncryption";
 import { postChatMessage, uploadAndSendChatMedia } from "../lib/chatSendHelper";
 import { Icon } from "@/components/ui";
 import {
+  clearFailedChatSend,
   enqueueChatMessage,
   flushOfflineChatQueue,
+  removeFromOfflineChatQueue,
   usePendingChatQueueCountForConversation,
   useFailedChatSends,
   type QueuedChatMessage,
 } from "../lib/offlineChatQueue";
 import { fetchChatPolicy } from "../api/chatActionsApi";
 import { VoicePlayer } from "../components/VoicePlayer";
+import { VoiceMicButton, type VoiceMode } from "../components/VoiceMicButton";
+import { VoiceRecordingOverlay } from "../components/VoiceRecordingOverlay";
+import { useVoiceNoteRecorder, type VoiceNoteResult } from "../hooks/useVoiceNoteRecorder";
+import { waveformToMeta } from "../lib/voiceWaveform";
+import { GamePlanMessageCard } from "../components/GamePlanMessageCard";
+import { useGamePlanViewer } from "../../sessions/hooks/useGamePlanViewer";
+import { isGamePlanMeta } from "../../sessions/lib/gamePlanChatMeta";
 import { delay, formatDuration, formatLastSeenRelative, formatTime } from "../lib/chatFormat";
 import { useChatRoomStyles } from "./chatRoomStyles";
 
@@ -129,9 +134,12 @@ type Props = {
 
 type ChatListRow =
   | { rowType: "day"; key: string; title: string }
-  | { rowType: "message"; key: string; message: ChatMessage };
+  | { rowType: "message"; key: string; message: ChatMessage; first: boolean; last: boolean };
 
 type Message = ChatMessage;
+
+const resolveSenderId = (sender: SenderRef): string =>
+  typeof sender === "object" && sender?._id ? String(sender._id) : String(sender);
 
 const EMOJI_LIST = [
   "😀","😂","🥰","😍","😎","🤩","😢","😡","👍","👎",
@@ -170,20 +178,24 @@ export function ChatRoomScreen({
   const flashListRef = useRef<FlashListRef<ChatListRow>>(null);
   const [text, setText] = useState("");
   const [localMessages, setLocalMessages] = useState<Message[]>([]);
-  const [uploading, setUploading] = useState(false);
   const [showAttach, setShowAttach] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
-  const [recording, setRecording] = useState<AudioRecorder | null>(null);
-  const [recordSecs, setRecordSecs] = useState(0);
-  const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [voiceMode, setVoiceMode] = useState<VoiceMode>("idle");
+  const [voiceHint, setVoiceHint] = useState(false);
+  const voiceCancelProgress = useRef(new Animated.Value(0)).current;
+  const voiceLockProgress = useRef(new Animated.Value(0)).current;
   const [mediaViewer, setMediaViewer] = useState<{ index: number } | null>(null);
   const [pdfViewer, setPdfViewer] = useState<{ uri: string; title: string } | null>(null);
+  const { openGamePlan, busySessionId: gamePlanBusyId, viewer: gamePlanViewer } = useGamePlanViewer();
   const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(
     initialHighlightMessageId ?? null
   );
-  const [isSendingMessage, setIsSendingMessage] = useState(false);
+  const { active: roomActive, activeRef: roomActiveRef } = useChatRoomActive();
   const didInitialScrollRef = useRef(false);
+  const isNearBottomRef = useRef(true);
+  const [showJumpToLatest, setShowJumpToLatest] = useState(false);
+  const [unseenBelow, setUnseenBelow] = useState(0);
   const [profileSearch, setProfileSearch] = useState("");
   const debouncedProfileSearch = useDebouncedValue(profileSearch, SEARCH_LOCAL_DEBOUNCE_MS);
   const [profileTab, setProfileTab] = useState<"info" | "media" | "search">("info");
@@ -203,9 +215,6 @@ export function ChatRoomScreen({
     staleTime: 30_000,
   });
 
-  const resolveSenderId = (sender: SenderRef): string =>
-    typeof sender === "object" && sender?._id ? String(sender._id) : String(sender);
-
   const pendingSendCount = usePendingChatQueueCountForConversation(
     conversationId,
     isGroup ? undefined : partner?._id
@@ -214,13 +223,20 @@ export function ChatRoomScreen({
   const retryFailedMessage = useCallback(
     async (item: Message) => {
       if (item.status !== "failed") return;
+      // A failed media bubble's `mediaUrl` is the local file path — retry must re-upload it
+      // (queue flush does that when `mediaUrl` is empty and the local file is present).
+      const local = item._local ?? null;
       await enqueueChatMessage({
         clientId: item._id,
         conversationId,
         receiverId: isGroup ? null : partner?._id ?? null,
         content: item.content,
         type: (item.type as QueuedChatMessage["type"]) ?? "text",
-        mediaUrl: item.mediaUrl ?? null,
+        mediaUrl: local ? null : item.mediaUrl ?? null,
+        localFileUri: local?.fileUri ?? null,
+        fileName: local?.fileName ?? null,
+        mimeType: local?.mimeType ?? null,
+        meta: item.meta ?? null,
         replyToMessageId: item.replyToMessageId ?? null,
         enqueuedAt: Date.now(),
         attempts: 0,
@@ -266,6 +282,13 @@ export function ChatRoomScreen({
 
   const applyDeleteMessage = useCallback(
     async (messageId: string) => {
+      // A message that never reached the server (failed / queued) only exists locally.
+      if (!/^[0-9a-f]{24}$/i.test(messageId)) {
+        setLocalMessages((prev) => prev.filter((m) => m._id !== messageId));
+        await removeFromOfflineChatQueue(messageId);
+        await clearFailedChatSend(messageId);
+        return;
+      }
       try {
         const result = await performDeleteChatMessage({ messageId, conversationId });
         if (result.queued) {
@@ -295,7 +318,6 @@ export function ChatRoomScreen({
       setLiveMemberCount(groupMembersData.members.length);
     }
   }, [groupMembersData]);
-  const pulseAnim = useRef(new Animated.Value(1)).current;
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [chatPolicy, setChatPolicy] = useState<{
     hasPaidSession: boolean;
@@ -320,8 +342,25 @@ export function ChatRoomScreen({
     })();
   }, [partner?._id, isGroup]);
 
+  // Android hardware back closes the thread (modals above it consume back first).
+  // Focus-scoped so a thread left mounted on another tab never hijacks back.
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== "android") return undefined;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        onGoBack();
+        return true;
+      });
+      return () => sub.remove();
+    }, [onGoBack])
+  );
+
   useEffect(() => {
     didInitialScrollRef.current = false;
+    isNearBottomRef.current = true;
+    lastSeenLastIdRef.current = null;
+    setUnseenBelow(0);
+    setShowJumpToLatest(false);
   }, [conversationId]);
 
   useFocusEffect(
@@ -395,11 +434,20 @@ export function ChatRoomScreen({
     };
   }, [socket, conversationId, currentUserId]);
 
+  // The server drops chat typing/read/delivered events past 40 per 10 s per socket, and the
+  // receiver's indicator expires after 5 s — so one TYPING every ~2.5 s is plenty (emitting on
+  // every keystroke starved the read/delivered events sharing that budget).
+  const lastTypingEmitRef = useRef(0);
   const emitTyping = useCallback(() => {
     if (!socket || !conversationId) return;
-    socket.emit("CHAT_TYPING", { conversationId, userId: currentUserId });
+    const now = Date.now();
+    if (now - lastTypingEmitRef.current >= 2500) {
+      lastTypingEmitRef.current = now;
+      socket.emit("CHAT_TYPING", { conversationId, userId: currentUserId });
+    }
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     typingTimeoutRef.current = setTimeout(() => {
+      lastTypingEmitRef.current = 0;
       socket.emit("CHAT_STOP_TYPING", { conversationId, userId: currentUserId });
     }, 3000);
   }, [socket, conversationId, currentUserId]);
@@ -412,12 +460,14 @@ export function ChatRoomScreen({
   const {
     serverMessages,
     messagesLoading,
+    messagesError,
+    refetchMessages,
     hasMoreOlder,
     loadingOlder,
     loadEarlierMessages,
     patchServerMessages,
     messagesKey,
-  } = useChatMessageHistory(conversationId);
+  } = useChatMessageHistory(conversationId, roomActiveRef);
 
   const { data: pinnedPayload } = useQuery({
     queryKey: queryKeys.chats.pinned(conversationId),
@@ -427,6 +477,8 @@ export function ChatRoomScreen({
   });
 
   useChatRoomSocketSync({
+    active: roomActive,
+    activeRef: roomActiveRef,
     socket,
     isConnected,
     conversationId,
@@ -487,7 +539,12 @@ export function ChatRoomScreen({
         receiverId: isGroup ? "" : (partner?._id ?? f.receiverId ?? ""),
         content: f.content,
         type: f.type,
-        mediaUrl: f.mediaUrl ?? null,
+        mediaUrl: f.localFileUri ?? f.mediaUrl ?? null,
+        meta: f.meta ?? null,
+        _local:
+          f.localFileUri && f.fileName && f.mimeType
+            ? { fileUri: f.localFileUri, fileName: f.fileName, mimeType: f.mimeType }
+            : null,
         replyToMessageId: f.replyToMessageId ?? null,
         status: "failed",
         createdAt: new Date(f.failedAt).toISOString(),
@@ -519,28 +576,68 @@ export function ChatRoomScreen({
     return map;
   }, [groupMembersData, allMessages, t]);
 
-  const displayMessages = useMemo(
-    () =>
-      allMessages.map((m) => ({
+  // Keep each message object's identity across recomputes unless its source row or its
+  // decrypted content changed, so memoized bubbles don't re-render on every new message.
+  const displayCacheRef = useRef(new Map<string, { src: Message; out: Message & { _encrypted: boolean } }>());
+  const displayMessages = useMemo(() => {
+    const nextCache = new Map<string, { src: Message; out: Message & { _encrypted: boolean } }>();
+    const rows = allMessages.map((m) => {
+      const content = isGroup ? m.content : chatE2E.decryptForDisplay(m.content);
+      const prev = displayCacheRef.current.get(m._id);
+      if (prev && prev.src === m && prev.out.content === content) {
+        nextCache.set(m._id, prev);
+        return prev.out;
+      }
+      const out = {
         ...m,
-        content: isGroup ? m.content : chatE2E.decryptForDisplay(m.content),
+        content,
         _encrypted: !isGroup && isEncryptedChatContent(m.content),
-      })),
-    [allMessages, chatE2E.decryptForDisplay, isGroup]
-  );
+      };
+      nextCache.set(m._id, { src: m, out });
+      return out;
+    });
+    displayCacheRef.current = nextCache;
+    return rows;
+  }, [allMessages, chatE2E.decryptForDisplay, isGroup]);
 
+  const messageById = useMemo(() => {
+    const map = new Map<string, Message>();
+    for (const m of displayMessages) map.set(m._id, m);
+    return map;
+  }, [displayMessages]);
+
+  const dayLabels = useMemo(
+    () => ({
+      today: t("chats.room.dayToday", { defaultValue: "Today" }),
+      yesterday: t("chats.room.dayYesterday", { defaultValue: "Yesterday" }),
+      earlier: t("chats.room.dayEarlier", { defaultValue: "Earlier" }),
+    }),
+    [t]
+  );
   const messageSections = useMemo(
-    () => groupMessagesByDayAsc(displayMessages),
-    [displayMessages]
+    () => groupMessagesByDayAsc(displayMessages, dayLabels),
+    [displayMessages, dayLabels]
   );
 
   const chatListRows = useMemo((): ChatListRow[] => {
     const rows: ChatListRow[] = [];
     for (const section of messageSections) {
       rows.push({ rowType: "day", key: `day-${section.title}`, title: section.title });
-      for (const message of section.data) {
-        rows.push({ rowType: "message", key: message._id, message });
-      }
+      const flags = computeClusterFlags(
+        section.data.map((m) => ({
+          senderKey: m.type === "system" ? null : resolveSenderId(m.senderId),
+          createdAt: m.createdAt,
+        }))
+      );
+      section.data.forEach((message, i) => {
+        rows.push({
+          rowType: "message",
+          key: message._id,
+          message,
+          first: flags[i].first,
+          last: flags[i].last,
+        });
+      });
     }
     return rows;
   }, [messageSections]);
@@ -555,13 +652,46 @@ export function ChatRoomScreen({
     }
   }, [chatListRows.length]);
 
+  // Only follow the conversation to the bottom when the user is already there (or sent
+  // the message). Loading older history or receiving a message while reading back must
+  // not yank the list; instead surface a "new messages" jump pill.
+  const lastMessage = allMessages[allMessages.length - 1];
+  const lastMessageId = lastMessage?._id ?? null;
+  const lastMessageIsMine = !!lastMessage && resolveSenderId(lastMessage.senderId) === currentUserId;
+  const lastSeenLastIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (allMessages.length === 0) return;
-    const animated = didInitialScrollRef.current;
-    if (!didInitialScrollRef.current) didInitialScrollRef.current = true;
-    const t = setTimeout(() => scrollToLatestMessage(animated), 60);
-    return () => clearTimeout(t);
-  }, [allMessages.length, scrollToLatestMessage]);
+    if (!lastMessageId) return;
+    const prevId = lastSeenLastIdRef.current;
+    lastSeenLastIdRef.current = lastMessageId;
+    if (!didInitialScrollRef.current) {
+      didInitialScrollRef.current = true;
+      const t = setTimeout(() => scrollToLatestMessage(false), 60);
+      return () => clearTimeout(t);
+    }
+    if (prevId === lastMessageId) return;
+    if (isNearBottomRef.current || lastMessageIsMine) {
+      const t = setTimeout(() => scrollToLatestMessage(true), 60);
+      return () => clearTimeout(t);
+    }
+    setUnseenBelow((n) => n + 1);
+  }, [lastMessageId, lastMessageIsMine, scrollToLatestMessage]);
+
+  const onMessageListScroll = useCallback(
+    (e: { nativeEvent: { contentOffset: { y: number }; contentSize: { height: number }; layoutMeasurement: { height: number } } }) => {
+      const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+      const distance = contentSize.height - contentOffset.y - layoutMeasurement.height;
+      const near = distance < 160;
+      isNearBottomRef.current = near;
+      setShowJumpToLatest(distance > 320);
+      if (near) setUnseenBelow(0);
+    },
+    []
+  );
+
+  const jumpToLatest = useCallback(() => {
+    setUnseenBelow(0);
+    scrollToLatestMessage(true);
+  }, [scrollToLatestMessage]);
 
   useEffect(() => {
     const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
@@ -593,18 +723,23 @@ export function ChatRoomScreen({
     [currentUserId, patchServerMessages]
   );
 
+  const markLocalFailed = useCallback((tempId: string) => {
+    setLocalMessages((prev) =>
+      prev.map((m) => (m._id === tempId ? { ...m, status: "failed" as const, pending: false } : m))
+    );
+  }, []);
+
   // ─── Send text ──────────────────────────────────────────────────────────────
 
   const sendMessage = useCallback(async () => {
     const plain = text.trim();
-    if (!plain || isSendingMessage) return;
+    if (!plain) return;
     if (!isGroup && !partner?._id) return;
     const content = chatE2E.canEncrypt ? chatE2E.encryptForSend(plain) : plain;
     setText("");
     setShowEmoji(false);
     const replyId = replyTo?._id ?? null;
     setReplyTo(null);
-    setIsSendingMessage(true);
     if (socket) socket.emit("CHAT_STOP_TYPING", { conversationId, userId: currentUserId });
     const tempId = `temp_${Date.now()}`;
     const tempMsg: Message = {
@@ -628,8 +763,10 @@ export function ChatRoomScreen({
         replyToMessageId: replyId,
       });
       if (!result.ok) {
-        setLocalMessages((prev) => prev.filter((m) => m._id !== tempId));
         if (result.status === 429) {
+          // Not retriable today: drop the bubble and give the text back to the composer.
+          setLocalMessages((prev) => prev.filter((m) => m._id !== tempId));
+          setText((cur) => (cur.trim() ? cur : plain));
           haptics.warning();
           setRateLimited(true);
           setChatPolicy((p) =>
@@ -645,6 +782,8 @@ export function ChatRoomScreen({
             result.error ?? t("chats.room.alerts.limitReachedBody")
           );
         } else {
+          // Keep the message as a failed bubble ("tap to retry") instead of losing the text.
+          markLocalFailed(tempId);
           haptics.error();
           Alert.alert(
             t("chats.room.alerts.sendFailedTitle"),
@@ -684,9 +823,7 @@ export function ChatRoomScreen({
       }
     } catch {
       haptics.error();
-      setLocalMessages((prev) => prev.filter((m) => m._id !== tempId));
-    } finally {
-      setIsSendingMessage(false);
+      markLocalFailed(tempId);
     }
   }, [
     text,
@@ -697,18 +834,23 @@ export function ChatRoomScreen({
     conversationId,
     queryClient,
     chatPolicy,
-    isSendingMessage,
     chatE2E,
     replyTo,
+    markLocalFailed,
     t,
   ]);
 
   // ─── Send media ─────────────────────────────────────────────────────────────
 
   const sendMediaMessage = useCallback(
-    async (fileUri: string, fileName: string, mimeType: string, type: "image" | "video" | "voice" | "file") => {
+    async (
+      fileUri: string,
+      fileName: string,
+      mimeType: string,
+      type: "image" | "video" | "voice" | "file",
+      meta?: Record<string, unknown> | null
+    ) => {
       if (!isGroup && !partner?._id) return;
-      setUploading(true);
       const tempId = `temp_${Date.now()}`;
       const label =
         type === "image"
@@ -725,6 +867,8 @@ export function ChatRoomScreen({
         content: label,
         type,
         mediaUrl: fileUri,
+        meta: meta ?? null,
+        _local: { fileUri, fileName, mimeType },
         status: "sending",
         pending: true,
         createdAt: new Date().toISOString(),
@@ -739,16 +883,18 @@ export function ChatRoomScreen({
           fileUri,
           fileName,
           mimeType,
+          meta,
         });
         if (!result.ok) {
-          setLocalMessages((prev) => prev.filter((m) => m._id !== tempId));
           if (result.status === 429) {
+            setLocalMessages((prev) => prev.filter((m) => m._id !== tempId));
             setRateLimited(true);
             Alert.alert(
               t("chats.room.alerts.limitReachedTitle"),
               result.error ?? t("chats.room.alerts.limitReachedBody")
             );
           } else {
+            markLocalFailed(tempId);
             Alert.alert(
               t("chats.room.alerts.uploadFailedTitle"),
               result.error ?? t("chats.room.alerts.uploadFailedBody")
@@ -782,16 +928,14 @@ export function ChatRoomScreen({
           setChatPolicy((p) => (p ? { ...p, remainingToday: Math.max(0, p.remainingToday - 1) } : p));
         }
       } catch (e: any) {
-        setLocalMessages((prev) => prev.filter((m) => m._id !== tempId));
+        markLocalFailed(tempId);
         Alert.alert(
           t("chats.room.alerts.uploadFailedTitle"),
           e?.message ?? t("chats.room.alerts.uploadFailedBody")
         );
-      } finally {
-        setUploading(false);
       }
     },
-    [partner, isGroup, currentUserId, conversationId, queryClient, chatPolicy, t]
+    [partner, isGroup, currentUserId, conversationId, queryClient, chatPolicy, markLocalFailed, t]
   );
 
   // ─── Pick/capture media ─────────────────────────────────────────────────────
@@ -885,66 +1029,65 @@ export function ChatRoomScreen({
 
   // ─── Voice recording ────────────────────────────────────────────────────────
 
-  useEffect(() => {
-    if (!recording) return;
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.3, duration: 600, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
-      ])
-    );
-    pulse.start();
-    return () => pulse.stop();
-  }, [recording, pulseAnim]);
-
-  const startRecording = useCallback(async () => {
-    setShowAttach(false);
-    await delay(400);
-    try {
-      const perm = await requestRecordingPermissionsAsync();
-      if (!perm.granted) {
-        Alert.alert(
-          t("chats.room.alerts.permissionTitle"),
-          t("chats.room.alerts.permissionMicrophone")
-        );
+  const handleVoiceResult = useCallback(
+    (result: VoiceNoteResult) => {
+      setVoiceMode("idle");
+      if (result.recording) {
+        const { uri, durationMs, waveform } = result.recording;
+        void sendMediaMessage(uri, `voice_${Date.now()}.m4a`, "audio/mp4", "voice", {
+          durationMs,
+          waveform: waveformToMeta(waveform),
+          mimeType: "audio/mp4",
+        });
         return;
       }
-      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-      const rec = new AudioModule.AudioRecorder(RecordingPresets.HIGH_QUALITY);
-      await rec.prepareToRecordAsync();
-      rec.record();
-      setRecording(rec);
-      setRecordSecs(0);
-      recordTimerRef.current = setInterval(() => setRecordSecs((s) => s + 1), 1000);
-    } catch (e: any) {
-      Alert.alert(t("common.error"), e?.message ?? t("chats.room.alerts.couldNotStartRecording"));
-    }
-  }, [t]);
+      if (result.error === "permission") {
+        Alert.alert(
+          t("chats.room.alerts.permissionTitle"),
+          t("chats.room.alerts.permissionMicrophone"),
+          [
+            { text: t("common.cancel"), style: "cancel" },
+            {
+              text: t("chats.room.alerts.openSettings", { defaultValue: "Open Settings" }),
+              onPress: () => void Linking.openSettings(),
+            },
+          ]
+        );
+      } else if (result.error === "tooShort") {
+        setVoiceHint(true);
+      } else if (result.error === "record") {
+        Alert.alert(t("common.error"), result.message ?? t("chats.room.alerts.couldNotStartRecording"));
+      }
+    },
+    [sendMediaMessage, t]
+  );
 
-  const cancelRecording = useCallback(async () => {
-    if (recordTimerRef.current) clearInterval(recordTimerRef.current);
-    try { await recording?.stop(); } catch { /* already stopped */ }
-    setRecording(null);
-    setRecordSecs(0);
-  }, [recording]);
+  const voice = useVoiceNoteRecorder({ onResult: handleVoiceResult });
 
-  const finishRecording = useCallback(async () => {
-    if (recordTimerRef.current) clearInterval(recordTimerRef.current);
-    if (!recording) return;
-    try {
-      await recording.stop();
-      await setAudioModeAsync({ allowsRecording: false });
-      const uri = recording.uri;
-      setRecording(null);
-      setRecordSecs(0);
-      if (!uri) return;
-      await sendMediaMessage(uri, `voice_${Date.now()}.m4a`, "audio/mp4", "voice");
-    } catch (e: any) {
-      setRecording(null);
-      setRecordSecs(0);
-      Alert.alert(t("common.error"), e?.message ?? t("chats.room.alerts.couldNotSendVoice"));
-    }
-  }, [recording, sendMediaMessage, t]);
+  useEffect(() => {
+    if (!voiceHint) return;
+    const timer = setTimeout(() => setVoiceHint(false), 2200);
+    return () => clearTimeout(timer);
+  }, [voiceHint]);
+
+  /** "Voice" in the attach sheet: start a hands-free (locked) recording. */
+  const startLockedRecording = useCallback(async () => {
+    setShowAttach(false);
+    await delay(300);
+    setVoiceMode("locked");
+    await voice.start();
+    if (voice.stateRef.current !== "recording") setVoiceMode("idle");
+  }, [voice]);
+
+  const cancelVoiceRecording = useCallback(() => {
+    setVoiceMode("idle");
+    void voice.cancel();
+  }, [voice]);
+
+  const sendVoiceRecording = useCallback(() => {
+    haptics.press();
+    void voice.stop();
+  }, [voice]);
 
   const insertEmoji = useCallback((emoji: string) => setText((prev) => prev + emoji), []);
 
@@ -1070,6 +1213,9 @@ export function ChatRoomScreen({
           },
         });
       }
+    }
+
+    if (isMine) {
       actions.push({
         id: "delete",
         label: t("chats.room.actions.delete"),
@@ -1412,171 +1558,97 @@ export function ChatRoomScreen({
 
   // ─── Render message ─────────────────────────────────────────────────────────
 
+  const handleBubbleLongPress = useCallback((m: Message) => setActionMessage(m), []);
+  const handleOpenPdf = useCallback((uri: string, title: string) => setPdfViewer({ uri, title }), []);
+  const handleBubbleReact = useCallback(
+    (messageId: string, emoji: string) => {
+      applyReaction(messageId, emoji);
+      void reactToMessage(messageId, emoji).catch(() => {
+        queryClient.invalidateQueries({ queryKey: messagesKey });
+      });
+    },
+    [applyReaction, messagesKey, queryClient]
+  );
+
   const renderMessage = useCallback(
-    ({ item }: { item: Message }) => {
+    ({ item, first, last }: { item: Message; first: boolean; last: boolean }) => {
       const senderId = resolveSenderId(item.senderId);
       const isMine = senderId === currentUserId;
+
+      // Server-posted system cards (game plan ready) render centered, not as a bubble.
+      if (item.type === "system") {
+        if (isGamePlanMeta(item.meta)) {
+          return (
+            <GamePlanMessageCard
+              meta={item.meta}
+              createdAt={item.createdAt}
+              busy={gamePlanBusyId === item.meta.sessionId}
+              onOpen={openGamePlan}
+            />
+          );
+        }
+        return (
+          <View style={{ alignItems: "center", paddingHorizontal: space.md, marginVertical: space.sm }}>
+            <Text style={styles.bubbleTime}>{item.content}</Text>
+          </View>
+        );
+      }
+
       const senderLabel = isGroup
         ? isMine
           ? t("chats.room.you")
           : senderNameById.get(senderId) ?? t("chats.room.member")
         : null;
-      const mediaUri = resolveChatMediaUri(item.mediaUrl);
-      const mediaKind = inferChatMediaKind(item.type, item.mediaUrl);
-      const isHighlighted = item._id === highlightedMessageId;
-      const showTextFallback =
-        !mediaUri ||
-        (mediaKind === null && item.type !== "voice");
-
-      const replyPreview = item.replyToMessageId
-        ? displayMessages.find((m) => m._id === item.replyToMessageId)
+      const replyTarget = item.replyToMessageId ? messageById.get(item.replyToMessageId) : undefined;
+      const replyText = replyTarget
+        ? replyTarget.type === "text" || replyTarget.type === "system"
+          ? chatE2E.decryptForDisplay(replyTarget.content)
+          : getSearchableText(replyTarget)
         : null;
-      const reactionGroups = groupedReactions(item.reactions);
-
-      const onLongPressMsg = () => {
-        setActionMessage(item);
-      };
+      const replySender = replyTarget
+        ? resolveSenderId(replyTarget.senderId) === currentUserId
+          ? t("chats.room.you")
+          : isGroup
+            ? senderNameById.get(resolveSenderId(replyTarget.senderId)) ?? null
+            : partner?.fullname ?? null
+        : null;
 
       return (
-        <View style={[styles.messageRow, isMine ? styles.messageRowMine : styles.messageRowTheirs]}>
-          <View
-            style={[
-              styles.messageColumn,
-              isMine ? styles.messageColumnMine : styles.messageColumnTheirs,
-            ]}
-          >
-          {senderLabel ? (
-            <Text style={[styles.senderName, isMine && styles.senderNameMine]}>{senderLabel}</Text>
-          ) : null}
-          <Pressable
-            style={styles.bubblePressable}
-            onLongPress={onLongPressMsg}
-            onPress={
-              isMine && item.status === "failed"
-                ? () => void retryFailedMessage(item)
-                : undefined
-            }
-          >
-          <View
-            style={[
-              styles.bubble,
-              isMine ? styles.bubbleMine : styles.bubbleTheirs,
-              isHighlighted && styles.bubbleHighlight,
-            ]}
-          >
-          {item.forwardedFromMessageId ? (
-            <Text style={[styles.forwardedLabel, isMine && styles.bubbleTimeMine]}>
-              {t("chats.room.forwarded")}
-            </Text>
-          ) : null}
-          {replyPreview ? (
-            <View style={styles.replyQuote}>
-              <Text style={styles.replyQuoteText} numberOfLines={2}>
-                {chatE2E.decryptForDisplay(replyPreview.content)}
-              </Text>
-            </View>
-          ) : null}
-          {mediaKind === "image" && mediaUri ? (
-            <Pressable onPress={() => openMediaViewer(item._id)}>
-              <Image source={{ uri: mediaUri }} style={styles.mediaThumbnail} resizeMode="cover" />
-            </Pressable>
-          ) : mediaKind === "video" && mediaUri ? (
-            <ChatVideoThumbnail
-              uri={mediaUri}
-              style={styles.videoContainer}
-              isMine={isMine}
-              onPress={() => openMediaViewer(item._id)}
-            />
-          ) : item.type === "voice" && mediaUri ? (
-            <>
-              <VoicePlayer uri={mediaUri} isMine={isMine} />
-              {item.transcript ? (
-                <Text style={[styles.transcriptText, isMine && styles.bubbleTimeMine]}>
-                  {item.transcript}
-                </Text>
-              ) : item.transcriptStatus === "pending" ? (
-                <Text style={[styles.transcriptText, isMine && styles.bubbleTimeMine]}>
-                  {t("chats.room.transcribing")}
-                </Text>
-              ) : null}
-            </>
-          ) : item.type === "file" && mediaUri ? (
-            <Pressable
-              style={styles.fileCard}
-              onPress={() =>
-                setPdfViewer({
-                  uri: mediaUri,
-                  title: item.content || t("chats.room.mediaFile", { defaultValue: "PDF document" }),
-                })
-              }
-            >
-              <Icon name="document-text-outline" size={28} color={isMine ? themeColors.brandTextOn : themeColors.brandNavy} />
-              <Text style={[styles.fileName, isMine && styles.bubbleTextMine]} numberOfLines={2}>
-                {item.content || t("chats.room.mediaFile", { defaultValue: "PDF document" })}
-              </Text>
-            </Pressable>
-          ) : showTextFallback ? (
-            <Text style={[styles.bubbleText, isMine && styles.bubbleTextMine]}>
-              {mediaKind === "video" && !mediaUri ? t("chats.room.messageFallbackVideo") : item.content}
-            </Text>
-          ) : null}
-          <View style={styles.bubbleFooter}>
-            <Text style={[styles.bubbleTime, isMine && styles.bubbleTimeMine]}>
-              {item.editedAt ? t("chats.room.editedPrefix") : ""}
-              {formatTime(item.createdAt)}
-            </Text>
-            {isMine && !isGroup && (
-              <ChatMessageStatus
-                status={item.status}
-                pending={item.pending || item.status === "sending"}
-                failed={item.status === "failed"}
-                isMine={isMine}
-              />
-            )}
-          </View>
-          {isMine && item.status === "failed" ? (
-            <Text style={styles.failedHint}>{t("chats.room.tapToRetry")}</Text>
-          ) : null}
-          </View>
-          </Pressable>
-          {reactionGroups.length > 0 ? (
-            <View style={[styles.reactionRow, isMine && styles.reactionRowMine]}>
-              {reactionGroups.map(({ emoji, count }) => (
-                <Pressable
-                  key={emoji}
-                  style={[styles.reactionChip, isMine && styles.reactionChipMine]}
-                  onPress={() => {
-                    applyReaction(item._id, emoji);
-                    void reactToMessage(item._id, emoji).catch(() => {
-                      queryClient.invalidateQueries({ queryKey: messagesKey });
-                    });
-                  }}
-                >
-                  <Text style={styles.reactionEmoji}>{emoji}</Text>
-                  {count > 1 ? <Text style={styles.reactionCount}>{count}</Text> : null}
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-          </View>
-        </View>
+        <MessageBubble
+          item={item}
+          styles={styles}
+          isMine={isMine}
+          isGroup={isGroup}
+          senderLabel={senderLabel}
+          isHighlighted={item._id === highlightedMessageId}
+          isFirst={first}
+          isLast={last}
+          replyText={replyText}
+          replySender={replySender}
+          onLongPress={handleBubbleLongPress}
+          onRetry={retryFailedMessage}
+          onOpenMedia={openMediaViewer}
+          onOpenPdf={handleOpenPdf}
+          onReact={handleBubbleReact}
+        />
       );
     },
     [
-      applyReaction,
-      conversationId,
+      chatE2E,
       currentUserId,
-      displayMessages,
+      gamePlanBusyId,
+      handleBubbleLongPress,
+      handleBubbleReact,
+      handleOpenPdf,
       highlightedMessageId,
       isGroup,
-      messagesKey,
+      messageById,
+      openGamePlan,
       openMediaViewer,
-      pinnedMessage?._id,
-      queryClient,
+      partner?.fullname,
       retryFailedMessage,
-      chatE2E,
       senderNameById,
-      resolveSenderId,
+      styles,
       t,
     ]
   );
@@ -1586,7 +1658,7 @@ export function ChatRoomScreen({
       if (item.rowType === "day") {
         return <ChatDaySeparator label={item.title} />;
       }
-      return renderMessage({ item: item.message });
+      return renderMessage({ item: item.message, first: item.first, last: item.last });
     },
     [renderMessage]
   );
@@ -1610,21 +1682,23 @@ export function ChatRoomScreen({
     [searchHits]
   );
 
+  // Priority: queued > typing > (group) members > online > last seen > encryption status.
+  // Encryption status used to outrank presence, hiding "Online" in every E2E chat.
   const headerSubtitle = pendingSendCount > 0
     ? t("chats.room.queued", { count: pendingSendCount })
-    : isGroup
-    ? t("chats.room.members", { count: liveMemberCount || memberCount || 0 })
     : partnerTyping
       ? t("chats.room.typing")
-      : chatE2E.isE2EActive
-        ? t("chats.room.e2eEncrypted")
-        : !isGroup && chatE2E.ready && !chatE2E.canEncrypt
-          ? t("chats.room.notEncrypted")
-          : partnerOnline
-            ? t("chats.room.online")
-            : partnerLastSeen
-              ? t("chats.room.lastSeen", { time: formatLastSeenRelative(partnerLastSeen, t) })
-              : "";
+      : isGroup
+        ? t("chats.room.members", { count: liveMemberCount || memberCount || 0 })
+        : partnerOnline
+          ? t("chats.room.online")
+          : partnerLastSeen
+            ? t("chats.room.lastSeen", { time: formatLastSeenRelative(partnerLastSeen, t) })
+            : chatE2E.isE2EActive
+              ? t("chats.room.e2eEncrypted")
+              : chatE2E.ready && !chatE2E.canEncrypt
+                ? t("chats.room.notEncrypted")
+                : "";
 
   const openPartnerProfile = useCallback(() => {
     if (isGroup) {
@@ -1649,7 +1723,13 @@ export function ChatRoomScreen({
           },
         ]}
       >
-        <Pressable onPress={onGoBack} hitSlop={12} style={styles.backBtn}>
+        <Pressable
+          onPress={onGoBack}
+          hitSlop={12}
+          style={styles.backBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.back", { defaultValue: "Back" })}
+        >
           <Icon name="chevron-back" size={26} color={themeColors.text} />
         </Pressable>
         <Pressable
@@ -1694,7 +1774,13 @@ export function ChatRoomScreen({
         >
           <Icon name="calendar-outline" size={20} color={themeColors.textMuted} />
         </Pressable>
-        <Pressable onPress={handleProfileAction} hitSlop={10} style={styles.headerMore}>
+        <Pressable
+          onPress={handleProfileAction}
+          hitSlop={10}
+          style={styles.headerMore}
+          accessibilityRole="button"
+          accessibilityLabel={t("chats.room.moreOptionsA11y", { defaultValue: "More options" })}
+        >
           <Icon name="ellipsis-vertical" size={20} color={themeColors.textMuted} />
         </Pressable>
       </View>
@@ -1730,12 +1816,17 @@ export function ChatRoomScreen({
                     {chatE2E.decryptForDisplay(replyTo.content)}
                   </Text>
                 </View>
-                <Pressable onPress={() => setReplyTo(null)} hitSlop={8}>
+                <Pressable
+                  onPress={() => setReplyTo(null)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("chats.room.cancelReplyA11y", { defaultValue: "Cancel reply" })}
+                >
                   <Icon name="close-circle" size={22} color={themeColors.textMuted} />
                 </Pressable>
               </View>
             ) : null}
-            {showEmoji && !recording && (
+            {showEmoji && voiceMode === "idle" && (
               <View style={styles.emojiTray}>
                 <ScrollView
                   horizontal
@@ -1752,27 +1843,12 @@ export function ChatRoomScreen({
               </View>
             )}
 
-            {recording ? (
-              <View style={styles.recordBar}>
-                <Animated.View style={[styles.recordDot, { transform: [{ scale: pulseAnim }] }]} />
-                <Text style={styles.recordTime}>{formatDuration(recordSecs * 1000)}</Text>
-                <Text style={styles.recordLabel}>{t("chats.room.recording")}</Text>
-                <View style={{ flex: 1 }} />
-                <Pressable onPress={cancelRecording} hitSlop={10} style={styles.recordCancel}>
-                  <Icon name="trash-outline" size={22} color={themeColors.danger} />
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    haptics.press();
-                    void finishRecording();
-                  }}
-                  hitSlop={10}
-                  style={styles.recordSend}
-                >
-                  <Icon name="send" size={20} color={themeColors.brandTextOn} />
-                </Pressable>
-              </View>
-            ) : (
+            {voiceHint ? (
+              <Text style={styles.voiceHint} accessibilityLiveRegion="polite">
+                {t("chats.room.voice.holdHint", { defaultValue: "Hold to record, release to send" })}
+              </Text>
+            ) : null}
+            <View style={styles.inputWrap}>
               <View style={styles.inputBar}>
                 {rateLimited ? (
                   <View style={styles.limitedBar}>
@@ -1788,6 +1864,8 @@ export function ChatRoomScreen({
                       }}
                       hitSlop={8}
                       style={styles.iconBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("chats.room.attachA11y", { defaultValue: "Attach" })}
                     >
                       <Icon name="add-circle-outline" size={26} color={themeColors.brandNavy} />
                     </Pressable>
@@ -1803,6 +1881,8 @@ export function ChatRoomScreen({
                       }}
                       hitSlop={8}
                       style={styles.iconBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("chats.room.emojiA11y", { defaultValue: "Emoji" })}
                     >
                       <Icon
                         name={showEmoji ? "happy" : "happy-outline"}
@@ -1823,33 +1903,42 @@ export function ChatRoomScreen({
                     {text.trim() ? (
                       <Pressable
                         style={styles.sendBtn}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("chats.room.sendA11y", { defaultValue: "Send message" })}
                         onPress={() => {
                           haptics.press();
                           void sendMessage();
                         }}
-                        disabled={isSendingMessage}
                       >
-                        {isSendingMessage ? (
-                          <ActivityIndicator size={16} color={themeColors.brandTextOn} />
-                        ) : (
-                          <Icon name="send" size={18} color={themeColors.brandTextOn} />
-                        )}
+                        <Icon name="send" size={18} color={themeColors.brandTextOn} />
                       </Pressable>
                     ) : (
-                      <Pressable
-                        style={styles.iconBtn}
-                        onPress={() => {
-                          haptics.tap();
-                          void startRecording();
-                        }}
-                      >
-                        <Icon name="mic-outline" size={26} color={themeColors.brandNavy} />
-                      </Pressable>
+                      <VoiceMicButton
+                        recorder={voice}
+                        mode={voiceMode}
+                        setMode={setVoiceMode}
+                        cancelProgress={voiceCancelProgress}
+                        lockProgress={voiceLockProgress}
+                        accessibilityLabel={t("chats.room.voice.micA11y", {
+                          defaultValue: "Record voice message. Hold to record, release to send, or double tap to start.",
+                        })}
+                      />
                     )}
                   </>
                 )}
               </View>
-            )}
+              {voiceMode !== "idle" ? (
+                <VoiceRecordingOverlay
+                  mode={voiceMode}
+                  subscribeTick={voice.subscribeTick}
+                  maxDurationMs={voice.maxDurationMs}
+                  finalizing={voice.state === "finalizing"}
+                  cancelProgress={voiceCancelProgress}
+                  onCancel={cancelVoiceRecording}
+                  onSend={sendVoiceRecording}
+                />
+              ) : null}
+            </View>
           </View>
         }
       >
@@ -1865,6 +1954,20 @@ export function ChatRoomScreen({
         )}
         {messagesLoading && allMessages.length === 0 ? (
           <ChatMessageListSkeleton rows={7} />
+        ) : messagesError && allMessages.length === 0 ? (
+          <View style={styles.emptyChat}>
+            <Text style={styles.emptyChatText}>
+              {t("chats.room.loadError", { defaultValue: "Couldn't load messages." })}
+            </Text>
+            <Pressable
+              style={styles.retryLoadBtn}
+              onPress={() => void refetchMessages()}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.retry", { defaultValue: "Retry" })}
+            >
+              <Text style={styles.retryLoadText}>{t("common.retry", { defaultValue: "Retry" })}</Text>
+            </Pressable>
+          </View>
         ) : (
           <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
             <FlashList
@@ -1872,7 +1975,11 @@ export function ChatRoomScreen({
               data={chatListRows}
               keyExtractor={(item) => item.key}
               renderItem={renderChatRow}
-              getItemType={(item) => item.rowType}
+              // Per-type recycling pools: a voice row must never be recycled into a text/image
+              // row (or another voice row's player) — VoicePlayer holds native player state.
+              getItemType={(item) => (item.rowType === "day" ? "day" : `m-${item.message.type}`)}
+              onScroll={onMessageListScroll}
+              scrollEventThrottle={64}
               maintainVisibleContentPosition={{
                 startRenderingFromBottom: true,
                 autoscrollToBottomThreshold: 0.2,
@@ -1898,6 +2005,25 @@ export function ChatRoomScreen({
             />
           </TouchableWithoutFeedback>
         )}
+        {showJumpToLatest ? (
+          <Pressable
+            style={styles.jumpToLatest}
+            onPress={jumpToLatest}
+            accessibilityRole="button"
+            accessibilityLabel={
+              unseenBelow > 0
+                ? t("chats.room.newMessagesJump", { defaultValue: "{{count}} new messages, jump to latest", count: unseenBelow })
+                : t("chats.room.jumpToLatest", { defaultValue: "Jump to latest message" })
+            }
+          >
+            <Icon name="chevron-down" size={22} color={themeColors.brandNavy} />
+            {unseenBelow > 0 ? (
+              <View style={styles.jumpBadge}>
+                <Text style={styles.jumpBadgeText}>{unseenBelow > 99 ? "99+" : unseenBelow}</Text>
+              </View>
+            ) : null}
+          </Pressable>
+        ) : null}
       </KeyboardStickyComposerLayout>
 
       <Modal visible={!!editTarget} transparent animationType="fade" onRequestClose={() => setEditTarget(null)}>
@@ -1928,15 +2054,6 @@ export function ChatRoomScreen({
           </View>
         </View>
       </Modal>
-
-      {/* Upload overlay */}
-      {uploading && (
-        <View style={styles.uploadingOverlay}>
-          <View style={styles.uploadingCard}>
-            <ActivityIndicator color={themeColors.brandNavy} size="large" />
-          </View>
-        </View>
-      )}
 
       {/* Attachment sheet */}
       <Modal visible={showAttach} transparent animationType="fade" onRequestClose={() => setShowAttach(false)}>
@@ -1971,7 +2088,7 @@ export function ChatRoomScreen({
               </View>
               <Text style={styles.sheetLabel}>{t("chats.room.mediaFile", { defaultValue: "PDF" })}</Text>
             </Pressable>
-            <Pressable style={styles.sheetOption} onPress={startRecording}>
+            <Pressable style={styles.sheetOption} onPress={() => void startLockedRecording()}>
               <View style={[styles.sheetIcon, { backgroundColor: themeColors.danger }]}>
                 <Icon name="mic-outline" size={28} color={themeColors.brandTextOn} />
               </View>
@@ -1995,6 +2112,7 @@ export function ChatRoomScreen({
         title={pdfViewer?.title ?? t("chats.room.mediaFile", { defaultValue: "PDF document" })}
         mode="pdf"
       />
+      {gamePlanViewer}
 
       {/* User profile modal */}
       <Modal visible={showProfile} transparent animationType="slide" onRequestClose={() => setShowProfile(false)}>

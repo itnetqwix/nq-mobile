@@ -14,7 +14,10 @@ import {
 } from "../../home/api/homeApi";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { reportLiveLessonJourneyEvent, reportOpsEvent } from "../../ops/opsEventsApi";
-import { SESSION_DEPARTURE_SOCKET_EVENTS } from "../../../lib/sessions/sessionContract";
+import {
+  GAME_PLAN_SOCKET_EVENTS,
+  SESSION_DEPARTURE_SOCKET_EVENTS,
+} from "../../../lib/sessions/sessionContract";
 import { patchSessionInQueryCaches } from "../../../lib/queryInvalidation";
 import {
   partnerChoseStayToastBody,
@@ -111,6 +114,26 @@ export function useMeetingPostCallFlow({
       setHandoffLoading(false);
     }
   }, [lessonId]);
+
+  // The stitched PDF usually lands after the handoff sheet opens; refresh the
+  // summary silently so the "Open game plan" link appears without a reopen.
+  useEffect(() => {
+    if (!handoffOpen || !socket || !lessonId) return;
+    const refresh = (payload?: { sessionId?: string }) => {
+      if (payload?.sessionId && String(payload.sessionId) !== String(lessonId)) return;
+      void fetchSessionHandoffSummary(lessonId)
+        .then((summary) => setHandoffSummary(summary))
+        .catch(() => {
+          /* keep the last good summary */
+        });
+    };
+    socket.on(GAME_PLAN_SOCKET_EVENTS.SHARED, refresh);
+    socket.on(GAME_PLAN_SOCKET_EVENTS.PDF_READY, refresh);
+    return () => {
+      socket.off(GAME_PLAN_SOCKET_EVENTS.SHARED, refresh);
+      socket.off(GAME_PLAN_SOCKET_EVENTS.PDF_READY, refresh);
+    };
+  }, [handoffOpen, socket, lessonId]);
 
   const continueAfterWrapUp = useCallback(async () => {
     setWrapUpOpen(false);

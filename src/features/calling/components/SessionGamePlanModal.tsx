@@ -84,8 +84,6 @@ import {
 import { shouldGenerateClientGamePlanPdf, shouldUseServerGamePlanPdfStitch } from "../gamePlanPdfStrategy";
 import { isPdfPrintAvailable, printHtmlToPdfFile } from "../pdfPrint";
 import { sendChatTextMessage } from "../../chats/lib/sendChatText";
-import { sendChatFileMessage } from "../../chats/lib/sendChatText";
-import { abortChatMediaUpload, getPresignedUploadUrl, uploadToS3 } from "../../chats/lib/mediaSendUtils";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   pageSheetKeyboardOffset,
@@ -828,35 +826,17 @@ export function SessionGamePlanModal({
     }
   };
 
+  /**
+   * The server posts the "Game plan ready" card (with the viewer link) to both
+   * participants once the PDF exists, so chat only carries the coach's own notes.
+   */
   const sendSummaryToChat = useCallback(
-    async (heading: string, notes: string, pdfUri?: string | null) => {
-      const lines = [
-        `📋 Game plan: ${heading}`,
-        notes.trim() ? notes.trim() : null,
-        reportItems.length > 0
-          ? `${reportItems.length} screenshot(s) saved to your locker.`
-          : null,
-      ].filter(Boolean);
-      if (!pdfUri) {
-        await sendChatTextMessage({ receiverId: traineeId, content: lines.join("\n\n") });
-        return;
-      }
-      let key: string | undefined;
-      try {
-        const upload = await getPresignedUploadUrl(`game-plan-${Date.now()}.pdf`, "application/pdf");
-        key = upload.key;
-        await uploadToS3(upload.uploadUrl, pdfUri, "application/pdf");
-        await sendChatFileMessage({
-          receiverId: traineeId,
-          content: `${heading}.pdf`,
-          mediaUrl: upload.mediaUrl,
-        });
-      } catch (error) {
-        await abortChatMediaUpload(key);
-        throw error;
-      }
+    async (notes: string) => {
+      const trimmed = notes.trim();
+      if (!trimmed) return;
+      await sendChatTextMessage({ receiverId: traineeId, content: trimmed });
     },
-    [traineeId, reportItems.length]
+    [traineeId]
   );
 
   const save = async (publish: boolean, alsoSendToChat = false) => {
@@ -899,7 +879,6 @@ export function SessionGamePlanModal({
 
       let pdfAttached = false;
       let uploadedPdfKey: string | null = null;
-      let chatPdfUri: string | null = null;
       const payloadItems = toReportDataPayload(items);
       const serverStitchFallback = shouldUseServerGamePlanPdfStitch(payloadItems);
       const tryClientPdf = shouldGenerateClientGamePlanPdf(payloadItems);
@@ -909,7 +888,6 @@ export function SessionGamePlanModal({
         if (tryClientPdf) {
           try {
             const { uri: pdfUri } = await buildPlanPdf();
-            chatPdfUri = pdfUri;
             let pdfBytes = 0;
             try {
               const info = await FileSystem.getInfoAsync(pdfUri);
@@ -1014,7 +992,7 @@ export function SessionGamePlanModal({
 
       if (publish && alsoSendToChat) {
         try {
-          await sendSummaryToChat(planTitle, planTopic, chatPdfUri);
+          await sendSummaryToChat(planTopic);
         } catch {
           Alert.alert(
             publish ? t("calling.gamePlan.published") : t("calling.gamePlan.draftSaved"),

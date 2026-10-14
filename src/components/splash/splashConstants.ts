@@ -1,13 +1,17 @@
 import { splashColors } from "../../theme/splashColors";
 
-/** Minimum time the branded splash stays visible: long enough for the logo, tagline and progress to play out. */
-export const SPLASH_MIN_DISPLAY_MS = 2000;
+/** Minimum time the branded splash stays visible: long enough for the finger snap, logo reveal, tagline and progress to play out. */
+export const SPLASH_MIN_DISPLAY_MS = 1800;
 
 /** Hard cap — never block launch longer than this. */
 export const SPLASH_MAX_WAIT_MS = 8_000;
 
-/** Exit fade before revealing the app shell. */
-export const SPLASH_EXIT_ANIMATION_MS = 360;
+/** Iris reveal of the splash over the already-mounted app (see `REVEAL_MS` in splashMotion). */
+export const SPLASH_EXIT_ANIMATION_MS = 800;
+
+/** Backdrop gradient (top → bottom). The JS backdrop and the Skia iris overlay must use the same stops. */
+export const SPLASH_GRADIENT_COLORS = [splashColors.bgLightTop, splashColors.bgLight, "#D3E4FF"] as const;
+export const SPLASH_GRADIENT_STOPS = [0, 0.55, 1] as const;
 
 /** Cold-start splash — light brand wash (not dark navy). */
 export const SPLASH_BG_LIGHT = splashColors.bgLight;

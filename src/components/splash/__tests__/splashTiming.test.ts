@@ -6,17 +6,17 @@ import {
 } from "../splashConstants";
 
 describe("splash timing", () => {
-  it("holds the branded splash for two seconds", () => {
-    expect(SPLASH_MIN_DISPLAY_MS).toBe(2000);
+  it("holds the branded splash long enough for the full snap sequence", () => {
+    expect(SPLASH_MIN_DISPLAY_MS).toBe(1800);
   });
 
   it("keeps holding when the app is ready early", () => {
-    expect(splashRemainingMs(100)).toBe(1900);
-    expect(splashRemainingMs(0)).toBe(2000);
+    expect(splashRemainingMs(100)).toBe(1700);
+    expect(splashRemainingMs(0)).toBe(1800);
   });
 
   it("exits immediately once the minimum has passed (slow boot is not delayed further)", () => {
-    expect(splashRemainingMs(2000)).toBe(0);
+    expect(splashRemainingMs(1800)).toBe(0);
     expect(splashRemainingMs(5000)).toBe(0);
   });
 

@@ -56,11 +56,23 @@ export function ChatNotificationBridge() {
       // the source of truth here, not the 25s conversations poll. We still
       // invalidate below so a full refetch reconciles anything the patch
       // couldn't express (e.g. a conversation this cache page hadn't seen).
+      // Only suppress the in-app toast when this conversation is *actually*
+      // on screen right now. `activeChatConversation` is set for the
+      // lifetime of the focused ChatRoomScreen, which survives backgrounding
+      // — without the AppState check, a backgrounded app with a stale
+      // "active" conversation would swallow the socket-side notification
+      // and the user would never learn a message arrived.
+      const onScreen =
+        AppState.currentState === "active" &&
+        getActiveChatConversation() === conversationId;
       bumpConversationOnIncoming(queryClient, {
         conversationId,
         senderId,
         lastMessage: messagePreview(msg),
         createdAt: String(msg.createdAt ?? ""),
+        // The open thread marks it read immediately; counting it first made the unread
+        // badge (and app icon) blip +1 until the next refetch corrected it.
+        countUnread: !onScreen,
       });
       void queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
       if (messageId) {
@@ -69,18 +81,7 @@ export function ChatNotificationBridge() {
         });
       }
 
-      // Only suppress the in-app toast when this conversation is *actually*
-      // on screen right now. `activeChatConversation` is set for the
-      // lifetime of the mounted ChatRoomScreen, which survives backgrounding
-      // — without the AppState check, a backgrounded app with a stale
-      // "active" conversation would swallow the socket-side notification
-      // and the user would never learn a message arrived.
-      if (
-        AppState.currentState === "active" &&
-        getActiveChatConversation() === conversationId
-      ) {
-        return;
-      }
+      if (onScreen) return;
 
       const dedupeKey = messageId || `${conversationId}:${String(msg.createdAt ?? "")}`;
       const now = Date.now();

@@ -23,6 +23,8 @@ export type ChatSendPayload = {
   fileName?: string | null;
   mimeType?: string | null;
   mediaS3Key?: string | null;
+  /** Media descriptors, e.g. voice `{ durationMs, waveform }`. Server whitelists the keys. */
+  meta?: Record<string, unknown> | null;
 };
 
 export type ChatSendResult =
@@ -46,6 +48,7 @@ export async function postChatMessage(
       content: payload.content,
       type: payload.type,
       mediaUrl: payload.mediaUrl ?? undefined,
+      meta: payload.meta ?? undefined,
       replyToMessageId: payload.replyToMessageId ?? undefined,
       clientMessageId: payload.clientMessageId,
     });
@@ -67,6 +70,7 @@ export async function postChatMessage(
         fileName: payload.fileName ?? null,
         mimeType: payload.mimeType ?? null,
         mediaS3Key: payload.mediaS3Key ?? null,
+        meta: payload.meta ?? null,
         replyToMessageId: payload.replyToMessageId ?? null,
         enqueuedAt: Date.now(),
         attempts: 0,

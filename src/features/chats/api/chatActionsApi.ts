@@ -152,10 +152,12 @@ export const CHAT_MESSAGES_PAGE_SIZE = 50;
 export async function fetchChatMessagesPage(
   conversationId: string,
   page = 1,
-  limit = CHAT_MESSAGES_PAGE_SIZE
+  limit = CHAT_MESSAGES_PAGE_SIZE,
+  /** Pass false while the thread isn't visible so the fetch doesn't send read receipts. */
+  markRead = true
 ): Promise<ChatMessageRow[]> {
   const res = await apiClient.get(API_ROUTES.chat.messages(conversationId), {
-    params: { page, limit },
+    params: markRead ? { page, limit } : { page, limit, markRead: 0 },
   });
   const body = (res as any)?.data ?? res;
   return (body?.data ?? body?.result ?? []) as ChatMessageRow[];

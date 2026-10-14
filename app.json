@@ -31,7 +31,7 @@
           }
         },
         "NSCameraUsageDescription": "NetQwix needs camera access so you can join lessons over video.",
-        "NSMicrophoneUsageDescription": "NetQwix needs microphone access so you can talk to your coach or trainee during a lesson.",
+        "NSMicrophoneUsageDescription": "NetQwix needs microphone access so you can talk to your coach or trainee during a lesson and send voice messages to Zizzy.",
         "NSBluetoothPeripheralUsageDescription": "NetQwix uses Bluetooth so you can answer calls on connected headphones.",
         "NSBluetoothAlwaysUsageDescription": "NetQwix uses Bluetooth to connect to wireless headsets and speakers during coaching sessions.",
         "UIBackgroundModes": [
@@ -94,7 +94,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#E8F1FF",
-          "image": "./assets/netqwix_logo-fulll.png",
+          "image": "./assets/splash-logo-native.png",
           "imageWidth": 220,
           "resizeMode": "contain"
         }
@@ -117,7 +117,7 @@
         "@config-plugins/react-native-webrtc",
         {
           "cameraPermission": "NetQwix needs camera access so you can join lessons over video.",
-          "microphonePermission": "NetQwix needs microphone access so you can talk to your coach or trainee during a lesson."
+          "microphonePermission": "NetQwix needs microphone access so you can talk to your coach or trainee during a lesson and send voice messages to Zizzy."
         }
       ],
       [

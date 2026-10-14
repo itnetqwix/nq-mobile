@@ -18,4 +18,14 @@ export type ChatMessage = {
   forwardedFromMessageId?: string | null;
   transcript?: string | null;
   transcriptStatus?: string | null;
+  /**
+   * Typed payload. Voice/media: `durationMs`, `waveform`, `fileName`, `mimeType`.
+   * Server system cards: `kind: "game_plan"` (see `GamePlanChatMeta`).
+   */
+  meta?: Record<string, unknown> | null;
+  /**
+   * Client-only: the local file behind an optimistic/failed media bubble, so retry can
+   * re-upload it. Never sent to or returned by the server.
+   */
+  _local?: { fileUri: string; fileName: string; mimeType: string } | null;
 };

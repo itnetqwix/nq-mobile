@@ -10,6 +10,18 @@ export const introImages = {
   live: require("../../assets/intro/intro-live.png"),
 } as const;
 
+/**
+ * The full logo sliced into its own transparent layers (see `components/splash/logoPieces.ts`) so the
+ * splash can animate the real artwork: the snapping hand, its three stars and the NETQWIX wordmark.
+ */
+export const logoPieceImages = {
+  hand: require("../../assets/logo/logo-hand.png"),
+  red: require("../../assets/logo/logo-red.png"),
+  blue: require("../../assets/logo/logo-blue.png"),
+  green: require("../../assets/logo/logo-green.png"),
+  wordmark: require("../../assets/logo/logo-wordmark.png"),
+} as const;
+
 export const brandImages = {
   /** Pin badge — sidebar toggle, home nav title */
   netqwixMark: require("../../assets/netqwix_logo.png"),

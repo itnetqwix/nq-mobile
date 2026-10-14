@@ -4,6 +4,7 @@ import {
   Alert,
   FlatList,
   Keyboard,
+  Linking,
   Platform,
   Pressable,
   StyleSheet,
@@ -16,15 +17,21 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { KeyboardStickyComposerLayout } from "../../components/ui";
+import { ZizzyMark } from "../../components/brand/ZizzyMark";
 import { useAuth } from "../auth/context/AuthContext";
 import {
   appendAiMessage,
   clearAiHistory,
   loadAiHistory,
   setAiHistory,
+  type StoredAiAudio,
   type StoredAiMessage,
 } from "./aiHistoryStore";
-import { useVoiceInput } from "./useVoiceInput";
+import { useVoiceRecorder, type VoiceRecording } from "./useVoiceRecorder";
+import { VoiceRecorderBar } from "./VoiceRecorderBar";
+import { VoiceMessageBubble } from "./VoiceMessageBubble";
+import { persistVoiceClip } from "./aiVoiceFiles";
+import { encodeWaveform } from "./voiceWaveform";
 import { haptics } from "../../lib/haptics";
 import {
   describeAiAction,
@@ -39,7 +46,7 @@ import {
 } from "./parseChatAssistantResponse";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import { Icon } from "@/components/ui";
-import { sendAssistantMessages } from "./aiApi";
+import { sendAssistantMessages, transcribeAudio } from "./aiApi";
 
 type Message = {
   id: string;
@@ -48,6 +55,10 @@ type Message = {
   timestamp: Date;
   /** Optional structured actions parsed from the assistant response. */
   actions?: AiAction[];
+  /** Voice message: `content` holds the transcript once it arrives. */
+  kind?: "voice";
+  audio?: StoredAiAudio;
+  transcriptStatus?: "pending" | "done" | "failed";
 };
 
 /**
@@ -75,11 +86,24 @@ function welcomeMessage(t: (key: string) => string): Message {
 
 function toStored(m: Message): StoredAiMessage | null {
   if (m.id === "welcome" || m.id.startsWith("error-")) return null;
-  return { id: m.id, role: m.role, content: m.content, ts: m.timestamp.getTime() };
+  const base: StoredAiMessage = { id: m.id, role: m.role, content: m.content, ts: m.timestamp.getTime() };
+  if (m.kind === "voice") {
+    return { ...base, kind: "voice", audio: m.audio, transcriptStatus: m.transcriptStatus };
+  }
+  return base;
 }
 
 function fromStored(s: StoredAiMessage): Message {
-  return { id: s.id, role: s.role, content: s.content, timestamp: new Date(s.ts) };
+  const base: Message = { id: s.id, role: s.role, content: s.content, timestamp: new Date(s.ts) };
+  // Without its audio file a voice message is just its transcript.
+  if (s.kind !== "voice" || !s.audio) return base;
+  return {
+    ...base,
+    kind: "voice",
+    audio: s.audio,
+    // A transcription that was in flight when the app closed never finished; let the user retry it.
+    transcriptStatus: s.transcriptStatus === "pending" ? "failed" : s.transcriptStatus,
+  };
 }
 
 function useAiAssistantStyles() {
@@ -96,16 +120,16 @@ function useAiAssistantStyles() {
       },
       backButton: { width: 40, alignItems: "flex-start" },
       headerRightBtn: { width: 40, alignItems: "flex-end" },
-      headerCenter: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center" },
-      headerIconWrap: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        backgroundColor: palette.brandAccentSubtle,
+      /** Zizzy's logo and name sit at the left, right after the back button. */
+      headerBrand: {
+        flex: 1,
+        flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
-        marginRight: 10,
+        justifyContent: "flex-start",
+        marginStart: space.xs,
+        gap: 10,
       },
+      headerTextBlock: { flex: 1, alignItems: "flex-start" },
       headerTitle: { ...typography.titleSm, color: palette.brandTextOn },
       headerSubtitle: { ...typography.caption, color: palette.brandTextOn, opacity: 0.7 },
       messageList: { paddingHorizontal: space.sm, paddingTop: space.sm, paddingBottom: space.sm },
@@ -140,14 +164,6 @@ function useAiAssistantStyles() {
       aiIconRow: {
         flexDirection: "row",
         alignItems: "center",
-      },
-      aiIcon: {
-        width: 22,
-        height: 22,
-        borderRadius: 11,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: palette.brandAccentSubtle,
       },
       actionRow: {
         flexDirection: "row",
@@ -241,7 +257,7 @@ function useAiAssistantStyles() {
 }
 
 export default function AIAssistantScreen({ onClose }: { onClose?: () => void }) {
-  const { t  } = useAppTranslation();
+  const { t, i18n } = useAppTranslation();
   const colors = useThemeColors();
   const styles = useAiAssistantStyles();
   const insets = useSafeAreaInsets();
@@ -254,7 +270,19 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
   const [inputText, setInputText] = useState("");
   const [loading, setLoading] = useState(false);
   const [hydrating, setHydrating] = useState(true);
+  /** True while a voice message is being transcribed (typing and recording are paused). */
+  const [voiceBusy, setVoiceBusy] = useState(false);
   const flatListRef = useRef<FlatList<Message>>(null);
+  const mountedRef = useRef(true);
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -275,32 +303,17 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
     };
   }, [userId, t]);
 
-  const sendMessage = useCallback(
-    async (text: string) => {
-      if (!text.trim() || loading) return;
-
-      const userMsg: Message = {
-        id: `user-${Date.now()}`,
-        role: "user",
-        content: text.trim(),
-        timestamp: new Date(),
-      };
-
-      const newMessages = [...messages, userMsg];
-      setMessages(newMessages);
-      setInputText("");
+  /** Ask Zizzy for a reply to `history` (which already ends with the user's message). */
+  const requestReply = useCallback(
+    async (history: Message[]) => {
       setLoading(true);
-      haptics.press();
-      const userStored = toStored(userMsg);
-      if (userStored) void appendAiMessage(userId, userStored);
-
       try {
-        const history = buildChatHistoryForApi(newMessages);
-        if (history.length === 0) {
+        const apiHistory = buildChatHistoryForApi(history);
+        if (apiHistory.length === 0) {
           throw new Error("No valid messages to send.");
         }
 
-        const res = await sendAssistantMessages(history);
+        const res = await sendAssistantMessages(apiHistory);
 
         const { reply, actions } = parseChatAssistantPayload(res.data);
         const text =
@@ -353,7 +366,91 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
         setLoading(false);
       }
     },
-    [loading, messages, t, userId]
+    [t, userId]
+  );
+
+  const sendMessage = useCallback(
+    async (text: string) => {
+      if (!text.trim() || loading || voiceBusy) return;
+
+      const userMsg: Message = {
+        id: `user-${Date.now()}`,
+        role: "user",
+        content: text.trim(),
+        timestamp: new Date(),
+      };
+
+      const newMessages = [...messages, userMsg];
+      setMessages(newMessages);
+      setInputText("");
+      haptics.press();
+      const userStored = toStored(userMsg);
+      if (userStored) void appendAiMessage(userId, userStored);
+
+      await requestReply(newMessages);
+    },
+    [loading, messages, requestReply, userId, voiceBusy]
+  );
+
+  /** Transcribe a voice message, then (like WhatsApp) send what was said to Zizzy automatically. */
+  const transcribeAndSend = useCallback(
+    async (id: string) => {
+      const msg = messagesRef.current.find((m) => m.id === id);
+      if (!msg?.audio) return;
+      const patch = (changes: Partial<Message>) => {
+        const next = messagesRef.current.map((m) => (m.id === id ? { ...m, ...changes } : m));
+        messagesRef.current = next;
+        if (mountedRef.current) setMessages(next);
+        return next;
+      };
+
+      setVoiceBusy(true);
+      patch({ transcriptStatus: "pending" });
+      let text = "";
+      try {
+        text = await transcribeAudio({
+          uri: msg.audio.uri,
+          durationMs: msg.audio.durationMs,
+          language: i18n.language,
+        });
+      } catch {
+        text = "";
+      }
+      if (!mountedRef.current) return;
+      setVoiceBusy(false);
+
+      if (!text) {
+        haptics.warning();
+        patch({ transcriptStatus: "failed" });
+        return;
+      }
+      haptics.success();
+      await requestReply(patch({ content: text, transcriptStatus: "done" }));
+    },
+    [i18n.language, requestReply]
+  );
+
+  const sendVoiceMessage = useCallback(
+    async (rec: VoiceRecording) => {
+      const uri = await persistVoiceClip(userId, rec.uri);
+      if (!mountedRef.current) return;
+      const id = `user-voice-${Date.now()}`;
+      const voiceMsg: Message = {
+        id,
+        role: "user",
+        content: "",
+        timestamp: new Date(),
+        kind: "voice",
+        audio: { uri, durationMs: rec.durationMs, wf: encodeWaveform(rec.waveform) },
+        transcriptStatus: "pending",
+      };
+      const next = [...messagesRef.current, voiceMsg];
+      messagesRef.current = next;
+      setMessages(next);
+      haptics.press();
+      await transcribeAndSend(id);
+    },
+    [transcribeAndSend, userId]
   );
 
   const onClearHistory = useCallback(() => {
@@ -375,27 +472,25 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
     );
   }, [t, userId]);
 
-  const voice = useVoiceInput({
+  const voice = useVoiceRecorder({
     onResult: (result) => {
-      if (result.text) {
-        setInputText((cur) => (cur ? `${cur} ${result.text}` : result.text!));
+      if (result.recording) {
+        void sendVoiceMessage(result.recording);
       } else if (result.error === "permission") {
-        Alert.alert(
-          t("ai.voice.permissionTitle"),
-          t("ai.voice.permissionBody")
-        );
-      } else if (result.error === "transcribe") {
-        Alert.alert(
-          t("ai.voice.transcribeTitle"),
-          result.message ?? t("ai.voice.transcribeBody")
-        );
+        Alert.alert(t("ai.voice.permissionTitle"), t("ai.voice.permissionBody"), [
+          { text: t("common.cancel"), style: "cancel" },
+          { text: t("ai.voice.openSettings"), onPress: () => void Linking.openSettings() },
+        ]);
+      } else if (result.error === "tooShort") {
+        Alert.alert(t("ai.voice.tooShortTitle"), t("ai.voice.tooShortBody"));
+      } else if (result.error === "record") {
+        Alert.alert(t("ai.voice.recordErrorTitle"), t("ai.voice.recordErrorBody"));
       }
     },
   });
 
   const onVoicePress = useCallback(() => {
     if (voice.state === "idle") void voice.start();
-    else if (voice.state === "recording") void voice.stop();
   }, [voice]);
 
   useEffect(() => {
@@ -444,7 +539,16 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
         return (
           <View style={[styles.messageRow, styles.messageRowUser]}>
             <View style={[styles.messageBubble, styles.userBubble]}>
-              <Text style={[typography.bodyMd, styles.userMessageText]}>{item.content}</Text>
+              {item.kind === "voice" && item.audio ? (
+                <VoiceMessageBubble
+                  message={item}
+                  onRetry={() => {
+                    if (!loading && !voiceBusy) void transcribeAndSend(item.id);
+                  }}
+                />
+              ) : (
+                <Text style={[typography.bodyMd, styles.userMessageText]}>{item.content}</Text>
+              )}
             </View>
             <Text
               style={[
@@ -463,9 +567,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
         <View style={[styles.messageRow, styles.messageRowAssistant]}>
           <View style={[styles.messageBubble, styles.assistantBubble]}>
             <View style={styles.aiIconRow}>
-              <View style={styles.aiIcon}>
-                <Icon name="sparkles" size={14} color={colors.brandAccent} />
-              </View>
+              <ZizzyMark size={22} />
               <Text style={[typography.label, { color: colors.brandAccent, marginLeft: 6 }]}>
                 {t("ai.label")}
               </Text>
@@ -493,7 +595,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
         </View>
       );
     },
-    [colors.brandAccent, renderActions, styles, t]
+    [colors.brandAccent, loading, renderActions, styles, t, transcribeAndSend, voiceBusy]
   );
 
   const renderSuggestions = () => {
@@ -526,17 +628,12 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
     );
   };
 
-  const voiceIcon = voice.state === "recording" ? "stop" : voice.state === "processing" ? "hourglass" : "mic";
-  const voiceTint =
-    voice.state === "recording" ? colors.danger : voice.state === "processing" ? colors.textMuted : colors.brandAccent;
-  const voiceA11y =
-    voice.state === "recording"
-      ? t("ai.voice.stop")
-      : voice.state === "processing"
-      ? t("ai.voice.processing")
-      : t("ai.voice.start");
+  const voiceBlocked = loading || voiceBusy || voice.state !== "idle";
+  const voiceTint = voiceBlocked ? colors.textMuted : colors.brandAccent;
+  const voiceA11y = t("ai.voice.start");
+  const recordingUi = voice.state === "recording" || voice.state === "finalizing";
 
-  const canSend = inputText.trim() && !loading;
+  const canSend = inputText.trim() && !loading && !voiceBusy;
 
   return (
     <View style={styles.container}>
@@ -550,13 +647,15 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
         >
           <Icon name="chevron-back" size={24} color={colors.brandTextOn} />
         </Pressable>
-        <View style={styles.headerCenter}>
-          <View style={styles.headerIconWrap}>
-            <Icon name="sparkles" size={20} color={colors.brandAccent} />
-          </View>
-          <View>
-            <Text style={styles.headerTitle}>{t("ai.title")}</Text>
-            <Text style={styles.headerSubtitle}>{t("ai.subtitle")}</Text>
+        <View style={styles.headerBrand}>
+          <ZizzyMark size={38} ring />
+          <View style={styles.headerTextBlock}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {t("ai.title")}
+            </Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>
+              {t("ai.subtitle")}
+            </Text>
           </View>
         </View>
         <Pressable
@@ -574,57 +673,66 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
         style={styles.flex}
         composer={
           <View style={styles.inputBar}>
-            <TextInput
-              style={styles.textInput}
-              placeholder={t("ai.placeholder")}
-              placeholderTextColor={colors.textMuted}
-              value={inputText}
-              onChangeText={setInputText}
-              multiline
-              maxLength={500}
-              editable={!loading}
-              onSubmitEditing={() => sendMessage(inputText)}
-              returnKeyType="send"
-              blurOnSubmit
-            />
-            <Pressable
-              onPress={onVoicePress}
-              disabled={loading || voice.state === "processing"}
-              style={[
-                styles.voiceButton,
-                {
-                  backgroundColor:
-                    voice.state === "recording" ? colors.dangerSubtle : colors.surfaceMuted,
-                  borderColor: voiceTint,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={voiceA11y}
-            >
-              {voice.state === "processing" ? (
-                <ActivityIndicator size="small" color={voiceTint} />
-              ) : (
-                <Icon name={voiceIcon} size={18} color={voiceTint} />
-              )}
-            </Pressable>
-            <Pressable
-              onPress={() => sendMessage(inputText)}
-              disabled={!canSend}
-              style={[
-                styles.sendButton,
-                {
-                  backgroundColor: canSend ? colors.brand : colors.neutral300,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={t("ai.send")}
-            >
-              <Icon
-                name="send"
-                size={18}
-                color={canSend ? colors.brandTextOn : colors.textMuted}
+            {recordingUi ? (
+              <VoiceRecorderBar
+                subscribeTick={voice.subscribeTick}
+                maxDurationMs={voice.maxDurationMs}
+                finalizing={voice.state === "finalizing"}
+                onCancel={() => void voice.cancel()}
+                onSend={() => void voice.stop()}
               />
-            </Pressable>
+            ) : (
+              <>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder={t("ai.placeholder")}
+                  placeholderTextColor={colors.textMuted}
+                  value={inputText}
+                  onChangeText={setInputText}
+                  multiline
+                  maxLength={500}
+                  editable={!loading && !voiceBusy}
+                  onSubmitEditing={() => sendMessage(inputText)}
+                  returnKeyType="send"
+                  blurOnSubmit
+                />
+                <Pressable
+                  onPress={onVoicePress}
+                  disabled={voiceBlocked}
+                  style={[
+                    styles.voiceButton,
+                    { backgroundColor: colors.surfaceMuted, borderColor: voiceTint },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={voiceA11y}
+                  accessibilityState={{ disabled: voiceBlocked }}
+                >
+                  {voice.state === "starting" ? (
+                    <ActivityIndicator size="small" color={voiceTint} />
+                  ) : (
+                    <Icon name="mic" size={18} color={voiceTint} />
+                  )}
+                </Pressable>
+                <Pressable
+                  onPress={() => sendMessage(inputText)}
+                  disabled={!canSend}
+                  style={[
+                    styles.sendButton,
+                    {
+                      backgroundColor: canSend ? colors.brand : colors.neutral300,
+                    },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("ai.send")}
+                >
+                  <Icon
+                    name="send"
+                    size={18}
+                    color={canSend ? colors.brandTextOn : colors.textMuted}
+                  />
+                </Pressable>
+              </>
+            )}
           </View>
         }
       >

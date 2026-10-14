@@ -47,7 +47,8 @@ export const NOTIFICATION_KIND_AUDIENCE: Record<string, NotificationAudience> = 
   re_engagement: "trainee",
   abandoned_checkout: "trainee",
   waitlist_slot_open: "trainee",
-  game_plan: "trainee",
+  // Coach gets a "game plan sent" push too; recipient is always the right role.
+  game_plan: "any",
 
   instant_lesson_join_reminder: "any",
   scheduled_confirmed: "any",
@@ -65,7 +66,7 @@ export const NOTIFICATION_KIND_AUDIENCE: Record<string, NotificationAudience> = 
 
 const CATEGORY_AUDIENCE: Record<string, NotificationAudience> = {
   trainer_availability: "trainer",
-  game_plan: "trainee",
+  game_plan: "any",
 };
 
 /** Legacy client/socket rows often omit `kind` — infer from title/body copy. */
