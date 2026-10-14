@@ -16,14 +16,10 @@ import Animated, {
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
 import { logoPieceImages } from "../../constants/images";
 import { LOGO_FINGERTIP, LOGO_PIECES, LOGO_SOURCE, pieceCenter, type LogoPieceName } from "./logoPieces";
-import { SPLASH_ACCENT } from "./splashConstants";
 import {
   buildSparkles,
   FLASH_MS,
   FLICK_MS,
-  RIPPLE_COUNT,
-  RIPPLE_MS,
-  RIPPLE_STAGGER_MS,
   SPARKLE_MS,
   STAR_STAGGER_MS,
   T_SNAP,
@@ -71,7 +67,7 @@ type Props = {
 /**
  * The real NetQwix logo, animated as layers. At rest it is exactly `netqwix_logo-fulll.png`, minus the
  * stars — which is also what the native launch screen shows, so the hand-off is pixel-identical. Then the
- * hand tenses and snaps; a glow, shock ripples and sparkles pop at the fingertips; and the red / blue /
+ * hand tenses and snaps; a glow and sparkles pop at the fingertips; and the red / blue /
  * green stars fly out of the snap along arcs into their places, where they twinkle.
  * Transform / opacity only, all on the UI thread.
  */
@@ -110,7 +106,6 @@ export function AnimatedLogo({ width, animated, started, calm, onReady }: Props)
       style={{ width, height }}
     >
       <Layer name="wordmark" scale={scale} onLoad={markLoaded} />
-      {animated ? <Ripples at={fingertip} play={play} /> : null}
       {animated ? <Glow at={fingertip} scale={scale} play={play} /> : null}
       <Hand scale={scale} animated={animated} play={play} onLoad={markLoaded} />
       {animated ? <Sparkles at={fingertip} play={play} /> : null}
@@ -324,40 +319,6 @@ function Glow({ at, scale, play }: { at: { x: number; y: number }; scale: number
   );
 }
 
-const RING = 56;
-
-/** Shock rings spreading out from the fingertips through the backdrop (scale + fade only). */
-function Ripples({ at, play }: { at: { x: number; y: number }; play: boolean }) {
-  return (
-    <>
-      {Array.from({ length: RIPPLE_COUNT }, (_, i) => (
-        <Ripple key={i} at={at} play={play} delay={T_SNAP + i * RIPPLE_STAGGER_MS} />
-      ))}
-    </>
-  );
-}
-
-function Ripple({ at, play, delay }: { at: { x: number; y: number }; play: boolean; delay: number }) {
-  const p = useSharedValue(0);
-
-  useEffect(() => {
-    if (!play) return;
-    p.value = withDelay(delay, withTiming(1, { duration: RIPPLE_MS, easing: Easing.out(Easing.cubic) }));
-  }, [play, delay, p]);
-
-  const style = useAnimatedStyle(() => ({
-    opacity: interpolate(p.value, [0, 0.06, 1], [0, 0.28, 0], "clamp"),
-    transform: [{ scale: interpolate(p.value, [0, 1], [0.4, 9]) }],
-  }));
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[styles.piece, styles.ring, { left: at.x - RING / 2, top: at.y - RING / 2 }, style]}
-    />
-  );
-}
-
 function Sparkles({ at, play }: { at: { x: number; y: number }; play: boolean }) {
   const specs = useRef(buildSparkles()).current;
   return (
@@ -406,12 +367,4 @@ function Sparkle({ spec, at, play }: { spec: SparkleSpec; at: { x: number; y: nu
 const styles = StyleSheet.create({
   piece: { position: "absolute" },
   handOrigin: { transformOrigin: "50% 90%" },
-  ring: {
-    width: RING,
-    height: RING,
-    borderRadius: RING / 2,
-    borderWidth: 0.75,
-    borderColor: SPLASH_ACCENT,
-    opacity: 0,
-  },
 });

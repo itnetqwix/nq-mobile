@@ -4,9 +4,6 @@ import {
   buildSparkles,
   FLICK_MS,
   PROGRESS_FADE_MS,
-  RIPPLE_COUNT,
-  RIPPLE_MS,
-  RIPPLE_STAGGER_MS,
   SPARKLE_CONE_DEG,
   SPARKLE_COUNT,
   SPARKLE_MS,
@@ -34,8 +31,7 @@ describe("splash snap timeline", () => {
     expect(T_SNAP + STAR_STAGGER_MS.green + STAR_BURST_MS).toBeLessThan(SPLASH_MIN_DISPLAY_MS);
   });
 
-  it("finishes ripples and sparkles before the minimum display time", () => {
-    expect(T_SNAP + RIPPLE_STAGGER_MS * (RIPPLE_COUNT - 1) + RIPPLE_MS).toBeLessThan(SPLASH_MIN_DISPLAY_MS);
+  it("finishes the sparkles before the minimum display time", () => {
     expect(T_SNAP + 90 + SPARKLE_MS).toBeLessThan(SPLASH_MIN_DISPLAY_MS);
   });
 

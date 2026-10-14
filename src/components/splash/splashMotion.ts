@@ -1,14 +1,14 @@
 /**
  * Cold-start splash timeline. The native launch screen shows the logo's hand + NETQWIX wordmark (no stars);
  * the JS splash starts from those exact pixels, so there is no flash at the hand-off. Everything is keyed to
- * `T_SNAP` (the instant the fingers snap) so the flick, haptic, ripples, sparkles and stars stay locked
+ * `T_SNAP` (the instant the fingers snap) so the flick, haptic, sparkles and stars stay locked
  * together. All values are milliseconds from the moment the logo has painted.
  */
 
 /** Hand tenses (anticipation) right before the snap. */
 export const WINDUP_START_MS = 120;
 
-/** The snap: hand flick, haptic, flash, ripples, sparkles and stars all land here. */
+/** The snap: hand flick, haptic, flash, sparkles and stars all land here. */
 export const T_SNAP = 560;
 
 /** How long the flick takes before the hand springs back to rest. */
@@ -20,11 +20,6 @@ export const STAR_BURST_MS = 700;
 
 /** Soft glow at the fingertips on the snap. */
 export const FLASH_MS = 520;
-
-/** Shock ripples travelling out from the fingertips through the backdrop. */
-export const RIPPLE_MS = 950;
-export const RIPPLE_STAGGER_MS = 130;
-export const RIPPLE_COUNT = 2;
 
 /** Sparkle particles thrown off by the snap. */
 export const SPARKLE_COUNT = 9;
