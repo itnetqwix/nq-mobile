@@ -235,6 +235,29 @@ export function LockerViewerModal({
     }
   }, [visible]);
 
+  // Presigned recording URLs expire, so a plain re-render can't fix a failed
+  // load: fetch a fresh URL for the current quality, then clear the error.
+  const retryPlayback = useCallback(async () => {
+    setError(false);
+    setErrorDetail(null);
+    setLoading(true);
+    if (!recordingSessionId) return;
+    try {
+      const result = await resolveSessionRecordingPlaybackUrl(
+        recordingSessionId,
+        selectedQuality ??
+          (availableQualities[availableQualities.length - 1] as RecordingQuality | undefined) ??
+          ("360p" as RecordingQuality),
+        recordingTakeId ? { takeId: recordingTakeId } : undefined
+      );
+      setSelectedQuality(result.quality ?? selectedQuality);
+      setQualityOverrideUri(result.url);
+    } catch {
+      setLoading(false);
+      setError(true);
+    }
+  }, [recordingSessionId, selectedQuality, availableQualities, recordingTakeId]);
+
   const toggleLandscape = useCallback(() => {
     setIsLandscape((v) => !v);
   }, []);
@@ -461,10 +484,20 @@ export function LockerViewerModal({
       visible={visible}
       animationType="fade"
       presentationStyle="fullScreen"
+      supportedOrientations={["portrait", "landscape", "landscape-left", "landscape-right"]}
       onRequestClose={onClose}
     >
       <StatusBar barStyle="light-content" />
-      <View style={[styles.root, { paddingTop: insets.top }]}>
+      <View
+        style={[
+          styles.root,
+          {
+            paddingTop: insets.top,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}
+      >
         <MediaViewerChrome
           title={currentTitle ?? t("locker.viewer.previewTitle")}
           subtitle={positionLabel ? `${positionLabel}${subtitle ? ` · ${subtitle}` : ""}` : subtitle}
@@ -575,6 +608,10 @@ export function LockerViewerModal({
               <Text style={styles.errBody}>
                 {errorDetail || t("locker.viewer.loadErrorBody")}
               </Text>
+              <Pressable onPress={() => void retryPlayback()} style={styles.primaryBtn}>
+                <Icon name="refresh-outline" size={18} color={c.brandTextOn} />
+                <Text style={styles.primaryBtnText}>{t("locker.viewer.retry")}</Text>
+              </Pressable>
               <Pressable onPress={openExternally} style={styles.primaryBtn}>
                 <Icon name="open-outline" size={18} color={c.brandTextOn} />
                 <Text style={styles.primaryBtnText}>{t("locker.viewer.openInBrowser")}</Text>

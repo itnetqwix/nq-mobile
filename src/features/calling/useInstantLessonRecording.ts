@@ -176,6 +176,10 @@ export function useInstantLessonRecording({
   /** Peer was notified that this device is being OS-captured (vs local lock). */
   const [peerCaptureNotice, setPeerCaptureNotice] = useState(false);
   const startedRef = useRef(false);
+  // Synchronous re-entrancy guard: beginRecording awaits the gate before
+  // startedRef flips, and a second native start discards the take in progress.
+  const beginningRef = useRef(false);
+  const restartOnForegroundRef = useRef(false);
   const joinPromptShownRef = useRef(false);
   /** Join opt-in accepted this session — skip second Record consent modal. */
   const joinConsentAcceptedRef = useRef(false);
@@ -851,10 +855,36 @@ export function useInstantLessonRecording({
       if (Platform.OS === "android" && captureModeRef.current === "native_screen") {
         return;
       }
+      // iOS: the take ends here; start a fresh one when the lesson is
+      // foregrounded again so the rest of the lesson is not lost.
+      restartOnForegroundRef.current = true;
       void finalizeAndUpload();
     });
     return () => sub.remove();
   }, [finalizeAndUpload, localRecordingLive]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next !== "active" || !restartOnForegroundRef.current) return;
+      restartOnForegroundRef.current = false;
+      if (recordingDeclinedRef.current || !joinConsentAcceptedRef.current) return;
+      autoStartArmedRef.current = false;
+      setAutoRetryTick((t) => t + 1);
+    });
+    return () => sub.remove();
+  }, []);
+
+  // Leaving the meeting screen mid-take (hardware Back, navigation reset, call
+  // dropped) must still stop the recorder and upload what was captured;
+  // otherwise Android's capture service keeps running with no owner.
+  const finalizeAndUploadRef = useRef(finalizeAndUpload);
+  finalizeAndUploadRef.current = finalizeAndUpload;
+  useEffect(
+    () => () => {
+      if (startedRef.current) void finalizeAndUploadRef.current();
+    },
+    []
+  );
 
   useEffect(() => {
     if (joinPromptShownRef.current) return;
@@ -881,7 +911,7 @@ export function useInstantLessonRecording({
     }, AUTO_RETRY_MS);
   }, []);
 
-  const beginRecording = useCallback(
+  const beginRecordingInner = useCallback(
     async (opts?: { manual?: boolean }): Promise<boolean> => {
       const manual = !!opts?.manual;
       setRecordingUiState("starting");
@@ -1119,6 +1149,20 @@ export function useInstantLessonRecording({
       refreshGate,
       startStageSamplerIfNeeded,
     ]
+  );
+
+  const beginRecording = useCallback(
+    async (opts?: { manual?: boolean }): Promise<boolean> => {
+      if (startedRef.current) return true;
+      if (beginningRef.current) return false;
+      beginningRef.current = true;
+      try {
+        return await beginRecordingInner(opts);
+      } finally {
+        beginningRef.current = false;
+      }
+    },
+    [beginRecordingInner]
   );
 
   const autoStartFromJoinOptIn = useCallback(

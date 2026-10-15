@@ -828,6 +828,7 @@
       "loadingSessionRecording": "Loading your session recording…",
       "loadingPreview": "Loading preview…",
       "loadingGamePlan": "Opening your NetQwix game plan…",
+      "retry": "Try again",
       "loadErrorTitle": "Couldn't load preview",
       "loadErrorBody": "Try opening in your browser or check your connection.",
       "openInBrowser": "Open in browser",

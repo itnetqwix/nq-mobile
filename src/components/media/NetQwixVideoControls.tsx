@@ -91,11 +91,12 @@ export function NetQwixVideoControls({
 
   const large = size === "large";
   const docked = variant === "dock";
-  const max = Math.max(durationSeconds, 0.01);
+  const safeDuration = Number.isFinite(durationSeconds) ? durationSeconds : 0;
+  const max = Math.max(safeDuration, 0.01);
   const value = Math.max(0, Math.min(progressSeconds, max));
   const ratio = value / max;
   const bufferedRatio = Math.max(0, Math.min(bufferedSeconds, max)) / max;
-  const canSeek = !!onSeek && durationSeconds > 0 && !disabled;
+  const canSeek = !!onSeek && safeDuration > 0 && !disabled;
 
   const seekFromX = useCallback(
     (locationX: number, commit = false) => {

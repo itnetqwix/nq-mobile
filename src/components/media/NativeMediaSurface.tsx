@@ -50,6 +50,10 @@ type NativeVideoPlayerProps = Omit<
 };
 
 /** Remounts when `uri` changes so expo-video always loads the active source. */
+/** Unknown-length streams report Infinity/NaN; treat both as "no duration". */
+const finiteDuration = (d: number | undefined | null) =>
+  typeof d === "number" && Number.isFinite(d) && d > 0 ? d : 0;
+
 function NativeVideoPlayer({
   uri,
   width,
@@ -156,7 +160,7 @@ function NativeVideoPlayer({
     }
     if (status === "readyToPlay") {
       setIsBuffering(false);
-      setDurationSeconds(player.duration || 0);
+      setDurationSeconds(finiteDuration(player.duration));
       finishInitialLoad();
     }
   });
@@ -164,7 +168,7 @@ function NativeVideoPlayer({
   // statusChange won't fire if the source was already ready before the listener attached.
   useEffect(() => {
     if (player.status === "readyToPlay") {
-      setDurationSeconds(player.duration || 0);
+      setDurationSeconds(finiteDuration(player.duration));
       finishInitialLoad();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -172,7 +176,9 @@ function NativeVideoPlayer({
 
   useEventListener(player, "timeUpdate", ({ currentTime }) => {
     setProgressSeconds(currentTime || 0);
-    if (player.duration > 0) setDurationSeconds(player.duration);
+    if (finiteDuration(player.duration) > 0) {
+      setDurationSeconds(player.duration);
+    }
     const buffered = player.bufferedPosition;
     if (typeof buffered === "number" && buffered >= 0) {
       setBufferedSeconds(buffered);
@@ -199,6 +205,7 @@ function NativeVideoPlayer({
 
   const seekTo = useCallback(
     (seconds: number) => {
+      if (!Number.isFinite(seconds)) return;
       player.currentTime = Math.max(0, seconds);
       setProgressSeconds(seconds);
     },
