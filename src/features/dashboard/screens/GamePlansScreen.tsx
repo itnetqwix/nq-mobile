@@ -788,9 +788,6 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                     (takeStatus === "processing" || takeStatus === "uploading");
                   const showRecordingThumb =
                     mode === "recordings" && takeStatus === "ready" && !!sessionId;
-                  const recordingPlayable =
-                    showRecordingThumb &&
-                    !(take?.share_password_required && take?.is_owner !== true);
                   const trainerId = String((item.trainer as { _id?: string })?._id ?? item.trainer ?? "");
                   const traineeId = String((item.trainee as { _id?: string })?._id ?? item.trainee ?? "");
                   const canEdit =
@@ -801,8 +798,6 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                     !!traineeId;
                   const showUpdated = !isTrainer && !isDraft && isRecentlyUpdated(item.updatedAt);
 
-                  const showPlayAffordance =
-                    kind === "video" || kind === "audio" || recordingPlayable;
                   const showOwnerShareActions =
                     mode === "recordings" &&
                     takeStatus === "ready" &&
@@ -943,13 +938,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                             <Icon name="create-outline" size={18} color={c.brandNavy} />
                           </Pressable>
                         ) : null}
-                        {showPlayAffordance ? (
-                          <View style={styles.playOverlay} pointerEvents="none">
-                            <View style={styles.playCircle}>
-                              <Icon name="play" size={22} color={c.brandTextOn} />
-                            </View>
-                          </View>
-                        ) : showPreviewAffordance ? (
+                        {showPreviewAffordance ? (
                           <View style={styles.playOverlay} pointerEvents="none">
                             <View style={styles.previewCircle}>
                               <Icon name={previewIcon} size={22} color={c.brandTextOn} />

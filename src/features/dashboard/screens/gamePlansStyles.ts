@@ -146,15 +146,6 @@ export function useStyles() {
         alignItems: "center",
         justifyContent: "center",
       },
-      playCircle: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: palette.mediaScrim,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingLeft: 3,
-      },
       previewCircle: {
         width: 44,
         height: 44,

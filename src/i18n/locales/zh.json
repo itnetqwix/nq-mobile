@@ -193,7 +193,7 @@
     }
   },
   "locker": {
-    "myClips": "My videos",
+    "myClips": "My Videos",
     "sharedClips": "Shared videos",
     "sharedBy": "Shared by {{name}}",
     "noClips": "No videos yet",

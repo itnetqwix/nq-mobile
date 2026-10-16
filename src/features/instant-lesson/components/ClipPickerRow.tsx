@@ -42,9 +42,6 @@ export function ClipPickerRow({ clip, selected, onToggle }: Props) {
           resizeMode="cover"
           accessibilityLabel={label}
         />
-        <View style={styles.playBadge}>
-          <Icon name="play" size={11} color={c.brandTextOn} />
-        </View>
       </View>
 
       <View style={styles.meta}>
@@ -90,17 +87,6 @@ function useStyles() {
         overflow: "hidden",
         position: "relative",
         backgroundColor: c.border,
-      },
-      playBadge: {
-        position: "absolute",
-        right: 4,
-        bottom: 4,
-        width: 18,
-        height: 18,
-        borderRadius: 9,
-        backgroundColor: c.scrim,
-        alignItems: "center",
-        justifyContent: "center",
       },
       meta: { flex: 1, gap: 2 },
       title: { ...typography.bodyMd, fontWeight: "600", color: c.text },

@@ -331,12 +331,6 @@ export function ClipsScreen() {
       thumbFrameSelected: {
         borderColor: palette.brandAccent,
       },
-      playOverlay: {
-        ...StyleSheet.absoluteFillObject,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: palette.mediaScrimLight,
-      },
       processingOverlay: {
         ...StyleSheet.absoluteFillObject,
         alignItems: "center",
@@ -842,10 +836,6 @@ export function ClipsScreen() {
                       {isSelected ? (
                         <Icon name="checkmark" size={12} color={c.brandTextOn} />
                       ) : null}
-                    </View>
-                  ) : playbackStatus === "ready" ? (
-                    <View style={styles.playOverlay} pointerEvents="none">
-                      <Icon name="play-circle" size={36} color={c.brandTextOn} />
                     </View>
                   ) : null}
                   {playbackChipText ? (

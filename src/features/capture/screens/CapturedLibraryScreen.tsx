@@ -191,12 +191,6 @@ export function CapturedLibraryScreen() {
       thumbImage: {
         ...StyleSheet.absoluteFillObject,
       },
-      thumbPlay: {
-        ...StyleSheet.absoluteFillObject,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: palette.scrim,
-      },
       clipMeta: { flex: 1 },
       clipDate: { fontSize: 14, fontWeight: "600", color: palette.text },
       clipDur: { fontSize: 12, color: palette.textMuted, marginTop: 2 },
@@ -563,9 +557,6 @@ export function CapturedLibraryScreen() {
             ) : (
               <Image source={brandImages.defaultVideoThumb} style={styles.thumbImage} resizeMode="cover" />
             )}
-            <View style={styles.thumbPlay}>
-              <Icon name="play" size={16} color={c.brandTextOn} />
-            </View>
           </View>
           <View style={styles.clipMeta}>
             <Text style={styles.clipDate} numberOfLines={1}>
@@ -581,9 +572,6 @@ export function CapturedLibraryScreen() {
               <Text style={styles.clipDur}>{formatDuration(item.durationSecs)}</Text>
             ) : null}
           </View>
-          {!selectMode ? (
-            <Icon name="play-circle-outline" size={22} color={c.iconMuted} />
-          ) : null}
         </Pressable>
       </FadeInView>
     );

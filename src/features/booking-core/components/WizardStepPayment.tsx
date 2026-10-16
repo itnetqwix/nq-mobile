@@ -21,6 +21,8 @@ import {
   resolvePaymentIntentBookingType,
 } from "../../../lib/payments/parseCreatePaymentIntentResponse";
 import { radii, space, useStaticStyles, useThemeColors } from "../../../theme";
+import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
+import { getTrainerCategories, getTrainerName } from "../../bookexpert/lib/trainerUtils";
 import { useAuth } from "../../auth/context/AuthContext";
 import { fetchSessionPricingQuote } from "../../payments/fetchSessionPricingQuote";
 import { resolveTraineeBillingAddress } from "../../payments/resolveTraineeBillingAddress";
@@ -183,6 +185,11 @@ export function WizardStepPayment({
     durationLabel ??
     INSTANT_LESSON_DURATIONS.find((d) => d.minutes === durationMinutes)?.label ??
     `${durationMinutes} min`;
+  const trainerName = useMemo(() => getTrainerName(trainer), [trainer]);
+  const trainerCategory = useMemo(
+    () => getTrainerCategories(trainer).slice(0, 2).join(" • "),
+    [trainer]
+  );
 
   const setupCardPayment = useCallback(
     async (
@@ -607,6 +614,24 @@ export function WizardStepPayment({
 
   return (
     <View testID="wizard-step-payment" style={sharedStepStyles.card}>
+      {trainer ? (
+        <View style={styles.trainerRow}>
+          <ProfileAvatar user={trainer} name={trainerName} size={34} />
+          <View style={styles.trainerInfo}>
+            <Text style={styles.trainerNameText} numberOfLines={1}>
+              {trainerName}
+            </Text>
+            {!!trainerCategory && (
+              <Text style={styles.trainerCategoryText} numberOfLines={1}>
+                {trainerCategory}
+              </Text>
+            )}
+          </View>
+          <View style={styles.durationBadge}>
+            <Text style={styles.durationBadgeText}>{lengthLabel}</Text>
+          </View>
+        </View>
+      ) : null}
       <View style={styles.secureHeader}>
         <View style={styles.secureIconWrap}>
           <Icon name="shield-checkmark-outline" size={18} color={c.brandNavy} />
@@ -840,6 +865,25 @@ function usePaymentStyles() {
         borderColor: palette.danger + "40",
       },
       payErrorText: { flex: 1, fontSize: 13, lineHeight: 18, color: palette.danger, fontWeight: "600" },
+      trainerRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        paddingBottom: space.sm,
+        marginBottom: space.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: palette.border,
+      },
+      trainerInfo: { flex: 1, minWidth: 0 },
+      trainerNameText: { fontSize: 15, fontWeight: "700", color: palette.text },
+      trainerCategoryText: { fontSize: 12, color: palette.textMuted, marginTop: 1 },
+      durationBadge: {
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: radii.pill,
+        backgroundColor: palette.surfaceMuted,
+      },
+      durationBadgeText: { fontSize: 11, fontWeight: "700", color: palette.textMuted },
       secureHeader: {
         flexDirection: "row",
         alignItems: "flex-start",

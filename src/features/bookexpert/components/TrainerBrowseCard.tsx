@@ -138,20 +138,24 @@ export function TrainerBrowseCard({
               <Text style={styles.trainerName} numberOfLines={2}>
                 {name}
               </Text>
-              {verified ? (
-                <View style={styles.verifiedBadge}>
-                  <VerifiedBadge size={12} tint={themeColors.success} />
-                  <Text style={styles.verifiedText}>{t("traineeDiscover.verified")}</Text>
-                </View>
-              ) : null}
-              {showMostLiked ? (
-                <View style={styles.mostLikedBadge}>
-                  <Icon name="heart" size={10} color={themeColors.danger} />
-                  <Text style={styles.mostLikedText}>{t("traineeDiscover.mostLiked")}</Text>
-                </View>
-              ) : null}
               <Icon name="chevron-forward" size={18} color={themeColors.textMuted} />
             </View>
+            {verified || showMostLiked ? (
+              <View style={styles.badgeRow}>
+                {verified ? (
+                  <View style={styles.verifiedBadge}>
+                    <VerifiedBadge size={12} tint={themeColors.success} />
+                    <Text style={styles.verifiedText}>{t("traineeDiscover.verified")}</Text>
+                  </View>
+                ) : null}
+                {showMostLiked ? (
+                  <View style={styles.mostLikedBadge}>
+                    <Icon name="heart" size={10} color={themeColors.danger} />
+                    <Text style={styles.mostLikedText}>{t("traineeDiscover.mostLiked")}</Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
             {!!categoryLabel && (
               <Text style={styles.trainerCat} numberOfLines={2}>
                 {categoryLabel}
@@ -321,12 +325,18 @@ function useCardStyles() {
       gap: 6,
     },
     trainerName: {
-      ...typography.bodySm,
+      ...typography.titleSm,
       color: colors.text,
       flex: 1,
       flexShrink: 1,
       minWidth: 0,
-      fontWeight: "700",
+    },
+    badgeRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 4,
     },
     trainerCat: { ...typography.caption, color: colors.textMuted, marginTop: 2 },
     metaRow: {
