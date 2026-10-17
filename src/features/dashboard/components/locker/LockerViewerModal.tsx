@@ -27,6 +27,8 @@ import { gamePlanShareUrl } from "../../../../lib/publicPdfShareUrl";
 import { WEB_APP_ORIGIN } from "../../../../config/env";
 import { resolvePdfForViewingWithTimeout } from "../../../../lib/resolvePdfForViewing";
 import { LockerAudioPlayer } from "./LockerAudioPlayer";
+import { CaptureBlackoutOverlay } from "../../../capture/components/CaptureBlackoutOverlay";
+import { useScreenCaptureSecure } from "../../../capture/hooks/useScreenCaptureSecure";
 import { nextViewerPlaybackRate } from "../../../../components/media/NetQwixVideoControls";
 import {
   resolveSessionRecordingPlaybackUrl,
@@ -183,6 +185,7 @@ export function LockerViewerModal({
     recordingQuality ?? null
   );
   const [qualitySwitching, setQualitySwitching] = useState(false);
+  const [screenCaptured, setScreenCaptured] = useState(false);
 
   const items = useMemo<LockerViewerPlaylistItem[]>(() => {
     if (playlist?.length) return playlist;
@@ -206,6 +209,13 @@ export function LockerViewerModal({
     if (isLikelyPdf(currentUri)) return "pdf";
     return currentMode;
   }, [currentMode, currentUri]);
+
+  // Reset blackout whenever the viewer closes or the open item changes mode.
+  useEffect(() => {
+    if (!visible || resolvedMode !== "video") setScreenCaptured(false);
+  }, [visible, resolvedMode]);
+
+  useScreenCaptureSecure(visible && resolvedMode === "video", setScreenCaptured);
 
   const nativeMode = resolvedMode === "video" ? "video" : "image";
   const playbackUri = qualityOverrideUri ?? currentUri;
@@ -668,6 +678,8 @@ export function LockerViewerModal({
                 </View>
               ) : null}
             </View>
+          ) : screenCaptured ? (
+            <CaptureBlackoutOverlay />
           ) : canSwipe && mediaHeight > 0 ? (
             <PagerView
               ref={pagerRef}

@@ -13,6 +13,8 @@ import {
 import { Button } from "../../../components/ui";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { NetQwixVideoControls } from "../../../components/media/NetQwixVideoControls";
+import { CaptureBlackoutOverlay } from "./CaptureBlackoutOverlay";
+import { useScreenCaptureSecure } from "../hooks/useScreenCaptureSecure";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import {
@@ -127,9 +129,12 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
   const [durationSec, setDurationSec] = useState(0);
   const [scrubbing, setScrubbing] = useState(false);
   const [scrubThumb, setScrubThumb] = useState<ScrubThumb | null>(null);
+  const [screenCaptured, setScreenCaptured] = useState(false);
   const scrubbingRef = useRef(false);
   const scrubThumbPumpRef = useRef<ScrubThumbnailPump | null>(null);
   const uri = clip?.uri ?? "";
+
+  useScreenCaptureSecure(!!clip, setScreenCaptured);
 
   const player = useVideoPlayer(uri ? { uri } : null, (p) => {
     p.loop = false;
@@ -146,6 +151,7 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
     setDurationSec(0);
     setScrubbing(false);
     setScrubThumb(null);
+    setScreenCaptured(false);
     try {
       player.pause();
       player.currentTime = 0;
@@ -293,14 +299,18 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
   return (
     <FadeInView key={clip.id} direction="scale" style={styles.shell}>
       <View style={styles.videoWrap}>
-        <VideoView
-          player={player}
-          style={styles.video}
-          contentFit="contain"
-          nativeControls={false}
-          surfaceType={Platform.OS === "android" ? "textureView" : undefined}
-        />
-        {scrubSrc ? (
+        {screenCaptured ? (
+          <CaptureBlackoutOverlay />
+        ) : (
+          <VideoView
+            player={player}
+            style={styles.video}
+            contentFit="contain"
+            nativeControls={false}
+            surfaceType={Platform.OS === "android" ? "textureView" : undefined}
+          />
+        )}
+        {!screenCaptured && scrubSrc ? (
           <Image
             source={scrubSrc as never}
             style={styles.scrubPreview}

@@ -298,7 +298,11 @@ export function SessionHandoffScreen({
               onPress={onRebook}
             />
           ) : null}
-          <Button label="Done" variant={ratingAlreadyDone ? "primary" : "ghost"} onPress={onDone} />
+          <Button
+            label={saving ? "Back to locker" : "Done"}
+            variant={ratingAlreadyDone ? "primary" : "ghost"}
+            onPress={onDone}
+          />
         </View>
         {gamePlanViewer}
       </View>

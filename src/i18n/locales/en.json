@@ -404,6 +404,9 @@
     }
   },
   "capture": {
+    "blackout": {
+      "body": "Video is hidden while screen recording is active."
+    },
     "uploadQueuedTitle": "Upload queued",
     "uploadQueuedBody": "You're offline or the connection dropped. We'll upload this video when you're back online.",
     "uploadTitleLibrary": "Upload video",
