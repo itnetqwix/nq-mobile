@@ -647,6 +647,8 @@
       "cropFailed": "Crop failed",
       "cropFailedDefault": "Crop upload failed.",
       "subtitle": "Add a title and a short note. They appear with this frame in the game plan PDF.",
+      "previewHint": "Shown in the game plan PDF",
+      "captionSection": "Caption for game plan",
       "uploaded": "Saved",
       "uploadingChip": "Uploading…"
     },

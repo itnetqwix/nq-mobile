@@ -2,7 +2,7 @@
  * Post-capture screenshot details — keyboard-safe page sheet.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -43,10 +43,18 @@ import { ReportImageCropModal } from "./ReportImageCropModal";
 import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
 import { getLocalScreenshotUri, rememberLocalScreenshot } from "../screenshotLocalCache";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { Button, FormField, Icon } from "../../../components/ui";
+import { Button, Card, FormField, Icon, Skeleton } from "../../../components/ui";
 import { KeyboardFormModal } from "../../../components/ui/KeyboardFormModal";
 import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import {
+  layout,
+  meetingColors,
+  radii,
+  space,
+  typography,
+  useThemeColors,
+  useThemedStyles,
+} from "../../../theme";
 
 type Props = {
   visible: boolean;
@@ -116,39 +124,75 @@ export function SessionScreenshotDetailsModal({
         lineHeight: 17,
       },
       closeBtn: {
-        width: 36,
-        height: 36,
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
         borderRadius: radii.pill,
         backgroundColor: palette.surfaceMuted,
         alignItems: "center",
         justifyContent: "center",
       },
-      previewWrap: {
+      previewSection: {
+        marginBottom: space.sm,
+        gap: space.xs,
+      },
+      previewMetaRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: space.sm,
+      },
+      frameLabel: {
+        ...typography.overline,
+        color: palette.brandNavy,
+      },
+      previewMetaHint: {
+        ...typography.caption,
+        color: palette.textMuted,
+        flexShrink: 1,
+        textAlign: "right",
+      },
+      previewCard: {
+        overflow: "hidden",
+        borderRadius: radii.lg,
+      },
+      previewInner: {
         width: "100%",
-        marginBottom: space.xs,
+        position: "relative",
       },
       preview: {
         width: "100%",
         maxHeight: 340,
-        borderRadius: radii.lg,
       },
       chip: {
         position: "absolute",
         flexDirection: "row",
         alignItems: "center",
         gap: 6,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
+        paddingHorizontal: space.sm,
+        paddingVertical: space.xs,
         borderRadius: radii.pill,
-        backgroundColor: "rgba(15,23,42,0.72)",
+        backgroundColor: meetingColors.overlayStrong,
+        minHeight: layout.minTapTarget,
+      },
+      chipCompact: {
+        minHeight: 32,
+        paddingVertical: 6,
       },
       chipTopLeft: { top: space.sm, left: space.sm },
-      chipBottomRight: { bottom: space.sm, right: space.sm, minHeight: 36 },
-      chipText: { ...typography.caption, fontWeight: "700", color: "#FFFFFF" },
-      loadingText: {
-        textAlign: "center",
-        padding: 40,
-        ...typography.bodySm,
+      chipBottomRight: { bottom: space.sm, right: space.sm },
+      chipOnMediaText: {
+        ...typography.caption,
+        fontWeight: "700",
+        color: "#FFFFFF",
+      },
+      previewSkeleton: {
+        width: "100%",
+        borderRadius: radii.lg,
+      },
+      captionSection: {
+        marginTop: space.lg,
+        marginBottom: space.xs,
+        ...typography.overline,
         color: palette.textMuted,
       },
       fieldGap: {
@@ -290,6 +334,12 @@ export function SessionScreenshotDetailsModal({
     };
   }, [visible, sessionId, trainerId, traineeId]);
 
+  const frameIndex = useMemo(() => {
+    if (!imageKey) return Math.max(1, existingItems.length + 1);
+    const idx = existingItems.findIndex((item) => item.imageUrl === imageKey);
+    return idx >= 0 ? idx + 1 : existingItems.length + 1;
+  }, [existingItems, imageKey]);
+
   const remotePreview = imageKey ? reportScreenshotPreviewUrls(imageKey) : null;
   const previewUri =
     localPreview || previewUriProp || remotePreview?.primary || null;
@@ -403,47 +453,73 @@ export function SessionScreenshotDetailsModal({
         </View>
 
         {keyboardOpen ? null : previewUri ? (
-          <View style={styles.previewWrap}>
-            <ScreenshotPdfPreview
-              uri={previewUri}
-              fallbackUri={previewFallback}
-              localUri={savedLocalUri}
-              style={[styles.preview, { aspectRatio: previewAspect }]}
-              resizeMode="contain"
-              onSize={(w, h) => {
-                if (w > 0 && h > 0) setPreviewAspect(Math.min(2.4, Math.max(0.6, w / h)));
-              }}
-            />
-            <View style={[styles.chip, styles.chipTopLeft]} pointerEvents="none">
-              {uploaded ? (
-                <Icon name="checkmark-circle" size={14} color="#FFFFFF" />
-              ) : (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              )}
-              <Text style={styles.chipText}>
-                {uploaded
-                  ? t("calling.screenshotDetails.uploaded", { defaultValue: "Saved" })
-                  : t("calling.screenshotDetails.uploadingChip", { defaultValue: "Uploading…" })}
+          <View style={styles.previewSection}>
+            <View style={styles.previewMetaRow}>
+              <Text style={styles.frameLabel}>
+                {t("calling.screenshotGallery.frame", { index: frameIndex })}
+              </Text>
+              <Text style={styles.previewMetaHint} numberOfLines={2}>
+                {t("calling.screenshotDetails.previewHint")}
               </Text>
             </View>
-            <Pressable
-              style={[styles.chip, styles.chipBottomRight]}
-              onPress={() => setCropOpen(true)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t("calling.screenshotDetails.crop")}
-            >
-              <Icon name="crop-outline" size={16} color="#FFFFFF" />
-              <Text style={styles.chipText}>{t("calling.screenshotDetails.crop")}</Text>
-            </Pressable>
+            <Card variant="outlined" padding={0} style={styles.previewCard}>
+              <View style={styles.previewInner}>
+                <ScreenshotPdfPreview
+                  uri={previewUri}
+                  fallbackUri={previewFallback}
+                  localUri={savedLocalUri}
+                  style={[styles.preview, { aspectRatio: previewAspect }]}
+                  resizeMode="contain"
+                  onSize={(w, h) => {
+                    if (w > 0 && h > 0) setPreviewAspect(Math.min(2.4, Math.max(0.6, w / h)));
+                  }}
+                />
+                <View
+                  style={[styles.chip, styles.chipCompact, styles.chipTopLeft]}
+                  pointerEvents="none"
+                >
+                  {uploaded ? (
+                    <Icon name="checkmark-circle" size={14} color="#FFFFFF" />
+                  ) : (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  )}
+                  <Text style={styles.chipOnMediaText}>
+                    {uploaded
+                      ? t("calling.screenshotDetails.uploaded", { defaultValue: "Saved" })
+                      : t("calling.screenshotDetails.uploadingChip", {
+                          defaultValue: "Uploading…",
+                        })}
+                  </Text>
+                </View>
+                <Pressable
+                  style={[styles.chip, styles.chipBottomRight]}
+                  onPress={() => setCropOpen(true)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("calling.screenshotDetails.crop")}
+                >
+                  <Icon name="crop-outline" size={18} color="#FFFFFF" />
+                  <Text style={styles.chipOnMediaText}>{t("calling.screenshotDetails.crop")}</Text>
+                </Pressable>
+              </View>
+            </Card>
           </View>
         ) : loading ? (
-          <ActivityIndicator size="large" color={c.brandNavy} />
+          <View style={styles.previewSection}>
+            <Skeleton width="100%" height={220} radius={radii.lg} style={styles.previewSkeleton} />
+          </View>
         ) : (
-          <Text style={styles.loadingText}>
-            {t("calling.screenshotDetails.loadingPreview")}
-          </Text>
+          <View style={styles.previewSection}>
+            <Skeleton width="100%" height={220} radius={radii.lg} style={styles.previewSkeleton} />
+            <Text style={styles.previewMetaHint}>
+              {t("calling.screenshotDetails.loadingPreview")}
+            </Text>
+          </View>
         )}
+
+        <Text style={styles.captionSection}>
+          {t("calling.screenshotDetails.captionSection")}
+        </Text>
 
         <FormField
           label={t("calling.screenshotDetails.titleLabel", { defaultValue: "Title" })}
