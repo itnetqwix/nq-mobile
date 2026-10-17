@@ -343,7 +343,6 @@ export function SessionScreenshotDetailsModal({
         visible={visible}
         onClose={handleClose}
         presentationStyle="pageSheet"
-        keyboardVerticalOffset={0}
         scrollBottomPadding={space.lg}
         footer={
           <View style={styles.footer}>
