@@ -676,9 +676,9 @@ function useTransactionDetailStyles() {
         gap: space.sm,
         marginBottom: space.sm,
       },
-      amountLabel: { color: palette.surfaceOnMedia, fontSize: 14 },
-      amountValue: { color: palette.brandTextOn, fontSize: 32, fontWeight: "700" },
-      amountSub: { color: palette.surfaceOnMedia, fontSize: 13, marginTop: -4, opacity: 0.92 },
+      amountLabel: { color: palette.surfaceOnMedia, ...typography.bodyMd },
+      amountValue: { ...typography.displayMd, color: palette.brandTextOn },
+      amountSub: { color: palette.surfaceOnMedia, ...typography.bodySm, marginTop: -4, opacity: 0.92 },
       sectionTitle: { ...typography.subtitle, fontWeight: "700", color: palette.text, marginTop: space.sm },
       card: {
         backgroundColor: palette.surfaceElevated,

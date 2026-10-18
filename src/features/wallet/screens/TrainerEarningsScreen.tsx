@@ -65,13 +65,13 @@ function useStyles() {
       root: { flex: 1, backgroundColor: c.background },
       content: { padding: space.lg, gap: space.md },
       card: {
-        backgroundColor: c.surfaceElevated,
+        backgroundColor: c.brandNavy,
         borderRadius: radii.lg,
         padding: space.lg,
       },
-      label: { ...typography.label, color: c.textMuted },
-      amount: { ...typography.displaySm, color: c.brandNavy },
-      sub: { ...typography.bodySm, color: c.textMuted, marginTop: space.sm },
+      label: { ...typography.label, color: c.brandTextOn, opacity: 0.75 },
+      amount: { ...typography.amountHero, color: c.brandTextOn },
+      sub: { ...typography.bodySm, color: c.brandTextOn, opacity: 0.85, marginTop: space.sm },
     })
   );
 }

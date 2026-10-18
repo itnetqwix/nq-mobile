@@ -35,7 +35,7 @@ import {
   type RecordingQuality,
   type RecordingRendition,
 } from "../../../calling/sessionRecordingApi";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
+import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Icon } from "@/components/ui";
 
@@ -871,9 +871,15 @@ function useStyles() {
         alignItems: "center",
       },
       actions: { flexDirection: "row", gap: 2, alignItems: "center" },
-      iconBtn: { padding: 4 },
+      iconBtn: {
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
+        alignItems: "center",
+        justifyContent: "center",
+      },
       qualityBtn: {
-        minWidth: 40,
+        minWidth: layout.minTapTarget,
+        minHeight: layout.minTapTarget,
         paddingHorizontal: 8,
         paddingVertical: 5,
         borderRadius: radii.sm,
@@ -889,9 +895,9 @@ function useStyles() {
       navBtn: {
         position: "absolute",
         top: "45%",
-        width: 40,
-        height: 40,
-        borderRadius: 20,
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
+        borderRadius: layout.minTapTarget / 2,
         backgroundColor: palette.mediaScrim,
         alignItems: "center",
         justifyContent: "center",

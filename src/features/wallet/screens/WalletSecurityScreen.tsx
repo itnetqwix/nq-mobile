@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Card, Skeleton } from "../../../components/ui";
@@ -78,6 +78,18 @@ export function WalletSecurityScreen() {
         backgroundColor: palette.dangerSubtle,
       },
       errorText: { ...typography.bodySm, color: palette.danger, flex: 1 },
+      deviceWarning: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: space.sm,
+        padding: space.md,
+        borderRadius: radii.md,
+        backgroundColor: palette.dangerSubtle,
+        borderWidth: 1,
+        borderColor: palette.danger,
+      },
+      deviceWarningText: { ...typography.bodySm, color: palette.dangerText, flex: 1 },
+      deviceWarningTitle: { ...typography.bodyMd, color: palette.dangerText, fontWeight: "700" },
     })
   );
 
@@ -99,6 +111,7 @@ export function WalletSecurityScreen() {
   const [otpCode, setOtpCode] = useState("");
   const [otpTarget, setOtpTarget] = useState<string | null>(null);
   const [pinError, setPinError] = useState<string | null>(null);
+  const [deviceWarning, setDeviceWarning] = useState<string | null>(null);
   const fail = (message: string) => {
     haptics.error();
     setPinError(message);
@@ -121,10 +134,7 @@ export function WalletSecurityScreen() {
     void isDeviceBiometricAvailable().then(setBioAvailable);
     void checkDeviceIntegrity().then((r) => {
       if (r.compromised) {
-        Alert.alert(
-          t("wallet.deviceSecurity"),
-          r.reason ?? t("wallet.deviceSecurityCompromised")
-        );
+        setDeviceWarning(r.reason ?? t("wallet.deviceSecurityCompromised"));
       }
     });
   }, [t]);
@@ -326,6 +336,22 @@ export function WalletSecurityScreen() {
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+      {deviceWarning ? (
+        <View style={styles.deviceWarning}>
+          <Icon name="warning" size={20} color={c.dangerText} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.deviceWarningTitle}>{t("wallet.deviceSecurity")}</Text>
+            <Text style={styles.deviceWarningText}>{deviceWarning}</Text>
+          </View>
+          <Pressable
+            onPress={() => setDeviceWarning(null)}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.dismiss", { defaultValue: "Dismiss" })}
+          >
+            <Icon name="close" size={18} color={c.dangerText} />
+          </Pressable>
+        </View>
+      ) : null}
       <View style={styles.hero}>
         <View style={styles.heroIcon}>
           <Icon name="lock-closed" size={28} color={c.brandNavy} />

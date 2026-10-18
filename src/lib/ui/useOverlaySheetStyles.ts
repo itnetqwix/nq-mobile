@@ -1,6 +1,6 @@
 import { Platform, StyleSheet } from "react-native";
 import type { EdgeInsets } from "react-native-safe-area-context";
-import { radii, space, themedShadow, typography, useTheme, useThemedStyles } from "../../theme";
+import { layout, radii, space, themedShadow, typography, useTheme, useThemedStyles } from "../../theme";
 
 /** iOS pageSheet already clears the status bar — don't stack full insets.top (~59pt). */
 export function pageSheetPaddingTop(insets: EdgeInsets, extra = 0): number {
@@ -42,7 +42,12 @@ export function useOverlaySheetStyles() {
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: c.border,
       },
-      headerSide: { width: 60 },
+      headerSide: {
+        width: layout.minTapTarget,
+        minHeight: layout.minTapTarget,
+        alignItems: "center",
+        justifyContent: "center",
+      },
       headerTitle: { ...typography.titleSm, color: c.text, textAlign: "center" },
       headerSubtitle: { ...typography.caption, color: c.textMuted, marginTop: 2, textAlign: "center" },
       headerAction: { ...typography.subtitle, color: c.text },

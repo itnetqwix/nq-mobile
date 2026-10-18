@@ -40,7 +40,7 @@ import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { haptics } from "../../../lib/haptics";
 import { notify } from "../../../lib/ui/notify";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { ConfirmSheet, Icon } from "@/components/ui";
 
 export function CapturedLibraryScreen() {
@@ -58,7 +58,12 @@ export function CapturedLibraryScreen() {
         borderBottomColor: palette.border,
         backgroundColor: palette.surfaceElevated,
       },
-      backBtn: { padding: 4, width: 32 },
+      backBtn: {
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
+        alignItems: "center",
+        justifyContent: "center",
+      },
       title: {
         flex: 1,
         ...typography.subtitle,
@@ -66,7 +71,12 @@ export function CapturedLibraryScreen() {
         color: palette.brandNavy ?? palette.text,
         fontWeight: "800",
       },
-      headerAction: { padding: 6 },
+      headerAction: {
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
+        alignItems: "center",
+        justifyContent: "center",
+      },
       headerActions: { flexDirection: "row", alignItems: "center" },
       cancelText: { color: palette.brand, fontWeight: "600", fontSize: 15 },
       recordHero: {

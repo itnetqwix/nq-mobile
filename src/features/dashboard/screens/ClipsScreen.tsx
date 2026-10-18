@@ -301,7 +301,9 @@ export function ClipsScreen() {
         paddingHorizontal: 12,
         borderRadius: radii.sm,
         alignItems: "center",
+        justifyContent: "center",
         minWidth: 88,
+        minHeight: 44,
       },
       segBtnOn: {
         backgroundColor: palette.surfaceElevated,
@@ -897,6 +899,7 @@ export function ClipsScreen() {
         refreshing={active.isRefetching}
         onRefresh={onRefresh}
         toolbar={toolbar}
+        intro={t("locker.surfaceIntro.clips")}
         applyTopSafeArea={false}
         renderSkeletonRow={() => <ClipSectionSkeleton rows={3} />}
         listFooter={<LockerBrandFooter />}

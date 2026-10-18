@@ -92,8 +92,8 @@ import {
 } from "../../../lib/ui/useOverlaySheetStyles";
 import { keyboardAvoidingBehavior } from "../../../lib/keyboard";
 import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";
-import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
-import { Icon } from "@/components/ui";
+import { layout, radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
+import { Icon, Skeleton } from "@/components/ui";
 
 type Props = {
   visible: boolean;
@@ -278,9 +278,9 @@ export function SessionGamePlanModal({
       frameLabel: { ...typography.label, fontWeight: "700", color: palette.text, flexShrink: 1 },
       shotToolbarSpacer: { flex: 1 },
       iconBtn: {
-        width: 34,
-        height: 34,
-        borderRadius: 17,
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
+        borderRadius: layout.minTapTarget / 2,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: palette.surfaceMuted,
@@ -1166,7 +1166,10 @@ export function SessionGamePlanModal({
               </View>
 
               {loading ? (
-                <ActivityIndicator style={{ marginVertical: space.lg }} color={c.brandNavy} />
+                <View style={{ gap: space.sm, marginVertical: space.md }}>
+                  <Skeleton width="100%" height={180} radius={radii.md} />
+                  <Skeleton width="100%" height={180} radius={radii.md} />
+                </View>
               ) : reportItems.length === 0 ? (
                 <View style={[overlay.card, styles.emptyCard]}>
                   <View style={styles.emptyIcon}>

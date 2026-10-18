@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import * as FileSystem from "expo-file-system/legacy";
 import React, { useMemo, useState } from "react";
-import { Alert, Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { apiClient } from "../../../api/client";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { notify } from "../../../lib/ui/notify";
 import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
 import { HelpBubble } from "../../../components/ui";
@@ -76,10 +77,7 @@ export function EarningsTrendsCard() {
 
   const handleExport = async () => {
     if (!canCsv) {
-      Alert.alert(
-        t("earningsTrends.exportTitle"),
-        "CSV export is included with Pro and Max locker plans."
-      );
+      notify.info("CSV export is included with Pro and Max locker plans.");
       return;
     }
     try {
@@ -102,16 +100,10 @@ export function EarningsTrendsCard() {
             : { message: downloaded.uri, title: t("earningsTrends.exportTitle") }
         );
       } catch {
-        Alert.alert(
-          t("earningsTrends.exportTitle"),
-          t("earningsTrends.exportSavedTo", { uri: downloaded.uri })
-        );
+        notify.success(t("earningsTrends.exportSavedTo", { uri: downloaded.uri }));
       }
     } catch (err) {
-      Alert.alert(
-        t("earningsTrends.exportErrorTitle"),
-        err instanceof Error ? err.message : "Could not export earnings."
-      );
+      notify.error(err instanceof Error ? err.message : "Could not export earnings.");
     } finally {
       setDownloading(false);
     }
@@ -279,7 +271,7 @@ function useStyles() {
         borderRadius: radii.pill,
         borderWidth: 1,
       },
-      exportText: { fontSize: 12, fontWeight: "700" },
+      exportText: { ...typography.caption, fontWeight: "700" },
       segments: { flexDirection: "row", gap: 6 },
       segment: {
         paddingHorizontal: 12,
@@ -287,7 +279,7 @@ function useStyles() {
         borderRadius: radii.pill,
         borderWidth: 1,
       },
-      segmentText: { fontSize: 12, fontWeight: "700" },
+      segmentText: { ...typography.caption, fontWeight: "700" },
       chartArea: {
         flexDirection: "row",
         alignItems: "flex-end",
@@ -313,8 +305,8 @@ function useStyles() {
         borderTopLeftRadius: 4,
         borderTopRightRadius: 4,
       },
-      barAmount: { fontSize: 10, fontWeight: "700" },
-      barLabel: { fontSize: 9, fontWeight: "600" },
+      barAmount: { ...typography.micro, fontWeight: "700" },
+      barLabel: { ...typography.nano },
       totalRow: {
         flexDirection: "row",
         alignItems: "center",
@@ -322,7 +314,7 @@ function useStyles() {
         paddingTop: 4,
       },
       totalLabel: {
-        fontSize: 11,
+        ...typography.micro,
         fontWeight: "700",
         textTransform: "uppercase",
         letterSpacing: 0.6,

@@ -54,6 +54,68 @@ export function ScheduleInfoChip({ icon = "information-circle-outline", message,
   );
 }
 
+export type InlineBannerTone = "error" | "info";
+
+type InlineBannerProps = {
+  message: string;
+  tone?: InlineBannerTone;
+  onDismiss: () => void;
+};
+
+/**
+ * In-wizard banner for routine notifications (slot conflicts, hold
+ * failures, validation feedback) that can't use the app's toast host —
+ * toasts render beneath this wizard's page-sheet Modal, so this renders
+ * inline inside the Modal's own view tree instead.
+ */
+export function ScheduleInlineBanner({ message, tone = "error", onDismiss }: InlineBannerProps) {
+  const c = useThemeColors();
+  const styles = useInlineBannerStyles();
+  const tint = tone === "error" ? c.danger : c.brandNavy;
+  const bg = tone === "error" ? c.dangerSubtle : c.brandSubtle;
+
+  return (
+    <View style={[styles.root, { backgroundColor: bg, borderColor: tint + "33" }]}>
+      <Icon
+        name={tone === "error" ? "alert-circle-outline" : "information-circle-outline"}
+        size={18}
+        color={tint}
+      />
+      <Text style={[styles.text, { color: c.text }]}>{message}</Text>
+      <Pressable
+        onPress={onDismiss}
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss"
+        hitSlop={8}
+      >
+        <Icon name="close" size={16} color={c.textMuted} />
+      </Pressable>
+    </View>
+  );
+}
+
+function useInlineBannerStyles() {
+  return useStaticStyles((palette) =>
+    StyleSheet.create({
+      root: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: space.sm,
+        padding: space.md,
+        borderRadius: radii.lg,
+        borderWidth: 1,
+        marginBottom: space.md,
+      },
+      text: {
+        ...typography.bodySm,
+        flex: 1,
+        lineHeight: 18,
+        color: palette.text,
+      },
+    })
+  );
+}
+
 type SectionProps = {
   title: string;
   subtitle?: string;

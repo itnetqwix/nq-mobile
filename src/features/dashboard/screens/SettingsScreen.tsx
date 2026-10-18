@@ -659,9 +659,14 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
             : t("settings.pageTitle", { defaultValue: "Account Settings" })}
         </Text>
         <Text style={styles.pageSub}>
-          {t("settings.pageSub", {
-            defaultValue: "Profile, wallet, privacy, and notification preferences.",
-          })}
+          {variant === "account"
+            ? t("account.pageSub", {
+                defaultValue:
+                  "Profile, wallet, videos, recordings, and notification preferences.",
+              })
+            : t("settings.pageSub", {
+                defaultValue: "Profile, wallet, privacy, and notification preferences.",
+              })}
         </Text>
       </View>
 

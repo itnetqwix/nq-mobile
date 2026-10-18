@@ -613,6 +613,7 @@
       "title": "Session screenshots",
       "subtitle": "Captures are saved for the post-call game plan. Edit titles and notes there at wrap-up.",
       "empty": "No screenshots yet. Use the camera button during the call.",
+      "emptyHint": "Capture frames during the lesson to build your game plan.",
       "frame": "Frame {{index}}",
       "close": "Close gallery",
       "continue": "Continue lesson"
@@ -663,6 +664,11 @@
     }
   },
   "locker": {
+    "surfaceIntro": {
+      "clips": "Your videos by category — upload, share, and use them in lessons.",
+      "gamePlans": "Session reports and game plan PDFs from your locker.",
+      "recordings": "Recorded live lessons — play back or share when you're ready."
+    },
     "myClips": "Videos",
     "sharedClips": "Shared videos",
     "sharedWithYou": "Shared with you",
@@ -885,6 +891,7 @@
     "unarchivedBody": "This chat is back in your inbox.",
     "unarchiveError": "Could not unarchive",
     "unknownUser": "User",
+    "listIntro": "Message coaches and enthusiasts — search or start a new chat.",
     "searchPlaceholder": "Search conversations...",
     "newChat": "New chat",
     "newGroup": "New Group",
@@ -1190,6 +1197,10 @@
     "title": "Wallet",
     "addFunds": "Add funds",
     "activity": "Activity",
+    "trainerPaymentHistory": "Payment history",
+    "trainerPaymentHistorySub": "Session charges, refunds, and withdrawals",
+    "trainerWalletActivity": "Wallet activity",
+    "trainerWalletActivitySub": "Top-ups, payouts, and wallet credits",
     "security": "Security",
     "transaction": "Transaction",
     "availableBalance": "Available balance",

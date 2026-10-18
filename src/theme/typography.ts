@@ -55,6 +55,12 @@ function build(scale: number) {
     fontFamily: family,
   });
   return {
+    /**
+     * `amountHero` — the wallet balance hero number specifically. Sits
+     * between `displayMd`(32) and `displayLg`(40); not part of the general
+     * display scale, only for the single biggest money figure on screen.
+     */
+    amountHero: mk(36, 42, "800", -0.4, FONT_EXTRABOLD),
     displayLg: mk(40, 48, "800", -0.5, FONT_EXTRABOLD),
     displayMd: mk(32, 40, "800", -0.4, FONT_EXTRABOLD),
     /**
@@ -85,6 +91,8 @@ function build(scale: number) {
     labelStrong: mk(13, 18, "700", 0.1, FONT_BOLD),
     captionStrong: mk(12, 16, "600", 0, FONT_SEMIBOLD),
     micro: mk(11, 14, "600", 0, FONT_SEMIBOLD),
+    /** `nano` — below `micro`, for the tightest chart bar/badge labels only. */
+    nano: mk(9, 12, "700", 0.2, FONT_BOLD),
     caption: mk(12, 16, "400", 0, FONT_REGULAR),
     button: mk(15, 20, "700", 0.1, FONT_BOLD),
     monoNumber: mk(16, 20, "700", 1, FONT_MONO),

@@ -4,7 +4,6 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -22,9 +21,9 @@ import {
   type ReportScreenshotItem,
 } from "../reportDataUtils";
 import { fetchSessionReport } from "../meetingReportApi";
-import { Button, Icon } from "@/components/ui";
+import { Button, Card, EmptyState, Icon, Skeleton } from "@/components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
 
 type Props = {
@@ -61,15 +60,22 @@ export function SessionScreenshotSheet({
         justifyContent: "space-between",
         marginBottom: space.xs,
       },
-      title: { ...typography.titleSm, color: palette.text, flex: 1 },
+      headerText: { flex: 1, paddingRight: space.sm },
+      title: { ...typography.titleSm, color: palette.text },
+      sub: {
+        ...typography.bodySm,
+        color: palette.textMuted,
+        marginTop: 2,
+        lineHeight: 20,
+      },
       closeBtn: {
-        width: 44,
-        height: 44,
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
+        borderRadius: radii.pill,
+        backgroundColor: palette.surfaceMuted,
         alignItems: "center",
         justifyContent: "center",
       },
-      sub: { ...typography.bodySm, color: palette.textMuted, marginBottom: space.md },
-      empty: { ...typography.bodyMd, color: palette.textMuted, marginTop: space.lg },
       grid: {
         flexDirection: "row",
         flexWrap: "wrap",
@@ -77,15 +83,8 @@ export function SessionScreenshotSheet({
         rowGap: space.sm,
         paddingBottom: space.lg,
       },
-      card: {
-        width: "48.5%",
-        backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.md,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: palette.border,
-        padding: space.sm,
-        gap: space.xs,
-      },
+      cardWrap: { width: "48.5%" },
+      cardInner: { overflow: "hidden", gap: space.xs },
       thumb: {
         width: "100%",
         aspectRatio: 16 / 10,
@@ -95,6 +94,19 @@ export function SessionScreenshotSheet({
       frameLabel: { ...typography.overline, color: palette.brandNavy },
       itemTitle: { ...typography.label, color: palette.text },
       itemNotes: { ...typography.caption, color: palette.textMuted },
+      skeletonGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+        rowGap: space.sm,
+        flex: 1,
+      },
+      skeletonTile: { width: "48.5%", aspectRatio: 16 / 10, borderRadius: radii.md },
+      footer: {
+        paddingTop: space.sm,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: palette.border,
+      },
     })
   );
   const [loading, setLoading] = useState(false);
@@ -149,22 +161,36 @@ export function SessionScreenshotSheet({
         ]}
       >
         <View style={styles.header}>
-          <Text style={styles.title}>{t("calling.screenshotGallery.title")}</Text>
+          <View style={styles.headerText}>
+            <Text style={styles.title}>{t("calling.screenshotGallery.title")}</Text>
+            <Text style={styles.sub}>{t("calling.screenshotGallery.subtitle")}</Text>
+          </View>
           <Pressable
             onPress={onClose}
             style={styles.closeBtn}
             accessibilityRole="button"
             accessibilityLabel={t("calling.screenshotGallery.close")}
           >
-            <Icon name="close" size={24} color={c.text} />
+            <Icon name="close" size={22} color={c.text} />
           </Pressable>
         </View>
-        <Text style={styles.sub}>{t("calling.screenshotGallery.subtitle")}</Text>
 
         {loading ? (
-          <ActivityIndicator style={{ marginTop: space.xl }} color={c.brandNavy} />
+          <View style={styles.skeletonGrid}>
+            {[0, 1, 2, 3].map((i) => (
+              <View key={i} style={styles.skeletonTile}>
+                <Skeleton width="100%" height={120} radius={radii.md} />
+              </View>
+            ))}
+          </View>
         ) : items.length === 0 ? (
-          <Text style={styles.empty}>{t("calling.screenshotGallery.empty")}</Text>
+          <EmptyState
+            icon="camera-outline"
+            title={t("calling.screenshotGallery.empty")}
+            description={t("calling.screenshotGallery.emptyHint", {
+              defaultValue: "Capture frames during the lesson to build your game plan.",
+            })}
+          />
         ) : (
           <ScrollView
             style={{ flex: 1 }}
@@ -172,41 +198,45 @@ export function SessionScreenshotSheet({
             showsVerticalScrollIndicator={false}
           >
             {items.map((item, index) => (
-              <View key={`${item.imageUrl}-${index}`} style={styles.card}>
-                {(() => {
-                  const preview = reportScreenshotPreviewUrls(item.imageUrl);
-                  return (
-                    <ScreenshotPdfPreview
-                      uri={preview.primary || getS3ImageUrl(item.imageUrl)}
-                      fallbackUri={preview.fallback}
-                      style={styles.thumb}
-                      resizeMode="contain"
-                    />
-                  );
-                })()}
-                <Text style={styles.frameLabel}>
-                  {t("calling.screenshotGallery.frame", { index: index + 1 })}
-                </Text>
-                {item.title ? (
-                  <Text style={styles.itemTitle} numberOfLines={2}>
-                    {item.title}
+              <View key={`${item.imageUrl}-${index}`} style={styles.cardWrap}>
+                <Card variant="outlined" padding="sm" style={styles.cardInner}>
+                  {(() => {
+                    const preview = reportScreenshotPreviewUrls(item.imageUrl);
+                    return (
+                      <ScreenshotPdfPreview
+                        uri={preview.primary || getS3ImageUrl(item.imageUrl)}
+                        fallbackUri={preview.fallback}
+                        style={styles.thumb}
+                        resizeMode="contain"
+                      />
+                    );
+                  })()}
+                  <Text style={styles.frameLabel}>
+                    {t("calling.screenshotGallery.frame", { index: index + 1 })}
                   </Text>
-                ) : null}
-                {item.description ? (
-                  <Text style={styles.itemNotes} numberOfLines={3}>
-                    {item.description}
-                  </Text>
-                ) : null}
+                  {item.title ? (
+                    <Text style={styles.itemTitle} numberOfLines={2}>
+                      {item.title}
+                    </Text>
+                  ) : null}
+                  {item.description ? (
+                    <Text style={styles.itemNotes} numberOfLines={3}>
+                      {item.description}
+                    </Text>
+                  ) : null}
+                </Card>
               </View>
             ))}
           </ScrollView>
         )}
 
-        <Button
-          label={t("calling.screenshotGallery.continue")}
-          variant="primary"
-          onPress={onClose}
-        />
+        <View style={styles.footer}>
+          <Button
+            label={t("calling.screenshotGallery.continue")}
+            variant="primary"
+            onPress={onClose}
+          />
+        </View>
       </View>
     </Modal>
   );

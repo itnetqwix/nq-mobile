@@ -39,6 +39,10 @@ export async function confirmProceedToPaymentIfWalletShort(
 
     const shortfall = Math.max(0, required - available);
     return await new Promise<boolean>((resolve) => {
+      // Decision alert, kept as Alert.alert (not a toast/ConfirmSheet): shared by both the
+      // scheduled and instant-lesson wizards' page-sheet Modals, where it's already proven
+      // to render correctly (see resolveAfterAlert above) — the modal-gated exception for
+      // this pass, parallel to the wallet feature's PinVerifyModal.
       Alert.alert(
         "Wallet balance",
         `You have ${formatUsd(available)} available but this lesson is ${formatUsd(required)}. Add funds or pay with card on the next step.`,

@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { radii, space, typography, useThemedStyles } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useCurrencyFormatter } from "../../../lib/intl";
 import { fetchTrainerEarnings } from "../walletApi";
@@ -15,19 +15,18 @@ export function TrainerEarningsPanel() {
   const styles = useThemedStyles((c) =>
     StyleSheet.create({
       card: {
-        backgroundColor: c.surfaceElevated,
+        backgroundColor: c.brandNavy,
         borderRadius: radii.lg,
         padding: space.lg,
-        borderWidth: 1,
-        borderColor: c.border,
         gap: space.sm,
       },
-      label: { ...typography.caption, color: c.textMuted },
-      amount: { fontSize: 32, fontWeight: "700", color: c.text },
-      sub: { ...typography.bodySm, color: c.textMuted },
+      label: { ...typography.caption, color: c.brandTextOn, opacity: 0.75 },
+      amount: { ...typography.amountHero, color: c.brandTextOn },
+      sub: { ...typography.bodySm, color: c.brandTextOn, opacity: 0.85 },
     })
   );
 
+  const c = useThemeColors();
   const fmt = useCurrencyFormatter();
   const { data: earnings } = useQuery({
     queryKey: queryKeys.wallet.earnings,
@@ -42,7 +41,7 @@ export function TrainerEarningsPanel() {
 
   return (
     <>
-    <View style={styles.card}>
+    <View style={[styles.card, { gap: space.sm, marginBottom: space.md }]}>
       <Text style={styles.label}>
         {t("wallet.withdraw.availableLabel", { defaultValue: "Available balance" })}
       </Text>
@@ -50,6 +49,7 @@ export function TrainerEarningsPanel() {
         pinSet={pinSet}
         amountText={availableText}
         amountStyle={styles.amount}
+        iconColor={c.brandTextOn}
       />
       <Text style={styles.sub}>
         {t("wallet.withdraw.pendingRelease", { defaultValue: "Pending release" })}:{" "}
@@ -59,7 +59,9 @@ export function TrainerEarningsPanel() {
         {t("wallet.withdraw.pendingPayout", { defaultValue: "Pending payout" })}:{" "}
         {pendingPayout}
       </Text>
+    </View>
 
+    <View style={{ marginBottom: space.md }}>
       <TrainerWithdrawSection />
     </View>
     <TrainerTipsCard />

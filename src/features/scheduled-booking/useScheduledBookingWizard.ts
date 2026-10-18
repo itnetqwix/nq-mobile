@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DateTime } from "luxon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert } from "react-native";
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
 import { addEventToCalendar } from "../../lib/calendar/addToCalendar";
@@ -101,6 +100,20 @@ export function useScheduledBookingWizard({
   const { emitNotification, pushLocalToast } = useNotifications();
 
   const [step, setStep] = useState<ScheduledWizardStep>("datetime");
+  /**
+   * Routine notifications (slot conflicts, hold failures, suggestion
+   * issues) can't use the app's toast host — toasts render beneath this
+   * wizard's page-sheet Modal — so they surface as an in-wizard banner
+   * instead of Alert.alert.
+   */
+  const [bannerMessage, setBannerMessage] = useState<string | null>(null);
+  const [bannerTone, setBannerTone] = useState<"error" | "info">("error");
+  const showBanner = useCallback((message: string, tone: "error" | "info" = "error") => {
+    setBannerTone(tone);
+    setBannerMessage(message);
+  }, []);
+  /** Field-level validation for the datetime step (no time/duration chosen). */
+  const [selectionError, setSelectionError] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState(() =>
     DateTime.now().toISODate()!
   );
@@ -208,8 +221,7 @@ export function useScheduledBookingWizard({
     preferredStageRef.current = "done";
     const match = startCandidates.find((c) => c.toMillis() === wantedMs);
     if (!match) {
-      Alert.alert(
-        t("scheduledBooking.alerts.preferredTakenTitle", { defaultValue: "That time is taken" }),
+      showBanner(
         t("scheduledBooking.alerts.preferredTakenBody", {
           defaultValue: "Your usual time is already booked. Pick another time.",
         })
@@ -328,8 +340,7 @@ export function useScheduledBookingWizard({
 
   const handleSlotUnavailable = useCallback(
     (message?: string, options?: { titleKey?: string; bodyKey?: string }) => {
-      Alert.alert(
-        t(options?.titleKey ?? "scheduledBooking.alerts.slotUnavailableTitle"),
+      showBanner(
         options?.bodyKey
           ? t(options.bodyKey)
           : message ?? t("scheduledBooking.alerts.slotUnavailableBody")
@@ -509,19 +520,14 @@ export function useScheduledBookingWizard({
       setStepTransitioning(true);
       try {
       if (step === "datetime") {
+        setSelectionError(null);
         if (!selectedStart) {
-          Alert.alert(
-            t("scheduledBooking.alerts.selectTimeTitle"),
-            t("scheduledBooking.alerts.selectTimeBody")
-          );
+          setSelectionError(t("scheduledBooking.alerts.selectTimeBody"));
           return;
         }
         if (tid) track("slot_selected", { trainer_id: tid, props: { start: selectedStartIso } });
         if (!availableDurations.length) {
-          Alert.alert(
-            t("scheduledBooking.alerts.noDurationsTitle"),
-            t("scheduledBooking.alerts.noDurationsBody")
-          );
+          setSelectionError(t("scheduledBooking.alerts.noDurationsBody"));
           return;
         }
         const slotOk = await validateCurrentSlot();
@@ -531,14 +537,14 @@ export function useScheduledBookingWizard({
         }
       }
       if (step === "promo" && !validateCoupon()) return;
-      if (step === "promo" && (await blockedByLegalReconsent())) return;
-      if (step === "promo" && tid) {
+      if (step === "clips" && (await blockedByLegalReconsent())) return;
+      if (step === "clips" && tid) {
         track("checkout_started", {
           trainer_id: tid,
           props: { start: selectedStartIso, amount: payableAmount },
         });
       }
-      if (step === "promo") {
+      if (step === "clips") {
         const skipPayment =
           hourlyRate <= 0 || expectedPrice <= 0 || payableAmount <= 0;
         if (skipPayment) {
@@ -568,10 +574,7 @@ export function useScheduledBookingWizard({
           setStepTransitioning(true);
           const held = await reserveCurrentSlot();
           if (!held) {
-            Alert.alert(
-              t("scheduledBooking.alerts.holdFailedTitle", {
-                defaultValue: "Could not hold this time",
-              }),
+            showBanner(
               t("scheduledBooking.alerts.holdFailedBody", {
                 defaultValue: "That slot may have just been taken. Pick another time and try again.",
               })
@@ -682,7 +685,10 @@ export function useScheduledBookingWizard({
         } catch (e: unknown) {
           const err = e as { response?: { data?: { message?: string } }; message?: string };
           const msg = err?.response?.data?.message ?? err?.message ?? "Clips could not be linked.";
-          Alert.alert("Clips", `${msg} You can still continue; add clips from the session later if needed.`);
+          showBanner(
+            `${msg} You can still continue; add clips from the session later if needed.`,
+            "info"
+          );
         }
       }
 
@@ -765,14 +771,13 @@ export function useScheduledBookingWizard({
         });
         return;
       }
-      Alert.alert(t("scheduledBooking.alerts.bookingFailedTitle"), msg);
+      showBanner(msg);
     },
   });
 
   const handleSubmit = useCallback(() => {
     if (!bookability.ok || hourlyRate <= 0) {
-      Alert.alert(
-        "Not bookable yet",
+      showBanner(
         bookability.message ||
           "This expert needs to finish their profile before you can book."
       );
@@ -789,10 +794,7 @@ export function useScheduledBookingWizard({
       paymentMethod !== "mixed"
     ) {
       if (payableAmount > 0) {
-        Alert.alert(
-          t("scheduledBooking.alerts.paymentRequiredTitle"),
-          t("scheduledBooking.alerts.paymentRequiredBody")
-        );
+        showBanner(t("scheduledBooking.alerts.paymentRequiredBody"));
         return;
       }
     }
@@ -817,8 +819,7 @@ export function useScheduledBookingWizard({
     void (async () => {
       const held = await reserveCurrentSlot();
       if (!held) {
-        Alert.alert(
-          t("scheduledBooking.alerts.holdFailedTitle", { defaultValue: "Could not hold this time" }),
+        showBanner(
           t("scheduledBooking.alerts.holdFailedBody", {
             defaultValue: "That slot may have just been taken. Pick another time and try again.",
           })
@@ -874,29 +875,23 @@ export function useScheduledBookingWizard({
       void (async () => {
         const dateIso = resolveSuggestionDateIso(suggestion.day, traineeTz);
         if (!dateIso) {
-          Alert.alert(
-            t("scheduledBooking.datetime.suggestionInvalidTitle"),
-            t("scheduledBooking.datetime.suggestionInvalidBody")
-          );
+          showBanner(t("scheduledBooking.datetime.suggestionInvalidBody"), "info");
           return;
         }
         const dt = parseSlotTimeOnDate(dateIso, suggestion.time, traineeTz);
         if (!dt) {
-          Alert.alert(
-            t("scheduledBooking.datetime.suggestionInvalidTitle"),
-            t("scheduledBooking.datetime.suggestionInvalidBody")
-          );
+          showBanner(t("scheduledBooking.datetime.suggestionInvalidBody"), "info");
           return;
         }
         const minStart = DateTime.now()
           .setZone(traineeTz)
           .plus({ minutes: SCHEDULED_MIN_LEAD_TIME_MINUTES });
         if (dt < minStart) {
-          Alert.alert(
-            t("scheduledBooking.datetime.suggestionTooSoonTitle"),
+          showBanner(
             t("scheduledBooking.datetime.suggestionTooSoonBody", {
               hours: SCHEDULED_MIN_LEAD_TIME_MINUTES / 60,
-            })
+            }),
+            "info"
           );
           return;
         }
@@ -910,9 +905,9 @@ export function useScheduledBookingWizard({
           to: toHHmm(probeEnd),
         });
         if (slotCheck.isAvailable === false) {
-          Alert.alert(
-            t("scheduledBooking.alerts.suggestionUnavailableTitle"),
-            slotCheck.message ?? t("scheduledBooking.alerts.suggestionUnavailableBody")
+          showBanner(
+            slotCheck.message ?? t("scheduledBooking.alerts.suggestionUnavailableBody"),
+            "info"
           );
           return;
         }
@@ -927,6 +922,10 @@ export function useScheduledBookingWizard({
     step,
     stepNum: scheduledStepIndex(step) + 1,
     totalSteps: SCHEDULED_WIZARD_STEPS.length,
+    bannerMessage,
+    bannerTone,
+    dismissBanner: () => setBannerMessage(null),
+    selectionError,
     trainer,
     trainerName: tname,
     traineeTz,

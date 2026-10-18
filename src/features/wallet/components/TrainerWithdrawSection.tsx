@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { Button, TextField } from "../../../components/ui";
+import { Button, ConfirmSheet, TextField } from "../../../components/ui";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
+import { notify } from "../../../lib/ui/notify";
 import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, useThemedStyles } from "../../../theme";
 import { useWalletBalance } from "../hooks/useWalletBalance";
@@ -55,9 +56,12 @@ export function TrainerWithdrawSection({
     Math.round((balance?.balances?.available ?? 0) * 100);
 
   const [amount, setAmount] = useState("");
+  const [amountError, setAmountError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [prefBusy, setPrefBusy] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
+  const [connectPromptVisible, setConnectPromptVisible] = useState(false);
+  const [pinPromptVisible, setPinPromptVisible] = useState(false);
   const styles = useThemedStyles((c) =>
     StyleSheet.create({
       card: {
@@ -93,6 +97,7 @@ export function TrainerWithdrawSection({
       feeLabel: { ...typography.caption, color: c.textSecondary },
       feeValue: { ...typography.caption, fontWeight: "700", color: c.text },
       feeNet: { ...typography.bodySm, fontWeight: "700", color: c.brand },
+      fieldError: { ...typography.caption, color: c.danger, fontWeight: "600" },
     })
   );
 
@@ -115,27 +120,14 @@ export function TrainerWithdrawSection({
   const setPreference = async (next: Pref) => {
     if (next === preference) return;
     if (next === "bank_standard" && !bankReady) {
-      Alert.alert(
-        t("wallet.pref.connectFirstTitle", { defaultValue: "Connect bank" }),
-        t("wallet.pref.connectFirstBody", {
-          defaultValue: "Connect your Stripe payout account before choosing bank transfers.",
-        }),
-        [
-          { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
-          {
-            text: t("wallet.connectBankCta", { defaultValue: "Connect bank account" }),
-            onPress: goConnect,
-          },
-        ]
-      );
+      setConnectPromptVisible(true);
       return;
     }
     setPrefBusy(true);
     try {
       await updatePayoutPreference(next);
       await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
-      Alert.alert(
-        t("wallet.pref.savedTitle", { defaultValue: "Preference saved" }),
+      notify.success(
         next === "bank_standard"
           ? t("wallet.pref.bankBody", {
               defaultValue:
@@ -146,8 +138,7 @@ export function TrainerWithdrawSection({
             })
       );
     } catch (e: unknown) {
-      Alert.alert(
-        t("wallet.errorTitle"),
+      notify.error(
         getApiErrorMessage(
           e,
           t("wallet.pref.failed", { defaultValue: "Could not update preference." })
@@ -158,13 +149,12 @@ export function TrainerWithdrawSection({
     }
   };
 
+  const invalidAmountMessage = t("wallet.withdraw.invalidBody", { defaultValue: "Enter at least $1.00." });
+
   const submit = async (pinSessionToken?: string) => {
     const amountMinor = parseWithdrawAmountDollars(amount);
     if (amountMinor == null) {
-      Alert.alert(
-        t("wallet.withdraw.invalidTitle", { defaultValue: "Amount" }),
-        t("wallet.withdraw.invalidBody", { defaultValue: "Enter at least $1.00." })
-      );
+      setAmountError(invalidAmountMessage);
       return;
     }
     setBusy(true);
@@ -172,13 +162,9 @@ export function TrainerWithdrawSection({
       await requestWithdraw(amountMinor, "bank", pinSessionToken);
       setAmount("");
       await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
-      Alert.alert(
-        t("wallet.withdraw.requestedTitle", { defaultValue: "Requested" }),
-        t("wallet.withdraw.requestedBody", { defaultValue: "Withdrawal requested." })
-      );
+      notify.success(t("wallet.withdraw.requestedBody", { defaultValue: "Withdrawal requested." }));
     } catch (e: unknown) {
-      Alert.alert(
-        t("wallet.errorTitle"),
+      notify.error(
         getApiErrorMessage(e, t("wallet.withdraw.failed", { defaultValue: "Could not withdraw." }))
       );
     } finally {
@@ -189,10 +175,7 @@ export function TrainerWithdrawSection({
   const onWithdraw = async () => {
     const amountMinor = parseWithdrawAmountDollars(amount);
     if (amountMinor == null) {
-      Alert.alert(
-        t("wallet.withdraw.invalidTitle", { defaultValue: "Amount" }),
-        t("wallet.withdraw.invalidBody", { defaultValue: "Enter at least $1.00." })
-      );
+      setAmountError(invalidAmountMessage);
       return;
     }
     if (
@@ -202,19 +185,7 @@ export function TrainerWithdrawSection({
       })
     ) {
       if (balance?.pinSet === false) {
-        Alert.alert(
-          t("wallet.pinAlertTitle"),
-          t("wallet.withdrawPinSetupBody", {
-            defaultValue: "Set your wallet PIN in Wallet security before withdrawing.",
-          }),
-          [
-            { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
-            {
-              text: t("wallet.security", { defaultValue: "Wallet security" }),
-              onPress: () => navigation.navigate("WalletSecurity"),
-            },
-          ]
-        );
+        setPinPromptVisible(true);
         return;
       }
       const existing = await getPinSessionToken();
@@ -227,6 +198,39 @@ export function TrainerWithdrawSection({
     }
     await submit();
   };
+
+  const sharedSheets = (
+    <>
+      <ConfirmSheet
+        visible={connectPromptVisible}
+        title={t("wallet.pref.connectFirstTitle", { defaultValue: "Connect bank" })}
+        description={t("wallet.pref.connectFirstBody", {
+          defaultValue: "Connect your Stripe payout account before choosing bank transfers.",
+        })}
+        confirmLabel={t("wallet.connectBankCta", { defaultValue: "Connect bank account" })}
+        cancelLabel={t("common.cancel", { defaultValue: "Cancel" })}
+        onConfirm={() => {
+          setConnectPromptVisible(false);
+          goConnect();
+        }}
+        onCancel={() => setConnectPromptVisible(false)}
+      />
+      <ConfirmSheet
+        visible={pinPromptVisible}
+        title={t("wallet.pinAlertTitle")}
+        description={t("wallet.withdrawPinSetupBody", {
+          defaultValue: "Set your wallet PIN in Wallet security before withdrawing.",
+        })}
+        confirmLabel={t("wallet.security", { defaultValue: "Wallet security" })}
+        cancelLabel={t("common.cancel", { defaultValue: "Cancel" })}
+        onConfirm={() => {
+          setPinPromptVisible(false);
+          navigation.navigate("WalletSecurity");
+        }}
+        onCancel={() => setPinPromptVisible(false)}
+      />
+    </>
+  );
 
   const preferenceCard = showPreference ? (
     <View style={styles.card}>
@@ -291,6 +295,7 @@ export function TrainerWithdrawSection({
     return (
       <View style={{ gap: space.md }}>
         {preferenceCard}
+        {sharedSheets}
         <View style={styles.card}>
           <Text style={styles.title}>
             {t("wallet.connectBankTitle", { defaultValue: "Send to bank" })}
@@ -316,6 +321,7 @@ export function TrainerWithdrawSection({
     return (
       <View style={{ gap: space.md }}>
         {preferenceCard}
+        {sharedSheets}
         <View style={styles.card}>
           <Text style={styles.title}>
             {t("wallet.withdraw.title", { defaultValue: "Withdraw from wallet" })}
@@ -337,9 +343,13 @@ export function TrainerWithdrawSection({
             label={t("wallet.withdraw.amount", { defaultValue: "Amount" })}
             keyboardType="decimal-pad"
             value={amount}
-            onChangeText={setAmount}
+            onChangeText={(v) => {
+              setAmountError(null);
+              setAmount(v);
+            }}
             placeholder="0.00"
           />
+          {amountError ? <Text style={styles.fieldError}>{amountError}</Text> : null}
           {withdrawQuote ? (
             <View style={{ gap: 4 }}>
               <View style={styles.feeRow}>
@@ -381,6 +391,7 @@ export function TrainerWithdrawSection({
   return (
     <View style={{ gap: space.md }}>
       {preferenceCard}
+      {sharedSheets}
       <View style={styles.card}>
         <Text style={styles.title}>
           {t("wallet.payoutConnectedTitle", {

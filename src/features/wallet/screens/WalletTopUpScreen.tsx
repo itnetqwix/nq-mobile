@@ -4,7 +4,6 @@ import React, { useCallback, useMemo, useState } from "react";
 import { PlatformPayButton, PlatformPay } from "@stripe/stripe-react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
-  Alert,
   Platform,
   Pressable,
   StyleSheet,
@@ -14,8 +13,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NetQwixLoader } from "../../../components/brand/NetQwixLoader";
-import { Button, Card, KeyboardAwareScrollScreen } from "../../../components/ui";
+import { Button, Card, ConfirmSheet, KeyboardAwareScrollScreen } from "../../../components/ui";
 import { haptics } from "../../../lib/haptics";
+import { notify } from "../../../lib/ui/notify";
 import { AccountType } from "../../../constants/accountType";
 import { useAuth } from "../../auth/context/AuthContext";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
@@ -50,6 +50,7 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
   );
   const [amountError, setAmountError] = useState<string | undefined>();
   const [paySuccess, setPaySuccess] = useState(false);
+  const [pinPromptVisible, setPinPromptVisible] = useState(false);
 
   const { data: balance, refetch: refetchBalance } = useWalletBalance(isTrainee);
   const { data: config, isLoading: configLoading } = useQuery({
@@ -163,12 +164,7 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
 
   const handleNativePay = async () => {
     if (!pinSet) {
-      Alert.alert(
-        t("wallet.pinAlertTitle"),
-        t("wallet.topUpPinSetupBody", {
-          defaultValue: "Set your wallet PIN in Wallet security before adding funds.",
-        })
-      );
+      setPinPromptVisible(true);
       return;
     }
     if (!requireOnlineForMoney({
@@ -192,32 +188,22 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
       await new Promise((resolve) => setTimeout(resolve, 450));
       await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
       await refetchBalance();
-      Alert.alert(
-        t("wallet.fundsAdded"),
-        t("wallet.fundsAddedBody", { amount: result.amountDollars.toFixed(2) }),
-        [{ text: t("common.done"), onPress: () => navigation.goBack() }]
-      );
+      notify.success(t("wallet.fundsAddedBody", { amount: result.amountDollars.toFixed(2) }));
+      navigation.goBack();
       return;
     }
     if (result.code === "canceled") return;
     if (result.code === "timeout") {
       await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
-      Alert.alert(t("wallet.processingPayment"), result.message, [
-        { text: t("systemActions.ok"), onPress: () => navigation.goBack() },
-      ]);
+      notify.info(result.message, { action: { label: t("systemActions.ok"), onPress: () => navigation.goBack() } });
       return;
     }
-    Alert.alert(t("wallet.topUpFailed"), result.message);
+    notify.error(result.message);
   };
 
   const handleSubmit = async () => {
     if (!pinSet) {
-      Alert.alert(
-        t("wallet.pinAlertTitle"),
-        t("wallet.topUpPinSetupBody", {
-          defaultValue: "Set your wallet PIN in Wallet security before adding funds.",
-        })
-      );
+      setPinPromptVisible(true);
       return;
     }
     if (
@@ -244,11 +230,8 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
         await new Promise((resolve) => setTimeout(resolve, 450));
         await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
         await refetchBalance();
-        Alert.alert(
-          t("wallet.fundsAdded"),
-          t("wallet.fundsAddedBody", { amount: result.amountDollars.toFixed(2) }),
-          [{ text: t("common.done"), onPress: () => navigation.goBack() }]
-        );
+        notify.success(t("wallet.fundsAddedBody", { amount: result.amountDollars.toFixed(2) }));
+        navigation.goBack();
         return;
       }
 
@@ -256,13 +239,11 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
 
       if (result.code === "timeout") {
         await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
-        Alert.alert(t("wallet.processingPayment"), result.message, [
-          { text: t("systemActions.ok"), onPress: () => navigation.goBack() },
-        ]);
+        notify.info(result.message, { action: { label: t("systemActions.ok"), onPress: () => navigation.goBack() } });
         return;
       }
 
-      Alert.alert(t("wallet.topUpFailed"), result.message);
+      notify.error(result.message);
     });
   };
 
@@ -441,6 +422,21 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
           />
         </View>
       )}
+
+      <ConfirmSheet
+        visible={pinPromptVisible}
+        title={t("wallet.pinAlertTitle")}
+        description={t("wallet.topUpPinSetupBody", {
+          defaultValue: "Set your wallet PIN in Wallet security before adding funds.",
+        })}
+        confirmLabel={t("wallet.security", { defaultValue: "Wallet security" })}
+        cancelLabel={t("common.cancel", { defaultValue: "Cancel" })}
+        onConfirm={() => {
+          setPinPromptVisible(false);
+          navigation.navigate("WalletSecurity");
+        }}
+        onCancel={() => setPinPromptVisible(false)}
+      />
     </View>
   );
 }

@@ -28,3 +28,31 @@
 
 ### Open items
 Typography migration beyond the exact-match tokens; real navigator screens for the booking flow instead of modals; Sessions tab names; deep links to a specific booking; Home rail reduction.
+
+## 2026-10 Phase 1 media + main tabs UX (Mobbin → UI kit)
+
+**Scope:** Locker/media surfaces, capture stack, light meeting sheets (screenshot gallery, game plan modal), then Home · Sessions · Chats · Account tab roots. **Out:** dark `MeetingSurface` chrome, auth/onboarding, booking wizards, wallet depth, ChatRoom.
+
+**Reference patterns (Mobbin / product):** video library grid + segmented Mine/Library; recording list with hero thumb + status pill; capture → label → upload with pinned primary CTA; 2-up media cards (~48% width) for screenshots/game-plan frames.
+
+**Done criteria per surface:**
+- Screen job clear (subtitle or section label via i18n).
+- `useThemeColors()` / tokens; `layout.minTapTarget` 44px on icon controls.
+- Loading: shape-matched skeletons; errors: `ErrorState` + retry on lists.
+- Shared locker card anatomy where applicable: thumb → meta → title → notes.
+- Gates: `npm run typecheck`, `npm run lint`, `npm run test:app`.
+
+**Surfaces checklist**
+
+| Surface | Primary file | Phase 1 |
+|---------|--------------|---------|
+| Videos | `ClipsScreen.tsx` | done |
+| Session recordings | `GamePlansScreen` `mode=recordings` | done |
+| Game plans | `GamePlansScreen` | done |
+| Library submissions | `MyLibrarySubmissionsScreen.tsx` | done |
+| Capture / library / upload | `CaptureNavigator` screens | done |
+| Viewer / upload modals | `LockerViewerModal`, overlay sheet chrome | done |
+| Screenshot details | `SessionScreenshotDetailsModal.tsx` | done |
+| Screenshot gallery | `SessionScreenshotSheet.tsx` | done |
+| In-call game plan | `SessionGamePlanModal.tsx` | done |
+| Home / Sessions / Chats / Account | tab root screens | done |

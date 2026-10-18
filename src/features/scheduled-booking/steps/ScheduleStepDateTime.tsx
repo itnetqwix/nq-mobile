@@ -31,7 +31,7 @@ import {
 } from "../lib/groupTimeSlots";
 import { formatDisplayTime } from "../timeSlotUtils";
 import type { OccupiedSlotChip } from "../daySlotChips";
-import { Icon, Skeleton, type IconName } from "@/components/ui";
+import { ErrorState, Icon, Skeleton, type IconName } from "@/components/ui";
 
 type Props = {
   trainerId?: string;
@@ -50,6 +50,9 @@ type Props = {
   onSelectStart: (iso: string) => void;
   loading: boolean;
   errorMessage?: string;
+  onRetry?: () => void;
+  /** Field-level validation for this step (no time or no duration chosen). */
+  selectionError?: string | null;
   smartSuggestions?: SmartScheduleSuggestion[];
   smartSuggestionsLoading?: boolean;
   onApplySuggestion?: (suggestion: SmartScheduleSuggestion) => void;
@@ -82,6 +85,8 @@ export function ScheduleStepDateTime({
   onSelectStart,
   loading,
   errorMessage,
+  onRetry,
+  selectionError,
   smartSuggestions = [],
   smartSuggestionsLoading = false,
   onApplySuggestion,
@@ -345,10 +350,13 @@ export function ScheduleStepDateTime({
             ))}
           </View>
         ) : errorMessage ? (
-          <View style={styles.emptyCard}>
-            <Icon name="alert-circle-outline" size={28} color={c.danger} />
-            <Text style={styles.emptyTitle}>{errorMessage}</Text>
-          </View>
+          <ErrorState
+            title={errorMessage}
+            description={t("scheduledBooking.datetime.availabilityRetryHint", {
+              defaultValue: "Check your connection and try again.",
+            })}
+            onRetry={onRetry ?? (() => {})}
+          />
         ) : startCandidates.length === 0 && occupiedChips.length === 0 ? (
           <View style={styles.emptyCard}>
             <Icon name="calendar-clear-outline" size={32} color={c.textMuted} />
@@ -456,6 +464,8 @@ export function ScheduleStepDateTime({
           </View>
         )}
       </ScheduleSection>
+
+      {selectionError ? <Text style={styles.selectionError}>{selectionError}</Text> : null}
 
       <ScheduleActionFooter
         testID="schedule-datetime-continue"
@@ -593,6 +603,12 @@ function useStyles() {
         color: palette.text,
         fontWeight: "700",
         textAlign: "center",
+      },
+      selectionError: {
+        ...typography.bodySm,
+        color: palette.danger,
+        fontWeight: "600",
+        marginTop: space.sm,
       },
       emptySub: {
         ...typography.bodySm,

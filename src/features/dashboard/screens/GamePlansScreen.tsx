@@ -558,6 +558,11 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         onRetry={() => void reportsQ.refetch()}
         refreshing={reportsQ.isRefetching}
         onRefresh={onRefresh}
+        intro={
+          mode === "recordings"
+            ? t("locker.surfaceIntro.recordings")
+            : t("locker.surfaceIntro.gamePlans")
+        }
         applyTopSafeArea={false}
         renderSkeletonRow={() => <GamePlanCardSkeleton />}
         listFooter={

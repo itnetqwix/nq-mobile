@@ -3,7 +3,7 @@ import React, { useMemo } from "react";
 import { useCountUp } from "../../../lib/motion/useCountUp";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { MorphRefreshHeader, Skeleton } from "../../../components/ui";
+import { ErrorState, MorphRefreshHeader, Skeleton } from "../../../components/ui";
 import { useMorphRefreshBundle } from "../../../lib/refresh/useMorphRefreshBundle";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountType } from "../../../constants/accountType";
@@ -38,8 +38,13 @@ function useWalletHomeStyles() {
         padding: space.lg,
         marginBottom: space.lg,
       },
+      balanceCardError: {
+        backgroundColor: c.surfaceElevated,
+        borderWidth: 1,
+        borderColor: c.border,
+      },
       balanceLabel: { color: c.brandTextOn, opacity: 0.75, fontSize: 14 },
-      balanceValue: { color: c.brandTextOn, fontSize: 36, fontWeight: "700", marginTop: 4 },
+      balanceValue: { ...typography.amountHero, color: c.brandTextOn, marginTop: 4 },
       balanceSkeleton: {
         height: 40,
         width: 140,
@@ -112,7 +117,7 @@ function TraineeWalletHome({ navigation }: Props) {
   const c = useThemeColors();
   const styles = useWalletHomeStyles();
   const bottomPad = useFloatingTabBarBottomInset(space.md);
-  const { data: balance, isLoading, isRefetching, refetch } = useWalletBalance();
+  const { data: balance, isLoading, isError, isRefetching, refetch } = useWalletBalance();
   const pointsQuery = useQuery({
     queryKey: queryKeys.points.balance,
     queryFn: fetchPointsBalance,
@@ -166,38 +171,44 @@ function TraineeWalletHome({ navigation }: Props) {
         }
       >
       <FadeInView>
-      <View style={styles.balanceCard}>
-        <Text style={styles.balanceLabel}>{t("wallet.availableBalance")}</Text>
-        {isLoading && !balance ? (
-          <Skeleton
-            width={140}
-            height={40}
-            style={styles.balanceSkeleton}
-          />
+      <View style={[styles.balanceCard, isError && !balance && styles.balanceCardError]}>
+        {isError && !balance ? (
+          <ErrorState onRetry={() => void refetch()} />
         ) : (
-          <WalletAmountEye
-            pinSet={Boolean(balance?.pinSet)}
-            amountText={fmt(shownAvailable, { currency: balance?.currency })}
-            amountStyle={styles.balanceValue}
-            iconColor={c.brandTextOn}
-          />
+          <>
+            <Text style={styles.balanceLabel}>{t("wallet.availableBalance")}</Text>
+            {isLoading && !balance ? (
+              <Skeleton
+                width={140}
+                height={40}
+                style={styles.balanceSkeleton}
+              />
+            ) : (
+              <WalletAmountEye
+                pinSet={Boolean(balance?.pinSet)}
+                amountText={fmt(shownAvailable, { currency: balance?.currency })}
+                amountStyle={styles.balanceValue}
+                iconColor={c.brandTextOn}
+              />
+            )}
+            {balanceParts.showPendingTopUp && (
+              <Text style={styles.pendingText}>
+                {t("wallet.pendingTopUp", {
+                  amount: fmt(balanceParts.pendingTopUp, { currency: balance?.currency }),
+                })}
+              </Text>
+            )}
+            <Pressable
+              style={styles.addFundsBtn}
+              onPress={() => navigation.navigate("WalletTopUp", undefined)}
+              accessibilityRole="button"
+              testID="wallet-add-funds"
+            >
+              <Icon name="add-circle" size={20} color={c.brandTextOn} />
+              <Text style={styles.addFundsText}>{t("wallet.addFunds")}</Text>
+            </Pressable>
+          </>
         )}
-        {balanceParts.showPendingTopUp && (
-          <Text style={styles.pendingText}>
-            {t("wallet.pendingTopUp", {
-              amount: fmt(balanceParts.pendingTopUp, { currency: balance?.currency }),
-            })}
-          </Text>
-        )}
-        <Pressable
-          style={styles.addFundsBtn}
-          onPress={() => navigation.navigate("WalletTopUp", undefined)}
-          accessibilityRole="button"
-          testID="wallet-add-funds"
-        >
-          <Icon name="add-circle" size={20} color={c.brandTextOn} />
-          <Text style={styles.addFundsText}>{t("wallet.addFunds")}</Text>
-        </Pressable>
       </View>
       </FadeInView>
 

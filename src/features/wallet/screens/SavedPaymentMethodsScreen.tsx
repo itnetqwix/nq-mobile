@@ -17,11 +17,12 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import { FlashList } from "@shopify/flash-list";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
+  ConfirmSheet,
   EmptyState,
   MorphRefreshScrollSurface,
   PaymentMethodRowSkeleton,
@@ -31,6 +32,7 @@ import {
 import {
   FLASHLIST_PERF_DEFAULTS,
 } from "../../../lib/lists/flatListPerf";
+import { notify } from "../../../lib/ui/notify";
 import { paymentBrandColors } from "../../../theme/brandColors";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -226,6 +228,9 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.wallet.paymentMethods });
       void queryClient.invalidateQueries({ queryKey: queryKeys.wallet.autoTopUp });
     },
+    onError: () => {
+      notify.error(t("wallet.cards.makeDefaultError", { defaultValue: "Couldn't update your default card." }));
+    },
   });
 
   const removeMut = useMutation({
@@ -233,16 +238,23 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.wallet.paymentMethods });
       void queryClient.invalidateQueries({ queryKey: queryKeys.wallet.autoTopUp });
+      setPendingRemoveId(null);
+    },
+    onError: () => {
+      setPendingRemoveId(null);
+      notify.error(t("wallet.cards.removeError", { defaultValue: "Couldn't remove this card." }));
     },
   });
+
+  const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
+  const [pendingAutoTopUpCardId, setPendingAutoTopUpCardId] = useState<string | null>(null);
 
   const handleAddCard = useCallback(async () => {
     const result = await runSaveCard();
     if (result.ok) {
       await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.paymentMethods });
       await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.autoTopUp });
-      Alert.alert(
-        t("wallet.cards.savedTitle", { defaultValue: "Card saved" }),
+      notify.success(
         t("wallet.cards.savedBody", {
           defaultValue: "Your payment method is ready for top-ups and checkout.",
         })
@@ -250,7 +262,7 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
       return;
     }
     if (result.code === "canceled") return;
-    Alert.alert(t("wallet.errorTitle"), result.message);
+    notify.error(result.message);
   }, [queryClient, runSaveCard, t]);
 
   const handleMakeDefault = useCallback(
@@ -262,50 +274,22 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
 
   const handleRemove = useCallback(
     (id: string, isDefault: boolean) => {
-      const runRemove = () => {
-        Alert.alert(
-          t("wallet.cards.removeTitle"),
-          t("wallet.cards.removeBody"),
-          [
-            { text: t("common.cancel"), style: "cancel" },
-            {
-              text: t("wallet.cards.remove"),
-              style: "destructive",
-              onPress: () => removeMut.mutate(id),
-            },
-          ]
-        );
-      };
-
       if (!isDefault) {
-        runRemove();
+        setPendingRemoveId(id);
         return;
       }
 
       void fetchAutoTopUpRule()
         .then((rule) => {
           if (rule?.enabled && rule.paymentMethodId === id) {
-            Alert.alert(
-              t("wallet.autoTopUp.removeDefaultTitle", { defaultValue: "Card used for auto top-up" }),
-              t("wallet.autoTopUp.removeDefaultBody", {
-                defaultValue:
-                  "This card is linked to auto top-up. Set another default card first, or turn off auto top-up.",
-              }),
-              [
-                { text: t("common.cancel"), style: "cancel" },
-                {
-                  text: t("wallet.autoTopUp.disable", { defaultValue: "Turn off auto top-up" }),
-                  onPress: () => navigation.navigate("WalletAutoTopUp"),
-                },
-              ]
-            );
+            setPendingAutoTopUpCardId(id);
             return;
           }
-          runRemove();
+          setPendingRemoveId(id);
         })
-        .catch(() => runRemove());
+        .catch(() => setPendingRemoveId(id));
     },
-    [removeMut, t, navigation]
+    []
   );
 
   if (isLoading) {
@@ -377,6 +361,32 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
       />
         )}
       </MorphRefreshScrollSurface>
+      <ConfirmSheet
+        visible={!!pendingRemoveId}
+        title={t("wallet.cards.removeTitle")}
+        description={t("wallet.cards.removeBody")}
+        confirmLabel={t("wallet.cards.remove")}
+        cancelLabel={t("common.cancel")}
+        destructive
+        busy={removeMut.isPending}
+        onConfirm={() => pendingRemoveId && removeMut.mutate(pendingRemoveId)}
+        onCancel={() => setPendingRemoveId(null)}
+      />
+      <ConfirmSheet
+        visible={!!pendingAutoTopUpCardId}
+        title={t("wallet.autoTopUp.removeDefaultTitle", { defaultValue: "Card used for auto top-up" })}
+        description={t("wallet.autoTopUp.removeDefaultBody", {
+          defaultValue:
+            "This card is linked to auto top-up. Set another default card first, or turn off auto top-up.",
+        })}
+        confirmLabel={t("wallet.autoTopUp.disable", { defaultValue: "Turn off auto top-up" })}
+        cancelLabel={t("common.cancel")}
+        onConfirm={() => {
+          setPendingAutoTopUpCardId(null);
+          navigation.navigate("WalletAutoTopUp");
+        }}
+        onCancel={() => setPendingAutoTopUpCardId(null)}
+      />
     </View>
   );
 }

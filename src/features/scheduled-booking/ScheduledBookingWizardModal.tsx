@@ -22,6 +22,7 @@ import { navigateToWalletSecurity, navigateToWalletTopUp } from "../../navigatio
 import {
   ScheduleActionFooterView,
   ScheduleFooterSlotContext,
+  ScheduleInlineBanner,
   type ActionFooterProps,
 } from "./components/ScheduleStepChrome";
 import { BookingConfirmedView } from "./components/BookingConfirmedView";
@@ -124,10 +125,19 @@ export function ScheduledBookingWizardModal({
           >
           {w.step !== "datetime" &&
           w.step !== "confirm" &&
-          w.step !== "promo" ? (
+          w.step !== "promo" &&
+          w.step !== "clips" ? (
             <Text style={styles.title}>
               {t("scheduledBooking.scheduleWith", { name: w.trainerName })}
             </Text>
+          ) : null}
+
+          {w.bannerMessage ? (
+            <ScheduleInlineBanner
+              message={w.bannerMessage}
+              tone={w.bannerTone}
+              onDismiss={w.dismissBanner}
+            />
           ) : null}
 
           {w.step === "datetime" && (
@@ -147,6 +157,8 @@ export function ScheduledBookingWizardModal({
               onSelectStart={w.setSelectedStartIso}
               loading={w.dayAvailabilityQuery.isLoading}
               errorMessage={dayMsg}
+              onRetry={() => void w.dayAvailabilityQuery.refetch()}
+              selectionError={w.selectionError}
               smartSuggestions={w.smartScheduleSuggestions}
               smartSuggestionsLoading={w.smartScheduleLoading}
               onApplySuggestion={w.applySmartSuggestion}
@@ -182,18 +194,18 @@ export function ScheduledBookingWizardModal({
             />
           )}
 
-          {w.step === "promo" && (
+          {w.step === "clips" && (
             <WizardStepClips
-              embedded
               clipsQuery={w.clipsQuery}
               flatClips={w.flatClips}
               selectedClipIds={w.selectedClipIds}
               onToggleClip={w.toggleClip}
               onNext={w.goNext}
+              submitting={w.stepTransitioning}
             />
           )}
 
-          {(w.step === "promo" || w.step === "payment") && w.packageCredit ? (
+          {(w.step === "promo" || w.step === "clips" || w.step === "payment") && w.packageCredit ? (
             <PackageCreditBanner
               credit={w.packageCredit}
               loading={w.submitIsPending}
@@ -310,7 +322,7 @@ function HoldCountdownBanner({
       style={[styles.holdCountdown, secsLeft === 0 && styles.holdExpired, animated]}
       accessibilityLiveRegion={urgent ? "assertive" : "polite"}
     >
-      <Text style={styles.holdCountdownText}>
+      <Text style={[styles.holdCountdownText, secsLeft === 0 && styles.holdExpiredText]}>
         {secsLeft > 0
           ? `Slot held for ${secsLeft}s — confirm soon`
           : "Hold expired — slot may have been taken"}
@@ -345,16 +357,17 @@ function useStyles() {
         marginTop: space.sm,
         paddingVertical: space.xs,
         paddingHorizontal: space.md,
-        backgroundColor: c.warning ?? "#F59E0B",
+        backgroundColor: c.warning,
         borderRadius: 8,
       },
       holdExpired: { backgroundColor: c.danger },
       holdCountdownText: {
-        color: "#fff",
+        color: c.warningTextOn,
         fontSize: 13,
         fontWeight: "600",
         textAlign: "center",
       },
+      holdExpiredText: { color: c.dangerTextOn },
     })
   );
 }

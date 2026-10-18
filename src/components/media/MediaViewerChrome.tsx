@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
-import { immersiveMediaColors, space, typography, useThemedStyles } from "../../theme";
+import { immersiveMediaColors, layout, space, typography, useThemedStyles } from "../../theme";
 import { Icon } from "@/components/ui";
 
 type Props = {
@@ -82,8 +82,13 @@ function useStyles() {
       titleCol: { flex: 1, minWidth: 0 },
       title: { ...typography.titleSm, color: immersiveMediaColors.brandTextOn, fontWeight: "700" },
       subtitle: { ...typography.caption, color: "rgba(255,255,255,0.72)", marginTop: 2 },
-      iconBtn: { padding: 4 },
-      iconSpacer: { width: 30 },
+      iconBtn: {
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      iconSpacer: { width: layout.minTapTarget },
       rightSlot: { flexDirection: "row", alignItems: "center", gap: 2, marginLeft: "auto" },
     })
   );

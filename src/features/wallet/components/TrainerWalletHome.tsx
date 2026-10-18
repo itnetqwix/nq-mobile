@@ -137,17 +137,17 @@ export function TrainerWalletHome({ navigation }: Props) {
           />
           <MenuRow
             icon="receipt-outline"
-            label={t("nav.transactions", { defaultValue: "Transactions" })}
-            sub={t("transactions.pageSub", {
-              defaultValue: "Session payments, payouts, and refunds",
+            label={t("wallet.trainerPaymentHistory", { defaultValue: "Payment history" })}
+            sub={t("wallet.trainerPaymentHistorySub", {
+              defaultValue: "Session charges, refunds, and withdrawals",
             })}
             onPress={() => navigation.navigate("WalletTransactions")}
           />
           <MenuRow
             icon="time-outline"
-            label={t("wallet.activity", { defaultValue: "Earnings activity" })}
-            sub={t("wallet.trainerActivitySub", {
-              defaultValue: "Payouts and session payments",
+            label={t("wallet.trainerWalletActivity", { defaultValue: "Wallet activity" })}
+            sub={t("wallet.trainerWalletActivitySub", {
+              defaultValue: "Top-ups, payouts, and wallet credits",
             })}
             onPress={() => navigation.navigate("WalletActivity")}
           />

@@ -21,7 +21,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
 import { saveCapturedClip } from "../capturedClipsStorage";
 import { CaptureQuickLabelModal } from "../components/CaptureQuickLabelModal";
@@ -69,8 +69,13 @@ export function CaptureScreen() {
         borderBottomColor: palette.border,
         backgroundColor: palette.surfaceElevated,
       },
-      backBtn: { padding: 4 },
-      topSpacer: { width: 32 },
+      backBtn: {
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      topSpacer: { width: layout.minTapTarget },
       title: {
         flex: 1,
         ...typography.subtitle,
@@ -106,13 +111,13 @@ export function CaptureScreen() {
         justifyContent: "center",
       },
       heading: {
-        fontSize: 22,
+        ...typography.titleMd,
         fontWeight: "800",
         color: palette.brandTextOn,
         textAlign: "center",
       },
       sub: {
-        fontSize: 14,
+        ...typography.bodySm,
         color: palette.brandTextOn,
         opacity: 0.88,
         textAlign: "center",

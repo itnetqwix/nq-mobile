@@ -20,7 +20,6 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
-  Alert,
   Pressable,
   StyleSheet,
   Switch,
@@ -28,9 +27,10 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Button, Card, KeyboardAwareScrollScreen } from "../../../components/ui";
+import { Button, Card, ConfirmSheet, KeyboardAwareScrollScreen } from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
+import { notify } from "../../../lib/ui/notify";
 import { useCurrencyFormatter } from "../../../lib/intl";
 import {
   disableAutoTopUpRule,
@@ -96,6 +96,8 @@ export function AutoTopUpScreen() {
   const [enabled, setEnabled] = useState<boolean>(false);
   const [threshold, setThreshold] = useState<string>("10");
   const [reload, setReload] = useState<string>("50");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pinPromptVisible, setPinPromptVisible] = useState(false);
 
   // Hydrate form state once the saved rule arrives. The conditional avoids
   // overwriting in-progress edits if the screen refetches behind the user.
@@ -111,16 +113,14 @@ export function AutoTopUpScreen() {
     mutationFn: (next: Partial<AutoTopUpRule>) => saveAutoTopUpRule(next),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.wallet.autoTopUp });
-      Alert.alert(
-        t("wallet.autoTopUp.savedTitle", { defaultValue: "Auto top-up updated" }),
+      notify.success(
         t("wallet.autoTopUp.savedBody", {
           defaultValue: "Your wallet will reload automatically when it drops below the threshold.",
         })
       );
     },
     onError: (err: any) => {
-      Alert.alert(
-        t("common.error"),
+      notify.error(
         err?.response?.data?.error ?? err?.message ?? t("common.somethingWentWrong", { defaultValue: "Something went wrong" })
       );
     },
@@ -135,27 +135,15 @@ export function AutoTopUpScreen() {
   });
 
   const handleSave = () => {
+    setFormError(null);
     if (enabled && !pinSet) {
-      Alert.alert(
-        t("wallet.pinAlertTitle"),
-        t("wallet.autoTopUpPinSetupBody", {
-          defaultValue: "Set your wallet PIN in Wallet security before enabling auto top-up.",
-        }),
-        [
-          { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
-          {
-            text: t("wallet.security", { defaultValue: "Wallet security" }),
-            onPress: () => navigation.navigate("WalletSecurity"),
-          },
-        ]
-      );
+      setPinPromptVisible(true);
       return;
     }
     const thresholdNumber = parseFloat(threshold);
     const reloadNumber = parseFloat(reload);
     if (!Number.isFinite(thresholdNumber) || thresholdNumber <= 0) {
-      Alert.alert(
-        t("wallet.autoTopUp.invalidThreshold", { defaultValue: "Invalid threshold" }),
+      setFormError(
         t("wallet.autoTopUp.invalidThresholdBody", {
           defaultValue: "Enter a threshold amount greater than zero.",
         })
@@ -163,8 +151,7 @@ export function AutoTopUpScreen() {
       return;
     }
     if (!Number.isFinite(reloadNumber) || reloadNumber <= 0) {
-      Alert.alert(
-        t("wallet.autoTopUp.invalidReload", { defaultValue: "Invalid reload" }),
+      setFormError(
         t("wallet.autoTopUp.invalidReloadBody", {
           defaultValue: "Enter a reload amount greater than zero.",
         })
@@ -172,10 +159,7 @@ export function AutoTopUpScreen() {
       return;
     }
     if (reloadNumber <= thresholdNumber) {
-      Alert.alert(
-        t("wallet.autoTopUp.reloadBelowThresholdTitle", {
-          defaultValue: "Reload should be larger",
-        }),
+      setFormError(
         t("wallet.autoTopUp.reloadBelowThresholdBody", {
           defaultValue:
             "Set the reload higher than the threshold — otherwise the wallet would re-trigger immediately.",
@@ -193,6 +177,7 @@ export function AutoTopUpScreen() {
   };
 
   return (
+    <>
     <KeyboardAwareScrollScreen
       style={styles.root}
       contentContainerStyle={styles.content}
@@ -305,14 +290,20 @@ export function AutoTopUpScreen() {
         <Presets
           presets={PRESET_THRESHOLDS}
           value={threshold}
-          onChange={setThreshold}
+          onChange={(v) => {
+            setFormError(null);
+            setThreshold(v);
+          }}
           currency={currency}
         />
         <TextInput
           style={styles.input}
           keyboardType="decimal-pad"
           value={threshold}
-          onChangeText={(v) => setThreshold(v.replace(/[^0-9.]/g, ""))}
+          onChangeText={(v) => {
+            setFormError(null);
+            setThreshold(v.replace(/[^0-9.]/g, ""));
+          }}
           placeholder={t("wallet.autoTopUp.thresholdPlaceholder", { defaultValue: "Threshold amount" })}
           placeholderTextColor={c.textMuted}
         />
@@ -323,17 +314,27 @@ export function AutoTopUpScreen() {
         <Presets
           presets={PRESET_RELOADS}
           value={reload}
-          onChange={setReload}
+          onChange={(v) => {
+            setFormError(null);
+            setReload(v);
+          }}
           currency={currency}
         />
         <TextInput
           style={styles.input}
           keyboardType="decimal-pad"
           value={reload}
-          onChangeText={(v) => setReload(v.replace(/[^0-9.]/g, ""))}
+          onChangeText={(v) => {
+            setFormError(null);
+            setReload(v.replace(/[^0-9.]/g, ""));
+          }}
           placeholder={t("wallet.autoTopUp.reloadPlaceholder", { defaultValue: "Reload amount" })}
           placeholderTextColor={c.textMuted}
         />
+
+        {formError ? (
+          <Text style={[styles.rowSub, { color: c.danger, fontWeight: "600" }]}>{formError}</Text>
+        ) : null}
 
         <Text style={styles.section}>
           {t("wallet.autoTopUp.payWith", { defaultValue: "Charge to" })}
@@ -408,6 +409,21 @@ export function AutoTopUpScreen() {
           </Card>
         ) : null}
     </KeyboardAwareScrollScreen>
+    <ConfirmSheet
+      visible={pinPromptVisible}
+      title={t("wallet.pinAlertTitle")}
+      description={t("wallet.autoTopUpPinSetupBody", {
+        defaultValue: "Set your wallet PIN in Wallet security before enabling auto top-up.",
+      })}
+      confirmLabel={t("wallet.security", { defaultValue: "Wallet security" })}
+      cancelLabel={t("common.cancel", { defaultValue: "Cancel" })}
+      onConfirm={() => {
+        setPinPromptVisible(false);
+        navigation.navigate("WalletSecurity");
+      }}
+      onCancel={() => setPinPromptVisible(false)}
+    />
+    </>
   );
 }
 

@@ -34,7 +34,7 @@ import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { haptics } from "../../../lib/haptics";
 import { FadeInView, PopBadge } from "../../../lib/motion/FadeInView";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import { fetchFriends } from "../../home/api/homeApi";
@@ -125,12 +125,25 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
     ...typography.titleSm,
     color: palette.brandNavy,
   },
+  listIntro: {
+    ...typography.bodySm,
+    color: palette.textMuted,
+    marginHorizontal: space.md,
+    marginBottom: space.sm,
+    lineHeight: 20,
+  },
+  headerIconBtn: {
+    width: layout.minTapTarget,
+    height: layout.minTapTarget,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: palette.surfaceMuted,
     marginHorizontal: space.md,
-    marginBottom: space.sm,
+    marginBottom: space.xs,
     borderRadius: radii.lg,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
@@ -649,21 +662,22 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
         )}
         <Pressable
           onPress={() => setScheduledSheetOpen(true)}
+          style={styles.headerIconBtn}
           accessibilityLabel={t("chats.scheduledMessagesA11y", {
             defaultValue: "Scheduled messages",
           })}
-          hitSlop={8}
         >
           <Icon name="calendar-outline" size={22} color={c.brandNavy} />
         </Pressable>
         <Pressable
           onPress={() => navigation.navigate("Home", { screen: "ArchivedChats" })}
+          style={styles.headerIconBtn}
           accessibilityLabel={t("chats.archivedChatsA11y")}
-          hitSlop={8}
         >
           <Icon name="archive-outline" size={22} color={c.brandNavy} />
         </Pressable>
       </View>
+      <Text style={styles.listIntro}>{t("chats.listIntro")}</Text>
 
       {groupInvites.length > 0 ? (
         <View style={styles.inviteSection}>

@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { EmptyState, ClipThumbnailImage } from "../../../components/ui";
 import { AccountType } from "../../../constants/accountType";
 import {
+  layout,
   radii,
   space,
   typography,
@@ -355,6 +356,7 @@ function useStyles() {
         gap: 6,
         paddingHorizontal: 10,
         paddingVertical: 6,
+        minHeight: layout.minTapTarget,
         borderRadius: radii.pill,
         backgroundColor: palette.surfaceMuted,
         borderWidth: 1,
