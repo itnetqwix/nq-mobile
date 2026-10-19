@@ -16,6 +16,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useShallow } from "zustand/react/shallow";
 
 import { meetingTheme } from "../meetingTheme";
 import { Icon, type IconName } from "@/components/ui";
@@ -75,8 +76,9 @@ export function EarlyEndReasonModal({
 }: Props) {
   const insets = useSafeAreaInsets();
   const { t } = useAppTranslation();
-  const failedUploads = useRecordingUploadStore((s) =>
-    Object.values(s.uploads).filter((u) => u.status === "failed")
+  // useShallow: the selector builds a new array each call; zustand v5 would re-render forever.
+  const failedUploads = useRecordingUploadStore(
+    useShallow((s) => Object.values(s.uploads).filter((u) => u.status === "failed"))
   );
   const options = useMemo(
     () => earlyEndReasonsForRole(role).filter((o) => o.code !== "other"),

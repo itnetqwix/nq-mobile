@@ -78,7 +78,9 @@ export function useBookingPromo({ visible, bookingType, trainerId, expectedPrice
 
   const handleApplyPromo = useCallback(
     async (codeOverride?: string) => {
-      const code = (codeOverride ?? couponCode).trim();
+      // onPress handlers can pass a press event here; only accept real strings.
+      const override = typeof codeOverride === "string" ? codeOverride : undefined;
+      const code = (override ?? (typeof couponCode === "string" ? couponCode : "")).trim();
       if (!code) {
         setCouponError("Please enter a promo code.");
         return;
@@ -87,7 +89,7 @@ export function useBookingPromo({ visible, bookingType, trainerId, expectedPrice
         setCouponError(`Promo code cannot exceed ${MAX_COUPON_LENGTH} characters.`);
         return;
       }
-      if (codeOverride) setCouponCode(codeOverride);
+      if (override) setCouponCode(override);
       setPromoValidating(true);
       try {
         const res = await apiClient.post(API_ROUTES.promo.validate, {

@@ -44,20 +44,11 @@ export function MyLibrarySubmissionsScreen() {
   const [filter, setFilter] = useState<FilterKey>("all");
   const styles = useStyles();
 
-  if (!isTrainer) {
-    return (
-      <EmptyState
-        icon="library-outline"
-        title={t("librarySubmissions.trainerOnlyTitle", { defaultValue: "Experts only" })}
-        description={t("librarySubmissions.trainerOnlyBody", { defaultValue: "Only experts can submit clips to the NetQwix Library." })}
-      />
-    );
-  }
-
   const q = useQuery({
     queryKey: queryKeys.clips.mySubmissions,
     queryFn: fetchMyLibrarySubmissions,
     staleTime: 30_000,
+    enabled: isTrainer,
   });
 
   const rows = useMemo<LibrarySubmissionRow[]>(() => q.data ?? [], [q.data]);
@@ -88,6 +79,17 @@ export function MyLibrarySubmissionsScreen() {
   const onRefresh = useCallback(() => {
     void q.refetch();
   }, [q]);
+
+  // Keep this after every hook: an early return above them changes the hook count between renders.
+  if (!isTrainer) {
+    return (
+      <EmptyState
+        icon="library-outline"
+        title={t("librarySubmissions.trainerOnlyTitle", { defaultValue: "Experts only" })}
+        description={t("librarySubmissions.trainerOnlyBody", { defaultValue: "Only experts can submit clips to the NetQwix Library." })}
+      />
+    );
+  }
 
   const toolbar = (
     <View style={styles.toolbar}>

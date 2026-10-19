@@ -173,7 +173,7 @@ export function WizardStepDuration({
         ) : (
           <Pressable
             style={[styles.applyBtn, (!couponCode.trim() || promoValidating) && styles.applyBtnDisabled]}
-            onPress={onApplyPromo}
+            onPress={() => onApplyPromo?.()}
             disabled={!couponCode.trim() || promoValidating}
           >
             {promoValidating ? (

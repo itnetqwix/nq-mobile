@@ -845,6 +845,8 @@ export class NativeCallEngine {
       if (!candidate || !this.pc) return;
       if (!this.pc.remoteDescription) {
         // Remote description not set yet — buffer.
+        // Capped: a peer that never sends its offer must not grow this for the whole lesson.
+        if (this.pendingRemoteIce.length >= 200) this.pendingRemoteIce.shift();
         this.pendingRemoteIce.push(candidate);
         return;
       }

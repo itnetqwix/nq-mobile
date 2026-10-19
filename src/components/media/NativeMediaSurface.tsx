@@ -10,6 +10,15 @@ import { NetQwixVideoControls } from "./NetQwixVideoControls";
 
 export const MEDIA_LOAD_TIMEOUT_MS = 25_000;
 
+/**
+ * A native video player creates its AVURLAsset synchronously on the main thread (a remote URL can
+ * block it for seconds: MOBILE-APPLICATION-9). Paged galleries render several items at once, so only
+ * the visible page may own a player.
+ */
+export function shouldMountVideoPlayer(mode: "image" | "video", isActive: boolean): boolean {
+  return mode === "video" && isActive;
+}
+
 export type NativeMediaSurfaceProps = {
   uri: string;
   mode: "image" | "video";
@@ -311,6 +320,10 @@ export function NativeMediaSurface({
   }, [onReady]);
 
   if (!uri?.trim()) {
+    return <View style={[styles.box, { width, height }]} />;
+  }
+
+  if (mode === "video" && !shouldMountVideoPlayer(mode, isActive)) {
     return <View style={[styles.box, { width, height }]} />;
   }
 
