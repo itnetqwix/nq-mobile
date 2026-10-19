@@ -11,6 +11,7 @@ import {
 } from "../../lib/sessions/instantLessonConstants";
 import { InstantLessonDeadlineChip } from "./components/InstantLessonDeadlineChip";
 import { useInstantLesson } from "./InstantLessonContext";
+import { HomeUserAvatar } from "../dashboard/components/home/HomeUserAvatar";
 
 export function InstantLessonTraineeModal() {
   const { t } = useAppTranslation();
@@ -53,23 +54,16 @@ export function InstantLessonTraineeModal() {
               <Pressable style={styles.closeBtn} onPress={minimizeBooking} hitSlop={12}>
                 <Icon name="chevron-down" size={22} color={c.textMuted} />
               </Pressable>
-              <View style={styles.statusIcon}>
-                <Icon name="hourglass-outline" size={36} color={c.brandNavy} />
-              </View>
               <Text style={styles.title}>{t("instantLesson.waitingRoomTitle")}</Text>
               <Text style={styles.sub}>{t("instantLesson.waitingForAccept", { name: trainerName })}</Text>
-              <Text style={styles.hint}>{t("instantLesson.waitingRoomBody", { name: trainerName })}</Text>
-              <View style={styles.sessionInfoCard}>
-                <View style={styles.factRow}>
-                  <View style={styles.factChip}>
-                    <Icon name="person-outline" size={14} color={c.brandNavy} />
-                    <Text style={styles.factChipText} numberOfLines={1}>
+              <View style={styles.waitingCard}>
+                <View style={styles.waitingCardRow}>
+                  <HomeUserAvatar name={trainerName} size={48} />
+                  <View style={styles.waitingCardMeta}>
+                    <Text style={styles.waitingCardName} numberOfLines={1}>
                       {trainerName}
                     </Text>
-                  </View>
-                  <View style={styles.factChip}>
-                    <Icon name="time-outline" size={14} color={c.brandNavy} />
-                    <Text style={styles.factChipText}>
+                    <Text style={styles.waitingCardSub}>
                       {t("instantLesson.durationChip", { minutes })}
                     </Text>
                   </View>
@@ -77,6 +71,7 @@ export function InstantLessonTraineeModal() {
                 <InstantLessonDeadlineChip
                   deadlineMs={traineeBooking.acceptDeadlineAt ?? Date.now() + INSTANT_ACCEPT_WINDOW_MS}
                   label={t("instantLesson.coachHas")}
+                  style={styles.waitingDeadline}
                 />
               </View>
               <Text style={styles.hint}>{t("instantLesson.minimizeHint")}</Text>
@@ -183,13 +178,22 @@ function useStyles() {
       title: { ...typography.titleMd, fontWeight: "800", color: c.text, textAlign: "center" },
       sub: { ...typography.bodyMd, color: c.textMuted, textAlign: "center" },
       hint: { ...typography.caption, color: c.textMuted, textAlign: "center" },
-      statusIcon: {
-        width: 64,
-        height: 64,
-        borderRadius: 32,
+      waitingCard: {
+        width: "100%",
+        marginTop: space.sm,
+        padding: space.md,
+        borderRadius: radii.lg,
         backgroundColor: c.surfaceMuted,
-        alignItems: "center",
-        justifyContent: "center",
+        gap: space.sm,
+      },
+      waitingCardRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+      waitingCardMeta: { flex: 1, minWidth: 0 },
+      waitingCardName: { ...typography.titleSm, color: c.text },
+      waitingCardSub: { ...typography.bodySm, color: c.textMuted, marginTop: 2 },
+      waitingDeadline: {
+        width: "100%",
+        justifyContent: "space-between",
+        paddingVertical: space.sm,
       },
       secondaryBtn: {
         marginTop: space.xs,

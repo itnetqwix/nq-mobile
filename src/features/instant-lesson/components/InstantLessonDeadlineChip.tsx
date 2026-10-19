@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { radii, space, typography, useThemedStyles } from "../../../theme";
 import { SessionCountdownText } from "../../sessions/components/SessionCountdownText";
 
@@ -8,6 +8,7 @@ type Props = {
   label: string;
   variant?: "default" | "urgent";
   onExpired?: () => void;
+  style?: StyleProp<ViewStyle>;
 };
 
 export function InstantLessonDeadlineChip({
@@ -15,12 +16,13 @@ export function InstantLessonDeadlineChip({
   label,
   variant = "default",
   onExpired,
+  style,
 }: Props) {
   const styles = useStyles();
   const urgent = variant === "urgent";
 
   return (
-    <View style={[styles.wrap, urgent && styles.wrapUrgent]}>
+    <View style={[styles.wrap, urgent && styles.wrapUrgent, style]}>
       <Text style={[styles.label, urgent && styles.labelUrgent]}>{label}</Text>
       <SessionCountdownText
         deadlineMs={deadlineMs}

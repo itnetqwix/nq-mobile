@@ -922,6 +922,7 @@ export function MeetingSurface({
     pendingScreenshotPreviewUri,
     setPendingScreenshotPreviewUri,
     pendingScreenshotPreviewRef,
+    onScreenshotCaptionQueuedChange,
   } = useMeetingScreenshotGlue({
     lessonId,
     myId,
@@ -1996,6 +1997,7 @@ export function MeetingSurface({
         pendingScreenshotPreviewUri={pendingScreenshotPreviewUri}
         setPendingScreenshotPreviewUri={setPendingScreenshotPreviewUri}
         pendingScreenshotPreviewRef={pendingScreenshotPreviewRef}
+        onScreenshotCaptionQueuedChange={onScreenshotCaptionQueuedChange}
         screenshot={screenshot}
         gamePlanOpen={gamePlanOpen}
         setGamePlanOpen={setGamePlanOpen}

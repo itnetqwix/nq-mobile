@@ -64,8 +64,10 @@ type Props = {
   previewUri?: string | null;
   reportTitle?: string;
   reportTopic?: string;
-  onClose: () => void;
+  onClose: (opts?: { keepPending?: boolean }) => void;
   onSaved?: () => void;
+  /** Fired when a caption save is queued waiting for the upload, and when it resolves. */
+  onQueuedSaveChange?: (pending: boolean) => void;
   /**
    * After crop (pre-upload): update preview and restart in-flight S3 upload.
    */
@@ -86,6 +88,7 @@ export function SessionScreenshotDetailsModal({
   reportTopic = "",
   onClose,
   onSaved,
+  onQueuedSaveChange,
   onPreviewUriChange,
   onImageKeyUpdated,
 }: Props) {
@@ -289,21 +292,25 @@ export function SessionScreenshotDetailsModal({
       try {
         await persistScreenshot(imageKey, queuedSave.title, queuedSave.description);
         setQueuedSave(null);
+        onQueuedSaveChange?.(false);
       } catch (e: unknown) {
         const msg = getApiErrorMessage(e, t("calling.screenshotDetails.saveFailedDefault"));
         Alert.alert(t("calling.screenshotDetails.saveFailed"), msg);
+        setQueuedSave(null);
+        onQueuedSaveChange?.(false);
       } finally {
         setSaving(false);
       }
     })();
-  }, [imageKey, persistScreenshot, queuedSave, t]);
+  }, [imageKey, onQueuedSaveChange, persistScreenshot, queuedSave, t]);
 
   useEffect(() => {
     if (!visible) {
       setDescription("");
       setTitle("");
       setLocalPreview(null);
-      setQueuedSave(null);
+      // Don't clear queuedSave here — a caption save may still be waiting on the
+      // upload to finish in the background after the trainer has already left.
       return;
     }
     let cancelled = false;
@@ -358,6 +365,8 @@ export function SessionScreenshotDetailsModal({
     Keyboard.dismiss();
     if (uploadPending || !imageKey) {
       setQueuedSave({ title, description });
+      onQueuedSaveChange?.(true);
+      onClose({ keepPending: true });
       return;
     }
     setSaving(true);

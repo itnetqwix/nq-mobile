@@ -152,6 +152,11 @@ export function useMeetingScreenshotGlue(args: {
   const [screenshotSheetOpen, setScreenshotSheetOpen] = useState(false);
   const [screenshotDetailsOpen, setScreenshotDetailsOpen] = useState(false);
   const [pendingScreenshotKey, setPendingScreenshotKey] = useState<string | null>(null);
+  /** True while a caption save is still waiting on a background upload — blocks a second capture. */
+  const hasQueuedCaptionRef = useRef(false);
+  const setHasQueuedScreenshotCaption = useCallback((pending: boolean) => {
+    hasQueuedCaptionRef.current = pending;
+  }, []);
   const [pendingScreenshotPreviewUri, setPendingScreenshotPreviewUri] = useState<
     string | null
   >(null);
@@ -256,6 +261,14 @@ export function useMeetingScreenshotGlue(args: {
   }, [inLiveFocus, focusedIsLocal, isTrainer, localStream, remoteStream]);
 
   const handleTakeScreenshot = useCallback(() => {
+    if (hasQueuedCaptionRef.current) {
+      pushLocalToast({
+        title: "Still saving your last screenshot",
+        description: "Give it a moment before capturing another.",
+        type: NOTIFICATION_TYPES.DEFAULT,
+      });
+      return;
+    }
     if (hasClipStage && clipPaneUris.length > 0) {
       const progressForPane = (paneIndex: 0 | 1) => clipProgresses[paneIndex] ?? 0;
       const paneIndexes = resolveScreenshotClipPanes({
@@ -290,6 +303,7 @@ export function useMeetingScreenshotGlue(args: {
     clipProgresses,
     hasClipStage,
     clipZoomByPane,
+    pushLocalToast,
     screenshot,
   ]);
 
@@ -308,6 +322,7 @@ export function useMeetingScreenshotGlue(args: {
     setPendingScreenshotKey,
     pendingScreenshotPreviewUri,
     setPendingScreenshotPreviewUri,
+    onScreenshotCaptionQueuedChange: setHasQueuedScreenshotCaption,
     pendingScreenshotPreviewRef,
   };
 }

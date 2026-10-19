@@ -91,6 +91,8 @@ export type MeetingSessionModalsProps = {
   pendingScreenshotPreviewUri: string | null;
   setPendingScreenshotPreviewUri: (uri: string | null) => void;
   pendingScreenshotPreviewRef: React.MutableRefObject<string | null>;
+  /** Tells the glue hook a caption save is still waiting on the upload, so it can block a second capture. */
+  onScreenshotCaptionQueuedChange?: (pending: boolean) => void;
   screenshot: ScreenshotApi;
   gamePlanOpen: boolean;
   setGamePlanOpen: (open: boolean) => void;
@@ -160,6 +162,7 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
     setPendingScreenshotKey,
     pendingScreenshotPreviewUri,
     setPendingScreenshotPreviewUri,
+    onScreenshotCaptionQueuedChange,
     pendingScreenshotPreviewRef,
     screenshot,
     gamePlanOpen,
@@ -298,12 +301,16 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
             imageKey={pendingScreenshotKey}
             uploadPending={screenshotDetailsOpen && !pendingScreenshotKey}
             previewUri={pendingScreenshotPreviewUri}
-            onClose={() => {
+            onClose={(opts) => {
               setScreenshotDetailsOpen(false);
+              // Caption save is still waiting on the background upload — don't
+              // touch the pending key/preview or delete the local file it reads.
+              if (opts?.keepPending) return;
               setPendingScreenshotKey(null);
               setPendingScreenshotPreviewUri(null);
               screenshot.disposePendingPreview?.();
             }}
+            onQueuedSaveChange={onScreenshotCaptionQueuedChange}
             onPreviewUriChange={(uri) => {
               const prev = pendingScreenshotPreviewRef.current;
               pendingScreenshotPreviewRef.current = uri;

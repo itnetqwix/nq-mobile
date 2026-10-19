@@ -597,6 +597,33 @@ export function CommunityScreen() {
             </View>
           ) : null}
         </View>
+        {communityStats.friends > 0 ? (
+          <Pressable
+            style={({ pressed }) => [styles.networkRow, pressed && { opacity: 0.9 }]}
+            onPress={openInviteFriends}
+            accessibilityRole="button"
+          >
+            <View style={styles.hubAvatars}>
+              {filteredMembers.slice(0, 4).map((m: any) => (
+                <View key={String(m._id)} style={styles.hubAvatarWrap}>
+                  <Avatar uri={m?.profile_picture} name={m?.fullname || m?.fullName} size={24} />
+                </View>
+              ))}
+              {communityStats.members > 4 ? (
+                <View style={styles.hubMore}>
+                  <Text style={styles.hubMoreText}>+{Math.min(communityStats.members - 4, 99)}</Text>
+                </View>
+              ) : null}
+            </View>
+            <Text style={styles.networkRowText} numberOfLines={1}>
+              {t("community.hubBody", {
+                defaultValue: "{{friends}} friends connected. Invite athletes and book sessions together.",
+                friends: communityStats.friends,
+              })}
+            </Text>
+            <Icon name="chevron-forward" size={16} color={c.brandTextOn} />
+          </Pressable>
+        ) : null}
       </View>
 
       {/* Featured coaches — real trainer members */}
@@ -666,44 +693,6 @@ export function CommunityScreen() {
           })}
         </View>
       ) : null}
-
-      {/* Navy hub CTA */}
-      <View style={styles.hubCard}>
-        <Text style={styles.hubTitle}>
-          {t("community.hubTitle", { defaultValue: "Grow your network" })}
-        </Text>
-        <Text style={styles.hubBody}>
-          {t("community.hubBody", {
-            defaultValue:
-              "{{friends}} friends connected. Invite athletes and book sessions together.",
-            friends: communityStats.friends,
-          })}
-        </Text>
-        <View style={styles.hubAvatars}>
-          {filteredMembers.slice(0, 4).map((m: any) => (
-            <View key={String(m._id)} style={styles.hubAvatarWrap}>
-              <Avatar
-                uri={m?.profile_picture}
-                name={m?.fullname || m?.fullName}
-                size={28}
-              />
-            </View>
-          ))}
-          {communityStats.members > 4 ? (
-            <View style={styles.hubMore}>
-              <Text style={styles.hubMoreText}>+{Math.min(communityStats.members - 4, 99)}</Text>
-            </View>
-          ) : null}
-        </View>
-        <Pressable
-          style={({ pressed }) => [styles.hubBtn, pressed && { opacity: 0.92 }]}
-          onPress={openInviteFriends}
-        >
-          <Text style={styles.hubBtnText}>
-            {t("community.inviteFriends", { defaultValue: "Invite Friends" })}
-          </Text>
-        </Pressable>
-      </View>
 
       {/* Popular filters as tags */}
       <Text style={styles.sectionTitle}>
@@ -922,15 +911,15 @@ function useScreenStyles() {
       },
       heroActions: { flexDirection: "row", gap: space.sm, marginTop: space.xs },
       heroPrimary: {
-        backgroundColor: "#54a0fe",
-        paddingHorizontal: 16,
-        paddingVertical: 10,
+        backgroundColor: palette.brandAccent,
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
         borderRadius: radii.pill,
       },
       heroPrimaryText: {
         ...typography.label,
         fontWeight: "700",
-        color: "#fff",
+        color: palette.brandTextOn,
         fontSize: 13,
       },
       heroGhost: {
@@ -954,7 +943,7 @@ function useScreenStyles() {
         paddingVertical: 6,
         minWidth: 64,
       },
-      statChipAccent: { backgroundColor: "rgba(84,160,254,0.35)" },
+      statChipAccent: { backgroundColor: "rgba(96,165,250,0.35)" },
       statValue: {
         ...typography.label,
         fontWeight: "800",
@@ -993,15 +982,15 @@ function useScreenStyles() {
       featuredMeta: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
       connectOutline: {
         borderWidth: 1,
-        borderColor: "#005faf",
-        paddingHorizontal: 12,
-        paddingVertical: 6,
+        borderColor: palette.brandAccent,
+        paddingHorizontal: space.sm,
+        paddingVertical: space.xs,
         borderRadius: radii.pill,
       },
       connectOutlineText: {
-        fontSize: 12,
+        ...typography.caption,
         fontWeight: "700",
-        color: "#005faf",
+        color: palette.brandAccent,
       },
       pendingMini: { ...typography.caption, color: palette.warning, fontWeight: "600" },
       avatarWrap: { position: "relative" },
@@ -1016,52 +1005,38 @@ function useScreenStyles() {
         borderWidth: 2,
         borderColor: palette.surfaceElevated,
       },
-      hubCard: {
-        backgroundColor: palette.brandNavy,
-        borderRadius: radii.xl ?? 20,
-        padding: space.lg,
+      networkRow: {
+        flexDirection: "row",
+        alignItems: "center",
         gap: space.sm,
+        marginTop: space.sm,
+        paddingTop: space.sm,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: "rgba(255,255,255,0.25)",
       },
-      hubTitle: {
-        fontSize: 18,
-        fontWeight: "800",
+      networkRowText: {
+        ...typography.caption,
         color: palette.brandTextOn,
+        opacity: 0.88,
+        flex: 1,
       },
-      hubBody: {
-        ...typography.bodySm,
-        color: palette.brandTextOn,
-        opacity: 0.85,
-        lineHeight: 20,
-      },
-      hubAvatars: { flexDirection: "row", alignItems: "center", marginVertical: space.xs },
+      hubAvatars: { flexDirection: "row", alignItems: "center" },
       hubAvatarWrap: {
         marginRight: -8,
-        borderRadius: 16,
+        borderRadius: 14,
         borderWidth: 2,
         borderColor: palette.brandNavy,
       },
       hubMore: {
-        width: 28,
-        height: 28,
-        borderRadius: 14,
+        width: 24,
+        height: 24,
+        borderRadius: 12,
         backgroundColor: "rgba(255,255,255,0.2)",
         alignItems: "center",
         justifyContent: "center",
-        marginLeft: 4,
+        marginLeft: space.xxs,
       },
-      hubMoreText: { fontSize: 10, fontWeight: "700", color: palette.brandTextOn },
-      hubBtn: {
-        marginTop: space.xs,
-        backgroundColor: "#fff",
-        borderRadius: radii.pill,
-        paddingVertical: 12,
-        alignItems: "center",
-      },
-      hubBtnText: {
-        ...typography.label,
-        fontWeight: "800",
-        color: palette.brandNavy,
-      },
+      hubMoreText: { ...typography.nano, color: palette.brandTextOn },
       tagRow: { flexDirection: "row", gap: space.sm, paddingBottom: space.xs },
       tagChip: {
         paddingHorizontal: 14,

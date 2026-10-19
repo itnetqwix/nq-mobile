@@ -3799,7 +3799,7 @@
     "alertStarsBody": "Choose stars for session and audio/video.",
     "alertRecommend": "Tell us whether you'd recommend your expert.",
     "alertDetailsTitle": "Add details",
-    "alertDetailsBody": "Please include a title and short remark.",
+    "alertDetailsBody": "Please include a short remark.",
     "submitFailedTitle": "Could not submit",
     "submitFailedBody": "Please try again.",
     "titlePlaceholder": "Title (optional)",

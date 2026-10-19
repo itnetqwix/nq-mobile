@@ -19,6 +19,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { meetingTheme } from "../meetingTheme";
 import { Icon, type IconName } from "@/components/ui";
+import { radii, space, typography } from "../../../theme";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { useRecordingUploadStore } from "../../../stores/recordingUploadStore";
+import { retryRecordingUpload } from "../recordingUploadManager";
 import {
   earlyEndReasonsForRole,
   isValidEarlyEndReason,
@@ -70,6 +74,10 @@ export function EarlyEndReasonModal({
   reportDone = false,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const { t } = useAppTranslation();
+  const failedUploads = useRecordingUploadStore((s) =>
+    Object.values(s.uploads).filter((u) => u.status === "failed")
+  );
   const options = useMemo(
     () => earlyEndReasonsForRole(role).filter((o) => o.code !== "other"),
     [role]
@@ -120,6 +128,27 @@ export function EarlyEndReasonModal({
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.sub}>{subtitle}</Text>
           </View>
+
+          {visible && failedUploads.length > 0 ? (
+            <View style={styles.recordingNotice}>
+              <Icon name="alert-circle" size={16} color={meetingTheme.dangerText} />
+              <Text style={styles.recordingNoticeText}>
+                {t("calling.recordingUpload.failed", { defaultValue: "Could not save the recording." })}
+              </Text>
+              <Pressable
+                onPress={() =>
+                  failedUploads.forEach((u) => void retryRecordingUpload(u.localUri).catch(() => false))
+                }
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t("calling.recordingUpload.retry", { defaultValue: "Retry" })}
+              >
+                <Text style={styles.recordingNoticeRetry}>
+                  {t("calling.recordingUpload.retry", { defaultValue: "Retry" })}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
 
           <ScrollView
             style={styles.scroll}
@@ -240,15 +269,15 @@ const styles = StyleSheet.create({
   },
   sheet: {
     backgroundColor: meetingTheme.white ?? "#ffffff",
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    paddingHorizontal: 16,
-    paddingTop: 8,
+    borderTopLeftRadius: radii.xl,
+    borderTopRightRadius: radii.xl,
+    paddingHorizontal: space.md,
+    paddingTop: space.sm,
     maxHeight: "88%",
     flexShrink: 1,
     zIndex: 2,
     elevation: 24,
-    shadowColor: "#000",
+    shadowColor: meetingTheme.black,
     shadowOpacity: 0.2,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: -8 },
@@ -259,37 +288,34 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     backgroundColor: "rgba(198, 197, 213, 0.55)",
-    marginBottom: 16,
-    marginTop: 4,
+    marginBottom: space.md,
+    marginTop: space.xs,
   },
   headerBlock: {
     alignItems: "center",
-    marginBottom: 12,
-    paddingHorizontal: 8,
+    marginBottom: space.sm,
+    paddingHorizontal: space.sm,
   },
   title: {
-    fontSize: 24,
-    lineHeight: 32,
-    fontWeight: "700",
+    ...typography.titleLg,
     color: meetingTheme.sheetTitle,
     textAlign: "center",
   },
   sub: {
-    marginTop: 8,
-    fontSize: 16,
-    lineHeight: 24,
+    ...typography.bodyLg,
+    marginTop: space.sm,
     color: meetingTheme.sheetBody,
     textAlign: "center",
   },
   scroll: { flexShrink: 1 },
-  list: { gap: 8, paddingBottom: 8 },
+  list: { gap: space.sm, paddingBottom: space.sm },
   reasonRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    gap: space.sm,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.sm,
+    borderRadius: radii.md,
     borderWidth: 2,
     borderColor: "#e1e8ff",
     backgroundColor: "#f1f3ff",
@@ -312,31 +338,30 @@ const styles = StyleSheet.create({
   },
   reasonText: {
     flex: 1,
-    fontSize: 15,
-    lineHeight: 20,
+    ...typography.subtitle,
     fontWeight: "700",
     color: meetingTheme.sheetTitle,
   },
   reasonTextOn: {
     color: meetingTheme.sheetTitle,
   },
-  otherBlock: { marginTop: 12 },
+  otherBlock: { marginTop: space.sm },
   otherLabel: {
-    fontSize: 12,
-    lineHeight: 16,
+    ...typography.caption,
     fontWeight: "600",
     letterSpacing: 0.4,
     textTransform: "uppercase",
     color: meetingTheme.sheetBody,
-    marginBottom: 8,
+    marginBottom: space.sm,
   },
   input: {
     minHeight: 88,
     borderWidth: 2,
     borderColor: "rgba(198, 197, 213, 0.45)",
-    borderRadius: 12,
-    padding: 12,
-    fontSize: 15,
+    borderRadius: radii.md,
+    padding: space.sm,
+    ...typography.subtitle,
+    fontWeight: "400",
     color: meetingTheme.sheetTitle,
     backgroundColor: "#f1f3ff",
     textAlignVertical: "top",
@@ -345,21 +370,21 @@ const styles = StyleSheet.create({
     borderColor: meetingTheme.modalPrimary,
   },
   footer: {
-    gap: 8,
-    marginTop: 16,
+    gap: space.sm,
+    marginTop: space.md,
   },
   btnPrimary: {
     height: 48,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     backgroundColor: meetingTheme.danger ?? "#ba1a1a",
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
-    gap: 8,
+    gap: space.sm,
   },
   btnGhost: {
     height: 48,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     borderWidth: 1,
     borderColor: "rgba(198, 197, 213, 0.55)",
     backgroundColor: "transparent",
@@ -371,22 +396,41 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: space.xs,
   },
   btnReportText: {
+    ...typography.label,
     color: meetingTheme.danger ?? "#ba1a1a",
     fontWeight: "700",
-    fontSize: 13,
   },
   btnDisabled: { opacity: 0.45 },
   btnPrimaryText: {
+    ...typography.subtitle,
     color: meetingTheme.white,
     fontWeight: "700",
-    fontSize: 15,
   },
   btnGhostText: {
+    ...typography.subtitle,
     color: meetingTheme.sheetTitle,
     fontWeight: "700",
-    fontSize: 15,
+  },
+  recordingNotice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.xs,
+    marginTop: space.sm,
+    padding: space.sm,
+    borderRadius: radii.md,
+    backgroundColor: meetingTheme.dangerSubtle,
+  },
+  recordingNoticeText: {
+    ...typography.bodySm,
+    color: meetingTheme.dangerText,
+    flex: 1,
+  },
+  recordingNoticeRetry: {
+    ...typography.label,
+    fontWeight: "700",
+    color: meetingTheme.dangerText,
   },
 });

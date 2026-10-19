@@ -2161,53 +2161,59 @@ export function ChatRoomScreen({
 
               {profileTab === "info" && (
                 <>
+                  <Text style={styles.profileSectionLabel}>{t("chats.room.profile.settingsSection", { defaultValue: "Settings" })}</Text>
                   <Pressable style={styles.profileSettingRow} onPress={openDisappearingPicker}>
                     <Text style={styles.profileSettingLabel}>{t("chats.room.disappearingSetting")}</Text>
                     <Text style={styles.profileSettingValue}>{disappearingLabel}</Text>
                   </Pressable>
-                <View style={styles.profileActions}>
-                  <Pressable
-                    style={styles.profileActionBtn}
-                    onPress={() => {
-                      setShowProfile(false);
-                      Alert.alert(
-                        t("chats.room.alerts.blockUserTitle"),
-                        t("chats.room.alerts.blockConfirmBody", { name: partnerName }),
-                        [
-                          { text: t("common.cancel"), style: "cancel" },
-                          {
-                            text: t("chats.room.alerts.blockAction"),
-                            style: "destructive",
-                            onPress: async () => {
-                              try {
-                                await blockUserById(partner._id);
-                                Alert.alert(t("common.done"), t("chats.room.alerts.blockDoneBody"));
-                                onGoBack();
-                              } catch (e: any) {
-                                Alert.alert(
-                                  t("common.error"),
-                                  e?.response?.data?.error ?? t("chats.room.alerts.blockFailedShort")
-                                );
-                              }
+
+                  <Text style={styles.profileSectionLabel}>{t("chats.room.profile.safetySection", { defaultValue: "Safety" })}</Text>
+                  <View style={styles.profileActions}>
+                    <Pressable
+                      style={styles.profileActionBtn}
+                      onPress={() => {
+                        setShowProfile(false);
+                        Alert.alert(
+                          t("chats.room.alerts.blockUserTitle"),
+                          t("chats.room.alerts.blockConfirmBody", { name: partnerName }),
+                          [
+                            { text: t("common.cancel"), style: "cancel" },
+                            {
+                              text: t("chats.room.alerts.blockAction"),
+                              style: "destructive",
+                              onPress: async () => {
+                                try {
+                                  await blockUserById(partner._id);
+                                  Alert.alert(t("common.done"), t("chats.room.alerts.blockDoneBody"));
+                                  onGoBack();
+                                } catch (e: any) {
+                                  Alert.alert(
+                                    t("common.error"),
+                                    e?.response?.data?.error ?? t("chats.room.alerts.blockFailedShort")
+                                  );
+                                }
+                              },
                             },
-                          },
-                        ]
-                      );
-                    }}
-                  >
-                    <Icon name="ban-outline" size={22} color={themeColors.error} />
-                    <Text style={[styles.profileActionText, { color: themeColors.error }]}>
-                      {t("chats.room.profile.block")}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    style={styles.profileActionBtn}
-                    onPress={() => { setShowProfile(false); handleProfileAction(); }}
-                  >
-                    <Icon name="flag-outline" size={22} color={themeColors.textMuted} />
-                    <Text style={styles.profileActionText}>{t("chats.room.profile.report")}</Text>
-                  </Pressable>
-                </View>
+                          ]
+                        );
+                      }}
+                    >
+                      <Icon name="ban-outline" size={18} color={themeColors.danger} />
+                      <Text style={[styles.profileActionText, { color: themeColors.danger }]}>
+                        {t("chats.room.profile.block")}
+                      </Text>
+                    </Pressable>
+                    <View style={styles.profileActionDivider} />
+                    <Pressable
+                      style={styles.profileActionBtn}
+                      onPress={() => { setShowProfile(false); handleProfileAction(); }}
+                    >
+                      <Icon name="flag-outline" size={18} color={themeColors.danger} />
+                      <Text style={[styles.profileActionText, { color: themeColors.danger }]}>
+                        {t("chats.room.profile.report")}
+                      </Text>
+                    </Pressable>
+                  </View>
                 </>
               )}
 

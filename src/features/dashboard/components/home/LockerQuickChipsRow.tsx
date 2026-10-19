@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fetchStorageInfo } from "../../../home/api/homeApi";
-import { radii, space, useThemeColors, useThemedStyles } from "../../../../theme";
+import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { Icon } from "@/components/ui";
 import { TourTarget } from "../../../onboarding/tour";
 
@@ -82,7 +82,7 @@ function useStyles() {
       buttonRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
+        gap: space.sm,
         width: "100%",
       },
       chipSlot: { flex: 1 },
@@ -91,18 +91,17 @@ function useStyles() {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 5,
-        minHeight: 36,
-        paddingHorizontal: 8,
-        paddingVertical: 7,
+        gap: space.xs,
+        minHeight: layout.minTapTarget,
+        paddingHorizontal: space.sm,
+        paddingVertical: space.xs,
         borderRadius: radii.pill,
-        borderWidth: 1,
-        borderColor: palette.brandNavy,
-        backgroundColor: palette.brandSubtle,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
       },
       btnText: {
-        fontSize: 12,
-        fontWeight: "700",
+        ...typography.label,
         color: palette.brandNavy,
         flexShrink: 1,
       },

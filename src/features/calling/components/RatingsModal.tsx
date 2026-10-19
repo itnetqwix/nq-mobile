@@ -82,14 +82,14 @@ export function RatingsModal({
         maxWidth: 380,
         maxHeight: "88%",
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.lg + 2,
-        padding: space.lg - 2,
-        gap: space.sm + 6,
+        borderRadius: radii.lg,
+        padding: space.lg,
+        gap: space.md,
       },
       modalCloseBtn: {
         position: "absolute",
-        top: space.sm + 4,
-        right: space.sm + 4,
+        top: space.sm,
+        right: space.sm,
         zIndex: 2,
         padding: space.xs,
       },
@@ -125,15 +125,23 @@ export function RatingsModal({
         textTransform: "uppercase",
         letterSpacing: 0.6,
         marginTop: space.sm,
+        marginBottom: space.xs,
+      },
+      detailCard: {
+        borderRadius: radii.md,
+        backgroundColor: palette.surfaceMuted,
+        paddingHorizontal: space.sm,
       },
       detailRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
         gap: space.sm,
-        paddingVertical: space.xs + 2,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: palette.borderSubtle,
+        paddingVertical: space.sm,
+      },
+      detailRowDivider: {
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: palette.border,
       },
       detailLabel: { ...typography.bodySm, color: palette.text, flexShrink: 1 },
       counter: { ...typography.caption, color: palette.textMuted, alignSelf: "flex-end", marginTop: 4 },
@@ -141,9 +149,9 @@ export function RatingsModal({
         borderWidth: 1,
         borderColor: palette.border,
         borderRadius: radii.md,
-        paddingHorizontal: space.sm + 4,
-        paddingVertical: space.sm + 2,
-        fontSize: 14,
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
+        ...typography.bodyMd,
         color: palette.text,
         backgroundColor: palette.surface,
         marginTop: space.xs,
@@ -155,12 +163,12 @@ export function RatingsModal({
       row: {
         flexDirection: "row",
         justifyContent: "space-between",
-        gap: space.sm + 4,
-        marginTop: 6,
+        gap: space.sm,
+        marginTop: space.xs,
       },
       btn: {
         flex: 1,
-        paddingVertical: space.sm + 6,
+        paddingVertical: space.md,
         borderRadius: radii.pill,
         alignItems: "center",
         justifyContent: "center",
@@ -201,7 +209,6 @@ export function RatingsModal({
   const [session, setSession] = useState(0);
   const [audio, setAudio] = useState(0);
   const [recommend, setRecommend] = useState(0);
-  const [title, setTitle] = useState("");
   const [remarks, setRemarks] = useState("");
   const { submitting, guard: guardSubmit } = useSubmitGuard();
   const [formError, setFormError] = useState<string | null>(null);
@@ -220,7 +227,6 @@ export function RatingsModal({
     setSession(0);
     setAudio(0);
     setRecommend(0);
-    setTitle("");
     setRemarks("");
   };
 
@@ -242,10 +248,10 @@ export function RatingsModal({
         );
         return;
       }
-      if (!isFromCall && (!title.trim() || !remarks.trim())) {
+      if (!isFromCall && !remarks.trim()) {
         fail(
           t("postSessionRating.alertDetailsBody", {
-            defaultValue: "Please include a title and short remark.",
+            defaultValue: "Please include a short remark.",
           })
         );
         return;
@@ -257,7 +263,6 @@ export function RatingsModal({
           sessionRating: session,
           audioVideoRating: audio,
           recommendRating: isTrainer ? null : recommend,
-          title: title.trim() || undefined,
           remarksInfo: remarks.trim() || undefined,
           accountType: accountType ?? undefined,
         });
@@ -368,30 +373,32 @@ export function RatingsModal({
                     <Text style={styles.sectionTitle}>
                       {t("reviews.moreDetails", { defaultValue: "A bit more detail" })}
                     </Text>
-                    <View style={styles.detailRow}>
-                      <Text style={styles.detailLabel}>
-                        {t("postSessionRating.av", { defaultValue: "Audio / Video" })}
-                      </Text>
-                      <StarRatingInput
-                        value={audio}
-                        onChange={setAudio}
-                        size={26}
-                        label={t("postSessionRating.av", { defaultValue: "Audio / Video" })}
-                      />
-                    </View>
-                    {!isTrainer ? (
+                    <View style={styles.detailCard}>
                       <View style={styles.detailRow}>
                         <Text style={styles.detailLabel}>
-                          {t("postSessionRating.recommend", { defaultValue: "Would you recommend?" })}
+                          {t("postSessionRating.av", { defaultValue: "Audio / Video" })}
                         </Text>
                         <StarRatingInput
-                          value={recommend}
-                          onChange={setRecommend}
+                          value={audio}
+                          onChange={setAudio}
                           size={26}
-                          label={t("postSessionRating.recommend", { defaultValue: "Would you recommend?" })}
+                          label={t("postSessionRating.av", { defaultValue: "Audio / Video" })}
                         />
                       </View>
-                    ) : null}
+                      {!isTrainer ? (
+                        <View style={[styles.detailRow, styles.detailRowDivider]}>
+                          <Text style={styles.detailLabel}>
+                            {t("postSessionRating.recommend", { defaultValue: "Would you recommend?" })}
+                          </Text>
+                          <StarRatingInput
+                            value={recommend}
+                            onChange={setRecommend}
+                            size={26}
+                            label={t("postSessionRating.recommend", { defaultValue: "Would you recommend?" })}
+                          />
+                        </View>
+                      ) : null}
+                    </View>
 
                     <TextInput
                       placeholder={
@@ -469,7 +476,7 @@ export function RatingsModal({
                       })}
                     </Text>
                     <LessonSummaryCard sessionId={bookingId} />
-                    <View style={[styles.row, { marginTop: space.sm + 4 }]}>
+                    <View style={[styles.row, { marginTop: space.md }]}>
                       <Pressable
                         onPress={() => {
                           setSubmitted(false);

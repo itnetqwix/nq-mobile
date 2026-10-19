@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import React, { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { CoachCarouselSkeleton } from "../../../../components/ui";
+import { CoachCarouselSkeleton, EmptyState } from "../../../../components/ui";
 import {
   compareTrainersByMostLiked,
   getTrainerAvgRating,
@@ -77,8 +77,6 @@ export function TopRatedExpertsSection({ onSelectTrainer, onViewAll }: Props) {
     );
   }
 
-  if (!experts.length) return null;
-
   return (
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
@@ -87,6 +85,15 @@ export function TopRatedExpertsSection({ onSelectTrainer, onViewAll }: Props) {
           {t("traineeDiscover.expertsTitle", { defaultValue: "Experts" })}
         </Text>
       </View>
+      {!experts.length ? (
+        <EmptyState
+          icon="people-outline"
+          title={t("traineeDiscover.expertsEmptyTitle", { defaultValue: "No experts yet" })}
+          description={t("traineeDiscover.expertsEmptyBody", {
+            defaultValue: "Check back soon, or try a different sport category.",
+          })}
+        />
+      ) : (
       <ScrollView
         horizontal
         nestedScrollEnabled
@@ -125,6 +132,7 @@ export function TopRatedExpertsSection({ onSelectTrainer, onViewAll }: Props) {
           </Pressable>
         ) : null}
       </ScrollView>
+      )}
     </View>
   );
 }
