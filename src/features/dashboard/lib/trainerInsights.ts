@@ -80,3 +80,50 @@ export function planFor(need: "funnel" | "trend" | "breakdown" | number): string
 
 export const pct = (v: number | null) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 export const money = (minor: number) => `$${(minor / 100).toFixed(minor % 100 === 0 ? 0 : 2)}`;
+
+export type DeltaKind = "up" | "down" | "flat" | "none";
+
+/** Direction of a relative change; `none` means there is nothing to compare against. */
+export function deltaKind(v: number | null | undefined): DeltaKind {
+  if (v == null || !Number.isFinite(v)) return "none";
+  if (Math.round(v * 100) === 0) return "flat";
+  return v > 0 ? "up" : "down";
+}
+
+/** Relative change vs the previous window (null when the previous window was empty but this one isn't). */
+export function relChange(current: number, previous: number): number | null {
+  if (previous === 0) return current === 0 ? 0 : null;
+  return (current - previous) / previous;
+}
+
+/** Compact money for chart labels: $950, $1.2k, $12k. */
+export function moneyCompact(minor: number): string {
+  const dollars = minor / 100;
+  if (dollars < 1000) return `$${Math.round(dollars)}`;
+  const k = dollars / 1000;
+  return `$${k >= 10 ? Math.round(k) : Math.round(k * 10) / 10}k`;
+}
+
+/** Hour of day in the device's locale (e.g. "3 PM" or "15"). */
+export function hourLabel(h: number): string {
+  try {
+    return new Intl.DateTimeFormat(undefined, { hour: "numeric" }).format(new Date(2000, 0, 1, h));
+  } catch {
+    return `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
+  }
+}
+
+/** True when the trainer has no activity at all in the window. */
+export function isEmptyWindow(w: {
+  profileViews: number;
+  checkoutStarts: number;
+  bookings: number;
+  completed: number;
+  cancelled: number;
+  earningsMinor: number;
+  ratingCount: number;
+}): boolean {
+  return (
+    w.profileViews + w.checkoutStarts + w.bookings + w.completed + w.cancelled + w.earningsMinor + w.ratingCount === 0
+  );
+}

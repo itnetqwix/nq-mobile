@@ -6,7 +6,7 @@ import { getApiErrorMessage } from "@/lib/http/getApiErrorMessage";
 import { postReviewReply, type ReviewReplyMessage } from "../../home/api/homeApi";
 
 export type { ReviewReplyMessage };
-import { space, typography, useThemedStyles } from "../../../theme";
+import { radii, space, typography, useThemedStyles } from "../../../theme";
 
 const MAX_CHARS = 500;
 
@@ -15,10 +15,20 @@ type Props = {
   replies: ReviewReplyMessage[];
   viewerRole: "trainer" | "trainee";
   onPosted: (replies: ReviewReplyMessage[]) => void;
+  /** Hide the input until the host asks for it (default: always shown). */
+  showComposer?: boolean;
+  autoFocusComposer?: boolean;
 };
 
 /** Public back-and-forth thread under a review — either participant can add a message. */
-export function ReviewReplyThread({ sessionId, replies, viewerRole, onPosted }: Props) {
+export function ReviewReplyThread({
+  sessionId,
+  replies,
+  viewerRole,
+  onPosted,
+  showComposer = true,
+  autoFocusComposer,
+}: Props) {
   const { t } = useAppTranslation();
   const styles = useStyles();
   const [draft, setDraft] = React.useState("");
@@ -46,39 +56,44 @@ export function ReviewReplyThread({ sessionId, replies, viewerRole, onPosted }: 
           <Text style={styles.body}>{m.text}</Text>
         </View>
       ))}
-      <TextInput
-        value={draft}
-        onChangeText={(v) => setDraft(v.slice(0, MAX_CHARS))}
-        multiline
-        maxLength={MAX_CHARS}
-        placeholder={
-          replies.length
-            ? t("trainerDashboard.replyPlaceholderMore", { defaultValue: "Reply…" })
-            : t("trainerDashboard.replyPlaceholder", {
-                defaultValue: "Thank them or add context. Replies are public.",
-              })
-        }
-        accessibilityLabel={t("trainerDashboard.replyLabel", { defaultValue: "Write a reply" })}
-        style={styles.replyInput}
-      />
-      <View style={styles.replyActions}>
-        <Text style={styles.muted}>
-          {draft.length}/{MAX_CHARS}
-        </Text>
-        <Pressable
-          onPress={() => draft.trim() && post.mutate()}
-          disabled={post.isPending || !draft.trim()}
-          hitSlop={8}
-          accessibilityRole="button"
-          style={[styles.replyBtn, (post.isPending || !draft.trim()) && { opacity: 0.45 }]}
-        >
-          <Text style={styles.replyLink}>
-            {post.isPending
-              ? t("common.saving", { defaultValue: "Saving…" })
-              : t("trainerDashboard.postReply", { defaultValue: "Post reply" })}
-          </Text>
-        </Pressable>
-      </View>
+      {showComposer ? (
+        <>
+          <TextInput
+            value={draft}
+            onChangeText={(v) => setDraft(v.slice(0, MAX_CHARS))}
+            multiline
+            autoFocus={autoFocusComposer}
+            maxLength={MAX_CHARS}
+            placeholder={
+              replies.length
+                ? t("trainerDashboard.replyPlaceholderMore", { defaultValue: "Reply…" })
+                : t("trainerDashboard.replyPlaceholder", {
+                    defaultValue: "Thank them or add context. Replies are public.",
+                  })
+            }
+            accessibilityLabel={t("trainerDashboard.replyLabel", { defaultValue: "Write a reply" })}
+            style={styles.replyInput}
+          />
+          <View style={styles.replyActions}>
+            <Text style={styles.muted}>
+              {draft.length}/{MAX_CHARS}
+            </Text>
+            <Pressable
+              onPress={() => draft.trim() && post.mutate()}
+              disabled={post.isPending || !draft.trim()}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={[styles.replyBtn, (post.isPending || !draft.trim()) && { opacity: 0.45 }]}
+            >
+              <Text style={styles.replyLink}>
+                {post.isPending
+                  ? t("common.saving", { defaultValue: "Saving…" })
+                  : t("trainerDashboard.postReply", { defaultValue: "Post reply" })}
+              </Text>
+            </Pressable>
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -89,7 +104,7 @@ function useStyles() {
       thread: { marginTop: space.sm, gap: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.borderSubtle, paddingTop: space.sm },
       replyBox: {
         padding: space.sm,
-        borderRadius: 12,
+        borderRadius: radii.md,
         borderLeftWidth: 3,
         borderLeftColor: palette.brandAccent,
         backgroundColor: palette.surface,
@@ -104,13 +119,13 @@ function useStyles() {
         textAlignVertical: "top",
         borderWidth: 1,
         borderColor: palette.borderSubtle,
-        borderRadius: 12,
+        borderRadius: radii.md,
         padding: space.sm,
         backgroundColor: palette.surface,
       },
       replyActions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
-      replyBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: palette.brandSubtle },
-      replyLink: { ...typography.label, color: palette.brandNavy, fontWeight: "700" },
+      replyBtn: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.md, borderRadius: radii.pill, backgroundColor: palette.brandSubtle },
+      replyLink: { ...typography.labelStrong, color: palette.brandNavy },
     })
   );
 }

@@ -11,12 +11,14 @@ type Props = {
   title?: string;
   remarks?: string;
   updatedAt?: string;
+  /** Small status chip shown beside the date (e.g. “Needs reply”). */
+  badge?: React.ReactNode;
   /** Reply thread / actions rendered under the review text. */
   children?: React.ReactNode;
 };
 
 /** One review: initials avatar, name + date, stars, title and body. */
-export function ReviewCard({ name, rating, title, remarks, updatedAt, children }: Props) {
+export function ReviewCard({ name, rating, title, remarks, updatedAt, badge, children }: Props) {
   const { t } = useAppTranslation();
   const styles = useStyles();
   const when = relativeDate(updatedAt);
@@ -30,7 +32,10 @@ export function ReviewCard({ name, rating, title, remarks, updatedAt, children }
           <Text style={styles.name} numberOfLines={1}>
             {name}
           </Text>
-          {when ? <Text style={styles.when}>{when}</Text> : null}
+          <View style={styles.whenRow}>
+            {when ? <Text style={styles.when}>{when}</Text> : null}
+            {badge}
+          </View>
         </View>
         <View style={styles.ratingCol}>
           <StarRatingDisplay value={rating} size={13} />
@@ -61,20 +66,21 @@ function useStyles() {
       },
       top: { flexDirection: "row", alignItems: "center", gap: space.sm },
       avatar: {
-        width: 38,
-        height: 38,
-        borderRadius: 19,
+        width: space.xl + space.sm,
+        height: space.xl + space.sm,
+        borderRadius: radii.pill,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: p.brandSubtle,
       },
-      avatarText: { fontSize: 14, fontWeight: "800", color: p.brandNavy },
-      who: { flex: 1 },
-      name: { ...typography.label, color: p.text, fontWeight: "700" },
+      avatarText: { ...typography.labelStrong, color: p.brandNavy },
+      who: { flex: 1, gap: space.xxs },
+      whenRow: { flexDirection: "row", alignItems: "center", gap: space.xs, flexWrap: "wrap" },
+      name: { ...typography.labelStrong, color: p.text },
       when: { ...typography.caption, color: p.textMuted },
       ratingCol: { alignItems: "flex-end" },
-      title: { ...typography.label, color: p.text, fontWeight: "700", marginTop: space.xs },
-      body: { ...typography.bodySm, color: p.textSecondary, lineHeight: 21 },
+      title: { ...typography.labelStrong, color: p.text, marginTop: space.xs },
+      body: { ...typography.bodyMd, color: p.textSecondary },
       muted: { ...typography.caption, color: p.textMuted, fontStyle: "italic" },
     })
   );

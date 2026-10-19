@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,11 +19,12 @@ import {
   ImageWithSkeleton,
   MorphRefreshScrollSurface,
   PressableScale,
+  SearchBar,
 } from "../../../components/ui";
 import { notify } from "../../../lib/ui/notify";
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { FadeInView } from "../../../lib/motion/FadeInView";
-import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
+import { layout, radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
@@ -54,6 +54,9 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import type { MenuStackParamList } from "../../../navigation/types";
 import { AccountType } from "../../../constants/accountType";
 import { TraineeProfileModal } from "../../students/components/TraineeProfileModal";
+import { TrainerProfileModal } from "../../bookexpert/components/TrainerProfileModal";
+import { InstantLessonBookingWizardModal } from "../../instant-lesson/booking-wizard";
+import { ScheduledBookingWizardModal } from "../../scheduled-booking/ScheduledBookingWizardModal";
 import { Icon, type IconName } from "@/components/ui";
 import { fetchCommunityUsers } from "../api/communityApi";
 import { createOrGetConversation } from "../../chats/api/chatActionsApi";
@@ -87,7 +90,7 @@ function Avatar({ uri, name, size = 52 }: { uri?: string; name?: string; size?: 
           justifyContent: "center",
         }}
       >
-        <Text style={{ color: c.brandTextOn, fontWeight: "700", fontSize: size * 0.38 }}>
+        <Text style={[typography.bodyMdStrong, { color: c.brandTextOn, fontSize: Math.round(size * 0.38), lineHeight: Math.round(size * 0.5) }]}>
           {(name ?? "?")[0]?.toUpperCase()}
         </Text>
       </View>
@@ -144,50 +147,50 @@ function MemberCard({
           ? t("community.statusRequested", { defaultValue: "Requested" })
           : null;
 
+  const roleLabel = isTrainer
+    ? t("community.roleTrainer", { defaultValue: "Expert" })
+    : t("community.roleTrainee", { defaultValue: "Enthusiast" });
+  const liveLabel = showOnline
+    ? isTrainer
+      ? t("community.trainerOnline", { defaultValue: "Online now" })
+      : t("community.memberActive", { defaultValue: "Active in app" })
+    : null;
+  const metaParts = [role ? roleLabel : null, liveLabel].filter(Boolean) as string[];
+
   return (
     <FadeInView index={index}>
       <View style={styles.card}>
         <Pressable
           onPress={onPressProfile}
           disabled={!onPressProfile}
-          style={styles.avatarWrap}
+          style={styles.identity}
           accessibilityRole={onPressProfile ? "button" : undefined}
+          accessibilityLabel={name}
         >
-          <Avatar uri={user?.profile_picture} name={name} size={52} />
-          {showOnline ? <View style={styles.onlineDot} /> : null}
-        </Pressable>
-        <Pressable
-          onPress={onPressProfile}
-          disabled={!onPressProfile}
-          style={styles.cardBody}
-          accessibilityRole={onPressProfile ? "button" : undefined}
-        >
-          <Text style={styles.name} numberOfLines={1}>
-            {name}
-          </Text>
-          {!!role ? (
-            <View style={[styles.rolePill, isTrainer ? styles.roleTrainer : styles.roleTrainee]}>
-              <Text style={[styles.roleText, isTrainer ? styles.roleTrainerText : styles.roleTraineeText]}>
-                {isTrainer ? t("community.roleTrainer", { defaultValue: "Expert" }) : t("community.roleTrainee", { defaultValue: "Enthusiast" })}
-              </Text>
-            </View>
-          ) : null}
-          {statusLabel ? (
-            <View style={[styles.friendPill, status === "friends" ? styles.friendPillOn : styles.friendPillPending]}>
-              <Text style={[styles.friendPillText, status === "friends" ? styles.friendPillTextOn : styles.friendPillTextPending]}>
-                {statusLabel}
-              </Text>
-            </View>
-          ) : null}
-          {showOnline ? (
-            <Text style={styles.liveStatus} numberOfLines={1}>
-              {isTrainer
-                ? t("community.trainerOnline", {
-                    defaultValue: "Online now",
-                  })
-                : t("community.memberActive", { defaultValue: "Active in app" })}
+          <View style={styles.avatarWrap}>
+            <Avatar uri={user?.profile_picture} name={name} size={48} />
+            {showOnline ? <View style={styles.onlineDot} /> : null}
+          </View>
+          <View style={styles.cardBody}>
+            <Text style={styles.name} numberOfLines={1}>
+              {name}
             </Text>
-          ) : null}
+            {metaParts.length > 0 ? (
+              <Text
+                style={[styles.meta, showOnline && styles.metaLive]}
+                numberOfLines={1}
+              >
+                {metaParts.join(" · ")}
+              </Text>
+            ) : null}
+            {statusLabel ? (
+              <View style={[styles.friendPill, status === "friends" ? styles.friendPillOn : styles.friendPillPending]}>
+                <Text style={[styles.friendPillText, status === "friends" ? styles.friendPillTextOn : styles.friendPillTextPending]}>
+                  {statusLabel}
+                </Text>
+              </View>
+            ) : null}
+          </View>
         </Pressable>
         <View style={styles.actions}>
           {status === "none" ? (
@@ -209,6 +212,10 @@ function MemberCard({
               style={({ pressed }) => [styles.pendingChip, pressed && { opacity: 0.9 }]}
               onPress={() => onAction(userId, "cancel")}
               disabled={actionBusy}
+              accessibilityRole="button"
+              accessibilityLabel={t("community.cancelRequestA11y", {
+                defaultValue: "Cancel friend request",
+              })}
             >
               <Icon name="time-outline" size={14} color={c.warning} />
               <Text style={styles.pendingChipText}>
@@ -222,6 +229,8 @@ function MemberCard({
               haptic="press"
               onPress={() => onAction(userId, "accept")}
               disabled={actionBusy}
+              accessibilityRole="button"
+              accessibilityLabel={t("community.accept", { defaultValue: "Accept" })}
             >
               <Text style={styles.connectBtnText}>
                 {t("community.accept", { defaultValue: "Accept" })}
@@ -231,22 +240,32 @@ function MemberCard({
           {status === "friends" ? (
             <>
               <Pressable
-                style={({ pressed }) => [styles.messageBtn, pressed && { opacity: 0.9 }]}
+                style={({ pressed }) => [styles.iconBtn, styles.iconBtnFilled, pressed && { opacity: 0.9 }]}
                 onPress={() => onMessage(userId, name, user?.profile_picture)}
                 disabled={messageBusy}
+                accessibilityRole="button"
+                accessibilityLabel={t("community.messageA11y", {
+                  defaultValue: "Message {{name}}",
+                  name,
+                })}
               >
                 {messageBusy ? (
                   <ActivityIndicator size="small" color={c.brandNavy} />
                 ) : (
-                  <Icon name="chatbubble-outline" size={16} color={c.brandNavy} />
+                  <Icon name="chatbubble-outline" size={18} color={c.brandNavy} />
                 )}
               </Pressable>
               <Pressable
-                style={({ pressed }) => [styles.iconGhostBtn, pressed && { opacity: 0.9 }]}
+                style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.9 }]}
                 onPress={() => onAction(userId, "remove")}
                 disabled={actionBusy}
+                accessibilityRole="button"
+                accessibilityLabel={t("community.removeA11y", {
+                  defaultValue: "Remove {{name}} from friends",
+                  name,
+                })}
               >
-                <Icon name="ellipsis-vertical" size={16} color={c.textMuted} />
+                <Icon name="ellipsis-vertical" size={18} color={c.textMuted} />
               </Pressable>
             </>
           ) : null}
@@ -286,6 +305,9 @@ export function CommunityScreen() {
     partner: { _id: string; fullname?: string; profile_picture?: string };
   } | null>(null);
   const [profileTarget, setProfileTarget] = useState<any | null>(null);
+  const [trainerTarget, setTrainerTarget] = useState<any | null>(null);
+  const [instantTrainer, setInstantTrainer] = useState<any | null>(null);
+  const [scheduleTrainer, setScheduleTrainer] = useState<any | null>(null);
   useChatRoomChrome(!!activeChat);
   const currentUserId = String((user as any)?._id ?? (user as any)?.id ?? "");
   const isViewerTrainer = accountType === AccountType.TRAINER;
@@ -300,10 +322,18 @@ export function CommunityScreen() {
     [gutter]
   );
 
-  const { data: members = [], isLoading, isRefetching, refetch } = useQuery({
+  const {
+    data: members = [],
+    isLoading,
+    isFetching,
+    isRefetching,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: queryKeys.presence.community(trimmedSearch),
     queryFn: () => fetchCommunityUsers(trimmedSearch || undefined),
     staleTime: 120_000,
+    placeholderData: (prev) => prev,
   });
 
   const { data: friends = [] } = useQuery({
@@ -407,16 +437,23 @@ export function CommunityScreen() {
     return pool.slice(0, 5);
   }, [members, currentUserId, isMemberLive]);
 
+  const filterCounts = useMemo<Record<CommunityFilter, number>>(() => {
+    const others = members.filter((m: any) => String(m._id) !== currentUserId);
+    return {
+      all: others.length,
+      trainers: others.filter((m: any) => isCommunityTrainer(m)).length,
+      trainees: others.filter((m: any) => !isCommunityTrainer(m)).length,
+      online: others.filter((m: any) => isMemberLive(m)).length,
+      friends: others.filter((m: any) => friendIds.has(String(m._id))).length,
+    };
+  }, [members, currentUserId, isMemberLive, friendIds]);
+
   const openInviteFriends = useCallback(() => {
     navigation.navigate("DashboardFeature", {
       featureId: "friends",
       friendsTab: "invite",
     } as any);
   }, [navigation]);
-
-  const openFindExperts = useCallback(() => {
-    setFilter("trainers");
-  }, []);
 
   const invalidateAll = () =>
     Promise.all([
@@ -542,162 +579,96 @@ export function CommunityScreen() {
     );
   }
 
+  const showFeatured =
+    filter === "all" && !trimmedSearch && featuredCoaches.length > 0;
+
   const listHeader = (
     <View style={styles.headerStack}>
-      {/* Hero — community pulse from real counts */}
-      <View style={styles.hero}>
-        <Text style={styles.heroTitle}>
-          {t("community.heroTitle", { defaultValue: "NQ Community Hub" })}
-        </Text>
-        <Text style={styles.heroBody}>
-          {t("community.heroBody", {
-            defaultValue:
-              "Connect with experts and enthusiasts. {{online}} active now · {{members}} members.",
-            online: communityStats.online,
-            members: communityStats.members,
-          })}
-        </Text>
-        <View style={styles.heroActions}>
-          <Pressable
-            style={({ pressed }) => [styles.heroPrimary, pressed && { opacity: 0.92 }]}
-            onPress={openFindExperts}
-          >
-            <Text style={styles.heroPrimaryText}>
-              {t("community.findExperts", { defaultValue: "Find Experts" })}
+      {/* Pulse strip — fixed four slots so nothing jumps */}
+      <View style={styles.statStrip}>
+        {(
+          [
+            ["statOnline", "Online", communityStats.online],
+            ["statExperts", "Experts", communityStats.trainers],
+            ["statFriends", "Friends", communityStats.friends],
+            ["statRequests", "Requests", communityStats.incoming],
+          ] as const
+        ).map(([key, fallback, value], i) => (
+          <View key={key} style={[styles.statCell, i > 0 && styles.statCellDivider]}>
+            <Text style={styles.statValue}>{value}</Text>
+            <Text style={styles.statLabel}>
+              {t(`community.${key}`, { defaultValue: fallback })}
             </Text>
-          </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.heroGhost, pressed && { opacity: 0.92 }]}
-            onPress={openInviteFriends}
-          >
-            <Text style={styles.heroGhostText}>
-              {t("community.inviteFriends", { defaultValue: "Invite Friends" })}
-            </Text>
-          </Pressable>
-        </View>
-        <View style={styles.statRow}>
-          <View style={styles.statChip}>
-            <Text style={styles.statValue}>{communityStats.online}</Text>
-            <Text style={styles.statLabel}>{t("community.statOnline", { defaultValue: "Online" })}</Text>
           </View>
-          <View style={styles.statChip}>
-            <Text style={styles.statValue}>{communityStats.trainers}</Text>
-            <Text style={styles.statLabel}>{t("community.statExperts", { defaultValue: "Experts" })}</Text>
-          </View>
-          <View style={styles.statChip}>
-            <Text style={styles.statValue}>{communityStats.friends}</Text>
-            <Text style={styles.statLabel}>{t("community.statFriends", { defaultValue: "Friends" })}</Text>
-          </View>
-          {communityStats.incoming > 0 ? (
-            <View style={[styles.statChip, styles.statChipAccent]}>
-              <Text style={styles.statValue}>{communityStats.incoming}</Text>
-              <Text style={styles.statLabel}>
-                {t("community.statRequests", { defaultValue: "Requests" })}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-        {communityStats.friends > 0 ? (
-          <Pressable
-            style={({ pressed }) => [styles.networkRow, pressed && { opacity: 0.9 }]}
-            onPress={openInviteFriends}
-            accessibilityRole="button"
-          >
-            <View style={styles.hubAvatars}>
-              {filteredMembers.slice(0, 4).map((m: any) => (
-                <View key={String(m._id)} style={styles.hubAvatarWrap}>
-                  <Avatar uri={m?.profile_picture} name={m?.fullname || m?.fullName} size={24} />
-                </View>
-              ))}
-              {communityStats.members > 4 ? (
-                <View style={styles.hubMore}>
-                  <Text style={styles.hubMoreText}>+{Math.min(communityStats.members - 4, 99)}</Text>
-                </View>
-              ) : null}
-            </View>
-            <Text style={styles.networkRowText} numberOfLines={1}>
-              {t("community.hubBody", {
-                defaultValue: "{{friends}} friends connected. Invite athletes and book sessions together.",
-                friends: communityStats.friends,
-              })}
-            </Text>
-            <Icon name="chevron-forward" size={16} color={c.brandTextOn} />
-          </Pressable>
-        ) : null}
+        ))}
       </View>
 
-      {/* Featured coaches — real trainer members */}
-      {featuredCoaches.length > 0 ? (
+      {showFeatured ? (
         <View style={styles.featuredBlock}>
-          <Text style={styles.sectionTitle}>
-            {t("community.featuredCoaches", { defaultValue: "Featured Experts" })}
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {t("community.featuredCoaches", { defaultValue: "Featured experts" })}
           </Text>
-          {featuredCoaches.map((coach: any) => {
-            const name = coach?.fullname || coach?.fullName || t("community.memberDefault");
-            const uid = String(coach._id ?? "");
-            const live = isMemberLive(coach);
-            const status = getStatus(uid);
-            return (
-              <View key={uid} style={styles.featuredRow}>
-                <View style={styles.avatarWrap}>
-                  <Avatar uri={coach?.profile_picture} name={name} size={48} />
-                  {live ? <View style={styles.onlineDot} /> : null}
-                </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.featuredRail}
+            keyboardShouldPersistTaps="handled"
+          >
+            {featuredCoaches.map((coach: any) => {
+              const name = coach?.fullname || coach?.fullName || t("community.memberDefault");
+              const uid = String(coach._id ?? "");
+              const live = isMemberLive(coach);
+              const status = getStatus(uid);
+              return (
+                <View key={uid} style={styles.featuredCard}>
+                  <View style={styles.avatarWrap}>
+                    <Avatar uri={coach?.profile_picture} name={name} size={56} />
+                    {live ? <View style={styles.onlineDot} /> : null}
+                  </View>
                   <Text style={styles.featuredName} numberOfLines={1}>
                     {name}
                   </Text>
-                  <Text style={styles.featuredMeta} numberOfLines={1}>
+                  <Text style={[styles.featuredMeta, live && styles.featuredMetaLive]} numberOfLines={1}>
                     {live
-                      ? t("community.trainerAvailable", {
-                          defaultValue: "Available for instant lesson",
-                        })
+                      ? t("community.trainerOnline", { defaultValue: "Online now" })
                       : t("community.roleTrainer", { defaultValue: "Expert" })}
                   </Text>
+                  {status === "none" || status === "request_received" ? (
+                    <Pressable
+                      style={({ pressed }) => [styles.connectOutline, pressed && { opacity: 0.9 }]}
+                      onPress={() => handleAction(uid, status === "none" ? "add" : "accept")}
+                      disabled={actionBusy}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.connectOutlineText}>
+                        {status === "none"
+                          ? t("community.connect", { defaultValue: "Connect" })
+                          : t("community.accept", { defaultValue: "Accept" })}
+                      </Text>
+                    </Pressable>
+                  ) : status === "friends" ? (
+                    <Pressable
+                      style={({ pressed }) => [styles.connectOutline, pressed && { opacity: 0.9 }]}
+                      onPress={() => handleMessage(uid, name, coach?.profile_picture)}
+                      disabled={messageBusy}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.connectOutlineText}>
+                        {t("community.message", { defaultValue: "Message" })}
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <Text style={styles.pendingMini}>
+                      {t("community.pending", { defaultValue: "Pending" })}
+                    </Text>
+                  )}
                 </View>
-                {status === "none" ? (
-                  <Pressable
-                    style={({ pressed }) => [styles.connectOutline, pressed && { opacity: 0.9 }]}
-                    onPress={() => handleAction(uid, "add")}
-                    disabled={actionBusy}
-                  >
-                    <Text style={styles.connectOutlineText}>
-                      {t("community.connect", { defaultValue: "Connect" })}
-                    </Text>
-                  </Pressable>
-                ) : status === "friends" ? (
-                  <Pressable
-                    style={({ pressed }) => [styles.messageBtn, pressed && { opacity: 0.9 }]}
-                    onPress={() => handleMessage(uid, name, coach?.profile_picture)}
-                    disabled={messageBusy}
-                  >
-                    <Icon name="chatbubble-outline" size={16} color={c.brandNavy} />
-                  </Pressable>
-                ) : status === "request_received" ? (
-                  <Pressable
-                    style={({ pressed }) => [styles.connectOutline, pressed && { opacity: 0.9 }]}
-                    onPress={() => handleAction(uid, "accept")}
-                    disabled={actionBusy}
-                  >
-                    <Text style={styles.connectOutlineText}>
-                      {t("community.accept", { defaultValue: "Accept" })}
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <Text style={styles.pendingMini}>
-                    {t("community.pending", { defaultValue: "Pending" })}
-                  </Text>
-                )}
-              </View>
-            );
-          })}
+              );
+            })}
+          </ScrollView>
         </View>
       ) : null}
 
-      {/* Popular filters as tags */}
-      <Text style={styles.sectionTitle}>
-        {t("community.browseBy", { defaultValue: "Browse by" })}
-      </Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -715,8 +686,10 @@ export function CommunityScreen() {
               accessibilityState={{ selected: on }}
             >
               <Text style={[styles.tagLabel, on && styles.tagLabelOn]}>
-                {f.key === "online" ? "#" : ""}
                 {t(f.labelKey, { defaultValue: f.key })}
+              </Text>
+              <Text style={[styles.tagCount, on && styles.tagLabelOn]}>
+                {filterCounts[f.key]}
               </Text>
             </Pressable>
           );
@@ -724,10 +697,10 @@ export function CommunityScreen() {
       </ScrollView>
 
       <View style={styles.listSectionHead}>
-        <Text style={styles.sectionTitle}>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
           {filter === "friends"
             ? t("community.activeNetwork", {
-                defaultValue: "Active Network ({{count}})",
+                defaultValue: "Your friends ({{count}})",
                 count: filteredMembers.length,
               })
             : filter === "online"
@@ -740,32 +713,48 @@ export function CommunityScreen() {
                   count: filteredMembers.length,
                 })}
         </Text>
+        {isFetching && !isLoading ? (
+          <ActivityIndicator size="small" color={c.brandNavy} />
+        ) : null}
       </View>
     </View>
   );
 
   return (
     <View style={styles.root}>
-      <View style={[styles.searchWrap, gutter]}>
-        <View style={styles.searchBar}>
-          <Icon name="search-outline" size={18} color={c.textMuted} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder={t("community.searchPlaceholder", {
-              defaultValue: "Search athletes, experts, or skills…",
+      <View style={[styles.pageHead, gutter]}>
+        <View style={styles.pageHeadText}>
+          <Text style={styles.pageTitle} accessibilityRole="header">
+            {t("community.pageTitle", { defaultValue: "NQ Community" })}
+          </Text>
+          <Text style={styles.pageSub} numberOfLines={1}>
+            {t("community.pageSub", {
+              defaultValue: "{{online}} active now · {{members}} members",
+              online: communityStats.online,
+              members: communityStats.members,
             })}
-            placeholderTextColor={c.textMuted}
-            value={search}
-            onChangeText={setSearch}
-            returnKeyType="search"
-            autoCorrect={false}
-          />
-          {!!search ? (
-            <Pressable onPress={() => setSearch("")} hitSlop={8}>
-              <Icon name="close-circle" size={18} color={c.textMuted} />
-            </Pressable>
-          ) : null}
+          </Text>
         </View>
+        <Pressable
+          style={({ pressed }) => [styles.inviteBtn, pressed && { opacity: 0.9 }]}
+          onPress={openInviteFriends}
+          accessibilityRole="button"
+        >
+          <Icon name="person-add-outline" size={16} color={c.brandNavy} />
+          <Text style={styles.inviteBtnText}>
+            {t("community.inviteFriends", { defaultValue: "Invite" })}
+          </Text>
+        </Pressable>
+      </View>
+      <View style={[styles.searchWrap, gutter]}>
+        <SearchBar
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t("community.searchPlaceholder", {
+            defaultValue: "Search by name or skill",
+          })}
+          clearLabel={t("common.clear", { defaultValue: "Clear search" })}
+        />
       </View>
 
       <MorphRefreshScrollSurface
@@ -781,10 +770,9 @@ export function CommunityScreen() {
             renderItem={({ item, index }) => {
               const memberId = String(item._id);
               const memberIsTrainer = isCommunityTrainer(item);
-              const openProfile =
-                !memberIsTrainer
-                  ? () => setProfileTarget(item)
-                  : undefined;
+              const openProfile = memberIsTrainer
+                ? () => setTrainerTarget(item)
+                : () => setProfileTarget(item);
               return (
               <MemberCard
                 user={item}
@@ -806,20 +794,53 @@ export function CommunityScreen() {
             ListHeaderComponent={listHeader}
             {...FLASHLIST_PERF_DEFAULTS}
             ListEmptyComponent={
-              <EmptyState
-                icon="people-outline"
-                title={t("community.emptyTitle")}
-                description={
-                  filter === "online"
-                    ? t("community.emptyOnlineDescription", {
-                        defaultValue:
-                          "No experts are available for instant lessons right now, and no enthusiasts are active in the app.",
-                      })
-                    : trimmedSearch
-                    ? t("community.emptySearchDescription", { query: truncatedSearchSafe(trimmedSearch) })
-                    : t("community.emptyDescription")
-                }
-              />
+              isError ? (
+                <EmptyState
+                  icon="cloud-offline-outline"
+                  title={t("community.errorTitle", { defaultValue: "Couldn't load members" })}
+                  description={t("community.errorDescription", {
+                    defaultValue: "Check your connection and try again.",
+                  })}
+                  actionLabel={t("common.retry", { defaultValue: "Retry" })}
+                  onAction={() => void refetch()}
+                />
+              ) : (
+                <EmptyState
+                  icon="people-outline"
+                  title={
+                    filter === "friends" && !trimmedSearch
+                      ? t("community.emptyFriendsTitle", { defaultValue: "No friends yet" })
+                      : t("community.emptyTitle")
+                  }
+                  description={
+                    filter === "friends" && !trimmedSearch
+                      ? t("community.emptyFriendsDescription", {
+                          defaultValue: "Connect with members and they will show up here.",
+                        })
+                      : filter === "online"
+                        ? t("community.emptyOnlineDescription", {
+                            defaultValue:
+                              "No experts are available for instant lessons right now, and no enthusiasts are active in the app.",
+                          })
+                        : trimmedSearch
+                          ? t("community.emptySearchDescription", { query: truncatedSearchSafe(trimmedSearch) })
+                          : t("community.emptyDescription")
+                  }
+                  actionLabel={
+                    trimmedSearch || filter !== "all"
+                      ? t("community.clearFilters", { defaultValue: "Clear search & filters" })
+                      : undefined
+                  }
+                  onAction={
+                    trimmedSearch || filter !== "all"
+                      ? () => {
+                          setSearch("");
+                          setFilter("all");
+                        }
+                      : undefined
+                  }
+                />
+              )
             }
           />
         )}
@@ -835,6 +856,35 @@ export function CommunityScreen() {
         onConfirm={confirmRemove}
         onCancel={() => setRemoveTarget(null)}
       />
+
+      <TrainerProfileModal
+        visible={!!trainerTarget}
+        trainer={trainerTarget}
+        onDismiss={() => setTrainerTarget(null)}
+        onInstant={(tr) => setInstantTrainer(tr)}
+        onSchedule={(tr) => setScheduleTrainer(tr)}
+      />
+      {!isViewerTrainer ? (
+        <>
+          <InstantLessonBookingWizardModal
+            visible={!!instantTrainer}
+            trainer={instantTrainer}
+            onDismiss={() => setInstantTrainer(null)}
+          />
+          <ScheduledBookingWizardModal
+            visible={!!scheduleTrainer}
+            trainer={scheduleTrainer}
+            onBooked={() => {
+              try {
+                navigation.getParent()?.navigate("Schedule" as never);
+              } catch {
+                /* stay on community */
+              }
+            }}
+            onDismiss={() => setScheduleTrainer(null)}
+          />
+        </>
+      ) : null}
 
       {profileTarget ? (
         <TraineeProfileModal
@@ -867,132 +917,80 @@ function useScreenStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       root: { flex: 1, backgroundColor: palette.background },
-      searchWrap: {
-        paddingTop: space.md,
-        paddingBottom: space.sm,
-      },
-      searchBar: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.sm,
-        backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.pill,
-        borderWidth: 1,
-        borderColor: palette.border,
-        paddingHorizontal: space.md,
-        paddingVertical: 12,
-        ...themedShadow("sm", isDark),
-      },
-      searchInput: {
-        flex: 1,
-        ...typography.bodyMd,
-        color: palette.text,
-        paddingVertical: 0,
-      },
-      headerStack: { gap: space.md, marginBottom: space.sm },
-      hero: {
-        borderRadius: radii.xl ?? 20,
-        padding: space.lg,
-        backgroundColor: palette.brandNavy,
-        gap: space.sm,
-        ...themedShadow("md", isDark),
-      },
-      heroTitle: {
-        fontSize: 22,
-        lineHeight: 28,
-        fontWeight: "800",
-        color: palette.brandTextOn,
-      },
-      heroBody: {
-        ...typography.bodySm,
-        color: palette.brandTextOn,
-        opacity: 0.88,
-        lineHeight: 20,
-      },
-      heroActions: { flexDirection: "row", gap: space.sm, marginTop: space.xs },
-      heroPrimary: {
-        backgroundColor: palette.brandAccent,
-        paddingHorizontal: space.md,
-        paddingVertical: space.sm,
-        borderRadius: radii.pill,
-      },
-      heroPrimaryText: {
-        ...typography.label,
-        fontWeight: "700",
-        color: palette.brandTextOn,
-        fontSize: 13,
-      },
-      heroGhost: {
-        borderWidth: 1,
-        borderColor: "rgba(255,255,255,0.45)",
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: radii.pill,
-      },
-      heroGhostText: {
-        ...typography.label,
-        fontWeight: "700",
-        color: palette.brandTextOn,
-        fontSize: 13,
-      },
-      statRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, marginTop: space.sm },
-      statChip: {
-        backgroundColor: "rgba(255,255,255,0.12)",
-        borderRadius: radii.md,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        minWidth: 64,
-      },
-      statChipAccent: { backgroundColor: "rgba(96,165,250,0.35)" },
-      statValue: {
-        ...typography.label,
-        fontWeight: "800",
-        color: palette.brandTextOn,
-        fontSize: 16,
-      },
-      statLabel: {
-        ...typography.caption,
-        color: palette.brandTextOn,
-        opacity: 0.75,
-        fontSize: 10,
-      },
-      featuredBlock: {
-        backgroundColor: palette.surfaceMuted ?? palette.surface,
-        borderRadius: radii.xl ?? 20,
-        padding: space.md,
-        borderWidth: 1,
-        borderColor: palette.border,
-        gap: space.sm,
-      },
-      sectionTitle: {
-        ...typography.titleSm,
-        fontWeight: "700",
-        color: palette.brandNavy ?? palette.text,
-        marginBottom: 2,
-      },
-      featuredRow: {
+      pageHead: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.md,
-        paddingVertical: space.sm,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: palette.border,
+        paddingTop: space.md,
+        paddingBottom: space.sm,
       },
-      featuredName: { ...typography.subtitle, fontWeight: "700", color: palette.text },
-      featuredMeta: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
+      pageHeadText: { flex: 1, minWidth: 0 },
+      pageTitle: { ...typography.titleLg, color: palette.text },
+      pageSub: { ...typography.bodySm, color: palette.textMuted, marginTop: 2 },
+      inviteBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.xs,
+        minHeight: layout.minTapTarget,
+        paddingHorizontal: space.md,
+        borderRadius: radii.pill,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
+      },
+      inviteBtnText: { ...typography.label, color: palette.brandNavy },
+      searchWrap: { paddingBottom: space.sm },
+      headerStack: { gap: space.md, marginBottom: space.sm },
+      statStrip: {
+        flexDirection: "row",
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.xl,
+        borderWidth: 1,
+        borderColor: palette.border,
+        paddingVertical: space.md,
+        ...themedShadow("sm", isDark),
+      },
+      statCell: { flex: 1, alignItems: "center", gap: 2 },
+      statCellDivider: {
+        borderLeftWidth: StyleSheet.hairlineWidth,
+        borderLeftColor: palette.border,
+      },
+      statValue: { ...typography.titleSm, color: palette.text },
+      statLabel: { ...typography.caption, color: palette.textMuted },
+      featuredBlock: { gap: space.sm },
+      sectionTitle: { ...typography.titleSm, color: palette.text },
+      featuredRail: { gap: space.sm, paddingRight: space.md },
+      featuredCard: {
+        width: 144,
+        alignItems: "center",
+        gap: space.xs,
+        padding: space.md,
+        borderRadius: radii.xl,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
+      },
+      featuredName: { ...typography.subtitle, color: palette.text, textAlign: "center" },
+      featuredMeta: { ...typography.caption, color: palette.textMuted },
+      featuredMetaLive: { color: palette.success },
       connectOutline: {
+        minHeight: 36,
+        justifyContent: "center",
+        marginTop: space.xs,
+        paddingHorizontal: space.md,
         borderWidth: 1,
         borderColor: palette.brandAccent,
-        paddingHorizontal: space.sm,
-        paddingVertical: space.xs,
         borderRadius: radii.pill,
       },
-      connectOutlineText: {
-        ...typography.caption,
-        fontWeight: "700",
-        color: palette.brandAccent,
+      connectOutlineText: { ...typography.captionStrong, color: palette.brandAccent },
+      pendingMini: {
+        ...typography.captionStrong,
+        color: palette.warning,
+        marginTop: space.xs,
+        minHeight: 36,
+        textAlignVertical: "center",
+        lineHeight: 36,
       },
-      pendingMini: { ...typography.caption, color: palette.warning, fontWeight: "600" },
       avatarWrap: { position: "relative" },
       onlineDot: {
         position: "absolute",
@@ -1005,66 +1003,25 @@ function useScreenStyles() {
         borderWidth: 2,
         borderColor: palette.surfaceElevated,
       },
-      networkRow: {
+      tagRow: { flexDirection: "row", gap: space.sm, paddingRight: space.md },
+      tagChip: {
         flexDirection: "row",
         alignItems: "center",
-        gap: space.sm,
-        marginTop: space.sm,
-        paddingTop: space.sm,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: "rgba(255,255,255,0.25)",
-      },
-      networkRowText: {
-        ...typography.caption,
-        color: palette.brandTextOn,
-        opacity: 0.88,
-        flex: 1,
-      },
-      hubAvatars: { flexDirection: "row", alignItems: "center" },
-      hubAvatarWrap: {
-        marginRight: -8,
-        borderRadius: 14,
-        borderWidth: 2,
-        borderColor: palette.brandNavy,
-      },
-      hubMore: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        backgroundColor: "rgba(255,255,255,0.2)",
-        alignItems: "center",
-        justifyContent: "center",
-        marginLeft: space.xxs,
-      },
-      hubMoreText: { ...typography.nano, color: palette.brandTextOn },
-      tagRow: { flexDirection: "row", gap: space.sm, paddingBottom: space.xs },
-      tagChip: {
-        paddingHorizontal: 14,
-        paddingVertical: 8,
+        gap: space.xs,
+        minHeight: 40,
+        paddingHorizontal: space.md,
         borderRadius: radii.pill,
-        backgroundColor: palette.brandSubtle ?? palette.surfaceMuted,
-        borderWidth: 1,
-        borderColor: "transparent",
+        backgroundColor: palette.surfaceMuted,
       },
-      tagChipOn: {
-        backgroundColor: palette.brandNavy,
-      },
-      tagLabel: {
-        ...typography.caption,
-        fontWeight: "700",
-        color: palette.brandNavy,
-      },
+      tagChipOn: { backgroundColor: palette.brandNavy },
+      tagLabel: { ...typography.label, color: palette.text },
+      tagCount: { ...typography.caption, color: palette.textMuted },
       tagLabelOn: { color: palette.brandTextOn },
-      listSectionHead: { marginTop: space.xs },
-      messageBtn: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: palette.brandSubtle,
-        borderWidth: 1,
-        borderColor: palette.border,
+      listSectionHead: {
+        flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
+        justifyContent: "space-between",
+        marginTop: space.xs,
       },
     })
   );
@@ -1076,12 +1033,20 @@ function useMemberStyles() {
       card: {
         flexDirection: "row",
         alignItems: "center",
-        gap: space.md,
+        gap: space.sm,
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.xl ?? 16,
-        padding: space.md,
+        borderRadius: radii.xl,
+        paddingVertical: space.sm,
+        paddingHorizontal: space.md,
         borderWidth: 1,
         borderColor: palette.border,
+      },
+      identity: {
+        flex: 1,
+        minWidth: 0,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.md,
       },
       avatarWrap: { position: "relative" },
       onlineDot: {
@@ -1095,79 +1060,54 @@ function useMemberStyles() {
         borderWidth: 2,
         borderColor: palette.surfaceElevated,
       },
-      cardBody: { flex: 1, minWidth: 0, gap: 4 },
-      name: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
-      rolePill: {
-        alignSelf: "flex-start",
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: radii.pill,
-      },
-      roleTrainer: { backgroundColor: palette.brandSubtle },
-      roleTrainee: { backgroundColor: palette.successSubtle },
-      roleText: { ...typography.caption, fontWeight: "700", fontSize: 11 },
-      roleTrainerText: { color: palette.brandNavy },
-      roleTraineeText: { color: palette.success },
-      liveStatus: {
-        ...typography.caption,
-        color: palette.success,
-        fontWeight: "600",
-        fontSize: 11,
-      },
+      cardBody: { flex: 1, minWidth: 0, gap: 2 },
+      name: { ...typography.subtitle, color: palette.text },
+      meta: { ...typography.caption, color: palette.textMuted },
+      metaLive: { color: palette.success },
       friendPill: {
         alignSelf: "flex-start",
-        paddingHorizontal: 8,
+        paddingHorizontal: space.sm,
         paddingVertical: 2,
         borderRadius: radii.pill,
+        marginTop: 2,
       },
       friendPillOn: { backgroundColor: palette.successSubtle },
       friendPillPending: { backgroundColor: palette.warningSubtle ?? palette.surfaceMuted },
-      friendPillText: { ...typography.caption, fontWeight: "700", fontSize: 10 },
+      friendPillText: { ...typography.micro },
       friendPillTextOn: { color: palette.success },
       friendPillTextPending: { color: palette.warning },
       actions: { flexDirection: "row", alignItems: "center", gap: space.xs },
       connectBtn: {
-        backgroundColor: palette.brandNavy,
-        paddingHorizontal: 14,
-        paddingVertical: 8,
+        minHeight: layout.minTapTarget,
+        justifyContent: "center",
+        paddingHorizontal: space.md,
         borderRadius: radii.pill,
+        backgroundColor: palette.brandNavy,
       },
-      connectBtnText: {
-        fontSize: 12,
-        fontWeight: "700",
-        color: palette.brandTextOn,
-      },
+      connectBtnText: { ...typography.label, color: palette.brandTextOn },
       pendingChip: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 4,
-        paddingHorizontal: 10,
-        paddingVertical: 7,
+        gap: space.xs,
+        minHeight: layout.minTapTarget,
+        paddingHorizontal: space.md,
         borderRadius: radii.pill,
         backgroundColor: palette.warningSubtle,
         borderWidth: 1,
         borderColor: palette.warning,
       },
-      pendingChipText: {
-        ...typography.overline,
-        color: palette.warning,
+      pendingChipText: { ...typography.label, color: palette.warning },
+      iconBtn: {
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
+        borderRadius: layout.minTapTarget / 2,
+        alignItems: "center",
+        justifyContent: "center",
       },
-      messageBtn: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
+      iconBtnFilled: {
         backgroundColor: palette.brandSubtle,
         borderWidth: 1,
         borderColor: palette.border,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      iconGhostBtn: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        alignItems: "center",
-        justifyContent: "center",
       },
     })
   );

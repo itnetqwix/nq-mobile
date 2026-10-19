@@ -3,12 +3,14 @@
     "cancel": "Cancel",
     "done": "Done",
     "close": "Close",
-    "back": "Back",
+    "back": "返回",
     "loading": "Loading…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
     "error": "Error",
-    "ok": "OK"
+    "ok": "OK",
+    "openMenu": "打开菜单",
+    "action": "操作"
   },
   "nav": {
     "dashboard": "仪表盘",
@@ -172,7 +174,14 @@
     "privacyUpdateError": "Could not update private account setting.",
     "notificationsAlertTitle": "Notifications",
     "notificationsUpdateError": "Could not save notification preferences.",
-    "biometricsDefault": "Biometrics"
+    "biometricsDefault": "Biometrics",
+    "searchNoResultsTitle": "没有匹配的设置",
+    "sessionSection": "会话",
+    "privacyHint": "谁可以查看你并联系你。",
+    "accountSection": "账户",
+    "themeSystemShort": "跟随系统",
+    "themeLightShort": "浅色",
+    "themeDarkShort": "深色"
   },
   "storage": {
     "title": "Storage",
@@ -233,7 +242,15 @@
     "uploadingThumbnail": "Uploading thumbnail…",
     "preparingUpload": "Preparing upload…",
     "keepAppOpen": "Keep the app open until the upload completes.",
-    "uploadToLocker": "Upload to locker"
+    "uploadToLocker": "Upload to locker",
+    "chips": {
+      "upload": "上传",
+      "gamePlans": "战术方案",
+      "recordings": "录制",
+      "uploadA11y": "打开视频上传",
+      "gamePlansA11y": "打开战术方案",
+      "recordingsA11y": "打开课程录制"
+    }
   },
   "chats": {
     "archived": "Archived",
@@ -699,7 +716,10 @@
     "couldNotReport": "Could not submit report.",
     "couldNotOpenChat": "Could not open chat — no conversation returned.",
     "friendDefault": "Friend",
-    "userDefault": "User"
+    "userDefault": "User",
+    "privacy": {
+      "sectionHint": "控制好友可以查看或上传的内容。"
+    }
   },
   "dashboardHome": {
     "greeting": "Hello, {{name}}",
@@ -907,7 +927,25 @@
     "emptyTab": "No {{tab}} sessions",
     "emptyUpcomingDescription": "Your booked sessions will appear here.",
     "emptyDateHint": "Tap a different date or 'All' to see all sessions.",
-    "emptyTabDescription": "No {{tab}} sessions found."
+    "emptyTabDescription": "No {{tab}} sessions found.",
+    "status": {
+      "booked": "待确认",
+      "confirmed": "已确认",
+      "completed": "已完成",
+      "cancelled": "已取消",
+      "upcoming": "即将开始"
+    },
+    "today": "今天",
+    "tomorrow": "明天",
+    "dayUnknown": "日期待定",
+    "moreActions": "更多操作",
+    "errorTitle": "无法加载课程",
+    "errorBody": "请检查网络连接后重试。",
+    "refreshFailed": "刷新失败——显示的是上次的课程",
+    "calendar": {
+      "hasSessions": "有课程"
+    },
+    "details": "详情"
   },
   "community": {
     "memberDefault": "Member",
@@ -930,7 +968,31 @@
     "no": "No",
     "remove": "Remove",
     "errorGeneric": "Something went wrong.",
-    "openChatError": "Could not open chat."
+    "openChatError": "Could not open chat.",
+    "pageTitle": "NQ Community",
+    "pageSub": "当前 {{online}} 人在线 · {{members}} 位成员",
+    "inviteFriends": "邀请",
+    "statOnline": "在线",
+    "statExperts": "专家",
+    "statFriends": "好友",
+    "statRequests": "请求",
+    "featuredCoaches": "精选专家",
+    "activeNetwork": "我的好友（{{count}}）",
+    "liveNow": "正在直播（{{count}}）",
+    "discoverPeers": "发现（{{count}}）",
+    "connect": "添加好友",
+    "accept": "接受",
+    "message": "发消息",
+    "errorTitle": "无法加载成员",
+    "errorDescription": "请检查网络连接后重试。",
+    "emptyFriendsTitle": "还没有好友",
+    "emptyFriendsDescription": "与成员建立联系后，他们会显示在这里。",
+    "clearFilters": "清除搜索和筛选",
+    "cancelRequestA11y": "取消好友请求",
+    "messageA11y": "给 {{name}} 发消息",
+    "removeA11y": "将 {{name}} 从好友中移除",
+    "statusFriends": "好友",
+    "statusRequested": "已请求"
   },
   "instantBooking": {
     "trainerDefault": "Expert",
@@ -1230,5 +1292,56 @@
       "bookingFailedPaidTitle": "付款后时段已被占用",
       "bookingFailedPaidBody": "该时间刚被预订。您的卡付款已自动退款 — 请选择其他时间。"
     }
+  },
+  "trainerInsights": {
+    "rangeShort": {
+      "d7": "7天",
+      "d30": "30天",
+      "d90": "90天",
+      "d180": "6个月",
+      "d365": "1年"
+    },
+    "updatedAt": "更新于 {{time}}",
+    "loadingRange": "正在加载{{range}}…",
+    "refreshFailedTitle": "刷新失败——显示的是上次的数据",
+    "emptyTitle": "暂无活动",
+    "emptyBody": "当爱好者查看你的主页并预约后，数据会显示在这里。",
+    "unlockTitle": "升级套餐查看更多",
+    "deltaFlat": "无变化",
+    "deltaNew": "新增",
+    "a11y": {
+      "up": "{{metric}}较上一周期上升 {{pct}}%",
+      "down": "{{metric}}较上一周期下降 {{pct}}%",
+      "flat": "{{metric}}：与上一周期相比无变化",
+      "none": "{{metric}}：暂无可对比的数据"
+    },
+    "barReadout": "{{label}}：{{value}}",
+    "barHint": "点击柱形查看数值。",
+    "openReviews": "打开我的评价"
+  },
+  "softGate": {
+    "sessionsTitle": "课程",
+    "chatsTitle": "聊天",
+    "captureTitle": "拍摄",
+    "subtitle": "个人资料确认后解锁。"
+  },
+  "reviews": {
+    "needsReply": "待回复",
+    "reply": "回复",
+    "addReply": "添加回复",
+    "errorTitle": "无法加载评价",
+    "errorBody": "请检查网络连接后重试。",
+    "filter": {
+      "all": "全部",
+      "needsReply": "待回复",
+      "positive": "4–5 星",
+      "critical": "1–3 星"
+    },
+    "showingStar": "正在显示 {{star}} 星评价",
+    "clearFilter": "清除",
+    "clearFilters": "清除筛选",
+    "emptyFilteredTitle": "没有符合条件的评价",
+    "emptyFilteredBody": "换个筛选条件看看更多评价。",
+    "filterStarA11y": "{{star}} 星评价：{{count}} 条"
   }
 }

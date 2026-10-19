@@ -4,6 +4,10 @@
  *   import { Button, Card, ListRow, Stack, Header } from "@/components/ui";
  */
 
+export { BackButton, type BackButtonProps } from "./BackButton";
+export { AppText, type AppTextProps } from "./AppText";
+export { DeltaChip, type DeltaChipProps } from "./DeltaChip";
+export { SearchBar, type SearchBarProps } from "./SearchBar";
 export { Avatar, type AvatarProps, type AvatarSize } from "./Avatar";
 export { ProfileAvatar } from "./ProfileAvatar";
 export { Banner, type BannerProps, type BannerTone } from "./Banner";

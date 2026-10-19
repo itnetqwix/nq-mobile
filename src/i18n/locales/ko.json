@@ -3,12 +3,14 @@
     "cancel": "Cancel",
     "done": "Done",
     "close": "Close",
-    "back": "Back",
+    "back": "뒤로",
     "loading": "Loading…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
     "error": "Error",
-    "ok": "OK"
+    "ok": "OK",
+    "openMenu": "메뉴 열기",
+    "action": "동작"
   },
   "nav": {
     "dashboard": "대시보드",
@@ -172,7 +174,14 @@
     "privacyUpdateError": "Could not update private account setting.",
     "notificationsAlertTitle": "Notifications",
     "notificationsUpdateError": "Could not save notification preferences.",
-    "biometricsDefault": "Biometrics"
+    "biometricsDefault": "Biometrics",
+    "searchNoResultsTitle": "일치하는 설정이 없어요",
+    "sessionSection": "세션",
+    "privacyHint": "나를 볼 수 있고 연락할 수 있는 사람을 설정합니다.",
+    "accountSection": "계정",
+    "themeSystemShort": "시스템",
+    "themeLightShort": "라이트",
+    "themeDarkShort": "다크"
   },
   "storage": {
     "title": "Storage",
@@ -233,7 +242,15 @@
     "uploadingThumbnail": "Uploading thumbnail…",
     "preparingUpload": "Preparing upload…",
     "keepAppOpen": "Keep the app open until the upload completes.",
-    "uploadToLocker": "Upload to locker"
+    "uploadToLocker": "Upload to locker",
+    "chips": {
+      "upload": "업로드",
+      "gamePlans": "게임 플랜",
+      "recordings": "녹화",
+      "uploadA11y": "동영상 업로드 열기",
+      "gamePlansA11y": "게임 플랜 열기",
+      "recordingsA11y": "세션 녹화 열기"
+    }
   },
   "chats": {
     "archived": "Archived",
@@ -699,7 +716,10 @@
     "couldNotReport": "Could not submit report.",
     "couldNotOpenChat": "Could not open chat — no conversation returned.",
     "friendDefault": "Friend",
-    "userDefault": "User"
+    "userDefault": "User",
+    "privacy": {
+      "sectionHint": "친구가 볼 수 있거나 업로드할 수 있는 항목을 관리합니다."
+    }
   },
   "dashboardHome": {
     "greeting": "Hello, {{name}}",
@@ -907,7 +927,25 @@
     "emptyTab": "No {{tab}} sessions",
     "emptyUpcomingDescription": "Your booked sessions will appear here.",
     "emptyDateHint": "Tap a different date or 'All' to see all sessions.",
-    "emptyTabDescription": "No {{tab}} sessions found."
+    "emptyTabDescription": "No {{tab}} sessions found.",
+    "status": {
+      "booked": "대기 중",
+      "confirmed": "확정됨",
+      "completed": "완료됨",
+      "cancelled": "취소됨",
+      "upcoming": "예정"
+    },
+    "today": "오늘",
+    "tomorrow": "내일",
+    "dayUnknown": "날짜 미정",
+    "moreActions": "더 보기",
+    "errorTitle": "세션을 불러오지 못했어요",
+    "errorBody": "연결 상태를 확인하고 다시 시도해 주세요.",
+    "refreshFailed": "새로고침하지 못했어요 — 마지막 세션을 표시합니다",
+    "calendar": {
+      "hasSessions": "세션 있음"
+    },
+    "details": "세부 정보"
   },
   "community": {
     "memberDefault": "Member",
@@ -930,7 +968,31 @@
     "no": "No",
     "remove": "Remove",
     "errorGeneric": "Something went wrong.",
-    "openChatError": "Could not open chat."
+    "openChatError": "Could not open chat.",
+    "pageTitle": "NQ Community",
+    "pageSub": "지금 {{online}}명 활동 중 · 멤버 {{members}}명",
+    "inviteFriends": "초대",
+    "statOnline": "온라인",
+    "statExperts": "전문가",
+    "statFriends": "친구",
+    "statRequests": "요청",
+    "featuredCoaches": "추천 전문가",
+    "activeNetwork": "내 친구 ({{count}})",
+    "liveNow": "지금 라이브 ({{count}})",
+    "discoverPeers": "둘러보기 ({{count}})",
+    "connect": "연결",
+    "accept": "수락",
+    "message": "메시지",
+    "errorTitle": "멤버를 불러오지 못했어요",
+    "errorDescription": "연결 상태를 확인하고 다시 시도해 주세요.",
+    "emptyFriendsTitle": "아직 친구가 없어요",
+    "emptyFriendsDescription": "멤버와 연결하면 여기에 표시돼요.",
+    "clearFilters": "검색 및 필터 지우기",
+    "cancelRequestA11y": "친구 요청 취소",
+    "messageA11y": "{{name}}님에게 메시지",
+    "removeA11y": "{{name}}님을 친구에서 삭제",
+    "statusFriends": "친구",
+    "statusRequested": "요청함"
   },
   "instantBooking": {
     "trainerDefault": "Expert",
@@ -1230,5 +1292,56 @@
       "bookingFailedPaidTitle": "결제 후 슬롯 마감",
       "bookingFailedPaidBody": "이 시간은 방금 예약되었습니다. 카드 결제는 자동으로 환불되었습니다 — 다른 시간을 선택하세요."
     }
+  },
+  "trainerInsights": {
+    "rangeShort": {
+      "d7": "7일",
+      "d30": "30일",
+      "d90": "90일",
+      "d180": "6개월",
+      "d365": "1년"
+    },
+    "updatedAt": "{{time}}에 업데이트됨",
+    "loadingRange": "{{range}} 불러오는 중…",
+    "refreshFailedTitle": "새로고침하지 못했어요 — 마지막 수치를 표시합니다",
+    "emptyTitle": "아직 활동이 없어요",
+    "emptyBody": "애호가가 프로필을 보고 예약하면 수치가 여기에 표시돼요.",
+    "unlockTitle": "상위 요금제에서 더 보기",
+    "deltaFlat": "변동 없음",
+    "deltaNew": "신규",
+    "a11y": {
+      "up": "{{metric}}이(가) 이전 기간보다 {{pct}}퍼센트 증가",
+      "down": "{{metric}}이(가) 이전 기간보다 {{pct}}퍼센트 감소",
+      "flat": "{{metric}}: 이전 기간과 변동 없음",
+      "none": "{{metric}}: 아직 비교할 데이터가 없어요"
+    },
+    "barReadout": "{{label}}: {{value}}",
+    "barHint": "막대를 탭하면 값을 볼 수 있어요.",
+    "openReviews": "내 리뷰 열기"
+  },
+  "softGate": {
+    "sessionsTitle": "세션",
+    "chatsTitle": "채팅",
+    "captureTitle": "캡처",
+    "subtitle": "프로필이 승인되면 사용할 수 있어요."
+  },
+  "reviews": {
+    "needsReply": "답글 필요",
+    "reply": "답글",
+    "addReply": "답글 추가",
+    "errorTitle": "리뷰를 불러오지 못했어요",
+    "errorBody": "연결 상태를 확인하고 다시 시도해 주세요.",
+    "filter": {
+      "all": "전체",
+      "needsReply": "답글 필요",
+      "positive": "4–5점",
+      "critical": "1–3점"
+    },
+    "showingStar": "{{star}}점 리뷰 표시 중",
+    "clearFilter": "지우기",
+    "clearFilters": "필터 지우기",
+    "emptyFilteredTitle": "일치하는 리뷰가 없어요",
+    "emptyFilteredBody": "다른 필터로 더 많은 리뷰를 확인해 보세요.",
+    "filterStarA11y": "{{star}}점 리뷰: {{count}}개"
   }
 }

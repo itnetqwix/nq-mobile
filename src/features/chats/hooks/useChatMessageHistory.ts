@@ -20,7 +20,6 @@ export function useChatMessageHistory(
   isActiveRef?: { current: boolean }
 ) {
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
   const [hasMoreOlder, setHasMoreOlder] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
 
@@ -48,7 +47,6 @@ export function useChatMessageHistory(
         const rows = mergeLatestMessagePage(previous, fresh, CHAT_MESSAGES_PAGE_SIZE);
         await writeCachedChatMessages(conversationId, rows);
         if (!previous?.length) {
-          setPage(1);
           setHasMoreOlder(fresh.length >= CHAT_MESSAGES_PAGE_SIZE);
         }
         // The REST call above already marked these messages read server-side
@@ -70,38 +68,46 @@ export function useChatMessageHistory(
     enabled: !!conversationId,
     staleTime: 10_000,
     // Sockets push new messages; this is only a safety net for a missed event.
-    refetchInterval: isNetworkOnline() ? 60_000 : false,
+    // Function form: re-evaluated each tick, so polling resumes after the app starts offline.
+    refetchInterval: () => (isNetworkOnline() ? 60_000 : false),
   });
 
   const loadEarlierMessages = useCallback(async () => {
     if (!conversationId || !hasMoreOlder || loadingOlder) return;
+    // Cursor = oldest confirmed message we hold. Page offsets shift whenever a new
+    // message arrives mid-scroll (gaps/duplicates); a message id does not.
+    const current = queryClient.getQueryData<ChatMessage[]>(messagesKey) ?? [];
+    const oldest = current.find((m) => !m.pending && !String(m._id).startsWith("temp_"));
+    if (!oldest) return;
     setLoadingOlder(true);
     try {
-      const nextPage = page + 1;
       const older = await fetchChatMessagesPage(
         conversationId,
-        nextPage,
-        CHAT_MESSAGES_PAGE_SIZE
+        1,
+        CHAT_MESSAGES_PAGE_SIZE,
+        true,
+        oldest._id
       );
-      if (older.length < CHAT_MESSAGES_PAGE_SIZE) {
+      const existingIds = new Set(current.map((m) => m._id));
+      const fresh = (older as ChatMessage[]).filter((m) => !existingIds.has(m._id));
+      // A short page, or one with nothing we don't already hold (e.g. an older server that
+      // ignores `before` and re-sends the newest page), means there is nothing further back.
+      if (older.length < CHAT_MESSAGES_PAGE_SIZE || fresh.length === 0) {
         setHasMoreOlder(false);
       }
-      queryClient.setQueryData<ChatMessage[]>(messagesKey, (prev) => {
-        const existing = prev ?? [];
-        const seen = new Set(existing.map((m) => m._id));
-        const merged = [
-          ...(older as ChatMessage[]).filter((m) => !seen.has(m._id)),
-          ...existing,
-        ];
-        return merged;
-      });
-      setPage(nextPage);
+      if (fresh.length) {
+        queryClient.setQueryData<ChatMessage[]>(messagesKey, (prev) => {
+          const existing = prev ?? [];
+          const seen = new Set(existing.map((m) => m._id));
+          return [...fresh.filter((m) => !seen.has(m._id)), ...existing];
+        });
+      }
     } catch {
-      /* keep button enabled for retry */
+      /* keep the trigger enabled so the next scroll/tap retries */
     } finally {
       setLoadingOlder(false);
     }
-  }, [conversationId, hasMoreOlder, loadingOlder, messagesKey, page, queryClient]);
+  }, [conversationId, hasMoreOlder, loadingOlder, messagesKey, queryClient]);
 
   const patchServerMessages = useCallback(
     (updater: (rows: ChatMessage[]) => ChatMessage[]) => {

@@ -46,6 +46,9 @@ import {
   inferChatMediaKind,
   resolveChatMediaUri,
 } from "../lib/chatMediaUtils";
+import { newClientMessageId } from "../lib/chatClientId";
+import { formatTypingLabel } from "../lib/typingLabel";
+import { useTypingIndicator } from "../hooks/useTypingIndicator";
 import { ChatDaySeparator } from "../components/ChatDaySeparator";
 import { MessageBubble } from "../components/MessageBubble";
 import { computeClusterFlags } from "../lib/chatClusters";
@@ -199,7 +202,6 @@ export function ChatRoomScreen({
   const [profileSearch, setProfileSearch] = useState("");
   const debouncedProfileSearch = useDebouncedValue(profileSearch, SEARCH_LOCAL_DEBOUNCE_MS);
   const [profileTab, setProfileTab] = useState<"info" | "media" | "search">("info");
-  const [partnerTyping, setPartnerTyping] = useState(false);
   const [partnerOnline, setPartnerOnline] = useState(false);
   const [partnerLastSeen, setPartnerLastSeen] = useState<string | null>(null);
   const [disappearingTtlMinutes, setDisappearingTtlMinutes] = useState(0);
@@ -318,7 +320,6 @@ export function ChatRoomScreen({
       setLiveMemberCount(groupMembersData.members.length);
     }
   }, [groupMembersData]);
-  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [chatPolicy, setChatPolicy] = useState<{
     hasPaidSession: boolean;
     remainingToday: number;
@@ -399,58 +400,12 @@ export function ChatRoomScreen({
     };
   }, [socket, partner?._id, isGroup]);
 
-  // Typing indicators
-  useEffect(() => {
-    if (!socket || !conversationId) return;
-    // The sender auto-stops after 3s of inactivity (see `emitTyping` below),
-    // but that STOP_TYPING event can be lost (dropped frame, socket hiccup,
-    // sender backgrounded mid-type). Without a receiver-side expiry, "typing"
-    // sticks forever until *any* other typing event arrives — mirror the
-    // sender's own timeout here so a missed stop can't wedge the indicator.
-    let expiryTimer: ReturnType<typeof setTimeout> | null = null;
-    const clearExpiry = () => {
-      if (expiryTimer) clearTimeout(expiryTimer);
-      expiryTimer = null;
-    };
-    const handleTyping = (data: any) => {
-      if (data?.conversationId === conversationId && data?.userId !== currentUserId) {
-        setPartnerTyping(true);
-        clearExpiry();
-        expiryTimer = setTimeout(() => setPartnerTyping(false), 5000);
-      }
-    };
-    const handleStopTyping = (data: any) => {
-      if (data?.conversationId === conversationId && data?.userId !== currentUserId) {
-        clearExpiry();
-        setPartnerTyping(false);
-      }
-    };
-    socket.on("CHAT_TYPING", handleTyping);
-    socket.on("CHAT_STOP_TYPING", handleStopTyping);
-    return () => {
-      clearExpiry();
-      socket.off("CHAT_TYPING", handleTyping);
-      socket.off("CHAT_STOP_TYPING", handleStopTyping);
-    };
-  }, [socket, conversationId, currentUserId]);
-
-  // The server drops chat typing/read/delivered events past 40 per 10 s per socket, and the
-  // receiver's indicator expires after 5 s — so one TYPING every ~2.5 s is plenty (emitting on
-  // every keystroke starved the read/delivered events sharing that budget).
-  const lastTypingEmitRef = useRef(0);
-  const emitTyping = useCallback(() => {
-    if (!socket || !conversationId) return;
-    const now = Date.now();
-    if (now - lastTypingEmitRef.current >= 2500) {
-      lastTypingEmitRef.current = now;
-      socket.emit("CHAT_TYPING", { conversationId, userId: currentUserId });
-    }
-    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-    typingTimeoutRef.current = setTimeout(() => {
-      lastTypingEmitRef.current = 0;
-      socket.emit("CHAT_STOP_TYPING", { conversationId, userId: currentUserId });
-    }, 3000);
-  }, [socket, conversationId, currentUserId]);
+  const { typingIds, emitTyping, stopTyping } = useTypingIndicator({
+    socket,
+    conversationId,
+    currentUserId,
+  });
+  const partnerTyping = typingIds.length > 0;
 
   const handleTextChange = useCallback((t: string) => {
     setText(t);
@@ -740,8 +695,8 @@ export function ChatRoomScreen({
     setShowEmoji(false);
     const replyId = replyTo?._id ?? null;
     setReplyTo(null);
-    if (socket) socket.emit("CHAT_STOP_TYPING", { conversationId, userId: currentUserId });
-    const tempId = `temp_${Date.now()}`;
+    stopTyping();
+    const tempId = newClientMessageId();
     const tempMsg: Message = {
       _id: tempId,
       senderId: currentUserId,
@@ -837,6 +792,7 @@ export function ChatRoomScreen({
     chatE2E,
     replyTo,
     markLocalFailed,
+    stopTyping,
     t,
   ]);
 
@@ -851,7 +807,7 @@ export function ChatRoomScreen({
       meta?: Record<string, unknown> | null
     ) => {
       if (!isGroup && !partner?._id) return;
-      const tempId = `temp_${Date.now()}`;
+      const tempId = newClientMessageId();
       const label =
         type === "image"
           ? t("chats.room.mediaPhoto")
@@ -1682,12 +1638,23 @@ export function ChatRoomScreen({
     [searchHits]
   );
 
+  const typingText = formatTypingLabel(
+    typingIds.map((id) => senderNameById.get(id) ?? ""),
+    typingIds.length,
+    {
+      generic: t("chats.room.typing"),
+      one: (name) => t("chats.room.typingOne", { name, defaultValue: "{{name}} is typing…" }),
+      two: (a, b) => t("chats.room.typingTwo", { a, b, defaultValue: "{{a}} and {{b}} are typing…" }),
+      many: (count) => t("chats.room.typingMany", { count, defaultValue: "{{count}} people are typing…" }),
+    }
+  );
+
   // Priority: queued > typing > (group) members > online > last seen > encryption status.
   // Encryption status used to outrank presence, hiding "Online" in every E2E chat.
   const headerSubtitle = pendingSendCount > 0
     ? t("chats.room.queued", { count: pendingSendCount })
     : partnerTyping
-      ? t("chats.room.typing")
+      ? typingText
       : isGroup
         ? t("chats.room.members", { count: liveMemberCount || memberCount || 0 })
         : partnerOnline

@@ -1,7 +1,10 @@
 import React from "react";
 import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { space, typography, useThemeColors, useThemedStyles } from "../../theme";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { haptics } from "../../lib/haptics";
+import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
+import { BackButton } from "./BackButton";
 import { Icon, type IconName } from "./Icon";
 
 export type HeaderAction = {
@@ -51,48 +54,27 @@ export function Header({
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const topPad = skipTopInset ? 0 : insets.top;
+  // Both side blocks share one width so the title stays optically centered.
+  const sideWidth = Math.max(layout.minTapTarget, (actions?.length ?? 0) * layout.minTapTarget);
   const styles = useThemedStyles((colors) =>
     StyleSheet.create({
       wrap: {
         flexDirection: "row",
         alignItems: "center",
-        paddingBottom: space.sm,
-        borderBottomColor: colors.border,
+        minHeight: 52,
+        paddingBottom: space.xs,
         gap: space.xs,
       },
-      leftBlock: { width: 44, alignItems: "flex-start", justifyContent: "center" },
+      leftBlock: { width: sideWidth, alignItems: "flex-start", justifyContent: "center" },
       actionsBlock: {
+        width: sideWidth,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "flex-end",
-        minWidth: 44,
-        gap: space.xs,
       },
       titleBlock: { flex: 1, alignItems: "center", justifyContent: "center" },
-      title: { textAlign: "center" },
-      subtitle: { color: colors.textMuted, marginTop: 2, textAlign: "center" },
-      iconBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        height: 36,
-        paddingHorizontal: space.xs,
-        borderRadius: 18,
-      },
-      badge: {
-        minWidth: 16,
-        height: 16,
-        borderRadius: 8,
-        backgroundColor: colors.danger,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 4,
-        marginLeft: 4,
-      },
-      badgeText: {
-        color: colors.brandTextOn,
-        fontSize: 10,
-        fontWeight: "700",
-      },
+      title: { textAlign: "center", color: colors.text },
+      subtitle: { color: colors.textMuted, marginTop: space.xxs, textAlign: "center" },
       heroSlot: {
         paddingBottom: space.sm,
         borderBottomWidth: StyleSheet.hairlineWidth,
@@ -115,12 +97,12 @@ export function Header({
         style,
       ]}
     >
-      <View style={[styles.wrap, heroSlot ? { borderBottomWidth: 0 } : null]}>
+      <View style={styles.wrap}>
         <View style={styles.leftBlock}>
           {left ?? (onBack ? <BackButton onPress={onBack} /> : null)}
         </View>
 
-        <View style={styles.titleBlock} pointerEvents="none">
+        <View style={styles.titleBlock} accessible accessibilityRole="header" accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}>
           <Text style={[typography.titleSm, styles.title]} numberOfLines={1}>
             {title}
           </Text>
@@ -147,79 +129,60 @@ export function Header({
   );
 }
 
-function BackButton({ onPress }: { onPress: () => void }) {
-  const c = useThemeColors();
-  const styles = useThemedStyles(() =>
-    StyleSheet.create({
-      iconBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        height: 36,
-        paddingHorizontal: space.xs,
-        borderRadius: 18,
-      },
-    })
-  );
-
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={10}
-      accessibilityRole="button"
-      accessibilityLabel="Back"
-      style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
-    >
-      <Icon name="chevron-back" size={24} color={c.text} />
-    </Pressable>
-  );
-}
-
 function ActionBtn({ action }: { action: HeaderAction }) {
   const c = useThemeColors();
+  const { t } = useAppTranslation();
   const styles = useThemedStyles((colors) =>
     StyleSheet.create({
-      iconBtn: {
+      btn: {
+        minWidth: layout.minTapTarget,
+        minHeight: layout.minTapTarget,
         flexDirection: "row",
         alignItems: "center",
-        height: 36,
+        justifyContent: "center",
         paddingHorizontal: space.xs,
-        borderRadius: 18,
+        borderRadius: radii.pill,
       },
       badge: {
+        position: "absolute",
+        top: space.xs,
+        right: space.xs,
         minWidth: 16,
         height: 16,
-        borderRadius: 8,
+        borderRadius: radii.pill,
         backgroundColor: colors.danger,
         alignItems: "center",
         justifyContent: "center",
-        paddingHorizontal: 4,
-        marginLeft: 4,
+        paddingHorizontal: space.xxs,
       },
-      badgeText: {
-        color: colors.brandTextOn,
-        fontSize: 10,
-        fontWeight: "700",
-      },
+      badgeText: { ...typography.nano, color: colors.brandTextOn },
     })
   );
+  const badge = typeof action.badge === "number" && action.badge > 0 ? action.badge : 0;
 
   return (
     <Pressable
-      onPress={action.onPress}
-      hitSlop={10}
+      onPress={() => {
+        haptics.tap();
+        action.onPress();
+      }}
+      hitSlop={4}
       accessibilityRole="button"
-      accessibilityLabel={action.accessibilityLabel ?? action.label ?? "Header action"}
-      style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
+      accessibilityLabel={
+        (action.accessibilityLabel ?? action.label ?? t("common.action", { defaultValue: "Action" })) +
+        (badge ? `, ${badge}` : "")
+      }
+      style={({ pressed }) => [styles.btn, pressed && { opacity: 0.6 }]}
     >
       {action.icon ? <Icon name={action.icon} size={22} color={c.text} /> : null}
       {action.label ? (
-        <Text style={[typography.label, { color: c.text, marginLeft: 4 }]}>
+        <Text style={[typography.label, { color: c.text, marginLeft: action.icon ? space.xs : 0 }]}>
           {action.label}
         </Text>
       ) : null}
-      {typeof action.badge === "number" && action.badge > 0 ? (
+      {badge ? (
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{action.badge > 99 ? "99+" : action.badge}</Text>
+          <Text style={styles.badgeText}>{badge > 99 ? "99+" : badge}</Text>
         </View>
       ) : null}
     </Pressable>

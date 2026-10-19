@@ -59,37 +59,17 @@ import {
   uploadChatFileToS3,
 } from "../lib/chatMediaUpload";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import type { TFunction } from "i18next";
-import { ErrorState, Icon } from "@/components/ui";
+import { Banner, Button, ErrorState, Icon, SegmentedControl, Sheet } from "@/components/ui";
+import { ConversationRow } from "../components/ConversationRow";
+import { formatLastMessagePreview, rawLastMessage } from "../lib/chatPreviewText";
+import {
+  applyInboxFilter,
+  formatInboxTime,
+  inboxCounts,
+  withSenderPrefix,
+  type InboxFilter,
+} from "../lib/chatInboxFormat";
 import { createOrGetConversation, fetchConversations } from "../api/chatActionsApi";
-import { isEncryptedChatContent } from "../crypto/chatEncryption";
-
-function formatLastMessagePreview(raw: string, t: TFunction): string {
-  const s = String(raw ?? "").trim();
-  if (s === "[video]" || s === "[clip]") return t("chats.video");
-  if (s === "[image]") return t("chats.photo");
-  if (s === "[voice]") return t("chats.voiceMessage");
-  // `conversation.lastMessage` is the raw stored content — for an E2E 1:1
-  // chat that's the `NQENC1:...` ciphertext blob, which this list has no
-  // key to decrypt (only the open ChatRoomScreen does). Never show it raw.
-  if (isEncryptedChatContent(s)) return t("chats.encryptedMessagePreview");
-  return s;
-}
-
-function timeAgo(dateStr?: string): string {
-  if (!dateStr) return "";
-  try {
-    const diff = Date.now() - new Date(dateStr).getTime();
-    const minutes = Math.floor(diff / 60000);
-    if (minutes < 1) return "now";
-    if (minutes < 60) return `${minutes}m`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h`;
-    return `${Math.floor(hours / 24)}d`;
-  } catch {
-    return "";
-  }
-}
 
 /** Thin wrapper over the shared `Avatar` that preserves this screen's exact pixel sizing. */
 function Avatar({ uri, name, size = 48 }: { uri?: string; name?: string; size?: number }) {
@@ -347,6 +327,9 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
   const currentUserId = String((user as any)?._id ?? (user as any)?.id ?? "");
   const [search, setSearch] = useState("");
   const [scheduledSheetOpen, setScheduledSheetOpen] = useState(false);
+  const [filter, setFilter] = useState<InboxFilter>("all");
+  const [actionTarget, setActionTarget] = useState<{ id: string; name: string } | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const debouncedSearch = useDebouncedValue(search, SEARCH_LOCAL_DEBOUNCE_MS);
   const [activeChat, setActiveChat] = useState<{
     conversationId: string;
@@ -472,14 +455,47 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
     });
   }, []);
 
+  const counts = useMemo(() => inboxCounts(conversations), [conversations]);
+
   const filtered = useMemo(() => {
-    if (!debouncedSearch.trim()) return conversations;
+    const byFilter = applyInboxFilter(conversations, filter);
+    if (!debouncedSearch.trim()) return byFilter;
     const q = debouncedSearch.toLowerCase();
-    return conversations.filter((c: any) => {
+    return byFilter.filter((c: any) => {
       const p = getPartner(c);
       return (p.fullname ?? "").toLowerCase().includes(q);
     });
-  }, [conversations, debouncedSearch, getPartner]);
+  }, [conversations, debouncedSearch, filter, getPartner]);
+
+  /** Optimistically drop the chat from the list, then confirm with the server (restore on failure). */
+  const deleteForMe = useCallback(
+    async (conversationId: string) => {
+      setDeleteBusy(true);
+      const previous = queryClient.getQueryData<any[]>(queryKeys.chats.conversations);
+      queryClient.setQueryData<any[]>(queryKeys.chats.conversations, (prev) =>
+        prev?.filter((c) => String(c?._id) !== conversationId)
+      );
+      try {
+        await deleteChatConversation(conversationId);
+        // Cached history belongs to the chat that's now gone from this account's view.
+        queryClient.removeQueries({ queryKey: queryKeys.chats.messages(conversationId) });
+        haptics.success();
+        setActionTarget(null);
+      } catch (e: any) {
+        queryClient.setQueryData(queryKeys.chats.conversations, previous);
+        haptics.error();
+        Alert.alert(
+          t("common.error"),
+          e?.response?.data?.message ??
+            t("chats.deleteChatFailed", { defaultValue: "Could not delete the chat. Try again." })
+        );
+      } finally {
+        setDeleteBusy(false);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
+      }
+    },
+    [queryClient, t]
+  );
 
   const friendsList = useMemo(() => {
     const items: ChatPartner[] = [];
@@ -679,6 +695,33 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
       </View>
       <Text style={styles.listIntro}>{t("chats.listIntro")}</Text>
 
+      {conversations.length > 0 && debouncedSearch.trim().length < 2 ? (
+        <SegmentedControl<InboxFilter>
+          style={{ marginHorizontal: space.md, marginBottom: space.sm }}
+          value={filter}
+          onChange={(next) => {
+            haptics.tap();
+            setFilter(next);
+          }}
+          options={[
+            { key: "all", label: t("chats.filterAll", { defaultValue: "All" }) },
+            { key: "unread", label: t("chats.filterUnread", { defaultValue: "Unread" }), badge: counts.unread },
+            { key: "groups", label: t("chats.filterGroups", { defaultValue: "Groups" }) },
+          ]}
+        />
+      ) : null}
+
+      {isError && conversations.length > 0 ? (
+        <View style={{ paddingHorizontal: space.md, paddingBottom: space.sm }}>
+          <Banner
+            tone="warning"
+            title={t("chats.staleTitle", { defaultValue: "Couldn't refresh your chats" })}
+            description={t("chats.staleBody", { defaultValue: "Showing what we have. Pull down to try again." })}
+            action={{ label: t("common.retry", { defaultValue: "Retry" }), onPress: () => void refetch() }}
+          />
+        </View>
+      ) : null}
+
       {groupInvites.length > 0 ? (
         <View style={styles.inviteSection}>
           <Text style={styles.inviteTitle}>{t("chats.groupRequests")}</Text>
@@ -752,9 +795,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
           {...FLASHLIST_PERF_DEFAULTS}
           renderItem={({ item, index }) => {
             const partner = getPartner(item);
-            const lastMsg = item.lastMessage ?? item.last_message ?? "";
             const unread = item.unreadCount ?? 0;
-            const time = timeAgo(item.lastMessageAt ?? item.updatedAt);
             const isGroup = !!(item.isGroup || (partner as any).isGroup);
             const participants: any[] = item?.participants ?? [];
             const otherParticipant = participants.find(
@@ -763,118 +804,66 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
             const partnerOnline =
               !isGroup &&
               (isOnline(partner._id) || otherParticipant?.isOnline === true);
-
+            const name = partner.fullname ?? t("chats.unknownUser");
+            const lastSenderId = String(item.lastMessageSenderId ?? "");
+            const sender = participants.find((p: any) => String(p?._id) === lastSenderId);
+            const rawPreview = formatLastMessagePreview(rawLastMessage(item), t);
+            const preview = rawPreview
+              ? withSenderPrefix(rawPreview, {
+                  isMine: !!lastSenderId && lastSenderId === currentUserId,
+                  isGroup,
+                  senderName: sender?.fullname,
+                  youLabel: t("chats.you", { defaultValue: "You" }),
+                })
+              : t("chats.tapToChat");
+            const time = formatInboxTime(
+              item.lastMessageAt ?? item.updatedAt,
+              new Date(),
+              { yesterday: t("chats.yesterday", { defaultValue: "Yesterday" }) }
+            );
+            const conversationId = String(item._id ?? item.id ?? "");
             return (
-              <FadeInView index={index}>
-                <Pressable
-                  style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
-                  onPress={() => {
-                    haptics.tap();
-                    setActiveChat({
-                      conversationId: String(item._id ?? item.id ?? ""),
+              <ConversationRow
+                index={index}
+                name={name}
+                avatarUri={item.groupAvatar ?? partner.profile_picture}
+                isGroup={isGroup}
+                online={partnerOnline}
+                preview={preview}
+                time={time}
+                unread={unread}
+                onlineLabel={t("chats.online")}
+                a11yLabel={[
+                  name,
+                  unread > 0
+                    ? t("chats.unreadA11y", { count: unread, defaultValue: "{{count}} unread" })
+                    : "",
+                  time,
+                  preview,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+                onPress={() => {
+                  haptics.tap();
+                  setActiveChat({
+                    conversationId,
+                    isGroup,
+                    memberCount: participants.length,
+                    groupAdminId: item.groupAdmin ? String(item.groupAdmin) : undefined,
+                    groupDescription: item.groupDescription ?? "",
+                    partner: {
+                      _id: partner._id,
+                      fullname: partner.fullname,
+                      profile_picture: partner.profile_picture,
                       isGroup,
-                      memberCount: participants.length,
-                      groupAdminId: item.groupAdmin ? String(item.groupAdmin) : undefined,
-                      groupDescription: item.groupDescription ?? "",
-                      partner: {
-                        _id: partner._id,
-                        fullname: partner.fullname,
-                        profile_picture: partner.profile_picture,
-                        isGroup,
-                      },
-                    });
-                  }}
-                  onLongPress={() => {
-                    Alert.alert(partner.fullname ?? t("chats.chat"), undefined, [
-                      {
-                        text: t("chats.archive"),
-                        onPress: () => {
-                          void archiveChatConversation(String(item._id)).then(() =>
-                            queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations })
-                          );
-                        },
-                      },
-                      {
-                        text: t("chats.deleteChat"),
-                        style: "destructive",
-                        // Deleting is irreversible — confirm instead of firing straight from the menu.
-                        onPress: () => {
-                          Alert.alert(
-                            t("chats.deleteChatConfirmTitle", { defaultValue: "Delete this chat?" }),
-                            t("chats.deleteChatConfirmBody", {
-                              defaultValue: "The conversation is removed from your chats. This can't be undone.",
-                            }),
-                            [
-                              { text: t("common.cancel"), style: "cancel" },
-                              {
-                                text: t("chats.deleteChat"),
-                                style: "destructive",
-                                onPress: () => {
-                                  void deleteChatConversation(String(item._id))
-                                    .then(() =>
-                                      queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations })
-                                    )
-                                    .catch((e: any) =>
-                                      Alert.alert(
-                                        t("common.error"),
-                                        e?.response?.data?.message ?? t("chats.deleteChatFailed", { defaultValue: "Could not delete the chat. Try again." })
-                                      )
-                                    );
-                                },
-                              },
-                            ]
-                          );
-                        },
-                      },
-                      { text: t("common.cancel"), style: "cancel" },
-                    ]);
-                  }}
-                >
-                  <View style={styles.avatarWrap}>
-                    {isGroup ? (
-                      getS3ImageUrl(item.groupAvatar ?? partner.profile_picture) ? (
-                        <Avatar
-                          uri={item.groupAvatar ?? partner.profile_picture}
-                          name={partner.fullname}
-                          size={48}
-                        />
-                      ) : (
-                        <View style={[styles.avatarFallback, { width: 48, height: 48, borderRadius: 24 }]}>
-                          <Icon name="people" size={22} color={c.brandTextOn} />
-                        </View>
-                      )
-                    ) : (
-                      <>
-                        <Avatar uri={partner.profile_picture} name={partner.fullname} />
-                        {partnerOnline && <View style={styles.onlineDot} />}
-                      </>
-                    )}
-                  </View>
-                  <View style={styles.rowContent}>
-                    <View style={styles.rowTop}>
-                      <Text style={styles.rowName} numberOfLines={1}>
-                        {partner.fullname ?? t("chats.unknownUser")}
-                      </Text>
-                      {!!time && <Text style={styles.rowTime}>{time}</Text>}
-                    </View>
-                    <View style={styles.rowBottom}>
-                      <View style={styles.rowPreviewWrap}>
-                        {partnerOnline && (
-                          <Text style={styles.rowOnline}>{t("chats.online")}</Text>
-                        )}
-                        <Text style={styles.rowPreview} numberOfLines={1}>
-                          {formatLastMessagePreview(lastMsg, t) || t("chats.tapToChat")}
-                        </Text>
-                      </View>
-                      <PopBadge active={unread > 0} style={styles.unreadBadge}>
-                        <Text style={styles.unreadText}>
-                          {unread > 99 ? "99+" : unread}
-                        </Text>
-                      </PopBadge>
-                    </View>
-                  </View>
-                </Pressable>
-              </FadeInView>
+                    },
+                  });
+                }}
+                onLongPress={() => {
+                  haptics.press();
+                  setActionTarget({ id: conversationId, name });
+                }}
+              />
             );
           }}
           refreshControl={
@@ -890,12 +879,67 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
           ListEmptyComponent={
             <EmptyState
               icon="chatbubbles-outline"
-              title={search ? t("chats.noMatchingConversations") : t("chats.noConversations")}
-              description={search ? t("chats.noMatchingDescription") : t("chats.emptyDescription")}
+              title={
+                search
+                  ? t("chats.noMatchingConversations")
+                  : filter === "unread"
+                    ? t("chats.noUnread", { defaultValue: "You're all caught up" })
+                    : filter === "groups"
+                      ? t("chats.noGroups", { defaultValue: "No group chats yet" })
+                      : t("chats.noConversations")
+              }
+              description={
+                search
+                  ? t("chats.noMatchingDescription")
+                  : filter === "unread"
+                    ? t("chats.noUnreadBody", { defaultValue: "No unread messages right now." })
+                    : filter === "groups"
+                      ? t("chats.noGroupsBody", {
+                          defaultValue: "Create a group from the new chat button to message several people at once.",
+                        })
+                      : t("chats.emptyDescription")
+              }
             />
           }
         />
       )}
+
+      <Sheet
+        visible={!!actionTarget}
+        onClose={() => (deleteBusy ? undefined : setActionTarget(null))}
+        title={actionTarget?.name ?? t("chats.chat")}
+        description={t("chats.deleteChatConfirmBody", {
+          defaultValue: "Delete removes the chat from your list only. The other person keeps their copy.",
+        })}
+      >
+        <View style={{ gap: space.sm, paddingTop: space.sm }}>
+          <Button
+            label={t("chats.archive")}
+            variant="secondary"
+            disabled={deleteBusy}
+            onPress={() => {
+              const id = actionTarget?.id;
+              setActionTarget(null);
+              if (!id) return;
+              void archiveChatConversation(id).then(() =>
+                queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations })
+              );
+            }}
+          />
+          <Button
+            label={t("chats.deleteForMe", { defaultValue: "Delete for me" })}
+            variant="danger"
+            loading={deleteBusy}
+            onPress={() => actionTarget && void deleteForMe(actionTarget.id)}
+          />
+          <Button
+            label={t("common.cancel")}
+            variant="ghost"
+            disabled={deleteBusy}
+            onPress={() => setActionTarget(null)}
+          />
+        </View>
+      </Sheet>
 
       {/* New Chat FAB */}
       <Pressable

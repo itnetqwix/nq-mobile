@@ -1,12 +1,17 @@
 import * as SecureStore from "expo-secure-store";
+import {
+  dayRelation,
+  groupSessionsByDay,
+  localDayKey,
+  parseCalendarCollapsed,
+  sessionDayKey,
+} from "../../../lib/sessions/sessionDay";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Image,
   Pressable,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -15,17 +20,22 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "../../auth/context/AuthContext";
 import { AccountType } from "../../../constants/accountType";
 import {
+  AppText,
+  Avatar,
+  Banner,
+  Button,
   EmptyState,
+  ListRow,
   MorphRefreshHeader,
   Pill,
   SegmentedControl,
   SessionRowSkeleton,
+  Sheet,
   SkeletonGroup,
 } from "../../../components/ui";
 import { useCombinedScroll } from "../../../lib/refresh/useCombinedScroll";
 import { useMorphRefresh } from "../../../lib/refresh/useMorphRefresh";
-import { radii, space, typography, useTheme, useThemeColors, useThemedStyles, themedShadow } from "../../../theme";
-import { getS3ImageUrl } from "../../../lib/imageUtils";
+import { layout, radii, space, typography, useTheme, useThemeColors, useThemedStyles, themedShadow } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
 import { getSessionRefundChip } from "../../../lib/payments/paymentStatusLabels";
 import { fetchScheduledMeetings } from "../../home/api/homeApi";
@@ -62,10 +72,9 @@ import type { RootStackParamList } from "../../../navigation/types";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTabBarBottomInset";
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
-import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { LiveLessonDashboardBanners } from "../../calling/components/LiveLessonDashboardBanners";
-import { ErrorState, Icon } from "@/components/ui";
+import { Icon } from "@/components/ui";
 
 const CALENDAR_COLLAPSED_KEY = "nq.sessions-calendar-collapsed";
 
@@ -88,44 +97,12 @@ const TAB_LABEL_KEYS: Record<StatusTab, SessionsTabLabelKey> = {
   cancelled: "sessions.tabCancelled",
 };
 
-function Avatar({
-  uri,
-  name,
-  size = 52,
-  styles,
-}: {
-  uri?: string;
-  name?: string;
-  size?: number;
-  styles: ReturnType<typeof useScreenStyles>;
-}) {
-  const [failed, setFailed] = React.useState(false);
-  const url = getS3ImageUrl(uri);
-  if (!url || failed) {
-    return (
-      <View
-        style={[
-          styles.avatarFallback,
-          { width: size, height: size, borderRadius: size / 2 },
-        ]}
-      >
-        <Text style={[styles.avatarInitial, { fontSize: size * 0.38 }]}>
-          {(name ?? "?")[0]?.toUpperCase()}
-        </Text>
-      </View>
-    );
-  }
-  return (
-    <Image
-      source={{ uri: url }}
-      style={{ width: size, height: size, borderRadius: size / 2 }}
-      onError={() => setFailed(true)}
-    />
-  );
-}
-
 function StatusBadge({ status }: { status?: string }) {
-  const label = (status ?? "upcoming").charAt(0).toUpperCase() + (status ?? "upcoming").slice(1);
+  const { t } = useAppTranslation();
+  const raw = status ?? "upcoming";
+  const label = t(`sessions.status.${normalizeSessionStatus(raw)}`, {
+    defaultValue: raw.charAt(0).toUpperCase() + raw.slice(1),
+  });
   return <Pill label={label} tone={getBadgeTone(status)} />;
 }
 
@@ -144,19 +121,40 @@ function getBadgeTone(status?: string): React.ComponentProps<typeof Pill>["tone"
   }
 }
 
-/** Agenda time tile — “2:00” / “PM”, same 12-hour clock as the website. */
+/** Agenda time tile — device-locale clock, e.g. “2:00” / “PM” (period is empty on 24-hour locales). */
 function sessionTimeTile(session: any): { clock: string; period: string } | null {
   const start = getSessionStart(session);
   if (!start || !Number.isFinite(start.getTime())) return null;
+  try {
+    const parts = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).formatToParts(start);
+    const get = (type: string) => parts.find((x) => x.type === type)?.value ?? "";
+    const clock = `${get("hour")}:${get("minute")}`;
+    if (clock !== ":") return { clock, period: get("dayPeriod") };
+  } catch {
+    /* fall through to the manual 12-hour clock */
+  }
   const hours = start.getHours();
-  const minutes = start.getMinutes();
-  const period = hours >= 12 ? "PM" : "AM";
-  const h12 = hours % 12 || 12;
   return {
-    clock: `${h12}:${String(minutes).padStart(2, "0")}`,
-    period,
+    clock: `${hours % 12 || 12}:${String(start.getMinutes()).padStart(2, "0")}`,
+    period: hours >= 12 ? "PM" : "AM",
   };
 }
+
+/** Heading for a day group; falls back to a locale date for anything past tomorrow. */
+function formatDayKey(dayKey: string): string {
+  const [y, m, d] = dayKey.split("-").map(Number);
+  return new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric" }).format(
+    new Date(y, m - 1, d)
+  );
+}
+
+type SecondaryAction = {
+  key: string;
+  icon: React.ComponentProps<typeof Icon>["name"];
+  title: string;
+  destructive?: boolean;
+  onPress: () => void;
+};
 
 function SessionCard({
   session,
@@ -230,35 +228,86 @@ function SessionCard({
               ? "join"
               : "details";
 
+  const [moreOpen, setMoreOpen] = useState(false);
+  const detailsLabel = terminal
+    ? t("sessions.viewBookingDetails")
+    : t("sessions.details", { defaultValue: "Details" });
+  const rebookAction =
+    rebookStartIso && other?._id
+      ? () =>
+          navigateToBookTrainer(String(other._id), {
+            startIso: rebookStartIso,
+            durationMinutes: Number(session.duration ?? session.lesson_duration) || undefined,
+          })
+      : null;
+
+  // One primary action per card; everything else lives in the "More" sheet.
+  const secondary: SecondaryAction[] = [];
+  if (compactCta === "join" && !joinEnabled && !instant && session.start_time) {
+    secondary.push({
+      key: "calendar",
+      icon: "calendar-outline",
+      title: t("sessions.addToCalendar", { defaultValue: "Add to calendar" }),
+      onPress: () =>
+        void addSessionToCalendar(String(session._id ?? session.id ?? ""), {
+          title: t("sessions.calendarTitle", { name, defaultValue: "NetQwix lesson with {{name}}" }),
+          startsAt: session.start_time,
+          endsAt: session.end_time || undefined,
+          description: t("sessions.calendarDetails", {
+            defaultValue: "Open NetQwix a few minutes before the start time to join.",
+          }),
+        }),
+    });
+  }
+  if (compactCta === "details" && rebookAction) {
+    secondary.push({ key: "details", icon: "information-circle-outline", title: detailsLabel, onPress: () => openSession(session) });
+  }
+  if (traineeCanCancel) {
+    secondary.push({
+      key: "cancel",
+      icon: "close-circle-outline",
+      destructive: true,
+      title: pending
+        ? t("sessions.cancelBookingCta", { defaultValue: "Cancel booking" })
+        : t("sessions.cancelConfirmedCta", { defaultValue: "Cancel session" }),
+      onPress: () => openSession(session, { intent: "cancel" }),
+    });
+  }
+
+  const joinLabel = isRejoin
+    ? t("sessions.rejoinSession", "Rejoin session")
+    : t("sessions.joinSession");
+
   return (
     <FadeInView index={index}>
     <View style={styles.card}>
       <Pressable
         style={({ pressed }) => [styles.cardBody, pressed && { opacity: 0.92 }]}
         onPress={() => openSession(session)}
+        accessibilityRole="button"
+        accessibilityLabel={`${name}, ${instant ? t("sessions.instantLesson") : dateLabel}${timeLabel ? `, ${timeLabel}` : ""}`}
       >
-      {/* Stitch agenda row: time tile + identity + status */}
       <View style={styles.agendaRow}>
         {timeTile ? (
           <View style={[styles.timeTile, joinEnabled && styles.timeTileActive]}>
-            <Text style={[styles.timeTileClock, !joinEnabled && styles.timeTileMuted]}>
+            <AppText variant="captionStrong" style={[styles.timeTileClock, !joinEnabled && styles.timeTileMuted]}>
               {timeTile.clock}
-            </Text>
-            <Text style={[styles.timeTilePeriod, !joinEnabled && styles.timeTileMuted]}>
-              {timeTile.period}
-            </Text>
+            </AppText>
+            {timeTile.period ? (
+              <AppText variant="titleSm" style={[styles.timeTilePeriod, !joinEnabled && styles.timeTileMuted]}>
+                {timeTile.period}
+              </AppText>
+            ) : null}
           </View>
         ) : (
-          <Avatar uri={other?.profile_picture} name={name} size={56} styles={styles} />
+          <Avatar user={other} uri={other?.profile_picture} name={name} size="lg" />
         )}
         <View style={styles.cardInfo}>
           <View style={styles.nameRow}>
-            {timeTile ? (
-              <Avatar uri={other?.profile_picture} name={name} size={28} styles={styles} />
-            ) : null}
-            <Text style={styles.cardName} numberOfLines={1}>
+            {timeTile ? <Avatar user={other} uri={other?.profile_picture} name={name} size="sm" /> : null}
+            <AppText variant="subtitle" style={styles.cardName} numberOfLines={1}>
               {name}
-            </Text>
+            </AppText>
           </View>
           <View style={styles.metaRow}>
             <Icon
@@ -266,15 +315,15 @@ function SessionCard({
               size={14}
               color={instant ? c.brandAccent : c.textMuted}
             />
-            <Text style={styles.metaText} numberOfLines={1}>
+            <AppText variant="bodySm" tone="muted" style={styles.metaText} numberOfLines={1}>
               {instant
                 ? t("sessions.instantLesson")
                 : dateLabel}
               {!!timeLabel && !timeTile ? ` · ${timeLabel}` : ""}
               {!!session.category ? ` · ${session.category}` : ""}
-            </Text>
+            </AppText>
           </View>
-          <Text style={styles.cardRole}>{theirRole}</Text>
+          <AppText variant="caption" tone="muted" style={styles.cardRole}>{theirRole}</AppText>
         </View>
         <StatusBadge status={pending && !terminal ? "booked" : status} />
       </View>
@@ -289,8 +338,8 @@ function SessionCard({
 
       {outcomeLabel ? (
         <View style={styles.outcomeRow}>
-          <Icon name="information-circle-outline" size={14} color={c.danger} />
-          <Text style={styles.outcomeText}>{outcomeLabel}</Text>
+          <Icon name="information-circle-outline" size={14} color={c.dangerText} />
+          <AppText variant="caption" style={styles.outcomeText}>{outcomeLabel}</AppText>
         </View>
       ) : null}
 
@@ -335,123 +384,65 @@ function SessionCard({
             size="md"
             onActionComplete={onSessionActionComplete}
           />
-        ) : null}
-        {compactCta === "review" ? (
-          <Pressable
-            style={({ pressed }) => [styles.ctaPill, styles.ctaPillPrimary, pressed && { opacity: 0.9 }]}
-            onPress={() => openSession(session)}
-          >
-            <Text style={styles.ctaPillPrimaryText}>{t("sessions.reviewAndConfirm")}</Text>
-          </Pressable>
-        ) : null}
-        {compactCta === "join" ? (
-          <>
-            <Pressable
-              style={({ pressed }) => [
-                styles.ctaPill,
-                joinEnabled ? styles.ctaPillPrimary : styles.ctaPillOutline,
-                !joinEnabled && styles.ctaPillDisabled,
-                pressed && joinEnabled && { opacity: 0.9 },
-              ]}
-              onPress={handleJoin}
-              disabled={!joinEnabled}
-            >
-              <Icon
-                name="videocam"
-                size={16}
-                color={joinEnabled ? c.brandTextOn : c.textMuted}
-              />
-              <Text
-                style={joinEnabled ? styles.ctaPillPrimaryText : styles.ctaPillOutlineText}
-              >
-                {isRejoin
-                  ? t("sessions.rejoinSession", "Rejoin session")
-                  : t("sessions.joinSession")}
-              </Text>
-            </Pressable>
-            {!joinEnabled ? (
-              <Text style={styles.joinHint}>
-                {getJoinDisabledReason(session) || t("sessions.joinOpensLater")}
-              </Text>
-            ) : null}
-            {!joinEnabled && !instant && session.start_time ? (
+        ) : (
+          <View style={styles.footerRow}>
+            <View style={styles.footerPrimary}>
+              {compactCta === "review" ? (
+                <Button label={t("sessions.reviewAndConfirm")} onPress={() => openSession(session)} />
+              ) : compactCta === "join" ? (
+                <Button
+                  label={joinLabel}
+                  leftIcon="videocam"
+                  disabled={!joinEnabled}
+                  onPress={handleJoin}
+                  accessibilityState={{ disabled: !joinEnabled }}
+                />
+              ) : rebookAction ? (
+                <Button
+                  label={t("sessions.bookSameTimeNextWeek", { defaultValue: "Book same time next week" })}
+                  onPress={rebookAction}
+                />
+              ) : (
+                <Button label={detailsLabel} variant="secondary" onPress={() => openSession(session)} />
+              )}
+            </View>
+            {secondary.length > 0 ? (
               <Pressable
-                style={({ pressed }) => [styles.ctaPill, styles.ctaPillOutline, pressed && { opacity: 0.9 }]}
-                onPress={() =>
-                  void addSessionToCalendar(String(session._id ?? session.id ?? ""), {
-                    title: t("sessions.calendarTitle", {
-                      name,
-                      defaultValue: "NetQwix lesson with {{name}}",
-                    }),
-                    startsAt: session.start_time,
-                    endsAt: session.end_time || undefined,
-                    description: t("sessions.calendarDetails", {
-                      defaultValue: "Open NetQwix a few minutes before the start time to join.",
-                    }),
-                  })
-                }
+                style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.85 }]}
+                onPress={() => setMoreOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t("sessions.moreActions", { defaultValue: "More actions" })}
               >
-                <Icon name="calendar-outline" size={16} color={c.textMuted} />
-                <Text style={styles.ctaPillOutlineText}>
-                  {t("sessions.addToCalendar", { defaultValue: "Add to calendar" })}
-                </Text>
+                <Icon name="ellipsis-horizontal" size={20} color={c.textMuted} />
               </Pressable>
             ) : null}
-          </>
-        ) : null}
-        {compactCta === "details" ? (
-          <Pressable
-            style={({ pressed }) => [styles.ctaPill, styles.ctaPillOutline, pressed && { opacity: 0.9 }]}
-            onPress={() => openSession(session)}
-          >
-            <Text style={styles.ctaPillOutlineText}>
-              {terminal ? t("sessions.viewBookingDetails") : t("sessions.details", { defaultValue: "Details" })}
-            </Text>
-          </Pressable>
-        ) : null}
-        {traineeCanCancel ? (
-          <Pressable
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.ctaPill, styles.ctaPillDanger, pressed && { opacity: 0.9 }]}
-            onPress={() => openSession(session, { intent: "cancel" })}
-          >
-            <Icon name="close-circle-outline" size={16} color={c.danger} />
-            <Text style={styles.ctaPillDangerText}>
-              {pending
-                ? t("sessions.cancelBookingCta", { defaultValue: "Cancel booking" })
-                : t("sessions.cancelConfirmedCta", { defaultValue: "Cancel session" })}
-            </Text>
-          </Pressable>
-        ) : null}
-        {rebookStartIso && other?._id ? (
-          <Pressable
-            style={({ pressed }) => [styles.ctaPill, styles.ctaPillPrimary, pressed && { opacity: 0.9 }]}
-            onPress={() =>
-              navigateToBookTrainer(String(other._id), {
-                startIso: rebookStartIso,
-                durationMinutes: Number(session.duration ?? session.lesson_duration) || undefined,
-              })
-            }
-          >
-            <Text style={styles.ctaPillPrimaryText}>
-              {t("sessions.bookSameTimeNextWeek", { defaultValue: "Book same time next week" })}
-            </Text>
-          </Pressable>
+          </View>
+        )}
+        {compactCta === "join" && !joinEnabled ? (
+          <AppText variant="caption" tone="muted" style={styles.joinHint}>
+            {getJoinDisabledReason(session) || t("sessions.joinOpensLater")}
+          </AppText>
         ) : null}
       </View>
+
+      <Sheet visible={moreOpen} onClose={() => setMoreOpen(false)} title={name}>
+        {secondary.map((action) => (
+          <ListRow
+            key={action.key}
+            icon={action.icon}
+            title={action.title}
+            destructive={action.destructive}
+            hideChevron
+            onPress={() => {
+              setMoreOpen(false);
+              action.onPress();
+            }}
+          />
+        ))}
+      </Sheet>
     </View>
     </FadeInView>
   );
-}
-
-function isSameDay(dateStr: string | undefined, target: string): boolean {
-  if (!dateStr) return false;
-  try {
-    const d = new Date(dateStr);
-    return d.toISOString().slice(0, 10) === target || dateStr.slice(0, 10) === target;
-  } catch {
-    return false;
-  }
 }
 
 export function UpcomingSessionsScreen() {
@@ -471,12 +462,12 @@ export function UpcomingSessionsScreen() {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
-  const [calendarCollapsed, setCalendarCollapsed] = useState(true);
+  const [calendarCollapsed, setCalendarCollapsed] = useState(false);
 
   useEffect(() => {
     SecureStore.getItemAsync(CALENDAR_COLLAPSED_KEY)
       .then((v) => {
-        if (v === "1") setCalendarCollapsed(true);
+        setCalendarCollapsed(parseCalendarCollapsed(v));
       })
       .catch(() => undefined);
   }, []);
@@ -489,7 +480,7 @@ export function UpcomingSessionsScreen() {
     });
   }, []);
 
-  const todayKey = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayKey = useMemo(() => localDayKey(new Date()), []);
 
   /** Backend `upcoming` = booked + confirmed in one query, so both active tabs share it. */
   const { data: rawSessions = [], isLoading, isError, refetch } = useQuery({
@@ -527,7 +518,7 @@ export function UpcomingSessionsScreen() {
   const sessions = useMemo(() => {
     let list = filterSessionsForStatusTab(rawSessions, activeTab);
     if (selectedDate) {
-      list = list.filter((s: any) => isSameDay(s.booked_date, selectedDate));
+      list = list.filter((s: any) => sessionDayKey(s) === selectedDate);
     }
     return dedupeSessionsById(list);
   }, [rawSessions, activeTab, selectedDate]);
@@ -536,31 +527,59 @@ export function UpcomingSessionsScreen() {
     const dates = new Set<string>();
     const tabList = filterSessionsForStatusTab(rawSessions, activeTab);
     for (const s of tabList as any[]) {
-      if (s.booked_date) {
-        try {
-          const key = new Date(s.booked_date).toISOString().slice(0, 10);
-          dates.add(key);
-        } catch { /* skip invalid */ }
-      }
+      const key = sessionDayKey(s);
+      if (key) dates.add(key);
     }
     return dates;
   }, [rawSessions, activeTab]);
 
   const listBottomPad = useFloatingTabBarBottomInset(space.md);
 
+  type ListRow =
+    | { type: "header"; key: string; label: string }
+    | { type: "session"; key: string; session: any };
+
+  const dayHeading = useCallback(
+    (dayKey: string | null) => {
+      if (!dayKey) return t("sessions.dayUnknown", { defaultValue: "Date to be confirmed" });
+      const rel = dayRelation(dayKey);
+      if (rel === "today") return t("sessions.today", { defaultValue: "Today" });
+      if (rel === "tomorrow") return t("sessions.tomorrow", { defaultValue: "Tomorrow" });
+      return formatDayKey(dayKey);
+    },
+    [t]
+  );
+
+  const listRows = useMemo<ListRow[]>(() => {
+    const rows: ListRow[] = [];
+    for (const group of groupSessionsByDay(sessions)) {
+      rows.push({ type: "header", key: `h-${group.dayKey ?? "none"}-${rows.length}`, label: dayHeading(group.dayKey) });
+      for (const session of group.sessions) {
+        rows.push({ type: "session", key: `s-${String(session._id ?? session.id ?? rows.length)}`, session });
+      }
+    }
+    return rows;
+  }, [sessions, dayHeading]);
+
+
   const renderSessionRow = useCallback(
-    ({ item, index }: { item: any; index: number }) => (
-      <SessionCard
-        session={item}
-        accountType={accountType}
-        activeTab={activeTab}
-        index={index}
-        onSessionActionComplete={() => {
-          void refetch();
-        }}
-      />
-    ),
-    [accountType, activeTab, refetch]
+    ({ item, index }: { item: ListRow; index: number }) =>
+      item.type === "header" ? (
+        <AppText variant="subtitle" accessibilityRole="header" style={styles.dayHeading}>
+          {item.label}
+        </AppText>
+      ) : (
+        <SessionCard
+          session={item.session}
+          accountType={accountType}
+          activeTab={activeTab}
+          index={index}
+          onSessionActionComplete={() => {
+            void refetch();
+          }}
+        />
+      ),
+    [accountType, activeTab, refetch, styles.dayHeading]
   );
 
   const sessionsEmpty = useMemo(
@@ -569,7 +588,7 @@ export function UpcomingSessionsScreen() {
         icon="calendar-outline"
         title={
           selectedDate
-            ? t("sessions.emptyOnDate", { date: selectedDate })
+            ? t("sessions.emptyOnDate", { date: formatDayKey(selectedDate) })
             : t("sessions.emptyTab", { tab: t(TAB_LABEL_KEYS[activeTab]) })
         }
         description={
@@ -661,12 +680,19 @@ export function UpcomingSessionsScreen() {
           style={styles.list}
         />
       ) : isError && rawSessions.length === 0 ? (
-        <ErrorState onRetry={() => void refetch()} />
+        <EmptyState
+          icon="cloud-offline-outline"
+          title={t("sessions.errorTitle", { defaultValue: "Couldn't load sessions" })}
+          description={t("sessions.errorBody", { defaultValue: "Check your connection and try again." })}
+          actionLabel={t("common.retry", { defaultValue: "Retry" })}
+          onAction={() => void refetch()}
+        />
       ) : (
         <FlashList
           ref={listScrollRef}
-          data={sessions}
-          keyExtractor={flatListKeyExtractor}
+          data={listRows}
+          getItemType={(row) => row.type}
+          keyExtractor={(row) => row.key}
           renderItem={renderSessionRow}
           onScroll={onSessionsScroll}
           scrollEventThrottle={16}
@@ -683,12 +709,21 @@ export function UpcomingSessionsScreen() {
           }
           ListEmptyComponent={sessionsEmpty}
           ListHeaderComponent={
-            <LiveLessonDashboardBanners
-              activeSessions={activeSessions}
-              completedSessions={completedSessions}
-              accountType={accountType}
-              isTrainer={isTrainerOuter}
-            />
+            <>
+              {isError ? (
+                <Banner
+                  tone="warning"
+                  title={t("sessions.refreshFailed", { defaultValue: "Couldn't refresh — showing your last sessions" })}
+                  action={{ label: t("common.retry", { defaultValue: "Retry" }), onPress: () => void refetch() }}
+                />
+              ) : null}
+              <LiveLessonDashboardBanners
+                activeSessions={activeSessions}
+                completedSessions={completedSessions}
+                accountType={accountType}
+                isTrainer={isTrainerOuter}
+              />
+            </>
           }
           {...FLASHLIST_PERF_DEFAULTS}
         />
@@ -742,44 +777,31 @@ function useScreenStyles() {
       timeTileActive: {
         backgroundColor: palette.brandSubtle ?? palette.surfaceMuted,
       },
-      timeTileClock: {
-        fontSize: 11,
-        fontWeight: "700",
-        color: palette.brandNavy ?? palette.text,
-      },
-      timeTilePeriod: {
-        ...typography.titleSm,
-        fontSize: 18,
-        lineHeight: 22,
-        color: palette.brandNavy ?? palette.text,
-        fontWeight: "700",
-      },
-      timeTileMuted: {
-        color: palette.textMuted,
-        opacity: 0.7,
-      },
+      timeTileClock: { color: palette.brandNavy ?? palette.text },
+      timeTilePeriod: { ...typography.titleSm, color: palette.brandNavy ?? palette.text },
+      timeTileMuted: { color: palette.textMuted },
       nameRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.sm,
-        marginBottom: 2,
+        marginBottom: space.xxs,
       },
       cardInfo: { flex: 1, minWidth: 0 },
-      cardName: { ...typography.subtitle, color: palette.text, fontWeight: "700", flexShrink: 1 },
-      cardRole: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
-      metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
-      metaText: { ...typography.bodySm, color: palette.textMuted, flexShrink: 1 },
+      cardName: { color: palette.text, flexShrink: 1 },
+      cardRole: { marginTop: space.xxs },
+      metaRow: { flexDirection: "row", alignItems: "center", gap: space.xs, marginTop: space.xxs },
+      metaText: { flexShrink: 1 },
       outcomeRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
+        gap: space.xs,
         marginTop: space.sm,
         paddingVertical: space.xs,
         paddingHorizontal: space.sm,
         backgroundColor: palette.dangerSubtle,
         borderRadius: radii.sm,
       },
-      outcomeText: { ...typography.caption, color: palette.danger, flex: 1 },
+      outcomeText: { color: palette.dangerText, flex: 1 },
 
       earlyEndWrap: {
         marginTop: space.sm,
@@ -793,61 +815,19 @@ function useScreenStyles() {
         gap: space.sm,
         alignItems: "stretch",
       },
-      ctaPill: {
-        minHeight: 40,
-        borderRadius: radii.pill,
-        paddingHorizontal: space.lg,
-        paddingVertical: 10,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-      },
-      ctaPillPrimary: {
-        backgroundColor: palette.brandNavy,
-      },
-      ctaPillPrimaryText: {
-        ...typography.label,
-        fontWeight: "700",
-        color: palette.brandTextOn,
-        fontSize: 13,
-      },
-      ctaPillOutline: {
+      footerRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+      footerPrimary: { flex: 1 },
+      moreBtn: {
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
+        borderRadius: layout.minTapTarget / 2,
         borderWidth: 1,
         borderColor: palette.border,
-        backgroundColor: "transparent",
-      },
-      ctaPillOutlineText: {
-        ...typography.label,
-        fontWeight: "700",
-        color: palette.textMuted,
-        fontSize: 13,
-      },
-      ctaPillDisabled: { opacity: 0.55 },
-      ctaPillDanger: {
-        minHeight: 44,
-        borderWidth: 1,
-        borderColor: palette.danger,
-        backgroundColor: palette.dangerSubtle,
-      },
-      ctaPillDangerText: {
-        ...typography.label,
-        fontWeight: "700",
-        color: palette.danger,
-        fontSize: 13,
-      },
-      joinHint: {
-        ...typography.caption,
-        color: palette.textMuted,
-        textAlign: "center",
-      },
-
-      avatarFallback: {
-        backgroundColor: palette.brandNavy,
         alignItems: "center",
         justifyContent: "center",
       },
-      avatarInitial: { color: palette.brandTextOn, fontWeight: "700" },
+      joinHint: { textAlign: "center" },
+      dayHeading: { color: palette.text, paddingTop: space.sm },
     })
   );
 }

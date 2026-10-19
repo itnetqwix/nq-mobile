@@ -1,3 +1,4 @@
+import { newClientMessageId } from "./chatClientId";
 import { apiClient } from "../../../api/client";
 import { API_ROUTES } from "../../../config/apiRoutes";
 
@@ -9,7 +10,7 @@ export async function sendChatTextMessage(payload: {
   content: string;
   conversationId?: string;
 }): Promise<{ conversationId: string; messageId?: string }> {
-  const clientId = `sys_${Date.now()}`;
+  const clientId = newClientMessageId();
   const res = await apiClient.post(API_ROUTES.chat.send, {
     receiverId: payload.receiverId,
     content: payload.content,
@@ -36,7 +37,7 @@ export async function sendChatFileMessage(payload: {
   mediaUrl: string;
   conversationId?: string;
 }): Promise<{ conversationId: string; messageId?: string }> {
-  const clientId = `sys_file_${Date.now()}`;
+  const clientId = newClientMessageId();
   const res = await apiClient.post(API_ROUTES.chat.send, {
     receiverId: payload.receiverId,
     content: payload.content,

@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { ChatRowSkeleton, EmptyState, MorphRefreshScrollSurface, SkeletonGroup } from "../../../components/ui";
+import { formatLastMessagePreview, rawLastMessage } from "../lib/chatPreviewText";
 import {
   FLASHLIST_PERF_DEFAULTS,
 } from "../../../lib/lists/flatListPerf";
@@ -169,7 +170,7 @@ export function ArchivedChatsScreen() {
                       {name}
                     </Text>
                     <Text style={styles.preview} numberOfLines={1}>
-                      {item?.lastMessage?.content ?? ""}
+                      {formatLastMessagePreview(rawLastMessage(item), t)}
                     </Text>
                   </View>
                   <Pressable

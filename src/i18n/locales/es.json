@@ -45,12 +45,14 @@
     "cancel": "Cancel",
     "done": "Done",
     "close": "Close",
-    "back": "Back",
+    "back": "Atrás",
     "loading": "Loading…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
     "error": "Error",
-    "ok": "OK"
+    "ok": "OK",
+    "openMenu": "Abrir menú",
+    "action": "Acción"
   },
   "nav": {
     "dashboard": "Panel",
@@ -218,7 +220,14 @@
     "privacyUpdateError": "Could not update private account setting.",
     "notificationsAlertTitle": "Notifications",
     "notificationsUpdateError": "Could not save notification preferences.",
-    "biometricsDefault": "Biometrics"
+    "biometricsDefault": "Biometrics",
+    "searchNoResultsTitle": "Ningún ajuste coincide",
+    "sessionSection": "Sesión",
+    "privacyHint": "Quién puede verte y contactarte.",
+    "accountSection": "Cuenta",
+    "themeSystemShort": "Sistema",
+    "themeLightShort": "Claro",
+    "themeDarkShort": "Oscuro"
   },
   "storage": {
     "title": "Storage",
@@ -288,7 +297,15 @@
     "shareEmailLabel": "Correo del destinatario",
     "shareEmailPlaceholder": "amigo@email.com",
     "shareEmailHint": "Recibirán una invitación para ver este video en NetQwix.",
-    "uploadEmailBody": "Tu video se subió y se envió una invitación por correo."
+    "uploadEmailBody": "Tu video se subió y se envió una invitación por correo.",
+    "chips": {
+      "upload": "Subir",
+      "gamePlans": "Planes de juego",
+      "recordings": "Grabaciones",
+      "uploadA11y": "Abrir subida de vídeo",
+      "gamePlansA11y": "Abrir planes de juego",
+      "recordingsA11y": "Abrir grabaciones de sesiones"
+    }
   },
   "chats": {
     "archived": "Archived",
@@ -754,7 +771,10 @@
     "couldNotReport": "Could not submit report.",
     "couldNotOpenChat": "Could not open chat — no conversation returned.",
     "friendDefault": "Friend",
-    "userDefault": "User"
+    "userDefault": "User",
+    "privacy": {
+      "sectionHint": "Controla qué pueden ver o subir tus amigos."
+    }
   },
   "discoverHome": {
     "sessionRate": "${{rate}}/hr",
@@ -1023,7 +1043,25 @@
     "earlyEndSuccessTrainee": "Gracias por confirmar. Tu entrenador está disponible de nuevo el resto de este horario.",
     "earlyEndFailedTitle": "No se pudo finalizar la sesión",
     "earlyEndFailed": "No se pudo finalizar la sesión.",
-    "rejoinSession": "Volver a unirse"
+    "rejoinSession": "Volver a unirse",
+    "status": {
+      "booked": "Pendiente",
+      "confirmed": "Confirmada",
+      "completed": "Completada",
+      "cancelled": "Cancelada",
+      "upcoming": "Próximas"
+    },
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "dayUnknown": "Fecha por confirmar",
+    "moreActions": "Más acciones",
+    "errorTitle": "No se pudieron cargar las sesiones",
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
+    "refreshFailed": "No se pudo actualizar — mostrando tus últimas sesiones",
+    "calendar": {
+      "hasSessions": "tiene sesiones"
+    },
+    "details": "Detalles"
   },
   "community": {
     "memberDefault": "Member",
@@ -1046,7 +1084,31 @@
     "no": "No",
     "remove": "Remove",
     "errorGeneric": "Something went wrong.",
-    "openChatError": "Could not open chat."
+    "openChatError": "Could not open chat.",
+    "pageTitle": "NQ Community",
+    "pageSub": "{{online}} activos ahora · {{members}} miembros",
+    "inviteFriends": "Invitar",
+    "statOnline": "En línea",
+    "statExperts": "Expertos",
+    "statFriends": "Amigos",
+    "statRequests": "Solicitudes",
+    "featuredCoaches": "Expertos destacados",
+    "activeNetwork": "Tus amigos ({{count}})",
+    "liveNow": "En directo ({{count}})",
+    "discoverPeers": "Descubrir ({{count}})",
+    "connect": "Conectar",
+    "accept": "Aceptar",
+    "message": "Mensaje",
+    "errorTitle": "No se pudieron cargar los miembros",
+    "errorDescription": "Revisa tu conexión e inténtalo de nuevo.",
+    "emptyFriendsTitle": "Aún no tienes amigos",
+    "emptyFriendsDescription": "Conecta con miembros y aparecerán aquí.",
+    "clearFilters": "Borrar búsqueda y filtros",
+    "cancelRequestA11y": "Cancelar solicitud de amistad",
+    "messageA11y": "Enviar mensaje a {{name}}",
+    "removeA11y": "Quitar a {{name}} de tus amigos",
+    "statusFriends": "Amigo",
+    "statusRequested": "Solicitado"
   },
   "instantBooking": {
     "trainerDefault": "Expert",
@@ -1360,5 +1422,56 @@
       "chats": "Open chats",
       "instantRequests": "Instant lesson requests"
     }
+  },
+  "trainerInsights": {
+    "rangeShort": {
+      "d7": "7 d",
+      "d30": "30 d",
+      "d90": "90 d",
+      "d180": "6 m",
+      "d365": "1 a"
+    },
+    "updatedAt": "Actualizado a las {{time}}",
+    "loadingRange": "Cargando {{range}}…",
+    "refreshFailedTitle": "No se pudo actualizar — mostrando tus últimas cifras",
+    "emptyTitle": "Aún no hay actividad",
+    "emptyBody": "Cuando los aficionados vean tu perfil y reserven, tus cifras aparecerán aquí.",
+    "unlockTitle": "Más con un plan superior",
+    "deltaFlat": "Sin cambios",
+    "deltaNew": "Nuevo",
+    "a11y": {
+      "up": "{{metric}} sube {{pct}} % respecto al periodo anterior",
+      "down": "{{metric}} baja {{pct}} % respecto al periodo anterior",
+      "flat": "{{metric}}: sin cambios respecto al periodo anterior",
+      "none": "{{metric}}: aún no hay nada con qué comparar"
+    },
+    "barReadout": "{{label}}: {{value}}",
+    "barHint": "Toca una barra para ver su valor.",
+    "openReviews": "Abrir tus reseñas"
+  },
+  "softGate": {
+    "sessionsTitle": "Sesiones",
+    "chatsTitle": "Chats",
+    "captureTitle": "Captura",
+    "subtitle": "Se activa cuando se confirme tu perfil."
+  },
+  "reviews": {
+    "needsReply": "Falta responder",
+    "reply": "Responder",
+    "addReply": "Añadir una respuesta",
+    "errorTitle": "No se pudieron cargar tus reseñas",
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
+    "filter": {
+      "all": "Todas",
+      "needsReply": "Falta responder",
+      "positive": "4–5 estrellas",
+      "critical": "1–3 estrellas"
+    },
+    "showingStar": "Mostrando reseñas de {{star}} estrellas",
+    "clearFilter": "Borrar",
+    "clearFilters": "Borrar filtros",
+    "emptyFilteredTitle": "Ninguna reseña coincide",
+    "emptyFilteredBody": "Prueba otro filtro para ver más reseñas.",
+    "filterStarA11y": "Reseñas de {{star}} estrellas: {{count}}"
   }
 }

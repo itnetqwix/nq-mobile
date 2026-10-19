@@ -1,6 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -11,9 +11,12 @@ import {
   Text,
   TextInput,
   View,
+  ScrollView,
+  type LayoutChangeEvent,
 } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { Avatar, Button, Card, InlineSavedIndicator, ListRow, ScreenContainer, SettingsAccordion, SettingsSectionSkeleton, SkeletonGroup, TimeZoneSearchModal } from "../../../components/ui";
+import { Avatar, AppText, Card, InlineSavedIndicator, ListRow, ScreenContainer, SearchBar, SectionHeader, SegmentedControl, SettingsAccordion, SettingsSectionSkeleton, SkeletonGroup, TimeZoneSearchModal } from "../../../components/ui";
+import { notify } from "../../../lib/ui/notify";
 import { useInlineSaved } from "../../../lib/forms/useInlineSaved";
 import { FeedbackSheet } from "../../feedback/FeedbackSheet";
 import { DEVDUDES_LABEL, DEVDUDES_URL, WEB_APP_ORIGIN } from "../../../config/env";
@@ -22,7 +25,6 @@ import { WebRoutes } from "../../../constants/webRoutes";
 import type { MenuStackParamList, ShellSurfaceRouteId } from "../../../navigation/types";
 import { openHomeStackScreen, openShellSurface } from "../../../navigation/openShellSurface";
 import { space, typography, useThemeColors } from "../../../theme";
-import { FONT_BOLD, FONT_REGULAR } from "../../../theme/fonts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useTheme, type ThemeMode } from "../../../theme/ThemeContext";
@@ -64,6 +66,10 @@ import { fuzzySearch } from "../../../lib/search/fuzzyMatch";
 import { useDebouncedValue } from "../../../lib/search/useDebouncedValue";
 import { Icon, type IconName } from "@/components/ui";
 import { useSettingsStyles } from "./settingsStyles";
+import {
+  groupSettingsSearch,
+  type SettingsSectionId,
+} from "../../settings/lib/groupSettingsSearch";
 import { AccountShortcuts } from "../../account/components/AccountShortcuts";
 
 type SettingsScreenProps = {
@@ -151,28 +157,24 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
     );
   }, [user]);
 
-  const regionalDirty = useMemo(() => {
-    const savedTz = (
-      typeof user?.time_zone === "string" && user.time_zone.trim()
-        ? user.time_zone
-        : defaultTz
-    ).trim();
-    return tzDraft.trim() !== savedTz;
-  }, [user, tzDraft]);
-
-  const saveRegional = async () => {
+  /** Timezone applies immediately; revert the draft if the save fails. */
+  const saveRegional = async (nextRaw: string) => {
     if (!accountType) {
       Alert.alert(t("settings.regionalError"), t("settings.notSignedIn"));
       return;
     }
     const role = accountType === AccountType.TRAINER ? "Trainer" : "Trainee";
+    const previous = tzDraft;
+    const nextTz = nextRaw.trim() || defaultTz;
+    if (nextTz === previous) return;
+    setTzDraft(nextTz);
     setRegionalBusy(true);
     try {
-      const nextTz = tzDraft.trim() || defaultTz;
       await putProfile(role, { time_zone: nextTz });
       patchUser({ time_zone: nextTz });
-      Alert.alert(t("settings.regionalSaved"), t("settings.regionalSavedBody"));
+      notify.success(t("settings.regionalSavedBody"));
     } catch (e) {
+      setTzDraft(previous);
       Alert.alert(t("settings.regionalError"), getApiErrorMessage(e));
     } finally {
       setRegionalBusy(false);
@@ -461,9 +463,52 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
     return rows;
   }, [isTrainer, openWeb, openDashboard, openShell, t, navigation, replayTour]);
 
+  const sectionLabel = (id: SettingsSectionId): string => {
+    switch (id) {
+      case "expert":
+        return t("settings.expertTools", { defaultValue: "Expert settings" });
+      case "account":
+        return t("settings.accountSection", { defaultValue: "Account" });
+      case "security":
+        return t("settings.security");
+      case "privacy":
+        return t("settings.privacy");
+      case "friendSharing":
+        return t("friends.privacy.title", { defaultValue: "Friend content sharing" });
+      case "notifications":
+        return t("settings.notificationsHeader", { defaultValue: "Notifications" });
+      case "appearance":
+        return t("settings.appearance");
+      case "storage":
+        return t("settings.storage");
+      case "regional":
+        return t("settings.regionalTitle");
+      case "support":
+        return t("settings.legalMore", { defaultValue: "Legal & more" });
+      case "danger":
+        return t("settings.dangerZone");
+    }
+  };
+  const scrollRef = useRef<ScrollView>(null);
+  const sectionY = useRef<Partial<Record<SettingsSectionId, number>>>({});
+  const [friendSharingOpen, setFriendSharingOpen] = useState(false);
+  const trackSection = (id: SettingsSectionId) => (e: LayoutChangeEvent) => {
+    sectionY.current[id] = e.nativeEvent.layout.y;
+  };
+  /** Leave search mode and scroll the matching section into view. */
+  const revealSection = useCallback((section: SettingsSectionId) => {
+    setSettingsSearch("");
+    if (section === "friendSharing") setFriendSharingOpen(true);
+    setTimeout(() => {
+      const y = sectionY.current[section];
+      if (typeof y === "number") scrollRef.current?.scrollTo({ y: Math.max(0, y - space.md), animated: true });
+    }, 180);
+  }, []);
+
   const searchableRows = useMemo(() => {
     const rows: Array<{
       key: string;
+      section: SettingsSectionId;
       icon: IconName;
       title: string;
       subtitle?: string;
@@ -473,6 +518,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
     }> = [
       {
         key: "editProfile",
+        section: "account",
         icon: "create-outline",
         title: t("settings.editProfile"),
         subtitle: t("settings.name"),
@@ -481,15 +527,16 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       },
       {
         key: "appUnlock",
+        section: "security",
         icon: "finger-print-outline",
         title: t("settings.appUnlockTitle", { label: unlockLabel }),
         subtitle: t("settings.appUnlockSubtitle"),
         keywords: "face id fingerprint biometric unlock security",
-        interactive: false,
-        onPress: () => {}, // discoverability-only row
+        onPress: () => revealSection("security"),
       },
       {
         key: "walletSecurity",
+        section: "security",
         icon: "wallet-outline",
         title: t("settings.walletSecurity"),
         keywords: "wallet pin security payment",
@@ -497,6 +544,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       },
       {
         key: "activeSessions",
+        section: "security",
         icon: "phone-portrait-outline",
         title: t("settings.activeSessions"),
         subtitle: t("settings.activeSessionsSubtitle"),
@@ -505,6 +553,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       },
       {
         key: "keepOtherDevices",
+        section: "security",
         icon: "phone-landscape-outline",
         title: t("settings.keepOtherDevices", {
           defaultValue: "Keep me signed in on other devices",
@@ -514,11 +563,11 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
             "Off = signing in here ends sessions on your other phones and browsers",
         }),
         keywords: "devices keep signed in other logout multi device",
-        interactive: false,
-        onPress: () => {},
+        onPress: () => revealSection("security"),
       },
       {
         key: "notificationPreferences",
+        section: "notifications",
         icon: "notifications-circle-outline",
         title: t("settings.notificationPreferencesTitle", { defaultValue: "Notification preferences" }),
         subtitle: t("settings.notificationPreferencesHint", {
@@ -529,14 +578,15 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       },
       {
         key: "privateAccount",
+        section: "privacy",
         icon: "eye-off-outline",
         title: t("settings.privateAccount"),
         keywords: "privacy private profile",
-        interactive: false,
-        onPress: () => {},
+        onPress: () => revealSection("privacy"),
       },
       {
         key: "blockedUsers",
+        section: "privacy",
         icon: "ban-outline",
         title: t("settings.blockedAccounts", { defaultValue: "Blocked accounts" }),
         subtitle: t("settings.blockedAccountsSubtitle", {
@@ -547,6 +597,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       },
       {
         key: "timezone",
+        section: "regional",
         icon: "globe-outline",
         title: t("settings.timezone"),
         subtitle: tzDraft,
@@ -555,6 +606,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       },
       {
         key: "contact",
+        section: "support",
         icon: "mail-outline",
         title: t("settings.contactUs"),
         keywords: "support help contact",
@@ -562,6 +614,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       },
       {
         key: "feedback",
+        section: "support",
         icon: "chatbubble-ellipses-outline",
         title: t("settings.shareFeedback"),
         keywords: "feedback bug issue idea suggestion report problem",
@@ -569,6 +622,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       },
       {
         key: "faq",
+        section: "support",
         icon: "help-circle-outline",
         title: t("settings.faq"),
         keywords: "faq help docs support",
@@ -576,6 +630,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       },
       {
         key: "delete",
+        section: "danger",
         icon: "trash-outline",
         title: t("settings.deleteAccount"),
         subtitle: t("settings.deleteAccountSubtitle"),
@@ -583,9 +638,106 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
         onPress: handleDeleteAccount,
       },
     ];
+    rows.push(
+      {
+        key: "readReceipts",
+        section: "privacy",
+        icon: "checkmark-done-outline",
+        title: t("settings.readReceipts", { defaultValue: "Read receipts" }),
+        keywords: "read receipts blue tick seen messages privacy",
+        onPress: () => revealSection("privacy"),
+      },
+      {
+        key: "showLastActive",
+        section: "privacy",
+        icon: "time-outline",
+        title: t("settings.showLastActive", { defaultValue: "Show last active" }),
+        keywords: "last seen online status privacy visibility",
+        onPress: () => revealSection("privacy"),
+      },
+      {
+        key: "showOnlineStatus",
+        section: "privacy",
+        icon: "radio-button-on-outline",
+        title: t("settings.showOnlineStatus", { defaultValue: "Show online status" }),
+        keywords: "presence green dot online privacy visibility",
+        onPress: () => revealSection("privacy"),
+      },
+      {
+        key: "communitySearch",
+        section: "privacy",
+        icon: "search-outline",
+        title: t("settings.showInCommunitySearch", { defaultValue: "Show in community search" }),
+        keywords: "community discoverable find profile privacy",
+        onPress: () => revealSection("privacy"),
+      },
+      {
+        key: "messageRequests",
+        section: "privacy",
+        icon: "chatbox-ellipses-outline",
+        title: t("settings.allowMessageRequests", {
+          defaultValue: "Allow message requests from non-friends",
+        }),
+        keywords: "dm direct message requests strangers chat privacy",
+        onPress: () => revealSection("privacy"),
+      },
+      {
+        key: "exportData",
+        section: "privacy",
+        icon: "cloud-download-outline",
+        title: t("settings.exportMyData", { defaultValue: "Export my data" }),
+        keywords: "export download data gdpr archive",
+        onPress: () => openHomeStackScreen(navigation, "DataExport"),
+      },
+      {
+        key: "friendViewClips",
+        section: "friendSharing",
+        icon: "videocam-outline",
+        title: t("friends.privacy.allowViewMyClips", {
+          defaultValue: "Allow friends to view my clips",
+        }),
+        keywords: "friends clips videos share view content",
+        onPress: () => revealSection("friendSharing"),
+      },
+      {
+        key: "friendUpload",
+        section: "friendSharing",
+        icon: "cloud-upload-outline",
+        title: t("friends.privacy.allowUploadToMe", {
+          defaultValue: "Allow friends to upload Videos to my account",
+        }),
+        keywords: "friends upload videos storage share content",
+        onPress: () => revealSection("friendSharing"),
+      },
+      {
+        key: "theme",
+        section: "appearance",
+        icon: "moon-outline",
+        title: t("settings.appearance"),
+        keywords: "theme dark light mode system appearance color",
+        onPress: () => revealSection("appearance"),
+      },
+      {
+        key: "haptics",
+        section: "appearance",
+        icon: "phone-portrait-outline",
+        title: t("settings.hapticFeedback"),
+        keywords: "haptic vibration feedback",
+        onPress: () => revealSection("appearance"),
+      },
+      {
+        key: "storagePlan",
+        section: "storage",
+        icon: "cloud-outline",
+        title: t("settings.storagePlan"),
+        keywords: "storage plan space quota upgrade",
+        onPress: () => openHomeStackScreen(navigation, "StoragePlan"),
+      }
+    );
     if (isTrainer) {
       rows.push({
         key: "schedule",
+        section: "expert",
         icon: "calendar-outline",
         title: t("settings.mySchedule"),
         keywords: "trainer schedule availability slots",
@@ -593,6 +745,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       });
       rows.push({
         key: "twoFactor",
+        section: "privacy",
         icon: "shield-checkmark-outline",
         title: t("settings.twoFactor", { defaultValue: "Two-factor authentication" }),
         subtitle: t("settings.twoFactorSubtitle", {
@@ -609,6 +762,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
     navigation,
     openDashboard,
     openShell,
+    revealSection,
     t,
     tzDraft,
     unlockLabel,
@@ -628,7 +782,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       .filter((row) => row.interactive !== false);
   }, [searchableRows, debouncedSettingsSearch]);
 
-  const suggestionRows = useMemo(() => searchResults.slice(0, 6), [searchResults]);
+  const searching = settingsSearch.trim().length > 0;
 
   const friendOverrideRows = useMemo(() => {
     const q = debouncedSettingsSearch.trim().toLowerCase();
@@ -651,7 +805,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
   }
 
   return (
-    <ScreenContainer scroll padding="md" background={c.surface} clearFloatingTabBar>
+    <ScreenContainer scroll scrollRef={scrollRef} padding="md" background={c.surface} clearFloatingTabBar>
       <View style={styles.pageHero}>
         <Text style={styles.pageTitle}>
           {variant === "account"
@@ -670,6 +824,61 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
         </Text>
       </View>
 
+      <SearchBar
+        value={settingsSearch}
+        onChangeText={setSettingsSearch}
+        placeholder={t("settings.searchPlaceholder", { defaultValue: "Search settings" })}
+        clearLabel={t("common.clear", { defaultValue: "Clear search" })}
+        style={styles.searchWrap}
+      />
+
+      {searching ? (
+        searchResults.length > 0 ? (
+          <>
+            <Text style={[typography.caption, { color: c.textMuted, marginBottom: space.sm }]}>
+              {t("settings.searchResultsCount", {
+                defaultValue: "{{count}} results",
+                count: searchResults.length,
+              })}
+            </Text>
+            {groupSettingsSearch(searchResults).map((group) => (
+              <View key={group.section} style={{ marginBottom: space.sm }}>
+                <SectionHeader label={sectionLabel(group.section)} variant="title" />
+                <Card variant="outlined" padding={0} style={styles.sectionCard}>
+                  {group.rows.map((row, idx) => (
+                    <React.Fragment key={row.key}>
+                      {idx > 0 ? <Divider /> : null}
+                      <ListRow
+                        density="compact"
+                        icon={row.icon}
+                        title={row.title}
+                        subtitle={row.subtitle}
+                        onPress={row.onPress}
+                      />
+                    </React.Fragment>
+                  ))}
+                </Card>
+              </View>
+            ))}
+          </>
+        ) : (
+          <View style={{ paddingVertical: space.lg, alignItems: "center" }}>
+            <AppText variant="subtitle">
+              {t("settings.searchNoResultsTitle", { defaultValue: "No matching settings" })}
+            </AppText>
+            <AppText
+              variant="bodySm"
+              tone="muted"
+              style={{ marginTop: space.xs, textAlign: "center" }}
+            >
+              {t("settings.searchNoResults", {
+                defaultValue: "Try words like privacy, language, wallet, or notifications.",
+              })}
+            </AppText>
+          </View>
+        )
+      ) : (
+        <>
       {accountType === AccountType.TRAINER ? (
         <View style={{ marginBottom: space.md }}>
           <ProfileCompletionPill allowSnooze={false} />
@@ -751,91 +960,9 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
         />
       ) : null}
 
-      <Card variant="outlined" padding="md" style={styles.searchCard}>
-        <View style={[styles.searchInputWrap, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
-          <Icon name="search-outline" size={18} color={c.textMuted} />
-          <TextInput
-            value={settingsSearch}
-            onChangeText={setSettingsSearch}
-            placeholder={t("settings.searchPlaceholder", {
-              defaultValue: "Search settings, privacy, notifications, security...",
-            })}
-            placeholderTextColor={c.textMuted}
-            style={[styles.searchInput, { color: c.text }]}
-            returnKeyType="search"
-            autoCorrect={false}
-            autoCapitalize="none"
-          />
-          {settingsSearch ? (
-            <Pressable
-              onPress={() => setSettingsSearch("")}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t("common.clear", { defaultValue: "Clear search" })}
-            >
-              <Icon name="close-circle" size={18} color={c.textMuted} />
-            </Pressable>
-          ) : null}
-        </View>
-        {settingsSearch ? (
-          <Text style={[typography.caption, { color: c.textMuted, marginTop: 8 }]}>
-            {searchResults.length > 0
-              ? t("settings.searchResultsCount", {
-                  defaultValue: "{{count}} results",
-                  count: searchResults.length,
-                })
-              : t("settings.searchNoResults", {
-                  defaultValue: "No matching settings. Try words like privacy, language, wallet, or notifications.",
-                })}
-          </Text>
-        ) : null}
-        {settingsSearch.trim().length > 0 && suggestionRows.length > 0 ? (
-          <View style={styles.suggestionWrap}>
-            {suggestionRows.map((row) => (
-              <Pressable
-                key={`suggest-${row.key}`}
-                onPress={row.interactive === false ? undefined : row.onPress}
-                style={({ pressed }) => [
-                  styles.suggestionChip,
-                  { borderColor: c.border, backgroundColor: c.surface },
-                  pressed && row.interactive !== false && { opacity: 0.86 },
-                ]}
-                disabled={row.interactive === false}
-              >
-                <Icon name={row.icon} size={14} color={c.textMuted} />
-                <Text
-                  style={[typography.caption, { color: c.text, flexShrink: 1 }]}
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                >
-                  {row.title}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-      </Card>
-
-      {settingsSearch.trim() ? (
-        <Card variant="outlined" padding={0} style={styles.sectionCard}>
-          {searchResults.map((row, idx) => (
-            <React.Fragment key={row.key}>
-              {idx > 0 ? <Divider /> : null}
-              <ListRow
-                density="compact"
-                icon={row.icon}
-                title={row.title}
-                subtitle={row.subtitle}
-                onPress={row.onPress}
-                hideChevron={row.interactive === false}
-              />
-            </React.Fragment>
-          ))}
-        </Card>
-      ) : null}
-
       {isTrainer ? (
-        <SettingsAccordion label={t("settings.expertTools", { defaultValue: "Expert settings" })} defaultOpen>
+        <SettingsAccordion
+        onLayout={trackSection("expert")} label={t("settings.expertTools", { defaultValue: "Expert settings" })}>
         {isTrainer && (
           <>
             <ListRow
@@ -858,11 +985,11 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       ) : null}
 
       <SettingsAccordion
+        onLayout={trackSection("security")}
         label={t("settings.security")}
         summary={t("settings.securityHint", {
           defaultValue: "Devices, app unlock, and wallet",
         })}
-        defaultOpen
       >
         <ListRow
           density="compact"
@@ -927,7 +1054,8 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
         />
       </SettingsAccordion>
 
-      <SettingsAccordion label={t("settings.privacy")} summary={isPrivate ? t("settings.privateAccount") : undefined}>
+      <SettingsAccordion
+        onLayout={trackSection("privacy")} label={t("settings.privacy")} summary={t("settings.privacyHint", { defaultValue: "Who can see you and contact you." })}>
         <ListRow
           density="compact"
           icon="eye-off-outline"
@@ -1159,7 +1287,14 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       </SettingsAccordion>
 
       <SettingsAccordion
+        onLayout={trackSection("friendSharing")}
         label={t("friends.privacy.title", { defaultValue: "Friend content sharing" })}
+        summary={t("friends.privacy.sectionHint", {
+          defaultValue: "Control what friends can view or upload.",
+        })}
+        collapsible
+        open={friendSharingOpen}
+        onOpenChange={setFriendSharingOpen}
       >
         <ListRow
           density="compact"
@@ -1251,6 +1386,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       </SettingsAccordion>
 
       <SettingsAccordion
+        onLayout={trackSection("notifications")}
         label={t("settings.notificationsHeader", { defaultValue: "Notifications" })}
       >
         <ListRow
@@ -1300,6 +1436,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       </SettingsAccordion>
 
       <SettingsAccordion
+        onLayout={trackSection("appearance")}
         label={t("settings.appearance")}
         summary={
           themeMode === "system"
@@ -1309,36 +1446,20 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
               : t("settings.themeDark")
         }
       >
-        {(
-          [
-            ["system", t("settings.themeMatchSystem"), "phone-portrait-outline"],
-            ["light", t("settings.themeLight"), "sunny-outline"],
-            ["dark", t("settings.themeDark"), "moon-outline"],
-          ] as const
-        ).map(([id, label, icon], i) => (
-          <React.Fragment key={id}>
-            {i > 0 ? <Divider /> : null}
-            <ListRow
-              density="compact"
-              icon={icon}
-              title={label}
-              accessibilityLabel={t("settings.themeAccessibility", {
-                label,
-                selected: themeMode === id ? t("settings.themeSelectedSuffix") : "",
-              })}
-              rightAdornment={
-                themeMode === id ? (
-                  <Icon name="checkmark-circle" size={20} color={c.brandAccent} />
-                ) : (
-                  <Icon name="ellipse-outline" size={20} color={c.neutral300} />
-                )
-              }
-              onPress={() => setThemeMode(id as ThemeMode)}
-              haptic="select"
-              hideChevron
-            />
-          </React.Fragment>
-        ))}
+        <View style={{ padding: space.md }}>
+          <SegmentedControl<ThemeMode>
+            options={[
+              { key: "system", label: t("settings.themeSystemShort", { defaultValue: "System" }) },
+              { key: "light", label: t("settings.themeLightShort", { defaultValue: "Light" }) },
+              { key: "dark", label: t("settings.themeDarkShort", { defaultValue: "Dark" }) },
+            ]}
+            value={themeMode}
+            onChange={(mode) => {
+              haptics.select();
+              setThemeMode(mode);
+            }}
+          />
+        </View>
         <Divider />
         <ListRow
           density="compact"
@@ -1363,8 +1484,9 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       </SettingsAccordion>
 
       <SettingsAccordion
-        label={`${t("settings.storage")} · ${storagePlanLabel}`}
-        summary={t("settings.storagePlan")}
+        onLayout={trackSection("storage")}
+        label={t("settings.storage")}
+        summary={storagePlanLabel}
       >
         <ListRow
           density="compact"
@@ -1375,37 +1497,27 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
         />
       </SettingsAccordion>
 
-      <SettingsAccordion label={t("settings.regionalTitle")} summary={tzDraft}>
+      <SettingsAccordion
+        onLayout={trackSection("regional")} label={t("settings.regionalTitle")} summary={tzDraft}>
         <ListRow
           density="compact"
           icon="globe-outline"
           title={t("settings.timezone")}
           subtitle={tzDraft}
           onPress={() => setTzOpen(true)}
+          rightAdornment={regionalBusy ? <ActivityIndicator size="small" color={c.brandAccent} /> : undefined}
         />
-        {regionalDirty ? (
-          <>
-            <Divider />
-            <View style={{ padding: space.md }}>
-              <Button
-                label={t("settings.saveRegional")}
-                leftIcon="save-outline"
-                loading={regionalBusy}
-                onPress={() => void saveRegional()}
-              />
-            </View>
-          </>
-        ) : null}
       </SettingsAccordion>
 
       <TimeZoneSearchModal
         visible={tzOpen}
         selectedId={tzDraft}
         onClose={() => setTzOpen(false)}
-        onConfirm={(iana) => setTzDraft(iana)}
+        onConfirm={(iana) => void saveRegional(iana)}
       />
 
-      <SettingsAccordion label={t("settings.legalMore", { defaultValue: "Legal & more" })}>
+      <SettingsAccordion
+        onLayout={trackSection("support")} label={t("settings.legalMore", { defaultValue: "Legal & more" })}>
         {supportRows.map((row, idx) => (
           <React.Fragment key={row.label}>
             {idx > 0 ? <Divider /> : null}
@@ -1414,7 +1526,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
         ))}
       </SettingsAccordion>
 
-      <Card variant="outlined" padding={0} style={styles.sectionCard}>
+      <SettingsAccordion label={t("settings.sessionSection", { defaultValue: "Session" })}>
         <ListRow
           density="compact"
           icon="log-out-outline"
@@ -1433,9 +1545,10 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
           onPress={handleSignOutAll}
           hideChevron
         />
-      </Card>
+      </SettingsAccordion>
 
-      <SettingsAccordion label={t("settings.dangerZone")}>
+      <SettingsAccordion
+        onLayout={trackSection("danger")} label={t("settings.dangerZone")}>
         <ListRow
           density="compact"
           icon="moon-outline"
@@ -1459,9 +1572,8 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
 
       <Text
         style={{
+          ...typography.caption,
           textAlign: "center",
-          fontSize: 12,
-          fontFamily: FONT_REGULAR,
           color: c.textMuted,
           paddingTop: space.sm,
         }}
@@ -1483,11 +1595,11 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
           label: DEVDUDES_LABEL,
         })}
       >
-        <Text style={{ fontSize: 12, fontFamily: FONT_REGULAR, color: c.textMuted }}>
+        <Text style={[typography.caption, { color: c.textMuted }]}>
           {t("settings.footerCreditPrefix", { defaultValue: "Made with " })}
         </Text>
-        <Text style={{ fontSize: 12, fontFamily: FONT_REGULAR }}>{"\u2764\uFE0F"}</Text>
-        <Text style={{ fontSize: 12, fontFamily: FONT_REGULAR, color: c.textMuted }}>
+        <Text style={typography.caption}>{"\u2764\uFE0F"}</Text>
+        <Text style={[typography.caption, { color: c.textMuted }]}>
           {t("settings.footerCreditBy", { defaultValue: " by " })}
         </Text>
         <Pressable
@@ -1502,10 +1614,8 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
         >
           <Text
             style={{
-              fontSize: 12,
-              fontFamily: FONT_BOLD,
+              ...typography.captionStrong,
               color: c.brandNavy,
-              fontWeight: "700",
               textDecorationLine: "underline",
             }}
           >
@@ -1513,6 +1623,8 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
           </Text>
         </Pressable>
       </View>
+        </>
+      )}
 
 
 

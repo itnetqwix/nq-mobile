@@ -99,8 +99,8 @@ export function TimeZoneSearchModal({ visible, selectedId, onClose, onConfirm }:
                 >
                   <Text
                     style={[
-                      typography.bodySm,
-                      { color: on ? c.brandNavy : c.text, fontWeight: on ? "700" : "400" },
+                      on ? typography.labelStrong : typography.bodySm,
+                      { color: on ? c.brandNavy : c.text },
                     ]}
                     numberOfLines={1}
                   >
@@ -117,7 +117,7 @@ export function TimeZoneSearchModal({ visible, selectedId, onClose, onConfirm }:
               onPress={onClose}
               style={[styles.btnGhost, { backgroundColor: c.surfaceMuted }]}
             >
-              <Text style={[typography.bodyMd, { fontWeight: "700", color: c.textSecondary }]}>
+              <Text style={[typography.bodyMdStrong, { color: c.textSecondary }]}>
                 {t("common.cancel")}
               </Text>
             </Pressable>
@@ -128,7 +128,7 @@ export function TimeZoneSearchModal({ visible, selectedId, onClose, onConfirm }:
               }}
               style={[styles.btnPrimary, { backgroundColor: c.brandNavy }]}
             >
-              <Text style={[typography.bodyMd, { fontWeight: "700", color: c.brandTextOn }]}>
+              <Text style={[typography.bodyMdStrong, { color: c.brandTextOn }]}>
                 {t("common.done")}
               </Text>
             </Pressable>

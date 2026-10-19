@@ -269,8 +269,8 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
     label: "Reviews",
     icon: "star-outline",
     target: { kind: "shell", surfaceId: "trainerReviews" },
-    surfaces: ["drawer"],
-    drawerSection: "expert",
+    // Not a sidebar item: reached from the home rating chip and Insights.
+    surfaces: [],
     roles: [AccountType.TRAINER],
   },
   {

@@ -1,6 +1,5 @@
 import { StyleSheet } from "react-native";
 import { radii, space, typography, useThemedStyles } from "../../../theme";
-import { FONT_BOLD, FONT_EXTRABOLD } from "../../../theme/fonts";
 
 export function useSettingsStyles() {
   return useThemedStyles((palette) =>
@@ -9,13 +8,7 @@ export function useSettingsStyles() {
         paddingBottom: space.sm,
         gap: 4,
       },
-      pageTitle: {
-        fontSize: 24,
-        lineHeight: 30,
-        fontFamily: FONT_EXTRABOLD,
-        fontWeight: "800",
-        color: palette.brandNavy ?? palette.text,
-      },
+      pageTitle: { ...typography.titleLg, color: palette.text },
       pageSub: { ...typography.bodySm, color: palette.textMuted, lineHeight: 20 },
       profileHeroCard: {
         backgroundColor: palette.surfaceElevated,
@@ -49,14 +42,14 @@ export function useSettingsStyles() {
         padding: 2,
       },
       profileHeroText: { flex: 1 },
-      profileHeroName: { ...typography.titleMd, fontFamily: FONT_BOLD, fontWeight: "700" },
+      profileHeroName: { ...typography.titleMd },
       profileHeroEmail: { ...typography.bodySm, marginTop: 2 },
       profileHeroEditRow: {
         flexDirection: "row",
         alignItems: "center",
         marginTop: 6,
       },
-      profileHeroEditLabel: { ...typography.caption, fontFamily: FONT_BOLD, fontWeight: "700" },
+      profileHeroEditLabel: { ...typography.captionStrong },
       balanceRow: {
         flexDirection: "row",
         gap: space.sm,
@@ -83,39 +76,9 @@ export function useSettingsStyles() {
       },
       balanceText: { flex: 1 },
       balanceLabel: { ...typography.caption },
-      balanceValue: { ...typography.bodyMd, fontFamily: FONT_BOLD, fontWeight: "700", marginTop: 2 },
+      balanceValue: { ...typography.bodyMdStrong, marginTop: 2 },
       sectionCard: { marginBottom: space.sm },
-      searchCard: { marginBottom: space.sm },
-      searchInputWrap: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.sm,
-        borderWidth: 1,
-        borderRadius: radii.pill,
-        paddingHorizontal: space.sm,
-        minHeight: 42,
-      },
-      searchInput: {
-        flex: 1,
-        ...typography.bodyMd,
-        paddingVertical: 0,
-      },
-      suggestionWrap: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 8,
-        marginTop: 10,
-      },
-      suggestionChip: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        borderWidth: 1,
-        borderRadius: 999,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        maxWidth: "100%",
-      },
+      searchWrap: { marginBottom: space.md },
       rightAdornmentRow: {
         flexDirection: "row",
         alignItems: "center",
@@ -133,8 +96,7 @@ export function useSettingsStyles() {
         gap: space.sm,
       },
       friendOverrideName: {
-        ...typography.bodyMd,
-        fontFamily: FONT_BOLD, fontWeight: "700",
+        ...typography.bodyMdStrong,
         color: palette.text,
       },
       friendOverrideHint: {

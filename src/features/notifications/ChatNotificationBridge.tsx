@@ -5,6 +5,8 @@ import { useAuth } from "../auth/context/AuthContext";
 import { useNotifications, NOTIFICATION_TYPES } from "./NotificationContext";
 import { queryKeys } from "../../lib/queryKeys";
 import { useSocket } from "../socket/SocketContext";
+import { useChatReconnectSync } from "../chats/hooks/useChatReconnectSync";
+import { upsertMessageInCache } from "../chats/lib/chatCacheSync";
 import { getActiveChatConversation } from "../chats/lib/activeChatConversation";
 import { bumpConversationOnIncoming } from "../chats/lib/chatUnreadCache";
 import { isEncryptedChatContent } from "../chats/crypto/chatEncryption";
@@ -36,12 +38,22 @@ function messagePreview(msg: Record<string, unknown>): string {
  * toast (sender name + preview) when a message arrives outside the open chat.
  */
 export function ChatNotificationBridge() {
-  const { socket } = useSocket();
+  const { socket, isConnected } = useSocket();
   const { user } = useAuth();
   const { pushLocalToast } = useNotifications();
   const queryClient = useQueryClient();
   const currentUserId = String(user?._id ?? "");
   const recentIdsRef = useRef<Map<string, number>>(new Map());
+  const invalidateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useChatReconnectSync(isConnected, !!currentUserId);
+
+  useEffect(
+    () => () => {
+      if (invalidateTimerRef.current) clearTimeout(invalidateTimerRef.current);
+    },
+    []
+  );
 
   useEffect(() => {
     if (!socket || !currentUserId) return;
@@ -74,12 +86,13 @@ export function ChatNotificationBridge() {
         // badge (and app icon) blip +1 until the next refetch corrected it.
         countUnread: !onScreen,
       });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
-      if (messageId) {
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.chats.messages(conversationId),
-        });
-      }
+      // Patch the loaded thread directly; refetch the inbox only once per burst, as reconciliation.
+      if (msg._id) upsertMessageInCache(queryClient, conversationId, msg as any);
+      if (invalidateTimerRef.current) clearTimeout(invalidateTimerRef.current);
+      invalidateTimerRef.current = setTimeout(() => {
+        invalidateTimerRef.current = null;
+        void queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
+      }, 1500);
 
       if (onScreen) return;
 

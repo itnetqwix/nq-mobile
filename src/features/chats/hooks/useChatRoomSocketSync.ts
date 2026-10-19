@@ -2,6 +2,8 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { Socket } from "socket.io-client";
 import { mergeOutgoingStatus } from "../lib/chatDeliveryState";
+import { upsertMessageInCache } from "../lib/chatCacheSync";
+import { upsertMessage } from "../lib/chatMessageUpsert";
 import type { ChatMessage, SenderRef } from "../lib/chatMessageModel";
 import {
   flushOfflineChatQueue,
@@ -93,18 +95,9 @@ export function useChatRoomSocketSync({
 
     const handleReceive = (msg: any) => {
       if (msg?.conversationId !== conversationId) return;
-      setLocalMessages((prev) => {
-        if (prev.some((m) => m._id === msg._id)) return prev;
-        if (msg?.clientMessageId && prev.some((m) => m._id === msg.clientMessageId)) {
-          return prev.map((m) =>
-            m._id === msg.clientMessageId
-              ? { ...msg, status: msg.status ?? "sent", pending: false }
-              : m
-          );
-        }
-        return [...prev, msg];
-      });
-      queryClient.invalidateQueries({ queryKey: messagesKey });
+      // Patch both caches in place; the old code refetched the whole page for every message.
+      setLocalMessages((prev) => upsertMessage(prev, msg));
+      upsertMessageInCache(queryClient, conversationId, msg);
       if (msg?.senderId && String(msg.senderId) !== currentUserId && msg?._id) {
         socket.emit("CHAT_DELIVERED", {
           messageIds: [String(msg._id)],
@@ -245,7 +238,7 @@ export function useChatRoomSocketSync({
           { ...msg, status: "sent", pending: false },
         ];
       });
-      queryClient.invalidateQueries({ queryKey: messagesKey });
+      upsertMessageInCache(queryClient, conversationId, msg);
       queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
     });
     return unsub;

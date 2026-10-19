@@ -3,12 +3,14 @@
     "cancel": "Cancel",
     "done": "Done",
     "close": "Close",
-    "back": "Back",
+    "back": "رجوع",
     "loading": "Loading…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
     "error": "Error",
-    "ok": "OK"
+    "ok": "OK",
+    "openMenu": "فتح القائمة",
+    "action": "إجراء"
   },
   "nav": {
     "dashboard": "لوحة التحكم",
@@ -172,7 +174,14 @@
     "privacyUpdateError": "Could not update private account setting.",
     "notificationsAlertTitle": "Notifications",
     "notificationsUpdateError": "Could not save notification preferences.",
-    "biometricsDefault": "Biometrics"
+    "biometricsDefault": "Biometrics",
+    "searchNoResultsTitle": "لا توجد إعدادات مطابقة",
+    "sessionSection": "الجلسة",
+    "privacyHint": "من يمكنه رؤيتك والتواصل معك.",
+    "accountSection": "الحساب",
+    "themeSystemShort": "النظام",
+    "themeLightShort": "فاتح",
+    "themeDarkShort": "داكن"
   },
   "storage": {
     "title": "Storage",
@@ -233,7 +242,15 @@
     "uploadingThumbnail": "Uploading thumbnail…",
     "preparingUpload": "Preparing upload…",
     "keepAppOpen": "Keep the app open until the upload completes.",
-    "uploadToLocker": "Upload to locker"
+    "uploadToLocker": "Upload to locker",
+    "chips": {
+      "upload": "رفع",
+      "gamePlans": "خطط اللعب",
+      "recordings": "التسجيلات",
+      "uploadA11y": "فتح رفع الفيديو",
+      "gamePlansA11y": "فتح خطط اللعب",
+      "recordingsA11y": "فتح تسجيلات الجلسات"
+    }
   },
   "chats": {
     "archived": "Archived",
@@ -699,7 +716,10 @@
     "couldNotReport": "Could not submit report.",
     "couldNotOpenChat": "Could not open chat — no conversation returned.",
     "friendDefault": "Friend",
-    "userDefault": "User"
+    "userDefault": "User",
+    "privacy": {
+      "sectionHint": "تحكّم فيما يمكن لأصدقائك عرضه أو رفعه."
+    }
   },
   "dashboardHome": {
     "greeting": "Hello, {{name}}",
@@ -907,7 +927,25 @@
     "emptyTab": "No {{tab}} sessions",
     "emptyUpcomingDescription": "Your booked sessions will appear here.",
     "emptyDateHint": "Tap a different date or 'All' to see all sessions.",
-    "emptyTabDescription": "No {{tab}} sessions found."
+    "emptyTabDescription": "No {{tab}} sessions found.",
+    "status": {
+      "booked": "قيد الانتظار",
+      "confirmed": "مؤكدة",
+      "completed": "مكتملة",
+      "cancelled": "ملغاة",
+      "upcoming": "القادمة"
+    },
+    "today": "اليوم",
+    "tomorrow": "غدًا",
+    "dayUnknown": "التاريخ قيد التأكيد",
+    "moreActions": "المزيد من الإجراءات",
+    "errorTitle": "تعذّر تحميل الجلسات",
+    "errorBody": "تحقق من اتصالك وحاول مرة أخرى.",
+    "refreshFailed": "تعذّر التحديث — تُعرض آخر جلساتك",
+    "calendar": {
+      "hasSessions": "فيه جلسات"
+    },
+    "details": "التفاصيل"
   },
   "community": {
     "memberDefault": "Member",
@@ -930,7 +968,31 @@
     "no": "No",
     "remove": "Remove",
     "errorGeneric": "Something went wrong.",
-    "openChatError": "Could not open chat."
+    "openChatError": "Could not open chat.",
+    "pageTitle": "NQ Community",
+    "pageSub": "{{online}} نشط الآن · {{members}} عضو",
+    "inviteFriends": "دعوة",
+    "statOnline": "متصل",
+    "statExperts": "الخبراء",
+    "statFriends": "الأصدقاء",
+    "statRequests": "الطلبات",
+    "featuredCoaches": "خبراء مميزون",
+    "activeNetwork": "أصدقاؤك ({{count}})",
+    "liveNow": "مباشر الآن ({{count}})",
+    "discoverPeers": "اكتشف ({{count}})",
+    "connect": "تواصل",
+    "accept": "قبول",
+    "message": "رسالة",
+    "errorTitle": "تعذّر تحميل الأعضاء",
+    "errorDescription": "تحقق من اتصالك وحاول مرة أخرى.",
+    "emptyFriendsTitle": "لا يوجد أصدقاء بعد",
+    "emptyFriendsDescription": "تواصل مع الأعضاء وسيظهرون هنا.",
+    "clearFilters": "مسح البحث والفلاتر",
+    "cancelRequestA11y": "إلغاء طلب الصداقة",
+    "messageA11y": "إرسال رسالة إلى {{name}}",
+    "removeA11y": "إزالة {{name}} من الأصدقاء",
+    "statusFriends": "صديق",
+    "statusRequested": "تم الطلب"
   },
   "instantBooking": {
     "trainerDefault": "Expert",
@@ -1230,5 +1292,56 @@
       "bookingFailedPaidTitle": "تم حجز الموعد بعد الدفع",
       "bookingFailedPaidBody": "تم حجز هذا الوقت للتو. تم استرداد دفعة بطاقتك تلقائياً — اختر موعداً آخر."
     }
+  },
+  "trainerInsights": {
+    "rangeShort": {
+      "d7": "7 أيام",
+      "d30": "30 يومًا",
+      "d90": "90 يومًا",
+      "d180": "6 أشهر",
+      "d365": "سنة"
+    },
+    "updatedAt": "تم التحديث في {{time}}",
+    "loadingRange": "جارٍ تحميل {{range}}…",
+    "refreshFailedTitle": "تعذّر التحديث — تُعرض آخر أرقامك",
+    "emptyTitle": "لا يوجد نشاط بعد",
+    "emptyBody": "عندما يطّلع الهواة على ملفك ويحجزون، ستظهر أرقامك هنا.",
+    "unlockTitle": "المزيد مع باقة أعلى",
+    "deltaFlat": "لا تغيير",
+    "deltaNew": "جديد",
+    "a11y": {
+      "up": "{{metric}} ارتفع {{pct}} بالمئة مقارنة بالفترة السابقة",
+      "down": "{{metric}} انخفض {{pct}} بالمئة مقارنة بالفترة السابقة",
+      "flat": "{{metric}}: لا تغيير مقارنة بالفترة السابقة",
+      "none": "{{metric}}: لا يوجد ما يمكن مقارنته بعد"
+    },
+    "barReadout": "{{label}}: {{value}}",
+    "barHint": "اضغط على عمود لرؤية قيمته.",
+    "openReviews": "فتح تقييماتك"
+  },
+  "softGate": {
+    "sessionsTitle": "الجلسات",
+    "chatsTitle": "المحادثات",
+    "captureTitle": "التصوير",
+    "subtitle": "يُفتح بعد تأكيد ملفك الشخصي."
+  },
+  "reviews": {
+    "needsReply": "بحاجة إلى رد",
+    "reply": "رد",
+    "addReply": "إضافة رد",
+    "errorTitle": "تعذّر تحميل تقييماتك",
+    "errorBody": "تحقق من اتصالك وحاول مرة أخرى.",
+    "filter": {
+      "all": "الكل",
+      "needsReply": "بحاجة إلى رد",
+      "positive": "4–5 نجوم",
+      "critical": "1–3 نجوم"
+    },
+    "showingStar": "عرض تقييمات {{star}} نجوم",
+    "clearFilter": "مسح",
+    "clearFilters": "مسح الفلاتر",
+    "emptyFilteredTitle": "لا توجد تقييمات مطابقة",
+    "emptyFilteredBody": "جرّب فلترًا آخر لرؤية المزيد من تقييماتك.",
+    "filterStarA11y": "تقييمات {{star}} نجوم: {{count}}"
   }
 }

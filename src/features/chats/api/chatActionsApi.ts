@@ -1,5 +1,6 @@
 import { apiClient } from "../../../api/client";
 import { API_ROUTES } from "../../../config/apiRoutes";
+import { newClientMessageId } from "../lib/chatClientId";
 
 export async function editChatMessage(messageId: string, content: string) {
   const res = await apiClient.post(API_ROUTES.chat.editMessage, { messageId, content });
@@ -125,9 +126,11 @@ export async function reactToMessage(messageId: string, emoji: string) {
 
 export async function forwardChatMessage(
   messageId: string,
-  targets: Array<{ conversationId?: string; otherUserId?: string }>
+  targets: Array<{ conversationId?: string; otherUserId?: string }>,
+  /** Same id on a retry makes the server dedupe instead of forwarding twice. */
+  requestId: string = newClientMessageId()
 ) {
-  const res = await apiClient.post(API_ROUTES.chat.forward, { messageId, targets });
+  const res = await apiClient.post(API_ROUTES.chat.forward, { messageId, targets, requestId });
   return res.data?.data ?? res.data?.result ?? res.data;
 }
 
@@ -154,11 +157,13 @@ export async function fetchChatMessagesPage(
   page = 1,
   limit = CHAT_MESSAGES_PAGE_SIZE,
   /** Pass false while the thread isn't visible so the fetch doesn't send read receipts. */
-  markRead = true
+  markRead = true,
+  /** Cursor: only messages older than this message id. Preferred over `page` for older history. */
+  before?: string | null
 ): Promise<ChatMessageRow[]> {
-  const res = await apiClient.get(API_ROUTES.chat.messages(conversationId), {
-    params: markRead ? { page, limit } : { page, limit, markRead: 0 },
-  });
+  const params: Record<string, unknown> = before ? { before, limit } : { page, limit };
+  if (!markRead) params.markRead = 0;
+  const res = await apiClient.get(API_ROUTES.chat.messages(conversationId), { params });
   const body = (res as any)?.data ?? res;
   return (body?.data ?? body?.result ?? []) as ChatMessageRow[];
 }
@@ -264,4 +269,28 @@ export async function createOrGetConversation(userId: string): Promise<string | 
 export async function fetchChatPolicy(partnerId: string): Promise<any | undefined> {
   const res = await apiClient.get(API_ROUTES.chat.policy(partnerId));
   return (res as any)?.data?.data ?? (res as any)?.data;
+}
+
+export type ChatSyncResult = {
+  reset: boolean;
+  serverTime: string;
+  conversations: Array<Record<string, unknown>>;
+  messages: Array<Record<string, unknown>>;
+  hasMore: boolean;
+  nextSince: string | null;
+};
+
+/** Everything that changed since `since` (new, edited, deleted, receipts); powers reconnect resync. */
+export async function fetchChatSync(since: string, limit = 300): Promise<ChatSyncResult> {
+  const res = await apiClient.get(API_ROUTES.chat.sync, { params: { since, limit } });
+  const body = (res as any)?.data ?? res;
+  const data = body?.data ?? body?.result ?? {};
+  return {
+    reset: !!data.reset,
+    serverTime: String(data.serverTime ?? new Date().toISOString()),
+    conversations: data.conversations ?? [],
+    messages: data.messages ?? [],
+    hasMore: !!data.hasMore,
+    nextSince: data.nextSince ? String(data.nextSince) : null,
+  };
 }

@@ -274,14 +274,9 @@ function useStyles() {
         paddingHorizontal: space.md,
         paddingTop: space.md,
         paddingBottom: space.sm,
-        gap: 4,
+        gap: space.xs,
       },
-      pageTitle: {
-        fontSize: 24,
-        lineHeight: 30,
-        fontWeight: "800",
-        color: c.brandNavy ?? c.text,
-      },
+      pageTitle: { ...typography.titleLg, color: c.text },
       pageSub: { ...typography.bodySm, color: c.textMuted, lineHeight: 20 },
 
       header: {
@@ -298,12 +293,7 @@ function useStyles() {
         borderWidth: 1,
         borderColor: c.border,
       },
-      headerTitle: {
-        ...typography.titleSm,
-        color: c.brandNavy,
-        fontSize: 18,
-        fontWeight: "800",
-      },
+      headerTitle: { ...typography.titleSm, color: c.text },
 
       listContent: { padding: space.md },
       listEmptyGrow: { flexGrow: 1, padding: space.md },
@@ -313,8 +303,7 @@ function useStyles() {
         ...typography.subtitle,
         color: c.brandNavy ?? c.text,
         marginBottom: 8,
-        marginTop: 4,
-        fontWeight: "700",
+        marginTop: space.xs,
       },
       slotCard: {
         flexDirection: "row",
@@ -327,14 +316,13 @@ function useStyles() {
         borderWidth: 1,
         borderColor: c.border,
       },
-      slotTime: { flex: 1, ...typography.subtitle, color: c.textSecondary, fontWeight: "600" },
+      slotTime: { flex: 1, ...typography.subtitle, color: c.textSecondary },
 
       calendarSection: { gap: space.md, marginBottom: space.sm },
       weeklyHeading: {
         ...typography.subtitle,
         color: c.brandNavy ?? c.text,
         marginTop: space.xs,
-        fontWeight: "700",
       },
 
       segmentBody: { flex: 1 },

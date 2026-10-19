@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   guestBanner: { marginBottom: space.md },
   guestBannerRow: { flexDirection: "row", gap: space.md, marginBottom: space.md },
   guestBannerCopy: { flex: 1, gap: 4 },
-  guestBannerTitle: { ...typography.titleSm, fontWeight: "800" },
+  guestBannerTitle: { ...typography.titleSm },
   guestBannerBody: { ...typography.bodySm, lineHeight: 20 },
   authCtas: { gap: space.sm },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: 52 },
@@ -261,5 +261,5 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   credit: { ...typography.caption },
-  creditLink: { ...typography.caption, fontWeight: "700", textDecorationLine: "underline" },
+  creditLink: { ...typography.captionStrong, textDecorationLine: "underline" },
 });

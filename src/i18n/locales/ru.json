@@ -3,12 +3,14 @@
     "cancel": "Cancel",
     "done": "Done",
     "close": "Close",
-    "back": "Back",
+    "back": "Назад",
     "loading": "Loading…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
     "error": "Error",
-    "ok": "OK"
+    "ok": "OK",
+    "openMenu": "Открыть меню",
+    "action": "Действие"
   },
   "nav": {
     "dashboard": "Главная",
@@ -172,7 +174,14 @@
     "privacyUpdateError": "Could not update private account setting.",
     "notificationsAlertTitle": "Notifications",
     "notificationsUpdateError": "Could not save notification preferences.",
-    "biometricsDefault": "Biometrics"
+    "biometricsDefault": "Biometrics",
+    "searchNoResultsTitle": "Подходящих настроек нет",
+    "sessionSection": "Сеанс",
+    "privacyHint": "Кто может видеть вас и связываться с вами.",
+    "accountSection": "Аккаунт",
+    "themeSystemShort": "Система",
+    "themeLightShort": "Светлая",
+    "themeDarkShort": "Тёмная"
   },
   "storage": {
     "title": "Storage",
@@ -233,7 +242,15 @@
     "uploadingThumbnail": "Uploading thumbnail…",
     "preparingUpload": "Preparing upload…",
     "keepAppOpen": "Keep the app open until the upload completes.",
-    "uploadToLocker": "Upload to locker"
+    "uploadToLocker": "Upload to locker",
+    "chips": {
+      "upload": "Загрузить",
+      "gamePlans": "Игровые планы",
+      "recordings": "Записи",
+      "uploadA11y": "Открыть загрузку видео",
+      "gamePlansA11y": "Открыть игровые планы",
+      "recordingsA11y": "Открыть записи сеансов"
+    }
   },
   "chats": {
     "archived": "Archived",
@@ -699,7 +716,10 @@
     "couldNotReport": "Could not submit report.",
     "couldNotOpenChat": "Could not open chat — no conversation returned.",
     "friendDefault": "Friend",
-    "userDefault": "User"
+    "userDefault": "User",
+    "privacy": {
+      "sectionHint": "Что друзья могут просматривать и загружать."
+    }
   },
   "dashboardHome": {
     "greeting": "Hello, {{name}}",
@@ -907,7 +927,25 @@
     "emptyTab": "No {{tab}} sessions",
     "emptyUpcomingDescription": "Your booked sessions will appear here.",
     "emptyDateHint": "Tap a different date or 'All' to see all sessions.",
-    "emptyTabDescription": "No {{tab}} sessions found."
+    "emptyTabDescription": "No {{tab}} sessions found.",
+    "status": {
+      "booked": "Ожидает",
+      "confirmed": "Подтверждено",
+      "completed": "Завершено",
+      "cancelled": "Отменено",
+      "upcoming": "Предстоящие"
+    },
+    "today": "Сегодня",
+    "tomorrow": "Завтра",
+    "dayUnknown": "Дата уточняется",
+    "moreActions": "Другие действия",
+    "errorTitle": "Не удалось загрузить сеансы",
+    "errorBody": "Проверьте подключение и повторите попытку.",
+    "refreshFailed": "Не удалось обновить — показаны последние сеансы",
+    "calendar": {
+      "hasSessions": "есть сеансы"
+    },
+    "details": "Подробнее"
   },
   "community": {
     "memberDefault": "Member",
@@ -930,7 +968,31 @@
     "no": "No",
     "remove": "Remove",
     "errorGeneric": "Something went wrong.",
-    "openChatError": "Could not open chat."
+    "openChatError": "Could not open chat.",
+    "pageTitle": "NQ Community",
+    "pageSub": "Сейчас активны: {{online}} · Участников: {{members}}",
+    "inviteFriends": "Пригласить",
+    "statOnline": "Онлайн",
+    "statExperts": "Эксперты",
+    "statFriends": "Друзья",
+    "statRequests": "Запросы",
+    "featuredCoaches": "Рекомендуемые эксперты",
+    "activeNetwork": "Ваши друзья ({{count}})",
+    "liveNow": "В эфире ({{count}})",
+    "discoverPeers": "Обзор ({{count}})",
+    "connect": "Добавить",
+    "accept": "Принять",
+    "message": "Написать",
+    "errorTitle": "Не удалось загрузить участников",
+    "errorDescription": "Проверьте подключение и повторите попытку.",
+    "emptyFriendsTitle": "Друзей пока нет",
+    "emptyFriendsDescription": "Добавляйте участников, и они появятся здесь.",
+    "clearFilters": "Сбросить поиск и фильтры",
+    "cancelRequestA11y": "Отменить запрос в друзья",
+    "messageA11y": "Написать {{name}}",
+    "removeA11y": "Удалить {{name}} из друзей",
+    "statusFriends": "Друг",
+    "statusRequested": "Запрос отправлен"
   },
   "instantBooking": {
     "trainerDefault": "Expert",
@@ -1230,5 +1292,56 @@
       "bookingFailedPaidTitle": "Слот занят после оплаты",
       "bookingFailedPaidBody": "Это время только что забронировали. Платёж по карте автоматически возвращён — выберите другой слот."
     }
+  },
+  "trainerInsights": {
+    "rangeShort": {
+      "d7": "7 д",
+      "d30": "30 д",
+      "d90": "90 д",
+      "d180": "6 мес",
+      "d365": "1 г"
+    },
+    "updatedAt": "Обновлено в {{time}}",
+    "loadingRange": "Загрузка: {{range}}…",
+    "refreshFailedTitle": "Не удалось обновить — показаны последние данные",
+    "emptyTitle": "Пока нет активности",
+    "emptyBody": "Когда любители откроют ваш профиль и запишутся, здесь появятся цифры.",
+    "unlockTitle": "Больше на старших тарифах",
+    "deltaFlat": "Без изменений",
+    "deltaNew": "Новое",
+    "a11y": {
+      "up": "{{metric}}: рост на {{pct}} процентов по сравнению с прошлым периодом",
+      "down": "{{metric}}: снижение на {{pct}} процентов по сравнению с прошлым периодом",
+      "flat": "{{metric}}: без изменений по сравнению с прошлым периодом",
+      "none": "{{metric}}: пока нечего сравнивать"
+    },
+    "barReadout": "{{label}}: {{value}}",
+    "barHint": "Нажмите на столбец, чтобы увидеть значение.",
+    "openReviews": "Открыть ваши отзывы"
+  },
+  "softGate": {
+    "sessionsTitle": "Сеансы",
+    "chatsTitle": "Чаты",
+    "captureTitle": "Съёмка",
+    "subtitle": "Станет доступно после подтверждения профиля."
+  },
+  "reviews": {
+    "needsReply": "Нужен ответ",
+    "reply": "Ответить",
+    "addReply": "Добавить ответ",
+    "errorTitle": "Не удалось загрузить отзывы",
+    "errorBody": "Проверьте подключение и повторите попытку.",
+    "filter": {
+      "all": "Все",
+      "needsReply": "Нужен ответ",
+      "positive": "4–5 звёзд",
+      "critical": "1–3 звезды"
+    },
+    "showingStar": "Показаны отзывы с оценкой {{star}}",
+    "clearFilter": "Сбросить",
+    "clearFilters": "Сбросить фильтры",
+    "emptyFilteredTitle": "Подходящих отзывов нет",
+    "emptyFilteredBody": "Попробуйте другой фильтр, чтобы увидеть больше отзывов.",
+    "filterStarA11y": "Отзывы с оценкой {{star}}: {{count}}"
   }
 }

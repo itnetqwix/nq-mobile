@@ -103,7 +103,7 @@ export function MainTabs() {
         {(props) => (
           <TabSwipeShell tabIndex={1}>
             {softGate ? (
-              <SoftGateLockedScreen title="Sessions" subtitle="Unlocks when your profile is confirmed." />
+              <SoftGateLockedScreen title={i18n.t("softGate.sessionsTitle", { defaultValue: "Sessions" })} subtitle={i18n.t("softGate.subtitle", { defaultValue: "Unlocks when your profile is confirmed." })} />
             ) : isGuest ? (
               <GuestTabGateScreen
                 icon="time-outline"
@@ -127,7 +127,7 @@ export function MainTabs() {
         {(props) => (
           <TabSwipeShell tabIndex={2}>
             {softGate ? (
-              <SoftGateLockedScreen title="Chats" subtitle="Unlocks when your profile is confirmed." />
+              <SoftGateLockedScreen title={i18n.t("softGate.chatsTitle", { defaultValue: "Chats" })} subtitle={i18n.t("softGate.subtitle", { defaultValue: "Unlocks when your profile is confirmed." })} />
             ) : isGuest ? (
               <GuestTabGateScreen
                 icon="chatbubbles-outline"
@@ -207,7 +207,7 @@ export function MainTabs() {
         {() => (
           <TabBarSceneInset>
             {softGate ? (
-              <SoftGateLockedScreen title="Capture" subtitle="Unlocks when your profile is confirmed." />
+              <SoftGateLockedScreen title={i18n.t("softGate.captureTitle", { defaultValue: "Capture" })} subtitle={i18n.t("softGate.subtitle", { defaultValue: "Unlocks when your profile is confirmed." })} />
             ) : (
               <CaptureNavigator />
             )}

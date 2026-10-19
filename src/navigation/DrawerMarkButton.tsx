@@ -2,12 +2,14 @@ import { DrawerActions, useNavigation } from "@react-navigation/native";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { haptics } from "../lib/haptics";
-import { useThemeColors } from "../theme";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { layout, useThemeColors } from "../theme";
 
 /** Opens the drawer; shows a compact 3-line hamburger icon. */
 export function DrawerMarkButton() {
   const navigation = useNavigation();
   const c = useThemeColors();
+  const { t } = useAppTranslation();
 
   return (
     <Pressable
@@ -17,7 +19,7 @@ export function DrawerMarkButton() {
       }}
       style={({ pressed }) => [styles.hit, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel="Open menu"
+      accessibilityLabel={t("common.openMenu", { defaultValue: "Open menu" })}
       hitSlop={8}
     >
       <View style={styles.lines}>
@@ -33,7 +35,8 @@ const styles = StyleSheet.create({
   hit: {
     justifyContent: "center",
     alignItems: "center",
-    padding: 8,
+    minWidth: layout.minTapTarget,
+    minHeight: layout.minTapTarget,
   },
   pressed: { opacity: 0.6 },
   lines: {

@@ -65,7 +65,11 @@ export function AppScreenHeader(props: Props) {
           {TitleComponent ? (
             <TitleComponent />
           ) : (
-            <Text style={[styles.title, { color: c.headerTitle }]} numberOfLines={1}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, { color: c.headerTitle }]}
+              numberOfLines={1}
+            >
               {titleText}
             </Text>
           )}
@@ -108,9 +112,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   title: {
-    ...typography.subtitle,
-    fontSize: 17,
-    fontWeight: "700",
+    ...typography.titleSm,
     textAlign: "center",
   },
 });

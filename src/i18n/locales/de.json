@@ -3,12 +3,14 @@
     "cancel": "Cancel",
     "done": "Done",
     "close": "Close",
-    "back": "Back",
+    "back": "Zurück",
     "loading": "Loading…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
     "error": "Error",
-    "ok": "OK"
+    "ok": "OK",
+    "openMenu": "Menü öffnen",
+    "action": "Aktion"
   },
   "nav": {
     "dashboard": "Übersicht",
@@ -172,7 +174,14 @@
     "privacyUpdateError": "Could not update private account setting.",
     "notificationsAlertTitle": "Notifications",
     "notificationsUpdateError": "Could not save notification preferences.",
-    "biometricsDefault": "Biometrics"
+    "biometricsDefault": "Biometrics",
+    "searchNoResultsTitle": "Keine passenden Einstellungen",
+    "sessionSection": "Sitzung",
+    "privacyHint": "Wer dich sehen und kontaktieren kann.",
+    "accountSection": "Konto",
+    "themeSystemShort": "System",
+    "themeLightShort": "Hell",
+    "themeDarkShort": "Dunkel"
   },
   "storage": {
     "title": "Storage",
@@ -233,7 +242,15 @@
     "uploadingThumbnail": "Uploading thumbnail…",
     "preparingUpload": "Preparing upload…",
     "keepAppOpen": "Keep the app open until the upload completes.",
-    "uploadToLocker": "Upload to locker"
+    "uploadToLocker": "Upload to locker",
+    "chips": {
+      "upload": "Hochladen",
+      "gamePlans": "Spielpläne",
+      "recordings": "Aufnahmen",
+      "uploadA11y": "Video-Upload öffnen",
+      "gamePlansA11y": "Spielpläne öffnen",
+      "recordingsA11y": "Sitzungsaufnahmen öffnen"
+    }
   },
   "chats": {
     "archived": "Archived",
@@ -699,7 +716,10 @@
     "couldNotReport": "Could not submit report.",
     "couldNotOpenChat": "Could not open chat — no conversation returned.",
     "friendDefault": "Friend",
-    "userDefault": "User"
+    "userDefault": "User",
+    "privacy": {
+      "sectionHint": "Lege fest, was Freunde ansehen oder hochladen dürfen."
+    }
   },
   "dashboardHome": {
     "greeting": "Hello, {{name}}",
@@ -907,7 +927,25 @@
     "emptyTab": "No {{tab}} sessions",
     "emptyUpcomingDescription": "Your booked sessions will appear here.",
     "emptyDateHint": "Tap a different date or 'All' to see all sessions.",
-    "emptyTabDescription": "No {{tab}} sessions found."
+    "emptyTabDescription": "No {{tab}} sessions found.",
+    "status": {
+      "booked": "Ausstehend",
+      "confirmed": "Bestätigt",
+      "completed": "Abgeschlossen",
+      "cancelled": "Storniert",
+      "upcoming": "Anstehend"
+    },
+    "today": "Heute",
+    "tomorrow": "Morgen",
+    "dayUnknown": "Termin offen",
+    "moreActions": "Weitere Aktionen",
+    "errorTitle": "Sitzungen konnten nicht geladen werden",
+    "errorBody": "Prüfe deine Verbindung und versuche es erneut.",
+    "refreshFailed": "Aktualisierung fehlgeschlagen — letzte Sitzungen werden angezeigt",
+    "calendar": {
+      "hasSessions": "hat Sitzungen"
+    },
+    "details": "Details"
   },
   "community": {
     "memberDefault": "Member",
@@ -930,7 +968,31 @@
     "no": "No",
     "remove": "Remove",
     "errorGeneric": "Something went wrong.",
-    "openChatError": "Could not open chat."
+    "openChatError": "Could not open chat.",
+    "pageTitle": "NQ Community",
+    "pageSub": "{{online}} jetzt aktiv · {{members}} Mitglieder",
+    "inviteFriends": "Einladen",
+    "statOnline": "Online",
+    "statExperts": "Experten",
+    "statFriends": "Freunde",
+    "statRequests": "Anfragen",
+    "featuredCoaches": "Empfohlene Experten",
+    "activeNetwork": "Deine Freunde ({{count}})",
+    "liveNow": "Jetzt live ({{count}})",
+    "discoverPeers": "Entdecken ({{count}})",
+    "connect": "Verbinden",
+    "accept": "Annehmen",
+    "message": "Nachricht",
+    "errorTitle": "Mitglieder konnten nicht geladen werden",
+    "errorDescription": "Prüfe deine Verbindung und versuche es erneut.",
+    "emptyFriendsTitle": "Noch keine Freunde",
+    "emptyFriendsDescription": "Vernetze dich mit Mitgliedern, dann erscheinen sie hier.",
+    "clearFilters": "Suche und Filter zurücksetzen",
+    "cancelRequestA11y": "Freundschaftsanfrage zurückziehen",
+    "messageA11y": "Nachricht an {{name}}",
+    "removeA11y": "{{name}} aus Freunden entfernen",
+    "statusFriends": "Freund",
+    "statusRequested": "Angefragt"
   },
   "instantBooking": {
     "trainerDefault": "Expert",
@@ -1230,5 +1292,56 @@
       "bookingFailedPaidTitle": "Slot nach Zahlung vergeben",
       "bookingFailedPaidBody": "Dieser Termin wurde gerade vergeben. Deine Kartenzahlung wurde automatisch erstattet — wähle einen anderen Slot."
     }
+  },
+  "trainerInsights": {
+    "rangeShort": {
+      "d7": "7 T",
+      "d30": "30 T",
+      "d90": "90 T",
+      "d180": "6 M",
+      "d365": "1 J"
+    },
+    "updatedAt": "Aktualisiert um {{time}}",
+    "loadingRange": "Lade {{range}}…",
+    "refreshFailedTitle": "Aktualisierung fehlgeschlagen — letzte Zahlen werden angezeigt",
+    "emptyTitle": "Noch keine Aktivität",
+    "emptyBody": "Sobald Enthusiasten dein Profil ansehen und buchen, erscheinen deine Zahlen hier.",
+    "unlockTitle": "Mehr mit einem höheren Tarif",
+    "deltaFlat": "Keine Änderung",
+    "deltaNew": "Neu",
+    "a11y": {
+      "up": "{{metric}} um {{pct}} Prozent gestiegen gegenüber dem Vorzeitraum",
+      "down": "{{metric}} um {{pct}} Prozent gesunken gegenüber dem Vorzeitraum",
+      "flat": "{{metric}}: keine Änderung gegenüber dem Vorzeitraum",
+      "none": "{{metric}}: noch nichts zum Vergleichen"
+    },
+    "barReadout": "{{label}}: {{value}}",
+    "barHint": "Tippe auf einen Balken, um seinen Wert zu sehen.",
+    "openReviews": "Deine Bewertungen öffnen"
+  },
+  "softGate": {
+    "sessionsTitle": "Sitzungen",
+    "chatsTitle": "Chats",
+    "captureTitle": "Aufnahme",
+    "subtitle": "Wird freigeschaltet, sobald dein Profil bestätigt ist."
+  },
+  "reviews": {
+    "needsReply": "Antwort offen",
+    "reply": "Antworten",
+    "addReply": "Antwort hinzufügen",
+    "errorTitle": "Bewertungen konnten nicht geladen werden",
+    "errorBody": "Prüfe deine Verbindung und versuche es erneut.",
+    "filter": {
+      "all": "Alle",
+      "needsReply": "Antwort offen",
+      "positive": "4–5 Sterne",
+      "critical": "1–3 Sterne"
+    },
+    "showingStar": "Zeige Bewertungen mit {{star}} Sternen",
+    "clearFilter": "Zurücksetzen",
+    "clearFilters": "Filter zurücksetzen",
+    "emptyFilteredTitle": "Keine passenden Bewertungen",
+    "emptyFilteredBody": "Probiere einen anderen Filter, um mehr Bewertungen zu sehen.",
+    "filterStarA11y": "Bewertungen mit {{star}} Sternen: {{count}}"
   }
 }

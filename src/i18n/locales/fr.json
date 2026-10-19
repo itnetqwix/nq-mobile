@@ -8,7 +8,9 @@
     "save": "Enregistrer",
     "timezonePickerTitle": "Fuseau horaire",
     "error": "Erreur",
-    "ok": "OK"
+    "ok": "OK",
+    "openMenu": "Ouvrir le menu",
+    "action": "Action"
   },
   "nav": {
     "dashboard": "Tableau de bord",
@@ -172,7 +174,14 @@
     "privacyUpdateError": "Could not update private account setting.",
     "notificationsAlertTitle": "Notifications",
     "notificationsUpdateError": "Could not save notification preferences.",
-    "biometricsDefault": "Biometrics"
+    "biometricsDefault": "Biometrics",
+    "searchNoResultsTitle": "Aucun paramètre correspondant",
+    "sessionSection": "Session",
+    "privacyHint": "Qui peut vous voir et vous contacter.",
+    "accountSection": "Compte",
+    "themeSystemShort": "Système",
+    "themeLightShort": "Clair",
+    "themeDarkShort": "Sombre"
   },
   "storage": {
     "title": "Storage",
@@ -233,7 +242,15 @@
     "uploadingThumbnail": "Uploading thumbnail…",
     "preparingUpload": "Preparing upload…",
     "keepAppOpen": "Keep the app open until the upload completes.",
-    "uploadToLocker": "Upload to locker"
+    "uploadToLocker": "Upload to locker",
+    "chips": {
+      "upload": "Importer",
+      "gamePlans": "Plans de jeu",
+      "recordings": "Enregistrements",
+      "uploadA11y": "Ouvrir l'import de vidéos",
+      "gamePlansA11y": "Ouvrir les plans de jeu",
+      "recordingsA11y": "Ouvrir les enregistrements de séances"
+    }
   },
   "chats": {
     "archived": "Archived",
@@ -699,7 +716,10 @@
     "couldNotReport": "Could not submit report.",
     "couldNotOpenChat": "Could not open chat — no conversation returned.",
     "friendDefault": "Friend",
-    "userDefault": "User"
+    "userDefault": "User",
+    "privacy": {
+      "sectionHint": "Choisissez ce que vos amis peuvent voir ou importer."
+    }
   },
   "dashboardHome": {
     "greeting": "Hello, {{name}}",
@@ -907,7 +927,25 @@
     "emptyTab": "No {{tab}} sessions",
     "emptyUpcomingDescription": "Your booked sessions will appear here.",
     "emptyDateHint": "Tap a different date or 'All' to see all sessions.",
-    "emptyTabDescription": "No {{tab}} sessions found."
+    "emptyTabDescription": "No {{tab}} sessions found.",
+    "status": {
+      "booked": "En attente",
+      "confirmed": "Confirmée",
+      "completed": "Terminée",
+      "cancelled": "Annulée",
+      "upcoming": "À venir"
+    },
+    "today": "Aujourd'hui",
+    "tomorrow": "Demain",
+    "dayUnknown": "Date à confirmer",
+    "moreActions": "Plus d'actions",
+    "errorTitle": "Impossible de charger les séances",
+    "errorBody": "Vérifiez votre connexion et réessayez.",
+    "refreshFailed": "Actualisation impossible — dernières séances affichées",
+    "calendar": {
+      "hasSessions": "a des séances"
+    },
+    "details": "Détails"
   },
   "community": {
     "memberDefault": "Member",
@@ -930,7 +968,31 @@
     "no": "No",
     "remove": "Remove",
     "errorGeneric": "Something went wrong.",
-    "openChatError": "Could not open chat."
+    "openChatError": "Could not open chat.",
+    "pageTitle": "NQ Community",
+    "pageSub": "{{online}} actifs maintenant · {{members}} membres",
+    "inviteFriends": "Inviter",
+    "statOnline": "En ligne",
+    "statExperts": "Experts",
+    "statFriends": "Amis",
+    "statRequests": "Demandes",
+    "featuredCoaches": "Experts à la une",
+    "activeNetwork": "Vos amis ({{count}})",
+    "liveNow": "En direct ({{count}})",
+    "discoverPeers": "Découvrir ({{count}})",
+    "connect": "Se connecter",
+    "accept": "Accepter",
+    "message": "Message",
+    "errorTitle": "Impossible de charger les membres",
+    "errorDescription": "Vérifiez votre connexion et réessayez.",
+    "emptyFriendsTitle": "Pas encore d'amis",
+    "emptyFriendsDescription": "Connectez-vous avec des membres et ils apparaîtront ici.",
+    "clearFilters": "Effacer la recherche et les filtres",
+    "cancelRequestA11y": "Annuler la demande d'ami",
+    "messageA11y": "Écrire à {{name}}",
+    "removeA11y": "Retirer {{name}} de vos amis",
+    "statusFriends": "Ami",
+    "statusRequested": "Demandé"
   },
   "instantBooking": {
     "trainerDefault": "Expert",
@@ -1230,5 +1292,56 @@
       "bookingFailedPaidTitle": "Créneau pris après le paiement",
       "bookingFailedPaidBody": "Cet horaire vient d'être réservé. Votre paiement par carte a été remboursé automatiquement — choisissez un autre créneau."
     }
+  },
+  "trainerInsights": {
+    "rangeShort": {
+      "d7": "7 j",
+      "d30": "30 j",
+      "d90": "90 j",
+      "d180": "6 m",
+      "d365": "1 an"
+    },
+    "updatedAt": "Mis à jour à {{time}}",
+    "loadingRange": "Chargement : {{range}}…",
+    "refreshFailedTitle": "Actualisation impossible — derniers chiffres affichés",
+    "emptyTitle": "Aucune activité pour l'instant",
+    "emptyBody": "Dès que des passionnés consultent votre profil et réservent, vos chiffres apparaissent ici.",
+    "unlockTitle": "Plus avec une offre supérieure",
+    "deltaFlat": "Aucun changement",
+    "deltaNew": "Nouveau",
+    "a11y": {
+      "up": "{{metric}} : +{{pct}} % par rapport à la période précédente",
+      "down": "{{metric}} : −{{pct}} % par rapport à la période précédente",
+      "flat": "{{metric}} : aucun changement par rapport à la période précédente",
+      "none": "{{metric}} : rien à comparer pour l'instant"
+    },
+    "barReadout": "{{label}} : {{value}}",
+    "barHint": "Touchez une barre pour voir sa valeur.",
+    "openReviews": "Ouvrir vos avis"
+  },
+  "softGate": {
+    "sessionsTitle": "Séances",
+    "chatsTitle": "Discussions",
+    "captureTitle": "Capture",
+    "subtitle": "Disponible une fois votre profil confirmé."
+  },
+  "reviews": {
+    "needsReply": "À répondre",
+    "reply": "Répondre",
+    "addReply": "Ajouter une réponse",
+    "errorTitle": "Impossible de charger vos avis",
+    "errorBody": "Vérifiez votre connexion et réessayez.",
+    "filter": {
+      "all": "Tous",
+      "needsReply": "À répondre",
+      "positive": "4–5 étoiles",
+      "critical": "1–3 étoiles"
+    },
+    "showingStar": "Avis {{star}} étoiles affichés",
+    "clearFilter": "Effacer",
+    "clearFilters": "Effacer les filtres",
+    "emptyFilteredTitle": "Aucun avis ne correspond",
+    "emptyFilteredBody": "Essayez un autre filtre pour voir plus d'avis.",
+    "filterStarA11y": "Avis {{star}} étoiles : {{count}}"
   }
 }

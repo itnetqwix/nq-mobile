@@ -404,6 +404,7 @@ export const API_ROUTES = {
   chat: {
     conversations: "/common/chat-conversations",
     messages: (conversationId: string) => `/common/chat-messages/${conversationId}` as const,
+    sync: "/common/chat-sync",
     send: "/common/chat-send",
     conversation: "/common/chat-conversation",
     mediaUploadUrl: "/common/chat-media-upload-url",

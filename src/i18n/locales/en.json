@@ -45,7 +45,9 @@
     "or": "or",
     "delete": "Delete",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "openMenu": "Open menu",
+    "action": "Action"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -270,6 +272,9 @@
     "member": "Member"
   },
   "settings": {
+    "searchNoResultsTitle": "No matching settings",
+    "sessionSection": "Session",
+    "privacyHint": "Who can see you and contact you.",
     "regionalTitle": "Region & language",
     "language": "App language",
     "timezone": "Timezone",
@@ -383,7 +388,11 @@
     "securityHint": "Devices, app unlock, and wallet",
     "keepOtherDevices": "Keep me signed in on other devices",
     "keepOtherDevicesSubtitle": "Off = signing in here ends sessions on your other phones and browsers",
-    "shareFeedback": "Share feedback"
+    "shareFeedback": "Share feedback",
+    "accountSection": "Account",
+    "themeSystemShort": "System",
+    "themeLightShort": "Light",
+    "themeDarkShort": "Dark"
   },
   "storage": {
     "title": "Locker & recording",
@@ -863,6 +872,14 @@
       "continue": "Continue",
       "delete": "Delete",
       "remove": "Remove"
+    },
+    "chips": {
+      "upload": "Upload",
+      "gamePlans": "Game Plans",
+      "recordings": "Recordings",
+      "uploadA11y": "Open video upload",
+      "gamePlansA11y": "Open game plans",
+      "recordingsA11y": "Open session recordings"
     }
   },
   "points": {
@@ -1078,8 +1095,25 @@
         "camera": "Camera",
         "video": "Video",
         "voice": "Voice"
-      }
-    }
+      },
+      "typingOne": "{{name}} is typing…",
+      "typingTwo": "{{a}} and {{b}} are typing…",
+      "typingMany": "{{count}} people are typing…"
+    },
+    "you": "You",
+    "yesterday": "Yesterday",
+    "unreadA11y": "{{count}} unread",
+    "filterAll": "All",
+    "filterUnread": "Unread",
+    "filterGroups": "Groups",
+    "noUnread": "You're all caught up",
+    "noUnreadBody": "No unread messages right now.",
+    "noGroups": "No group chats yet",
+    "noGroupsBody": "Create a group from the new chat button to message several people at once.",
+    "staleTitle": "Couldn't refresh your chats",
+    "staleBody": "Showing what we have. Pull down to try again.",
+    "deleteForMe": "Delete for me",
+    "deleteChatConfirmBody": "Delete removes the chat from your list only. The other person keeps their copy."
   },
   "pricing": {
     "breakdown": {
@@ -1481,7 +1515,31 @@
       "reviews": "Reply to reviews"
     },
     "errorTitle": "Couldn’t load your insights",
-    "errorBody": "Check your connection and try again."
+    "errorBody": "Check your connection and try again.",
+    "rangeShort": {
+      "d7": "7D",
+      "d30": "30D",
+      "d90": "90D",
+      "d180": "6M",
+      "d365": "1Y"
+    },
+    "updatedAt": "Updated {{time}}",
+    "loadingRange": "Loading {{range}}…",
+    "refreshFailedTitle": "Couldn't refresh — showing your last numbers",
+    "emptyTitle": "No activity yet",
+    "emptyBody": "Once enthusiasts view your profile and book, your numbers show up here.",
+    "unlockTitle": "More with a higher plan",
+    "deltaFlat": "No change",
+    "deltaNew": "New",
+    "a11y": {
+      "up": "{{metric}} up {{pct}} percent versus the previous period",
+      "down": "{{metric}} down {{pct}} percent versus the previous period",
+      "flat": "{{metric}}: no change versus the previous period",
+      "none": "{{metric}}: nothing to compare yet"
+    },
+    "barReadout": "{{label}}: {{value}}",
+    "barHint": "Tap a bar to see its value.",
+    "openReviews": "Open your reviews"
   },
   "trainerAvailability": {
     "timezoneTitle": "Availability timezone",
@@ -1933,6 +1991,7 @@
       "title": "Friend content sharing",
       "perFriendTitle": "Privacy with this friend",
       "saveFailed": "Could not update sharing settings.",
+      "sectionHint": "Control what friends can view or upload.",
       "allowViewMyClips": "Allow friends to view my videos",
       "allowViewMyClipsHint": "Expert videos stay private unless a booked session unlocks them.",
       "allowUploadToMe": "Allow friends to upload Videos to my account",
@@ -2945,7 +3004,8 @@
       "expand": "Expand calendar",
       "collapse": "Collapse calendar",
       "all": "All",
-      "today": "Today"
+      "today": "Today",
+      "hasSessions": "has sessions"
     },
     "bill": {
       "title": "Bill summary",
@@ -3069,7 +3129,22 @@
       "offlineDeclineBody": "You're offline — we'll send the decline when you're back online.",
       "declinedRefundReviewTitle": "Session declined",
       "declinedRefundReviewBody": "The refund needs a manual review — our team will process it."
-    }
+    },
+    "status": {
+      "booked": "Pending",
+      "confirmed": "Confirmed",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "upcoming": "Upcoming"
+    },
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "dayUnknown": "Date to be confirmed",
+    "moreActions": "More actions",
+    "errorTitle": "Couldn't load sessions",
+    "errorBody": "Check your connection and try again.",
+    "refreshFailed": "Couldn't refresh — showing your last sessions",
+    "details": "Details"
   },
   "instantLesson": {
     "title": "Instant lesson",
@@ -3163,6 +3238,30 @@
     }
   },
   "community": {
+    "pageTitle": "NQ Community",
+    "pageSub": "{{online}} active now · {{members}} members",
+    "inviteFriends": "Invite",
+    "statOnline": "Online",
+    "statExperts": "Experts",
+    "statFriends": "Friends",
+    "statRequests": "Requests",
+    "featuredCoaches": "Featured experts",
+    "activeNetwork": "Your friends ({{count}})",
+    "liveNow": "Live now ({{count}})",
+    "discoverPeers": "Discover ({{count}})",
+    "connect": "Connect",
+    "accept": "Accept",
+    "message": "Message",
+    "errorTitle": "Couldn't load members",
+    "errorDescription": "Check your connection and try again.",
+    "emptyFriendsTitle": "No friends yet",
+    "emptyFriendsDescription": "Connect with members and they will show up here.",
+    "clearFilters": "Clear search & filters",
+    "cancelRequestA11y": "Cancel friend request",
+    "messageA11y": "Message {{name}}",
+    "removeA11y": "Remove {{name}} from friends",
+    "statusFriends": "Friend",
+    "statusRequested": "Requested",
     "memberDefault": "Member",
     "add": "Add",
     "pending": "Pending",
@@ -3541,7 +3640,24 @@
     "label5": "Excellent",
     "tapToRate": "Tap a star to rate",
     "moreDetails": "A bit more detail",
-    "count": "{{count}} reviews"
+    "count": "{{count}} reviews",
+    "needsReply": "Needs reply",
+    "reply": "Reply",
+    "addReply": "Add a reply",
+    "errorTitle": "Couldn't load your reviews",
+    "errorBody": "Check your connection and try again.",
+    "filter": {
+      "all": "All",
+      "needsReply": "Needs reply",
+      "positive": "4–5 stars",
+      "critical": "1–3 stars"
+    },
+    "showingStar": "Showing {{star}}-star reviews",
+    "clearFilter": "Clear",
+    "clearFilters": "Clear filters",
+    "emptyFilteredTitle": "No reviews match",
+    "emptyFilteredBody": "Try a different filter to see more of your reviews.",
+    "filterStarA11y": "{{star}} star reviews: {{count}}"
   },
   "onboarding": {
     "skip": "Skip",
@@ -4027,5 +4143,11 @@
     "join": "Notify me when a slot opens",
     "joined": "We'll notify you when a slot opens",
     "leave": "Stop notifying me"
+  },
+  "softGate": {
+    "sessionsTitle": "Sessions",
+    "chatsTitle": "Chats",
+    "captureTitle": "Capture",
+    "subtitle": "Unlocks when your profile is confirmed."
   }
 }

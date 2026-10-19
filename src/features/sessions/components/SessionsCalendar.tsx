@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { Icon } from "@/components/ui";
 
 type Props = {
@@ -80,6 +80,7 @@ export function SessionsCalendar({
           onPress={() => onMonthChange(-1)}
           hitSlop={12}
           style={styles.navBtn}
+          accessibilityRole="button"
           accessibilityLabel={t("sessions.calendar.prevMonth")}
         >
           <Icon name="chevron-back" size={22} color={c.brandNavy} />
@@ -106,6 +107,7 @@ export function SessionsCalendar({
           onPress={() => onMonthChange(1)}
           hitSlop={12}
           style={styles.navBtn}
+          accessibilityRole="button"
           accessibilityLabel={t("sessions.calendar.nextMonth")}
         >
           <Icon name="chevron-forward" size={22} color={c.brandNavy} />
@@ -116,6 +118,8 @@ export function SessionsCalendar({
         <Pressable
           style={[styles.quickPill, !selectedDate && styles.quickPillActive]}
           onPress={() => onSelectDate(null)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: !selectedDate }}
         >
           <Text style={[styles.quickText, !selectedDate && styles.quickTextActive]}>
             {t("sessions.calendar.all")}
@@ -124,6 +128,8 @@ export function SessionsCalendar({
         <Pressable
           style={[styles.quickPill, selectedDate === todayKey && styles.quickPillActive]}
           onPress={() => onSelectDate(todayKey)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: selectedDate === todayKey }}
         >
           <Text
             style={[styles.quickText, selectedDate === todayKey && styles.quickTextActive]}
@@ -161,6 +167,17 @@ export function SessionsCalendar({
                       isToday && !isSelected && styles.dayToday,
                     ]}
                     onPress={() => onSelectDate(isSelected ? null : cell.key)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={`${cell.date.toLocaleDateString(undefined, {
+                      weekday: "long",
+                      month: "long",
+                      day: "numeric",
+                    })}${
+                      hasSession
+                        ? `, ${t("sessions.calendar.hasSessions", { defaultValue: "has sessions" })}`
+                        : ""
+                    }`}
                   >
                     <Text
                       style={[
@@ -210,9 +227,9 @@ function useStyles() {
         paddingBottom: space.xs,
       },
       navBtn: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
+        borderRadius: layout.minTapTarget / 2,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: c.surfaceMuted ?? c.surface,
@@ -225,7 +242,7 @@ function useStyles() {
         gap: 6,
         paddingVertical: 4,
       },
-      monthTitle: { ...typography.subtitle, color: c.brandNavy, fontWeight: "800" },
+      monthTitle: { ...typography.titleSm, color: c.brandNavy },
       quickRow: {
         flexDirection: "row",
         gap: space.sm,
@@ -233,9 +250,10 @@ function useStyles() {
         paddingBottom: space.sm,
       },
       quickPill: {
-        paddingHorizontal: 14,
-        paddingVertical: 6,
-        borderRadius: 999,
+        minHeight: layout.minTapTarget,
+        justifyContent: "center",
+        paddingHorizontal: space.md,
+        borderRadius: radii.pill,
         backgroundColor: c.surfaceMuted ?? c.surface,
         borderWidth: 1,
         borderColor: c.border,
@@ -254,15 +272,13 @@ function useStyles() {
       weekLabel: {
         flex: 1,
         textAlign: "center",
-        ...typography.caption,
+        ...typography.captionStrong,
         color: c.textMuted,
-        fontWeight: "600",
       },
       weekRow: { flexDirection: "row", paddingHorizontal: space.sm },
       dayCell: {
         flex: 1,
-        aspectRatio: 1,
-        maxHeight: 44,
+        minHeight: layout.minTapTarget,
         alignItems: "center",
         justifyContent: "center",
         borderRadius: radii.md,
@@ -270,7 +286,7 @@ function useStyles() {
       },
       daySelected: { backgroundColor: c.brandNavy },
       dayToday: { borderWidth: 1.5, borderColor: c.brandNavy },
-      dayNum: { ...typography.bodySm, color: c.text, fontWeight: "600" },
+      dayNum: { ...typography.label, color: c.text },
       dayNumSelected: { color: c.brandTextOn },
       dayNumToday: { color: c.brandNavy },
       dot: {

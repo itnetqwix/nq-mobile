@@ -15,7 +15,11 @@ describe("drawer holds navigation, my content and expert tools", () => {
 
   it("trainer drawer adds Practice Session and has no Book Expert", () => {
     const drawer = navMatrixFor("drawer", AccountType.TRAINER);
-    expect(labels(drawer).sort()).toEqual(["About Us", "Contact Us", "Friends", "Game Plans", "Home", "Insights", "NQ Community", "Practice Session", "Reviews", "Saved Sessions", "Session recordings", "Sessions", "Videos"]);
+    expect(labels(drawer).sort()).toEqual(["About Us", "Contact Us", "Friends", "Game Plans", "Home", "Insights", "NQ Community", "Practice Session", "Saved Sessions", "Session recordings", "Sessions", "Videos"]);
+  });
+
+  it("trainer drawer has no dedicated Reviews entry", () => {
+    expect(labels(navMatrixFor("drawer", AccountType.TRAINER))).not.toContain("Reviews");
   });
 
   it("guest drawer is the minimum", () => {

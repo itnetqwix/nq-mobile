@@ -48,7 +48,7 @@ export function LanguagePickerModal({ visible, selectedCode, onClose, onSelect }
                 <Text
                   style={[
                     typography.bodyMd,
-                    { color: on ? c.brandNavy : c.text, fontWeight: on ? "700" : "500" },
+                    { color: on ? c.brandNavy : c.text },
                   ]}
                 >
                   {lang.label}
@@ -64,7 +64,7 @@ export function LanguagePickerModal({ visible, selectedCode, onClose, onSelect }
             }}
             style={[styles.closeBtn, { marginTop: space.sm, backgroundColor: c.surfaceMuted }]}
           >
-            <Text style={[typography.bodyMd, { fontWeight: "700", color: c.textSecondary }]}>
+            <Text style={[typography.bodyMdStrong, { color: c.textSecondary }]}>
               {t("common.close")}
             </Text>
           </Pressable>

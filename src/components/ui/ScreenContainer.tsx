@@ -64,6 +64,8 @@ export type ScreenContainerProps = {
   clearFloatingTabBar?: boolean;
   /** Pinned footer outside scroll (submit buttons) — stays above keyboard. */
   footer?: React.ReactNode;
+  /** Ref to the inner ScrollView (only when `scroll` is true), e.g. for scrollTo. */
+  scrollRef?: React.Ref<ScrollView>;
   children?: React.ReactNode;
 };
 
@@ -85,6 +87,7 @@ export function ScreenContainer({
   style,
   clearFloatingTabBar,
   footer,
+  scrollRef,
   children,
 }: ScreenContainerProps) {
   const c = useThemeColors();
@@ -147,6 +150,7 @@ export function ScreenContainer({
     <View style={styles.flex}>
       {onRefresh ? <MorphRefreshHeader {...morph.headerProps} /> : null}
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[styles.scrollContent, innerPadding, contentStyle]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
