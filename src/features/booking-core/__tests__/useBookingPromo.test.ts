@@ -61,6 +61,14 @@ describe("useBookingPromo", () => {
     expect(mockPost).not.toHaveBeenCalled();
   });
 
+  it("ignores a press event passed as the code (onPress={handleApplyPromo})", async () => {
+    const get = render();
+    const pressEvent = { nativeEvent: {}, target: 1 } as unknown as string;
+    await act(async () => get().handleApplyPromo(pressEvent));
+    expect(get().couponError).toBe("Please enter a promo code.");
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
   it("rejects codes over 50 characters without calling the API", async () => {
     const get = render();
     await act(async () => get().handleApplyPromo("x".repeat(51)));

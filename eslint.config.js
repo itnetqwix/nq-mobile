@@ -14,6 +14,16 @@ const DESIGN_SELECTORS = [
   },
 ];
 
+// zustand v5: a selector that builds a new array each call never settles under useSyncExternalStore and
+// re-renders until "Maximum update depth exceeded". Wrap it in useShallow (zustand/react/shallow).
+const ZUSTAND_SELECTORS = [
+  {
+    selector:
+      "CallExpression[callee.name=/^use[A-Za-z]*Store$/] > ArrowFunctionExpression[body.type='CallExpression'][body.callee.property.name=/^(values|keys|entries|filter|map|slice)$/]",
+    message: "Selector returns a new array each render. Wrap it in useShallow(...) from zustand/react/shallow.",
+  },
+];
+
 /** @type {import("eslint").Linter.FlatConfig[]} */
 module.exports = [
   {
@@ -72,7 +82,18 @@ module.exports = [
       parserOptions: { ecmaVersion: 2022, sourceType: "module", ecmaFeatures: { jsx: true } },
     },
     rules: {
-      "no-restricted-syntax": ["warn", ...DESIGN_SELECTORS],
+      "no-restricted-syntax": ["warn", ...DESIGN_SELECTORS, ...ZUSTAND_SELECTORS],
+    },
+  },
+  {
+    // Live-lesson code is excluded from the design guard above, but not from the store-selector guard.
+    files: ["src/features/calling/**/*.{ts,tsx}"],
+    languageOptions: {
+      parser: tsparser,
+      parserOptions: { ecmaVersion: 2022, sourceType: "module", ecmaFeatures: { jsx: true } },
+    },
+    rules: {
+      "no-restricted-syntax": ["error", ...ZUSTAND_SELECTORS],
     },
   },
   {
@@ -111,7 +132,7 @@ module.exports = [
       parserOptions: { ecmaVersion: 2022, sourceType: "module", ecmaFeatures: { jsx: true } },
     },
     rules: {
-      "no-restricted-syntax": ["warn", ...DESIGN_SELECTORS],
+      "no-restricted-syntax": ["warn", ...DESIGN_SELECTORS, ...ZUSTAND_SELECTORS],
       "no-restricted-properties": [
         "error",
         ...["get", "post", "put", "patch", "delete"].map((property) => ({

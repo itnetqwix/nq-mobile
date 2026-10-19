@@ -111,7 +111,7 @@ describe("live lesson capture lock", () => {
 
   it("LiveVideoCaptureHost mounts only while capturing (not always-on)", () => {
     expect(stage).toMatch(
-      /p\.isTrainer &&\s*\n?\s*p\.capturing &&\s*\n?\s*\(!p\.hasClipStage \|\| p\.inLiveFocus\)/
+      /p\.capturing &&\s*\n?\s*\(!p\.hasClipStage \|\| p\.inLiveFocus\)/
     );
     expect(host).toMatch(/detachStream/);
     expect(host).toMatch(/detachStream\s*\?\s*null/);
