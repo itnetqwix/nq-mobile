@@ -1,0 +1,20 @@
+diff --git a/node_modules/react-native-incall-manager/ios/RNInCallManager/RNInCallManager.m b/node_modules/react-native-incall-manager/ios/RNInCallManager/RNInCallManager.m
+index 7c54f6e..a201607 100644
+--- a/node_modules/react-native-incall-manager/ios/RNInCallManager/RNInCallManager.m
++++ b/node_modules/react-native-incall-manager/ios/RNInCallManager/RNInCallManager.m
+@@ -836,7 +836,14 @@ RCT_EXPORT_METHOD(stopProximitySensor)
+                     break;
+                 case AVAudioSessionRouteChangeReasonCategoryChange:
+                     NSLog(@"RNInCallManager.AudioRouteChange.Reason: CategoryChange. category=%@ mode=%@", self->_audioSession.category, self->_audioSession.mode);
+-                    [self updateAudioRoute];
++                    // NetQwix patch (MOBILE-APPLICATION-7): AVAudioSession setCategory/overrideOutputAudioPort
++                    // do a synchronous XPC round-trip to mediaserverd. This notification fires on the main
++                    // thread (queue:nil), so calling updateAudioRoute inline here can hang the UI for seconds
++                    // ("App Hanging") whenever mediaserverd is busy (e.g. during a live video lesson).
++                    // AVAudioSession's own API is documented as safe to call off the main thread, so defer it.
++                    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
++                        [self updateAudioRoute];
++                    });
+                     break;
+                 case AVAudioSessionRouteChangeReasonOverride:
+                     NSLog(@"RNInCallManager.AudioRouteChange.Reason: Override");
