@@ -127,8 +127,10 @@ function NativeVideoPlayer({
   }, [uri, startPaused]);
 
   useEffect(() => {
-    if (loadingMode === "parent") publishLoading(videoInitialLoading);
-  }, [videoInitialLoading, loadingMode, publishLoading]);
+    // Re-publish when becoming active so a preloaded, already-ready player
+    // clears the parent's overlay instead of leaving it stuck.
+    if (loadingMode === "parent" && isActive) publishLoading(videoInitialLoading);
+  }, [videoInitialLoading, loadingMode, publishLoading, isActive]);
 
   const finishInitialLoad = useCallback(() => {
     if (readyOnce.current) return;

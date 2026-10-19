@@ -309,14 +309,21 @@ export function LockerViewerModal({
       pagerRef.current?.setPageWithoutAnimation?.(next);
       setError(false);
       setErrorDetail(null);
-      setLoading(currentMode !== "audio" && !isLikelyAudio(currentUri));
+      // Video surfaces own their loading flag (see NativeMediaSurface); forcing
+      // `true` here runs after the child's effects and would stick the overlay
+      // on an already-ready player.
+      if (currentMode !== "video") {
+        setLoading(currentMode !== "audio" && !isLikelyAudio(currentUri));
+      }
     }
   }, [visible, initialIndex, items.length, currentUri, currentMode]);
 
   useEffect(() => {
     if (!visible) return;
     setError(false);
-    setLoading(currentMode !== "audio" && !isLikelyAudio(currentUri));
+    if (currentMode !== "video") {
+      setLoading(currentMode !== "audio" && !isLikelyAudio(currentUri));
+    }
   }, [activeIndex, visible, currentUri, currentMode]);
 
   useEffect(() => {
