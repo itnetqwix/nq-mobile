@@ -56,3 +56,11 @@ Typography migration beyond the exact-match tokens; real navigator screens for t
 | Screenshot gallery | `SessionScreenshotSheet.tsx` | done |
 | In-call game plan | `SessionGamePlanModal.tsx` | done |
 | Home / Sessions / Chats / Account | tab root screens | done |
+
+## 2026-10 iOS TestFlight without paid EAS Build
+
+**Default:** `npm run deploy:testflight:local` — `eas build --local` on a Mac with full Xcode, then `eas submit` with the existing `testflight` profile in `eas.json`. Does **not** consume EAS **cloud** iOS build quota.
+
+**Cloud** `npm run deploy:testflight` only when under the Expo free monthly iOS build limit.
+
+**Preflight:** `store:preflight` + `store:preflight:ios-local` (Xcode, patches, clean git, typecheck, lint). See `docs/STORE_RELEASE.md`.

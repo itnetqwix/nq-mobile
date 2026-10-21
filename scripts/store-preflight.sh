@@ -67,6 +67,7 @@ fi
 
 echo ""
 echo "Next steps:"
-echo "  TestFlight:  npm run deploy:testflight"
-echo "  Play internal: npm run deploy:play-internal"
-echo "  Full guide:    docs/STORE_RELEASE.md"
+echo "  TestFlight (free, this Mac):  npm run deploy:testflight:local"
+echo "  TestFlight (EAS cloud):       npm run deploy:testflight"
+echo "  Play internal:                npm run deploy:play-internal"
+echo "  Full guide:                   docs/STORE_RELEASE.md"

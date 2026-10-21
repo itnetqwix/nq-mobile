@@ -26,26 +26,65 @@ Package IDs (do not change after first store upload):
 
 ### A2. Build & upload (from repo)
 
+**Recommended (free, no EAS cloud build quota):** build on a Mac with **full Xcode**, upload with **EAS Submit** (submit stays on the free tier; credentials match cloud builds).
+
+One-time on that Mac:
+
+1. Install **Xcode** from the Mac App Store (not Command Line Tools only).
+2. Open Xcode once (license + components).
+3. `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`
+4. `npm install -g eas-cli` and `eas login` (Expo org **netqwix**).
+
+Release command (runs preflight, typecheck, lint, patches, local build, submit):
+
 ```bash
 cd /Users/kumarsatyam/Desktop/netqwix/nq-mobile
+npm run deploy:testflight:local
+```
+
+Preflight only:
+
+```bash
+npm run store:preflight
+npm run store:preflight:ios-local
+```
+
+Build IPA locally without submit:
+
+```bash
+npm run build:testflight:local
+npm run submit:testflight   # after a successful local build (--latest)
+```
+
+**Rules (avoid broken builds and wasted quota):**
+
+| Do | Don't |
+|----|--------|
+| Commit intended changes; keep `patches/` in git | Run a release with a dirty tree (override only with `ALLOW_DIRTY_TREE=1`) |
+| Fix compile/patch errors locally, then one deploy | Retry `deploy:testflight` repeatedly on the same failure |
+| Use **OTA** (`npm run ota:testflight`) for JS-only fixes on an existing TestFlight binary | Expect OTA to replace native changes (patches, new native modules) |
+| Use cloud `deploy:testflight` only when under the [monthly free iOS build limit](https://expo.dev/accounts/netqwix/settings/billing) | Assume failed or errored **cloud** builds are free — they still count |
+
+EAS still **auto-increments** the iOS build number (`eas.json` → `appVersionSource: remote`, `autoIncrement: true`) for local builds the same as cloud.
+
+---
+
+**Alternative — EAS cloud build** (uses monthly free iOS build quota; queues can be slow on free tier):
+
+```bash
 npm install -g eas-cli   # if needed
 eas login                # Expo account: netqwix org
-eas build --platform ios --profile production
-```
-
-When the build finishes:
-
-```bash
-eas submit --platform ios --profile production --latest
-```
-
-Or build + submit in one step:
-
-```bash
 npm run deploy:testflight
 ```
 
-First submit: EAS asks for Apple credentials or uses API key in `credentials/` (see `credentials/README.md`).
+Or build then submit separately:
+
+```bash
+npm run build:testflight
+npm run submit:testflight
+```
+
+First submit: EAS asks for Apple credentials or uses API key on EAS servers (see `credentials/README.md`).
 
 ### A3. Invite testers
 
@@ -112,9 +151,13 @@ Copy **SHA-1** of the upload keystore → [Google Cloud Console](https://console
 
 | Goal | Command |
 |------|---------|
-| iOS TestFlight build | `npm run build:testflight` |
+| **iOS TestFlight (free, local Mac)** | `npm run deploy:testflight:local` |
+| iOS local IPA only | `npm run build:testflight:local` |
+| Local iOS preflight | `npm run store:preflight:ios-local` |
+| iOS TestFlight cloud build | `npm run build:testflight` |
 | Submit latest iOS to TestFlight | `npm run submit:testflight` |
-| iOS build + submit | `npm run deploy:testflight` |
+| iOS cloud build + submit | `npm run deploy:testflight` |
+| JS-only update on testflight channel | `npm run ota:testflight` |
 | Android Play AAB | `npm run build:play-internal` |
 | Submit latest AAB to internal track | `npm run submit:play-internal` |
 | Android build + submit | `npm run deploy:play-internal` |
