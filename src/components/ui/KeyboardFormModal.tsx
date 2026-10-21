@@ -2,15 +2,12 @@
  * Keyboard-safe modal shell for forms with TextInput fields.
  * Use for any Modal + TextInput combo to prevent the keyboard from covering inputs/actions.
  *
- * iOS: KeyboardAvoidingView is the only keyboard mechanism — stacking it with
- * `automaticallyAdjustKeyboardInsets` or keyboard-height padding double-counts
- * the keyboard and leaves a jumpy gap above it.
- * Android: KAV is a no-op, so the root View pads by the *measured* keyboard overlap
- * (0 when the window already resized), which keeps the footer above the keyboard.
+ * Both platforms: the root View pads by the *measured* keyboard overlap (0 when the window
+ * already resized), which keeps the footer above the keyboard. KeyboardAvoidingView is not
+ * used — its offset is wrong inside a pageSheet and hid the footer button on iOS.
  */
 import React, { useRef } from "react";
 import {
-  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -22,11 +19,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  keyboardAvoidingBehavior,
   useAndroidKeyboardOverlap,
   useKeyboardSheetInsets,
 } from "../../lib/keyboard";
-import { pageSheetKeyboardOffset } from "../../lib/ui/useOverlaySheetStyles";
 import { space, useThemeColors } from "../../theme";
 
 export type KeyboardFormModalProps = {
@@ -54,7 +49,6 @@ export function KeyboardFormModal({
   animationType = "slide",
   transparent = false,
   scrollBottomPadding,
-  keyboardVerticalOffset,
   contentContainerStyle,
   style,
 }: KeyboardFormModalProps) {
@@ -62,9 +56,6 @@ export function KeyboardFormModal({
   const c = useThemeColors();
   const { keyboardOpen } = useKeyboardSheetInsets();
   const isPageSheet = presentationStyle === "pageSheet";
-  const kavOffset =
-    keyboardVerticalOffset ??
-    (isPageSheet ? pageSheetKeyboardOffset(insets) : insets.top + 8);
   const bottomPad = scrollBottomPadding ?? (footer ? space.md : insets.bottom + space.md);
   const rootRef = useRef<View>(null);
   const { overlap, onLayout } = useAndroidKeyboardOverlap(rootRef);
@@ -85,11 +76,7 @@ export function KeyboardFormModal({
         collapsable={false}
         style={[styles.flex, { paddingTop: topInset, paddingBottom: overlap }]}
       >
-      <KeyboardAvoidingView
-        style={[styles.flex, style]}
-        behavior={keyboardAvoidingBehavior()}
-        keyboardVerticalOffset={kavOffset}
-      >
+      <View style={[styles.flex, style]}>
         <ScrollView
           style={styles.flex}
           keyboardShouldPersistTaps="handled"
@@ -117,7 +104,7 @@ export function KeyboardFormModal({
             {footer}
           </View>
         ) : null}
-      </KeyboardAvoidingView>
+      </View>
       </View>
     </Modal>
   );

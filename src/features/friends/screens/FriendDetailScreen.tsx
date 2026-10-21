@@ -22,6 +22,12 @@ import {
 import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, type AppColors, useThemeColors, useThemedStyles } from "../../../theme";
 import { ClipUploadModal } from "../../dashboard/components/locker/ClipUploadModal";
+import {
+  LockerViewerModal,
+  type LockerViewerPlaylistItem,
+} from "../../dashboard/components/locker/LockerViewerModal";
+import { getClipPlaybackUrl } from "../../../lib/clipMediaUrl";
+import { clipPlaybackIssueText } from "../../calling/clipSyncUtils";
 import { updatePerFriendContentSettings } from "../../settings/api/privacyApi";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import { formatStorageGb } from "../../../lib/storageLimits";
@@ -71,6 +77,7 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
   const name = user?.fullname || user?.fullName || t("friends.friendDefault");
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   const summaryQ = useQuery({
     queryKey: queryKeys.friends.content(friendId),
@@ -101,6 +108,35 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
       ),
     [clipsQ.data]
   );
+  // Only clips with a resolvable playback URL can open in the viewer (same rule as the locker).
+  const playlist = useMemo<(LockerViewerPlaylistItem & { clip: any })[]>(
+    () =>
+      clips.slice(0, 12).flatMap((clip: any) => {
+        const uri = getClipPlaybackUrl(clip);
+        return uri
+          ? [
+              {
+                uri,
+                title: String(clip.title ?? clip.file_name ?? t("locker.clipDefault")),
+                clipId: String(clip._id ?? ""),
+                mode: "video" as const,
+                clip,
+              },
+            ]
+          : [];
+      }),
+    [clips, t]
+  );
+  const openClip = (clip: any) => {
+    const idx = playlist.findIndex((row) => row.clipId === String(clip._id ?? ""));
+    if (idx < 0) {
+      const issue = clipPlaybackIssueText(clip);
+      Alert.alert(issue.title, issue.message);
+      return;
+    }
+    setViewerIndex(idx);
+  };
+  const activeItem = viewerIndex != null ? playlist[viewerIndex] : null;
   const plans = useMemo(
     () =>
       (plansQ.data ?? []).flatMap((group: any) =>
@@ -294,7 +330,16 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
           />
         ) : (
           clips.slice(0, 12).map((clip) => (
-            <View key={String(clip._id)} style={styles.mediaRow}>
+            <Pressable
+              key={String(clip._id)}
+              style={styles.mediaRow}
+              onPress={() => openClip(clip)}
+              accessibilityRole="button"
+              accessibilityLabel={t("friends.detail.playClipA11y", {
+                defaultValue: "Play {{title}}",
+                title: clip.title,
+              })}
+            >
               <ClipThumbnailImage
                 clip={clip}
                 width={72}
@@ -308,7 +353,8 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
                   {clip.categoryName} • {clip.subcategoryName}
                 </Text>
               </View>
-            </View>
+              <Icon name="play-circle-outline" size={26} color={c.brandNavy} />
+            </Pressable>
           ))
         )}
 
@@ -335,6 +381,18 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
           ))
         )}
       </ScrollView>
+
+      <LockerViewerModal
+        visible={!!activeItem}
+        onClose={() => setViewerIndex(null)}
+        uri={activeItem?.uri ?? ""}
+        title={activeItem?.title}
+        mode="video"
+        clipId={activeItem?.clipId}
+        playlist={playlist}
+        initialIndex={viewerIndex ?? 0}
+        onIndexChange={setViewerIndex}
+      />
 
       <ClipUploadModal
         visible={galleryOpen}

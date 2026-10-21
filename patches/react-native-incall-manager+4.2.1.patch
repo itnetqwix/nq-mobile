@@ -1,10 +1,13 @@
 diff --git a/node_modules/react-native-incall-manager/ios/RNInCallManager/RNInCallManager.m b/node_modules/react-native-incall-manager/ios/RNInCallManager/RNInCallManager.m
-index 7c54f6e..a201607 100644
+index 7c54f6e..8053404 100644
 --- a/node_modules/react-native-incall-manager/ios/RNInCallManager/RNInCallManager.m
 +++ b/node_modules/react-native-incall-manager/ios/RNInCallManager/RNInCallManager.m
-@@ -836,7 +836,14 @@ RCT_EXPORT_METHOD(stopProximitySensor)
+@@ -834,10 +834,18 @@ RCT_EXPORT_METHOD(stopProximitySensor)
+                                            }];
+                     }
                      break;
-                 case AVAudioSessionRouteChangeReasonCategoryChange:
+-                case AVAudioSessionRouteChangeReasonCategoryChange:
++                case AVAudioSessionRouteChangeReasonCategoryChange: {
                      NSLog(@"RNInCallManager.AudioRouteChange.Reason: CategoryChange. category=%@ mode=%@", self->_audioSession.category, self->_audioSession.mode);
 -                    [self updateAudioRoute];
 +                    // NetQwix patch (MOBILE-APPLICATION-7): AVAudioSession setCategory/overrideOutputAudioPort
@@ -16,5 +19,7 @@ index 7c54f6e..a201607 100644
 +                        [self updateAudioRoute];
 +                    });
                      break;
++                }
                  case AVAudioSessionRouteChangeReasonOverride:
                      NSLog(@"RNInCallManager.AudioRouteChange.Reason: Override");
+                     break;

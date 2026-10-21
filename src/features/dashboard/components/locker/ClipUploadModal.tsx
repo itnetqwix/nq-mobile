@@ -53,6 +53,7 @@ import {
 } from "./ClipUploadPrepareModal";
 import { requestClipTagging } from "../../../ai/aiApi";
 import { useStyles } from "./clipUploadStyles";
+import { readLastUploadCategory, writeLastUploadCategory } from "./lastUploadCategory";
 
 async function generateVideoThumbUri(
   videoUri: string,
@@ -520,6 +521,25 @@ export function ClipUploadModal({
     const t = setTimeout(scrollEmailIntoView, Platform.OS === "android" ? 220 : 160);
     return () => clearTimeout(t);
   }, [keyboardOpen, shareTarget, keyboardHeight, scrollEmailIntoView]);
+
+  // Pre-select what the user chose on their last upload; both accordions start collapsed.
+  useEffect(() => {
+    if (!visible || !taxonomy || categoryId || (isTrainer && profileCategory)) return;
+    const last = readLastUploadCategory(user?._id != null ? String(user._id) : null);
+    const cat = last && taxonomy.categories.find((item) => item.id === last.categoryId);
+    if (!last || !cat) return;
+    setCategoryId(cat.id);
+    const sub = cat.subcategories?.find((item) => item.id === last.subcategoryId);
+    setSubcategoryId(sub?.id ?? "");
+    setCategoryAccordionOpen(false);
+    // No remembered subcategory → open it so the user only has one tap left.
+    setSubcategoryAccordionOpen(!sub && Boolean(cat.subcategories?.length));
+  }, [visible, taxonomy, categoryId, isTrainer, profileCategory, user?._id]);
+
+  useEffect(() => {
+    if (!categoryId) return;
+    writeLastUploadCategory(user?._id != null ? String(user._id) : null, { categoryId, subcategoryId });
+  }, [categoryId, subcategoryId, user?._id]);
 
   useEffect(() => {
     if (!visible || !isTrainer || !profileCategory || !taxonomy) return;
@@ -1562,13 +1582,24 @@ export function ClipUploadModal({
                 style={styles.accordionHeader}
                 onPress={() => setCategoryAccordionOpen((v) => !v)}
                 disabled={uploadBusy}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: categoryAccordionOpen }}
               >
                 <Text style={styles.label}>{t("locker.sportCategory")}</Text>
-                <Icon
-                  name={categoryAccordionOpen ? "chevron-up" : "chevron-down"}
-                  size={18}
-                  color={c.textMuted}
-                />
+                <View style={styles.accordionRight}>
+                  {!categoryAccordionOpen && selectedCategory ? (
+                    <View style={styles.accordionPill}>
+                      <Text style={styles.accordionPillText} numberOfLines={1}>
+                        {selectedCategory.name}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <Icon
+                    name={categoryAccordionOpen ? "chevron-up" : "chevron-down"}
+                    size={18}
+                    color={c.textMuted}
+                  />
+                </View>
               </Pressable>
               {categoryAccordionOpen ? (
                 catLoading ? (
@@ -1598,8 +1629,6 @@ export function ClipUploadModal({
                     })}
                   </View>
                 )
-              ) : selectedCategory ? (
-                <Text style={styles.accordionValue}>{selectedCategory.name}</Text>
               ) : null}
             </>
           )}
@@ -1610,13 +1639,24 @@ export function ClipUploadModal({
             style={styles.accordionHeader}
             onPress={() => setSubcategoryAccordionOpen((v) => !v)}
             disabled={uploadBusy || subcategories.length === 0}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: subcategoryAccordionOpen }}
           >
             <Text style={styles.label}>{t("locker.subcategory")}</Text>
-            <Icon
-              name={subcategoryAccordionOpen ? "chevron-up" : "chevron-down"}
-              size={18}
-              color={c.textMuted}
-            />
+            <View style={styles.accordionRight}>
+              {!subcategoryAccordionOpen && subcategoryId ? (
+                <View style={styles.accordionPill}>
+                  <Text style={styles.accordionPillText} numberOfLines={1}>
+                    {subcategories.find((s) => s.id === subcategoryId)?.name ?? ""}
+                  </Text>
+                </View>
+              ) : null}
+              <Icon
+                name={subcategoryAccordionOpen ? "chevron-up" : "chevron-down"}
+                size={18}
+                color={c.textMuted}
+              />
+            </View>
           </Pressable>
           {subcategoryAccordionOpen ? (
             catLoading ? (
@@ -1646,10 +1686,6 @@ export function ClipUploadModal({
                 })}
               </View>
             )
-          ) : subcategoryId ? (
-            <Text style={styles.accordionValue}>
-              {subcategories.find((s) => s.id === subcategoryId)?.name ?? ""}
-            </Text>
           ) : null}
           </>
           ) : null}
