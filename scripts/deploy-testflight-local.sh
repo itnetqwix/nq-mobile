@@ -5,6 +5,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+if [[ "$(xcode-select -p 2>/dev/null)" == *"CommandLineTools"* && -d /Applications/Xcode.app/Contents/Developer ]]; then
+  export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
+fi
+
 echo "NetQwix TestFlight — local build + EAS submit"
 echo "============================================="
 echo "This uses eas build --local (no EAS cloud build minutes)."

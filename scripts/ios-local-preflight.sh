@@ -20,6 +20,12 @@ echo "=============================="
 command -v eas >/dev/null || fail "eas-cli not found — npm install -g eas-cli"
 
 DEV_DIR="$(xcode-select -p 2>/dev/null || true)"
+if [[ "$DEV_DIR" == *"CommandLineTools"* && -d /Applications/Xcode.app/Contents/Developer ]]; then
+  export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
+  warn "xcode-select still points at CLT — using DEVELOPER_DIR=$DEVELOPER_DIR for this build"
+  warn "For a permanent fix run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
+  DEV_DIR="$DEVELOPER_DIR"
+fi
 if [[ -z "$DEV_DIR" ]]; then
   fail "No Xcode developer directory — install Xcode from the Mac App Store"
 fi
@@ -30,6 +36,10 @@ if ! xcodebuild -version >/dev/null 2>&1; then
   fail "xcodebuild failed — open Xcode once to accept the license and install components"
 fi
 ok "Xcode usable ($(xcodebuild -version | head -1))"
+warn "If archive fails with \"iOS X is not installed\", install that iOS platform in Xcode → Settings → Components"
+
+command -v fastlane >/dev/null || fail "fastlane not found — brew install fastlane (required for eas build --local)"
+ok "fastlane installed ($(fastlane --version 2>/dev/null | head -1))"
 
 if ! eas whoami >/dev/null 2>&1; then
   fail "Not logged in to Expo — run: eas login"

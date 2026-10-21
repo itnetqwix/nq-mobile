@@ -33,7 +33,9 @@ One-time on that Mac:
 1. Install **Xcode** from the Mac App Store (not Command Line Tools only).
 2. Open Xcode once (license + components).
 3. `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`
-4. `npm install -g eas-cli` and `eas login` (Expo org **netqwix**).
+4. **Xcode → Settings → Components** (or **Platforms**) — install the **iOS** platform version Xcode asks for (e.g. **iOS 26.5**). Without this, local archive fails with “iOS X is not installed”.
+5. `brew install fastlane` (required for `eas build --local`).
+6. `npm install -g eas-cli` and `eas login` (Expo org **netqwix**).
 
 Release command (runs preflight, typecheck, lint, patches, local build, submit):
 
