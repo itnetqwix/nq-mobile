@@ -23,7 +23,13 @@ eas build --platform ios --profile testflight --local --non-interactive
 
 echo ""
 echo "Uploading to App Store Connect..."
-eas submit --platform ios --profile testflight --latest --non-interactive
+IPA="$(ls -t "$ROOT"/build-*.ipa 2>/dev/null | head -1)"
+if [[ -z "$IPA" || ! -f "$IPA" ]]; then
+  echo "No local build-*.ipa found — did eas build --local finish?"
+  exit 1
+fi
+echo "Submitting $IPA"
+eas submit --platform ios --profile testflight --path "$IPA" --non-interactive
 
 echo ""
 echo "Done. Check TestFlight processing:"
