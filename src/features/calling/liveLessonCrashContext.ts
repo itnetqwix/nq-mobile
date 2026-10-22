@@ -19,15 +19,29 @@ export type LiveLessonCrashContext = {
 
 const HEAP_SAMPLE_MS = 20_000;
 
+export type HeapBreadcrumb = {
+  category: string;
+  message: string;
+  data?: Record<string, unknown>;
+};
+
 let ctx: LiveLessonCrashContext = {};
 let heapTimer: ReturnType<typeof setInterval> | null = null;
 let sink: ((ctx: LiveLessonCrashContext | null) => void) | null = null;
+let breadcrumbSink: ((entry: HeapBreadcrumb) => void) | null = null;
 
 /** Mirror every change to a crash reporter (Sentry) so native crashes carry lesson state. */
 export function setLiveLessonCrashContextSink(
   fn: ((ctx: LiveLessonCrashContext | null) => void) | null
 ): void {
   sink = fn;
+}
+
+/** Mirror discrete lesson events (PC rebuilds, clip remounts) as crash-reporter breadcrumbs. */
+export function setLiveLessonCrashBreadcrumbSink(
+  fn: ((entry: HeapBreadcrumb) => void) | null
+): void {
+  breadcrumbSink = fn;
 }
 
 function emit(value: LiveLessonCrashContext | null): void {
@@ -79,4 +93,27 @@ export function clearLiveLessonCrashContext(): void {
 
 export function getLiveLessonCrashContext(): LiveLessonCrashContext {
   return { ...ctx };
+}
+
+/**
+ * Sample Hermes heap right now (not on the 20s timer) and attach it to a named event —
+ * a PC rebuild or a clip remount — so the next MOBILE-APPLICATION-1/B/C-style OOM/hang
+ * carries a breadcrumb trail of heap size at each suspected allocation spike.
+ */
+export function sampleHeapBreadcrumb(
+  event: string,
+  extra?: Record<string, unknown>
+): void {
+  const heap = readHermesHeapMb();
+  ctx = { ...ctx, ...heap };
+  emit({ ...ctx });
+  try {
+    breadcrumbSink?.({
+      category: "live_lesson_heap",
+      message: event,
+      data: { ...heap, ...extra },
+    });
+  } catch {
+    /* breadcrumbs are best-effort */
+  }
 }

@@ -4,7 +4,10 @@
  * `@sentry/react-native/expo` config plugin (needs SENTRY_AUTH_TOKEN at build time).
  */
 import * as Sentry from "@sentry/react-native";
-import { setLiveLessonCrashContextSink } from "../features/calling/liveLessonCrashContext";
+import {
+  setLiveLessonCrashContextSink,
+  setLiveLessonCrashBreadcrumbSink,
+} from "../features/calling/liveLessonCrashContext";
 
 const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN?.trim();
 const environment = process.env.EXPO_PUBLIC_APP_ENV || (__DEV__ ? "development" : "production");
@@ -57,6 +60,15 @@ export function initMobileSentry(): void {
     Sentry.setTag("session_id", ctx?.lessonId ?? null);
     Sentry.setTag("pc_generation", ctx?.pcGeneration != null ? String(ctx.pcGeneration) : null);
     Sentry.setTag("recovery_trigger", ctx?.recoveryTrigger ?? null);
+  });
+
+  setLiveLessonCrashBreadcrumbSink((entry) => {
+    Sentry.addBreadcrumb({
+      category: entry.category,
+      message: entry.message,
+      level: "info",
+      data: entry.data,
+    });
   });
 }
 

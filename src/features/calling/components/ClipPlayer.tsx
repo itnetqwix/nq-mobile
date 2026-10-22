@@ -43,6 +43,7 @@ import {
   type StripEntry,
 } from "../clipScrubThumbnailPump";
 import { ensureClipCached, getCachedClipUri } from "../clipScrubLocalCache";
+import { sampleHeapBreadcrumb } from "../liveLessonCrashContext";
 import {
   getKnownClipDisplaySize,
   pickTrueDisplaySize,
@@ -354,6 +355,9 @@ export function ClipPlayer({
   isPlayingRef.current = isPlaying;
 
   useEffect(() => {
+    // mediaUri/retryKey drive VideoView's `key` below, so every bump here is a
+    // native player remount (MOBILE-APPLICATION-C: AVPlayerViewController hang).
+    sampleHeapBreadcrumb("clip_player_remount", { videoId: scrubVideoId, retryKey });
     setInitialLoading(true);
     setPlaybackError(false);
     setMidPlayBuffering(false);

@@ -49,7 +49,7 @@ import {
   parseWebRtcStatsReport,
   type InboundCounters,
 } from "./callQualityUtils";
-import { setLiveLessonCrashContext } from "./liveLessonCrashContext";
+import { setLiveLessonCrashContext, sampleHeapBreadcrumb } from "./liveLessonCrashContext";
 import type {
   CallEngineStatus,
   CallParticipant,
@@ -1066,6 +1066,7 @@ export class NativeCallEngine {
     this.rebuildInFlight = true;
     this.lastRebuildAt = now;
     this.pcGeneration += 1;
+    sampleHeapBreadcrumb("pc_rebuild", { pcGeneration: this.pcGeneration, trigger });
     this.detachAndClosePc(this.pc);
     this.pc = null;
     this.clearRemoteStream();
@@ -1108,6 +1109,7 @@ export class NativeCallEngine {
     this.rebuildInFlight = true;
     this.lastRebuildAt = now;
     this.pcGeneration += 1;
+    sampleHeapBreadcrumb("pc_renegotiate", { pcGeneration: this.pcGeneration, trigger });
     this.detachAndClosePc(this.pc);
     this.pc = null;
     this.clearRemoteStream();
