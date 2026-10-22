@@ -553,6 +553,10 @@ export function useInstantLessonRecording({
       const sampler = frameSamplerRef.current;
       const frames = await stopStageSampler();
       const frameDurationMs = sampler?.frameDurationMs;
+      const frameTimestampsMs =
+        sampler && sampler.frameTimestampsMs.length === frames.length
+          ? sampler.frameTimestampsMs
+          : undefined;
       // eslint-disable-next-line no-console
       console.warn("[recording] finalize", {
         frames: frames.length,
@@ -566,6 +570,8 @@ export function useInstantLessonRecording({
 
       if (nativeRecordActiveRef.current) {
         const durationSeconds = readElapsedSeconds();
+        const safetyNetAudioHandle = captureRef.current;
+        captureRef.current = null;
         let nativeUri: string | null = null;
         let nativeStopError: unknown = null;
         try {
@@ -583,6 +589,16 @@ export function useInstantLessonRecording({
           emitRecording(false, false);
         }
         if (nativeStopError) {
+          void safetyNetAudioHandle
+            ?.stop()
+            .then((uri) => {
+              if (uri) {
+                void FileSystem.deleteAsync(uri, { idempotent: true }).catch(
+                  () => undefined
+                );
+              }
+            })
+            .catch(() => undefined);
           const message =
             nativeStopError instanceof Error
               ? nativeStopError.message
@@ -607,11 +623,15 @@ export function useInstantLessonRecording({
                 });
                 return { ...size, device_class: deviceClass };
               })();
+            const fallbackAudioUri = safetyNetAudioHandle
+              ? await safetyNetAudioHandle.stop().catch(() => null)
+              : null;
             const sizedFrames = await scaleFrameUrisToCaptureSize(frames, meta);
             const fallbackAsset = await muxLessonRecordingUpload({
               frameUris: sizedFrames,
-              audioUri: null,
+              audioUri: fallbackAudioUri,
               frameDurationMs,
+              frameTimestampsMs,
               bitrate: meta.bitrate > 0 ? meta.bitrate : undefined,
             });
             void Promise.all(
@@ -637,6 +657,16 @@ export function useInstantLessonRecording({
               return;
             }
           }
+          void safetyNetAudioHandle
+            ?.stop()
+            .then((uri) => {
+              if (uri) {
+                void FileSystem.deleteAsync(uri, { idempotent: true }).catch(
+                  () => undefined
+                );
+              }
+            })
+            .catch(() => undefined);
           setUploadError("Could not save the screen recording file.");
           if (!silent) {
             Alert.alert(
@@ -646,6 +676,16 @@ export function useInstantLessonRecording({
           }
           return;
         }
+        void safetyNetAudioHandle
+          ?.stop()
+          .then((uri) => {
+            if (uri) {
+              void FileSystem.deleteAsync(uri, { idempotent: true }).catch(
+                () => undefined
+              );
+            }
+          })
+          .catch(() => undefined);
         void Promise.all(
           frames.map((uri) =>
             FileSystem.deleteAsync(uri.startsWith("/") ? `file://${uri}` : uri, {
@@ -730,6 +770,7 @@ export function useInstantLessonRecording({
         frameUris: sizedFrames,
         audioUri,
         frameDurationMs,
+        frameTimestampsMs,
         bitrate: meta.bitrate > 0 ? meta.bitrate : undefined,
       });
       void Promise.all(
@@ -1012,6 +1053,25 @@ export function useInstantLessonRecording({
           // Keep a lightweight fallback in case native capture stops without
           // producing a finalized file on a device or OS build.
           startStageSamplerIfNeeded(size.fps, { safetyNet: true });
+          // Safety-net mic capture: native screen-record already captures its
+          // own audio, so this handle sits unused unless stopNativeLessonRecord()
+          // fails to return a file — then the frame-based fallback below needs
+          // an audio track instead of silently shipping a silent video. Reuses
+          // the same mic path already proven during live calls on the manual
+          // (non-native) record flow.
+          try {
+            const audioStart = await startInstantLessonAudioCapture();
+            if (audioStart.ok) {
+              if (nativeRecordActiveRef.current) {
+                captureRef.current = audioStart.handle;
+              } else {
+                // Recording was stopped before mic capture finished starting.
+                void audioStart.handle.stop().catch(() => undefined);
+              }
+            }
+          } catch {
+            // Best-effort only; native recording proceeds regardless.
+          }
           const now = Date.now();
           captureStartedAtRef.current = now;
           accumulatedMsRef.current = 0;

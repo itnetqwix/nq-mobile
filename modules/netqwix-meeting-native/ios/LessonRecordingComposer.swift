@@ -14,11 +14,20 @@ enum LessonRecordingComposer {
     framePaths: [String],
     audioPath: String?,
     frameDurationMs: Int,
-    bitrate: Int? = nil
+    bitrate: Int? = nil,
+    frameTimestampsMs: [Double]? = nil
   ) throws -> URL {
-    let cleaned = framePaths
-      .map { stripFilePrefix($0) }
-      .filter { FileManager.default.fileExists(atPath: $0) }
+    let hasTimestamps = frameTimestampsMs?.count == framePaths.count
+    var cleaned: [String] = []
+    var cleanedTimestamps: [Double] = []
+    for (index, raw) in framePaths.enumerated() {
+      let path = stripFilePrefix(raw)
+      guard FileManager.default.fileExists(atPath: path) else { continue }
+      cleaned.append(path)
+      if hasTimestamps {
+        cleanedTimestamps.append(frameTimestampsMs![index])
+      }
+    }
     guard cleaned.count >= 2 else {
       throw LessonRecordingComposerError.noFrames
     }
@@ -37,6 +46,7 @@ enum LessonRecordingComposer {
 
     try writeVideo(
       paths: cleaned,
+      timestampsMs: cleanedTimestamps.count == cleaned.count ? cleanedTimestamps : nil,
       width: evenW,
       height: evenH,
       frameDurationMs: frameDurationMs,
@@ -59,6 +69,7 @@ enum LessonRecordingComposer {
 
   private static func writeVideo(
     paths: [String],
+    timestampsMs: [Double]?,
     width: Int,
     height: Int,
     frameDurationMs: Int,
@@ -103,8 +114,9 @@ enum LessonRecordingComposer {
     // JS passes the measured capture interval; a higher floor slows video vs audio.
     let duration = max(frameDurationMs, 33)
     var frameIndex: Int64 = 0
+    var lastPtsValue: Int64 = -1
 
-    for path in paths {
+    for (pathIndex, path) in paths.enumerated() {
       autoreleasepool {
         guard let image = UIImage(contentsOfFile: path) else { return }
         while !input.isReadyForMoreMediaData {
@@ -113,9 +125,20 @@ enum LessonRecordingComposer {
         guard let buffer = pixelBuffer(from: image, width: width, height: height) else {
           return
         }
-        let presentationTime = CMTime(value: frameIndex * Int64(duration), timescale: 1000)
+        // Use each frame's real capture time when available so video tracks
+        // audio even if capture speed wasn't steady; else fall back to the
+        // flat average interval.
+        let idealValue = frameIndex * Int64(duration)
+        let ptsValue: Int64
+        if let timestampsMs, pathIndex < timestampsMs.count {
+          ptsValue = max(Int64(timestampsMs[pathIndex].rounded()), lastPtsValue + 1)
+        } else {
+          ptsValue = max(idealValue, lastPtsValue + 1)
+        }
+        let presentationTime = CMTime(value: ptsValue, timescale: 1000)
         if adaptor.append(buffer, withPresentationTime: presentationTime) {
           frameIndex += 1
+          lastPtsValue = ptsValue
         }
       }
     }

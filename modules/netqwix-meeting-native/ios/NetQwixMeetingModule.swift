@@ -96,7 +96,8 @@ public class NetQwixMeetingModule: Module {
       framePaths: [String],
       audioPath: String?,
       frameDurationMs: Double,
-      bitrate: Double?
+      bitrate: Double?,
+      frameTimestampsMs: [Double]?
     ) -> String in
       let bitrateInt: Int? = {
         guard let bitrate, bitrate > 0 else { return nil }
@@ -106,7 +107,8 @@ public class NetQwixMeetingModule: Module {
         framePaths: framePaths,
         audioPath: audioPath,
         frameDurationMs: Int(frameDurationMs),
-        bitrate: bitrateInt
+        bitrate: bitrateInt,
+        frameTimestampsMs: frameTimestampsMs
       )
       return url.absoluteString
     }

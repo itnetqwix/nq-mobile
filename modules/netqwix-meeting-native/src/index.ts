@@ -22,7 +22,8 @@ type NetQwixMeetingNative = {
     framePaths: string[],
     audioPath: string | null,
     frameDurationMs: number,
-    bitrate?: number | null
+    bitrate?: number | null,
+    frameTimestampsMs?: number[] | null
   ) => Promise<string>;
 };
 
@@ -159,6 +160,12 @@ export type ComposeLessonRecordingOptions = {
   frameUris: string[];
   audioUri?: string | null;
   frameDurationMs?: number;
+  /**
+   * Actual capture time (ms, normalized to 0) of each frame in `frameUris`,
+   * same length/order as `frameUris`. When present, native places each frame
+   * at its real timestamp instead of a flat average.
+   */
+  frameTimestampsMs?: number[];
   /** Plan target bitrate (bps). Native falls back to encoder default when omitted. */
   bitrate?: number | null;
 };
@@ -169,7 +176,13 @@ export type ComposeLessonRecordingOptions = {
 export async function composeLessonRecording(
   options: ComposeLessonRecordingOptions
 ): Promise<string | null> {
-  const { frameUris, audioUri = null, frameDurationMs = 100, bitrate = null } = options;
+  const {
+    frameUris,
+    audioUri = null,
+    frameDurationMs = 100,
+    frameTimestampsMs,
+    bitrate = null,
+  } = options;
   if (!native?.composeLessonRecording || frameUris.length < 2) {
     return null;
   }
@@ -178,7 +191,10 @@ export async function composeLessonRecording(
       frameUris,
       audioUri,
       frameDurationMs,
-      bitrate && bitrate > 0 ? bitrate : null
+      bitrate && bitrate > 0 ? bitrate : null,
+      frameTimestampsMs && frameTimestampsMs.length === frameUris.length
+        ? frameTimestampsMs
+        : null
     );
     return uri || null;
   } catch (e) {

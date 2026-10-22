@@ -38,6 +38,13 @@ export type LessonStageFrameSamplerHandle = {
    * the requested interval, so a fixed value plays the take too fast/slow vs audio.
    */
   readonly frameDurationMs: number;
+  /**
+   * Actual capture time of each retained frame, pause-adjusted and normalized so
+   * the first frame is 0 — parallel array to the `frames` returned by `stop()`.
+   * Lets the native composer place each frame at when it was really captured
+   * instead of a flat average, which drifts against audio when capture isn't steady.
+   */
+  readonly frameTimestampsMs: number[];
 };
 
 export function startLessonStageFrameSampler(
@@ -131,6 +138,10 @@ export function startLessonStageFrameSampler(
       if (frameTimes.length < 2) return intervalMs;
       const span = frameTimes[frameTimes.length - 1]! - frameTimes[0]!;
       return Math.max(1, Math.round(span / (frameTimes.length - 1)));
+    },
+    get frameTimestampsMs() {
+      const origin = frameTimes[0] ?? 0;
+      return frameTimes.map((t) => t - origin);
     },
     pause: () => {
       if (paused) return;

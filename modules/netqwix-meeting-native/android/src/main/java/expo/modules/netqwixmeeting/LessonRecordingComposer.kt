@@ -15,11 +15,21 @@ object LessonRecordingComposer {
     framePaths: List<String>,
     audioPath: String?,
     frameDurationMs: Int,
-    bitrate: Int? = null
+    bitrate: Int? = null,
+    frameTimestampsMs: List<Double>? = null
   ): String {
-    val paths = framePaths
-      .map { stripFilePrefix(it) }
-      .filter { File(it).exists() }
+    val hasTimestamps = frameTimestampsMs != null && frameTimestampsMs.size == framePaths.size
+    val paths = mutableListOf<String>()
+    val timestampsUs = mutableListOf<Long>()
+    framePaths.forEachIndexed { index, raw ->
+      val path = stripFilePrefix(raw)
+      if (File(path).exists()) {
+        paths.add(path)
+        if (hasTimestamps) {
+          timestampsUs.add((frameTimestampsMs!![index] * 1000.0).toLong())
+        }
+      }
+    }
     require(paths.size >= 2) { "At least two frames are required" }
 
     // Probe dimensions from the first frame only — never hold the whole batch in RAM.
@@ -32,7 +42,15 @@ object LessonRecordingComposer {
     // JS passes the measured capture interval; a higher floor slows video vs audio.
     val frameDurationUs = frameDurationMs.coerceAtLeast(33) * 1000L
     val videoFile = File.createTempFile("lesson-rec-v-", ".mp4")
-    encodeVideoFromPaths(paths, width, height, frameDurationUs, videoFile, bitrate)
+    encodeVideoFromPaths(
+      paths,
+      if (timestampsUs.size == paths.size) timestampsUs else null,
+      width,
+      height,
+      frameDurationUs,
+      videoFile,
+      bitrate
+    )
 
     val audioClean = audioPath?.trim()?.let { stripFilePrefix(it) }?.takeIf { it.isNotEmpty() }
     val finalFile = if (audioClean != null && File(audioClean).exists()) {
@@ -46,6 +64,7 @@ object LessonRecordingComposer {
 
   private fun encodeVideoFromPaths(
     paths: List<String>,
+    timestampsUs: List<Long>?,
     width: Int,
     height: Int,
     frameDurationUs: Long,
@@ -70,9 +89,10 @@ object LessonRecordingComposer {
     val bufferInfo = MediaCodec.BufferInfo()
     var frameIndex = 0L
     var encodedFrames = 0
+    var lastPtsUs = -1L
 
-    for (path in paths) {
-      val bitmap = decodeBitmap(path) ?: continue
+    paths.forEachIndexed { pathIndex, path ->
+      val bitmap = decodeBitmap(path) ?: return@forEachIndexed
       try {
         val scaled =
           if (bitmap.width == width && bitmap.height == height) bitmap
@@ -90,10 +110,19 @@ object LessonRecordingComposer {
           val inputBuffer = encoder.getInputBuffer(inputIndex)!!
           inputBuffer.clear()
           inputBuffer.put(yuv)
-          val pts = frameIndex * frameDurationUs
+          // Use each frame's real capture time when available so video tracks
+          // audio even if capture speed wasn't steady; else fall back to the
+          // flat average interval.
+          val idealPts = frameIndex * frameDurationUs
+          val pts = if (timestampsUs != null && pathIndex < timestampsUs.size) {
+            maxOf(timestampsUs[pathIndex], lastPtsUs + 1)
+          } else {
+            maxOf(idealPts, lastPtsUs + 1)
+          }
           encoder.queueInputBuffer(inputIndex, 0, yuv.size, pts, 0)
           frameIndex++
           encodedFrames++
+          lastPtsUs = pts
 
           val drained = drainEncoder(encoder, muxer, bufferInfo, trackIndex, muxerStarted)
           if (drained.trackIndex >= 0) trackIndex = drained.trackIndex
@@ -114,7 +143,7 @@ object LessonRecordingComposer {
         eosIndex,
         0,
         0,
-        frameIndex * frameDurationUs,
+        maxOf(frameIndex * frameDurationUs, lastPtsUs + 1),
         MediaCodec.BUFFER_FLAG_END_OF_STREAM
       )
     }
