@@ -14,6 +14,7 @@ import { Keyboard, Platform, type View } from "react-native";
 export function useAndroidKeyboardOverlap(containerRef: RefObject<View | null>) {
   const [overlap, setOverlap] = useState(0);
   const keyboardTopRef = useRef<number | null>(null);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const measure = useCallback(() => {
     const keyboardTop = keyboardTopRef.current;
@@ -22,6 +23,15 @@ export function useAndroidKeyboardOverlap(containerRef: RefObject<View | null>) 
       return;
     }
     containerRef.current?.measureInWindow((_x, y, _w, h) => {
+      // keyboardWillShow can fire before the container (still mid pageSheet
+      // slide-up, or not yet laid out on first modal open) has a real frame —
+      // measureInWindow then returns 0s, zeroing the overlap and leaving the
+      // footer under the keyboard. Retry once the layout settles.
+      if (h === 0 && keyboardTopRef.current === keyboardTop) {
+        if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = setTimeout(measure, 100);
+        return;
+      }
       setOverlap(Math.max(0, Math.round(y + h - keyboardTop)));
     });
   }, [containerRef]);
@@ -36,11 +46,16 @@ export function useAndroidKeyboardOverlap(containerRef: RefObject<View | null>) 
     });
     const onHide = Keyboard.addListener(hideEvent, () => {
       keyboardTopRef.current = null;
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
       setOverlap(0);
     });
     return () => {
       onShow.remove();
       onHide.remove();
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
     };
   }, [measure]);
 

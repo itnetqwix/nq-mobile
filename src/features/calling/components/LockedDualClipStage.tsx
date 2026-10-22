@@ -32,8 +32,6 @@ type Props = {
   onToggleExpand?: (paneIndex: 0 | 1) => void;
   /** Pane currently receiving annotations — outlined while drawing. */
   annotatingPaneIndex?: 0 | 1 | null;
-  /** Hide shared timeline while annotating so controls do not overlap. */
-  hideTimeline?: boolean;
   /** Locked playback — shared timeline scrubs both panes via lockProgresses. */
   seekEnabled?: boolean;
   paneLabels?: [string, string];
@@ -55,7 +53,6 @@ export function LockedDualClipStage({
   focusPaneIndex = null,
   onToggleExpand,
   annotatingPaneIndex = null,
-  hideTimeline = false,
   seekEnabled = true,
   paneLabels,
   clipsInteractive = true,
@@ -129,7 +126,7 @@ export function LockedDualClipStage({
           );
         })}
       </View>
-      {!capturing && !hideTimeline ? (
+      {!capturing ? (
         <View style={styles.controlsFooter}>
           <ClipPlaybackControls
             variant="inline"

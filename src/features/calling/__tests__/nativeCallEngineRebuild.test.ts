@@ -40,9 +40,13 @@ describe("NativeCallEngine rebuild serialization", () => {
     expect(src).toMatch(/deferRebuild/);
   });
 
-  it("does not rotate peer identity on a connected PC (avoids partner rebuild)", () => {
+  it("only rotates peer identity when the PC is actually gone (avoids forcing the partner to rebuild on a transient socket reconnect)", () => {
     const body = src.slice(src.indexOf("rejoinSignal(): void"), src.indexOf("updateIceServers("));
-    expect(body).toMatch(/connectionState !== "connected"\) \{\s*this\.rotatePeerIdentity\(\)/);
+    expect(body).toMatch(
+      /!this\.pc \|\| pcState === "failed" \|\| pcState === "closed"\) \{\s*this\.rotatePeerIdentity\(\)/
+    );
+    // "connecting" / "disconnected" must NOT trigger a rotation — those self-heal via scheduleIceRecovery.
+    expect(body).not.toMatch(/connectionState !== "connected"\) \{\s*this\.rotatePeerIdentity\(\)/);
   });
 
   it("skips getStats while a rebuild is in flight", () => {

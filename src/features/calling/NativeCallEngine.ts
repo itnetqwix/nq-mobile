@@ -1015,9 +1015,15 @@ export class NativeCallEngine {
     if (this.disposed) return;
     const st = this.status;
     if (st === "idle" || st === "ended" || st === "preparing") return;
-    // A rotated peerId/joinGeneration makes the partner renegotiate (full PC rebuild);
-    // on a live PC we only need to re-announce presence.
-    if ((this.pc as any)?.connectionState !== "connected") {
+    // A rotated peerId/joinGeneration makes the partner renegotiate (full PC rebuild
+    // on BOTH phones — visible as the stream pausing then reopening on both sides).
+    // Socket reconnects happen far more often than real WebRTC failures (app
+    // foreground resume, a brief cell/WiFi handoff) and routinely leave connectionState
+    // transiently "connecting"/"disconnected"/"new" for a moment while ICE is still
+    // healthy and already covered by scheduleIceRecovery's own timer. Only rotate when
+    // the PC is actually gone — failed, closed, or never created.
+    const pcState = (this.pc as any)?.connectionState as string | undefined;
+    if (!this.pc || pcState === "failed" || pcState === "closed") {
       this.rotatePeerIdentity();
     }
     this.emitJoin();

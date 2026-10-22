@@ -206,7 +206,6 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                   )
                 }
                 annotatingPaneIndex={p.lockedAnnotating ? p.lockedAnnotPane : null}
-                hideTimeline={p.lockedAnnotating}
                 paneLabels={p.clipScreenshotLabels}
                 clipsInteractive={p.clipsInteractive !== false}
                 bufferedFraction={
