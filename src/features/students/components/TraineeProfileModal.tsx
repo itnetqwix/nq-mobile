@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Modal,
   Pressable,
@@ -8,7 +8,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, ClipRowSkeleton, ClipThumbnailImage, EmptyState, SkeletonGroup } from "../../../components/ui";
+import { useNavigation } from "@react-navigation/native";
+import { Banner, Button, ClipRowSkeleton, ClipThumbnailImage, EmptyState, SkeletonGroup } from "../../../components/ui";
 import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
 import { PublicSocialLinksRow } from "../../../components/social/PublicSocialLinksRow";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -16,7 +17,15 @@ import { radii, space, typography, useThemeColors } from "../../../theme";
 import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 import { useTraineeLockerData } from "../hooks/useTraineeLockerData";
 import { LockerClipsGrid } from "../../dashboard/components/locker/LockerClipsGrid";
+import { LockerViewerModal } from "../../dashboard/components/locker/LockerViewerModal";
+import { ClipUploadModal } from "../../dashboard/components/locker/ClipUploadModal";
+import {
+  flattenFriendClips,
+  flattenFriendGamePlans,
+  useFriendLockerViewer,
+} from "../../friends/hooks/useFriendLockerViewer";
 import { Icon } from "@/components/ui";
+import { haptics } from "../../../lib/haptics";
 
 type FriendStatus = "none" | "friends" | "request_sent" | "request_received";
 
@@ -44,31 +53,18 @@ export function TraineeProfileModal({
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation<any>();
+  const [galleryOpen, setGalleryOpen] = useState(false);
 
   const traineeId = trainee ? String(trainee._id ?? "") : "";
   const { clips, gamePlans, access, isLoading, error, refreshAll } =
     useTraineeLockerData(visible ? traineeId : null);
 
-  const flatClips = useMemo(
-    () =>
-      clips.flatMap((category: any) =>
-        (category.subcategories ?? []).flatMap((sub: any) =>
-          (sub.clips ?? []).map((clip: any) => ({
-            ...clip,
-            categoryName: category.categoryName,
-            subcategoryName: sub.subcategoryName,
-          }))
-        )
-      ),
-    [clips]
-  );
-
-  const flatPlans = useMemo(
-    () =>
-      gamePlans.flatMap((group: any) =>
-        (group.report ?? []).map((item: any) => ({ ...item, groupDate: group._id }))
-      ),
-    [gamePlans]
+  const flatClips = useMemo(() => flattenFriendClips(clips), [clips]);
+  const flatPlans = useMemo(() => flattenFriendGamePlans(gamePlans), [gamePlans]);
+  const { playlist, viewerIndex, setViewerIndex, openClip, activeItem } = useFriendLockerViewer(
+    visible ? flatClips : [],
+    t
   );
 
   if (!trainee) return null;
@@ -100,6 +96,8 @@ export function TraineeProfileModal({
             : null;
 
   const canUpload = access?.canUpload === true;
+  const canViewClips = access?.canViewClips === true;
+  const sessionGrantRole = access?.sessionGrantRole;
 
   return (
     <Modal
@@ -187,11 +185,40 @@ export function TraineeProfileModal({
                 </View>
               )}
 
-              {!canUpload && access?.uploadMessage ? (
-                <View style={[styles.block, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
-                  <Text style={[styles.bodyText, { color: c.textSecondary }]}>{access.uploadMessage}</Text>
-                </View>
+              {canViewClips && sessionGrantRole === "enthusiast" ? (
+                <Banner
+                  tone="success"
+                  title={t("friends.detail.sharingWithYou")}
+                  description={t("friends.detail.sessionGrantBannerEnthusiast")}
+                />
               ) : null}
+
+              <View style={styles.uploadBlock}>
+                <Text style={[styles.sectionTitle, { color: c.text, marginBottom: 0 }]}>
+                  {t("friends.detail.uploadTitle", { name })}
+                </Text>
+                <Button
+                  label={t("friends.uploadForFriend.fromCaptured")}
+                  leftIcon="videocam-outline"
+                  disabled={!canUpload}
+                  onPress={() =>
+                    navigation.navigate("Capture", {
+                      screen: "CapturedLibrary",
+                      params: { uploadForFriend: { id: traineeId, name } },
+                    })
+                  }
+                />
+                <Button
+                  label={t("friends.uploadForFriend.fromGallery")}
+                  leftIcon="images-outline"
+                  variant="secondary"
+                  disabled={!canUpload}
+                  onPress={() => setGalleryOpen(true)}
+                />
+                {!canUpload && access?.uploadMessage ? (
+                  <Text style={[styles.bodyText, { color: c.textSecondary }]}>{access.uploadMessage}</Text>
+                ) : null}
+              </View>
             </>
 
             <View style={[styles.section, { borderTopColor: c.border }]}>
@@ -209,7 +236,7 @@ export function TraineeProfileModal({
                   actionLabel={t("common.tryAgain", { defaultValue: "Try again" })}
                   onAction={() => void refreshAll()}
                 />
-              ) : !access?.canViewClips ? (
+              ) : !canViewClips ? (
                 <EmptyState
                   icon="lock-closed-outline"
                   title={t("friends.detail.clipsLockedTitle")}
@@ -219,14 +246,31 @@ export function TraineeProfileModal({
                 <EmptyState
                   icon="videocam-outline"
                   title={t("friends.detail.noClips")}
-                  description={t("friends.detail.noClipsBody")}
+                  description={
+                    canUpload
+                      ? t("friends.detail.noClipsUploadBody", {
+                          defaultValue: "Upload a video from captured clips or the gallery.",
+                        })
+                      : t("friends.detail.noClipsBody")
+                  }
                 />
               ) : (
                 <LockerClipsGrid
                   items={flatClips}
                   keyExtractor={(clip) => String(clip._id)}
                   renderItem={(clip, _index, cellSize) => (
-                    <View style={styles.clipTile}>
+                    <Pressable
+                      style={styles.clipTile}
+                      onPress={() => {
+                        haptics.tap();
+                        openClip(clip);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("friends.detail.playClipA11y", {
+                        defaultValue: "Play {{title}}",
+                        title: clip.title,
+                      })}
+                    >
                       <ClipThumbnailImage
                         clip={clip}
                         width={cellSize}
@@ -240,7 +284,7 @@ export function TraineeProfileModal({
                       <Text style={[styles.muted, { color: c.textMuted }]} numberOfLines={1}>
                         {clip.categoryName} • {clip.subcategoryName}
                       </Text>
-                    </View>
+                    </Pressable>
                   )}
                 />
               )}
@@ -290,6 +334,26 @@ export function TraineeProfileModal({
             </View>
           ) : null}
         </ScrollView>
+        <LockerViewerModal
+          visible={!!activeItem}
+          onClose={() => setViewerIndex(null)}
+          uri={activeItem?.uri ?? ""}
+          title={activeItem?.title}
+          mode="video"
+          clipId={activeItem?.clipId}
+          playlist={playlist}
+          initialIndex={viewerIndex ?? 0}
+          onIndexChange={setViewerIndex}
+        />
+        <ClipUploadModal
+          visible={galleryOpen}
+          onClose={() => setGalleryOpen(false)}
+          onUploaded={() => {
+            setGalleryOpen(false);
+            void refreshAll();
+          }}
+          uploadForFriend={{ id: traineeId, name }}
+        />
       </View>
     </Modal>
   );
@@ -341,7 +405,8 @@ const styles = StyleSheet.create({
   },
   blockTitle: { ...typography.bodyMd, fontWeight: "700", marginBottom: 6 },
   bodyText: { ...typography.bodyMd, lineHeight: 22 },
-  actions: { flexDirection: "row", gap: space.sm, marginTop: space.xs },
+  actions: { flexDirection: "row", gap: space.sm, marginTop: space.xs, marginBottom: space.sm },
+  uploadBlock: { gap: space.sm, marginBottom: space.sm },
   mediaRow: {
     flexDirection: "row",
     alignItems: "center",

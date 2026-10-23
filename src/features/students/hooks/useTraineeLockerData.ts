@@ -9,6 +9,8 @@ export type TraineeLockerAccess = {
   canViewClips?: boolean;
   canViewGamePlans?: boolean;
   canUpload?: boolean;
+  hasSessionGrant?: boolean;
+  sessionGrantRole?: "expert" | "enthusiast" | null;
   clipsMessage?: string;
   uploadMessage?: string;
   gamePlansMessage?: string;

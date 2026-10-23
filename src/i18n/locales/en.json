@@ -1963,11 +1963,17 @@
     "couldNotOpenChat": "Could not open chat — no conversation returned.",
     "friendDefault": "Friend",
     "userDefault": "User",
+    "card": {
+      "viewVideos": "View videos"
+    },
     "emptyFriendsCta": "Explore community",
     "emptyRequestsCta": "Discover people you may know",
     "emptySentCta": "Find someone to add",
     "detail": {
       "sharingWithYou": "Sharing with you",
+      "sharingSummary": "{{clips}} and {{plans}} on this locker.",
+      "playClipA11y": "Play {{title}}",
+      "noClipsUploadBody": "Upload a video from captured clips or the gallery.",
       "clipCount_one": "{{count}} video",
       "clipCount_other": "{{count}} videos",
       "gamePlanCount_one": "{{count}} game plan",

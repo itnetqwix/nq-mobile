@@ -1,6 +1,7 @@
 import { blockUserById, reportUserById } from "../../settings/api/privacyApi";
 import { cancelFriendRequest, removeFriend } from "../api/friendsApi";
-import React, { useCallback, useEffect, useState } from "react";
+import { useNavigation } from "@react-navigation/native";
+import React, { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { FlashList } from "@shopify/flash-list";
 import {
   ActivityIndicator,
@@ -44,6 +45,7 @@ import { ErrorState, Icon } from "@/components/ui";
 import { notify } from "../../../lib/ui/notify";
 import { FriendActionsSheet, type FriendActionTarget } from "../components/FriendActionsSheet";
 import { createOrGetConversation } from "../../chats/api/chatActionsApi";
+import { registerShellNestedBackHandler } from "../../../navigation/shellNestedBackRegistry";
 
 const PRIMARY_TABS = [
   { key: "friends", labelKey: "friends.tabs.friends" },
@@ -132,7 +134,11 @@ function FriendCard({
                 {user.email}
               </Text>
             )}
+            <Text style={styles.rowHint} numberOfLines={1}>
+              {t("friends.card.viewVideos", { defaultValue: "View videos" })}
+            </Text>
           </View>
+          <Icon name="chevron-forward" size={16} color={c.textMuted} />
         </PressableScale>
         <View style={styles.cardActions}>
           <PressableScale
@@ -262,6 +268,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useFriendsScreenStyles();
+  const navigation = useNavigation();
   const resolved = resolveInitialTab(initialTab);
   const [tab, setTab] = useState<Tab>(resolved);
   const [messageBusy, setMessageBusy] = useState(false);
@@ -279,6 +286,21 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
   const [activeFriend, setActiveFriend] = useState<any | null>(null);
   useChatRoomChrome(!!activeChat);
   const queryClient = useQueryClient();
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerShown: !activeFriend && !activeChat });
+  }, [navigation, activeFriend, activeChat]);
+
+  useEffect(() => {
+    if (!activeFriend && !activeChat) return;
+    return registerShellNestedBackHandler({
+      canGoBack: () => true,
+      goBack: () => {
+        if (activeChat) setActiveChat(null);
+        else setActiveFriend(null);
+      },
+    });
+  }, [activeFriend, activeChat]);
 
   const { data: friends = [], isLoading: loadingFriends, isError: errorFriends, isRefetching: refreshingFriends, refetch: refetchFriends } = useQuery({
     queryKey: queryKeys.friends.list,
@@ -750,6 +772,7 @@ function useFriendsScreenStyles() {
 
       rowName: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
       rowSub: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
+      rowHint: { ...typography.caption, color: palette.brandNavy, fontWeight: "600", marginTop: 4 },
 
       reqActions: { alignItems: "flex-end", gap: 6 },
     })
