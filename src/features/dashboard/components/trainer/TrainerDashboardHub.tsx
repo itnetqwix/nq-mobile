@@ -10,7 +10,6 @@ import { useDashboardSessions } from "../../hooks/useDashboardSessions";
 import { PendingRequestsBanner } from "./PendingRequestsBanner";
 import { TrainerPayoutSetupBanner } from "./TrainerPayoutSetupBanner";
 import { TrainerGreetingRating } from "./TrainerGreetingRating";
-import { TrainerInsightsCard } from "./TrainerInsightsCard";
 import { TrainerRecentTraineesSection } from "./TrainerRecentTraineesSection";
 import { FriendRequestTilesSkeleton } from "../../../../components/ui";
 import { TrainerFriendRequestsSection } from "./TrainerFriendRequestsSection";
@@ -324,8 +323,6 @@ function TrainerDashboardHubInner({
       <PendingRequestsBanner count={pendingSessions.length} onPress={onOpenSessions} />
 
       <TrainerReviewHubCard />
-
-      <TrainerInsightsCard onPress={() => onOpenSurface("trainerInsights")} />
 
       <TrainerLockerSection accountType={accountType} onOpenFeature={onOpenFeature} onOpenSurface={onOpenSurface} />
 

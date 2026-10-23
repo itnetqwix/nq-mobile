@@ -3005,8 +3005,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerDashboardHub.tsx": {
-    "mtime": 1791220335.5216985,
-    "ast_hash": "750c3ac334be2dfa1d85e026411a6dad",
+    "mtime": 1792779777.392379,
+    "ast_hash": "cd3a6bdd0bd7ab53b3852cb5e323f50a",
     "semantic_hash": ""
   },
   "src/features/dashboard/components/trainer/TrainerEarningsSnapshot.tsx": {
@@ -6547,11 +6547,6 @@
   "src/features/feedback/FeedbackSheet.tsx": {
     "mtime": 1790685977.3666244,
     "ast_hash": "58c40b6eb314be4a1b2db47abc800d10",
-    "semantic_hash": ""
-  },
-  "src/features/dashboard/components/trainer/TrainerInsightsCard.tsx": {
-    "mtime": 1792413389.9989269,
-    "ast_hash": "832b954a0b6d96ee0d20fff729282649",
     "semantic_hash": ""
   },
   "src/features/packages/PackageCreditBanner.tsx": {
