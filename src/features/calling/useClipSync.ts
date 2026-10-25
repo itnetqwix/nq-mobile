@@ -1617,6 +1617,14 @@ export function useClipSync({
           progress: nextLockProgresses[0],
           receivedAt: Date.now(),
           lockProgresses: nextLockProgresses,
+          scrubbing: false,
+        });
+        publishClipScrub({
+          videoId: "",
+          progressSec: nextLockProgresses[0],
+          scrubbing: false,
+          lockProgresses: nextLockProgresses,
+          both: true,
         });
       }
       lockModeRef.current = next;

@@ -17,6 +17,18 @@ function clamp01(n: number): number {
   return Math.min(1, Math.max(0, n));
 }
 
+/**
+ * Content-relative UV may legitimately leave [0,1] — letterbox/pillarbox bars sit outside the
+ * picture. Only guard against garbage; the receiver maps with its own content rect.
+ */
+const CONTENT_UV_LIMIT = 4;
+
+function clampContentUV(uv: { u: number; v: number }): { u: number; v: number } | null {
+  if (!Number.isFinite(uv.u) || !Number.isFinite(uv.v)) return null;
+  const c = (n: number) => Math.min(CONTENT_UV_LIMIT, Math.max(-CONTENT_UV_LIMIT, n));
+  return { u: c(uv.u), v: c(uv.v) };
+}
+
 export function clampUV(uv: { u: number; v: number } | null | undefined): { u: number; v: number } | null {
   if (!uv || typeof uv.u !== "number" || typeof uv.v !== "number") return null;
   return { u: clamp01(uv.u), v: clamp01(uv.v) };
@@ -122,7 +134,7 @@ export function canvasPointToContentUV(
 ): { u: number; v: number } | null {
   const rect = getContentRect(frameW, frameH, aspect, fit);
   if (!rect || rect.width <= 0 || rect.height <= 0) return null;
-  return clampUV({
+  return clampContentUV({
     u: (x - rect.x) / rect.width,
     v: (y - rect.y) / rect.height,
   });
@@ -139,7 +151,7 @@ export function contentUVToCanvasPoint(
 ): { x: number; y: number } | null {
   const rect = getContentRect(frameW, frameH, aspect, fit);
   if (!rect) return null;
-  const uv = clampUV({ u, v });
+  const uv = clampContentUV({ u, v });
   if (!uv) return null;
   return {
     x: rect.x + uv.u * rect.width,

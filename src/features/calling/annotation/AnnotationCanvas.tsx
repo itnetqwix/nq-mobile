@@ -368,30 +368,8 @@ export function AnnotationCanvas({
       const t = toolRef.current;
       const size = canvasSizeRef.current;
       const aspect = contentAspectRef.current;
-      // Inverse zoom/pan before the contain gate — raw overlay coords reject
-      // touches on the zoomed picture that still map into content UV.
-      if (aspect && aspect.width > 0 && aspect.height > 0) {
-        const local = overlayPointToLocalVideoPoint(
-          x,
-          y,
-          overlayFrame(size),
-          aspect,
-          contentFitRef.current,
-          zoomPanRef.current
-        );
-        if (
-          !isOverlayPointInContent(
-            local.x,
-            local.y,
-            size.width,
-            size.height,
-            aspect,
-            contentFitRef.current
-          )
-        ) {
-          return;
-        }
-      }
+      // No content-rect gate: letterbox/pillarbox bars are valid drawing area; coords map to
+      // content-relative UV (may fall outside [0,1]).
       if (t === "text") {
         openTextModal(x, y);
         return;

@@ -651,9 +651,34 @@ export function ClipPlayer({
     scrubActiveSV.value = 0;
     setScrubSkiaPaint(false);
 
+    /**
+     * Single-flight: the pump notifies every ~50ms while stills arrive. Overlapping
+     * runs each saw the same URIs as "not decoded yet" (the check precedes the await)
+     * and re-fetched them, ~25 file:// fetches/s through the Hermes heap until
+     * MOBILE-APPLICATION-1 (Hermes OOM). Keep one decoder; later updates coalesce.
+     */
+    let decoding = false;
+    let queuedEntries: StripEntry[] | null = null;
     const applyStripEntries = (entries: StripEntry[]) => {
       if (skiaDecodeGenRef.current !== decodeGen) return;
+      queuedEntries = entries;
+      if (decoding) return;
+      decoding = true;
       void (async () => {
+        try {
+          while (queuedEntries && skiaDecodeGenRef.current === decodeGen) {
+            const batch = queuedEntries;
+            queuedEntries = null;
+            await decodeStripEntries(batch);
+          }
+        } finally {
+          decoding = false;
+        }
+      })();
+    };
+
+    const decodeStripEntries = (entries: StripEntry[]): Promise<void> =>
+      (async () => {
         const keepUris = new Set(entries.map((e) => e.uri));
         for (const [uri, img] of [...skiaByUriRef.current.entries()]) {
           if (keepUris.has(uri)) continue;
@@ -701,7 +726,6 @@ export function ClipPlayer({
           { key: scrubVideoId ?? "pane" }
         );
       })();
-    };
 
     logScrub(
       "thumb",
@@ -1463,22 +1487,11 @@ export function ClipPlayer({
           {zoomGesturesEnabled ? (
             <View style={styles.gestureSurface} pointerEvents="box-only" />
           ) : null}
-          {/* Outside scale: size to the painted contain box so dual top/expand
-              hit targets match VideoView (not a stuck letterbox / hidden overlay). */}
+          {/* Outside scale: full frame (incl. letterbox/pillarbox bars) so the trainer can
+              annotate beside the picture; the canvas maps to content UV itself. */}
           {annotationOverlay && frameRect.width > 0 && frameRect.height > 0 ? (
             <View
-              style={[
-                baseContainRect
-                  ? {
-                      position: "absolute" as const,
-                      left: baseContainRect.x,
-                      top: baseContainRect.y,
-                      width: baseContainRect.width,
-                      height: baseContainRect.height,
-                      zIndex: 4,
-                    }
-                  : [StyleSheet.absoluteFillObject, { zIndex: 4 }],
-              ]}
+              style={[StyleSheet.absoluteFillObject, { zIndex: 4 }]}
               pointerEvents="box-none"
               collapsable={false}
             >

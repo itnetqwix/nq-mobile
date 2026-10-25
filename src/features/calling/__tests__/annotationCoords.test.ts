@@ -297,3 +297,15 @@ describe("annotationStrokeScale", () => {
     ).toBe(0.25);
   });
 });
+
+describe("pillarbox bars", () => {
+  it("keeps out-of-picture UVs and round-trips them", () => {
+    // 9:16 clip in a 400x300 frame → pillarbox bars left/right of the picture.
+    const aspect = { width: 9, height: 16 };
+    const uv = canvasPointToContentUV(5, 150, 400, 300, aspect, "contain");
+    expect(uv!.u).toBeLessThan(0);
+    const p = contentUVToCanvasPoint(uv!.u, uv!.v, 400, 300, aspect, "contain");
+    expect(p!.x).toBeCloseTo(5, 3);
+    expect(p!.y).toBeCloseTo(150, 3);
+  });
+});

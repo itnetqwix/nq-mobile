@@ -410,14 +410,9 @@ export function useMeetingClipStage(args: {
     clipEndedRef.current = [false, false];
     clipProgressRefs.current = progresses;
     setClipProgresses(progresses);
+    // toggleLockMode seeds seekHint + emits both anchors. A per-pane seek() here would run with
+    // the stale unlocked closure and overwrite them with a single-clip hint (pane 0 → start).
     clipSync.toggleLockMode({ progresses });
-    for (const pane of [0, 1] as const) {
-      const clip = clipSync.selectedClips[pane];
-      const id = clip ? clipIdOf(clip) : null;
-      if (id) {
-        clipSync.seek(progresses[pane], { forceEmit: true, videoId: id });
-      }
-    }
   }, [clipProgresses, clipSync]);
 
 

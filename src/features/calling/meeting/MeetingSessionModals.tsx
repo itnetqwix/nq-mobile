@@ -27,6 +27,7 @@ import { SessionHandoffScreen } from "../components/SessionHandoffScreen";
 import { SessionRejoinBlockedModal } from "../components/SessionRejoinBlockedModal";
 import { SessionScreenshotDetailsModal } from "../components/SessionScreenshotDetailsModal";
 import { SessionScreenshotSheet } from "../components/SessionScreenshotSheet";
+import { ScreenshotUploadChip } from "../components/ScreenshotUploadChip";
 import {
   SessionTimeWarningModal,
   type SessionWarningKind,
@@ -214,6 +215,7 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
   );
 
   const [postCallGamePlan, setPostCallGamePlan] = useState(false);
+  const [captionQueued, setCaptionQueued] = useState(false);
 
   const trainerHasScreenshots =
     screenshot.hasCaptures ?? screenshot.screenshotKeys.length > 0;
@@ -293,6 +295,13 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
             extraKeys={screenshot.screenshotKeys}
             onClose={() => setScreenshotSheetOpen(false)}
           />
+          {pendingScreenshotPreviewUri && !screenshotDetailsOpen && !captionQueued ? (
+            <ScreenshotUploadChip
+              previewUri={pendingScreenshotPreviewUri}
+              uploading={!pendingScreenshotKey}
+              onPress={() => setScreenshotDetailsOpen(true)}
+            />
+          ) : null}
           <SessionScreenshotDetailsModal
             visible={screenshotDetailsOpen}
             sessionId={lessonId}
@@ -310,7 +319,10 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
               setPendingScreenshotPreviewUri(null);
               screenshot.disposePendingPreview?.();
             }}
-            onQueuedSaveChange={onScreenshotCaptionQueuedChange}
+            onQueuedSaveChange={(pending) => {
+              setCaptionQueued(pending);
+              onScreenshotCaptionQueuedChange?.(pending);
+            }}
             onPreviewUriChange={(uri) => {
               const prev = pendingScreenshotPreviewRef.current;
               pendingScreenshotPreviewRef.current = uri;
