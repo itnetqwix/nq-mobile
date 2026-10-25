@@ -8,6 +8,7 @@ import { CmsLiveRefreshBridge } from "../features/content/CmsLiveRefreshBridge";
 import { PendingPaymentResumeBridge } from "../features/payments/PendingPaymentResumeBridge";
 import { CoachMarkOverlay } from "../features/onboarding";
 import { RecordingUploadPill } from "../features/calling/components/RecordingUploadPill";
+import { ShareIntentBridge } from "../features/share-intent/ShareIntentBridge";
 import { startNetInfoListener } from "../lib/network/netInfoBootstrap";
 
 /**
@@ -43,6 +44,7 @@ export function PostBootBridges() {
       <PendingPaymentResumeBridge />
       <CoachMarkOverlay />
       <RecordingUploadPill host="global" />
+      <ShareIntentBridge />
     </>
   );
 }

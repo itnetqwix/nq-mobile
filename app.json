@@ -172,6 +172,16 @@
         }
       ],
       "@logrocket/react-native",
+      [
+        "expo-share-intent",
+        {
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsMovieWithMaxCount": 5
+          },
+          "iosShareExtensionName": "NetQwix",
+          "androidIntentFilters": ["video/*"]
+        }
+      ],
       "expo-video",
       "expo-audio",
       [
