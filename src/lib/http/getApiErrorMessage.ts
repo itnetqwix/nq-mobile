@@ -36,7 +36,9 @@ function isIpRestrictedApiKeyMessage(msg: string | undefined): boolean {
   return (
     m.includes("api key provided") &&
     m.includes("ip address") &&
-    (m.includes("doesn't allow") || m.includes("not allowed"))
+    (m.includes("doesn't allow") ||
+      m.includes("does not allow") ||
+      m.includes("not allowed"))
   );
 }
 
@@ -153,6 +155,7 @@ function baseApiErrorMessage(error: unknown, fallback: string): string {
   }
   if (error instanceof Error && error.message) {
     const full = `${error.message} ${collectCauseChain(error)}`.trim();
+    if (isIpRestrictedApiKeyMessage(full)) return keyIpHint;
     if (isTlsCertificateMessage(full)) return tlsHint;
     if (isTransportFailureMessage(error.message)) return transportHint;
     return error.message;

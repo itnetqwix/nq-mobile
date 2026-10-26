@@ -20,6 +20,14 @@ describe("getApiErrorMessage request reference", () => {
     expect(getApiErrorMessage(failure(500, { "x-request-id": "req-123" }))).toBe("Boom (Ref: req-123)");
   });
 
+  it("maps Stripe IP-restriction wording from a thrown Error", () => {
+    expect(
+      getApiErrorMessage(
+        new Error("The API key provided does not allow requests from your IP address.")
+      )
+    ).toMatch(/restricted by IP/i);
+  });
+
   it("leaves client errors clean", () => {
     expect(getApiErrorMessage(failure(400, { "x-request-id": "req-123" }, { error: "Invalid email" }))).toBe(
       "Invalid email"
