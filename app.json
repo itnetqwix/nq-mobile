@@ -178,7 +178,6 @@
           "iosActivationRules": {
             "NSExtensionActivationSupportsMovieWithMaxCount": 5
           },
-          "iosShareExtensionName": "NetQwix",
           "androidIntentFilters": ["video/*"]
         }
       ],
