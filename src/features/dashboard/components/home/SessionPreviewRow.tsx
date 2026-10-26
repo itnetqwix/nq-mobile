@@ -15,6 +15,7 @@ import {
   normalizeSessionStatus,
   getSessionStart,
   getSessionEnd,
+  shouldShowRejoin,
 } from "../../../../lib/sessions/sessionUtils";
 import { InstantLessonDeadlineChip } from "../../../instant-lesson/components/InstantLessonDeadlineChip";
 import { InstantLessonSessionActions } from "../../../instant-lesson/components/InstantLessonSessionActions";
@@ -111,7 +112,7 @@ export function SessionPreviewRow({
   const acceptDeadlineMs = getInstantAcceptDeadlineMs(session);
   const joinDeadlineMs = getInstantJoinDeadlineMs(session);
   const joinEnabled = canEnterLesson(session);
-  const isRejoin = joinEnabled && !canJoinSession(session);
+  const isRejoin = joinEnabled && shouldShowRejoin(session);
   const lessonId = String(session._id ?? session.id ?? "");
   const refundChip = getSessionRefundChip(session);
 

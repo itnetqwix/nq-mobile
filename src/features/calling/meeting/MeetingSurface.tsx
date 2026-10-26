@@ -6,6 +6,7 @@ import {
 } from "expo-keep-awake";
 import { useMeetingAnnotationStore } from "../../../stores/meetingAnnotationStore";
 import {
+  ActivityIndicator,
   Alert,
   Pressable,
   StatusBar,
@@ -777,7 +778,7 @@ export function MeetingSurface({
     replayRecordingRef,
   });
 
-  const { allowBookingPreload, restoredScreenshotKeys } =
+  const { allowBookingPreload, restoredScreenshotKeys, restoreStatus } =
     useMeetingMediaHydration({
       socket,
       lessonId,
@@ -2056,6 +2057,31 @@ export function MeetingSurface({
           openHomeStackScreen(navigation, "StoragePlan");
         }}
       />
+      {restoreStatus === "restoring" ? (
+        // Rejoin: block the stage (and silent dropped emits) until the server snapshot lands.
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              zIndex: 9000,
+              elevation: 9000,
+              backgroundColor: "rgba(0,0,0,0.6)",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 12,
+            },
+          ]}
+          accessibilityRole="progressbar"
+          accessibilityLiveRegion="polite"
+        >
+          <ActivityIndicator color="#fff" size="large" />
+          <Text style={{ color: "#fff", fontSize: 15, fontWeight: "600" }}>
+            {isTrainer
+              ? t("meeting.restoringControls", { defaultValue: "Restoring your session controls…" })
+              : t("meeting.syncingWithCoach", { defaultValue: "Syncing with your coach…" })}
+          </Text>
+        </View>
+      ) : null}
       {instantRecording.captureLockActive ? (
         // iOS has no FLAG_SECURE: while UIScreen.isCaptured, paint the whole
         // lesson (clips, drawings, chat) black so recorders only see this.

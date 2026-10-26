@@ -605,6 +605,17 @@ export function canRejoinLesson(session: any, now = new Date()): boolean {
   return status === "confirmed" || status === "upcoming";
 }
 
+/**
+ * True when the button should read "Rejoin Now" for the current user.
+ * Uses the backend's per-user `has_joined`; falls back to the session-wide heuristic
+ * when an older API omits it. Parity with web `shouldShowRejoin`.
+ */
+export function shouldShowRejoin(session: any, now = new Date()): boolean {
+  if (!canEnterLesson(session, now)) return false;
+  if (typeof session?.has_joined === "boolean") return session.has_joined;
+  return !canJoinSession(session, now);
+}
+
 /** Whether the Join button should be enabled (web `meetingAvailability` parity). */
 export function canJoinSession(session: any, now = new Date()): boolean {
   const status = normalizeSessionStatus(session?.status);

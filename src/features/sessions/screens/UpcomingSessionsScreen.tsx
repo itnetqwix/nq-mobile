@@ -59,6 +59,7 @@ import {
   isSessionInProgress,
   isSessionTerminalForUI,
   normalizeSessionStatus,
+  shouldShowRejoin,
 } from "../../../lib/sessions/sessionUtils";
 import { sameTimeNextWeekIso } from "../../../lib/sessions/rebook";
 import { addSessionToCalendar } from "../../../lib/calendar/addToCalendar";
@@ -188,7 +189,7 @@ function SessionCard({
   const { dateLabel, timeLabel } = formatSessionWhen(session);
   const timeTile = sessionTimeTile(session);
   const joinEnabled = !terminal && canEnterLesson(session);
-  const isRejoin = joinEnabled && !canJoinSession(session);
+  const isRejoin = joinEnabled && shouldShowRejoin(session);
   const showEarlyEnd =
     activeTab === "upcoming" &&
     !terminal &&
@@ -275,7 +276,7 @@ function SessionCard({
   }
 
   const joinLabel = isRejoin
-    ? t("sessions.rejoinSession", "Rejoin session")
+    ? t("sessions.rejoinSession", "Rejoin Now")
     : t("sessions.joinSession");
 
   return (

@@ -73,6 +73,8 @@ export function useMeetingMediaHydration({
     string[] | null
   >(null);
   const mediaHydratedRef = useRef(false);
+  /** Real state (not a ref) so the stage can show a "restoring" overlay. */
+  const [restoreStatus, setRestoreStatus] = useState<"idle" | "restoring" | "ready">("idle");
 
   const applyMediaSnapshotRef = useRef(applyMediaSnapshot);
   applyMediaSnapshotRef.current = applyMediaSnapshot;
@@ -84,19 +86,39 @@ export function useMeetingMediaHydration({
   useEffect(() => {
     if (!socket || !lessonId) return;
 
-    const applyMedia = (media: LessonMediaSnapshot | null | undefined) => {
+    const applyMedia = (media: LessonMediaSnapshot | null | undefined, serverNow?: number) => {
       if (mediaHydratedRef.current) return;
       if (!hasRestorableMedia(media)) {
         // Do not latch: an early/empty sync must not block the populated one that follows.
         setAllowBookingPreload(true);
+        setRestoreStatus("ready");
         return;
       }
+      // Stored position is frozen at `updatedAt`; advance it by the server-measured gap while
+      // playing. A gap > 10s means heartbeats stopped, so the stored position is the truth.
+      const gapSec =
+        typeof serverNow === "number" && typeof media?.updatedAt === "number"
+          ? (serverNow - media.updatedAt) / 1000
+          : 0;
+      const advance = gapSec > 0 && gapSec <= 10 ? gapSec : 0;
+      const progressByClipId = media?.progressByClipId
+        ? Object.fromEntries(
+            Object.entries(media.progressByClipId).map(([id, p]) => [
+              id,
+              media.playingByClipId?.[id] && typeof p === "number" ? p + advance : p,
+            ])
+          )
+        : media?.progressByClipId;
+      const lockProgresses =
+        media?.isPlaying && media.lockProgresses && media.lockProgresses.length >= 2
+          ? [media.lockProgresses[0] + advance, media.lockProgresses[1] + advance]
+          : media?.lockProgresses;
       mediaHydratedRef.current = true;
       markBookingPreloadedRef.current();
       applyMediaSnapshotRef.current({
         selectedClips: media?.selectedClips,
-        progressByClipId: media?.progressByClipId,
-        lockProgresses: media?.lockProgresses,
+        progressByClipId,
+        lockProgresses,
         playingByClipId: media?.playingByClipId,
         isPlaying: media?.isPlaying,
         lockMode: media?.lockMode,
@@ -108,23 +130,34 @@ export function useMeetingMediaHydration({
         setRestoredScreenshotKeys(media!.screenshotKeys!.map(String));
       }
       setAllowBookingPreload(true);
+      setRestoreStatus("ready");
     };
 
     const onSync = (payload: {
       sessionId?: string;
       mediaState?: LessonMediaSnapshot | null;
+      serverNow?: number;
     }) => {
       if (String(payload?.sessionId) !== String(lessonId)) return;
-      applyMedia(payload?.mediaState);
+      applyMedia(payload?.mediaState, payload?.serverNow);
+    };
+
+    let restoreTimeoutId: ReturnType<typeof setTimeout> | undefined;
+    const requestRestore = () => {
+      if (restoreTimeoutId) clearTimeout(restoreTimeoutId);
+      setRestoreStatus("restoring");
+      socket.emit("LESSON_STATE_REQUEST", { sessionId: lessonId });
+      // Never leave the stage blocked if the server never answers.
+      restoreTimeoutId = setTimeout(() => setRestoreStatus("ready"), 4000);
     };
 
     socket.on("LESSON_STATE_SYNC", onSync);
-    socket.emit("LESSON_STATE_REQUEST", { sessionId: lessonId });
+    requestRestore();
 
     // Rejoin after a drop: restore clips/strokes again from the server snapshot.
     const onReconnect = () => {
       mediaHydratedRef.current = false;
-      socket.emit("LESSON_STATE_REQUEST", { sessionId: lessonId });
+      requestRestore();
     };
     socket.io.on("reconnect", onReconnect);
 
@@ -137,8 +170,9 @@ export function useMeetingMediaHydration({
       socket.off("LESSON_STATE_SYNC", onSync);
       socket.io.off("reconnect", onReconnect);
       clearTimeout(fallbackId);
+      if (restoreTimeoutId) clearTimeout(restoreTimeoutId);
     };
   }, [socket, lessonId]);
 
-  return { allowBookingPreload, restoredScreenshotKeys };
+  return { allowBookingPreload, restoredScreenshotKeys, restoreStatus };
 }

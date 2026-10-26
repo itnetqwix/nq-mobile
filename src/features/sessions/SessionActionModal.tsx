@@ -55,6 +55,7 @@ import {
   isPendingBooking,
   isSessionTerminalForUI,
   normalizeSessionStatus,
+  shouldShowRejoin,
 } from "../../lib/sessions/sessionUtils";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getRefundReasonI18nKey } from "../../lib/sessions/refundReasonLabels";
@@ -353,7 +354,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   const isRejoin = useMemo(
     () =>
       viewSession && joinEnabled && !completed
-        ? !canJoinSession(viewSession)
+        ? shouldShowRejoin(viewSession)
         : false,
     [viewSession, joinEnabled, completed]
   );

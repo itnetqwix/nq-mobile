@@ -1754,13 +1754,13 @@ export function useClipSync({
         })
       );
     } else {
+      // Replay paused clips too, otherwise a rejoiner keeps playing a clip the trainer paused.
       Object.entries(playingByClipId).forEach(([videoId, playing]) => {
-        if (!playing) return;
         const progress = lastProgressByClipId.current[String(videoId)];
         socket.emit(
           CLIP_EVENTS.ON_VIDEO_PLAY_PAUSE,
           buildPlayPauseEmitPayload({
-            isPlaying: true,
+            isPlaying: !!playing,
             both: false,
             videoId,
             userInfo,

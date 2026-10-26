@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Button } from "../../../../components/ui";
 import { AccountType } from "../../../../constants/accountType";
-import { canEnterLesson, formatSessionWhen } from "../../../../lib/sessions/sessionUtils";
+import { canEnterLesson, formatSessionWhen, shouldShowRejoin } from "../../../../lib/sessions/sessionUtils";
 import { navigationRef } from "../../../../navigation/navigationRef";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -47,7 +47,11 @@ export function ContinueWhereYouLeftOffCard({ session, onOpenSession }: Props) {
       </Pressable>
       {canJoin && lessonId ? (
         <Button
-          label={t("traineeDiscover.joinNow")}
+          label={
+            shouldShowRejoin(session)
+              ? t("traineeDiscover.rejoinNow", { defaultValue: "Rejoin Now" })
+              : t("traineeDiscover.joinNow")
+          }
           leftIcon="videocam-outline"
           size="sm"
           onPress={() => {

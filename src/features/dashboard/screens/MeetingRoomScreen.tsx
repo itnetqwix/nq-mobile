@@ -12,6 +12,7 @@ import {
   canEnterLesson,
   canJoinSession,
   isSessionInProgress,
+  shouldShowRejoin,
 } from "../../../lib/sessions/sessionUtils";
 import { navigationRef } from "../../../navigation/navigationRef";
 import { Icon } from "@/components/ui";
@@ -70,7 +71,7 @@ export function MeetingRoomScreen() {
                 </View>
                 <Button
                   label={
-                    canEnterLesson(session) && !canJoinSession(session)
+                    shouldShowRejoin(session)
                       ? t("meetingRoom.rejoin")
                       : t("meetingRoom.join")
                   }
