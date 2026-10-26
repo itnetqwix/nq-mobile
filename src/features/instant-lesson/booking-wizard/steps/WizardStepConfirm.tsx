@@ -8,7 +8,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { Avatar, Icon } from "@/components/ui";
+import { Avatar, Icon, type IconName } from "@/components/ui";
 import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../../theme";
 import { reviewContinueLabel } from "../constants";
 import { useSharedStepStyles } from "../../../booking-core/components/sharedStepStyles";
@@ -77,11 +77,17 @@ export function WizardStepConfirm({
     })
   );
   const chargeTotal = chargeTotalDollars(pricingQuote) ?? payableAmount;
-  const rows: Array<[string, string]> = [
-    ["Session", "Instant lesson"],
-    ["Duration", `${durationMinutes} minutes`],
-    ["Request time", requestTime || "Now"],
-    ["Videos", selectedClipIds.length ? `${selectedClipIds.length} attached` : "None"],
+  const isFree = payableAmount <= 0;
+  const totalLabel = isFree ? "Free" : `$${chargeTotal.toFixed(2)}`;
+  const rows: Array<[IconName, string, string]> = [
+    ["flash-outline", "Session", "Instant lesson"],
+    ["time-outline", "Duration", `${durationMinutes} minutes`],
+    ["calendar-outline", "Request time", requestTime || "Now"],
+    [
+      "videocam-outline",
+      "Videos",
+      selectedClipIds.length ? `${selectedClipIds.length} attached` : "None",
+    ],
   ];
 
   return (
@@ -97,7 +103,7 @@ export function WizardStepConfirm({
         </View>
       </View>
 
-      <View style={styles.trainerRow}>
+      <View style={styles.hero}>
         <Avatar user={trainer} name={trainerName} size="md" />
         <View style={{ flex: 1 }}>
           <Text style={styles.trainerName} numberOfLines={1}>
@@ -105,11 +111,22 @@ export function WizardStepConfirm({
           </Text>
           <Text style={shared.mutedSmall}>Your Expert</Text>
         </View>
+        <View
+          style={styles.totalBox}
+          accessible
+          accessibilityLabel={`Total ${totalLabel}`}
+        >
+          <Text style={styles.totalCaption}>TOTAL</Text>
+          <Text style={styles.totalValue}>{quoteLoading && !isFree ? "…" : totalLabel}</Text>
+        </View>
       </View>
 
       <View style={styles.details}>
-        {rows.map(([k, v], i) => (
+        {rows.map(([icon, k, v], i) => (
           <View key={k} style={[styles.row, i > 0 && styles.rowDivider]}>
+            <View style={styles.rowIcon}>
+              <Icon name={icon} size={15} color={c.brand} />
+            </View>
             <Text style={styles.rowKey}>{k}</Text>
             <Text style={styles.rowValue}>{v}</Text>
           </View>
@@ -139,8 +156,10 @@ export function WizardStepConfirm({
         quoteLoading={quoteLoading}
       />
 
-      <View style={styles.note}>
-        <Icon name="information-circle-outline" size={16} color={c.textMuted} />
+      <View style={styles.note} accessibilityRole="text">
+        <View style={styles.noteIcon}>
+          <Icon name="shield-checkmark-outline" size={16} color={c.brand} />
+        </View>
         <Text style={[shared.mutedSmall, styles.noteText]}>
           {payableAmount <= 0
             ? "Your Expert is notified as soon as you send this request. You can cancel from the waiting screen if they do not accept within 2 minutes."
@@ -227,32 +246,54 @@ function useStyles() {
         letterSpacing: 0.6,
         color: p.warningText,
       },
-      trainerRow: {
+      hero: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.sm,
-        padding: space.sm,
-        borderRadius: radii.md,
+        padding: space.sm + 2,
+        borderRadius: radii.lg,
         borderWidth: 1,
         borderColor: p.border,
         backgroundColor: p.surfaceMuted,
       },
+      totalBox: {
+        alignItems: "flex-end",
+        paddingLeft: space.sm,
+      },
+      totalCaption: {
+        ...typography.caption,
+        fontSize: 10,
+        fontWeight: "700",
+        letterSpacing: 0.8,
+        color: p.textMuted,
+      },
+      totalValue: { ...typography.titleSm, fontWeight: "800", color: p.brand },
       trainerName: { ...typography.bodyMd, fontWeight: "700", color: p.text },
       details: {
-        borderRadius: radii.md,
-        borderWidth: StyleSheet.hairlineWidth,
+        borderRadius: radii.lg,
+        borderWidth: 1,
         borderColor: p.border,
+        backgroundColor: p.surfaceElevated,
         paddingHorizontal: space.md,
       },
       row: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
-        gap: space.md,
-        paddingVertical: 11,
+        gap: space.sm,
+        minHeight: 48,
+        paddingVertical: 10,
+      },
+      rowIcon: {
+        width: 28,
+        height: 28,
+        borderRadius: 14,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: p.brandSubtle,
       },
       rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.border },
-      rowKey: { ...typography.bodyMd, color: p.textMuted },
+      rowKey: { ...typography.bodyMd, color: p.textMuted, flex: 1 },
       rowValue: { ...typography.bodyMd, fontWeight: "600", color: p.text, flexShrink: 1, textAlign: "right" },
       sectionLabel: {
         ...typography.caption,
@@ -262,8 +303,17 @@ function useStyles() {
         color: p.textMuted,
         marginTop: space.xs,
       },
-      note: { flexDirection: "row", alignItems: "flex-start", gap: space.xs, marginTop: space.xs },
-      noteText: { flex: 1 },
+      note: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: space.sm,
+        marginTop: space.xs,
+        padding: space.sm + 2,
+        borderRadius: radii.md,
+        backgroundColor: p.brandSubtle,
+      },
+      noteIcon: { marginTop: 1 },
+      noteText: { flex: 1, color: p.textSecondary },
     })
   );
 }
