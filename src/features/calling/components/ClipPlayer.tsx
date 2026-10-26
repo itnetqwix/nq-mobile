@@ -5,6 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   LayoutChangeEvent,
   Platform,
   Pressable,
@@ -255,6 +256,14 @@ export function ClipPlayer({
     times: number[];
   }>({ images: [], times: [] });
   const [scrubSkiaPaint, setScrubSkiaPaint] = useState(false);
+  /**
+   * The native layer can report readyToPlay and advance the clock while painting nothing
+   * (decoder starved, layer detached) — the pane then shows only the empty stage colour.
+   * `onFirstFrameRender` is the only signal that pixels reached the screen.
+   */
+  const [frameRendered, setFrameRendered] = useState(false);
+  const [viewNonce, setViewNonce] = useState(0);
+  const frameRemountsRef = useRef(0);
   const skiaByUriRef = useRef(new Map<string, SkImage>());
   const skiaDecodeGenRef = useRef(0);
   const applySeekRef = useRef<(ms: number, opts?: { force?: boolean }) => void>(
@@ -359,6 +368,9 @@ export function ClipPlayer({
     // native player remount (MOBILE-APPLICATION-C: AVPlayerViewController hang).
     sampleHeapBreadcrumb("clip_player_remount", { videoId: scrubVideoId, retryKey });
     setInitialLoading(true);
+    setFrameRendered(false);
+    setViewNonce(0);
+    frameRemountsRef.current = 0;
     setPlaybackError(false);
     setMidPlayBuffering(false);
     midPlayBufferingRef.current = false;
@@ -659,8 +671,36 @@ export function ClipPlayer({
      */
     let decoding = false;
     let queuedEntries: StripEntry[] | null = null;
+    /**
+     * Stills that failed to read/decode are remembered: iOS purges Library/Caches under
+     * memory pressure, and a missing file is otherwise re-fetched on every ~50ms strip
+     * update, forever (MOBILE-APPLICATION-1/B/G: ~25 file:// reads/s until Hermes OOM).
+     */
+    const failedUris = new Set<string>();
+    /** Hard ceiling on reads per mount — a stuck loop must degrade the filmstrip, not kill the lesson. */
+    let fetchBudget = FILMSTRIP_MAX_CACHE * 3;
+    const shedMemory = () => {
+      skiaDecodeGenRef.current += 1;
+      fetchBudget = 0;
+      queuedEntries = null;
+      for (const img of skiaByUriRef.current.values()) {
+        try {
+          img.dispose();
+        } catch {
+          /* already freed */
+        }
+      }
+      skiaByUriRef.current.clear();
+      setSkiaStrip({ images: [], times: [] });
+      setScrubSkiaPaint(false);
+    };
+    const memorySub = AppState.addEventListener("memoryWarning", () => {
+      logScrub("thumb", "memory-warning-shed", { count: skiaByUriRef.current.size }, { force: true });
+      shedMemory();
+    });
     const applyStripEntries = (entries: StripEntry[]) => {
       if (skiaDecodeGenRef.current !== decodeGen) return;
+      if (fetchBudget <= 0) return;
       queuedEntries = entries;
       if (decoding) return;
       decoding = true;
@@ -692,18 +732,29 @@ export function ClipPlayer({
 
         let grew = false;
         for (const entry of entries) {
-          if (skiaByUriRef.current.has(entry.uri)) continue;
+          if (skiaByUriRef.current.has(entry.uri) || failedUris.has(entry.uri)) continue;
           if (skiaByUriRef.current.size >= FILMSTRIP_MAX_CACHE) break;
+          if (fetchBudget <= 0) {
+            logScrub("thumb", "fetch-budget-exhausted", { count: skiaByUriRef.current.size }, { force: true });
+            break;
+          }
+          fetchBudget -= 1;
           try {
             const data = await Skia.Data.fromURI(entry.uri);
             if (skiaDecodeGenRef.current !== decodeGen) return;
             const img = Skia.Image.MakeImageFromEncoded(data);
-            if (!img) continue;
+            if (!img) {
+              failedUris.add(entry.uri);
+              continue;
+            }
             skiaByUriRef.current.set(entry.uri, img);
             grew = true;
           } catch {
-            /* skip bad frame */
+            failedUris.add(entry.uri);
           }
+          // Yield so GC and the WebRTC/JS-bridge work can run between reads.
+          await new Promise<void>((r) => setTimeout(r, 16));
+          if (skiaDecodeGenRef.current !== decodeGen) return;
         }
         if (!grew && skiaByUriRef.current.size === 0) return;
         const times: number[] = [];
@@ -761,6 +812,7 @@ export function ClipPlayer({
     // ponytail: do NOT download the whole clip here — dual-clip + WebRTC already
     // saturate the link. Delayed remote prewarm (below) + first-scrub kick instead.
     return () => {
+      memorySub.remove();
       pump.dispose();
       scrubThumbPumpRef.current = null;
       skiaDecodeGenRef.current += 1;
@@ -1183,6 +1235,25 @@ export function ClipPlayer({
     }
   });
 
+  // Ready but never painted: rebuild the native surface (bounded) instead of leaving a blank pane.
+  useEffect(() => {
+    if (!mediaUri || initialLoading || playbackError || frameRendered) return;
+    const timer = setTimeout(() => {
+      const attempt = frameRemountsRef.current;
+      logScrub(
+        "thumb",
+        "first-frame-missing",
+        { videoId: scrubVideoId, attempt, retryKey },
+        { force: true }
+      );
+      if (attempt >= 2) return;
+      frameRemountsRef.current = attempt + 1;
+      sampleHeapBreadcrumb("clip_view_remount", { videoId: scrubVideoId, attempt: attempt + 1 });
+      setViewNonce((n) => n + 1);
+    }, 2_500);
+    return () => clearTimeout(timer);
+  }, [frameRendered, initialLoading, mediaUri, playbackError, retryKey, scrubVideoId, viewNonce]);
+
   useEffect(() => {
     if (!mediaUri || !initialLoading) return;
     const timer = setTimeout(() => {
@@ -1462,8 +1533,9 @@ export function ClipPlayer({
               ]}
             >
               <VideoView
-                key={`${mediaUri}-${retryKey}`}
+                key={`${mediaUri}-${retryKey}-${viewNonce}`}
                 player={player}
+                onFirstFrameRender={() => setFrameRendered(true)}
                 style={[
                   styles.player,
                   initialLoading ? { opacity: 0 } : null,

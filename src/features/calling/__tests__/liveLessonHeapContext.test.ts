@@ -22,6 +22,14 @@ describe("live lesson heap sampling (MOBILE-APPLICATION-1 diagnostics)", () => {
     expect(readHermesHeapMb()).toEqual({ jsHeapMb: 200, jsHeapAllocatedMb: 100 });
   });
 
+  it("prefers getInstrumentedStats (numeric js_heapSize / js_allocatedBytes)", () => {
+    (globalThis as G).HermesInternal = {
+      getInstrumentedStats: () => ({ js_heapSize: 314572800, js_allocatedBytes: 157286400 }),
+      getRuntimeProperties: () => ({ Build: "Release" }),
+    };
+    expect(readHermesHeapMb()).toEqual({ jsHeapMb: 300, jsHeapAllocatedMb: 150 });
+  });
+
   it("samples while a lesson is active and stops when it is cleared", () => {
     jest.useFakeTimers();
     (globalThis as G).HermesInternal = {

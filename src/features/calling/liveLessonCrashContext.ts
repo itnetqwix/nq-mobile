@@ -52,17 +52,31 @@ function emit(value: LiveLessonCrashContext | null): void {
   }
 }
 
-/** Hermes reports sizes as strings of bytes; undefined off Hermes or when unavailable. */
+/**
+ * Hermes heap sizes in MB; undefined off Hermes or when unavailable.
+ * `getInstrumentedStats()` is the real source (js_heapSize / js_allocatedBytes, numbers).
+ * `getRuntimeProperties()` has no heap keys on current Hermes, which left every crash
+ * event (MOBILE-APPLICATION-1/B/G) without a heap number — kept only as a fallback.
+ */
 export function readHermesHeapMb(): Pick<LiveLessonCrashContext, "jsHeapMb" | "jsHeapAllocatedMb"> {
   try {
-    const props = (globalThis as { HermesInternal?: { getRuntimeProperties?: () => Record<string, unknown> } })
-      .HermesInternal?.getRuntimeProperties?.();
-    if (!props) return {};
+    const hermes = (globalThis as {
+      HermesInternal?: {
+        getInstrumentedStats?: () => Record<string, unknown>;
+        getRuntimeProperties?: () => Record<string, unknown>;
+      };
+    }).HermesInternal;
+    const stats = hermes?.getInstrumentedStats?.();
+    const props = hermes?.getRuntimeProperties?.();
+    if (!stats && !props) return {};
     const mb = (v: unknown) => {
       const n = Number(v);
       return Number.isFinite(n) && n > 0 ? Math.round(n / 1_048_576) : undefined;
     };
-    return { jsHeapMb: mb(props["Heap Size"]), jsHeapAllocatedMb: mb(props["Allocated Bytes"]) };
+    return {
+      jsHeapMb: mb(stats?.js_heapSize ?? props?.["Heap Size"]),
+      jsHeapAllocatedMb: mb(stats?.js_allocatedBytes ?? props?.["Allocated Bytes"]),
+    };
   } catch {
     return {};
   }
