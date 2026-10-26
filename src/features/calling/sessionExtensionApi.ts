@@ -3,6 +3,7 @@ import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
 import {
   idempotencyHeaders,
+  newIdempotencyKey,
   stableIdempotencyKey,
 } from "../../lib/idempotency";
 
@@ -153,13 +154,10 @@ export async function requestSessionExtension(payload: {
     API_ROUTES.trainee.sessionExtensionRequest,
     payload,
     {
-      headers: idempotencyHeaders(
-        stableIdempotencyKey(
-          "ext-req",
-          payload.sessionId,
-          payload.minutes
-        )
-      ),
+      // Random per call: the server caches every response (4xx too) for 24h per key, so a
+      // stable key replayed a rejected/expired request after the trainee asked again.
+      // Retries inside postWithIdempotencyRetry reuse this one key.
+      headers: idempotencyHeaders(newIdempotencyKey("ext-req")),
     }
   );
 }
@@ -227,9 +225,12 @@ export async function createSessionExtensionPaymentIntent(payload: {
   id?: string;
   amount?: number;
 }> {
+  // Include what changes the PI (coupon, wallet split) so a retry with different inputs
+  // is not answered with the first call's cached PaymentIntent.
+  const piVariant = `${payload.couponCode?.trim() || "-"}-${payload.wallet_amount ?? 0}`;
   const idemKey = payload.requestId
-    ? stableIdempotencyKey("ext-pi", payload.sessionId, payload.requestId)
-    : stableIdempotencyKey("ext-pi", payload.sessionId, payload.minutes);
+    ? stableIdempotencyKey("ext-pi", payload.sessionId, payload.requestId, piVariant)
+    : stableIdempotencyKey("ext-pi", payload.sessionId, payload.minutes, piVariant);
   return postWithIdempotencyRetry(
     API_ROUTES.trainee.sessionExtensionPaymentIntent,
     payload,
@@ -265,7 +266,9 @@ export async function confirmSessionExtension(payload: {
       ? stableIdempotencyKey(
           "ext-confirm",
           payload.sessionId,
-          payload.requestId
+          payload.requestId,
+          // A new PIN session after a wrong-PIN 4xx must not replay the cached failure.
+          payload.pin_session_token?.slice(-12) ?? "nopin"
         )
       : stableIdempotencyKey(
           "ext-confirm",

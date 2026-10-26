@@ -73,20 +73,30 @@ export function TrainerExtensionRequestModal({ flow, traineeName }: Props) {
     if (!isVisible) setBusy(null);
   }, [isVisible]);
 
-  const handleAccept = async () => {
+  // Always release the buttons: a failed accept/reject used to leave both disabled until the
+  // request expired, with no way to retry.
+  const runDecision = async (kind: "accept" | "reject") => {
     if (!request) return;
-    setBusy("accept");
-    await acceptRequest(request.requestId);
+    setBusy(kind);
+    try {
+      // The hook surfaces its own error alert.
+      if (kind === "accept") await acceptRequest(request.requestId);
+      else await rejectRequest(request.requestId);
+    } finally {
+      setBusy(null);
+    }
   };
-
-  const handleReject = async () => {
-    if (!request) return;
-    setBusy("reject");
-    await rejectRequest(request.requestId);
-  };
+  const handleAccept = () => runDecision("accept");
+  const handleReject = () => runDecision("reject");
 
   return (
-    <Modal visible={isVisible} transparent animationType="slide">
+    <Modal
+      visible={isVisible}
+      transparent
+      animationType="slide"
+      // Android back: ignore, the trainer must accept/decline (or it auto-declines).
+      onRequestClose={() => undefined}
+    >
       <View style={[styles.backdrop, { paddingBottom: insets.bottom + space.md }]}>
         <LightThemeScope>
         <View style={styles.sheet}>

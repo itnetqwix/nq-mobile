@@ -15,12 +15,16 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../auth/context/AuthContext";
@@ -116,6 +120,7 @@ export function SessionExtensionModal({
   onAddFunds,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const { user } = useAuth();
 
   const [minutes, setMinutes] = useState<number>(defaultMinutes);
@@ -627,7 +632,7 @@ export function SessionExtensionModal({
   useEffect(() => {
     if (!visible) return;
     if (phase === "applied") {
-      const id = setTimeout(() => onDismiss(), 1200);
+      const id = setTimeout(() => onDismiss(), 2000);
       return () => clearTimeout(id);
     }
     return undefined;
@@ -642,8 +647,19 @@ export function SessionExtensionModal({
     <View style={styles.header}>
       <Icon name="time-outline" size={22} color={meetingTheme.modalPrimary} />
       <Text style={styles.title}>{label}</Text>
-      <Pressable onPress={handleClose} hitSlop={12}>
-        <Icon name="close" size={22} color={meetingTheme.modalTextMuted} />
+      <Pressable
+        onPress={handleClose}
+        hitSlop={12}
+        // Closing mid-charge would cancel a request whose payment is in flight.
+        disabled={phase === "paying"}
+        accessibilityRole="button"
+        accessibilityLabel="Close"
+      >
+        <Icon
+          name="close"
+          size={22}
+          color={phase === "paying" ? meetingTheme.modalBorder : meetingTheme.modalTextMuted}
+        />
       </Pressable>
     </View>
   );
@@ -847,10 +863,12 @@ export function SessionExtensionModal({
           </Text>
         </Pressable>
         <Pressable
-          style={styles.meetingGhostBtn}
+          style={[styles.meetingGhostBtn, phase === "paying" && styles.disabledBtn]}
           onPress={() => cancelRequest("user_cancelled_payment")}
+          disabled={phase === "paying"}
           accessibilityRole="button"
           accessibilityLabel="Cancel extension"
+          accessibilityState={{ disabled: phase === "paying" }}
         >
           <Text style={styles.meetingGhostBtnText}>Cancel extension</Text>
         </Pressable>
@@ -905,7 +923,22 @@ export function SessionExtensionModal({
         </Text>
 
         {terminalMessage ? (
-          <Text style={styles.notice}>{terminalMessage}</Text>
+          <View
+            style={[styles.statusRow, phase === "rejected" && styles.statusRowDanger]}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
+            <Icon
+              name={phase === "rejected" ? "close-circle-outline" : "alert-circle-outline"}
+              size={18}
+              color={phase === "rejected" ? meetingTheme.dangerText : meetingTheme.modalTextSecondary}
+            />
+            <Text
+              style={[styles.statusText, phase === "rejected" && styles.statusTextDanger]}
+            >
+              {terminalMessage}
+            </Text>
+          </View>
         ) : null}
 
         {!optionsBlocked ? (
@@ -1000,16 +1033,31 @@ export function SessionExtensionModal({
       animationType="slide"
       onRequestClose={handleClose}
     >
-      <View style={[styles.backdrop, { paddingBottom: insets.bottom + space.md }]}>
-        <LightThemeScope>
-          <View style={styles.sheet}>{body}</View>
-        </LightThemeScope>
-      </View>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <View style={[styles.backdrop, { paddingBottom: insets.bottom + space.md }]}>
+          <LightThemeScope>
+            {/* The pay step (promo + PIN + chips + buttons) is taller than small screens. */}
+            <ScrollView
+              style={[styles.sheet, { maxHeight: windowHeight * 0.9 }]}
+              contentContainerStyle={styles.sheetContent}
+              keyboardShouldPersistTaps="handled"
+              bounces={false}
+            >
+              {body}
+            </ScrollView>
+          </LightThemeScope>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  sheetContent: { gap: space.sm },
   backdrop: {
     flex: 1,
     justifyContent: "flex-end",
@@ -1082,6 +1130,18 @@ const styles = StyleSheet.create({
   },
   error: { ...typography.bodySm, color: meetingTheme.dangerText, textAlign: "center" },
   notice: { ...typography.bodySm, color: meetingTheme.modalTextMuted, textAlign: "center" },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    padding: space.sm,
+    borderRadius: radii.sm,
+    backgroundColor: meetingTheme.modalButtonSecondary,
+  },
+  statusRowDanger: { backgroundColor: meetingTheme.dangerSubtle },
+  statusText: { ...typography.bodySm, flex: 1, color: meetingTheme.modalTextSecondary },
+  statusTextDanger: { color: meetingTheme.dangerText },
+  disabledBtn: { opacity: 0.5 },
   awaitBlock: { alignItems: "center", gap: 6, marginVertical: space.md },
   awaitCountdown: { ...typography.titleMd, color: meetingTheme.modalText },
   awaitHint: { ...typography.label, color: meetingTheme.modalTextMuted },
