@@ -3,7 +3,6 @@ import { DateTime } from "luxon";
 import {
   ActivityIndicator,
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,9 +13,9 @@ import {
   pageSheetPaddingBottom,
   pageSheetPaddingTop,
 } from "../../../lib/ui/useOverlaySheetStyles";
-import { Button } from "../../../components/ui";
+import { Button, Card } from "../../../components/ui";
 import { SuccessBurst } from "../../../lib/motion/FadeInView";
-import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
+import { layout, radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
 import { escrowMilestoneCopy, type EscrowMilestone } from "../escrowMilestone";
 import type { SessionHandoffSummary } from "../sessionLiveApi";
 import { Icon, type IconName } from "@/components/ui";
@@ -106,169 +105,204 @@ export function SessionHandoffScreen({
       >
         <SuccessBurst
           visible={burst}
-          label="Session complete"
+          label={t("calling.handoff.title")}
           onDone={() => setBurst(false)}
         />
-        <Text style={[styles.title, { color: c.text }]}>Session complete</Text>
-        <Text style={[styles.sub, { color: c.textMuted }]}>
-          {summary?.peer?.fullname
-            ? `Lesson with ${summary.peer.fullname}`
-            : "Here’s a quick summary of your lesson."}
-        </Text>
-
-        <View
-          style={[
-            styles.notesCard,
-            { borderColor: c.border, backgroundColor: c.surfaceElevated, marginTop: space.md },
-          ]}
-        >
-          <Text style={[styles.notesTitle, { color: c.text }]}>Session recordings</Text>
-          <Text style={[styles.noteLine, { color: c.textMuted }]}>
-            {saving
-              ? t("calling.recordingUpload.handoffSaving", {
-                  percent: uploadPercent(activeUploads),
-                })
-              : hadRecording
-                ? "Your take is in Session recordings (private until you share)."
-                : "Plus+ can record the lesson into Session recordings."}
-          </Text>
-          <Text style={[styles.noteLine, { color: c.textMuted }]}>
-            · Download: {canDownload ? "unlocked" : "Pro / Max"}
-          </Text>
-          <Text style={[styles.noteLine, { color: c.textMuted }]}>
-            · Share with partner: {canShare ? "unlocked" : "Pro / Max"}
-          </Text>
-          <Text style={[styles.noteLine, { color: c.textMuted }]}>
-            · Password-protect share: {canPasswordShare ? "unlocked on Max" : "Max only"}
-          </Text>
-          <Pressable
-            onPress={() => openHomeStackScreen(navigation as any, "StoragePlan")}
-            style={{ marginTop: 8 }}
-          >
-            <Text style={[typography.caption, { color: c.brandNavy, fontWeight: "700" }]}>
-              View locker plans
+        <View style={styles.hero}>
+          <View style={[styles.heroMark, { backgroundColor: c.brandSubtle }]}>
+            <Icon name="checkmark-circle" size={28} color={c.brandNavy} />
+          </View>
+          <View style={styles.heroText}>
+            <Text style={[styles.title, { color: c.text }]}>{t("calling.handoff.title")}</Text>
+            <Text style={[styles.sub, { color: c.textMuted }]}>
+              {summary?.peer?.fullname
+                ? t("calling.handoff.subtitleWithPeer", { name: summary.peer.fullname })
+                : t("calling.handoff.subtitleFallback")}
             </Text>
-          </Pressable>
+          </View>
         </View>
 
         {loading ? (
           <ActivityIndicator color={c.brandNavy} style={{ marginTop: 24 }} />
         ) : !summary ? (
-          <View style={[styles.notesCard, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
-            <Text style={[styles.notesTitle, { color: c.text }]}>Could not load summary</Text>
-            <Text style={[styles.noteLine, { color: c.textMuted }]}>
-              Check your connection and try again from your schedule, or contact support if this persists.
+          <Card variant="outlined" style={styles.block}>
+            <Text style={[styles.notesTitle, { color: c.text }]}>
+              {t("calling.handoff.loadFailedTitle")}
             </Text>
-          </View>
+            <Text style={[styles.noteLine, { color: c.textMuted }]}>
+              {t("calling.handoff.loadFailedBody")}
+            </Text>
+          </Card>
         ) : (
-          <ScrollView contentContainerStyle={styles.cards} showsVerticalScrollIndicator={false}>
-            <StatCard
-              icon="time-outline"
-              label="Duration"
-              value={
-                summary?.duration_minutes
-                  ? `${summary.duration_minutes} min booked`
-                  : "—"
-              }
-            />
-            {summary?.total_extended_minutes ? (
-              <StatCard
-                icon="add-circle-outline"
-                label="Extended"
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.cards}
+            showsVerticalScrollIndicator={false}
+          >
+            <Card variant="outlined" padding={0} style={styles.statStrip}>
+              <StatCell
+                icon="time-outline"
+                label={t("calling.handoff.duration")}
                 value={
-                  summary.extension_count && summary.extension_count > 1
-                    ? `+${summary.total_extended_minutes} min · ${summary.extension_count} extensions`
-                    : `+${summary.total_extended_minutes} min`
+                  summary.duration_minutes
+                    ? t("calling.handoff.durationValue", { minutes: summary.duration_minutes })
+                    : "—"
                 }
               />
-            ) : null}
-            {summary?.clips_reviewed_count ? (
-              <StatCard
-                icon="film-outline"
-                label="Videos attached"
-                value={`${summary.clips_reviewed_count}`}
+              {summary.total_extended_minutes ? (
+                <StatCell
+                  icon="add-circle-outline"
+                  label={t("calling.handoff.extended")}
+                  value={
+                    summary.extension_count && summary.extension_count > 1
+                      ? t("calling.handoff.extendedMany", {
+                          minutes: summary.total_extended_minutes,
+                          count: summary.extension_count,
+                        })
+                      : t("calling.handoff.extendedOnce", {
+                          minutes: summary.total_extended_minutes,
+                        })
+                  }
+                />
+              ) : null}
+              {summary.clips_reviewed_count ? (
+                <StatCell
+                  icon="film-outline"
+                  label={t("calling.handoff.videosAttached")}
+                  value={`${summary.clips_reviewed_count}`}
+                />
+              ) : null}
+              {isTrainer && summary.game_plan_status ? (
+                <StatCell
+                  icon="document-text-outline"
+                  label={t("calling.handoff.gamePlan")}
+                  value={
+                    summary.game_plan_publish_status === "draft"
+                      ? t("calling.handoff.gamePlanDraft")
+                      : summary.game_plan_pdf_status === "pending"
+                        ? t("calling.handoff.gamePlanPdfPending")
+                        : summary.game_plan_pdf_status === "failed"
+                          ? t("calling.handoff.gamePlanPdfFailed")
+                          : summary.game_plan_status === "available"
+                            ? summary.game_plan_title ?? t("calling.handoff.gamePlanShared")
+                            : summary.game_plan_status === "pending"
+                              ? t("calling.handoff.gamePlanPending")
+                              : t("calling.handoff.gamePlanNotShared")
+                  }
+                />
+              ) : null}
+              {isTrainer && summary.live_notes_count ? (
+                <StatCell
+                  icon="create-outline"
+                  label={t("calling.handoff.liveNotes")}
+                  value={t("calling.handoff.liveNotesValue", { count: summary.live_notes_count })}
+                />
+              ) : null}
+            </Card>
+
+            <Card variant="outlined">
+              <Text style={[styles.notesTitle, { color: c.text }]}>
+                {t("calling.handoff.recordingsTitle")}
+              </Text>
+              <Text style={[styles.noteLine, { color: c.textMuted }]}>
+                {saving
+                  ? t("calling.recordingUpload.handoffSaving", {
+                      percent: uploadPercent(activeUploads),
+                    })
+                  : hadRecording
+                    ? t("calling.handoff.recordingsHadTake")
+                    : t("calling.handoff.recordingsPlus")}
+              </Text>
+              <PerkRow
+                unlocked={canDownload}
+                label={t("calling.handoff.download")}
+                lockedLabel={t("calling.handoff.proMax")}
               />
-            ) : null}
-            {isTrainer && summary?.game_plan_status ? (
-              <StatCard
-                icon="document-text-outline"
-                label="Game plan"
-                value={
-                  summary.game_plan_publish_status === "draft"
-                    ? "Draft (not shared)"
-                    : summary.game_plan_pdf_status === "pending"
-                      ? "PDF generating…"
-                      : summary.game_plan_pdf_status === "failed"
-                        ? "PDF failed — retry from locker"
-                        : summary.game_plan_status === "available"
-                          ? summary.game_plan_title ?? "Shared with trainee"
-                          : summary.game_plan_status === "pending"
-                            ? "Pending upload"
-                            : "Not shared yet"
-                }
+              <PerkRow
+                unlocked={canShare}
+                label={t("calling.handoff.sharePartner")}
+                lockedLabel={t("calling.handoff.proMax")}
               />
-            ) : null}
+              <PerkRow
+                unlocked={canPasswordShare}
+                label={t("calling.handoff.passwordShare")}
+                lockedLabel={t("calling.handoff.maxOnly")}
+              />
+              <Button
+                label={t("calling.handoff.viewLockerPlans")}
+                variant="link"
+                fullWidth={false}
+                onPress={() => openHomeStackScreen(navigation as any, "StoragePlan")}
+                style={styles.planLink}
+              />
+            </Card>
+
             {isTrainer && gamePlanLinkReady ? (
               <Button
-                label="Open game plan"
+                label={t("calling.handoff.openGamePlan")}
                 variant="secondary"
                 leftIcon="document-text-outline"
-                loading={busySessionId === summary?.sessionId}
-                onPress={() => void openGamePlan(summary!.sessionId, summary?.game_plan_title ?? undefined)}
+                loading={busySessionId === summary.sessionId}
+                onPress={() => void openGamePlan(summary.sessionId, summary.game_plan_title ?? undefined)}
               />
             ) : null}
-            {isTrainer && summary?.live_notes_count ? (
-              <StatCard
-                icon="create-outline"
-                label="Live notes"
-                value={`${summary.live_notes_count} saved`}
-              />
-            ) : null}
-            {!isTrainer && summary?.game_plan_status === "available" ? (
-              <View style={[styles.notesCard, { borderColor: c.border, backgroundColor: c.brandAccentSubtle }]}>
-                <Text style={[styles.notesTitle, { color: c.text }]}>Game plan ready</Text>
+            {!isTrainer && summary.game_plan_status === "available" ? (
+              <Card variant="outlined" style={{ backgroundColor: c.brandAccentSubtle }}>
+                <Text style={[styles.notesTitle, { color: c.text }]}>
+                  {t("calling.handoff.gamePlanReady")}
+                </Text>
                 <Text style={[styles.noteLine, { color: c.textMuted }]}>
                   {summary.game_plan_title
                     ? summary.game_plan_title
-                    : "Your Expert shared a session plan. Open Game Plans in your locker."}
+                    : t("calling.handoff.gamePlanReadyBody")}
                 </Text>
                 {gamePlanLinkReady ? (
                   <Button
-                    label="Open game plan"
+                    label={t("calling.handoff.openGamePlan")}
                     leftIcon="document-text-outline"
-                    loading={busySessionId === summary?.sessionId}
-                    onPress={() => void openGamePlan(summary!.sessionId, summary?.game_plan_title ?? undefined)}
+                    loading={busySessionId === summary.sessionId}
+                    onPress={() => void openGamePlan(summary.sessionId, summary.game_plan_title ?? undefined)}
                     style={{ marginTop: space.sm }}
                   />
                 ) : (
                   <Text style={[styles.noteLine, { color: c.textMuted, marginTop: 4 }]}>
-                    PDF is being prepared — the link will appear here and in your chat with your Expert.
+                    {t("calling.handoff.gamePlanPdfPreparing")}
                   </Text>
                 )}
-              </View>
+              </Card>
             ) : null}
-            {!isTrainer && summary?.game_plan_status === "pending" ? (
-              <View style={[styles.notesCard, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
-                <Text style={[styles.notesTitle, { color: c.text }]}>Game plan coming soon</Text>
+            {!isTrainer && summary.game_plan_status === "pending" ? (
+              <Card variant="outlined">
+                <Text style={[styles.notesTitle, { color: c.text }]}>
+                  {t("calling.handoff.gamePlanComing")}
+                </Text>
                 <Text style={[styles.noteLine, { color: c.textMuted }]}>
-                  Your Expert will update your game plan within 30 minutes after this lesson.
+                  {t("calling.handoff.gamePlanComingBody")}
                   {summary.game_plan_expected_by
-                    ? ` Expected by ${new Date(summary.game_plan_expected_by).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })}.`
+                    ? t("calling.handoff.gamePlanExpected", {
+                        time: new Date(summary.game_plan_expected_by).toLocaleTimeString("en-US", {
+                          hour: "numeric",
+                          minute: "2-digit",
+                          hour12: true,
+                        }),
+                      })
                     : ""}
                 </Text>
-              </View>
+              </Card>
             ) : null}
-            {!isTrainer && summary?.shared_notes?.length ? (
-              <View style={[styles.notesCard, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
-                <Text style={[styles.notesTitle, { color: c.text }]}>Expert notes</Text>
+            {!isTrainer && summary.shared_notes?.length ? (
+              <Card variant="outlined">
+                <Text style={[styles.notesTitle, { color: c.text }]}>
+                  {t("calling.handoff.expertNotes")}
+                </Text>
                 {summary.shared_notes.map((n, i) => (
                   <Text key={`${i}-${n.text.slice(0, 12)}`} style={[styles.noteLine, { color: c.textMuted }]}>
                     · {n.text}
                   </Text>
                 ))}
-              </View>
+              </Card>
             ) : null}
-            {!isTrainer && summary?.escrow_milestone ? (
+            {!isTrainer && summary.escrow_milestone ? (
               <EscrowMilestoneCard milestone={summary.escrow_milestone} />
             ) : null}
           </ScrollView>
@@ -276,22 +310,28 @@ export function SessionHandoffScreen({
 
         <View style={styles.actions}>
           {!loading && !summary && onRetry ? (
-            <Button label="Try again" variant="secondary" onPress={onRetry} />
+            <Button label={t("common.tryAgain")} variant="secondary" onPress={onRetry} />
           ) : null}
           {summary?.can_rate && !ratingAlreadyDone ? (
-            <Button label="Rate session" leftIcon="star-outline" onPress={onRate} />
+            <Button
+              label={t("calling.handoff.rateSession")}
+              leftIcon="star-outline"
+              onPress={onRate}
+            />
           ) : null}
           {ratingAlreadyDone ? (
-            <Text style={[styles.sub, { color: c.textMuted, marginBottom: 0 }]}>
-              Thanks — your rating was saved.
+            <Text style={[styles.thanks, { color: c.textMuted }]}>
+              {t("calling.handoff.ratingSaved")}
             </Text>
           ) : null}
           {!isTrainer && summary?.can_rebook && onRebook ? (
             <Button
               label={
                 summary.rebook_suggestion
-                  ? `Book same time next week · ${DateTime.fromISO(summary.rebook_suggestion.start_iso).toFormat("ccc h:mm a")}`
-                  : "Book again"
+                  ? t("calling.handoff.bookSameTime", {
+                      when: DateTime.fromISO(summary.rebook_suggestion.start_iso).toFormat("ccc h:mm a"),
+                    })
+                  : t("calling.handoff.bookAgain")
               }
               variant="secondary"
               leftIcon="calendar-outline"
@@ -299,8 +339,8 @@ export function SessionHandoffScreen({
             />
           ) : null}
           <Button
-            label={saving ? "Back to locker" : "Done"}
-            variant={ratingAlreadyDone ? "primary" : "ghost"}
+            label={saving ? t("calling.handoff.backToLocker") : t("common.done")}
+            variant="primary"
             onPress={onDone}
           />
         </View>
@@ -315,17 +355,17 @@ function EscrowMilestoneCard({ milestone }: { milestone: EscrowMilestone }) {
   const styles = useStyles();
   const copy = escrowMilestoneCopy(milestone);
   return (
-    <View style={[styles.notesCard, { borderColor: c.border, backgroundColor: c.brandAccentSubtle }]}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+    <Card variant="outlined" style={{ backgroundColor: c.brandAccentSubtle }}>
+      <View style={styles.escrowHead}>
         <Icon name="shield-checkmark-outline" size={18} color={c.brandNavy} />
         <Text style={[styles.notesTitle, { color: c.text }]}>{copy.title}</Text>
       </View>
       <Text style={[styles.noteLine, { color: c.textMuted }]}>{copy.body}</Text>
-    </View>
+    </Card>
   );
 }
 
-function StatCard({
+function StatCell({
   icon,
   label,
   value,
@@ -337,12 +377,41 @@ function StatCard({
   const c = useThemeColors();
   const styles = useStyles();
   return (
-    <View style={[styles.statCard, { borderColor: c.border, backgroundColor: c.surfaceElevated }]}>
-      <Icon name={icon} size={18} color={c.brandNavy} />
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.statLabel, { color: c.textMuted }]}>{label}</Text>
-        <Text style={[styles.statValue, { color: c.text }]}>{value}</Text>
-      </View>
+    <View style={styles.statCell}>
+      <Icon name={icon} size={16} color={c.brandNavy} />
+      <Text style={[styles.statLabel, { color: c.textMuted }]} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={[styles.statValue, { color: c.text }]} numberOfLines={2}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+function PerkRow({
+  unlocked,
+  label,
+  lockedLabel,
+}: {
+  unlocked: boolean;
+  label: string;
+  lockedLabel: string;
+}) {
+  const c = useThemeColors();
+  const styles = useStyles();
+  const { t } = useAppTranslation();
+  return (
+    <View style={styles.perkRow}>
+      <Icon
+        name={unlocked ? "checkmark-circle" : "lock-closed-outline"}
+        size={16}
+        color={unlocked ? c.success : c.textMuted}
+      />
+      <Text style={[styles.perkLabel, { color: c.text }]}>{label}</Text>
+      <Text style={[styles.perkState, { color: unlocked ? c.success : c.textMuted }]}>
+        {unlocked ? t("calling.handoff.unlocked") : lockedLabel}
+      </Text>
     </View>
   );
 }
@@ -351,28 +420,51 @@ function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       shell: { flex: 1, backgroundColor: palette.background, paddingHorizontal: space.md },
-      title: { ...typography.titleMd, fontWeight: "800" },
-      sub: { ...typography.bodySm, marginTop: 4, marginBottom: space.md },
-      cards: { gap: space.sm, paddingBottom: space.md },
-      statCard: {
+      hero: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
+        gap: space.sm,
+        marginBottom: space.md,
+      },
+      heroMark: {
+        width: 48,
+        height: 48,
+        borderRadius: radii.pill,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      heroText: { flex: 1, minWidth: 0 },
+      title: { ...typography.titleMd, fontWeight: "800" },
+      sub: { ...typography.bodySm, marginTop: 2 },
+      scroll: { flex: 1 },
+      cards: { gap: space.sm, paddingBottom: space.md },
+      block: { gap: 6 },
+      statStrip: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+      },
+      statCell: {
+        minWidth: "44%",
+        flexGrow: 1,
         padding: space.md,
-        borderRadius: radii.md,
-        borderWidth: 1,
+        gap: 4,
       },
       statLabel: { fontSize: 11, fontWeight: "800", textTransform: "uppercase" },
-      statValue: { ...typography.bodyMd, fontWeight: "700", marginTop: 2 },
-      notesCard: {
-        padding: space.md,
-        borderRadius: radii.md,
-        borderWidth: 1,
-        gap: 6,
+      statValue: { ...typography.bodyMd, fontWeight: "700" },
+      notesTitle: { ...typography.subtitle, fontWeight: "700", marginBottom: 6 },
+      noteLine: { ...typography.bodySm, marginBottom: space.sm },
+      perkRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        minHeight: layout.minTapTarget - 8,
       },
-      notesTitle: { ...typography.subtitle, fontWeight: "700" },
-      noteLine: { ...typography.bodySm },
-      actions: { gap: space.sm, marginTop: "auto" },
+      perkLabel: { ...typography.bodySm, flex: 1, fontWeight: "600" },
+      perkState: { ...typography.caption, fontWeight: "700" },
+      planLink: { alignSelf: "flex-start", marginTop: space.xs },
+      escrowHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 },
+      thanks: { ...typography.bodySm, textAlign: "center" },
+      actions: { gap: space.sm, paddingTop: space.sm },
     })
   );
 }

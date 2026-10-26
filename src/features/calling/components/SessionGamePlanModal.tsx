@@ -8,7 +8,6 @@ import {
   Alert,
   AppState,
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -86,11 +85,13 @@ import { isPdfPrintAvailable, printHtmlToPdfFile } from "../pdfPrint";
 import { sendChatTextMessage } from "../../chats/lib/sendChatText";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
-  pageSheetKeyboardOffset,
   pageSheetPaddingTop,
   useOverlaySheetStyles,
 } from "../../../lib/ui/useOverlaySheetStyles";
-import { keyboardAvoidingBehavior } from "../../../lib/keyboard";
+import {
+  keyboardFooterLift,
+  useAndroidKeyboardOverlap,
+} from "../../../lib/keyboard";
 import { useKeyboardSheetInsets } from "../../../lib/keyboard/useKeyboardSheetInsets";
 import { layout, radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
 import { Icon, Skeleton } from "@/components/ui";
@@ -144,6 +145,14 @@ export function SessionGamePlanModal({
   const overlay = useOverlaySheetStyles();
   const insets = useSafeAreaInsets();
   const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
+  const rootRef = useRef<View>(null);
+  const { overlap, onLayout } = useAndroidKeyboardOverlap(rootRef);
+  const lift = keyboardFooterLift({
+    platform: Platform.OS,
+    keyboardOpen,
+    keyboardHeight,
+    measuredOverlap: overlap,
+  });
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       flex: { flex: 1 },
@@ -1068,10 +1077,11 @@ export function SessionGamePlanModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={keyboardAvoidingBehavior()}
-        keyboardVerticalOffset={pageSheetKeyboardOffset(insets)}
+      <View
+        ref={rootRef}
+        onLayout={onLayout}
+        collapsable={false}
+        style={[styles.flex, { paddingBottom: lift }]}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <View style={[overlay.root, { paddingTop: pageSheetPaddingTop(insets) }]}>
@@ -1452,7 +1462,7 @@ export function SessionGamePlanModal({
             </View>
           </View>
         </TouchableWithoutFeedback>
-      </KeyboardAvoidingView>
+      </View>
 
       <ReportImageCropModal
         visible={cropIndex !== null && !!cropUri}

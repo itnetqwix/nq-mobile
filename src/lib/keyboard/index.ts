@@ -6,3 +6,4 @@ export {
   keyboardAvoidingBehavior,
   keyboardScrollExtraInset,
 } from "./keyboardLayout";
+export { keyboardFooterLift } from "./keyboardFooterLift";

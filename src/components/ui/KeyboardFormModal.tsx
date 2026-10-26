@@ -2,9 +2,10 @@
  * Keyboard-safe modal shell for forms with TextInput fields.
  * Use for any Modal + TextInput combo to prevent the keyboard from covering inputs/actions.
  *
- * Both platforms: the root View pads by the *measured* keyboard overlap (0 when the window
- * already resized), which keeps the footer above the keyboard. KeyboardAvoidingView is not
- * used — its offset is wrong inside a pageSheet and hid the footer button on iOS.
+ * Footer stays above the keyboard: iOS pageSheet pads by keyboard height (measureInWindow
+ * is the wrong coordinate space), Android pads by measured overlap so a resized window
+ * is not double-counted. KeyboardAvoidingView is not used — its offset is wrong inside
+ * a pageSheet and hid the footer button on iOS.
  */
 import React, { useRef } from "react";
 import {
@@ -19,6 +20,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  keyboardFooterLift,
   useAndroidKeyboardOverlap,
   useKeyboardSheetInsets,
 } from "../../lib/keyboard";
@@ -54,11 +56,17 @@ export function KeyboardFormModal({
 }: KeyboardFormModalProps) {
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
-  const { keyboardOpen } = useKeyboardSheetInsets();
+  const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
   const isPageSheet = presentationStyle === "pageSheet";
   const bottomPad = scrollBottomPadding ?? (footer ? space.md : insets.bottom + space.md);
   const rootRef = useRef<View>(null);
   const { overlap, onLayout } = useAndroidKeyboardOverlap(rootRef);
+  const lift = keyboardFooterLift({
+    platform: Platform.OS,
+    keyboardOpen,
+    keyboardHeight,
+    measuredOverlap: overlap,
+  });
   // Android edge-to-edge: the Modal draws under the status bar (iOS pageSheet clears it itself).
   const topInset = Platform.OS === "android" && !transparent ? insets.top : 0;
 
@@ -74,7 +82,7 @@ export function KeyboardFormModal({
         ref={rootRef}
         onLayout={onLayout}
         collapsable={false}
-        style={[styles.flex, { paddingTop: topInset, paddingBottom: overlap }]}
+        style={[styles.flex, { paddingTop: topInset, paddingBottom: lift }]}
       >
       <View style={[styles.flex, style]}>
         <ScrollView
@@ -97,6 +105,7 @@ export function KeyboardFormModal({
               styles.footer,
               {
                 borderTopColor: c.border,
+                backgroundColor: c.background,
                 paddingBottom: keyboardOpen ? space.sm : Math.max(insets.bottom, space.md),
               },
             ]}

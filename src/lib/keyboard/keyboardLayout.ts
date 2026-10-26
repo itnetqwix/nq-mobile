@@ -42,3 +42,5 @@ export function keyboardScrollExtraInset(keyboardOpen: boolean, keyboardHeight: 
   if (Platform.OS === "android") return Math.min(keyboardHeight * 0.15, 48);
   return 0;
 }
+
+export { keyboardFooterLift, type KeyboardFooterLiftOptions } from "./keyboardFooterLift";

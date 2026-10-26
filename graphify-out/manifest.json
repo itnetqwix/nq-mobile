@@ -5,8 +5,8 @@
     "semantic_hash": ""
   },
   "app.json": {
-    "mtime": 1791915634.226144,
-    "ast_hash": "3ae5e8a1e877e8222868a2c8b78c99ee",
+    "mtime": 1792909355.7100852,
+    "ast_hash": "90a576a5af8797791b2b879a599e8690",
     "semantic_hash": ""
   },
   "babel.config.js": {
@@ -90,8 +90,8 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1792589556.530775,
-    "ast_hash": "e6a160e53ec9732d88f9fcffb6d1e840",
+    "mtime": 1792909290.1255875,
+    "ast_hash": "67311000584918d3888a87b469722310",
     "semantic_hash": ""
   },
   "scripts/android-dev-env.sh": {
@@ -255,8 +255,8 @@
     "semantic_hash": ""
   },
   "src/app/PostBootBridges.tsx": {
-    "mtime": 1791220335.5112104,
-    "ast_hash": "f98a54033d1c33cb168c97f39f1154c9",
+    "mtime": 1792909391.5994012,
+    "ast_hash": "f24e57ea8f164be69a5ed8937b243050",
     "semantic_hash": ""
   },
   "src/app/ThemedNavigationContainer.tsx": {
@@ -470,8 +470,8 @@
     "semantic_hash": ""
   },
   "src/components/ui/KeyboardFormModal.tsx": {
-    "mtime": 1792563998.1208386,
-    "ast_hash": "8d365c167b6c7fbcef9fc773ed69ea32",
+    "mtime": 1792991348.578684,
+    "ast_hash": "09a069bbcb5b2c43a7f1eed92f945842",
     "semantic_hash": ""
   },
   "src/components/ui/KeyboardStickyComposerLayout.tsx": {
@@ -1060,8 +1060,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/annotationCoords.test.ts": {
-    "mtime": 1791811801.8687148,
-    "ast_hash": "d901054b09ca40e53cb2e400673cd2e3",
+    "mtime": 1792932637.1640873,
+    "ast_hash": "fd8de8b37a5fa89bef615e8a8ccf5caa",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/annotationGate.test.ts": {
@@ -1220,8 +1220,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/annotation/AnnotationCanvas.tsx": {
-    "mtime": 1791811801.8617625,
-    "ast_hash": "e87a91d6fcddec8b902a0cc48e26e4c5",
+    "mtime": 1792932525.335908,
+    "ast_hash": "643ae163f8e96f1fc0be937c0eae7d3d",
     "semantic_hash": ""
   },
   "src/features/calling/annotation/AnnotationLayer.tsx": {
@@ -1285,8 +1285,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/annotationCoords.ts": {
-    "mtime": 1791811780.432341,
-    "ast_hash": "2e6ccd28b668c0ba5c5f1079895abdb1",
+    "mtime": 1792932525.3356693,
+    "ast_hash": "beb7f057484f161799680235567e6ca3",
     "semantic_hash": ""
   },
   "src/features/calling/annotationGate.ts": {
@@ -1380,7 +1380,7 @@
     "semantic_hash": ""
   },
   "src/features/calling/clipSeekSync.ts": {
-    "mtime": 1791967119.0127733,
+    "mtime": 1792932497.300769,
     "ast_hash": "84eddb4f4e01bfb0b03815014adfe600",
     "semantic_hash": ""
   },
@@ -1440,8 +1440,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.tsx": {
-    "mtime": 1792649883.8265145,
-    "ast_hash": "c9d3a7740ec88e38dd2eac3e01e0ad1f",
+    "mtime": 1792932531.2122338,
+    "ast_hash": "1add1042458680e10e6314c321941f8a",
     "semantic_hash": ""
   },
   "src/features/calling/components/ClipPlayer.uriNull.check.ts": {
@@ -1660,13 +1660,13 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionGamePlanModal.tsx": {
-    "mtime": 1792670327.4891114,
-    "ast_hash": "89004c15e57e6eb37244b4c57794f6b6",
+    "mtime": 1792991296.0940452,
+    "ast_hash": "f98817d90c8042d859637dda2be00d85",
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionHandoffScreen.tsx": {
-    "mtime": 1792670327.4892497,
-    "ast_hash": "fb4c61b599ac8c4e9f60fb4181b8552e",
+    "mtime": 1792991442.759646,
+    "ast_hash": "7edcb3cb248ab9fd9495c7fa3b63cb0d",
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionRejoinBlockedModal.tsx": {
@@ -1680,8 +1680,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionScreenshotDetailsModal.tsx": {
-    "mtime": 1792392992.117856,
-    "ast_hash": "1244e0ca2ddf135e5b7d8aac73a74345",
+    "mtime": 1792991306.402912,
+    "ast_hash": "f369b5f4c18ca170cd2bce271b2460fc",
     "semantic_hash": ""
   },
   "src/features/calling/components/SessionScreenshotSheet.tsx": {
@@ -1940,8 +1940,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingSessionModals.tsx": {
-    "mtime": 1792392992.1181056,
-    "ast_hash": "617d094291bb967051cd04c935baada1",
+    "mtime": 1792932612.953416,
+    "ast_hash": "be55f0211d793028cb1e49fe3dd3d8bc",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/MeetingStatusOverlays.tsx": {
@@ -1985,8 +1985,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingClipStage.tsx": {
-    "mtime": 1791967257.1305535,
-    "ast_hash": "e93d63fcf9b2af4fb60d4fa75200dfec",
+    "mtime": 1792932490.3155499,
+    "ast_hash": "4e2a72d2ba74c8c4e4b6e1f8c79793ed",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingMediaReplay.ts": {
@@ -2005,8 +2005,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingScreenshotGlue.ts": {
-    "mtime": 1792392992.1186166,
-    "ast_hash": "ae7ea6d05468c91c6323d71fc12c997d",
+    "mtime": 1792932605.4271982,
+    "ast_hash": "591a8ec75eada2950446559e46953b4c",
     "semantic_hash": ""
   },
   "src/features/calling/meeting/useMeetingTimeWarnings.ts": {
@@ -2185,8 +2185,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useClipSync.ts": {
-    "mtime": 1791967280.6879396,
-    "ast_hash": "65a1ad2aa2e3585a4d23528115f0bc7b",
+    "mtime": 1792932491.3736522,
+    "ast_hash": "e0b8362d1553c0d3780fac595354d877",
     "semantic_hash": ""
   },
   "src/features/calling/useDrawingSync.ts": {
@@ -4650,8 +4650,8 @@
     "semantic_hash": ""
   },
   "src/i18n/locales/en.json": {
-    "mtime": 1792755807.3623836,
-    "ast_hash": "c62478dda53e58b5bc2df50136c24564",
+    "mtime": 1792991306.6084805,
+    "ast_hash": "7bf00a1e0a255b07a10a74bf83edf256",
     "semantic_hash": ""
   },
   "src/i18n/locales/es.json": {
@@ -4975,13 +4975,13 @@
     "semantic_hash": ""
   },
   "src/lib/keyboard/index.ts": {
-    "mtime": 1791964963.6512475,
-    "ast_hash": "071362200dba373903d7f9836f666ca6",
+    "mtime": 1792991426.3011138,
+    "ast_hash": "cc1a0cbbcb14d9d8e56f2b8f2aab2b95",
     "semantic_hash": ""
   },
   "src/lib/keyboard/keyboardLayout.ts": {
-    "mtime": 1782382891.2005622,
-    "ast_hash": "0655052975c24cc82b911cb8844790e9",
+    "mtime": 1792991424.6216853,
+    "ast_hash": "3e85069c09bf06534754912d2f5db4c4",
     "semantic_hash": ""
   },
   "src/lib/keyboard/useKeyboardScrollPadding.ts": {
@@ -7532,6 +7532,36 @@
   "src/lib/sessions/sessionDay.ts": {
     "mtime": 1792413448.0519967,
     "ast_hash": "c458e178438472c1bf8b034d8a3a72f9",
+    "semantic_hash": ""
+  },
+  "src/features/calling/components/ScreenshotUploadChip.tsx": {
+    "mtime": 1792932605.4268806,
+    "ast_hash": "4acbe659641a70860272e0cf36f0c212",
+    "semantic_hash": ""
+  },
+  "src/features/share-intent/ShareIntentBridge.tsx": {
+    "mtime": 1792909389.4034047,
+    "ast_hash": "fa566de0da67e1afa7618bcd9197c1bd",
+    "semantic_hash": ""
+  },
+  "src/features/share-intent/__tests__/sharedVideoClips.test.ts": {
+    "mtime": 1792909392.677384,
+    "ast_hash": "ae8f07fdfdf03227ceb98aebdc1c14a7",
+    "semantic_hash": ""
+  },
+  "src/features/share-intent/sharedVideoClips.ts": {
+    "mtime": 1792909356.7869337,
+    "ast_hash": "ab696e59262adc0b485fb3d233cd5557",
+    "semantic_hash": ""
+  },
+  "src/lib/keyboard/__tests__/keyboardLayout.test.ts": {
+    "mtime": 1792991425.6701715,
+    "ast_hash": "bc03475dec34ef7b98525016593a383e",
+    "semantic_hash": ""
+  },
+  "src/lib/keyboard/keyboardFooterLift.ts": {
+    "mtime": 1792991425.2666066,
+    "ast_hash": "e9b249ff34641b53ac10f1187d35dbf4",
     "semantic_hash": ""
   }
 }

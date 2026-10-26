@@ -203,9 +203,9 @@ export function SessionScreenshotDetailsModal({
         textAlignVertical: "top" as const,
         minHeight: 96,
       },
-      // Keyboard open: preview is collapsed, so give the notes box the freed space.
+      // Keyboard open: keep notes compact so title + notes + footer fit above it.
       notesInputKeyboard: {
-        minHeight: 132,
+        minHeight: 72,
       },
       footer: {
         gap: space.sm,
