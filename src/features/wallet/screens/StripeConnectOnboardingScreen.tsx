@@ -1,5 +1,6 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Button, Card, ScreenContainer } from "../../../components/ui";
@@ -9,12 +10,15 @@ import { space, typography, useThemeColors, useThemedStyles } from "../../../the
 import { useWalletBalance } from "../hooks/useWalletBalance";
 import { resolveTrainerPayoutUi } from "../hooks/walletWithdrawFlowLogic";
 import type { WalletStackParamList } from "../navigation/WalletNavigator";
+import { queryKeys } from "../../../lib/queryKeys";
 import { createStripeConnectOnboardingUrl, fetchStripeConnectStatus } from "../stripeConnectApi";
+import { stripeConnectStatusLabel } from "../stripeConnectLogic";
 import { useShellHeaderTitle } from "../../../navigation/useShellHeaderTitle";
 
 type Props = NativeStackScreenProps<WalletStackParamList, "StripeConnect">;
 
 export function StripeConnectOnboardingScreen({ navigation }: Props) {
+  const queryClient = useQueryClient();
   const { t } = useAppTranslation();
   useShellHeaderTitle(t("wallet.stripeConnectTitle", { defaultValue: "Bank payouts" }));
   const c = useThemeColors();
@@ -53,7 +57,10 @@ export function StripeConnectOnboardingScreen({ navigation }: Props) {
     setBusy(true);
     try {
       const s = await fetchStripeConnectStatus();
-      setStatus(s.message || (s.complete ? "Bank payouts are ready." : "Onboarding is not complete yet."));
+      setStatus(stripeConnectStatusLabel(s));
+      if (s.payoutReady || s.complete) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.balance });
+      }
     } catch (e: unknown) {
       setStatus(getApiErrorMessage(e, "Could not check bank status."));
     } finally {
