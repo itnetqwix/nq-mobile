@@ -107,20 +107,20 @@ export function WizardStepConfirm({
         </View>
       </View>
 
-      <View style={{ gap: 10 }}>
-        {rows.map(([k, v]) => (
-          <View key={k} style={styles.row}>
+      <View style={styles.details}>
+        {rows.map(([k, v], i) => (
+          <View key={k} style={[styles.row, i > 0 && styles.rowDivider]}>
             <Text style={styles.rowKey}>{k}</Text>
             <Text style={styles.rowValue}>{v}</Text>
           </View>
         ))}
       </View>
 
-      <RecordingCheckoutToggle />
-
       <AttachedClipsRow clips={selectedClips} />
 
-      <View style={styles.divider} />
+      <RecordingCheckoutToggle />
+
+      <Text style={styles.sectionLabel}>PRICE DETAILS</Text>
       <PricingBreakdownSummary
         sessionSubtotal={expectedPrice}
         pricingQuote={pricingQuote}
@@ -139,10 +139,14 @@ export function WizardStepConfirm({
         quoteLoading={quoteLoading}
       />
 
-      <Text style={shared.mutedSmall}>
-        Confirm to continue to secure payment. Your Expert is notified only after payment is
-        complete. You can cancel from the waiting screen if they do not accept within 2 minutes.
-      </Text>
+      <View style={styles.note}>
+        <Icon name="information-circle-outline" size={16} color={c.textMuted} />
+        <Text style={[shared.mutedSmall, styles.noteText]}>
+          {payableAmount <= 0
+            ? "Your Expert is notified as soon as you send this request. You can cancel from the waiting screen if they do not accept within 2 minutes."
+            : "Confirm to continue to secure payment. Your Expert is notified only after payment is complete. You can cancel from the waiting screen if they do not accept within 2 minutes."}
+        </Text>
+      </View>
 
       {showContinueButton ? (
         <WizardConfirmButton
@@ -234,10 +238,32 @@ function useStyles() {
         backgroundColor: p.surfaceMuted,
       },
       trainerName: { ...typography.bodyMd, fontWeight: "700", color: p.text },
-      row: { flexDirection: "row", justifyContent: "space-between", gap: space.md },
-      rowKey: { ...typography.caption, fontWeight: "600", color: p.textMuted },
-      rowValue: { ...typography.caption, fontWeight: "600", color: p.text, flexShrink: 1, textAlign: "right" },
-      divider: { height: StyleSheet.hairlineWidth, backgroundColor: p.border },
+      details: {
+        borderRadius: radii.md,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: p.border,
+        paddingHorizontal: space.md,
+      },
+      row: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        gap: space.md,
+        paddingVertical: 11,
+      },
+      rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.border },
+      rowKey: { ...typography.bodyMd, color: p.textMuted },
+      rowValue: { ...typography.bodyMd, fontWeight: "600", color: p.text, flexShrink: 1, textAlign: "right" },
+      sectionLabel: {
+        ...typography.caption,
+        fontSize: 10,
+        fontWeight: "700",
+        letterSpacing: 0.8,
+        color: p.textMuted,
+        marginTop: space.xs,
+      },
+      note: { flexDirection: "row", alignItems: "flex-start", gap: space.xs, marginTop: space.xs },
+      noteText: { flex: 1 },
     })
   );
 }
