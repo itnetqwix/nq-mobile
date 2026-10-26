@@ -3,6 +3,7 @@ import { DateTime } from "luxon";
 import {
   ActivityIndicator,
   Modal,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -109,17 +110,17 @@ export function SessionHandoffScreen({
           onDone={() => setBurst(false)}
         />
         <View style={styles.hero}>
-          <View style={[styles.heroMark, { backgroundColor: c.brandSubtle }]}>
-            <Icon name="checkmark-circle" size={28} color={c.brandNavy} />
+          <View style={[styles.heroRing, { backgroundColor: c.successSubtle ?? c.brandSubtle }]}>
+            <Icon name="checkmark-circle" size={44} color={c.success} />
           </View>
-          <View style={styles.heroText}>
-            <Text style={[styles.title, { color: c.text }]}>{t("calling.handoff.title")}</Text>
-            <Text style={[styles.sub, { color: c.textMuted }]}>
-              {summary?.peer?.fullname
-                ? t("calling.handoff.subtitleWithPeer", { name: summary.peer.fullname })
-                : t("calling.handoff.subtitleFallback")}
-            </Text>
-          </View>
+          <Text style={[styles.title, { color: c.text }]} accessibilityRole="header">
+            {t("calling.handoff.title")}
+          </Text>
+          <Text style={[styles.sub, { color: c.textMuted }]}>
+            {summary?.peer?.fullname
+              ? t("calling.handoff.subtitleWithPeer", { name: summary.peer.fullname })
+              : t("calling.handoff.subtitleFallback")}
+          </Text>
         </View>
 
         {loading ? (
@@ -139,7 +140,7 @@ export function SessionHandoffScreen({
             contentContainerStyle={styles.cards}
             showsVerticalScrollIndicator={false}
           >
-            <Card variant="outlined" padding={0} style={styles.statStrip}>
+            <View style={styles.statGrid}>
               <StatCell
                 icon="time-outline"
                 label={t("calling.handoff.duration")}
@@ -174,6 +175,16 @@ export function SessionHandoffScreen({
               ) : null}
               {isTrainer && summary.game_plan_status ? (
                 <StatCell
+                  wide
+                  tone={
+                    summary.game_plan_publish_status === "draft"
+                      ? "warning"
+                      : summary.game_plan_pdf_status === "failed"
+                        ? "danger"
+                        : summary.game_plan_status === "available"
+                          ? "success"
+                          : undefined
+                  }
                   icon="document-text-outline"
                   label={t("calling.handoff.gamePlan")}
                   value={
@@ -198,12 +209,18 @@ export function SessionHandoffScreen({
                   value={t("calling.handoff.liveNotesValue", { count: summary.live_notes_count })}
                 />
               ) : null}
-            </Card>
+            </View>
 
-            <Card variant="outlined">
-              <Text style={[styles.notesTitle, { color: c.text }]}>
-                {t("calling.handoff.recordingsTitle")}
-              </Text>
+            <Card variant="outlined" style={styles.recCard}>
+              <View style={styles.recHead}>
+                <View style={[styles.statIcon, { backgroundColor: c.brandSubtle }]}>
+                  <Icon name="videocam-outline" size={18} color={c.brandNavy} />
+                </View>
+                <Text style={[styles.notesTitle, styles.recTitle, { color: c.text }]}>
+                  {t("calling.handoff.recordingsTitle")}
+                </Text>
+                {saving ? <ActivityIndicator size="small" color={c.brandNavy} /> : null}
+              </View>
               <Text style={[styles.noteLine, { color: c.textMuted }]}>
                 {saving
                   ? t("calling.recordingUpload.handoffSaving", {
@@ -213,6 +230,7 @@ export function SessionHandoffScreen({
                     ? t("calling.handoff.recordingsHadTake")
                     : t("calling.handoff.recordingsPlus")}
               </Text>
+              <View style={[styles.perkList, { borderColor: c.border }]}>
               <PerkRow
                 unlocked={canDownload}
                 label={t("calling.handoff.download")}
@@ -228,13 +246,19 @@ export function SessionHandoffScreen({
                 label={t("calling.handoff.passwordShare")}
                 lockedLabel={t("calling.handoff.maxOnly")}
               />
-              <Button
-                label={t("calling.handoff.viewLockerPlans")}
-                variant="link"
-                fullWidth={false}
+              </View>
+              <Pressable
                 onPress={() => openHomeStackScreen(navigation as any, "StoragePlan")}
                 style={styles.planLink}
-              />
+                hitSlop={8}
+                accessibilityRole="link"
+                accessibilityLabel={t("calling.handoff.viewLockerPlans")}
+              >
+                <Text style={[styles.planLinkText, { color: c.brandNavy }]}>
+                  {t("calling.handoff.viewLockerPlans")}
+                </Text>
+                <Icon name="chevron-forward" size={16} color={c.brandNavy} />
+              </Pressable>
             </Card>
 
             {isTrainer && gamePlanLinkReady ? (
@@ -320,9 +344,12 @@ export function SessionHandoffScreen({
             />
           ) : null}
           {ratingAlreadyDone ? (
-            <Text style={[styles.thanks, { color: c.textMuted }]}>
-              {t("calling.handoff.ratingSaved")}
-            </Text>
+            <View style={[styles.thanksPill, { backgroundColor: c.successSubtle ?? c.brandSubtle }]}>
+              <Icon name="checkmark-circle" size={16} color={c.success} />
+              <Text style={[styles.thanks, { color: c.successText ?? c.text }]}>
+                {t("calling.handoff.ratingSaved")}
+              </Text>
+            </View>
           ) : null}
           {!isTrainer && summary?.can_rebook && onRebook ? (
             <Button
@@ -369,22 +396,48 @@ function StatCell({
   icon,
   label,
   value,
+  wide,
+  tone,
 }: {
   icon: IconName;
   label: string;
   value: string;
+  wide?: boolean;
+  tone?: "success" | "warning" | "danger";
 }) {
   const c = useThemeColors();
   const styles = useStyles();
+  const toneColor =
+    tone === "danger" ? c.danger : tone === "warning" ? c.warning : tone === "success" ? c.success : c.brandNavy;
+  const toneBg =
+    tone === "danger"
+      ? c.dangerSubtle
+      : tone === "warning"
+        ? c.warningSubtle
+        : tone === "success"
+          ? c.successSubtle
+          : c.brandSubtle;
   return (
-    <View style={styles.statCell}>
-      <Icon name={icon} size={16} color={c.brandNavy} />
-      <Text style={[styles.statLabel, { color: c.textMuted }]} numberOfLines={1}>
-        {label}
-      </Text>
-      <Text style={[styles.statValue, { color: c.text }]} numberOfLines={2}>
-        {value}
-      </Text>
+    <View
+      style={[
+        styles.statCell,
+        wide && styles.statCellWide,
+        { backgroundColor: c.surfaceElevated, borderColor: tone ? toneColor : c.border },
+      ]}
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
+    >
+      <View style={[styles.statIcon, { backgroundColor: toneBg ?? c.brandSubtle }]}>
+        <Icon name={icon} size={18} color={toneColor} />
+      </View>
+      <View style={styles.statText}>
+        <Text style={[styles.statLabel, { color: c.textMuted }]} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text style={[styles.statValue, { color: tone === "danger" ? c.danger : c.text }]} numberOfLines={2}>
+          {value}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -421,38 +474,55 @@ function useStyles() {
     StyleSheet.create({
       shell: { flex: 1, backgroundColor: palette.background, paddingHorizontal: space.md },
       hero: {
-        flexDirection: "row",
         alignItems: "center",
-        gap: space.sm,
-        marginBottom: space.md,
+        marginTop: space.sm,
+        marginBottom: space.lg,
       },
-      heroMark: {
-        width: 48,
-        height: 48,
+      heroRing: {
+        width: 76,
+        height: 76,
         borderRadius: radii.pill,
         alignItems: "center",
         justifyContent: "center",
+        marginBottom: space.sm + 2,
       },
-      heroText: { flex: 1, minWidth: 0 },
-      title: { ...typography.titleMd, fontWeight: "800" },
-      sub: { ...typography.bodySm, marginTop: 2 },
+      title: { ...typography.titleMd, fontWeight: "800", textAlign: "center" },
+      sub: { ...typography.bodySm, marginTop: 4, textAlign: "center" },
       scroll: { flex: 1 },
-      cards: { gap: space.sm, paddingBottom: space.md },
+      cards: { gap: space.sm + 2, paddingBottom: space.md },
       block: { gap: 6 },
-      statStrip: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-      },
+      statGrid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
       statCell: {
-        minWidth: "44%",
+        flexBasis: "48%",
         flexGrow: 1,
-        padding: space.md,
-        gap: 4,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm + 2,
+        padding: space.sm + 4,
+        borderRadius: radii.lg,
+        borderWidth: 1,
+        minHeight: 64,
       },
-      statLabel: { fontSize: 11, fontWeight: "800", textTransform: "uppercase" },
-      statValue: { ...typography.bodyMd, fontWeight: "700" },
+      statCellWide: { flexBasis: "100%" },
+      statIcon: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      statText: { flex: 1, minWidth: 0 },
+      statLabel: { fontSize: 11, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.5 },
+      statValue: { ...typography.bodyMd, fontWeight: "700", marginTop: 1 },
+      recCard: { gap: 0 },
+      recHead: { flexDirection: "row", alignItems: "center", gap: space.sm + 2, marginBottom: space.sm },
+      recTitle: { flex: 1, marginBottom: 0 },
       notesTitle: { ...typography.subtitle, fontWeight: "700", marginBottom: 6 },
       noteLine: { ...typography.bodySm, marginBottom: space.sm },
+      perkList: {
+        borderTopWidth: StyleSheet.hairlineWidth,
+        paddingTop: space.xs,
+      },
       perkRow: {
         flexDirection: "row",
         alignItems: "center",
@@ -461,10 +531,26 @@ function useStyles() {
       },
       perkLabel: { ...typography.bodySm, flex: 1, fontWeight: "600" },
       perkState: { ...typography.caption, fontWeight: "700" },
-      planLink: { alignSelf: "flex-start", marginTop: space.xs },
+      planLink: {
+        flexDirection: "row",
+        alignItems: "center",
+        alignSelf: "flex-start",
+        gap: 2,
+        marginTop: space.sm,
+        minHeight: 32,
+      },
+      planLinkText: { ...typography.bodySm, fontWeight: "700" },
       escrowHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 },
-      thanks: { ...typography.bodySm, textAlign: "center" },
-      actions: { gap: space.sm, paddingTop: space.sm },
+      thanksPill: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        paddingVertical: 8,
+        borderRadius: radii.pill,
+      },
+      thanks: { ...typography.bodySm, fontWeight: "600", textAlign: "center" },
+      actions: { gap: space.sm, paddingTop: space.sm + 2 },
     })
   );
 }

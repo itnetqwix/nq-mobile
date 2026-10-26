@@ -21,10 +21,13 @@ export type ReportScreenshotItem = {
  * Mid-lesson screenshot saves used to stamp "Session notes" into report
  * title/topic — treat that sentinel as empty so plan fields stay placeholders.
  */
+/** Auto-filled defaults from older saves — the plan form must show placeholders instead. */
+const GAME_PLAN_PLACEHOLDER_VALUES = /^(session notes|lesson game plan|session game plan)$/i;
+
 export function sanitizeGamePlanField(raw: unknown): string {
   const s = String(raw ?? "").trim();
   if (!s) return "";
-  if (/^session notes$/i.test(s)) return "";
+  if (GAME_PLAN_PLACEHOLDER_VALUES.test(s)) return "";
   return s;
 }
 

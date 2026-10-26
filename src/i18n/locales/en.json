@@ -755,7 +755,7 @@
     "sportCategory": "Sport / category",
     "brandFooterTitle": "Your NetQwix Locker",
     "brandFooterSub": "Videos, game plans & session assets — synced across devices.",
-    "sessionRecording": "Session recording",
+    "sessionRecording": "Session Recording",
     "playRecordingA11y": "Play recording",
     "pauseRecordingA11y": "Pause recording",
     "playbackErrorTitle": "Playback error",
@@ -2689,7 +2689,7 @@
     "openingRecording": "Opening your session recording…"
   },
   "sessionRecordings": {
-    "cardTitle": "Session recording",
+    "cardTitle": "Session Recording",
     "emptyTitle": "No session recordings yet",
     "emptyDescription": "Record from a live lesson. Only you can see it unless you share.",
     "total": "{{count}} recordings",

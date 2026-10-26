@@ -8,6 +8,7 @@ import {
   Alert,
   AppState,
   Keyboard,
+  LayoutAnimation,
   Modal,
   Platform,
   Pressable,
@@ -147,6 +148,11 @@ export function SessionGamePlanModal({
   const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
   const rootRef = useRef<View>(null);
   const { overlap, onLayout } = useAndroidKeyboardOverlap(rootRef);
+  // Animate the footer up/down with the keyboard instead of snapping.
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    LayoutAnimation.configureNext(LayoutAnimation.create(220, "easeInEaseOut", "opacity"));
+  }, [keyboardOpen]);
   const lift = keyboardFooterLift({
     platform: Platform.OS,
     keyboardOpen,
@@ -336,6 +342,8 @@ export function SessionGamePlanModal({
         borderTopColor: palette.border,
         ...themedShadow("lg", isDark),
       },
+      // While typing, keep only the primary action so inputs stay visible above the keyboard.
+      footerHidden: { display: "none" },
       footerSecondaryRow: {
         flexDirection: "row",
         gap: space.sm,
@@ -849,10 +857,12 @@ export function SessionGamePlanModal({
   );
 
   const save = async (publish: boolean, alsoSendToChat = false) => {
-    const planTitle = clampGamePlanField(title.trim() || "Lesson Game Plan", GAME_PLAN_TITLE_MAX, {
+    // What the user typed stays what the form shows; the fallback title is only sent to the server.
+    const typedTitle = clampGamePlanField(title.trim(), GAME_PLAN_TITLE_MAX, {
       singleLine: true,
     }).trim();
-    if (title !== planTitle) setTitle(planTitle);
+    const planTitle = typedTitle || "Lesson Game Plan";
+    if (title !== typedTitle) setTitle(typedTitle);
     const planTopic = clampGamePlanField(topic.trim(), GAME_PLAN_NOTES_MAX);
     const action: typeof savingAction =
       publish && alsoSendToChat
@@ -864,7 +874,7 @@ export function SessionGamePlanModal({
     // Device copy first — whatever happens to the request, nothing is lost.
     cancelAutosave();
     let items = reportItems;
-    const draft = buildDraft(planTitle, planTopic, items);
+    const draft = buildDraft(typedTitle, planTopic, items);
     await writeGamePlanDraft(draft);
     try {
       // GET failed earlier: re-merge server screenshots so the save can't wipe them.
@@ -951,7 +961,7 @@ export function SessionGamePlanModal({
         trainer: trainerId,
         trainee: traineeId,
         title: planTitle,
-        topic: planTopic || planTitle,
+        topic: planTopic,
         reportData: payloadItems,
       };
       let saveRes: unknown;
@@ -972,7 +982,7 @@ export function SessionGamePlanModal({
         await saveSessionGamePlan({ ...basePayload, publish: false });
         await clearGamePlanDraft(sessionId);
         latestDraftRef.current = null;
-        baselineRef.current = snapshotOf(planTitle, planTopic, items);
+        baselineRef.current = snapshotOf(typedTitle, planTopic, items);
         Alert.alert(
           t("calling.gamePlan.publishFellBackTitle", { defaultValue: "Saved as draft" }),
           t("calling.gamePlan.publishFellBackBody", {
@@ -986,7 +996,7 @@ export function SessionGamePlanModal({
       }
       await clearGamePlanDraft(sessionId);
       latestDraftRef.current = null;
-      baselineRef.current = snapshotOf(planTitle, planTopic, items);
+      baselineRef.current = snapshotOf(typedTitle, planTopic, items);
       const saveData = (saveRes as { data?: Record<string, unknown> })?.data ?? saveRes;
       const pdfStatus = String(
         (saveData as { game_plan_pdf_status?: string })?.game_plan_pdf_status ?? ""
@@ -1318,19 +1328,20 @@ export function SessionGamePlanModal({
               style={[
                 styles.footer,
                 {
-                  paddingBottom: Math.max(insets.bottom, space.sm),
+                  // The keyboard already covers the home-indicator inset.
+                  paddingBottom: keyboardOpen ? space.sm : Math.max(insets.bottom, space.sm),
                 },
               ]}
             >
               {lockerEdit && publishStatus === "draft" ? (
-                <View style={styles.draftBanner}>
+                <View style={[styles.draftBanner, keyboardOpen && styles.footerHidden]}>
                   <Text style={styles.draftBannerText}>{t("calling.gamePlan.draftBanner")}</Text>
                 </View>
               ) : null}
 
               {postCallFlow ? (
                 <>
-                  <View style={styles.footerSecondaryRow}>
+                  <View style={[styles.footerSecondaryRow, keyboardOpen && styles.footerHidden]}>
                     <Pressable
                       style={[styles.footerSecondaryBtn, saving && styles.btnDisabled]}
                       onPress={handleDiscard}
@@ -1365,7 +1376,7 @@ export function SessionGamePlanModal({
                 </>
               ) : lockerEdit ? (
                 <>
-                  <View style={styles.footerSecondaryRow}>
+                  <View style={[styles.footerSecondaryRow, keyboardOpen && styles.footerHidden]}>
                     {showPdfPreview ? (
                       <Pressable
                         style={[
@@ -1407,7 +1418,7 @@ export function SessionGamePlanModal({
                 </>
               ) : (
                 <>
-                  <View style={styles.footerSecondaryRow}>
+                  <View style={[styles.footerSecondaryRow, keyboardOpen && styles.footerHidden]}>
                     {showPdfPreview ? (
                       <Pressable
                         style={[

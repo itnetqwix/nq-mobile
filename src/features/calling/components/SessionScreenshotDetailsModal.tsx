@@ -234,7 +234,7 @@ export function SessionScreenshotDetailsModal({
     async (key: string, frameTitle: string, frameDescription: string) => {
       let reportData = [...existingItems];
       let planTitle = sanitizeGamePlanField(reportTitle);
-      let planTopic = sanitizeGamePlanField(reportTopic || reportTitle);
+      let planTopic = sanitizeGamePlanField(reportTopic);
       try {
         const res = await fetchSessionReport({
           sessions: sessionId,
