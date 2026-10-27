@@ -79,9 +79,8 @@ function useStyles() {
         borderTopColor: palette.border,
       },
       name: {
-        ...typography.bodySm,
+        ...typography.label,
         color: palette.text,
-        fontWeight: "600",
         flex: 1,
         minWidth: 0,
       },
@@ -93,7 +92,7 @@ function useStyles() {
         minWidth: 64,
         alignItems: "center",
       },
-      btnText: { ...typography.caption, color: palette.brandTextOn, fontWeight: "700" },
+      btnText: { ...typography.captionStrong, color: palette.brandTextOn },
     })
   );
 }

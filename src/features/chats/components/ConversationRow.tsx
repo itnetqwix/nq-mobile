@@ -83,7 +83,7 @@ function ConversationRowImpl({
       timeUnread: { color: p.brandNavy, fontWeight: "700" },
       bottom: { flexDirection: "row", alignItems: "center", marginTop: 3, gap: space.sm },
       previewWrap: { flex: 1, minWidth: 0 },
-      online: { ...typography.caption, fontWeight: "600", color: p.chatPresence, marginBottom: 1 },
+      online: { ...typography.captionStrong, color: p.chatPresence, marginBottom: 1 },
       preview: { ...typography.bodySm, color: p.textMuted },
       previewUnread: { color: p.text, fontWeight: "600" },
       badge: {
@@ -95,7 +95,7 @@ function ConversationRowImpl({
         justifyContent: "center",
         paddingHorizontal: 6,
       },
-      badgeText: { ...typography.caption, color: p.brandTextOn, fontWeight: "700" },
+      badgeText: { ...typography.captionStrong, color: p.brandTextOn },
     })
   );
 

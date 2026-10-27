@@ -79,7 +79,7 @@ function ZomatoFormField({
   inputStyle?: any;
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   autoCorrect?: boolean;
-  inputRef?: React.RefObject<TextInput>;
+  inputRef?: React.RefObject<TextInput | null>;
 }) {
   const c = useThemeColors();
   return (
@@ -90,12 +90,12 @@ function ZomatoFormField({
           position: "absolute",
           top: -9,
           left: 12,
-          backgroundColor: c.surface,
+          backgroundColor: c.surfaceElevated,
           paddingHorizontal: 6,
           zIndex: 10,
         }}
       >
-        <Text style={{ fontSize: 11, color: c.textMuted, fontWeight: "600" }}>{label}</Text>
+        <Text style={[typography.micro, { color: c.textMuted }]}>{label}</Text>
       </View>
 
       <View
@@ -126,10 +126,9 @@ function ZomatoFormField({
           autoCapitalize={autoCapitalize}
           autoCorrect={autoCorrect}
           style={{
+            ...typography.bodyLg,
             flex: 1,
             color: c.text,
-            fontSize: 15,
-            fontWeight: "500",
             paddingVertical: 0,
             textAlignVertical: multiline ? "top" : "center",
           }}
@@ -149,9 +148,8 @@ export function EditProfileScreen() {
     alignItems: "center",
     paddingBottom: 24,
     paddingTop: space.sm,
-    backgroundColor: palette.surfaceElevated,
-    borderBottomLeftRadius: 60,
-    borderBottomRightRadius: 60,
+    backgroundColor: palette.surfaceBrandWash,
+    borderRadius: radii.xl,
     width: "100%",
     marginBottom: space.md,
   },
@@ -171,9 +169,8 @@ export function EditProfileScreen() {
     borderColor: palette.danger,
   },
   changePhotoText: {
-    ...typography.bodySm,
+    ...typography.label,
     color: palette.brandAccent,
-    fontWeight: "600",
     marginTop: space.xs,
   },
   photoHint: {
@@ -182,7 +179,11 @@ export function EditProfileScreen() {
     marginTop: 4,
     textAlign: "center",
   },
-  sectionCard: { marginBottom: space.sm, backgroundColor: "transparent", borderWidth: 0 },
+  sectionCard: {
+    marginBottom: space.sm,
+    backgroundColor: palette.surfaceElevated,
+    borderRadius: radii.xl,
+  },
   fieldStack: { gap: space.md },
   enhanceBtn: {
     flexDirection: "row",
@@ -198,7 +199,6 @@ export function EditProfileScreen() {
   enhanceBtnText: {
     ...typography.label,
     color: palette.brandAccent,
-    fontSize: 13,
   },
   publicLinksHint: {
     ...typography.bodySm,
@@ -443,7 +443,7 @@ export function EditProfileScreen() {
         <Text style={styles.photoHint}>{t("profile.photoMaxSizeHint")}</Text>
       </View>
 
-      <SectionHeader label={t("profile.identitySection")} />
+      <SectionHeader label={t("profile.identitySection")} variant="title" />
       <Card variant="outlined" padding="md" style={styles.sectionCard}>
         <View style={styles.fieldStack}>
           <ZomatoFormField
@@ -460,7 +460,7 @@ export function EditProfileScreen() {
             keyboardType="phone-pad"
             rightAction={
               <Pressable onPress={() => Alert.alert(t("profile.changeMobileTitle", { defaultValue: "Change Mobile" }), t("profile.changeMobileBody", { defaultValue: "Please contact support to change your mobile number." }))}>
-                <Text style={{ color: c.danger, fontWeight: "700", fontSize: 13, marginRight: 4 }}>
+                <Text style={{ color: c.danger, ...typography.labelStrong, marginRight: 4 }}>
                   {t("profile.change", { defaultValue: "CHANGE" })}
                 </Text>
               </Pressable>
@@ -472,7 +472,7 @@ export function EditProfileScreen() {
             placeholder={t("profile.emailPlaceholder", { defaultValue: "your@email.com" })}
             rightAction={
               <Pressable onPress={() => Alert.alert(t("profile.changeEmailTitle", { defaultValue: "Change Email" }), t("profile.changeEmailBody", { defaultValue: "Please contact support to change your verified email address." }))}>
-                <Text style={{ color: c.danger, fontWeight: "700", fontSize: 13, marginRight: 4 }}>
+                <Text style={{ color: c.danger, ...typography.labelStrong, marginRight: 4 }}>
                   {t("profile.change", { defaultValue: "CHANGE" })}
                 </Text>
               </Pressable>
@@ -503,7 +503,7 @@ export function EditProfileScreen() {
 
       {isTrainer && (
         <>
-          <SectionHeader label={t("profile.trainerSection")} />
+          <SectionHeader label={t("profile.trainerSection")} variant="title" />
           <Card variant="outlined" padding="md" style={styles.sectionCard}>
             <View style={styles.fieldStack}>
               <ZomatoFormField
@@ -673,7 +673,7 @@ export function EditProfileScreen() {
 
       {!isTrainer && (
         <>
-          <SectionHeader label={t("profile.aboutSection", { defaultValue: "About you" })} />
+          <SectionHeader label={t("profile.aboutSection", { defaultValue: "About you" })} variant="title" />
           <Card variant="outlined" padding="md" style={styles.sectionCard}>
             <ZomatoFormField
               label={t("profile.bioLabel")}

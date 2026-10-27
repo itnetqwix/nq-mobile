@@ -10,6 +10,7 @@ import {
 import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useActiveCurrency, useCurrencyFormatter } from "../../../lib/intl";
+import { haptics } from "../../../lib/haptics";
 import type { SmartScheduleSuggestion } from "../../ai/smartScheduleApi";
 import { ScheduleBookingCalendar } from "../components/ScheduleBookingCalendar";
 import {
@@ -186,10 +187,6 @@ export function ScheduleStepDateTime({
         subtitle={t("scheduledBooking.datetime.subtitle")}
       />
 
-      <Text style={styles.leadNote}>
-        {t("scheduledBooking.datetime.leadBanner", { hours: leadHours })}
-      </Text>
-
       <ScheduleSection title={t("scheduledBooking.datetime.durationFirst")}>
         <ScrollView
           horizontal
@@ -208,8 +205,15 @@ export function ScheduleStepDateTime({
                   on && enabled && styles.durationChipOn,
                   !enabled && styles.durationChipDisabled,
                 ]}
-                onPress={() => enabled && onDurationChange(min)}
+                onPress={() => {
+                  if (!enabled) return;
+                  haptics.select();
+                  onDurationChange(min);
+                }}
                 disabled={!enabled}
+                accessibilityRole="radio"
+                accessibilityLabel={`${min} min`}
+                accessibilityState={{ selected: on && enabled, disabled: !enabled }}
               >
                 <Text style={[styles.durationNum, on && enabled && styles.durationNumOn]}>
                   {min}
@@ -230,11 +234,16 @@ export function ScheduleStepDateTime({
       </ScheduleSection>
 
       {smartSuggestionsLoading ? (
-        <View style={styles.suggestionLoading} accessibilityLabel={t("scheduledBooking.datetime.smartLoading")}>
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} width={96} height={72} radius={radii.lg} />
-          ))}
-        </View>
+        <ScheduleSection
+          title={t("scheduledBooking.datetime.smartTitle")}
+          subtitle={t("scheduledBooking.datetime.smartSub")}
+        >
+          <View style={styles.suggestionLoading} accessibilityLabel={t("scheduledBooking.datetime.smartLoading")}>
+            {Array.from({ length: 3 }, (_, i) => (
+              <Skeleton key={i} width={96} height={72} radius={radii.lg} />
+            ))}
+          </View>
+        </ScheduleSection>
       ) : smartSuggestions.length > 0 ? (
         <ScheduleSection
           title={t("scheduledBooking.datetime.smartTitle")}
@@ -465,6 +474,10 @@ export function ScheduleStepDateTime({
         )}
       </ScheduleSection>
 
+      <Text style={styles.leadNote}>
+        {t("scheduledBooking.datetime.leadBanner", { hours: leadHours })}
+      </Text>
+
       {selectionError ? <Text style={styles.selectionError}>{selectionError}</Text> : null}
 
       <ScheduleActionFooter
@@ -487,13 +500,13 @@ function useStyles() {
   return useStaticStyles((palette) =>
     StyleSheet.create({
       root: { gap: space.lg, paddingBottom: space.md },
-      leadNote: { ...typography.caption, color: palette.textMuted, marginTop: -space.sm },
+      leadNote: { ...typography.caption, color: palette.textMuted },
       durationRow: { flexDirection: "row", gap: space.sm, paddingRight: space.md },
       dateStrip: { gap: space.sm, paddingRight: space.md },
       dateChip: {
         width: 64,
         alignItems: "center",
-        paddingVertical: 10,
+        paddingVertical: space.smd,
         borderRadius: radii.lg,
         borderWidth: 1.5,
         borderColor: palette.border,
@@ -502,25 +515,25 @@ function useStyles() {
       dateChipOn: { backgroundColor: palette.brandNavy, borderColor: palette.brandNavy },
       dateChipDim: { opacity: 0.45 },
       dateDow: { ...typography.overline, color: palette.textMuted, textTransform: "uppercase" },
-      dateNum: { fontSize: 22, fontWeight: "800", color: palette.text, marginVertical: 2 },
+      dateNum: { ...typography.titleLg, color: palette.text, marginVertical: space.xxs },
       dateMon: { ...typography.micro, color: palette.textMuted },
       dateTextOn: { color: palette.brandTextOn },
-      dateDot: { width: 6, height: 6, borderRadius: 3, marginTop: 6, backgroundColor: palette.success },
+      dateDot: { width: 6, height: 6, borderRadius: 3, marginTop: space.sm, backgroundColor: palette.success },
       dateDotOn: { backgroundColor: palette.brandTextOn },
-      dateDotSpacer: { height: 6, marginTop: 6 },
+      dateDotSpacer: { height: 6, marginTop: space.sm },
       calendarToggle: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
+        gap: space.sm,
         alignSelf: "flex-start",
         paddingVertical: space.xs,
       },
-      calendarToggleText: { ...typography.label, color: palette.brandNavy, fontWeight: "700" },
+      calendarToggleText: { ...typography.labelStrong, color: palette.brandNavy },
       durationChip: {
         minWidth: 72,
         alignItems: "center",
-        paddingVertical: 12,
-        paddingHorizontal: 10,
+        paddingVertical: space.smd,
+        paddingHorizontal: space.smd,
         borderRadius: radii.lg,
         borderWidth: 1.5,
         borderColor: palette.border,
@@ -532,15 +545,14 @@ function useStyles() {
       },
       durationChipDisabled: { opacity: 0.38 },
       durationNum: {
-        fontSize: 20,
-        fontWeight: "800",
+        ...typography.titleMd,
         color: palette.text,
       },
       durationNumOn: { color: palette.brandTextOn },
       durationUnit: {
         ...typography.overline,
         color: palette.textMuted,
-        marginTop: 2,
+        marginTop: space.xxs,
         textTransform: "uppercase",
         letterSpacing: 0.3,
       },
@@ -560,7 +572,7 @@ function useStyles() {
         backgroundColor: palette.surfaceElevated,
         borderWidth: 1,
         borderColor: palette.brandAccent + "55",
-        gap: 4,
+        gap: space.xs,
       },
       suggestionIcon: {
         width: 28,
@@ -569,16 +581,14 @@ function useStyles() {
         backgroundColor: palette.brandSubtle,
         alignItems: "center",
         justifyContent: "center",
-        marginBottom: 4,
+        marginBottom: space.xs,
       },
       suggestionDay: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: palette.text,
       },
       suggestionTime: {
-        fontSize: 16,
-        fontWeight: "800",
+        ...typography.bodyLgStrong,
         color: palette.brandNavy,
       },
       slotSkeletonGrid: {
@@ -601,13 +611,11 @@ function useStyles() {
       emptyTitle: {
         ...typography.titleSm,
         color: palette.text,
-        fontWeight: "700",
         textAlign: "center",
       },
       selectionError: {
-        ...typography.bodySm,
+        ...typography.label,
         color: palette.danger,
-        fontWeight: "600",
         marginTop: space.sm,
       },
       emptySub: {
@@ -626,27 +634,25 @@ function useStyles() {
       periodHeader: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
+        gap: space.sm,
       },
       periodTitle: {
-        ...typography.label,
+        ...typography.labelStrong,
         color: palette.text,
-        fontWeight: "700",
         flex: 1,
       },
       periodCount: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.textMuted,
-        fontWeight: "700",
       },
       timeGrid: {
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: 8,
+        gap: space.sm,
       },
       timeChip: {
-        paddingVertical: 11,
-        paddingHorizontal: 6,
+        paddingVertical: space.smd,
+        paddingHorizontal: space.sm,
         borderRadius: radii.lg,
         backgroundColor: palette.surfaceElevated,
         borderWidth: 1.5,
@@ -665,17 +671,16 @@ function useStyles() {
       },
       timeChipText: { ...typography.bodyMdStrong, color: palette.text },
       timeChipTextOn: { color: palette.brandTextOn },
-      timeChipTextBooked: { color: palette.textMuted, fontSize: 13 },
+      timeChipTextBooked: { ...typography.bodySm, color: palette.textMuted, },
       timeChipPast: { opacity: 0.65 },
-      timeChipTextPast: { color: palette.textMuted, fontSize: 12 },
+      timeChipTextPast: { ...typography.caption, color: palette.textMuted, },
       timeChipYours: { borderColor: palette.brandNavy + "55" },
       timeChipTextYours: { color: palette.brandNavy },
       timeChipHeld: { borderColor: palette.warning + "66" },
       timeChipBuffer: { borderColor: palette.warning + "44" },
       bookedTag: {
-        marginTop: 2,
-        fontSize: 10,
-        fontWeight: "700",
+        marginTop: space.xxs,
+        ...typography.micro,
         color: palette.danger,
       },
       yoursTag: { color: palette.brandNavy },

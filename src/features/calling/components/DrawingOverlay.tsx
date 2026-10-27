@@ -31,7 +31,7 @@ import type {
   ContentAspect,
   ContentRect,
 } from "../annotationCoords";
-import { resolveClipContentInsets } from "../annotationCoords";
+import { resolveClipContentInsets, type ContentInsets } from "../annotationCoords";
 import { projectStrokeToCanvas, strokeForSyncEmit } from "../annotationRenderUtils";
 import type { PanPoint } from "../clipZoomPanUtils";
 import type { AnnotationShapeKind, RemoteStroke, StrokePoint } from "../useDrawingSync";
@@ -311,7 +311,7 @@ export function DrawingOverlay({
   annotationStageRef.current = annotationStage;
   const annotationPaneIndexRef = useRef(annotationPaneIndex);
   annotationPaneIndexRef.current = annotationPaneIndex;
-  const contentInsetsRef = useRef({ top: 0, bottom: 0, left: 0, right: 0 });
+  const contentInsetsRef = useRef<ContentInsets>({ top: 0, bottom: 0, left: 0, right: 0 });
 
   const projectionOptions = useCallback(() => {
     const canvasSize = canvasSizeRef.current;

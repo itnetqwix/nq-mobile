@@ -9,7 +9,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ClipCardSkeleton, EmptyState, MorphRefreshHeader, SkeletonGroup, type SkeletonGroupProps } from "../../../../components/ui";
-import { LockerScreenIntro } from "./LockerScreenIntro";
 import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
 import { useMorphRefreshBundle } from "../../../../lib/refresh/useMorphRefreshBundle";
 import { space, useThemeColors, useThemedStyles } from "../../../../theme";
@@ -23,8 +22,6 @@ type Props = {
   refreshing: boolean;
   onRefresh: () => void;
   toolbar?: React.ReactNode;
-  /** Short subtitle under the toolbar (screen job). */
-  intro?: string;
   children: React.ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
   skeletonRows?: number;
@@ -44,7 +41,6 @@ export function LockerListShell({
   refreshing,
   onRefresh,
   toolbar,
-  intro,
   children,
   contentStyle,
   skeletonRows = 3,
@@ -90,12 +86,8 @@ export function LockerListShell({
     })
   );
 
-  const toolbarBlock =
-    toolbar || intro ? (
-      <View style={styles.toolbar}>
-        {toolbar}
-        {intro ? <LockerScreenIntro text={intro} /> : null}
-      </View>
+  const toolbarBlock = toolbar ? (
+      <View style={styles.toolbar}>{toolbar}</View>
     ) : null;
 
   if (loading) {

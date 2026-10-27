@@ -1,4 +1,5 @@
-import { Platform, type RefObject } from "react-native";
+import type { RefObject } from "react";
+import { Platform } from "react-native";
 import { captureRef } from "react-native-view-shot";
 import type { View } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";

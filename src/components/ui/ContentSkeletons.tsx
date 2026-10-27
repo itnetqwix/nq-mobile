@@ -253,7 +253,7 @@ export function CoachCarouselSkeleton({
 /** Full coach browse card — avatar, meta, slot chips, action row. */
 export function TrainerBrowseCardSkeleton({ compact }: { compact?: boolean }) {
   const c = useThemeColors();
-  const avatar = compact ? 52 : 64;
+  const avatar = compact ? 44 : 56;
 
   return (
     <View
@@ -264,31 +264,25 @@ export function TrainerBrowseCardSkeleton({ compact }: { compact?: boolean }) {
       ]}
     >
       <View style={styles.trainerCardRow}>
-        <View style={{ alignItems: "center", gap: 6 }}>
-          <Skeleton width={avatar} height={avatar} radius={avatar / 2} />
-          <Skeleton width={52} height={18} radius={radii.pill} />
-        </View>
-        <View style={[styles.flex1Stack, { gap: 5 }]}>
-          <Skeleton width="72%" height={16} />
-          <Skeleton width="55%" height={11} />
-          <Skeleton width="40%" height={11} />
-          <Skeleton width="48%" height={11} />
-          {!compact ? <Skeleton width="62%" height={11} /> : null}
+        <Skeleton width={avatar} height={avatar} radius={avatar / 2} />
+        <View style={[styles.flex1Stack, { gap: space.sm }]}>
+          <Skeleton width="60%" height={16} />
+          <Skeleton width="42%" height={12} />
+          <Skeleton width="55%" height={12} />
         </View>
       </View>
       {!compact ? (
         <View style={styles.slotsStripSkeleton}>
-          <Skeleton width={13} height={13} radius={4} />
-          <Skeleton width={72} height={11} />
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} width={64} height={28} radius={radii.pill} />
+          <Skeleton width={56} height={12} />
+          {[0, 1].map((i) => (
+            <Skeleton key={i} width={88} height={28} radius={radii.pill} />
           ))}
         </View>
       ) : null}
       <View style={styles.trainerFooter}>
-        <Skeleton width={36} height={36} radius={18} />
-        <Skeleton width="38%" height={36} radius={radii.md} style={{ flex: 1 }} />
-        <Skeleton width="38%" height={36} radius={radii.md} style={{ flex: 1 }} />
+        <Skeleton width={44} height={44} radius={radii.pill} />
+        <Skeleton width="38%" height={44} radius={radii.lg} style={{ flex: 1 }} />
+        <Skeleton width="38%" height={44} radius={radii.lg} style={{ flex: 1 }} />
       </View>
     </View>
   );
@@ -926,13 +920,13 @@ const styles = StyleSheet.create({
   trainerCard: {
     padding: space.md,
     borderRadius: radii.lg,
-    borderWidth: 1,
-    gap: space.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: space.smd,
   },
-  trainerCardCompact: { padding: space.sm },
+  trainerCardCompact: { padding: space.smd },
   trainerCardRow: {
     flexDirection: "row",
-    gap: space.md,
+    gap: space.smd,
     alignItems: "flex-start",
   },
   slotsStripSkeleton: {

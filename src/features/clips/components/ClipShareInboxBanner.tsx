@@ -144,7 +144,7 @@ function useBannerStyles() {
     StyleSheet.create({
       wrap: { marginBottom: space.md, gap: space.sm },
       bannerHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
-      bannerTitle: { ...typography.label, color: palette.brandNavy, fontWeight: "700" },
+      bannerTitle: { ...typography.labelStrong, color: palette.brandNavy },
     })
   );
 }
@@ -169,7 +169,7 @@ function useCardStyles() {
         justifyContent: "center",
       },
       headText: { flex: 1, minWidth: 0 },
-      title: { ...typography.bodyMd, fontWeight: "600", color: palette.text },
+      title: { ...typography.bodyMdStrong, color: palette.text },
       sub: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
       actions: { flexDirection: "row", gap: space.sm, marginTop: space.md },
       btn: {

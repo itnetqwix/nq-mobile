@@ -32,7 +32,14 @@ export function DashboardSection({
         marginBottom: subtitle ? 0 : space.sm,
         gap: space.sm,
       },
-      title: { ...typography.titleSm, color: palette.text, fontWeight: "700", flex: 1 },
+      titleWrap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0 },
+      tick: {
+        width: 14,
+        height: 2,
+        borderRadius: 1,
+        backgroundColor: palette.brandNavy,
+      },
+      title: { ...typography.titleSm, color: palette.text, flex: 1 },
       subtitle: {
         ...typography.caption,
         color: palette.textMuted,
@@ -46,7 +53,10 @@ export function DashboardSection({
     <View style={[styles.root, style]} testID={testID}>
       {!!title && (
         <View style={styles.head}>
-          <Text style={styles.title}>{title}</Text>
+          <View style={styles.titleWrap}>
+            <View style={styles.tick} />
+            <Text style={styles.title}>{title}</Text>
+          </View>
           {action}
         </View>
       )}

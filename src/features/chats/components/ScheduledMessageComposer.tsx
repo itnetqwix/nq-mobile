@@ -298,7 +298,7 @@ function useComposerStyles() {
         borderWidth: 1,
         borderColor: palette.borderFocus,
       },
-      pillLabel: { color: palette.brandNavy, fontWeight: "600", fontSize: 14 },
+      pillLabel: { color: palette.brandNavy, ...typography.bodyMdStrong },
       presetsRow: {
         flexDirection: "row",
         gap: space.sm,
@@ -311,7 +311,7 @@ function useComposerStyles() {
         backgroundColor: palette.surfaceMuted,
         borderRadius: radii.pill,
       },
-      presetText: { ...typography.caption, color: palette.textSecondary, fontWeight: "600" },
+      presetText: { ...typography.captionStrong, color: palette.textSecondary },
       sendBtn: {
         marginTop: space.md,
         backgroundColor: palette.brand,

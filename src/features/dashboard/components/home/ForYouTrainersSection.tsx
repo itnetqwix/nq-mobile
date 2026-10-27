@@ -167,7 +167,7 @@ function useStyles() {
         gap: space.xs,
         marginBottom: space.sm,
       },
-      title: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
+      title: { ...typography.titleSm, color: palette.text },
       strip: { gap: space.sm, paddingVertical: space.xs },
       tile: {
         width: TILE_WIDTH,
@@ -190,9 +190,8 @@ function useStyles() {
         borderWidth: 2,
       },
       name: {
-        ...typography.bodySm,
+        ...typography.labelStrong,
         color: palette.text,
-        fontWeight: "700",
         textAlign: "center",
         marginTop: 2,
         minHeight: 34,
@@ -203,8 +202,8 @@ function useStyles() {
         gap: 3,
         justifyContent: "center",
       },
-      ratingText: { ...typography.caption, color: palette.text, fontWeight: "700" },
-      rateText: { ...typography.caption, color: palette.textMuted, fontWeight: "600", textAlign: "center" },
+      ratingText: { ...typography.captionStrong, color: palette.text },
+      rateText: { ...typography.captionStrong, color: palette.textMuted, textAlign: "center" },
       reasonChip: {
         marginTop: 4,
         borderWidth: 1,
@@ -216,7 +215,7 @@ function useStyles() {
         gap: 3,
         alignSelf: "stretch",
       },
-      reasonText: { fontSize: 10, fontWeight: "700", flex: 1, lineHeight: 13 },
+      reasonText: { ...typography.micro, flex: 1, lineHeight: 13 },
     })
   );
 }

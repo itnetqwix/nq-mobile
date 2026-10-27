@@ -18,10 +18,10 @@ import { ActivityIndicator, Alert, Linking, StyleSheet, Text, View } from "react
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Button,
-  Card,
   Pill,
   ScreenContainer,
   SectionHeader,
+  StaggerIn,
 } from "../../../components/ui";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
@@ -31,6 +31,7 @@ import {
   type DataExportStatus,
 } from "../api/privacyApi";
 import { saveAndShareDataExportBundle } from "../lib/saveDataExportBundle";
+import { SettingsInfoList } from "../components/SettingsInfoList";
 import { Icon } from "@/components/ui";
 
 const EXPORT_KEY = ["settings", "dataExport"] as const;
@@ -50,15 +51,14 @@ export function DataExportScreen() {
 
   const styles = useThemedStyles((p) =>
     StyleSheet.create({
-      bulletRow: { flexDirection: "row", gap: space.sm, paddingVertical: 4 },
       statusCard: {
         flexDirection: "row",
         gap: space.md,
         alignItems: "center",
         padding: space.md,
         backgroundColor: p.surfaceElevated,
-        borderRadius: radii.lg,
-        borderWidth: 1,
+        borderRadius: radii.xl,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: p.border,
         marginBottom: space.md,
       },
@@ -163,68 +163,53 @@ export function DataExportScreen() {
 
   return (
     <ScreenContainer scroll padding="md" background={c.surface}>
-      <SectionHeader label={t("dataExport.title", { defaultValue: "Export my data" })} />
-
-      <Card variant="outlined" padding="md" style={{ marginBottom: space.md }}>
-        <View style={{ flexDirection: "row", gap: space.sm }}>
-          <Icon name="cloud-download-outline" size={22} color={c.iconPrimary} />
-          <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>
-            {t("dataExport.lead", {
-              defaultValue:
-                "Get a copy of the data NetQwix holds about you. Required under GDPR (EU/UK) and India's DPDP Act, useful when moving accounts or auditing your information.",
-            })}
-          </Text>
+      <StaggerIn index={1}>
+        <SectionHeader label={t("dataExport.includedTitle", { defaultValue: "What's included" })} />
+        <View style={{ marginBottom: space.md }}>
+          <SettingsInfoList
+            items={[
+              {
+                icon: "person-outline",
+                text: t("dataExport.includedProfile", {
+                  defaultValue: "Profile details, settings, login history.",
+                }),
+              },
+              {
+                icon: "calendar-outline",
+                text: t("dataExport.includedBookings", {
+                  defaultValue: "Bookings, lesson notes, and ratings.",
+                }),
+              },
+              {
+                icon: "chatbubbles-outline",
+                text: t("dataExport.includedChats", {
+                  defaultValue: "Chat messages you sent or received (decrypted where possible).",
+                }),
+              },
+              {
+                icon: "videocam-outline",
+                text: t("dataExport.includedClips", {
+                  defaultValue:
+                    "Clip metadata (titles, sports, timestamps). Raw videos are linked, not bundled, to keep the archive small.",
+                }),
+              },
+              {
+                icon: "wallet-outline",
+                text: t("dataExport.includedWallet", {
+                  defaultValue: "Wallet activity and receipts.",
+                }),
+              },
+            ]}
+          />
         </View>
-      </Card>
-
-      <SectionHeader label={t("dataExport.includedTitle", { defaultValue: "What's included" })} />
-      <Card variant="outlined" padding="md" style={{ marginBottom: space.md }}>
-        {[
-          {
-            icon: "person-outline" as const,
-            text: t("dataExport.includedProfile", {
-              defaultValue: "Profile details, settings, login history.",
-            }),
-          },
-          {
-            icon: "calendar-outline" as const,
-            text: t("dataExport.includedBookings", {
-              defaultValue: "Bookings, lesson notes, and ratings.",
-            }),
-          },
-          {
-            icon: "chatbubbles-outline" as const,
-            text: t("dataExport.includedChats", {
-              defaultValue: "Chat messages you sent or received (decrypted where possible).",
-            }),
-          },
-          {
-            icon: "videocam-outline" as const,
-            text: t("dataExport.includedClips", {
-              defaultValue:
-                "Clip metadata (titles, sports, timestamps). Raw videos are linked, not bundled, to keep the archive small.",
-            }),
-          },
-          {
-            icon: "wallet-outline" as const,
-            text: t("dataExport.includedWallet", {
-              defaultValue: "Wallet activity and receipts.",
-            }),
-          },
-        ].map((row) => (
-          <View key={row.icon} style={styles.bulletRow}>
-            <Icon name={row.icon} size={18} color={c.iconPrimary} />
-            <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>{row.text}</Text>
-          </View>
-        ))}
-      </Card>
+      </StaggerIn>
 
       <SectionHeader label={t("dataExport.statusHeader", { defaultValue: "Current request" })} />
 
       {q.isLoading ? (
         <ActivityIndicator color={c.brandAccent} style={{ marginVertical: space.md }} />
       ) : (
-        <View style={styles.statusCard}>
+        <StaggerIn index={2} style={styles.statusCard}>
           <Icon
             name={
               status.state === "ready"
@@ -250,7 +235,7 @@ export function DataExportScreen() {
               <Pill label={statusLabel} tone={STATUS_TONE[status.state]} />
             </View>
             {status.requested_at ? (
-              <Text style={[typography.caption, { color: c.textMuted, marginTop: 2 }]}>
+              <Text style={[typography.caption, { color: c.textMuted, marginTop: space.xxs }]}>
                 {t("dataExport.requestedOn", {
                   defaultValue: "Requested {{when}}",
                   when: new Date(status.requested_at).toLocaleString(),
@@ -279,7 +264,7 @@ export function DataExportScreen() {
               </Text>
             ) : null}
           </View>
-        </View>
+        </StaggerIn>
       )}
 
       {status.state === "ready" && status.download_url ? (

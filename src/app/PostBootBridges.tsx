@@ -9,6 +9,7 @@ import { PendingPaymentResumeBridge } from "../features/payments/PendingPaymentR
 import { CoachMarkOverlay } from "../features/onboarding";
 import { RecordingUploadPill } from "../features/calling/components/RecordingUploadPill";
 import { ShareIntentBridge } from "../features/share-intent/ShareIntentBridge";
+import { ZizzyHost } from "../features/ai/ZizzyHost";
 import { startNetInfoListener } from "../lib/network/netInfoBootstrap";
 
 /**
@@ -44,6 +45,7 @@ export function PostBootBridges() {
       <PendingPaymentResumeBridge />
       <CoachMarkOverlay />
       <RecordingUploadPill host="global" />
+      <ZizzyHost host="global" />
       <ShareIntentBridge />
     </>
   );

@@ -51,6 +51,8 @@ export const space = {
   xxs: 2,
   xs: 4,
   sm: 8,
+  /** 12 — card inner padding, chip gaps. */
+  smd: 12,
   md: 16,
   lg: 24,
   xl: 32,

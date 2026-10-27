@@ -13,7 +13,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../lib/haptics";
 import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors } from "../../../theme";
-import { Icon } from "@/components/ui";
+import { Button, CloseButton, Icon } from "../../../components/ui";
 import {
   compareTrainersStore,
   type CompareTrainerRow,
@@ -59,23 +59,14 @@ export function CompareTrainersModal({
       >
         <View style={styles.header}>
           <View style={styles.headerText}>
-            <Text style={[typography.titleLg, { color: c.text }]}>
+            <Text style={[typography.titleLg, { color: c.textHeading }]}>
               {t("bookExpert.compareModalTitle")}
             </Text>
             <Text style={[styles.subtitle, { color: c.textMuted }]}>
               {t("bookExpert.compareModalSubtitle", { count: rows.length })}
             </Text>
           </View>
-          <Pressable
-            onPress={() => {
-              haptics.tap();
-              onDismiss();
-            }}
-            hitSlop={10}
-            accessibilityLabel={t("common.close")}
-          >
-            <Icon name="close" size={24} color={c.text} />
-          </Pressable>
+          <CloseButton onPress={onDismiss} accessibilityLabel={t("common.close")} />
         </View>
 
         <ScrollView
@@ -211,42 +202,20 @@ function CompareColumn({
       />
 
       <View style={styles.actions}>
-        <Pressable
+        <Button
+          size="sm"
+          leftIcon="flash"
+          label={t("bookExpert.instant")}
           onPress={onInstant}
           disabled={!row.is_online}
-          style={({ pressed }) => [
-            styles.btnPrimary,
-            { backgroundColor: row.is_online ? c.brandNavy : c.surfaceMuted },
-            pressed && row.is_online && { opacity: 0.88 },
-          ]}
-        >
-          <Icon
-            name="flash"
-            size={14}
-            color={row.is_online ? c.brandTextOn : c.textMuted}
-          />
-          <Text
-            style={[
-              styles.btnPrimaryText,
-              { color: row.is_online ? c.brandTextOn : c.textMuted },
-            ]}
-          >
-            {t("bookExpert.instant")}
-          </Text>
-        </Pressable>
-        <Pressable
+        />
+        <Button
+          size="sm"
+          variant="secondary"
+          leftIcon="calendar-outline"
+          label={t("traineeDiscover.bookSession")}
           onPress={onSchedule}
-          style={({ pressed }) => [
-            styles.btnGhost,
-            { borderColor: c.brandNavy },
-            pressed && { opacity: 0.85 },
-          ]}
-        >
-          <Icon name="calendar-outline" size={14} color={c.brandNavy} />
-          <Text style={[styles.btnGhostText, { color: c.brandNavy }]}>
-            {t("traineeDiscover.bookSession")}
-          </Text>
-        </Pressable>
+        />
         <Pressable
           onPress={() => {
             haptics.tap();
@@ -291,21 +260,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },
-  headerText: { flex: 1, paddingRight: 8 },
-  subtitle: { ...typography.bodySm, marginTop: 4 },
+  headerText: { flex: 1, paddingRight: space.sm },
+  subtitle: { ...typography.bodySm, marginTop: space.xs },
   scrollContent: {
     paddingHorizontal: space.md,
     paddingBottom: space.lg,
-    gap: 12,
+    gap: space.smd,
   },
   col: {
     width: COL_WIDTH,
     borderRadius: 16,
     borderWidth: 1,
     padding: space.md,
-    gap: 12,
+    gap: space.smd,
   },
-  colHeader: { alignItems: "center", gap: 8 },
+  colHeader: { alignItems: "center", gap: space.sm },
   avatar: {
     width: 64,
     height: 64,
@@ -316,48 +285,48 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   avatarImg: { width: "100%", height: "100%" },
-  avatarLetter: { fontSize: 26, fontWeight: "800" },
+  avatarLetter: { ...typography.titleLg, },
   onlinePill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    gap: space.xs,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
     borderRadius: 999,
   },
   onlineDot: { width: 6, height: 6, borderRadius: 3 },
-  onlinePillText: { fontSize: 10, fontWeight: "700", letterSpacing: 0.4 },
-  statRow: { gap: 2 },
-  statLabel: { fontSize: 11, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5 },
-  statValue: { fontSize: 14, fontWeight: "600", lineHeight: 20 },
-  actions: { gap: 6, marginTop: 4 },
+  onlinePillText: { ...typography.micro, letterSpacing: 0.4 },
+  statRow: { gap: space.xxs },
+  statLabel: { ...typography.micro, textTransform: "uppercase", letterSpacing: 0.5 },
+  statValue: { ...typography.bodyMdStrong, lineHeight: 20 },
+  actions: { gap: space.sm, marginTop: space.xs },
   btnPrimary: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingVertical: 9,
+    gap: space.sm,
+    paddingVertical: space.sm,
     borderRadius: radii.pill,
   },
-  btnPrimaryText: { fontSize: 13, fontWeight: "800" },
+  btnPrimaryText: { ...typography.labelStrong },
   btnGhost: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingVertical: 8,
+    gap: space.sm,
+    paddingVertical: space.sm,
     borderRadius: radii.pill,
     borderWidth: 1,
   },
-  btnGhostText: { fontSize: 13, fontWeight: "700" },
+  btnGhostText: { ...typography.labelStrong },
   removeBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
-    paddingTop: 4,
+    gap: space.xs,
+    paddingTop: space.xs,
   },
-  removeText: { fontSize: 11, fontWeight: "600", textDecorationLine: "underline" },
+  removeText: { ...typography.micro, textDecorationLine: "underline" },
   footer: {
     paddingHorizontal: space.md,
     paddingTop: space.sm,
@@ -366,10 +335,10 @@ const styles = StyleSheet.create({
   clearAllBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     borderRadius: radii.pill,
   },
-  clearAllText: { fontSize: 13, fontWeight: "700" },
+  clearAllText: { ...typography.labelStrong },
 });

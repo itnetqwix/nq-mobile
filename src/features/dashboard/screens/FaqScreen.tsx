@@ -11,7 +11,15 @@ import {
   UIManager,
   View,
 } from "react-native";
-import { Button, FormField, KeyboardAwareScrollScreen } from "../../../components/ui";
+import {
+  Button,
+  Card,
+  FormField,
+  GroupedRows,
+  KeyboardAwareScrollScreen,
+  SearchBar,
+  StaggerIn,
+} from "../../../components/ui";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
@@ -133,34 +141,12 @@ export function FaqScreen() {
 
   return (
     <KeyboardAwareScrollScreen style={styles.root} contentContainerStyle={styles.content}>
-      <Text style={styles.heroTitle}>{t("faq.heroTitle")}</Text>
-      <Text style={styles.heroSub}>{t("faq.heroSub")}</Text>
-
-      <View style={styles.searchRow}>
-        <Icon name="search" size={18} color={c.iconMuted} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t("faq.searchPlaceholder", { defaultValue: "Search FAQ…" })}
-          placeholderTextColor={c.textMuted}
-          style={[styles.searchInput, { color: c.text }]}
-          autoCorrect={false}
-          autoCapitalize="none"
-          returnKeyType="search"
-          clearButtonMode="while-editing"
-          accessibilityLabel={t("faq.searchA11y", { defaultValue: "Search frequently asked questions" })}
-        />
-        {query.length > 0 ? (
-          <Pressable
-            onPress={() => setQuery("")}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={t("common.clear", { defaultValue: "Clear" })}
-          >
-            <Icon name="close-circle" size={18} color={c.iconMuted} />
-          </Pressable>
-        ) : null}
-      </View>
+      <SearchBar
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t("faq.searchPlaceholder", { defaultValue: "Search FAQ…" })}
+        clearLabel={t("common.clear", { defaultValue: "Clear" })}
+      />
 
       {query.trim().length > 0 && filteredSections.length === 0 ? (
         <View style={styles.emptySearch}>
@@ -174,34 +160,44 @@ export function FaqScreen() {
       ) : null}
 
       {filteredSections.map((section, sectionIndex) => (
-        <View key={section.title} style={styles.section}>
+        <StaggerIn key={section.title} index={sectionIndex + 1} style={styles.section}>
           <Text style={styles.sectionTitle}>{section.title}</Text>
-          {section.items.map((item, itemIndex) => {
-            const open = openId === item.id;
-            return (
-              <FadeInView key={item.id} index={sectionIndex * 8 + itemIndex}>
-                <Pressable
-                  style={styles.card}
-                  onPress={() => toggle(item.id)}
-                >
-                  <View style={styles.cardHead}>
-                    <Text style={styles.q}>{item.q}</Text>
-                    <Icon
-                      name={open ? "chevron-up" : "chevron-down"}
-                      size={18}
-                      color={c.textMuted}
-                    />
-                  </View>
-                  {open ? <Text style={styles.a}>{item.a}</Text> : null}
-                </Pressable>
-              </FadeInView>
-            );
-          })}
-        </View>
+          <Card variant="outlined" padding={0} style={styles.groupCard}>
+            <GroupedRows inset={space.md}>
+              {section.items.map((item) => {
+                const open = openId === item.id;
+                return (
+                  <Pressable
+                    key={item.id}
+                    style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.surface }]}
+                    onPress={() => toggle(item.id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: open }}
+                  >
+                    <View style={styles.cardHead}>
+                      <Text style={[styles.q, open && { color: c.brandAccent }]}>{item.q}</Text>
+                      <Icon
+                        name={open ? "chevron-up" : "chevron-down"}
+                        size={18}
+                        color={open ? c.brandAccent : c.textMuted}
+                      />
+                    </View>
+                    {open ? <Text style={styles.a}>{item.a}</Text> : null}
+                  </Pressable>
+                );
+              })}
+            </GroupedRows>
+          </Card>
+        </StaggerIn>
       ))}
 
       <View style={styles.askBox}>
-        <Text style={styles.askTitle}>{t("faq.askTitle")}</Text>
+        <View style={styles.askHead}>
+          <View style={[styles.askIcon, { backgroundColor: c.brandAccentSubtle }]}>
+            <Icon name="chatbubble-ellipses-outline" size={20} color={c.brandAccent} />
+          </View>
+          <Text style={styles.askTitle}>{t("faq.askTitle")}</Text>
+        </View>
         <Text style={styles.askSub}>
           {t("faq.askSub", { email: SUPPORT_EMAIL })}
         </Text>
@@ -225,28 +221,21 @@ function useFaqStyles() {
     StyleSheet.create({
       root: { flex: 1, backgroundColor: palette.background },
       content: { padding: space.md, paddingBottom: space.xxl, gap: space.md },
-      heroTitle: { ...typography.titleMd, color: palette.text },
-      heroSub: { ...typography.bodyMd, color: palette.textMuted, lineHeight: 22 },
       section: { gap: space.sm },
       sectionTitle: {
         ...typography.titleSm,
-        color: palette.brandNavy,
+        color: palette.textHeading,
         marginTop: space.sm,
       },
-      card: {
-        backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.md,
-        padding: space.md,
-        borderWidth: 1,
-        borderColor: palette.border,
-      },
+      groupCard: { borderRadius: radii.xl, overflow: "hidden" },
+      row: { paddingHorizontal: space.md, paddingVertical: space.md },
       cardHead: {
         flexDirection: "row",
         alignItems: "flex-start",
         justifyContent: "space-between",
         gap: space.sm,
       },
-      q: { flex: 1, ...typography.bodyMd, fontWeight: "600", color: palette.text },
+      q: { flex: 1, ...typography.bodyMdStrong, color: palette.text },
       a: {
         marginTop: space.sm,
         ...typography.bodyMd,
@@ -256,34 +245,26 @@ function useFaqStyles() {
       askBox: {
         marginTop: space.lg,
         padding: space.md,
-        borderRadius: radii.md,
+        borderRadius: radii.xl,
         backgroundColor: palette.surfaceElevated,
-        borderWidth: 1,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
         gap: space.md,
       },
-      askTitle: { ...typography.titleSm, color: palette.text },
-      askSub: { ...typography.bodySm, color: palette.textMuted, lineHeight: 20 },
-      searchRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.sm,
-        backgroundColor: palette.surfaceElevated,
+      askHead: { flexDirection: "row", alignItems: "center", gap: space.smd },
+      askIcon: {
+        width: 36,
+        height: 36,
         borderRadius: radii.md,
-        borderWidth: 1,
-        borderColor: palette.border,
-        paddingHorizontal: space.md,
-        paddingVertical: 10,
+        alignItems: "center",
+        justifyContent: "center",
       },
-      searchInput: {
-        flex: 1,
-        ...typography.bodyMd,
-        paddingVertical: 0,
-      },
+      askTitle: { ...typography.titleSm, color: palette.textHeading, flex: 1 },
+      askSub: { ...typography.bodySm, color: palette.textMuted, lineHeight: 20 },
       emptySearch: {
         marginTop: space.md,
         padding: space.md,
-        borderRadius: radii.md,
+        borderRadius: radii.xl,
         backgroundColor: palette.surfaceMuted,
         gap: space.xs,
         alignItems: "center",

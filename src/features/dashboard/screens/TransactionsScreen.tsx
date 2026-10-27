@@ -5,7 +5,6 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,12 +12,16 @@ import {
   View,
 } from "react-native";
 import {
+  AppText,
   Button,
+  Chip,
   EmptyState,
   MorphRefreshScrollSurface,
   Pill,
+  Sheet,
   Skeleton,
   SkeletonGroup,
+  StickyBar,
   TransactionRowSkeleton,
 } from "../../../components/ui";
 import {
@@ -187,70 +190,15 @@ function useTransactionStyles() {
   return useThemedStyles((c) =>
     StyleSheet.create({
       list: { paddingBottom: space.xl },
-      listHeader: {
-        paddingHorizontal: space.md,
-        paddingTop: space.md,
-        paddingBottom: space.sm,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: c.border,
-        marginBottom: space.xs,
-      },
-      pageTitle: { ...typography.titleSm, color: c.text },
       pageSub: { ...typography.bodySm, color: c.textMuted, marginTop: 6, lineHeight: 20 },
       filterBar: {
         flexDirection: "row",
         alignItems: "center",
-        gap: space.sm,
-        paddingHorizontal: space.md,
-        paddingVertical: space.sm,
-      },
-      filterChip: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: radii.pill,
-        borderWidth: 1,
-        borderColor: c.border,
-        backgroundColor: c.surfaceElevated,
-      },
-      filterChipActive: { backgroundColor: c.brandNavy, borderColor: c.brandNavy },
-      filterChipText: { ...typography.caption, color: c.text, fontWeight: "600" },
-      filterChipTextActive: { color: c.brandTextOn },
-      filterTypeRow: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: space.xs,
-        paddingHorizontal: space.md,
-        paddingBottom: space.sm,
-      },
-      modalBackdrop: {
-        flex: 1,
-        backgroundColor: "rgba(0,0,0,0.45)",
-        justifyContent: "flex-end",
-      },
-      modalSheet: {
-        backgroundColor: c.surface,
-        padding: space.lg,
-        borderTopLeftRadius: radii.lg,
-        borderTopRightRadius: radii.lg,
         gap: space.md,
       },
-      modalTitle: { ...typography.titleSm, color: c.text },
-      rangeRow: { flexDirection: "row", gap: space.sm },
-      rangeChip: {
-        flex: 1,
-        paddingVertical: 10,
-        borderRadius: radii.md,
-        borderWidth: 1,
-        borderColor: c.border,
-        backgroundColor: c.surfaceElevated,
-        alignItems: "center",
-      },
-      rangeChipActive: { backgroundColor: c.brandNavy, borderColor: c.brandNavy },
-      rangeChipText: { ...typography.bodySm, color: c.text, fontWeight: "600" },
-      rangeChipTextActive: { color: c.brandTextOn },
+      rowPad: { paddingHorizontal: space.md },
+      sheetLabel: { marginTop: space.sm, marginBottom: space.xs },
+      chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
       row: {
         flexDirection: "row",
         alignItems: "center",
@@ -270,10 +218,10 @@ function useTransactionStyles() {
         justifyContent: "center",
       },
       rowInfo: { flex: 1 },
-      rowDesc: { ...typography.bodyMd, fontWeight: "600", color: c.text },
+      rowDesc: { ...typography.bodyMdStrong, color: c.text },
       rowDate: { ...typography.caption, color: c.textMuted, marginTop: 2 },
       rowRight: { alignItems: "flex-end", gap: 4 },
-      rowAmount: { ...typography.bodyMd, fontWeight: "700", color: c.text },
+      rowAmount: { ...typography.bodyMdStrong, color: c.text },
     })
   );
 }
@@ -387,6 +335,24 @@ export function TransactionsScreen() {
   const { refreshing: transactionsRefreshing, onRefresh: onRefreshTransactions } =
     useHapticRefresh(refetch);
 
+  type TxListRow =
+    | { kind: "filter"; key: string }
+    | { kind: "empty"; key: string }
+    | { kind: "item"; key: string; booking: any; index: number };
+
+  /** Filter chip is row 0 and sticks; everything else scrolls beneath it. */
+  const listRows = useMemo<TxListRow[]>(() => {
+    const out: TxListRow[] = [{ kind: "filter", key: "filter" }];
+    if (rows.length === 0) {
+      out.push({ kind: "empty", key: "empty" });
+    } else {
+      rows.forEach((booking: any, index: number) =>
+        out.push({ kind: "item", key: flatListKeyExtractor(booking, index), booking, index })
+      );
+    }
+    return out;
+  }, [rows]);
+
   if (isLoading) {
     /** Content-shape skeleton mirrors the real wallet row (icon + label +
      *  amount + pill) so the page doesn't snap into a different layout
@@ -408,57 +374,101 @@ export function TransactionsScreen() {
     >
       {({ refreshControl, onScroll, scrollEventThrottle }) => (
     <FlashList
-      data={rows}
-      keyExtractor={flatListKeyExtractor}
-      renderItem={({ item, index }) => (
-        <TransactionRow
-          booking={item}
-          isTrainer={isTrainer}
-          index={index}
-          onPress={() => item?._id && openDetail(String(item._id))}
-        />
-      )}
+      data={listRows}
+      keyExtractor={(row) => row.key}
+      getItemType={(row) => row.kind}
+      stickyHeaderIndices={[0]}
+      renderItem={({ item: row }) => {
+        if (row.kind === "filter") {
+          return (
+            <StickyBar>
+              <View style={styles.filterBar}>
+                <Chip
+                  label={filterSummary}
+                  icon="filter-outline"
+                  selected={hasFilters}
+                  onPress={() => setFiltersOpen(true)}
+                />
+                {hasFilters ? (
+                  <Pressable
+                    onPress={() => {
+                      setTypeFilter("all");
+                      setDatePreset("all");
+                    }}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("transactions.clearFilters", { defaultValue: "Clear filters" })}
+                  >
+                    <AppText variant="labelStrong" tone="accent">
+                      {t("transactions.clear", { defaultValue: "Clear" })}
+                    </AppText>
+                  </Pressable>
+                ) : null}
+              </View>
+            </StickyBar>
+          );
+        }
+        if (row.kind === "empty") {
+          return (
+            <View style={styles.rowPad}>
+              {hasFilters ? (
+                <EmptyState
+                  icon="filter-outline"
+                  title={t("transactions.filteredEmptyTitle", { defaultValue: "No transactions match" })}
+                  description={t("transactions.filteredEmptyDescription", {
+                    defaultValue: "Try widening the date range or clearing the type filter.",
+                  })}
+                  actionLabel={t("transactions.clearFilters", { defaultValue: "Clear filters" })}
+                  onAction={() => {
+                    setTypeFilter("all");
+                    setDatePreset("all");
+                  }}
+                />
+              ) : (
+                <EmptyState
+                  icon="receipt-outline"
+                  title={t("transactions.emptyTitle")}
+                  description={t("transactions.emptyDescription")}
+                  /**
+                   * Trainees → "Book your first lesson". Trainers → "Publish your
+                   * availability". Either way the empty state moves the user
+                   * forward instead of being a dead-end.
+                   */
+                  actionLabel={
+                    isTrainer
+                      ? t("transactions.emptyCtaTrainer", { defaultValue: "Publish availability" })
+                      : t("transactions.emptyCtaTrainee", { defaultValue: "Book a lesson" })
+                  }
+                  onAction={() => {
+                    try {
+                      if (isTrainer) {
+                        openShellSurface(navigation, { surfaceId: "trainerSchedule" });
+                      } else {
+                        navigation.navigate("DashboardFeature", { featureId: "book-lesson" });
+                      }
+                    } catch {
+                      /* Older navigators — best effort. */
+                    }
+                  }}
+                />
+              )}
+            </View>
+          );
+        }
+        return (
+          <TransactionRow
+            booking={row.booking}
+            isTrainer={isTrainer}
+            index={row.index}
+            onPress={() => row.booking?._id && openDetail(String(row.booking._id))}
+          />
+        );
+      }}
       contentContainerStyle={[styles.list, { paddingBottom: bottomPad }]}
       refreshControl={refreshControl}
       onScroll={onScroll}
       scrollEventThrottle={scrollEventThrottle}
       {...FLASHLIST_PERF_DEFAULTS}
-      ListHeaderComponent={
-        <>
-          <View style={styles.listHeader}>
-            <Text style={styles.pageTitle}>{t("transactions.bookingHistory")}</Text>
-            <Text style={styles.pageSub}>{t("transactions.pageSub")}</Text>
-          </View>
-          <View style={styles.filterBar}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("transactions.openFilters", { defaultValue: "Open filters" })}
-              onPress={() => setFiltersOpen(true)}
-              style={[styles.filterChip, hasFilters && styles.filterChipActive]}
-            >
-              <Icon
-                name="filter-outline"
-                size={14}
-                color={hasFilters ? c.brandTextOn : c.text}
-              />
-              <Text style={[styles.filterChipText, hasFilters && styles.filterChipTextActive]}>
-                {filterSummary}
-              </Text>
-              {hasFilters ? (
-                <Pressable
-                  onPress={() => {
-                    setTypeFilter("all");
-                    setDatePreset("all");
-                  }}
-                  hitSlop={8}
-                >
-                  <Icon name="close-circle" size={14} color={c.brandTextOn} />
-                </Pressable>
-              ) : null}
-            </Pressable>
-          </View>
-        </>
-      }
       onEndReached={() => {
         if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
       }}
@@ -468,115 +478,50 @@ export function TransactionsScreen() {
           <ActivityIndicator style={{ padding: space.md }} color={c.iconPrimary} />
         ) : null
       }
-      ListEmptyComponent={
-        hasFilters ? (
-          <EmptyState
-            icon="filter-outline"
-            title={t("transactions.filteredEmptyTitle", { defaultValue: "No transactions match" })}
-            description={t("transactions.filteredEmptyDescription", {
-              defaultValue: "Try widening the date range or clearing the type filter.",
-            })}
-            actionLabel={t("transactions.clearFilters", { defaultValue: "Clear filters" })}
-            onAction={() => {
-              setTypeFilter("all");
-              setDatePreset("all");
-            }}
-          />
-        ) : (
-        <EmptyState
-          icon="receipt-outline"
-          title={t("transactions.emptyTitle")}
-          description={t("transactions.emptyDescription")}
-          /**
-           * Trainees → "Book your first lesson". Trainers → "Publish your
-           * availability". Either way the empty state moves the user
-           * forward instead of being a dead-end.
-           */
-          actionLabel={
-            isTrainer
-              ? t("transactions.emptyCtaTrainer", { defaultValue: "Publish availability" })
-              : t("transactions.emptyCtaTrainee", { defaultValue: "Book a lesson" })
-          }
-          onAction={() => {
-            try {
-              if (isTrainer) {
-                openShellSurface(navigation, { surfaceId: "trainerSchedule" });
-              } else {
-                navigation.navigate("DashboardFeature", { featureId: "book-lesson" });
-              }
-            } catch {
-              /* Older navigators — best effort. */
-            }
-          }}
-        />
-        )
-      }
     />
       )}
     </MorphRefreshScrollSurface>
 
-    <Modal
+    <Sheet
       visible={filtersOpen}
-      transparent
-      animationType="slide"
-      onRequestClose={() => setFiltersOpen(false)}
+      onClose={() => setFiltersOpen(false)}
+      title={t("transactions.filtersTitle", { defaultValue: "Filter transactions" })}
+      showClose
+      footer={
+        <Button label={t("common.done")} onPress={() => setFiltersOpen(false)} />
+      }
     >
-      <Pressable style={styles.modalBackdrop} onPress={() => setFiltersOpen(false)}>
-        <Pressable style={styles.modalSheet} onPress={(e) => e.stopPropagation()}>
-          <Text style={styles.modalTitle}>{t("transactions.filtersTitle", { defaultValue: "Filter transactions" })}</Text>
-
-          <Text style={[styles.pageSub, { marginTop: 0 }]}>
-            {t("transactions.filterTypeLabel", { defaultValue: "Type" })}
-          </Text>
-          <View style={styles.filterTypeRow}>
-            {/* topup / withdrawal are wallet-ledger concepts not present in booking rows — omit them */}
-            {(["all", "lesson", "refund"] as TxFilterType[]).map((type) => {
-              const active = typeFilter === type;
-              return (
-                <Pressable
-                  key={type}
-                  onPress={() => setTypeFilter(type)}
-                  style={[styles.filterChip, active && styles.filterChipActive]}
-                  accessibilityRole="button"
-                >
-                  <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
-                    {t(`transactions.filterType.${type}`, { defaultValue: type })}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Text style={styles.pageSub}>
-            {t("transactions.dateRangeLabel", { defaultValue: "Date range" })}
-          </Text>
-          <View style={styles.rangeRow}>
-            {DATE_PRESETS.map((preset) => {
-              const active = datePreset === preset;
-              return (
-                <Pressable
-                  key={preset}
-                  onPress={() => setDatePreset(preset)}
-                  style={[styles.rangeChip, active && styles.rangeChipActive]}
-                  accessibilityRole="button"
-                >
-                  <Text style={[styles.rangeChipText, active && styles.rangeChipTextActive]}>
-                    {t(`transactions.dateRange.${preset}`, { defaultValue: preset })}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Button
-            label={t("common.done")}
-            onPress={() => setFiltersOpen(false)}
-            fullWidth
-            style={{ marginTop: space.sm }}
+      <AppText variant="captionStrong" tone="muted" style={styles.sheetLabel}>
+        {t("transactions.filterTypeLabel", { defaultValue: "Type" })}
+      </AppText>
+      <View style={styles.chipWrap}>
+        {/* topup / withdrawal are wallet-ledger concepts not present in booking rows — omit them */}
+        {(["all", "lesson", "refund"] as TxFilterType[]).map((type) => (
+          <Chip
+            key={type}
+            label={t(`transactions.filterType.${type}`, { defaultValue: type })}
+            accessibilityRole="radio"
+            selected={typeFilter === type}
+            onPress={() => setTypeFilter(type)}
           />
-        </Pressable>
-      </Pressable>
-    </Modal>
+        ))}
+      </View>
+
+      <AppText variant="captionStrong" tone="muted" style={styles.sheetLabel}>
+        {t("transactions.dateRangeLabel", { defaultValue: "Date range" })}
+      </AppText>
+      <View style={styles.chipWrap}>
+        {DATE_PRESETS.map((preset) => (
+          <Chip
+            key={preset}
+            label={t(`transactions.dateRange.${preset}`, { defaultValue: preset })}
+            accessibilityRole="radio"
+            selected={datePreset === preset}
+            onPress={() => setDatePreset(preset)}
+          />
+        ))}
+      </View>
+    </Sheet>
     </>
   );
 }

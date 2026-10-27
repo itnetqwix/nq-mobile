@@ -9,6 +9,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   AnnotationLayer,
   type AnnotationStroke,
+  type CanvasSize,
   type AnnotationTool,
 } from "../calling/annotation";
 import { ClipPlayer } from "../calling/components/ClipPlayer";
@@ -44,7 +45,7 @@ type Props = {
   color: string;
   strokes: AnnotationStroke[];
   canvasEpoch: number;
-  onStrokeComplete: (stroke: AnnotationStroke) => void;
+  onStrokeComplete: (stroke: AnnotationStroke, canvasSize: CanvasSize) => void;
   zoomGesturesEnabled: boolean;
   capturing?: boolean;
   onOpenPicker: () => void;

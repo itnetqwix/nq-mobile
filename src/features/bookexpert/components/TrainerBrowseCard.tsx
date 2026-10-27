@@ -1,7 +1,7 @@
 import React from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { OnlinePulseBorder, PressableScale, VerifiedBadge } from "../../../components/ui";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Button, OnlinePulseBorder, Pill, PressableScale, VerifiedBadge } from "../../../components/ui";
+import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
 import {
   getTrainerAvgRating,
@@ -74,210 +74,172 @@ export function TrainerBrowseCard({
   const showMostLiked =
     isMostLiked ?? (rating != null && rating >= 4.5 && reviewCount > 0);
 
+  const metaBits: string[] = [];
+  if (completedCount > 0) metaBits.push(t("traineeDiscover.sessionsCompleted", { count: completedCount }));
+  const noSlotsToday = !compact && todaySlotsCount === 0 && nextSlots.length === 0;
+
   return (
     <OnlinePulseBorder active={showOnline && !compact} borderRadius={radii.lg}>
-    <View style={[styles.card, compact && styles.cardCompact, showOnline && !compact && styles.cardOnlineBorderless, showOnline && compact && styles.cardOnline]}>
-      {onToggleCompare && !compact ? (
-        <Pressable
-          onPress={() => onToggleCompare(trainer)}
-          style={({ pressed }) => [
-            styles.compareCornerBtn,
-            {
-              backgroundColor: isComparePinned ? themeColors.brandNavy : themeColors.surface,
-              borderColor: isComparePinned ? themeColors.brandNavy : themeColors.border,
-            },
-            pressed && { opacity: 0.8 },
-          ]}
-          accessibilityRole="button"
-          accessibilityState={{ selected: !!isComparePinned }}
-          accessibilityLabel={t(
-            isComparePinned
-              ? "bookExpert.compareRemoveA11y"
-              : "bookExpert.compareAddA11y",
-            { name }
-          )}
-          hitSlop={6}
-        >
-          <Icon
-            name={isComparePinned ? "checkmark" : "git-compare-outline"}
-            size={14}
-            color={isComparePinned ? themeColors.brandTextOn : themeColors.brandNavy}
-          />
-          <Text
-            style={[
-              styles.compareCornerText,
-              { color: isComparePinned ? themeColors.brandTextOn : themeColors.brandNavy },
-            ]}
-          >
-            {t(isComparePinned ? "bookExpert.compareAdded" : "bookExpert.compare")}
-          </Text>
-        </Pressable>
-      ) : null}
-      <PressableScale
-        pressedScale={0.985}
-        onPress={() => onPress(trainer)}
-        accessibilityRole="button"
-        accessibilityLabel={t("bookExpert.viewProfileA11y", { name })}
+      <View
+        style={[
+          styles.card,
+          compact && styles.cardCompact,
+          showOnline && !compact && styles.cardOnlineBorderless,
+          showOnline && compact && styles.cardOnline,
+        ]}
       >
-        <View style={styles.cardRow}>
-          <View>
-            <ProfileAvatar user={trainer as Record<string, unknown>} name={name} size={compact ? 44 : 52} />
-            {showOnline ? (
-              <View style={styles.livePill}>
-                <View style={styles.liveDot} />
-                <Text style={styles.livePillText}>{t("traineeDiscover.liveNow")}</Text>
-              </View>
-            ) : (
-              <View style={styles.offlinePill}>
-                <Text style={styles.offlinePillText}>{t("traineeDiscover.offline")}</Text>
-              </View>
-            )}
-          </View>
-          <View style={styles.cardInfo}>
-            <View style={styles.cardTitleRow}>
-              <Text style={styles.trainerName} numberOfLines={2}>
-                {name}
-              </Text>
-              <Icon name="chevron-forward" size={18} color={themeColors.textMuted} />
+        <PressableScale
+          pressedScale={0.985}
+          onPress={() => onPress(trainer)}
+          accessibilityRole="button"
+          accessibilityLabel={t("bookExpert.viewProfileA11y", { name })}
+        >
+          <View style={styles.headerRow}>
+            <View>
+              <ProfileAvatar user={trainer as Record<string, unknown>} name={name} size={compact ? 44 : 56} />
+              <View
+                style={[styles.statusDot, showOnline ? styles.statusDotOnline : styles.statusDotOffline]}
+                accessibilityLabel={t(showOnline ? "traineeDiscover.liveNow" : "traineeDiscover.offline")}
+              />
             </View>
-            {verified || showMostLiked ? (
-              <View style={styles.badgeRow}>
-                {verified ? (
-                  <View style={styles.verifiedBadge}>
-                    <VerifiedBadge size={12} tint={themeColors.success} />
-                    <Text style={styles.verifiedText}>{t("traineeDiscover.verified")}</Text>
-                  </View>
-                ) : null}
-                {showMostLiked ? (
-                  <View style={styles.mostLikedBadge}>
-                    <Icon name="heart" size={10} color={themeColors.danger} />
-                    <Text style={styles.mostLikedText}>{t("traineeDiscover.mostLiked")}</Text>
-                  </View>
-                ) : null}
+
+            <View style={styles.info}>
+              <View style={styles.titleRow}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {name}
+                </Text>
+                {verified ? <VerifiedBadge size={16} tint={themeColors.success} /> : null}
+                <FriendSocialStrip trainer={trainer} style={styles.friends} />
               </View>
-            ) : null}
-            {!!categoryLabel && (
-              <Text style={styles.trainerCat} numberOfLines={2}>
-                {categoryLabel}
-              </Text>
-            )}
-            <View style={styles.metaRow}>
-              {rating != null ? (
-                <View style={styles.metaPill}>
-                  <Icon name="star" size={12} color={themeColors.warning} />
-                  <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
-                  {reviewCount > 0 ? (
-                    <Text style={styles.reviewsHint}>
-                      {t("traineeDiscover.reviewCount", { count: reviewCount })}
-                    </Text>
-                  ) : null}
-                </View>
-              ) : null}
-              {hourly != null ? (
-                <View style={[styles.metaPill, styles.ratePill]}>
-                  <Text style={styles.rateText}>
-                    {t("traineeDiscover.fromRate", { rate: hourly.toFixed(0) })}
+
+              {!!categoryLabel && (
+                <Text style={styles.category} numberOfLines={1}>
+                  {categoryLabel}
+                </Text>
+              )}
+
+              <View style={styles.metaRow}>
+                {rating != null ? (
+                  <View style={styles.ratingChip}>
+                    <Icon name="star" size={14} color={themeColors.warning} />
+                    <Text style={styles.ratingValue}>{rating.toFixed(1)}</Text>
+                    {reviewCount > 0 ? (
+                      <Text style={styles.metaMuted}>({reviewCount})</Text>
+                    ) : null}
+                  </View>
+                ) : null}
+                {metaBits.map((b) => (
+                  <Text key={b} style={styles.metaMuted} numberOfLines={1}>
+                    {b}
                   </Text>
-                </View>
-              ) : null}
-              {completedCount > 0 ? (
-                <Text style={styles.sessionsText}>
-                  {t("traineeDiscover.sessionsCompleted", { count: completedCount })}
+                ))}
+              </View>
+
+              {hourly != null ? (
+                <Text style={styles.rate} numberOfLines={1}>
+                  {t("traineeDiscover.fromRate", { rate: hourly.toFixed(0) })}
                 </Text>
               ) : null}
             </View>
-            {!compact && todaySlotsCount !== null && todaySlotsCount > 0 ? (
-              <Text style={styles.slotsText}>
-                {t("bookExpert.slotsAvailableToday", { count: todaySlotsCount })}
-              </Text>
-            ) : !compact && todaySlotsCount === 0 ? (
-              <Pressable onPress={() => onSchedule(trainer)} accessibilityRole="button">
-                <Text style={styles.slotsHintMuted}>
-                  {t("bookExpert.noSlotsTodaySeeCalendar")}
-                </Text>
+
+            {onToggleCompare && !compact ? (
+              <Pressable
+                onPress={() => onToggleCompare(trainer)}
+                style={({ pressed }) => [
+                  styles.compareBtn,
+                  isComparePinned && styles.compareBtnActive,
+                  pressed && { opacity: 0.8 },
+                ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: !!isComparePinned }}
+                accessibilityLabel={t(
+                  isComparePinned ? "bookExpert.compareRemoveA11y" : "bookExpert.compareAddA11y",
+                  { name }
+                )}
+                hitSlop={space.xs}
+              >
+                <Icon
+                  name={isComparePinned ? "checkmark" : "git-compare-outline"}
+                  size={18}
+                  color={isComparePinned ? themeColors.brandTextOn : themeColors.brandNavy}
+                />
               </Pressable>
             ) : null}
-            <FriendSocialStrip trainer={trainer} />
           </View>
-        </View>
-      </PressableScale>
-      {!compact && nextSlots.length > 0 ? (
-        <View style={styles.slotsStrip}>
-          <Icon name="time-outline" size={13} color={themeColors.textMuted} />
-          <Text style={styles.slotsStripHint}>{t("bookExpert.todayOpenLabel")}</Text>
-          {nextSlots.map((slot) => (
-            <PressableScale
-              key={slot.iso || `${slot.label}-${slot.time}`}
-              onPress={() => onSchedule(trainer)}
-              style={styles.slotChip}
-              pressedScale={0.94}
-              accessibilityRole="button"
-              accessibilityLabel={t("bookExpert.bookSlotA11y", {
-                day: slot.label,
-                time: slot.time,
-              })}
-            >
-              <Text style={styles.slotChipDay}>{slot.label}</Text>
-              <Text style={styles.slotChipTime}>{slot.time}</Text>
-            </PressableScale>
-          ))}
-        </View>
-      ) : null}
-      <View style={styles.cardFooter}>
-        <View style={styles.actionRow}>
+
+          {showMostLiked ? (
+            <View style={styles.badgeRow}>
+              <Pill label={t("traineeDiscover.mostLiked")} tone="danger" icon="heart" />
+            </View>
+          ) : null}
+        </PressableScale>
+
+        {!compact && nextSlots.length > 0 ? (
+          <View style={styles.slotsRow}>
+            <Text style={styles.slotsLabel}>{t("bookExpert.todayOpenLabel")}</Text>
+            {nextSlots.map((slot) => (
+              <PressableScale
+                key={slot.iso || `${slot.label}-${slot.time}`}
+                onPress={() => onSchedule(trainer)}
+                style={styles.slotChip}
+                pressedScale={0.94}
+                hitSlop={space.xs}
+                accessibilityRole="button"
+                accessibilityLabel={t("bookExpert.bookSlotA11y", { day: slot.label, time: slot.time })}
+              >
+                <Text style={styles.slotChipText}>
+                  {slot.label} · {slot.time}
+                </Text>
+              </PressableScale>
+            ))}
+          </View>
+        ) : noSlotsToday ? (
+          <Pressable onPress={() => onSchedule(trainer)} accessibilityRole="button" style={styles.slotsRow}>
+            <Text style={styles.noSlots}>{t("bookExpert.noSlotsTodaySeeCalendar")}</Text>
+          </Pressable>
+        ) : null}
+
+        <View style={styles.footer}>
           {onToggleFavorite ? (
-            <FavoriteHeartButton
-              compact
-              active={!!isFavorite}
-              onPress={() => onToggleFavorite(trainer)}
-              accessibilityLabel={t("traineeDiscover.favoriteA11y", { name })}
-            />
-          ) : (
-            <View style={styles.heartSpacer} />
-          )}
-          <PressableScale
-            style={[
-              styles.actionBtn,
-              styles.actionBtnFlex,
-              (!showOnline || !canBook) && styles.actionBtnDisabled,
-            ]}
-            haptic="press"
+            <View style={styles.heartWrap}>
+              <FavoriteHeartButton
+                compact
+                active={!!isFavorite}
+                onPress={() => onToggleFavorite(trainer)}
+                accessibilityLabel={t("traineeDiscover.favoriteA11y", { name })}
+              />
+            </View>
+          ) : null}
+          <Button
+            label={t("bookExpert.instant")}
+            leftIcon="flash"
+            variant="primary"
+            fullWidth={false}
+            style={styles.cta}
             onPress={() => onBook(trainer)}
             disabled={!showOnline || !canBook}
-          >
-            <Icon name="flash" size={14} color={themeColors.brandTextOn} />
-            <Text style={styles.actionBtnText} numberOfLines={1}>
-              {t("bookExpert.instant")}
-            </Text>
-          </PressableScale>
-          <PressableScale
+          />
+          <Button
             testID="book-expert-schedule"
-            style={[
-              styles.actionBtn,
-              styles.actionBtnOutline,
-              styles.actionBtnFlex,
-              !canBook && styles.actionBtnDisabled,
-            ]}
-            haptic="press"
+            label={t("traineeDiscover.bookSession")}
+            leftIcon="calendar-outline"
+            variant="secondary"
+            fullWidth={false}
+            style={styles.cta}
             onPress={() => onSchedule(trainer)}
             disabled={!canBook}
-          >
-            <Icon name="calendar-outline" size={14} color={themeColors.brandNavy} />
-            <Text style={[styles.actionBtnText, styles.actionBtnTextOutline]} numberOfLines={1}>
-              {t("traineeDiscover.bookSession")}
-            </Text>
-          </PressableScale>
+          />
         </View>
+
         {!canBook && !compact ? (
           <View style={styles.notBookableRow}>
-            <Icon name="information-circle-outline" size={13} color={themeColors.textMuted} />
+            <Icon name="information-circle-outline" size={14} color={themeColors.textMuted} />
             <Text style={styles.notBookableText} numberOfLines={2}>
               {bookability.message}
             </Text>
           </View>
         ) : null}
       </View>
-    </View>
     </OnlinePulseBorder>
   );
 }
@@ -285,212 +247,79 @@ export function TrainerBrowseCard({
 function useCardStyles() {
   return useThemedStyles((colors) =>
     StyleSheet.create({
-    notBookableRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
-    notBookableText: { ...typography.caption, color: colors.textMuted, flex: 1 },
-    card: {
-      backgroundColor: colors.surfaceElevated,
-      borderRadius: radii.lg,
-      padding: space.sm,
-      borderWidth: 1,
-      borderColor: colors.border,
-      position: "relative",
-    },
-    verifiedBadge: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 2,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: radii.pill,
-      backgroundColor: `${colors.success}18`,
-    },
-    verifiedText: { ...typography.caption, color: colors.success, fontSize: 10, fontWeight: "700" },
-    cardCompact: { padding: space.xs },
-    cardOnlineBorderless: {
-      // Outer OnlinePulseBorder supplies the green ring; keep surface fill.
-      borderWidth: 0,
-      backgroundColor: colors.surfaceElevated,
-    },
-    cardOnline: {
-      borderWidth: 3,
-      borderColor: colors.success,
-      backgroundColor: colors.surfaceElevated,
-    },
-    cardRow: { flexDirection: "row", gap: space.sm, alignItems: "flex-start" },
-    cardInfo: { flex: 1, minWidth: 0 },
-    cardTitleRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 6,
-    },
-    trainerName: {
-      ...typography.titleSm,
-      color: colors.text,
-      flex: 1,
-      flexShrink: 1,
-      minWidth: 0,
-    },
-    badgeRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      alignItems: "center",
-      gap: 6,
-      marginTop: 4,
-    },
-    trainerCat: { ...typography.caption, color: colors.textMuted, marginTop: 2 },
-    metaRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      alignItems: "center",
-      gap: 6,
-      marginTop: 4,
-    },
-    metaPill: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 3,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: radii.pill,
-      backgroundColor: colors.surfaceElevated,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    ratePill: {
-      backgroundColor: colors.brandSubtle,
-    },
-    ratingText: { ...typography.caption, fontWeight: "800", color: colors.text },
-    reviewsHint: { ...typography.caption, color: colors.textMuted, fontSize: 11 },
-    sessionsText: { ...typography.caption, color: colors.textMuted, fontSize: 11 },
-    rateText: { ...typography.caption, color: colors.brandNavy, fontWeight: "800", fontSize: 11 },
-    slotsText: { ...typography.caption, color: colors.success, marginTop: 2, fontWeight: "500", fontSize: 11 },
-    slotsHintMuted: {
-      ...typography.caption,
-      color: colors.textMuted,
-      marginTop: 3,
-      textDecorationLine: "underline",
-    },
-    slotsStrip: {
-      flexDirection: "row",
-      alignItems: "center",
-      flexWrap: "wrap",
-      gap: 4,
-      marginTop: space.xs,
-    },
-    slotsStripHint: {
-      ...typography.caption,
-      color: colors.textMuted,
-      fontWeight: "600",
-      marginRight: 2,
-    },
-    slotChip: {
-      flexDirection: "row",
-      alignItems: "baseline",
-      gap: 3,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: radii.pill,
-      backgroundColor: colors.brandAccentSubtle,
-      borderWidth: 1,
-      borderColor: colors.brandAccent,
-    },
-    slotChipDay: {
-      fontSize: 10,
-      fontWeight: "700",
-      color: colors.brandNavy,
-      letterSpacing: 0.2,
-      textTransform: "uppercase",
-    },
-    slotChipTime: { fontSize: 11, fontWeight: "600", color: colors.brandNavy },
-    compareCornerBtn: {
-      position: "absolute",
-      top: 10,
-      right: 10,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: radii.pill,
-      borderWidth: 1,
-      zIndex: 2,
-    },
-    compareCornerText: { fontSize: 10, fontWeight: "800", letterSpacing: 0.3 },
-    cardFooter: {
-      marginTop: space.sm,
-      paddingTop: space.xs,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.borderSubtle,
-    },
-    actionRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-    },
-    heartSpacer: { width: 34 },
-    actionBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 3,
-      paddingHorizontal: 8,
-      paddingVertical: 6,
-      borderRadius: radii.pill,
-      backgroundColor: colors.brandNavy,
-      minHeight: 34,
-    },
-    actionBtnFlex: { flex: 1, minWidth: 0 },
-    actionBtnDisabled: { opacity: 0.45 },
-    actionBtnOutline: {
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.brandNavy,
-    },
-    actionBtnText: { fontSize: 11, fontWeight: "600", color: colors.brandTextOn, flexShrink: 1 },
-    actionBtnTextOutline: { color: colors.brandNavy },
-    livePill: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 3,
-      alignSelf: "center",
-      marginTop: 4,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: radii.pill,
-      backgroundColor: `${colors.success}18`,
-    },
-    liveDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: colors.success },
-    livePillText: { ...typography.caption, color: colors.success, fontWeight: "700", fontSize: 9 },
-    offlinePill: {
-      alignSelf: "center",
-      marginTop: 4,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: radii.pill,
-      backgroundColor: colors.surfaceMuted,
-    },
-    offlinePillText: { ...typography.caption, color: colors.textMuted, fontSize: 9 },
-    avatarFallback: { backgroundColor: colors.brandNavy, alignItems: "center", justifyContent: "center" },
-    avatarInitial: { color: colors.brandTextOn, fontWeight: "700" },
-    mostLikedBadge: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 2,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: radii.pill,
-      backgroundColor: colors.dangerSubtle,
-      borderWidth: 1,
-      borderColor: colors.danger,
-    },
-    mostLikedText: {
-      fontSize: 9,
-      fontWeight: "800",
-      color: colors.danger,
-      textTransform: "uppercase",
-      letterSpacing: 0.3,
-    },
+      card: {
+        backgroundColor: colors.surfaceElevated,
+        borderRadius: radii.lg,
+        padding: space.md,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: colors.border,
+        gap: space.smd,
+      },
+      cardCompact: { padding: space.smd, gap: space.sm },
+      cardOnlineBorderless: { borderWidth: 0 },
+      cardOnline: { borderWidth: 2, borderColor: colors.success },
+
+      headerRow: { flexDirection: "row", alignItems: "flex-start", gap: space.smd },
+      statusDot: {
+        position: "absolute",
+        right: 0,
+        bottom: 0,
+        width: 14,
+        height: 14,
+        borderRadius: radii.pill,
+        borderWidth: 2,
+        borderColor: colors.surfaceElevated,
+      },
+      statusDotOnline: { backgroundColor: colors.success },
+      statusDotOffline: { backgroundColor: colors.textMuted },
+
+      info: { flex: 1, minWidth: 0, gap: space.xxs },
+      titleRow: { flexDirection: "row", alignItems: "center", gap: space.xs },
+      name: { ...typography.titleSm, color: colors.textHeading, flexShrink: 1 },
+      friends: { marginTop: 0, flexShrink: 0 },
+      category: { ...typography.caption, color: colors.textMuted },
+      metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space.sm, marginTop: space.xs },
+      ratingChip: { flexDirection: "row", alignItems: "center", gap: space.xs },
+      ratingValue: { ...typography.captionStrong, color: colors.text },
+      metaMuted: { ...typography.caption, color: colors.textMuted },
+      rate: { ...typography.captionStrong, color: colors.brandNavy, marginTop: space.xs },
+
+      compareBtn: {
+        width: layout.minTapTarget - space.sm,
+        height: layout.minTapTarget - space.sm,
+        borderRadius: radii.pill,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: colors.border,
+        backgroundColor: colors.surface,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      compareBtnActive: { backgroundColor: colors.brandNavy, borderColor: colors.brandNavy },
+      badgeRow: { flexDirection: "row", marginTop: space.sm },
+
+      slotsRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space.sm },
+      slotsLabel: { ...typography.captionStrong, color: colors.textMuted },
+      slotChip: {
+        paddingHorizontal: space.smd,
+        paddingVertical: space.xs + space.xxs,
+        borderRadius: radii.pill,
+        backgroundColor: colors.brandAccentSubtle,
+      },
+      slotChipText: { ...typography.captionStrong, color: colors.brandNavy },
+      noSlots: { ...typography.caption, color: colors.textMuted, textDecorationLine: "underline" },
+
+      footer: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        paddingTop: space.smd,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: colors.borderSubtle,
+      },
+      heartWrap: { minWidth: layout.minTapTarget, minHeight: layout.minTapTarget, alignItems: "center", justifyContent: "center" },
+      cta: { flex: 1, minWidth: 0 },
+      notBookableRow: { flexDirection: "row", alignItems: "center", gap: space.xs },
+      notBookableText: { ...typography.caption, color: colors.textMuted, flex: 1 },
     })
   );
 }

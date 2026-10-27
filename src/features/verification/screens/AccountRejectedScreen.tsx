@@ -98,7 +98,7 @@ function useStyles() {
         alignItems: "center",
       },
       btnDisabled: { opacity: 0.6 },
-      btnText: { color: c.brandTextOn, fontWeight: "700", fontSize: 16 },
+      btnText: { color: c.brandTextOn, ...typography.bodyLgStrong },
     })
   );
 }

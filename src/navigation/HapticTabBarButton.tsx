@@ -1,7 +1,6 @@
 import type { BottomTabBarButtonProps } from "@react-navigation/bottom-tabs";
 import { PlatformPressable } from "@react-navigation/elements";
 import React from "react";
-import type { GestureResponderEvent } from "react-native";
 import { haptics } from "../lib/haptics";
 
 /**
@@ -15,7 +14,7 @@ export function HapticTabBarButton({
   return (
     <PlatformPressable
       {...rest}
-      onPress={(event: GestureResponderEvent) => {
+      onPress={(event) => {
         haptics.tap();
         onPress?.(event);
       }}

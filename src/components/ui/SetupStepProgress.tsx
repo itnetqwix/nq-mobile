@@ -62,10 +62,9 @@ function useStyles() {
       wrap: { marginBottom: space.md, gap: space.xs },
       row: { flexDirection: "row", justifyContent: "space-between" },
       meta: {
-        ...typography.label,
+        ...typography.labelStrong,
         textTransform: "uppercase",
         letterSpacing: 0.5,
-        fontWeight: "700",
       },
       track: {
         height: 4,

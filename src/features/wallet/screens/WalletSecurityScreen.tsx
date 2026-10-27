@@ -1,8 +1,22 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Card, Skeleton } from "../../../components/ui";
+import {
+  Banner,
+  Button,
+  Card,
+  GroupedRows,
+  IconTile,
+  ListRow,
+  Skeleton,
+  StaggerIn,
+  UsageBar,
+} from "../../../components/ui";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
+import { OtpCodeInput } from "../../settings/components/OtpCodeInput";
+import { SettingsSwitchRow } from "../../settings/components/SettingsSwitchRow";
 import { notify } from "../../../lib/ui/notify";
 import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
@@ -27,6 +41,7 @@ import { Icon } from "@/components/ui";
 export function WalletSecurityScreen() {
   const { t  } = useAppTranslation();
   const c = useThemeColors();
+  const reduceMotion = useReduceMotion();
   useShellHeaderTitle(t("wallet.security"));
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
@@ -37,59 +52,14 @@ export function WalletSecurityScreen() {
         gap: space.sm,
         paddingVertical: space.sm,
       },
-      heroIcon: {
-        width: 56,
-        height: 56,
-        borderRadius: 28,
-        backgroundColor: palette.brandAccentSubtle,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      heroTitle: { ...typography.titleMd, color: palette.text, textAlign: "center" },
+      heroTitle: { ...typography.titleMd, color: palette.textHeading, textAlign: "center" },
       sub: { ...typography.bodySm, color: palette.textMuted, lineHeight: 20, textAlign: "center" },
-      stepRow: {
-        flexDirection: "row",
-        justifyContent: "center",
-        gap: space.sm,
-        marginBottom: space.xs,
-      },
-      stepPill: {
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: radii.pill,
-        borderWidth: 1,
-      },
-      stepPillActive: {
-        backgroundColor: palette.brandAccentSubtle,
-        borderColor: palette.brandNavy,
-      },
-      stepPillIdle: {
-        backgroundColor: palette.surfaceMuted,
-        borderColor: palette.border,
-      },
-      stepText: { ...typography.caption, fontWeight: "700" },
-      card: { gap: space.md },
-      errorRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.xs,
-        padding: space.sm,
-        borderRadius: radii.md,
-        backgroundColor: palette.dangerSubtle,
-      },
-      errorText: { ...typography.bodySm, color: palette.danger, flex: 1 },
-      deviceWarning: {
-        flexDirection: "row",
-        alignItems: "flex-start",
-        gap: space.sm,
-        padding: space.md,
-        borderRadius: radii.md,
-        backgroundColor: palette.dangerSubtle,
-        borderWidth: 1,
-        borderColor: palette.danger,
-      },
-      deviceWarningText: { ...typography.bodySm, color: palette.dangerText, flex: 1 },
-      deviceWarningTitle: { ...typography.bodyMd, color: palette.dangerText, fontWeight: "700" },
+      stepWrap: { gap: space.sm },
+      stepHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
+      stepCount: { ...typography.captionStrong, color: palette.textMuted },
+      stepName: { ...typography.subtitle, color: palette.textHeading },
+      optionsCard: { borderRadius: radii.xl, overflow: "hidden" },
+      card: { gap: space.md, borderRadius: radii.xl },
     })
   );
 
@@ -337,25 +307,15 @@ export function WalletSecurityScreen() {
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       {deviceWarning ? (
-        <View style={styles.deviceWarning}>
-          <Icon name="warning" size={20} color={c.dangerText} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.deviceWarningTitle}>{t("wallet.deviceSecurity")}</Text>
-            <Text style={styles.deviceWarningText}>{deviceWarning}</Text>
-          </View>
-          <Pressable
-            onPress={() => setDeviceWarning(null)}
-            accessibilityRole="button"
-            accessibilityLabel={t("common.dismiss", { defaultValue: "Dismiss" })}
-          >
-            <Icon name="close" size={18} color={c.dangerText} />
-          </Pressable>
-        </View>
+        <Banner
+          tone="danger"
+          title={t("wallet.deviceSecurity")}
+          description={deviceWarning}
+          onDismiss={() => setDeviceWarning(null)}
+        />
       ) : null}
-      <View style={styles.hero}>
-        <View style={styles.heroIcon}>
-          <Icon name="lock-closed" size={28} color={c.brandNavy} />
-        </View>
+      <StaggerIn index={0} style={styles.hero}>
+        <IconTile name="lock-closed" size="xl" tone="blue" />
         <Text style={styles.heroTitle}>
           {pinSet
             ? t("wallet.pinProtects", { defaultValue: "Your wallet PIN" })
@@ -387,62 +347,31 @@ export function WalletSecurityScreen() {
                       "A 6-digit PIN protects NetQwix Wallet payments. You'll be asked before booking or paying with wallet balance.",
                   })}
         </Text>
-      </View>
+      </StaggerIn>
 
       {inPinCreation ? (
-        <View style={styles.stepRow}>
-          <View
-            style={[
-              styles.stepPill,
-              mode === "set" ? styles.stepPillActive : styles.stepPillIdle,
-            ]}
-          >
-            <Text style={[styles.stepText, { color: mode === "set" ? c.brandNavy : c.textMuted }]}>
-              1 · Choose
+        <View style={styles.stepWrap}>
+          <View style={styles.stepHead}>
+            <Text style={styles.stepCount}>
+              {mode === "set" ? "Step 1 of 2" : "Step 2 of 2"}
             </Text>
+            <Text style={styles.stepName}>{mode === "set" ? "Choose PIN" : "Confirm PIN"}</Text>
           </View>
-          <View
-            style={[
-              styles.stepPill,
-              mode === "confirm" ? styles.stepPillActive : styles.stepPillIdle,
-            ]}
-          >
-            <Text
-              style={[styles.stepText, { color: mode === "confirm" ? c.brandNavy : c.textMuted }]}
-            >
-              2 · Confirm
-            </Text>
-          </View>
+          <UsageBar pct={mode === "set" ? 50 : 100} color={c.brandAccent} height={6} />
         </View>
       ) : null}
 
       <Card variant="outlined" padding="md" style={styles.card}>
       {inOtpStep ? (
         <>
-          <TextInput
+          <OtpCodeInput
             value={otpCode}
-            onChangeText={(value) => {
+            onChange={(value) => {
               setPinError(null);
-              setOtpCode(value.replace(/\D/g, "").slice(0, 6));
+              setOtpCode(value);
             }}
-            keyboardType="number-pad"
-            textContentType="oneTimeCode"
-            autoComplete="one-time-code"
-            maxLength={6}
-            placeholder="000000"
-            editable={!busy && !balanceFetching}
-            style={{
-              borderWidth: 1,
-              borderColor: c.border,
-              borderRadius: radii.md,
-              backgroundColor: c.surfaceMuted,
-              paddingVertical: 12,
-              textAlign: "center",
-              fontSize: 20,
-              fontWeight: "700",
-              letterSpacing: 6,
-              color: c.text,
-            }}
+            autoFocus
+            accessibilityLabel={t("wallet.verifyCode", { defaultValue: "Verify code" })}
           />
           <Button
             label={t("wallet.verifyCode", { defaultValue: "Verify code" })}
@@ -525,60 +454,70 @@ export function WalletSecurityScreen() {
             loading={busy}
             fullWidth
           />
-          <Button
-            label={t("wallet.changePin")}
-            variant="secondary"
-            onPress={() => void startChangePin()}
-            fullWidth
-          />
-          <Button
-            label={t("wallet.forgotPin", { defaultValue: "Forgot PIN?" })}
-            variant="secondary"
-            onPress={() => void handleForgot()}
-            disabled={busy}
-            fullWidth
-          />
         </>
       )}
       {pinError ? (
-        <View style={styles.errorRow} accessibilityLiveRegion="polite">
-          <Icon name="alert-circle-outline" size={16} color={c.danger} />
-          <Text style={styles.errorText}>{pinError}</Text>
-        </View>
+        <Animated.View
+          entering={reduceMotion ? undefined : FadeInDown.duration(160)}
+          accessibilityLiveRegion="polite"
+        >
+          <Banner tone="danger" title={pinError} />
+        </Animated.View>
       ) : null}
       </Card>
 
-      <Card variant="outlined" padding="md">
-        {bioAvailable ? (
-          <Button
-            label={
-              biometricOn
-                ? t("wallet.biometricProtectionOn", { label: bioLabel })
-                : t("wallet.enableBiometricForWallet", { label: bioLabel })
-            }
-            variant="secondary"
-            onPress={async () => {
-              const next = !biometricOn;
-              if (next) {
-                const ok = await promptDeviceBiometric(
-                  t("wallet.enableBiometricPrompt", { label: bioLabel }),
-                  { failClosed: true }
-                );
-                if (!ok) return;
-              }
-              await setBiometricWalletEnabled(next);
-              setBiometricOn(next);
-            }}
-            fullWidth
-          />
-        ) : (
-          <Text style={styles.sub}>
-            {t("wallet.biometricsUnavailable", {
-              defaultValue: "Biometric unlock is not available on this device.",
-            })}
-          </Text>
-        )}
-      </Card>
+      <StaggerIn index={2}>
+        <Card variant="outlined" padding={0} style={styles.optionsCard}>
+          <GroupedRows inset={space.md + 30 + space.sm}>
+            {bioAvailable ? (
+              <SettingsSwitchRow
+                icon="finger-print-outline"
+                title={
+                  biometricOn
+                    ? t("wallet.biometricProtectionOn", { label: bioLabel })
+                    : t("wallet.enableBiometricForWallet", { label: bioLabel })
+                }
+                value={biometricOn}
+                onValueChange={async (next) => {
+                  if (next) {
+                    const ok = await promptDeviceBiometric(
+                      t("wallet.enableBiometricPrompt", { label: bioLabel }),
+                      { failClosed: true }
+                    );
+                    if (!ok) return;
+                  }
+                  await setBiometricWalletEnabled(next);
+                  setBiometricOn(next);
+                }}
+              />
+            ) : (
+              <ListRow
+                density="compact"
+                icon="finger-print-outline"
+                title={t("wallet.biometricsUnavailable", {
+                  defaultValue: "Biometric unlock is not available on this device.",
+                })}
+              />
+            )}
+            {pinSet && !inPinCreation && !inOtpStep && !inChangeVerify ? (
+              <ListRow
+                density="compact"
+                icon="lock-closed-outline"
+                title={t("wallet.changePin")}
+                onPress={() => void startChangePin()}
+              />
+            ) : null}
+            {pinSet && !inPinCreation && !inOtpStep && !inChangeVerify ? (
+              <ListRow
+                density="compact"
+                icon="help-circle-outline"
+                title={t("wallet.forgotPin", { defaultValue: "Forgot PIN?" })}
+                onPress={() => void handleForgot()}
+              />
+            ) : null}
+          </GroupedRows>
+        </Card>
+      </StaggerIn>
     </ScrollView>
   );
 }

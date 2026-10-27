@@ -5,6 +5,7 @@
  */
 
 export { BackButton, type BackButtonProps } from "./BackButton";
+export { CloseButton, type CloseButtonProps } from "./CloseButton";
 export { AppText, type AppTextProps } from "./AppText";
 export { DeltaChip, type DeltaChipProps } from "./DeltaChip";
 export { SearchBar, type SearchBarProps } from "./SearchBar";
@@ -32,7 +33,8 @@ export { Icon, type IconProps, type IconName, ICON_MAP } from "./Icon";
 export { CalendarDayIcon } from "./CalendarDayIcon";
 export { resolveCalendarDay } from "../../lib/calendar/resolveCalendarDay";
 export { ListRow, type ListRowProps } from "./ListRow";
-export { SettingsAccordion } from "./SettingsAccordion";
+export { SettingsAccordion, GroupedRows } from "./SettingsAccordion";
+export { settingsToneColors, type SettingsTone } from "./settingsTone";
 export { Pill, type PillProps, type PillTone } from "./Pill";
 export { PresenceDot, type PresenceDotProps, type PresenceState } from "./PresenceDot";
 export { VerifiedBadge, type VerifiedBadgeProps } from "./VerifiedBadge";
@@ -50,6 +52,14 @@ export { ConfirmSheet, type ConfirmSheetProps } from "./ConfirmSheet";
 export { PressableScale, type PressableScaleProps } from "./PressableScale";
 export { FeedbackToastHost } from "./FeedbackToastHost";
 export { Skeleton, type SkeletonProps } from "./Skeleton";
+export { SkeletonText, SkeletonRow, SkeletonCard } from "./SkeletonBlocks";
+export { StickyCtaBar, type StickyCtaBarProps } from "./StickyCtaBar";
+export { Chip, ChipRow, type ChipProps, type ChipRowItem, type ChipRowProps } from "./Chip";
+export { Rail, type RailProps } from "./Rail";
+export { StaggerIn, type StaggerInProps } from "./StaggerIn";
+export { UsageBar } from "./UsageBar";
+export { IconTile, ICON_TILE_SIZES, type IconTileProps, type IconTileSize } from "./IconTile";
+export { StickyBar, type StickyBarProps } from "./StickyBar";
 export { SetupStepProgress } from "./SetupStepProgress";
 export {
   SkeletonGroup,

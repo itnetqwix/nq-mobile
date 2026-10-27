@@ -67,7 +67,7 @@ function tryCreateNativeMmkvStore(): HotStore | null {
         mmkv.set(key, value);
       },
       delete(key: string) {
-        mmkv.delete(key);
+        mmkv.remove(key);
       },
     };
   } catch {

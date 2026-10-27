@@ -29,7 +29,7 @@ import {
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { useHapticRefresh } from "../../../lib/refresh/useHapticRefresh";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
-import { type AppColors, radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { type AppColors, layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
 import {
@@ -49,16 +49,15 @@ type ScreenMode = "list" | "form" | "success" | "tracker";
 function useReportIssueStyles() {
   return useThemedStyles((palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.surface },
-  hero: {
-    padding: space.md,
-    paddingBottom: space.sm,
+  backRow: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     backgroundColor: palette.surfaceElevated,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: palette.border,
+    minHeight: layout.minTapTarget,
+    justifyContent: "center",
   },
-  heroRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  heroTitle: { ...typography.titleLg, color: palette.brandNavy },
-  heroSub: { ...typography.bodySm, color: palette.textMuted, marginTop: 6 },
 
   trackerBtn: {
     flexDirection: "row",
@@ -70,7 +69,7 @@ function useReportIssueStyles() {
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: palette.border,
   },
-  trackerBtnText: { ...typography.bodySm, color: palette.brandNavy, fontWeight: "600" },
+  trackerBtnText: { ...typography.label, color: palette.brandNavy },
   trackerBadge: {
     backgroundColor: palette.brandNavy,
     borderRadius: 10,
@@ -99,13 +98,13 @@ function useReportIssueStyles() {
   sessionAvatarFallback: { alignItems: "center", justifyContent: "center" },
   sessionAvatarInitial: { color: palette.brandNavy, fontWeight: "800", fontSize: 18 },
   sessionPeer: { ...typography.subtitle, color: palette.text },
-  sessionCategory: { ...typography.caption, color: palette.brandNavy, fontWeight: "600", marginTop: 1 },
+  sessionCategory: { ...typography.captionStrong, color: palette.brandNavy, marginTop: 1 },
   sessionMeta: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
   sessionRight: { flexDirection: "row", alignItems: "center", gap: 6 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
 
   formContent: { padding: space.md, gap: space.md, paddingBottom: space.xl * 2 },
-  backRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  backLinkRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   backLabel: { ...typography.label, color: palette.brandNavy },
 
   card: {
@@ -132,7 +131,7 @@ function useReportIssueStyles() {
     backgroundColor: palette.surface,
   },
   reasonChipOn: { backgroundColor: palette.brandNavy, borderColor: palette.brandNavy },
-  reasonChipText: { ...typography.bodySm, color: palette.textSecondary, fontWeight: "600" },
+  reasonChipText: { ...typography.label, color: palette.textSecondary },
   reasonChipTextOn: { color: palette.brandTextOn },
 
   textarea: { minHeight: 130 },
@@ -164,7 +163,7 @@ function useReportIssueStyles() {
   reportHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
   reportStatusDot: { width: 8, height: 8, borderRadius: 4 },
   reportSubject: { ...typography.subtitle, color: palette.text, flex: 1 },
-  reportReason: { ...typography.caption, color: palette.brandNavy, fontWeight: "600" },
+  reportReason: { ...typography.captionStrong, color: palette.brandNavy },
   reportDesc: { ...typography.bodySm, color: palette.textMuted },
   reportFooter: { flexDirection: "row", gap: 16, marginTop: 2 },
   reportMeta: { flexDirection: "row", alignItems: "center", gap: 4 },
@@ -343,15 +342,15 @@ export function ReportIssueScreen() {
   if (mode === "tracker") {
     return (
       <View style={styles.root}>
-        <View style={styles.hero}>
-          <View style={styles.heroRow}>
-            <Pressable onPress={() => setMode("list")} hitSlop={10}>
-              <Icon name="chevron-back" size={22} color={c.iconPrimary} />
-            </Pressable>
-            <Text style={styles.heroTitle}>Reports</Text>
-          </View>
-          <Text style={styles.heroSub}>Track the status of your submitted reports.</Text>
-        </View>
+        <Pressable
+          onPress={() => setMode("list")}
+          hitSlop={10}
+          style={styles.backRow}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
+          <Icon name="chevron-back" size={22} color={c.iconPrimary} />
+        </Pressable>
 
         {loadingReports ? (
           <View style={styles.list}>
@@ -407,7 +406,7 @@ export function ReportIssueScreen() {
           />
         }
       >
-          <Pressable style={styles.backRow} onPress={() => { setMode("list"); setSelected(null); }} hitSlop={10}>
+          <Pressable style={styles.backLinkRow} onPress={() => { setMode("list"); setSelected(null); }} hitSlop={10}>
             <Icon name="chevron-back" size={20} color={c.iconPrimary} />
             <Text style={styles.backLabel}>Choose a different session</Text>
           </Pressable>
@@ -481,14 +480,6 @@ export function ReportIssueScreen() {
   // Session list screen (default)
   return (
     <View style={styles.root}>
-      <View style={styles.hero}>
-        <Text style={styles.heroTitle}>Report an issue</Text>
-        <Text style={styles.heroSub}>
-          Choose the session you want to report on — we'll then ask
-          for details and email our support team.
-        </Text>
-      </View>
-
       <Pressable style={styles.trackerBtn} onPress={() => setMode("tracker")}>
         <Icon name="document-text-outline" size={18} color={c.iconPrimary} />
         <Text style={styles.trackerBtnText}>View my past reports</Text>

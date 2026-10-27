@@ -1,3 +1,4 @@
+import { typography } from "../../theme";
 import React, { useEffect, useRef, useState } from "react";
 import Animated, {
   cancelAnimation,
@@ -346,8 +347,7 @@ function useStyles() {
       },
       scrollContent: { paddingHorizontal: space.md, paddingBottom: space.xl },
       title: {
-        fontSize: 22,
-        fontWeight: "700",
+        ...typography.titleLg,
         color: c.text,
         marginBottom: space.md,
         paddingHorizontal: space.xs,
@@ -362,9 +362,8 @@ function useStyles() {
       },
       holdExpired: { backgroundColor: c.danger },
       holdCountdownText: {
+        ...typography.label,
         color: c.warningTextOn,
-        fontSize: 13,
-        fontWeight: "600",
         textAlign: "center",
       },
       holdExpiredText: { color: c.dangerTextOn },

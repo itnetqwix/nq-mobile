@@ -34,11 +34,8 @@ import { VoiceMessageBubble } from "./VoiceMessageBubble";
 import { persistVoiceClip } from "./aiVoiceFiles";
 import { encodeWaveform } from "./voiceWaveform";
 import { haptics } from "../../lib/haptics";
-import {
-  describeAiAction,
-  runAiAction,
-  type AiAction,
-} from "./aiActions";
+import { describeAiAction, type AiAction } from "./aiActions";
+import { suggestionKeysFor, type ZizzyScreenId } from "./zizzyScreens";
 import {
   buildChatHistoryForApi,
   isPoisonedAssistantContent,
@@ -61,29 +58,6 @@ type Message = {
   audio?: StoredAiAudio;
   transcriptStatus?: "pending" | "done" | "failed";
 };
-
-/**
- * First-open suggestion chips, one set per role. Each is answered by a vetted answer on the backend
- * (nq-backend-main `src/modules/ai/zizzyChips.ts`), so the English text in en.json must stay identical
- * to the backend list. Other app languages fall back to English for these keys.
- */
-const ENTHUSIAST_SUGGESTIONS = [
-  "ai.suggest.bookExpert",
-  "ai.suggest.instant",
-  "ai.suggest.cancelRefund",
-  "ai.suggest.reschedule",
-  "ai.suggest.pricing",
-  "ai.suggest.addFunds",
-] as const;
-
-const EXPERT_SUGGESTIONS = [
-  "ai.suggest.setAvailability",
-  "ai.suggest.getPaid",
-  "ai.suggest.instantExpert",
-  "ai.suggest.cancelExpert",
-  "ai.suggest.getVerified",
-  "ai.suggest.createGamePlan",
-] as const;
 
 function welcomeMessage(t: (key: string) => string): Message {
   return {
@@ -266,7 +240,21 @@ function useAiAssistantStyles() {
   );
 }
 
-export default function AIAssistantScreen({ onClose }: { onClose?: () => void }) {
+export default function AIAssistantScreen({
+  onClose,
+  onHide,
+  onAction,
+  screenId,
+  sessionId,
+  variant = "sheet",
+}: {
+  onClose?: () => void;
+  onHide?: () => void;
+  onAction?: (action: AiAction) => void;
+  screenId?: ZizzyScreenId;
+  sessionId?: string;
+  variant?: "sheet" | "call";
+}) {
   const { t, i18n } = useAppTranslation();
   const colors = useThemeColors();
   const styles = useAiAssistantStyles();
@@ -324,7 +312,10 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
           throw new Error("No valid messages to send.");
         }
 
-        const res = await sendAssistantMessages(apiHistory, i18n.language);
+        const res = await sendAssistantMessages(apiHistory, i18n.language, {
+          screen: screenId,
+          sessionId: sessionId,
+        });
 
         const { reply, actions } = parseChatAssistantPayload(res.data);
         const text =
@@ -377,7 +368,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
         setLoading(false);
       }
     },
-    [i18n.language, t, userId]
+    [i18n.language, t, userId, screenId, sessionId]
   );
 
   const sendMessage = useCallback(
@@ -520,7 +511,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
               key={`${action.type}-${idx}`}
               onPress={() => {
                 haptics.tap();
-                runAiAction(action);
+                onAction?.(action);
               }}
               style={styles.actionChip}
               accessibilityRole="button"
@@ -535,7 +526,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
         </View>
       );
     },
-    [colors.brandTextOn, styles.actionChip, styles.actionChipText, styles.actionRow]
+    [colors.brandTextOn, onAction, styles.actionChip, styles.actionChipText, styles.actionRow]
   );
 
   const renderMessage = useCallback(
@@ -617,7 +608,7 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
           {t("ai.tryAsking")}
         </Text>
         <View style={styles.suggestionsWrap}>
-          {(isExpert ? EXPERT_SUGGESTIONS : ENTHUSIAST_SUGGESTIONS).map((key) => {
+          {suggestionKeysFor(screenId, isExpert).map((key) => {
             const text = t(key);
             return (
               <Pressable
@@ -648,7 +639,12 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
 
   return (
     <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      <View
+        style={[
+          styles.header,
+          { paddingTop: variant === "call" ? space.sm : insets.top + 8 },
+        ]}
+      >
         <Pressable
           onPress={onClose}
           hitSlop={12}
@@ -656,19 +652,32 @@ export default function AIAssistantScreen({ onClose }: { onClose?: () => void })
           accessibilityRole="button"
           accessibilityLabel={t("common.close")}
         >
-          <Icon name="chevron-back" size={24} color={colors.brandTextOn} />
+          <Icon name="close" size={22} color={colors.brandTextOn} />
         </Pressable>
         <View style={styles.headerBrand}>
-          <ZizzyMark size={38} ring />
+          <ZizzyMark size={variant === "call" ? 28 : 38} ring={variant !== "call"} />
           <View style={styles.headerTextBlock}>
             <Text style={styles.headerTitle} numberOfLines={1}>
               {t("ai.title")}
             </Text>
-            <Text style={styles.headerSubtitle} numberOfLines={1}>
-              {t("ai.subtitle")}
-            </Text>
+            {variant === "call" ? null : (
+              <Text style={styles.headerSubtitle} numberOfLines={1}>
+                {t("ai.subtitle")}
+              </Text>
+            )}
           </View>
         </View>
+        {onHide ? (
+          <Pressable
+            onPress={onHide}
+            hitSlop={12}
+            style={styles.headerRightBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t("ai.hideA11y")}
+          >
+            <Icon name="eye-off-outline" size={18} color={colors.brandTextOn} />
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={onClearHistory}
           hitSlop={12}

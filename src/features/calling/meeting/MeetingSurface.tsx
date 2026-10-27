@@ -1960,7 +1960,7 @@ export function MeetingSurface({
         requestCallTakeover={requestCallTakeover}
         setErrorBannerDismissed={setErrorBannerDismissed}
         clearLastError={clearLastError}
-        endedNotice={endedNotice as { reason?: string | null } | null}
+        endedNotice={endedNotice}
         lessonId={lessonId}
         isTrainer={isTrainer}
         myId={myId}

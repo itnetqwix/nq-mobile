@@ -4,38 +4,36 @@ import {
   type DrawerContentComponentProps,
 } from "@react-navigation/drawer";
 import React, { useEffect, useMemo, useState } from "react";
-import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { localizedNavLabel } from "../i18n/navLabels";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
   useAnimatedStyle,
 } from "react-native-reanimated";
-import { NetqwixLogo } from "../components/brand/NetqwixLogo";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { layout, radii, space, typography, useThemeColors } from "../theme";
+import { Button, Icon, ProfileAvatar } from "@/components/ui";
+import { NetqwixLogo } from "../components/brand/NetqwixLogo";
+import { AccountType } from "../constants/accountType";
 import { useAuth } from "../features/auth/context/AuthContext";
 import { useGuestMode } from "../features/auth/hooks/useGuestMode";
 import { useRequireAuth } from "../features/auth/hooks/useRequireAuth";
+import { fetchStorageInfo } from "../features/home/api/homeApi";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { localizedNavLabel } from "../i18n/navLabels";
+import { useReduceMotion } from "../lib/a11y/useReduceMotion";
+import { haptics } from "../lib/haptics";
+import { canAccessPracticeTools } from "../lib/locker/toolsPack";
+import {
+  layout,
+  radii,
+  space,
+  typography,
+  useThemeColors,
+} from "../theme";
+import { getActiveNavState, isNavEntryActive } from "./activeNavState";
+import { navMatrixFor, type NavMatrixEntry } from "./navMatrix";
 import type { MainTabParamList } from "./types";
 import type { NavigatorScreenParams } from "@react-navigation/native";
-import { navMatrixFor, type NavMatrixEntry } from "./navMatrix";
-import { getActiveNavState, isNavEntryActive } from "./activeNavState";
-import { fetchStorageInfo } from "../features/home/api/homeApi";
-import { canAccessPracticeTools } from "../lib/locker/toolsPack";
-import { AccountType } from "../constants/accountType";
-import { Icon, ProfileAvatar } from "@/components/ui";
-
-/** Wordmark uses full drawer width minus horizontal padding (drawer is 300px). */
-const DRAWER_LOGO_HORIZONTAL_PAD = space.md;
-const DRAWER_LOGO_MAX_WIDTH = layout.drawerWidth - DRAWER_LOGO_HORIZONTAL_PAD * 2;
-const DRAWER_LOGO_HEIGHT = 56;
 
 function DrawerRow({
   icon,
@@ -49,6 +47,8 @@ function DrawerRow({
   onPress: () => void;
 }) {
   const colors = useThemeColors();
+  const styles = rowStyles;
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -56,18 +56,33 @@ function DrawerRow({
       style={({ pressed }) => [
         styles.row,
         active && { backgroundColor: colors.sidebarActiveBg },
-        pressed && !active && styles.rowPressed,
+        pressed && !active && { backgroundColor: colors.surfaceMuted },
       ]}
-      onPress={onPress}
+      onPress={() => {
+        haptics.tap();
+        onPress();
+      }}
     >
-      <View style={[styles.activeBar, { backgroundColor: active ? colors.sidebarActive : "transparent" }]} />
-      <Icon name={icon} size={22} color={active ? colors.sidebarActive : colors.textSecondary} />
+      <View
+        style={[
+          styles.iconWell,
+          { backgroundColor: active ? colors.sidebarActiveBg : colors.brandSubtle },
+        ]}
+      >
+        <Icon
+          name={icon}
+          size={20}
+          strokeWidth={2}
+          color={active ? colors.sidebarActive : colors.brandNavy}
+        />
+      </View>
       <Text
         style={[
-          styles.rowLabel,
+          styles.label,
           { color: active ? colors.sidebarActive : colors.text },
-          active && styles.rowLabelActive,
+          active && typography.bodyMdStrong,
         ]}
+        numberOfLines={1}
       >
         {label}
       </Text>
@@ -76,16 +91,29 @@ function DrawerRow({
 }
 
 export function DashboardDrawerContent(props: DrawerContentComponentProps) {
-  const { t  } = useAppTranslation();
+  const { t } = useAppTranslation();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const isGuest = useGuestMode();
   const { accountType, user } = useAuth();
-  const displayName = String((user as Record<string, unknown> | null)?.fullname ?? "");
-  const displayEmail = String((user as Record<string, unknown> | null)?.email ?? "");
   const { openAuth } = useRequireAuth();
+  const reduceMotion = useReduceMotion();
+  const progress = useDrawerProgress();
   const [allowPracticeTools, setAllowPracticeTools] = useState(true);
   const [allowSessionRecording, setAllowSessionRecording] = useState(true);
+  const displayName = String((user as Record<string, unknown> | null)?.fullname ?? "");
+  const panelStyle = useAnimatedStyle(() => ({
+    opacity: reduceMotion
+      ? 1
+      : interpolate(progress.value, [0, 1], [0.92, 1], Extrapolation.CLAMP),
+    transform: [
+      {
+        translateX: reduceMotion
+          ? 0
+          : interpolate(progress.value, [0, 1], [-10, 0], Extrapolation.CLAMP),
+      },
+    ],
+  }));
 
   useEffect(() => {
     void fetchStorageInfo()
@@ -115,12 +143,16 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
     [accountType, isGuest, allowPracticeTools, allowSessionRecording]
   );
 
+  const helpEntries = useMemo(
+    () => drawerEntries.filter((e) => e.drawerSection === "help"),
+    [drawerEntries]
+  );
+
   const drawerSections = useMemo(() => {
     const defs = [
       { key: "main", label: "" },
-      { key: "content", label: t("account.sectionMine", { defaultValue: "My content" }).toUpperCase() },
-      { key: "expert", label: t("account.sectionExpert", { defaultValue: "Expert tools" }).toUpperCase() },
-      { key: "help", label: "" },
+      { key: "content", label: t("account.sectionMine", { defaultValue: "My content" }) },
+      { key: "expert", label: t("account.sectionExpert", { defaultValue: "Expert tools" }) },
     ] as const;
     return defs
       .map((d) => ({
@@ -130,10 +162,7 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
       .filter((d) => d.entries.length > 0 || (d.key === "content" && !isGuest));
   }, [drawerEntries, isGuest, t]);
 
-  const activeNav = useMemo(
-    () => getActiveNavState(props.state),
-    [props.state]
-  );
+  const activeNav = useMemo(() => getActiveNavState(props.state), [props.state]);
 
   const close = () => props.navigation.closeDrawer();
 
@@ -178,184 +207,179 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
     close();
   };
 
-  const progress = useDrawerProgress();
-  const panelStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 1], [0.85, 1], Extrapolation.CLAMP),
-    transform: [
-      {
-        translateX: interpolate(progress.value, [0, 1], [-18, 0], Extrapolation.CLAMP),
-      },
-    ],
-  }));
+  const roleLabel =
+    accountType === AccountType.TRAINER
+      ? t("account.roleExpert", { defaultValue: "Expert" })
+      : t("account.roleEnthusiast", { defaultValue: "Enthusiast" });
 
   return (
-    <Animated.View style={[styles.scroll, panelStyle, { backgroundColor: colors.background }]}>
-    <DrawerContentScrollView
-      {...props}
-      contentContainerStyle={[
-        styles.scrollContent,
-        {
-          paddingTop: insets.top + space.xs,
-          paddingBottom: insets.bottom + space.sm,
-        },
-      ]}
-      style={[styles.scroll, { backgroundColor: colors.background }]}
-    >
-      <View style={[styles.brandBlock, { borderBottomColor: colors.border }]}>
+    <Animated.View style={[styles.root, panelStyle, { backgroundColor: colors.background }]}>
+      <View
+        style={[
+          styles.header,
+          {
+            paddingTop: insets.top + space.sm,
+            backgroundColor: colors.background,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
         <NetqwixLogo
-          variant="wordmark"
-          fullWidth
-          maxWidth={DRAWER_LOGO_MAX_WIDTH}
-          height={DRAWER_LOGO_HEIGHT}
+          variant="header"
           compact
-          align="center"
+          align="start"
+          maxWidth={236}
+          height={64}
         />
-      </View>
 
-      {drawerSections.map((section) => (
-        <View key={section.key}>
-          {section.label ? (
-            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>{section.label}</Text>
-          ) : null}
-          <View style={styles.menuList}>
-            {section.entries.map((entry) => {
-              const active = isNavEntryActive(entry, activeNav);
-              return (
-                <DrawerRow
-                  key={entry.id}
-                  icon={entry.icon}
-                  label={localizedNavLabel(t, entry)}
-                  active={active}
-                  onPress={() => goEntry(entry)}
-                />
-              );
-            })}
-            {section.key === "content" && !isGuest ? (
-              <DrawerRow
-                icon="videocam-outline"
-                label={t("account.capture", { defaultValue: "Record a clip" })}
-                active={false}
-                onPress={() => goTab("Capture")}
-              />
-            ) : null}
-          </View>
-        </View>
-      ))}
-
-      <View style={styles.spacer} />
-
-      {isGuest ? (
-        <Pressable
-          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-          onPress={() => {
-            openAuth("Login");
-            close();
-          }}
-        >
-          <View style={styles.activeBar} />
-          <Icon name="log-in-outline" size={22} color={colors.brandAccent} />
-          <Text style={[styles.rowLabel, { color: colors.brandAccent }]}>{t("auth.signIn")}</Text>
-        </Pressable>
-      ) : null}
-
-      {!isGuest ? (
-        <Pressable
-          testID="drawer-profile"
-          onPress={() => goTab("Account")}
-          accessibilityRole="button"
-          accessibilityLabel={t("tabs.account", { defaultValue: "Account" })}
-          style={({ pressed }) => [
-            styles.userCard,
-            { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-            pressed && styles.rowPressed,
-          ]}
-        >
-          <ProfileAvatar user={user as Record<string, unknown> | null} name={displayName} size={48} />
-          <View style={styles.profileText}>
-            <Text style={[styles.profileName, { color: colors.text }]} numberOfLines={1}>
-              {displayName || t("account.you", { defaultValue: "You" })}
-            </Text>
-            <Text style={[styles.profileSub, { color: colors.textMuted }]} numberOfLines={1}>
-              {displayEmail || t("account.viewAccount", { defaultValue: "View account" })}
-            </Text>
-            <View style={[styles.roleChip, { backgroundColor: colors.sidebarActiveBg }]}>
-              <Text style={[styles.roleChipText, { color: colors.sidebarActive }]}>
-                {accountType === AccountType.TRAINER
-                  ? t("account.roleExpert", { defaultValue: "Expert" })
-                  : t("account.roleEnthusiast", { defaultValue: "Enthusiast" })}
+        {isGuest ? (
+          <Button
+            label={t("auth.signIn")}
+            size="sm"
+            onPress={() => {
+              openAuth("Login");
+              close();
+            }}
+          />
+        ) : (
+          <Pressable
+            testID="drawer-profile"
+            onPress={() => {
+              haptics.press();
+              goTab("Account");
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t("tabs.account", { defaultValue: "Account" })}
+            style={({ pressed }) => [styles.identity, pressed && { opacity: 0.8 }]}
+          >
+            <ProfileAvatar
+              user={user as Record<string, unknown> | null}
+              name={displayName}
+              size={52}
+            />
+            <View style={styles.identityText}>
+              <Text style={[styles.identityName, { color: colors.text }]} numberOfLines={1}>
+                {displayName || t("account.you", { defaultValue: "You" })}
+              </Text>
+              <Text style={[styles.identityMeta, { color: colors.textMuted }]} numberOfLines={1}>
+                {roleLabel}
               </Text>
             </View>
+            <Icon name="chevron-forward" size={16} color={colors.textMuted} />
+          </Pressable>
+        )}
+      </View>
+
+      <DrawerContentScrollView
+        {...props}
+        showsVerticalScrollIndicator={false}
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: insets.bottom + space.lg },
+        ]}
+      >
+        {drawerSections.map((section, index) => (
+          <View
+            key={section.key}
+            style={index === 0 ? styles.sectionFirst : styles.section}
+          >
+            {section.label ? (
+              <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>{section.label}</Text>
+            ) : null}
+            <View style={styles.menuList}>
+              {section.entries.map((entry) => {
+                const active = isNavEntryActive(entry, activeNav);
+                return (
+                  <DrawerRow
+                    key={entry.id}
+                    icon={entry.icon}
+                    label={localizedNavLabel(t, entry)}
+                    active={active}
+                    onPress={() => goEntry(entry)}
+                  />
+                );
+              })}
+              {section.key === "content" && !isGuest ? (
+                <DrawerRow
+                  icon="videocam-outline"
+                  label={t("account.capture", { defaultValue: "Record a clip" })}
+                  active={false}
+                  onPress={() => goTab("Capture")}
+                />
+              ) : null}
+              {(section.key === "content" || (isGuest && section.key === "main"))
+                ? helpEntries.map((entry) => (
+                    <DrawerRow
+                      key={entry.id}
+                      icon={entry.icon}
+                      label={localizedNavLabel(t, entry)}
+                      active={isNavEntryActive(entry, activeNav)}
+                      onPress={() => goEntry(entry)}
+                    />
+                  ))
+                : null}
+            </View>
           </View>
-          <Icon name="chevron-forward" size={18} color={colors.textMuted} />
-        </Pressable>
-      ) : null}
-    </DrawerContentScrollView>
+        ))}
+      </DrawerContentScrollView>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
-  scrollContent: { flexGrow: 1 },
-  brandBlock: {
-    alignItems: "center",
-    paddingHorizontal: DRAWER_LOGO_HORIZONTAL_PAD,
-    paddingBottom: space.sm,
-    marginBottom: space.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  userCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    marginHorizontal: space.sm,
-    marginTop: space.sm,
-    padding: space.sm,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-  },
-  hero: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
+  root: { flex: 1 },
+  header: {
     paddingHorizontal: space.md,
-    paddingVertical: space.md,
-    marginBottom: space.sm,
+    paddingBottom: space.smd,
     borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: space.smd,
   },
-  profileText: { flex: 1, gap: 2 },
-  profileName: { ...typography.titleSm },
-  profileSub: { ...typography.caption },
-  roleChip: {
-    alignSelf: "flex-start",
-    marginTop: space.xs,
+  identity: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    minHeight: layout.minTapTarget,
+    paddingVertical: space.xs,
+  },
+  identityText: { flex: 1, minWidth: 0, gap: 2 },
+  identityName: { ...typography.titleSm },
+  identityMeta: { ...typography.caption },
+  scroll: { flex: 1, backgroundColor: "transparent" },
+  scrollContent: {
+    flexGrow: 1,
     paddingHorizontal: space.sm,
-    paddingVertical: 2,
-    borderRadius: radii.md,
+    paddingTop: space.sm,
   },
-  roleChipText: { ...typography.caption, fontWeight: "700" },
+  section: { marginTop: space.lg },
+  sectionFirst: { marginTop: space.sm },
   sectionLabel: {
-    ...typography.caption,
-    fontWeight: "700",
-    letterSpacing: 1,
-    paddingHorizontal: space.md,
-    marginTop: space.sm,
-    marginBottom: space.xs,
+    ...typography.overline,
+    paddingHorizontal: space.smd,
+    marginBottom: space.sm,
   },
-  menuList: { paddingHorizontal: space.sm, gap: 2 },
+  menuList: { gap: space.xs },
+});
+
+const rowStyles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: space.sm + 2,
-    paddingRight: space.md,
+    minHeight: layout.minTapTarget,
+    paddingVertical: 10,
+    paddingHorizontal: space.smd,
     borderRadius: radii.md,
-    gap: space.md,
-    overflow: "hidden",
+    gap: space.smd,
   },
-  rowPressed: { opacity: 0.75 },
-  activeBar: { width: 4, alignSelf: "stretch", borderTopRightRadius: 4, borderBottomRightRadius: 4 },
-  rowLabel: { ...typography.bodyMd, flex: 1 },
-  rowLabelActive: { fontWeight: "700" },
-  footer: { alignItems: "center", paddingVertical: space.md, opacity: 0.7 },
-  spacer: { flex: 1, minHeight: space.lg },
+  iconWell: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  label: {
+    ...typography.subtitle,
+    flex: 1,
+  },
 });

@@ -78,14 +78,12 @@ function useStyles(isDark: boolean) {
       },
       eyebrow: {
         color: palette.brandTextOn,
-        fontWeight: "800",
-        fontSize: 11,
+        ...typography.micro,
         letterSpacing: 1,
       },
       title: {
         ...typography.titleLg,
         color: palette.brandTextOn,
-        fontWeight: "800",
         marginBottom: 6,
       },
       body: {
@@ -103,7 +101,7 @@ function useStyles(isDark: boolean) {
         paddingVertical: 11,
         borderRadius: 999,
       },
-      ctaText: { fontWeight: "800", fontSize: 14 },
+      ctaText: { ...typography.bodyMdStrong },
       decorOne: {
         position: "absolute",
         width: 180,

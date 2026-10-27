@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingTop: space.xs,
   },
-  dayTitle: { ...typography.subtitle, fontWeight: "700" },
+  dayTitle: { ...typography.subtitle },
   dayEmpty: { ...typography.bodySm, fontStyle: "italic" },
   slotLine: { ...typography.bodySm },
 });

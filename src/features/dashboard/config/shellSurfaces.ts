@@ -67,7 +67,7 @@ export const SHELL_SURFACES: readonly ShellSurfaceMeta[] = [
   },
   {
     id: "sessionRecordings",
-    title: "Session recordings",
+    title: "Session Recordings",
     subtitle: "Recorded live lessons with partner, date, and playback.",
     webContext: "Locker library → Session recordings (`POST /report/get-all`, recordings only).",
     allowedRoles: [AccountType.TRAINER, AccountType.TRAINEE],

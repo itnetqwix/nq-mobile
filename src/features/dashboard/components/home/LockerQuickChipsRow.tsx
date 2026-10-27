@@ -2,16 +2,16 @@ import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { fetchStorageInfo } from "../../../home/api/homeApi";
-import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../../theme";
+import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { Icon, type IconName } from "@/components/ui";
 import { TourTarget } from "../../../onboarding/tour";
 
 type Props = {
   accountType: string | null;
-  onOpenSurface: (id: string, extra?: any) => void;
+  onOpenSurface: (id: any, extra?: any) => void;
 };
 
-/** Locker shortcuts — Upload · Game Plans · Recordings (Videos lives in locker preview). */
+/** Locker shortcuts as one control rail — tools, not another content card. */
 export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
   const c = useThemeColors();
   const styles = useStyles();
@@ -66,33 +66,34 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.buttonRow}>
-        {actions.map((a) => (
-          <TourTarget key={a.id} id={a.tour} style={styles.chipSlot}>
-            <Pressable
-              style={({ pressed }) => [
-                styles.btn,
-                a.primary ? styles.btnPrimary : styles.btnTonal,
-                pressed && styles.btnPressed,
-              ]}
-              onPress={a.onPress}
-              accessibilityRole="button"
-              accessibilityLabel={a.a11y}
-              testID={`locker-action-${a.id}`}
-            >
-              <View style={[styles.iconWrap, a.primary ? styles.iconWrapPrimary : styles.iconWrapTonal]}>
-                <Icon name={a.icon} size={20} color={a.primary ? c.brandTextOn : c.brandNavy} />
-              </View>
-              <Text
-                style={[styles.btnText, a.primary ? styles.btnTextPrimary : styles.btnTextTonal]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}
+      <View style={styles.rail} accessibilityRole="toolbar">
+        {actions.map((a, index) => (
+          <React.Fragment key={a.id}>
+            {index > 0 ? <View style={styles.railRule} /> : null}
+            <TourTarget id={a.tour} style={styles.chipSlot}>
+              <Pressable
+                style={({ pressed }) => [styles.cell, pressed && styles.cellPressed]}
+                onPress={a.onPress}
+                accessibilityRole="button"
+                accessibilityLabel={a.a11y}
+                testID={`locker-action-${a.id}`}
               >
-                {a.label}
-              </Text>
-            </Pressable>
-          </TourTarget>
+                <Icon
+                  name={a.icon}
+                  size={20}
+                  color={a.primary ? c.brandNavy : c.textSecondary}
+                />
+                <Text
+                  style={[styles.cellText, a.primary ? styles.cellTextPrimary : styles.cellTextMuted]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
+                >
+                  {a.label}
+                </Text>
+              </Pressable>
+            </TourTarget>
+          </React.Fragment>
         ))}
       </View>
     </View>
@@ -100,55 +101,41 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
 }
 
 function useStyles() {
-  const { scheme } = useTheme();
-  const isDark = scheme === "dark";
   return useThemedStyles((palette) =>
     StyleSheet.create({
       container: {
         paddingVertical: space.sm,
         width: "100%",
-        paddingHorizontal: space.sm,
       },
-      buttonRow: {
+      rail: {
         flexDirection: "row",
         alignItems: "stretch",
-        gap: space.sm + 2,
         width: "100%",
+        borderRadius: radii.lg,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
+        overflow: "hidden",
+      },
+      railRule: {
+        width: StyleSheet.hairlineWidth,
+        backgroundColor: palette.border,
+        alignSelf: "stretch",
       },
       chipSlot: { flex: 1 },
-      btn: {
+      cell: {
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        gap: 6,
-        minHeight: 76,
-        paddingHorizontal: space.sm,
-        paddingVertical: space.sm + 2,
-        borderRadius: radii.lg,
-        borderWidth: 1,
-        ...themedShadow("sm", isDark),
+        gap: 4,
+        minHeight: layout.minTapTarget + 12,
+        paddingHorizontal: space.xs,
+        paddingVertical: space.sm,
       },
-      btnPrimary: {
-        backgroundColor: palette.brandNavy,
-        borderColor: palette.brandNavy,
-      },
-      btnTonal: {
-        backgroundColor: palette.surfaceElevated,
-        borderColor: palette.border,
-      },
-      btnPressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
-      iconWrap: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      iconWrapPrimary: { backgroundColor: "rgba(255,255,255,0.18)" },
-      iconWrapTonal: { backgroundColor: palette.brandSubtle },
-      btnText: { ...typography.label, fontWeight: "700", maxWidth: "100%" },
-      btnTextPrimary: { color: palette.brandTextOn },
-      btnTextTonal: { color: palette.brandNavy },
+      cellPressed: { backgroundColor: palette.surfaceMuted },
+      cellText: { ...typography.label, maxWidth: "100%" },
+      cellTextPrimary: { color: palette.brandNavy, fontWeight: "700" },
+      cellTextMuted: { color: palette.textSecondary, fontWeight: "600" },
     })
   );
 }

@@ -19,7 +19,7 @@
  */
 
 import i18n from "../../i18n";
-import { navigationRef } from "../../navigation/navigationRef";
+import { navigateToLockerClips, navigateToMyLocker, navigationRef } from "../../navigation/navigationRef";
 import type { ShellSurfaceRouteId } from "../../navigation/types";
 import { openSupportChat } from "../../lib/support/reportProblem";
 
@@ -35,7 +35,9 @@ export type AiActionType =
   | "open-faq"
   | "open-students"
   | "open-chats"
-  | "open-instant-requests";
+  | "open-instant-requests"
+  | "open-clips"
+  | "open-game-plans";
 
 export type AiAction = {
   type: AiActionType;
@@ -72,6 +74,10 @@ export function describeAiAction(action: AiAction): string {
       return i18n.t("ai.action.chats", { defaultValue: "Open chats" });
     case "open-instant-requests":
       return i18n.t("ai.action.instantRequests", { defaultValue: "Instant lesson requests" });
+    case "open-clips":
+      return i18n.t("ai.action.clips", { defaultValue: "Open videos" });
+    case "open-game-plans":
+      return i18n.t("ai.action.gamePlans", { defaultValue: "Open game plans" });
     default:
       return i18n.t("ai.action.open", { defaultValue: "Open" });
   }
@@ -150,6 +156,10 @@ export function runAiAction(action: AiAction): boolean {
       }
     case "open-instant-requests":
       return navFeature("upcoming-sessions");
+    case "open-clips":
+      return navigateToLockerClips();
+    case "open-game-plans":
+      return navigateToMyLocker();
     default:
       return false;
   }
@@ -176,6 +186,8 @@ export function parseAiActions(value: unknown): AiAction[] {
     "open-students",
     "open-chats",
     "open-instant-requests",
+    "open-clips",
+    "open-game-plans",
   ];
   const out: AiAction[] = [];
   for (const raw of value) {

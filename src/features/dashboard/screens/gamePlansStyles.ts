@@ -15,8 +15,7 @@ export function useStyles() {
       },
       listHeaderText: {
         ...typography.titleMd,
-        color: palette.text,
-        fontWeight: "700",
+        color: palette.textHeading,
       },
       searchBar: {
         flexDirection: "row",
@@ -60,8 +59,7 @@ export function useStyles() {
         elevation: 1,
       },
       filterChipText: {
-        ...typography.bodySm,
-        fontWeight: "700",
+        ...typography.labelStrong,
       },
       emptyFilterBox: {
         alignItems: "center",
@@ -82,8 +80,8 @@ export function useStyles() {
         gap: space.sm,
       },
       planCard: {
-        borderRadius: radii.lg,
-        borderWidth: 1,
+        borderRadius: radii.xl,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
         backgroundColor: palette.surfaceElevated,
         overflow: "hidden",
@@ -127,8 +125,7 @@ export function useStyles() {
         paddingHorizontal: space.xs,
       },
       heroProcessingText: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: palette.brandTextOn,
         textAlign: "center",
       },
@@ -185,8 +182,7 @@ export function useStyles() {
         borderRadius: radii.pill,
       },
       badgeDraftText: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: palette.warningText,
       },
       badgeUpdated: {
@@ -196,8 +192,7 @@ export function useStyles() {
         borderRadius: radii.pill,
       },
       badgeUpdatedText: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: palette.brandNavy,
       },
       badgePending: {
@@ -210,8 +205,7 @@ export function useStyles() {
         borderRadius: radii.pill,
       },
       badgePendingText: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: palette.brandNavy,
       },
       badgeKind: {
@@ -223,8 +217,7 @@ export function useStyles() {
         borderRadius: radii.pill,
       },
       badgeKindText: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
       },
       metaText: {
         ...typography.bodySm,
@@ -232,15 +225,13 @@ export function useStyles() {
       },
       planTitle: {
         ...typography.titleSm,
-        fontWeight: "700",
-        color: palette.text,
+        color: palette.textHeading,
         lineHeight: 22,
         flex: 1,
       },
       updatedHint: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.brandNavy,
-        fontWeight: "600",
         marginTop: 4,
       },
       peopleRow: {
@@ -250,9 +241,8 @@ export function useStyles() {
         marginTop: 2,
       },
       peopleText: {
-        ...typography.bodySm,
+        ...typography.label,
         color: palette.text,
-        fontWeight: "600",
         flexShrink: 1,
       },
       peopleDate: {
@@ -277,9 +267,7 @@ export function useStyles() {
         borderRadius: radii.pill,
       },
       processingChipText: {
-        ...typography.label,
-        fontSize: 12,
-        fontWeight: "700",
+        ...typography.labelStrong,
       },
       shareRow: {
         flexDirection: "row",
@@ -295,9 +283,8 @@ export function useStyles() {
         minHeight: 32,
       },
       shareLinkText: {
-        ...typography.bodySm,
+        ...typography.labelStrong,
         color: palette.brand,
-        fontWeight: "700",
       },
     })
   );

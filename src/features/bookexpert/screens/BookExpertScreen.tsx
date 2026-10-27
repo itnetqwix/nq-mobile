@@ -5,17 +5,16 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
-import { EmptyState, ErrorState, MorphRefreshScrollSurface, SkeletonGroup, TrainerBrowseCardSkeleton } from "../../../components/ui";
+import { EmptyState, ErrorState, MorphRefreshScrollSurface, Pill, SearchBar, SkeletonGroup, TrainerBrowseCardSkeleton } from "../../../components/ui";
 import {
   FLASHLIST_PERF_DEFAULTS,
 } from "../../../lib/lists/flatListPerf";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { fetchOnlineUsers, fetchTrainersWithSlots } from "../../home/api/homeApi";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import { InstantLessonBookingWizardModal } from "../../instant-lesson/booking-wizard";
@@ -49,81 +48,43 @@ function useBookExpertStyles() {
   return useThemedStyles((colors) =>
     StyleSheet.create({
       root: { flex: 1, backgroundColor: colors.surface },
-      hero: {
+      header: {
         paddingHorizontal: space.md,
-        paddingTop: space.md,
+        paddingTop: space.sm,
         paddingBottom: space.sm,
-        backgroundColor: colors.surfaceElevated,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: colors.border,
-      },
-      heroTitle: { ...typography.titleMd, color: colors.headerTitle },
-      heroSub: { ...typography.bodySm, color: colors.textMuted, marginTop: 6, lineHeight: 20 },
-      searchHint: {
-        ...typography.caption,
-        color: colors.text,
-        paddingHorizontal: space.md,
-        paddingVertical: 6,
-        backgroundColor: colors.warningSubtle,
-      },
-      searchBar: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: colors.surfaceElevated,
-        paddingHorizontal: space.md,
-        paddingVertical: 10,
         gap: space.sm,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: colors.border,
       },
-      searchInput: {
-        flex: 1,
-        fontSize: typography.bodyMd.fontSize,
-        color: colors.text,
-        paddingVertical: 0,
-      },
+      searchRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+      searchGrow: { flex: 1 },
       filterBtn: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        borderWidth: 1,
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
+        borderRadius: radii.pill,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: colors.border,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: colors.surface,
+        backgroundColor: colors.surfaceMuted,
       },
       filterBtnActive: { backgroundColor: colors.brandNavy, borderColor: colors.brandNavy },
       filterBadge: {
         position: "absolute",
-        top: -4,
-        right: -4,
+        top: -space.xs,
+        right: -space.xs,
         minWidth: 18,
         height: 18,
-        borderRadius: 9,
+        borderRadius: radii.pill,
         backgroundColor: colors.danger,
         alignItems: "center",
         justifyContent: "center",
-        paddingHorizontal: 4,
+        paddingHorizontal: space.xs,
       },
-      filterBadgeText: { fontSize: 10, fontWeight: "700", color: colors.brandTextOn },
-      activeFiltersHint: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingHorizontal: space.md,
-        paddingVertical: 8,
-        backgroundColor: `${colors.brandNavy}08`,
-      },
-      activeFiltersText: { ...typography.bodySm, color: colors.brandNavy, fontWeight: "600" },
-      list: { padding: space.md, gap: space.sm },
-      listBanner: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        marginBottom: space.sm,
-        paddingVertical: 8,
-      },
-      listBannerText: { ...typography.bodySm, fontWeight: "600", color: colors.textSecondary, flex: 1 },
+      filterBadgeText: { ...typography.micro, color: colors.brandTextOn },
+      activeFilters: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start" },
+      hint: { ...typography.caption, color: colors.textMuted },
+      list: { paddingHorizontal: space.md, paddingTop: space.xs },
+      listBanner: { ...typography.captionStrong, color: colors.textMuted, marginBottom: space.smd },
+      separator: { height: space.md },
     })
   );
 }
@@ -310,57 +271,52 @@ export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferre
         onDismiss={() => setFiltersOpen(false)}
       />
 
-      <View style={styles.hero}>
-        <Text style={styles.heroTitle}>{t("bookExpert.heroTitle")}</Text>
-        <Text style={styles.heroSub}>{t("bookExpert.heroSub")}</Text>
-      </View>
+      <View style={styles.header}>
+        <View style={styles.searchRow}>
+          <SearchBar
+            value={search}
+            onChangeText={setSearch}
+            placeholder={t("bookExpert.searchPlaceholder")}
+            clearLabel={t("bookExpert.clearSearchA11y")}
+            style={styles.searchGrow}
+          />
+          <Pressable
+            accessibilityRole="button"
+            style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
+            onPress={() => setFiltersOpen(true)}
+            accessibilityLabel={t("bookExpert.openFiltersA11y")}
+          >
+            <Icon
+              name="options-outline"
+              size={20}
+              color={activeFilterCount > 0 ? themeColors.brandTextOn : themeColors.brandNavy}
+            />
+            {activeFilterCount > 0 && (
+              <View style={styles.filterBadge}>
+                <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+              </View>
+            )}
+          </Pressable>
+        </View>
 
-      <View style={styles.searchBar}>
-        <Icon name="search-outline" size={18} color={themeColors.textMuted} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder={t("bookExpert.searchPlaceholder")}
-          placeholderTextColor={themeColors.textMuted}
-          value={search}
-          onChangeText={setSearch}
-          returnKeyType="search"
-          autoCorrect={false}
-        />
-        {!!search && (
-          <Pressable onPress={() => setSearch("")} accessibilityLabel={t("bookExpert.clearSearchA11y")}>
-            <Icon name="close-circle" size={18} color={themeColors.textMuted} />
+        {activeFilterCount > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            style={styles.activeFilters}
+            onPress={() => setFiltersOpen(true)}
+          >
+            <Pill
+              tone="brand"
+              icon="options-outline"
+              label={t("bookExpert.filtersApplied", { count: activeFilterCount })}
+            />
           </Pressable>
         )}
-        <Pressable
-          style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
-          onPress={() => setFiltersOpen(true)}
-          accessibilityLabel={t("bookExpert.openFiltersA11y")}
-        >
-          <Icon
-            name="options-outline"
-            size={20}
-            color={activeFilterCount > 0 ? themeColors.brandTextOn : themeColors.brandNavy}
-          />
-          {activeFilterCount > 0 && (
-            <View style={styles.filterBadge}>
-              <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
-            </View>
-          )}
-        </Pressable>
+
+        {search.trim().length > 0 && search.trim().length < 2 && (
+          <Text style={styles.hint}>{t("bookExpert.searchMinHint")}</Text>
+        )}
       </View>
-
-      {activeFilterCount > 0 && (
-        <Pressable style={styles.activeFiltersHint} onPress={() => setFiltersOpen(true)}>
-          <Text style={styles.activeFiltersText}>
-            {t("bookExpert.filtersApplied", { count: activeFilterCount })}
-          </Text>
-          <Icon name="chevron-forward" size={16} color={themeColors.brandNavy} />
-        </Pressable>
-      )}
-
-      {search.trim().length > 0 && search.trim().length < 2 && (
-        <Text style={styles.searchHint}>{t("bookExpert.searchMinHint")}</Text>
-      )}
 
       {directoryLoading ? (
         <SkeletonGroup
@@ -412,15 +368,15 @@ export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferre
           onScroll={onScroll}
           scrollEventThrottle={scrollEventThrottle}
           {...FLASHLIST_PERF_DEFAULTS}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
           ListHeaderComponent={
-            <View style={styles.listBanner}>
-              <Icon name="people-outline" size={16} color={themeColors.brandNavy} />
-              <Text style={styles.listBannerText}>
+            mergedRows.length > 0 ? (
+              <Text style={styles.listBanner}>
                 {searchActive
                   ? t("bookExpert.resultsFor", { query: trimmed })
                   : t("bookExpert.coachCount", { count: mergedRows.length })}
               </Text>
-            </View>
+            ) : null
           }
           ListEmptyComponent={
             <EmptyState

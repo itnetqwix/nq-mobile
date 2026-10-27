@@ -21,6 +21,8 @@ import {
   type ViewStyle,
 } from "react-native";
 import Animated, {
+  FadeIn,
+  ZoomIn,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -165,6 +167,7 @@ export function Button({
           borderColor: palette.border,
           borderWidth: palette.border === "transparent" ? 0 : 1,
           height: sizing.height,
+          borderRadius: sizing.radius,
           paddingHorizontal: sizing.padX,
           opacity: isDisabled ? 0.55 : 1,
           alignSelf: fillsParent ? "stretch" : "flex-start",
@@ -173,9 +176,13 @@ export function Button({
       ]}
     >
       {success ? (
-        <Icon name="checkmark-circle" size={sizing.iconSize + 4} color={labelColor} />
+        <Animated.View entering={reduceMotion ? undefined : ZoomIn.springify().damping(12)}>
+          <Icon name="checkmark-circle" size={sizing.iconSize + 4} color={labelColor} />
+        </Animated.View>
       ) : loading ? (
-        <ActivityIndicator color={labelColor} />
+        <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(durations.fast)}>
+          <ActivityIndicator color={labelColor} />
+        </Animated.View>
       ) : (
         <View style={styles.content}>
           {leftIconElement ? (
@@ -258,11 +265,11 @@ function getVariantPalette(variant: ButtonVariant, c: AppColors) {
 
 const SIZE_MAP: Record<
   ButtonSize,
-  { height: number; padX: number; fontSize: number; iconSize: number }
+  { height: number; padX: number; fontSize: number; iconSize: number; radius: number }
 > = {
-  sm: { height: 36, padX: space.md, fontSize: 13, iconSize: 16 },
-  md: { height: 44, padX: space.md, fontSize: 15, iconSize: 18 },
-  lg: { height: 52, padX: space.lg, fontSize: 16, iconSize: 20 },
+  sm: { height: 36, padX: space.md, fontSize: 13, iconSize: 16, radius: radii.md },
+  md: { height: 44, padX: space.md, fontSize: 15, iconSize: 18, radius: radii.lg },
+  lg: { height: 52, padX: space.lg, fontSize: 16, iconSize: 20, radius: radii.lg },
 };
 
 const styles = StyleSheet.create({

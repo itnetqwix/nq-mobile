@@ -213,14 +213,13 @@ function useStyles() {
         paddingHorizontal: space.md,
         marginBottom: space.sm,
       },
-      stepOn: { ...typography.label, color: palette.brandNavy, fontWeight: "700" },
+      stepOn: { ...typography.labelStrong, color: palette.brandNavy },
       stepMuted: { ...typography.label, color: palette.textMuted },
       stepSep: { color: palette.textMuted, fontSize: 12 },
       sectionLabel: {
         ...typography.label,
         color: palette.textMuted,
         marginBottom: space.xs,
-        fontWeight: "600",
       },
       videoWrap: {
         marginHorizontal: space.md,
@@ -239,7 +238,7 @@ function useStyles() {
         borderRadius: radii.sm,
         backgroundColor: palette.mediaScrim,
       },
-      durationText: { color: palette.brandTextOn, fontSize: 12, fontWeight: "600" },
+      durationText: { color: palette.brandTextOn, ...typography.captionStrong },
       lead: {
         ...typography.bodySm,
         color: palette.textMuted,
@@ -286,7 +285,7 @@ function useStyles() {
         borderWidth: 1,
         borderColor: palette.border,
       },
-      thumbBtnText: { color: palette.brandNavy, fontWeight: "600", fontSize: 13 },
+      thumbBtnText: { color: palette.brandNavy, ...typography.label },
       footer: { paddingHorizontal: space.md, paddingTop: space.sm },
       continueBtn: {
         backgroundColor: palette.brandNavy,
@@ -294,7 +293,7 @@ function useStyles() {
         paddingVertical: 14,
         alignItems: "center",
       },
-      continueText: { color: palette.brandTextOn, fontWeight: "700", fontSize: 16 },
+      continueText: { color: palette.brandTextOn, ...typography.bodyLgStrong },
     })
   );
 }

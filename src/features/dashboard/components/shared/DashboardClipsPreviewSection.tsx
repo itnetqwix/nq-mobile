@@ -55,7 +55,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
   const previewPlaylist = useMemo<LockerViewerPlaylistItem[]>(
     () =>
       allClips
-        .map((clip) => {
+        .map((clip): LockerViewerPlaylistItem | null => {
           if (clipPlaybackStatusOf(clip) !== "ready") return null;
           const uri = getClipPlaybackUrl(clip);
           if (!uri) return null;
@@ -63,7 +63,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
             uri,
             title: String(clip.title ?? clip.file_name ?? t("locker.clipDefault")),
             clipId: clip._id != null ? String(clip._id) : undefined,
-            mode: "video" as const,
+            mode: "video",
           };
         })
         .filter((item): item is LockerViewerPlaylistItem => item != null),
@@ -245,9 +245,8 @@ function useStyles() {
         paddingHorizontal: 4,
       },
       statusOverlayText: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: "#fff",
-        fontWeight: "700",
         textAlign: "center",
         fontSize: 10,
       },
@@ -261,13 +260,12 @@ function useStyles() {
       },
       playIcon: { color: palette.brandAccent },
       caption: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.text,
         marginTop: 4,
-        fontWeight: "600",
         lineHeight: 15,
       },
-      link: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" },
+      link: { ...typography.captionStrong, color: palette.brandNavy },
       empty: {
         alignItems: "center",
         paddingVertical: space.lg,
@@ -279,7 +277,7 @@ function useStyles() {
       },
       emptyIcon: { color: palette.textMuted },
       emptyText: { ...typography.bodySm, color: palette.textMuted, textAlign: "center" },
-      emptyCta: { ...typography.label, color: palette.brandNavy, fontWeight: "700" },
+      emptyCta: { ...typography.labelStrong, color: palette.brandNavy },
       viewMoreBtn: {
         marginTop: space.sm,
         flexDirection: "row",
@@ -292,7 +290,7 @@ function useStyles() {
         borderColor: palette.border,
         backgroundColor: palette.surfaceElevated,
       },
-      viewMoreText: { ...typography.label, color: palette.brandNavy, fontWeight: "700" },
+      viewMoreText: { ...typography.labelStrong, color: palette.brandNavy },
     })
   );
 }

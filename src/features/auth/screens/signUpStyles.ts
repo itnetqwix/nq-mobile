@@ -14,38 +14,16 @@ export function useSignUpStyles() {
         borderColor: palette.brandAccent,
       },
       referralBannerText: {
-        ...typography.bodySm,
+        ...typography.label,
         color: palette.brandNavy,
-        fontWeight: "600",
       },
       brand: { alignItems: "center", marginTop: space.xs },
-      stepRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        flexWrap: "nowrap",
-        gap: 2,
-        marginVertical: space.sm,
-      },
-      pill: {
-        flexShrink: 1,
-        minWidth: 0,
-        paddingHorizontal: 6,
-        paddingVertical: 5,
-        borderRadius: radii.pill,
-        backgroundColor: palette.surfaceElevated,
-        borderWidth: 1,
-        borderColor: palette.border,
-      },
-      pillActive: {
-        backgroundColor: palette.brandAccentSubtle,
-        borderColor: palette.brandAccent,
-      },
-      pillDone: { borderColor: palette.success },
-      pillText: { fontSize: 10, fontWeight: "600", color: palette.textMuted },
-      pillTextActive: { color: palette.brandNavy },
+      progressWrap: { gap: space.sm, marginVertical: space.sm },
+      progressHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
+      progressStep: { ...typography.captionStrong, color: palette.textMuted },
+      progressLabel: { ...typography.subtitle, color: palette.textHeading },
       sectionLabel: {
-        fontSize: 14,
-        fontWeight: "600",
+        ...typography.bodyMdStrong,
         marginBottom: space.sm,
         color: palette.text,
       },
@@ -56,9 +34,8 @@ export function useSignUpStyles() {
         flexWrap: "wrap",
       },
       categoryHint: {
-        fontSize: 13,
+        ...typography.bodySm,
         color: palette.textMuted,
-        lineHeight: 18,
         marginBottom: space.sm,
       },
       categoryPickerScroll: {
@@ -71,9 +48,10 @@ export function useSignUpStyles() {
       chip: {
         flex: 1,
         minWidth: 120,
-        paddingVertical: 14,
-        paddingHorizontal: 14,
-        borderRadius: radii.md,
+        paddingVertical: space.md,
+        paddingHorizontal: space.md,
+        gap: space.sm,
+        borderRadius: radii.xl,
         borderWidth: 1,
         borderColor: palette.border,
         backgroundColor: palette.surfaceElevated,
@@ -86,7 +64,7 @@ export function useSignUpStyles() {
       chipDisabled: {
         opacity: 0.4,
       },
-      chipText: { color: palette.text, fontWeight: "600" },
+      chipText: { ...typography.subtitle, color: palette.text },
       chipTextSelected: { color: palette.brandAccent },
       tcpaRow: {
         flexDirection: "row",
@@ -95,10 +73,9 @@ export function useSignUpStyles() {
         marginVertical: space.md,
       },
       tcpaText: {
+        ...typography.bodySm,
         flex: 1,
-        fontSize: 13,
         color: palette.textMuted,
-        lineHeight: 18,
       },
       backLink: {
         flexDirection: "row",
@@ -107,14 +84,14 @@ export function useSignUpStyles() {
         marginBottom: space.sm,
       },
       back: { marginTop: space.lg, alignItems: "center" },
-      link: { color: palette.brandAccent, fontWeight: "600" },
+      link: { ...typography.label, color: palette.brandAccent },
       ssoVerified: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.sm,
         marginBottom: space.sm,
       },
-      ssoVerifiedText: { color: palette.success, fontWeight: "600", fontSize: 14 },
+      ssoVerifiedText: { color: palette.success, ...typography.bodyMdStrong },
       ssoAvatarRow: {
         flexDirection: "row",
         alignItems: "center",
@@ -122,10 +99,9 @@ export function useSignUpStyles() {
         marginBottom: space.xs,
       },
       ssoAvatarHint: {
+        ...typography.bodySm,
         flex: 1,
-        fontSize: 13,
         color: palette.textMuted,
-        lineHeight: 18,
       },
     })
   );

@@ -83,7 +83,7 @@ export function MonthYearDobField({
 
   return (
     <View style={styles.wrap}>
-      <Text style={[typography.labelMd, { color: c.textSecondary, marginBottom: space.xs }]}>
+      <Text style={[typography.label, { color: c.textSecondary, marginBottom: space.xs }]}>
         {label ?? t("auth.dateOfBirth", { defaultValue: "Date of birth" })}
         {required ? <Text style={{ color: c.danger }}> *</Text> : null}
       </Text>

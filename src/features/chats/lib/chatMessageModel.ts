@@ -8,6 +8,7 @@ export type ChatMessage = {
   receiverId: string;
   content: string;
   type: string;
+  conversationId?: string;
   mediaUrl?: string | null;
   status?: "sent" | "delivered" | "read" | "sending" | "failed";
   pending?: boolean;

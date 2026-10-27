@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.sm },
   textCol: { flex: 1, minWidth: 0 },
-  title: { ...typography.caption, fontWeight: "700" },
+  title: { ...typography.captionStrong },
   preview: { ...typography.caption, marginTop: 2 },
   collapsed: {
     flexDirection: "row",
@@ -87,5 +87,5 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     borderWidth: 1,
   },
-  collapsedText: { ...typography.caption, fontWeight: "600", flex: 1 },
+  collapsedText: { ...typography.captionStrong, flex: 1 },
 });

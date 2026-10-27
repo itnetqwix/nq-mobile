@@ -369,7 +369,7 @@ function useStyles() {
       shareOptionIconInfo: { backgroundColor: palette.infoSubtle },
       shareOptionIconSuccess: { backgroundColor: palette.successSubtle },
       shareOptionMeta: { flex: 1 },
-      shareOptionTitle: { ...typography.bodyMd, fontWeight: "700", color: palette.text },
+      shareOptionTitle: { ...typography.bodyMdStrong, color: palette.text },
       shareOptionSub: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
       dividerRow: {
         flexDirection: "row",

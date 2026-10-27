@@ -58,7 +58,7 @@ export type HomeStackParamList = {
   ShellSurface: {
     surfaceId: ShellSurfaceRouteId;
     /** Deep-link into the wallet stack (e.g. Add funds from booking). */
-    walletScreen?: "WalletTopUp" | "WalletSecurity";
+    walletScreen?: "WalletTopUp" | "WalletSecurity" | "PointsActivity";
     walletParams?: { suggestedAmount?: number };
   };
   TransactionDetail: { bookingId?: string; ledgerEntryId?: string };

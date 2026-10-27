@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { Icon, type IconName } from "@/components/ui";
+import { haptics } from "../../../lib/haptics";
 
 export type HomeCategoryChip = {
   id: string;
@@ -47,10 +48,13 @@ export function HomeCategoryChipsRow({ items, selectedId, onSelect }: Props) {
                 pressed && { opacity: 0.9 },
               ]}
               onPress={() => {
+                if (!active) haptics.select();
                 if (item.id === "__all__") onSelect(null);
                 else onSelect(item.id);
               }}
+              hitSlop={{ top: 4, bottom: 4 }}
               accessibilityRole="button"
+              accessibilityLabel={item.label}
               accessibilityState={{ selected: active }}
             >
               <View
@@ -128,9 +132,8 @@ function useStyles() {
         backgroundColor: "rgba(255,255,255,0.18)",
       },
       label: {
-        ...typography.caption,
+        ...typography.captionStrong,
         fontSize: 12,
-        fontWeight: "600",
         color: palette.textSecondary,
         flexShrink: 1,
       },

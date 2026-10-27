@@ -1,16 +1,9 @@
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { ActivityIndicator } from "react-native";
+import { GroupedRows, ListRow, Sheet } from "../../../components/ui";
 import { haptics } from "../../../lib/haptics";
+import { space, useThemeColors } from "../../../theme";
 import { setMuteUntil } from "../api/notificationsPrefsApi";
-import { Icon } from "@/components/ui";
 
 type Option = {
   id: string;
@@ -55,7 +48,6 @@ type Props = {
 
 export function MuteForSheet({ visible, onClose, onApplied }: Props) {
   const c = useThemeColors();
-  const styles = useMuteForStyles();
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const handlePick = async (opt: Option) => {
@@ -74,75 +66,27 @@ export function MuteForSheet({ visible, onClose, onApplied }: Props) {
   };
 
   return (
-    <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={styles.sheet}>
-        <View style={styles.handle} />
-        <Text style={[typography.titleMd, styles.title]}>Mute notifications</Text>
-        <Text style={[typography.bodySm, styles.description]}>
-          We'll keep delivering urgent calls and session-starting alerts.
-        </Text>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Mute notifications"
+      description="We'll keep delivering urgent calls and session-starting alerts."
+      showClose
+    >
+      <GroupedRows inset={space.md + 40 + space.md}>
         {OPTIONS.map((opt) => (
-          <Pressable
+          <ListRow
             key={opt.id}
-            onPress={() => void handlePick(opt)}
-            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-            disabled={busyId !== null}
-          >
-            <Icon name="moon-outline" size={18} color={c.brandAccent} />
-            <Text style={[typography.bodyMd, styles.rowLabel]}>{opt.label}</Text>
-            {busyId === opt.id ? (
-              <ActivityIndicator color={c.brandAccent} size="small" />
-            ) : (
-              <Icon name="chevron-forward" size={18} color={c.textMuted} />
-            )}
-          </Pressable>
+            icon="moon-outline"
+            title={opt.label}
+            haptic="none"
+            onPress={busyId === null ? () => void handlePick(opt) : undefined}
+            rightAdornment={
+              busyId === opt.id ? <ActivityIndicator color={c.brandAccent} size="small" /> : undefined
+            }
+          />
         ))}
-      </View>
-    </Modal>
-  );
-}
-
-function useMuteForStyles() {
-  return useThemedStyles((palette) =>
-    StyleSheet.create({
-      backdrop: {
-        ...StyleSheet.absoluteFillObject,
-        backgroundColor: palette.scrim,
-      },
-      sheet: {
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        borderTopLeftRadius: radii.xl,
-        borderTopRightRadius: radii.xl,
-        padding: 18,
-        paddingBottom: 30,
-        backgroundColor: palette.surfaceElevated,
-      },
-      handle: {
-        alignSelf: "center",
-        width: 44,
-        height: 4,
-        borderRadius: 2,
-        backgroundColor: palette.neutral300,
-        marginBottom: 14,
-      },
-      title: { color: palette.text, marginBottom: 4 },
-      description: { color: palette.textMuted, marginBottom: space.md },
-      row: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingVertical: 14,
-        paddingHorizontal: 14,
-        borderRadius: radii.md,
-        borderWidth: StyleSheet.hairlineWidth,
-        marginBottom: 8,
-        borderColor: palette.border,
-      },
-      rowPressed: { opacity: 0.7 },
-      rowLabel: { color: palette.text, flex: 1, marginLeft: 12 },
-    })
+      </GroupedRows>
+    </Sheet>
   );
 }

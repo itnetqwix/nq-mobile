@@ -33,7 +33,7 @@ export function TrainerProfileSection({
         padding: space.md,
       },
       meta: { flex: 1, minWidth: 0 },
-      name: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
+      name: { ...typography.titleSm, color: palette.text },
       role: { ...typography.bodySm, color: palette.textMuted, marginTop: 4 },
       settingsLink: {
         flexDirection: "row",
@@ -45,7 +45,6 @@ export function TrainerProfileSection({
       settingsText: {
         ...typography.label,
         color: palette.sidebarActive,
-        fontWeight: "600",
       },
       toggleWrap: {
         paddingHorizontal: space.md,

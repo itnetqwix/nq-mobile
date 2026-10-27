@@ -36,6 +36,7 @@ import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import { Button } from "../../../components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../lib/haptics";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import {
   introSlideAccents,
   introSplashAccent,
@@ -56,12 +57,10 @@ type Props = {
   persistOnSkip?: boolean;
 };
 
-export function IntroOnboardingScreen({
-  onGetStarted,
-  persistOnSkip = true,
-}: Props) {
+export function IntroOnboardingScreen({ onGetStarted }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const reduceMotion = useReduceMotion();
   const styles = useIntroOnboardingStyles();
   const insets = useSafeAreaInsets();
   const { width: pageWidth } = useWindowDimensions();
@@ -107,21 +106,17 @@ export function IntroOnboardingScreen({
     scrollToPage(pageRef.current + 1);
   }, [clearAutoTimer, finish, lastPage, scrollToPage]);
 
-  const onSkip = useCallback(() => {
-    if (!persistOnSkip) {
-      finish();
-      return;
-    }
-    finish();
-  }, [finish, persistOnSkip]);
+  const onSkip = finish;
 
   const scheduleAutoAdvance = useCallback(() => {
     clearAutoTimer();
-    if (pageRef.current >= lastPage) return;
+    // Auto-advancing slides can't be paused by people using reduce-motion /
+    // assistive tech, so they advance manually with the Continue button.
+    if (reduceMotion || pageRef.current >= lastPage) return;
     autoTimerRef.current = setTimeout(() => {
       scrollToPage(pageRef.current + 1);
     }, INTRO_SLIDE_DURATION_MS);
-  }, [clearAutoTimer, lastPage, scrollToPage]);
+  }, [clearAutoTimer, lastPage, reduceMotion, scrollToPage]);
 
   useEffect(() => {
     pageRef.current = page;
@@ -134,13 +129,13 @@ export function IntroOnboardingScreen({
 
   useEffect(() => {
     progress.value = 0;
-    if (page < lastPage) {
+    if (page < lastPage && !reduceMotion) {
       progress.value = withTiming(1, {
         duration: INTRO_SLIDE_DURATION_MS,
         easing: Easing.linear,
       });
     }
-  }, [page, lastPage, progress]);
+  }, [page, lastPage, progress, reduceMotion]);
 
   const progressStyle = useAnimatedStyle(() => ({
     width: trackWidth.value * progress.value,
@@ -159,6 +154,7 @@ export function IntroOnboardingScreen({
       if (clamped !== pageRef.current) {
         clearAutoTimer();
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+        haptics.select();
         pageRef.current = clamped;
         setPage(clamped);
       }
@@ -199,7 +195,9 @@ export function IntroOnboardingScreen({
           <Pressable
             onPress={onSkip}
             hitSlop={12}
-            style={styles.skipBtn}
+            disabled={page >= lastPage}
+            style={[styles.skipBtn, page >= lastPage && { opacity: 0 }]}
+            importantForAccessibility={page >= lastPage ? "no-hide-descendants" : "auto"}
             accessibilityRole="button"
             accessibilityLabel={t("intro.skip", { defaultValue: "Skip" })}
           >
@@ -221,6 +219,7 @@ export function IntroOnboardingScreen({
           extraData={page}
           onScroll={onScroll}
           scrollEventThrottle={16}
+          onScrollBeginDrag={clearAutoTimer}
           onMomentumScrollEnd={onScrollEnd}
           getItemLayout={(_, index) => ({
             length: pageWidth,
@@ -414,11 +413,13 @@ function useIntroOnboardingStyles() {
         paddingVertical: space.sm,
       },
       skipBtn: {
+        minHeight: 44,
+        justifyContent: "center",
         paddingHorizontal: space.sm,
         paddingVertical: space.xs,
         borderRadius: radii.pill,
       },
-      skip: { ...typography.bodySm, fontWeight: "700" },
+      skip: { ...typography.labelStrong },
       pager: { flex: 1 },
       page: { flex: 1, justifyContent: "center" },
       hero: {
@@ -503,11 +504,10 @@ function useIntroOnboardingStyles() {
         paddingVertical: 6,
         borderRadius: radii.pill,
       },
-      badgeText: { ...typography.caption, fontWeight: "800", letterSpacing: 0.3 },
+      badgeText: { ...typography.captionStrong, letterSpacing: 0.3 },
       title: {
         ...typography.titleLg,
         textAlign: "center",
-        fontWeight: "800",
         letterSpacing: -0.3,
       },
       body: {

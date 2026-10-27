@@ -33,12 +33,13 @@ export function BackButton({ onPress, accessibilityLabel, size = 40 }: BackButto
       <View
         style={[
           styles.circle,
-          { width: size, height: size, borderRadius: Math.min(radii.pill, size / 2), backgroundColor: c.surfaceMuted },
+          { width: size, height: size, borderRadius: Math.min(radii.pill, size / 2), backgroundColor: c.surfaceElevated, borderColor: c.border },
         ]}
       >
         <Icon
           name="chevron-back"
           size={22}
+          strokeWidth={2.2}
           color={c.text}
           style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
         />
@@ -55,5 +56,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pressed: { opacity: 0.6 },
-  circle: { alignItems: "center", justifyContent: "center" },
+  circle: { alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth },
 });

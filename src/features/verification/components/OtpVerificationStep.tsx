@@ -173,7 +173,7 @@ function useStyles() {
         borderColor: c.border,
       },
       destinationLabel: { ...typography.label, color: c.textMuted, marginBottom: 4 },
-      destination: { ...typography.bodyMd, color: c.text, fontWeight: "600" },
+      destination: { ...typography.bodyMdStrong, color: c.text },
     })
   );
 }

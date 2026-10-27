@@ -20,13 +20,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useState } from "react";
 import { FlashList } from "@shopify/flash-list";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeInDown, FadeOutLeft, LinearTransition } from "react-native-reanimated";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import {
   ConfirmSheet,
   EmptyState,
+  IconTile,
   MorphRefreshScrollSurface,
   PaymentMethodRowSkeleton,
   Pill,
+  PressableScale,
   SkeletonGroup,
 } from "../../../components/ui";
 import {
@@ -34,7 +38,7 @@ import {
 } from "../../../lib/lists/flatListPerf";
 import { notify } from "../../../lib/ui/notify";
 import { paymentBrandColors } from "../../../theme/brandColors";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { durations, radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
 import {
   deleteSavedPaymentMethod,
@@ -104,6 +108,7 @@ function PaymentRow({
   const styles = usePaymentMethodStyles();
   const c = useThemeColors();
   const { t  } = useAppTranslation();
+  const reduceMotion = useReduceMotion();
   const isWallet = !!method.walletType;
   const iconName: IconName = isWallet
     ? method.walletType === "apple_pay"
@@ -123,13 +128,20 @@ function PaymentRow({
       : null;
 
   return (
-    <View style={styles.row}>
+    <Animated.View
+      style={styles.row}
+      entering={reduceMotion ? undefined : FadeInDown.duration(durations.slow)}
+      exiting={reduceMotion ? undefined : FadeOutLeft.duration(durations.base)}
+      layout={reduceMotion ? undefined : LinearTransition.duration(durations.base)}
+    >
       <View style={[styles.brandBox, { backgroundColor: brandColor(method.brand) }]}>
         <Icon name={iconName} size={22} color={c.brandTextOn} />
       </View>
       <View style={styles.rowInfo}>
         <View style={styles.rowTitleLine}>
-          <Text style={styles.brandText}>{label}</Text>
+          <Text style={styles.brandText} numberOfLines={1}>
+            {label}
+          </Text>
           {method.isDefault ? (
             <Pill label={t("wallet.cards.default")} tone="success" />
           ) : null}
@@ -139,25 +151,25 @@ function PaymentRow({
       </View>
       <View style={styles.rowActions}>
         {!method.isDefault ? (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel={t("wallet.cards.makeDefault")}
             onPress={() => onMakeDefault(method.id)}
-            style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
+            style={styles.iconBtn}
           >
             <Icon name="star-outline" size={18} color={c.iconPrimary} />
-          </Pressable>
+          </PressableScale>
         ) : null}
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={t("wallet.cards.remove")}
           onPress={() => onRemove(method.id, !!method.isDefault)}
-          style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
+          style={styles.iconBtn}
         >
           <Icon name="trash-outline" size={18} color={c.danger} />
-        </Pressable>
+        </PressableScale>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -172,20 +184,20 @@ function usePaymentMethodStyles() {
         gap: space.sm,
         padding: space.md,
         marginBottom: space.sm,
-        borderRadius: radii.md,
-        borderWidth: 1,
+        borderRadius: radii.xl,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: c.border,
         backgroundColor: c.brandSubtle,
       },
-      addCardTitle: { ...typography.bodyMd, fontWeight: "700", color: c.text },
+      addCardTitle: { ...typography.bodyMdStrong, color: c.text },
       addCardSub: { ...typography.caption, color: c.textMuted, marginTop: 2 },
       row: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.md,
         padding: space.md,
-        borderRadius: radii.md,
-        borderWidth: 1,
+        borderRadius: radii.xl,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: c.border,
         backgroundColor: c.surfaceElevated,
         marginBottom: space.sm,
@@ -197,13 +209,19 @@ function usePaymentMethodStyles() {
         alignItems: "center",
         justifyContent: "center",
       },
-      rowInfo: { flex: 1, gap: 2 },
-      rowTitleLine: { flexDirection: "row", alignItems: "center", gap: space.sm },
-      brandText: { ...typography.bodyMd, fontWeight: "700", color: c.text },
+      rowInfo: { flex: 1, minWidth: 0, gap: 2 },
+      rowTitleLine: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space.sm },
+      brandText: { ...typography.bodyMdStrong, color: c.text, flexShrink: 1 },
       last4: { ...typography.bodySm, color: c.text, letterSpacing: 1 },
       meta: { ...typography.caption, color: c.textMuted, marginTop: 2 },
       rowActions: { flexDirection: "row", gap: space.xs },
-      iconBtn: { padding: 8 },
+      iconBtn: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        alignItems: "center",
+        justifyContent: "center",
+      },
       center: { flex: 1, alignItems: "center", justifyContent: "center" },
     })
   );
@@ -332,12 +350,13 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
           <PaymentRow method={item} onMakeDefault={handleMakeDefault} onRemove={handleRemove} />
         )}
         ListHeaderComponent={
-          <Pressable
-            style={({ pressed }) => [styles.addCardRow, pressed && { opacity: 0.9 }]}
+          <PressableScale
+            style={styles.addCardRow}
             onPress={() => void handleAddCard()}
             disabled={saveCardBusy}
+            accessibilityRole="button"
           >
-            <Icon name="add-circle-outline" size={22} color={c.brandNavy} />
+            <IconTile name="add-circle-outline" size="md" solid />
             <View style={{ flex: 1 }}>
               <Text style={styles.addCardTitle}>
                 {t("wallet.cards.addCard", { defaultValue: "Add a card" })}
@@ -348,8 +367,12 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
                 })}
               </Text>
             </View>
-            <Icon name="chevron-forward" size={18} color={c.textMuted} />
-          </Pressable>
+            {saveCardBusy ? (
+              <ActivityIndicator size="small" color={c.brandAccent} />
+            ) : (
+              <Icon name="chevron-forward" size={18} color={c.textMuted} />
+            )}
+          </PressableScale>
         }
         ListEmptyComponent={
           <EmptyState

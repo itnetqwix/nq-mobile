@@ -93,15 +93,6 @@ export function MyLibrarySubmissionsScreen() {
 
   const toolbar = (
     <View style={styles.toolbar}>
-      <Text style={styles.headline}>
-        {t("librarySubmissions.title", { defaultValue: "Library submissions" })}
-      </Text>
-      <Text style={styles.subline}>
-        {t("librarySubmissions.subtitle", {
-          defaultValue:
-            "Track every clip you've submitted to the NetQwix master library.",
-        })}
-      </Text>
       <View style={styles.filterRow}>
         {([
           ["all", t("librarySubmissions.filterAll", { defaultValue: "All" }), rows.length] as const,
@@ -344,8 +335,6 @@ function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       toolbar: { gap: space.xs, paddingTop: space.xs },
-      headline: { ...typography.titleMd, color: palette.text },
-      subline: { ...typography.caption, color: palette.textMuted },
       filterRow: {
         flexDirection: "row",
         gap: 6,
@@ -384,7 +373,7 @@ function useStyles() {
         justifyContent: "center",
       },
       countDotOn: { backgroundColor: palette.surfaceElevated },
-      countDotText: { fontSize: 10, fontWeight: "700", color: palette.text },
+      countDotText: { ...typography.micro, color: palette.text },
       countDotTextOn: { color: palette.brandNavy },
       card: {
         flexDirection: "row",
@@ -410,7 +399,7 @@ function useStyles() {
         backgroundColor: palette.brandSubtle,
       },
       body: { flex: 1, gap: 4, minWidth: 0 },
-      title: { ...typography.bodyMd, fontWeight: "700", color: palette.text },
+      title: { ...typography.bodyMdStrong, color: palette.text },
       statusPill: {
         alignSelf: "flex-start",
         flexDirection: "row",
@@ -420,7 +409,7 @@ function useStyles() {
         paddingVertical: 3,
         borderRadius: radii.pill,
       },
-      statusPillText: { fontSize: 11, fontWeight: "800" },
+      statusPillText: { ...typography.micro },
       metaLine: { ...typography.caption, color: palette.textMuted },
       reasonBox: {
         flexDirection: "row",
@@ -438,7 +427,7 @@ function useStyles() {
         gap: 4,
         marginTop: 4,
       },
-      inlineLinkText: { fontSize: 12, fontWeight: "700" },
+      inlineLinkText: { ...typography.captionStrong },
     })
   );
 }

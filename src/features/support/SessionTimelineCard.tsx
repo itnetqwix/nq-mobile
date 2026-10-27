@@ -120,15 +120,13 @@ function useStyles() {
       chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 4 },
       row: { flexDirection: "row", gap: space.sm },
       rowLabel: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.textMuted,
-        fontWeight: "600",
         minWidth: 108,
       },
       rowValue: { ...typography.caption, color: palette.text, flex: 1 },
       sectionLabel: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: palette.text,
         marginTop: space.xs,
       },

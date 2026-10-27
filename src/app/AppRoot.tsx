@@ -58,6 +58,7 @@ import { AppErrorBoundary } from "../components/system/AppErrorBoundary";
 import { AppBootstrapGate } from "../components/splash";
 import { whenSplashCalm } from "../components/splash/splashHandoff";
 import { LazyStripeProvider } from "./LazyStripeProvider";
+import { PlanSheetProvider } from "../features/plans/PlanSheetContext";
 import { DeferredNavigation } from "./DeferredNavigation";
 import { LogRocketAuthBridge } from "./LogRocketAuthBridge";
 import { ClarityAuthBridge } from "./ClarityAuthBridge";
@@ -198,6 +199,7 @@ export function AppRoot() {
                         <ChatBadgeBridge />
                         <SessionBookingProvider>
                           <InstantLessonProvider onNavigateToMeeting={navigateToMeeting}>
+                            <PlanSheetProvider>
                             <CoachMarkProvider>
                             <TourProvider>
                               <NetworkStatusBanner />
@@ -209,6 +211,7 @@ export function AppRoot() {
                               <ClarityAuthBridge />
                             </TourProvider>
                             </CoachMarkProvider>
+                            </PlanSheetProvider>
                           </InstantLessonProvider>
                         </SessionBookingProvider>
                       </NotificationProvider>

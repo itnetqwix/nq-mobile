@@ -51,8 +51,7 @@ function useStyles() {
         backgroundColor: c.warningSubtle,
       },
       label: {
-        ...typography.bodySm,
-        fontWeight: "600",
+        ...typography.label,
         color: c.textMuted,
       },
       labelUrgent: {

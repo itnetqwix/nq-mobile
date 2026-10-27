@@ -24,8 +24,8 @@ import { radii, space, useThemeColors, useThemedStyles } from "../../theme";
 
 function openLegal(slug: CmsLegalSlug) {
   if (!navigationRef.isReady()) return;
-  navigationRef.navigate(
-    "Main" as never,
+  (navigationRef as any).navigate(
+    "Main",
     {
       screen: "Tabs",
       params: {
@@ -35,7 +35,7 @@ function openLegal(slug: CmsLegalSlug) {
           params: { slug },
         },
       },
-    } as never
+    }
   );
 }
 

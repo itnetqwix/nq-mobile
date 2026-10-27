@@ -89,7 +89,7 @@ function useStyles() {
         backgroundColor: c.border,
       },
       meta: { flex: 1, gap: 2 },
-      title: { ...typography.bodyMd, fontWeight: "600", color: c.text },
+      title: { ...typography.bodyMdStrong, color: c.text },
       category: { ...typography.caption, color: c.textMuted },
     })
   );

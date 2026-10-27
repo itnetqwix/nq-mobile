@@ -38,12 +38,11 @@ export function createTrainerDashboardStyles(palette: AppColors) {
       gap: space.md,
     },
     flex1: { flex: 1, minWidth: 0 },
-    welcome: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
+    welcome: { ...typography.titleSm, color: palette.text },
     role: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
     sectionLink: {
-      ...typography.caption,
+      ...typography.captionStrong,
       color: palette.brandNavy,
-      fontWeight: "700",
     },
     divider: {
       height: StyleSheet.hairlineWidth,
@@ -78,9 +77,8 @@ export function createTrainerDashboardStyles(palette: AppColors) {
       borderColor: palette.border,
     },
     traineeName: {
-      ...typography.caption,
+      ...typography.captionStrong,
       color: palette.text,
-      fontWeight: "600",
       textAlign: "center",
       marginTop: space.sm,
       width: "100%",

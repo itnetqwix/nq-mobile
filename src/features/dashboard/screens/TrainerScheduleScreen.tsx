@@ -600,7 +600,7 @@ function useStyles() {
         borderColor: c.border,
         gap: space.sm,
       },
-      tzTitle: { ...typography.titleSm, color: c.brandNavy, fontWeight: "800" },
+      tzTitle: { ...typography.titleSm, color: c.brandNavy },
       tzTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
       tzHint: { ...typography.bodySm, color: c.textMuted },
       tzChip: {
@@ -612,7 +612,7 @@ function useStyles() {
         paddingHorizontal: 12,
         paddingVertical: 12,
       },
-      tzChipText: { ...typography.bodySm, fontWeight: "600", color: c.brandNavy, flex: 1 },
+      tzChipText: { ...typography.label, color: c.brandNavy, flex: 1 },
 
       dayCard: {
         backgroundColor: c.surfaceElevated,
@@ -627,10 +627,9 @@ function useStyles() {
         ...typography.titleSm,
         color: c.brandNavy,
         textTransform: "capitalize",
-        fontWeight: "800",
       },
       addBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4 },
-      addBtnText: { ...typography.bodySm, fontWeight: "700", color: c.brandNavy },
+      addBtnText: { ...typography.labelStrong, color: c.brandNavy },
       dayEmpty: { ...typography.bodySm, fontStyle: "italic", color: c.textMuted, paddingVertical: 6 },
 
       slotRow: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -644,7 +643,7 @@ function useStyles() {
         paddingVertical: 8,
         flex: 1,
       },
-      timeChipText: { ...typography.bodySm, fontWeight: "600", color: c.brandNavy },
+      timeChipText: { ...typography.label, color: c.brandNavy },
       toLabel: { ...typography.caption, color: c.textMuted, paddingHorizontal: 2 },
       removeBtn: { padding: 2 },
 
@@ -668,8 +667,7 @@ function useStyles() {
       pickerRow: { flexDirection: "row", gap: 12 },
       pickerCol: { flex: 1 },
       pickerColTitle: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: c.textMuted,
         textAlign: "center",
         marginBottom: 4,
@@ -689,7 +687,7 @@ function useStyles() {
         paddingVertical: 12,
         alignItems: "center",
       },
-      pickerCancelText: { ...typography.bodyMd, fontWeight: "700", color: c.textSecondary },
+      pickerCancelText: { ...typography.bodyMdStrong, color: c.textSecondary },
       pickerConfirm: {
         flex: 1,
         backgroundColor: c.brandNavy,
@@ -697,7 +695,7 @@ function useStyles() {
         paddingVertical: 12,
         alignItems: "center",
       },
-      pickerConfirmText: { ...typography.bodyMd, fontWeight: "700", color: c.brandTextOn },
+      pickerConfirmText: { ...typography.bodyMdStrong, color: c.brandTextOn },
       modeLink: {
         flexDirection: "row",
         alignItems: "center",
@@ -705,7 +703,7 @@ function useStyles() {
         alignSelf: "flex-start",
         paddingVertical: space.xs,
       },
-      modeLinkText: { ...typography.bodySm, fontWeight: "700", color: c.brandNavy },
+      modeLinkText: { ...typography.labelStrong, color: c.brandNavy },
       painterHint: { ...typography.caption, color: c.textMuted, marginBottom: 4 },
     })
   );

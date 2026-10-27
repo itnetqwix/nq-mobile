@@ -324,8 +324,6 @@
     "activitySub": "Top-ups and payments",
     "pinSet": "PIN is set",
     "pinNotSet": "Set your wallet PIN",
-    "addFundsSecurely": "Add funds securely",
-    "addFundsSecurelySub": "Pay with debit or credit card via Stripe. Funds appear in your wallet for faster checkout.",
     "amountUsd": "Amount (USD)",
     "shortfallHint": "Add at least ${{amount}} to cover your booking.",
     "validAmount": "Enter a valid amount",
@@ -386,8 +384,6 @@
     "timezoneError": "Could not save timezone."
   },
   "faq": {
-    "heroTitle": "Help & FAQ",
-    "heroSub": "Answers to common questions about lessons, video calls, payments, and chat.",
     "askTitle": "Still need help?",
     "askSub": "Ask us on {{email}} — fill in the form below and we will email you back.",
     "topic": "Topic",
@@ -782,8 +778,6 @@
     "previewUnavailable": "Preview not available for this file."
   },
   "support": {
-    "heroTitle": "Contact NetQwix",
-    "heroSub": "Have a question about booking, lessons, payments, or your account? Our support team typically replies within one business day (Mon–Fri).",
     "tipsTitle": "Before you write",
     "tipsBody": "• Instant lessons: both sides must tap Join within 2 minutes.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
     "altTitle": "Report a Technical issue / Request a refund",
@@ -900,8 +894,6 @@
     "noInvitationsYet": "No invitations sent yet"
   },
   "transactions": {
-    "bookingHistory": "Booking history",
-    "pageSub": "Session payments and receipts. Manage your wallet from the wallet icon on Home.",
     "sessionWith": "Session with {{name}}",
     "sessionDefault": "Session",
     "emptyTitle": "No booking history",
@@ -969,7 +961,6 @@
     "remove": "Remove",
     "errorGeneric": "Something went wrong.",
     "openChatError": "Could not open chat.",
-    "pageTitle": "NQ Community",
     "pageSub": "지금 {{online}}명 활동 중 · 멤버 {{members}}명",
     "inviteFriends": "초대",
     "statOnline": "온라인",
@@ -1023,8 +1014,6 @@
     "nudgeFailed": "Could not send nudge."
   },
   "bookExpert": {
-    "heroTitle": "Book an expert",
-    "heroSub": "Browse experts, filter by sport, rating, and price — tap an expert for full profile and reviews.",
     "searchPlaceholder": "Search by name…",
     "clearSearchA11y": "Clear search",
     "openFiltersA11y": "Open filters",
@@ -1343,5 +1332,64 @@
     "emptyFilteredTitle": "일치하는 리뷰가 없어요",
     "emptyFilteredBody": "다른 필터로 더 많은 리뷰를 확인해 보세요.",
     "filterStarA11y": "{{star}}점 리뷰: {{count}}개"
+  },
+  "points": {
+    "balance": "포인트 잔액",
+    "redeemHint": "포인트를 지갑 크레딧으로 교환하세요.",
+    "redeemCta": "{{block}}포인트 교환",
+    "howToEarn": "적립 방법",
+    "history": "최근 활동",
+    "redeemSuccessTitle": "교환 완료",
+    "redeemSuccessBody": "{{points}}포인트가 지갑의 ${{dollars}}로 전환되었습니다.",
+    "errorTitle": "포인트",
+    "needMore": "교환하려면 최소 {{block}}포인트가 필요합니다.",
+    "walletTitle": "NetQwix 포인트",
+    "walletBalance": "{{balance}}P · {{rate}}P = $1",
+    "view": "보기",
+    "inviteHowTitle": "포인트 이용 방법",
+    "inviteHowBody": "초대, 세션, 리뷰 등으로 포인트를 적립하세요. 포인트 화면에서 지갑 크레딧으로 교환할 수 있습니다.",
+    "redeemAmount": "교환할 포인트",
+    "redeemMax": "최대",
+    "redeemYouGet": "지갑 크레딧 ${{dollars}}를 받습니다",
+    "redeemConfirmTitle": "포인트를 교환할까요?",
+    "redeemConfirmBody": "{{points}}포인트를 지갑의 ${{dollars}}로 전환합니다. 되돌릴 수 없습니다.",
+    "redeemConfirm": "교환",
+    "redeemCancel": "취소",
+    "limitsToday": "오늘 남음: ${{cap}} 중 ${{dollars}}",
+    "limitsMonth": "이번 달 남음: ${{cap}} 중 ${{dollars}}",
+    "loadFailed": "포인트를 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "empty": "아직 활동이 없습니다. 레슨을 완료하고 첫 포인트를 받아보세요.",
+    "loadMore": "더 보기",
+    "earnedToast": "+{{points}}포인트를 받았어요",
+    "tabOverview": "개요",
+    "tabHistory": "내역",
+    "milestoneTitle": "다음 마일스톤",
+    "milestoneNext": "{{target}}까지 {{left}}포인트 남음",
+    "milestoneDone": "모든 마일스톤을 달성했어요!",
+    "lifetime": "누적 적립 {{points}}포인트",
+    "expiryWarn": "포인트가 {{date}}에 만료됩니다. 적립하거나 교환해 유지하세요.",
+    "chip": "{{points}}P",
+    "chipA11y": "포인트 열기",
+    "filter": {
+      "all": "전체",
+      "earned": "적립",
+      "redeemed": "교환"
+    },
+    "label": {
+      "lesson_completed_trainee": "레슨 완료",
+      "lesson_completed_trainer": "레슨 완료(코치)",
+      "booking_completed_trainee": "예약 완료",
+      "review_submitted": "리뷰 작성",
+      "game_plan_pdf_created": "게임 플랜 저장",
+      "referral_signup_referrer": "친구 가입",
+      "referral_signup_referee": "가입 보너스",
+      "referral_first_booking_referrer": "친구의 첫 레슨",
+      "points_redeem": "지갑으로 교환",
+      "points_redeem_refund": "교환 환불",
+      "points_expired": "포인트 만료",
+      "admin_adjustment": "고객지원 조정"
+    },
+    "unavailable": "현재 포인트를 이용할 수 없습니다."
   }
 }

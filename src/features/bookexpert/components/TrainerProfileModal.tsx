@@ -18,7 +18,9 @@ import { durations } from "../../../theme/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import {
+  Banner,
   Button,
+  CloseButton,
   OnlinePulseBorder,
   PressableScale,
   ProfileAvatar,
@@ -34,7 +36,7 @@ import { parseSlotTimeOnDate } from "../../scheduled-booking/timeSlotUtils";
 import { queryKeys } from "../../../lib/queryKeys";
 import { DateTime } from "luxon";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
-import { type AppColors, radii, space, typography, useThemeColors } from "../../../theme";
+import { type AppColors, layout, radii, shadows, space, typography, useThemeColors } from "../../../theme";
 import {
   extractTrainerReviews,
   getTrainerAvgRating,
@@ -337,9 +339,7 @@ export function TrainerProfileModal({
     >
       <View style={[styles.root, { paddingTop: pageSheetPaddingTop(insets) }]}>
         <View style={styles.header}>
-          <Pressable onPress={onDismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
-            <Icon name="chevron-down" size={28} color={themeColors.text} />
-          </Pressable>
+          <CloseButton variant="down" onPress={onDismiss} />
           <Text style={styles.headerTitle}>{t("expertProfile.title")}</Text>
           {showFavoriteUi ? (
             <FavoriteHeartButton
@@ -359,7 +359,7 @@ export function TrainerProfileModal({
               size={24}
             />
           ) : (
-            <View style={{ width: 24 }} />
+            <View style={{ width: 44 }} />
           )}
         </View>
 
@@ -397,115 +397,88 @@ export function TrainerProfileModal({
             scrollEventThrottle={32}
           >
             <View style={styles.heroCard}>
-              <View style={styles.heroRow}>
+              {showHeroActions ? (
+                <View style={styles.heroCorners}>
+                  <View style={styles.heroCornerStart}>
+                    <PublicSocialLinksRow user={data} size="sm" style={styles.heroActionsItem} />
+                  </View>
+                  <View style={styles.heroCornerEnd}>
+                    <FriendSocialStrip trainer={data} style={styles.heroActionsItem} />
+                  </View>
+                </View>
+              ) : null}
+
+              <View style={styles.heroTop}>
                 <OnlinePulseBorder active={online} borderRadius={radii.pill}>
                   <View style={styles.heroInner}>
-                    <ProfileAvatar user={data} name={name} size={80} />
+                    <ProfileAvatar user={data} name={name} size={104} />
                   </View>
                 </OnlinePulseBorder>
 
-                <View style={styles.heroInfo}>
-                  <View style={[styles.presencePill, online ? styles.presencePillLive : styles.presencePillOffline]}>
-                    {online ? <View style={styles.liveDot} /> : null}
-                    <Text style={[styles.presenceText, online ? styles.presenceTextLive : styles.presenceTextOffline]}>
-                      {online ? t("expertProfile.onlineNow") : t("expertProfile.offline")}
-                    </Text>
-                  </View>
+                <View style={[styles.presencePill, online ? styles.presencePillLive : styles.presencePillOffline]}>
+                  {online ? <View style={styles.liveDot} /> : null}
+                  <Text style={[styles.presenceText, online ? styles.presenceTextLive : styles.presenceTextOffline]}>
+                    {online ? t("expertProfile.onlineNow") : t("expertProfile.offline")}
+                  </Text>
+                </View>
 
-                  <View style={styles.nameRow}>
-                    <Text style={styles.name} numberOfLines={2}>
-                      {name}
-                    </Text>
-                    {verified ? (
-                      <View style={styles.verifiedBadge}>
-                        <VerifiedBadge size={14} tint={themeColors.success} />
-                        <Text style={styles.verifiedText}>{t("traineeDiscover.verified")}</Text>
-                      </View>
-                    ) : null}
-                  </View>
+                <View style={styles.nameRow}>
+                  <Text style={styles.name} numberOfLines={2}>
+                    {name}
+                  </Text>
+                  {verified ? <VerifiedBadge size={18} tint={themeColors.success} /> : null}
+                </View>
 
-                  {categories.length > 0 ? (
-                    <Text style={styles.categoryLine} numberOfLines={2}>
-                      {categories.slice(0, 3).join(" · ")}
-                    </Text>
-                  ) : null}
+                {categories.length > 0 ? (
+                  <Text style={styles.categoryLine} numberOfLines={2}>
+                    {categories.slice(0, 3).join(" · ")}
+                  </Text>
+                ) : null}
+              </View>
 
-                  <View style={styles.statsRow}>
-                    {avgRating != null ? (
-                      <View style={styles.statChip}>
-                        <Icon name="star" size={13} color={themeColors.warning} />
-                        <Text style={styles.statChipValue}>{avgRating.toFixed(1)}</Text>
-                        <Text style={styles.statChipLabel}>
-                          ({reviewCount || reviews.length})
-                        </Text>
-                      </View>
-                    ) : null}
-                    {hourly != null ? (
-                      <View style={styles.statChip}>
-                        <Icon name="videocam-outline" size={13} color={themeColors.brandNavy} />
-                        <Text style={styles.statChipValue}>${hourly.toFixed(0)}</Text>
-                        <Text style={styles.statChipLabel}>/hr</Text>
-                      </View>
-                    ) : (
-                      <View style={styles.statChip}>
-                        <Icon name="cash-outline" size={13} color={themeColors.textMuted} />
-                        <Text style={[styles.statChipValue, { color: themeColors.textMuted }]}>—</Text>
-                      </View>
-                    )}
-                    {completedCount > 0 ? (
-                      <View style={styles.statChip}>
-                        <Icon name="checkmark-circle-outline" size={13} color={themeColors.success} />
-                        <Text style={styles.statChipValue}>{completedCount}</Text>
-                        <Text style={styles.statChipLabel}>sessions</Text>
-                      </View>
-                    ) : null}
+              <View style={styles.statsStrip}>
+                <View style={styles.statCell}>
+                  <View style={styles.statValueRow}>
+                    {avgRating != null ? <Icon name="star" size={14} color={themeColors.warning} /> : null}
+                    <Text style={styles.statValue}>{avgRating != null ? avgRating.toFixed(1) : "—"}</Text>
                   </View>
+                  <Text style={styles.statLabel}>
+                    {avgRating != null
+                      ? t("expertProfile.statReviews", {
+                          defaultValue: "{{count}} reviews",
+                          count: reviewCount || reviews.length,
+                        })
+                      : t("expertProfile.statNoReviews", { defaultValue: "No reviews yet" })}
+                  </Text>
+                </View>
+                <View style={styles.statDivider} />
+                <View style={styles.statCell}>
+                  <Text style={styles.statValue}>{hourly != null ? `$${hourly.toFixed(0)}` : "—"}</Text>
+                  <Text style={styles.statLabel}>{t("expertProfile.statPerHour", { defaultValue: "per hour" })}</Text>
+                </View>
+                <View style={styles.statDivider} />
+                <View style={styles.statCell}>
+                  <Text style={styles.statValue}>{completedCount > 0 ? String(completedCount) : "New"}</Text>
+                  <Text style={styles.statLabel}>
+                    {completedCount > 0
+                      ? t("expertProfile.statSessions", { defaultValue: "sessions" })
+                      : t("expertProfile.statNewCoach", { defaultValue: "coach" })}
+                  </Text>
                 </View>
               </View>
 
               {showBooking && hideForMissingPin ? (
-                <View
-                  style={{
-                    width: "100%",
-                    borderRadius: radii.md,
-                    borderWidth: 1,
-                    borderColor: themeColors.warning + "55",
-                    backgroundColor: themeColors.warning + "18",
-                    padding: space.sm,
-                  }}
-                >
-                  <Text style={[typography.caption, { color: themeColors.text, fontWeight: "700" }]}>
-                    Not available right now
-                  </Text>
-                  <Text
-                    style={[typography.caption, { color: themeColors.textSecondary, marginTop: 2 }]}
-                  >
-                    This expert isn’t available for booking at the moment.
-                  </Text>
-                </View>
+                <Banner
+                  tone="warning"
+                  title="Not available right now"
+                  description="This expert isn’t available for booking at the moment."
+                />
               ) : showBooking && !canBook ? (
-                <View
-                  style={{
-                    width: "100%",
-                    borderRadius: radii.md,
-                    borderWidth: 1,
-                    borderColor: themeColors.warning + "55",
-                    backgroundColor: themeColors.warning + "18",
-                    padding: space.sm,
-                  }}
-                >
-                  <Text style={[typography.caption, { color: themeColors.text, fontWeight: "700" }]}>
-                    Not bookable yet
-                  </Text>
-                  {bookabilityItems.map((item) => (
-                    <Text
-                      key={item.reason}
-                      style={[typography.caption, { color: themeColors.textSecondary, marginTop: 2 }]}
-                    >
-                      • {item.label}
-                    </Text>
-                  ))}
-                </View>
+                <Banner
+                  tone="warning"
+                  title="Not bookable yet"
+                  description={bookabilityItems.map((item) => `• ${item.label}`).join("\n")}
+                />
               ) : null}
 
               {!showBooking ? (
@@ -519,10 +492,8 @@ export function TrainerProfileModal({
                 </Text>
               ) : null}
 
-              {showHeroActions ? (
+              {showHeroActions && showPeerConnect && trainerId ? (
                 <View style={styles.heroActions}>
-                  <PublicSocialLinksRow user={data} size="sm" style={styles.heroActionsItem} />
-                  <FriendSocialStrip trainer={data} style={styles.heroActionsItem} />
                   {showPeerConnect && trainerId ? (
                     <View style={styles.heroActionsEnd}>
                       <PeerConnectActions
@@ -656,7 +627,7 @@ export function TrainerProfileModal({
                       );
                     })}
                   </View>
-                  <Pressable onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
+                  <Pressable accessibilityRole="button" onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
                     <Text style={styles.calendarLinkText}>{t("expertProfile.openFullCalendar")}</Text>
                     <Icon name="chevron-forward" size={14} color={themeColors.brandNavy} />
                   </Pressable>
@@ -693,7 +664,7 @@ export function TrainerProfileModal({
                       );
                     })}
                   </View>
-                  <Pressable onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
+                  <Pressable accessibilityRole="button" onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
                     <Text style={styles.calendarLinkText}>{t("expertProfile.openFullCalendar")}</Text>
                     <Icon name="chevron-forward" size={14} color={themeColors.brandNavy} />
                   </Pressable>
@@ -701,7 +672,7 @@ export function TrainerProfileModal({
               ) : (
                 <>
                   <Text style={styles.bodyText}>{t("expertProfile.noSlotsToday")}</Text>
-                  <Pressable onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
+                  <Pressable accessibilityRole="button" onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
                     <Text style={styles.calendarLinkText}>{t("expertProfile.schedule")}</Text>
                     <Icon name="calendar-outline" size={14} color={themeColors.brandNavy} />
                   </Pressable>
@@ -844,13 +815,13 @@ export function TrainerProfileModal({
                     </View>
                   ))}
                   {hiddenReviewCount > 0 ? (
-                    <Pressable style={styles.viewMoreBtn} onPress={() => setShowAllReviews(true)}>
+                    <Pressable accessibilityRole="button" style={styles.viewMoreBtn} onPress={() => setShowAllReviews(true)}>
                       <Text style={styles.viewMoreText}>
                         {t("expertProfile.viewMoreReviews", { count: hiddenReviewCount })}
                       </Text>
                     </Pressable>
                   ) : reviews.length > 5 ? (
-                    <Pressable style={styles.viewMoreBtn} onPress={() => setShowAllReviews(false)}>
+                    <Pressable accessibilityRole="button" style={styles.viewMoreBtn} onPress={() => setShowAllReviews(false)}>
                       <Text style={styles.viewMoreText}>{t("expertProfile.showLess")}</Text>
                     </Pressable>
                   ) : null}
@@ -922,39 +893,53 @@ function makeStyles(colors: AppColors) {
       alignItems: "center",
       justifyContent: "space-between",
       paddingHorizontal: space.sm,
-      paddingVertical: 8,
+      paddingVertical: space.sm,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
     },
-    headerTitle: { ...typography.titleSm, color: colors.text, fontWeight: "700" },
+    headerTitle: { ...typography.titleSm, color: colors.textHeading },
     loading: { flex: 1, padding: space.md, gap: space.md },
     loadingSection: { gap: space.sm },
     scroll: { flex: 1 },
-    scrollContent: { paddingTop: 0, gap: 0 },
+    scrollContent: { paddingTop: space.sm, gap: space.smd },
     heroCard: {
+      marginHorizontal: space.md,
       padding: space.md,
-      marginBottom: 0,
       backgroundColor: colors.surfaceElevated,
-      borderRadius: 0,
-      borderWidth: 0,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderRadius: radii.xl,
+      borderWidth: StyleSheet.hairlineWidth,
       borderColor: colors.border,
-      gap: space.sm,
+      gap: space.smd,
     },
-    heroRow: {
+    heroCorners: {
       flexDirection: "row",
       alignItems: "center",
-      gap: space.md,
+      justifyContent: "space-between",
+      gap: space.sm,
+      minHeight: layout.minTapTarget,
     },
+    heroCornerStart: { flexShrink: 1, alignItems: "flex-start" },
+    heroCornerEnd: { flexShrink: 0, marginLeft: "auto", alignItems: "flex-end" },
+    heroTop: { alignItems: "center", gap: space.sm },
     heroInner: {
-      padding: 2,
+      padding: space.xs,
       borderRadius: radii.pill,
+      backgroundColor: colors.surfaceBrandWash,
     },
-    heroInfo: {
-      flex: 1,
-      minWidth: 0,
-      gap: 4,
+    statsStrip: {
+      flexDirection: "row",
+      alignItems: "stretch",
+      paddingVertical: space.smd,
+      borderRadius: radii.lg,
+      backgroundColor: colors.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
     },
+    statCell: { flex: 1, alignItems: "center", gap: space.xxs, paddingHorizontal: space.xs },
+    statValueRow: { flexDirection: "row", alignItems: "center", gap: space.xs },
+    statValue: { ...typography.amountMd, color: colors.textHeading },
+    statLabel: { ...typography.micro, color: colors.textMuted, textAlign: "center" },
+    statDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.border },
     heroActions: {
       flexDirection: "row",
       flexWrap: "wrap",
@@ -969,89 +954,62 @@ function makeStyles(colors: AppColors) {
     presencePill: {
       flexDirection: "row",
       alignItems: "center",
-      alignSelf: "flex-start",
-      gap: 5,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
+      alignSelf: "center",
+      justifyContent: "center",
+      gap: space.sm,
+      paddingHorizontal: space.smd,
+      paddingVertical: space.xs,
       borderRadius: radii.pill,
     },
     presencePillLive: { backgroundColor: `${colors.success}18` },
     presencePillOffline: { backgroundColor: colors.surfaceMuted },
     liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success },
-    presenceText: { ...typography.caption, fontWeight: "700" },
+    presenceText: { ...typography.captionStrong },
     presenceTextLive: { color: colors.success },
     presenceTextOffline: { color: colors.textMuted },
     nameRow: {
       flexDirection: "row",
       flexWrap: "wrap",
       alignItems: "center",
-      gap: 6,
+      justifyContent: "center",
+      gap: space.sm,
     },
     name: {
-      ...typography.titleSm,
-      color: colors.text,
-      fontWeight: "800",
+      ...typography.titleLg,
+      color: colors.textHeading,
       flexShrink: 1,
+      textAlign: "center",
     },
-    verifiedBadge: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: radii.pill,
-      backgroundColor: `${colors.success}18`,
-    },
-    verifiedText: { ...typography.caption, color: colors.success, fontWeight: "700" },
     categoryLine: {
-      ...typography.caption,
+      ...typography.bodySm,
       color: colors.textMuted,
+      textAlign: "center",
     },
-    statsRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 6,
-      marginTop: 2,
-    },
-    statChip: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 3,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: radii.pill,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.borderSubtle,
-    },
-    statChipValue: { ...typography.caption, color: colors.text, fontWeight: "700" },
-    statChipLabel: { ...typography.caption, color: colors.textMuted, fontSize: 10 },
     section: {
+      marginHorizontal: space.md,
       padding: space.md,
       backgroundColor: colors.surfaceElevated,
-      borderRadius: 0,
-      borderWidth: 0,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderRadius: radii.xl,
+      borderWidth: StyleSheet.hairlineWidth,
       borderColor: colors.border,
     },
     sectionTitle: {
-      ...typography.bodyMd,
-      color: colors.text,
-      marginBottom: space.sm,
-      fontWeight: "700",
+      ...typography.titleSm,
+      color: colors.textHeading,
+      marginBottom: space.smd,
     },
     bodyText: { ...typography.bodyMd, color: colors.textSecondary, lineHeight: 22 },
     todaySlotsRow: {
       flexDirection: "row",
       flexWrap: "wrap",
-      gap: 8,
+      gap: space.sm,
       marginTop: space.sm,
     },
     todaySlotChip: {
       alignItems: "center",
-      gap: 2,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
+      gap: space.xxs,
+      paddingHorizontal: space.smd,
+      paddingVertical: space.sm,
       borderRadius: radii.lg,
       backgroundColor: colors.brandAccentSubtle,
       borderWidth: 1,
@@ -1064,52 +1022,47 @@ function makeStyles(colors: AppColors) {
       borderColor: colors.border,
     },
     todaySlotDay: {
-      fontSize: 10,
-      fontWeight: "700",
+      ...typography.overline,
       color: colors.brandNavy,
       textTransform: "uppercase",
-      letterSpacing: 0.3,
     },
-    todaySlotTime: { fontSize: 13, fontWeight: "600", color: colors.brandNavy },
+    todaySlotTime: { ...typography.label, color: colors.brandNavy },
     todaySlotStatus: {
-      fontSize: 10,
-      fontWeight: "700",
+      ...typography.micro,
       color: colors.danger,
-      marginTop: 2,
+      marginTop: space.xxs,
     },
     todaySlotStatusYours: { color: colors.brandNavy },
     calendarLink: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
+      gap: space.xs,
       marginTop: space.sm,
       alignSelf: "flex-start",
     },
     calendarLinkText: {
-      ...typography.bodySm,
-      color: colors.brandNavy,
-      fontWeight: "700",
+      ...typography.labelStrong,
+      color: colors.brandAccent,
     },
-    catWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    catWrap: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
     catChip: {
-      paddingHorizontal: 12,
-      paddingVertical: 6,
+      paddingHorizontal: space.smd,
+      paddingVertical: space.sm,
       borderRadius: radii.pill,
       backgroundColor: `${colors.brandNavy}10`,
     },
-    catChipText: { ...typography.caption, color: colors.brandNavy, fontWeight: "600" },
+    catChipText: { ...typography.captionStrong, color: colors.brandNavy },
     emptyReviews: { ...typography.bodySm, color: colors.textMuted, fontStyle: "italic", flex: 1 },
     emptyReviewBox: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
-      paddingVertical: 4,
+      gap: space.sm,
+      paddingVertical: space.xs,
     },
     reviewMetaText: {
-      ...typography.caption,
+      ...typography.captionStrong,
       color: colors.textMuted,
-      fontWeight: "600",
-      marginBottom: 8,
+      marginBottom: space.sm,
     },
     reviewCard: {
       paddingVertical: space.sm,
@@ -1117,25 +1070,24 @@ function makeStyles(colors: AppColors) {
       borderBottomColor: colors.borderSubtle,
     },
     reviewTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-    reviewName: { ...typography.bodySm, fontWeight: "600", color: colors.text },
-    reviewStars: { flexDirection: "row", alignItems: "center", gap: 4 },
-    reviewScore: { ...typography.caption, fontWeight: "700", color: colors.text },
-    reviewTitle: { ...typography.bodySm, fontWeight: "600", color: colors.text, marginTop: 4 },
-    reviewBody: { ...typography.bodySm, color: colors.textMuted, marginTop: 4, lineHeight: 20 },
+    reviewName: { ...typography.label, color: colors.text },
+    reviewStars: { flexDirection: "row", alignItems: "center", gap: space.xs },
+    reviewScore: { ...typography.captionStrong, color: colors.text },
+    reviewTitle: { ...typography.label, color: colors.text, marginTop: space.xs },
+    reviewBody: { ...typography.bodySm, color: colors.textMuted, marginTop: space.xs, lineHeight: 20 },
     viewMoreBtn: {
       marginTop: space.sm,
       alignSelf: "flex-start",
-      paddingHorizontal: 12,
-      paddingVertical: 7,
+      paddingHorizontal: space.smd,
+      paddingVertical: space.sm,
       borderRadius: radii.pill,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.surface,
     },
     viewMoreText: {
-      ...typography.bodySm,
+      ...typography.labelStrong,
       color: colors.brandNavy,
-      fontWeight: "700",
     },
     credentialCard: {
       marginBottom: space.sm,
@@ -1143,29 +1095,30 @@ function makeStyles(colors: AppColors) {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.borderSubtle,
     },
-    credentialTitle: { ...typography.bodyMd, fontWeight: "700", color: colors.text },
-    credentialMeta: { ...typography.caption, color: colors.textMuted, marginTop: 4 },
+    credentialTitle: { ...typography.bodyMdStrong, color: colors.text },
+    credentialMeta: { ...typography.caption, color: colors.textMuted, marginTop: space.xs },
     footer: {
       position: "absolute",
       left: 0,
       right: 0,
       bottom: 0,
-      paddingHorizontal: space.sm,
-      paddingTop: 8,
+      paddingHorizontal: space.md,
+      paddingTop: space.smd,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.border,
       backgroundColor: colors.surfaceElevated,
+      ...shadows.lg,
     },
     footerHint: {
       ...typography.caption,
       color: colors.textMuted,
       textAlign: "center",
-      marginBottom: 8,
+      marginBottom: space.sm,
       lineHeight: 16,
     },
-    footerBtns: { flexDirection: "row", gap: 8 },
+    footerBtns: { flexDirection: "row", gap: space.sm },
     instantCard: {
-      margin: space.md,
+      marginHorizontal: space.md,
       padding: space.md,
       gap: space.md,
       borderRadius: radii.lg,
@@ -1177,20 +1130,20 @@ function makeStyles(colors: AppColors) {
       flexDirection: "row",
       alignItems: "center",
       alignSelf: "flex-start",
-      gap: 6,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
+      gap: space.sm,
+      paddingHorizontal: space.smd,
+      paddingVertical: space.xs,
       borderRadius: radii.pill,
       backgroundColor: `${colors.success}18`,
     },
-    instantLiveLabel: { ...typography.caption, color: colors.success, fontWeight: "700" },
-    instantCopy: { gap: 4 },
-    instantTitle: { ...typography.titleSm, color: colors.text, fontWeight: "800" },
+    instantLiveLabel: { ...typography.captionStrong, color: colors.success },
+    instantCopy: { gap: space.xs },
+    instantTitle: { ...typography.titleSm, color: colors.textHeading },
     instantBody: { ...typography.bodySm, color: colors.textSecondary, lineHeight: 20 },
     instantSteps: {
       flexDirection: "row",
       paddingVertical: space.sm,
-      paddingHorizontal: 4,
+      paddingHorizontal: space.xs,
       borderRadius: radii.md,
       backgroundColor: colors.surface,
     },
@@ -1203,7 +1156,7 @@ function makeStyles(colors: AppColors) {
       height: 1,
       backgroundColor: colors.border,
     },
-    instantStep: { flex: 1, alignItems: "center", gap: 6, paddingHorizontal: 4 },
+    instantStep: { flex: 1, alignItems: "center", gap: space.sm, paddingHorizontal: space.xs },
     instantStepIcon: {
       width: 38,
       height: 38,
@@ -1225,15 +1178,13 @@ function makeStyles(colors: AppColors) {
       justifyContent: "center",
       backgroundColor: colors.brandNavy,
     },
-    instantStepBadgeText: { fontSize: 10, fontWeight: "800", color: colors.brandTextOn },
+    instantStepBadgeText: { ...typography.nano, color: colors.brandTextOn },
     instantStepText: {
-      ...typography.caption,
+      ...typography.captionStrong,
       color: colors.text,
       textAlign: "center",
-      fontWeight: "600",
-      lineHeight: 16,
     },
-    instantRefundRow: { flexDirection: "row", alignItems: "flex-start", gap: 6, marginTop: -4 },
+    instantRefundRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm, marginTop: -4 },
     instantRefund: { ...typography.caption, color: colors.textMuted, flex: 1, lineHeight: 16 },
   });
 }

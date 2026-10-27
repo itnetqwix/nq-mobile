@@ -498,7 +498,7 @@ function useStyles() {
     StyleSheet.create({
       lead: { ...typography.body, color: palette.textMuted, marginBottom: space.md },
       infoCard: { marginBottom: space.md },
-      infoText: { ...typography.bodySmall, color: palette.textMuted },
+      infoText: { ...typography.bodySm, color: palette.textMuted },
       statsRow: { flexDirection: "row", gap: space.sm, marginBottom: space.md },
       statBox: {
         flex: 1,
@@ -514,11 +514,11 @@ function useStyles() {
       promoCard: { marginBottom: space.sm },
       promoTop: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
       code: { fontSize: 18, fontWeight: "700", fontFamily: "monospace", color: palette.text },
-      sub: { ...typography.bodySmall, color: palette.textMuted, marginTop: 2 },
+      sub: { ...typography.bodySm, color: palette.textMuted, marginTop: 2 },
       meta: { ...typography.caption, color: palette.textMuted, marginTop: space.sm },
       actions: { flexDirection: "row", marginTop: space.md, gap: space.md },
       actionBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
-      actionText: { ...typography.bodySmall, color: palette.text },
+      actionText: { ...typography.bodySm, color: palette.text },
       modalHeader: {
         flexDirection: "row",
         alignItems: "center",
@@ -529,7 +529,7 @@ function useStyles() {
       },
       modalTitle: { fontSize: 18, fontWeight: "700", color: palette.text },
       modalScroll: { padding: space.md, paddingBottom: space.md },
-      fieldHint: { ...typography.bodySmall, color: palette.textMuted, marginBottom: space.md },
+      fieldHint: { ...typography.bodySm, color: palette.textMuted, marginBottom: space.md },
       field: { marginBottom: space.md },
       fieldLabel: { ...typography.caption, color: palette.textMuted, marginBottom: 6 },
       input: {
@@ -541,7 +541,7 @@ function useStyles() {
         color: palette.text,
         backgroundColor: palette.surface,
       },
-      link: { ...typography.bodySmall, color: palette.brandAccent, marginTop: 6 },
+      link: { ...typography.bodySm, color: palette.brandAccent, marginTop: 6 },
       row2: { flexDirection: "row", gap: space.sm },
       half: { flex: 1 },
       segmentRow: { flexDirection: "row", gap: 6 },
@@ -554,7 +554,7 @@ function useStyles() {
         alignItems: "center",
       },
       segmentOn: { backgroundColor: palette.brandAccent, borderColor: palette.brandAccent },
-      segmentText: { ...typography.bodySmall, color: palette.text },
+      segmentText: { ...typography.bodySm, color: palette.text },
       segmentTextOn: { color: palette.brandTextOn, fontWeight: "600" },
       switchRow: {
         flexDirection: "row",

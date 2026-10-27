@@ -574,7 +574,7 @@ function useStyles() {
         alignItems: "center",
         gap: space.sm,
       },
-      granularityLabel: { fontSize: 11, fontWeight: "700" },
+      granularityLabel: { ...typography.micro },
       granularitySegment: {
         flexDirection: "row",
         borderRadius: radii.pill,
@@ -589,7 +589,7 @@ function useStyles() {
         minWidth: 36,
         alignItems: "center",
       },
-      granularitySegText: { fontSize: 11, fontWeight: "800" },
+      granularitySegText: { ...typography.micro },
       legendRow: {
         flexDirection: "row",
         alignItems: "center",
@@ -599,13 +599,11 @@ function useStyles() {
       legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
       legendDot: { width: 12, height: 12, borderRadius: 3 },
       legendText: {
-        fontSize: 11,
-        fontWeight: "600",
+        ...typography.micro,
         color: palette.textMuted,
       },
       summary: {
-        fontSize: 11,
-        fontWeight: "700",
+        ...typography.micro,
         marginLeft: "auto",
       },
       clearAllBtn: {
@@ -617,8 +615,7 @@ function useStyles() {
         paddingVertical: 4,
       },
       clearAllText: {
-        fontSize: 11,
-        fontWeight: "700",
+        ...typography.micro,
         textDecorationLine: "underline",
       },
       gridShell: {
@@ -639,14 +636,14 @@ function useStyles() {
         alignItems: "center",
         justifyContent: "center",
       },
-      headerText: { fontSize: 11, fontWeight: "800", letterSpacing: 0.6 },
+      headerText: { ...typography.micro, letterSpacing: 0.6 },
       rowWrap: { flexDirection: "row", alignItems: "stretch" },
       labelCell: {
         justifyContent: "center",
         alignItems: "flex-end",
         paddingRight: 4,
       },
-      labelText: { fontSize: 10, fontWeight: "600" },
+      labelText: { ...typography.micro },
       cell: {
         flex: 1,
         borderLeftWidth: 0.5,

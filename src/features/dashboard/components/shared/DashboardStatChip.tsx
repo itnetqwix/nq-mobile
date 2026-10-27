@@ -47,7 +47,7 @@ export function DashboardStatChip({
       chipWarning: { borderColor: palette.warning, backgroundColor: `${palette.warning}12` },
       textCol: { flexShrink: 1 },
       label: { ...typography.caption, color: palette.textMuted, fontSize: 10 },
-      value: { ...typography.caption, color: palette.text, fontWeight: "700" },
+      value: { ...typography.captionStrong, color: palette.text },
     })
   );
 

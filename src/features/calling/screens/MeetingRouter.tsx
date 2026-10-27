@@ -21,6 +21,7 @@ import { meetingTheme } from "../meetingTheme";
 import { durations } from "../../../theme/motion";
 import { useReduceMotion } from "../../../lib/a11y";
 import { isTerminalJoinCode } from "../joinReadinessUi";
+import { ZizzyHost } from "../../ai/ZizzyHost";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Meeting">;
 
@@ -174,41 +175,50 @@ export function MeetingRouter(props: Props) {
 
   if (!joined && lessonId) {
     return (
-      <Animated.View key="lobby" entering={enter} exiting={exit} style={styles.fill}>
-        <PrecallLobbyScreen
-          lessonId={lessonId}
-          onJoin={(prefs) => {
-            setLastInterruptedSession(null);
-            props.navigation.setParams({
-              joinAudioOnly: !!prefs.joinAudioOnly,
-              startWithMicOff: !!prefs.startWithMicOff,
-              startWithCameraOff: !!prefs.startWithCameraOff,
-            });
-            setJoined(true);
-          }}
-          onCancel={() => props.navigation.goBack()}
-        />
-      </Animated.View>
+      <View style={styles.fill}>
+        <Animated.View key="lobby" entering={enter} exiting={exit} style={styles.fill}>
+          <PrecallLobbyScreen
+            lessonId={lessonId}
+            onJoin={(prefs) => {
+              setLastInterruptedSession(null);
+              props.navigation.setParams({
+                joinAudioOnly: !!prefs.joinAudioOnly,
+                startWithMicOff: !!prefs.startWithMicOff,
+                startWithCameraOff: !!prefs.startWithCameraOff,
+              });
+              setJoined(true);
+            }}
+            onCancel={() => props.navigation.goBack()}
+          />
+        </Animated.View>
+        <ZizzyHost host="meeting" screenId="live-lobby" sessionId={lessonId} />
+      </View>
     );
   }
 
   if (useNative) {
     return (
-      <Animated.View key="meeting-native" entering={enter} style={styles.fill}>
-        <Suspense fallback={<LoaderFallback />}>
-          <LazyNativeMeetingScreen {...props} />
-        </Suspense>
-      </Animated.View>
+      <View style={styles.fill}>
+        <Animated.View key="meeting-native" entering={enter} style={styles.fill}>
+          <Suspense fallback={<LoaderFallback />}>
+            <LazyNativeMeetingScreen {...props} />
+          </Suspense>
+        </Animated.View>
+        {lessonId ? <ZizzyHost host="meeting" screenId="live-lesson" sessionId={lessonId} /> : null}
+      </View>
     );
   }
 
   if (webFallback) {
     return (
-      <Animated.View key="meeting-web" entering={enter} style={styles.fill}>
-        <Suspense fallback={<LoaderFallback />}>
-          <LazyWebMeetingScreen {...props} />
-        </Suspense>
-      </Animated.View>
+      <View style={styles.fill}>
+        <Animated.View key="meeting-web" entering={enter} style={styles.fill}>
+          <Suspense fallback={<LoaderFallback />}>
+            <LazyWebMeetingScreen {...props} />
+          </Suspense>
+        </Animated.View>
+        {lessonId ? <ZizzyHost host="meeting" screenId="live-lesson" sessionId={lessonId} /> : null}
+      </View>
     );
   }
 

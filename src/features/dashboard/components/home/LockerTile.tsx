@@ -49,10 +49,9 @@ export function LockerTile({ tile, onPress, variant = "grid" }: Props) {
       },
       textBlock: { flex: 1, minWidth: 0 },
       title: {
-        fontSize: 14,
+        ...typography.bodyMdStrong,
         lineHeight: 18,
         color: palette.text,
-        fontWeight: "700",
       },
       subtitle: {
         fontSize: 11,
@@ -67,9 +66,8 @@ export function LockerTile({ tile, onPress, variant = "grid" }: Props) {
         marginTop: compact ? space.xxs : space.xs,
       },
       cta: {
-        fontSize: 11,
+        ...typography.micro,
         color: accent.fg,
-        fontWeight: "700",
       },
     });
   });

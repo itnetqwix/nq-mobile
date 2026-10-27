@@ -113,7 +113,6 @@ function useStyles() {
       heading: {
         ...typography.titleSm,
         color: palette.text,
-        fontWeight: "800",
         textAlign: "center",
       },
       clipTitle: {
@@ -132,7 +131,7 @@ function useStyles() {
       },
       factBody: { flex: 1, gap: 2 },
       factLabel: { ...typography.caption, color: palette.textMuted },
-      factValue: { ...typography.bodyMd, color: palette.text, fontWeight: "600" },
+      factValue: { ...typography.bodyMdStrong, color: palette.text },
       closeBtn: {
         marginTop: space.md,
         backgroundColor: palette.brandNavy,
@@ -140,7 +139,7 @@ function useStyles() {
         paddingVertical: 14,
         alignItems: "center",
       },
-      closeBtnText: { ...typography.bodyMd, color: palette.brandTextOn, fontWeight: "700" },
+      closeBtnText: { ...typography.bodyMdStrong, color: palette.brandTextOn },
     })
   );
 }

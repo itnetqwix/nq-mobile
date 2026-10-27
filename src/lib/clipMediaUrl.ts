@@ -9,7 +9,7 @@ import { phase1ClipPlaybackUrl } from "./sessions/sessionContract";
 /** Public CDN — used for legacy clip assets on the data host. */
 export const ASSET_R2_BASE = MEDIA_CDN_BASE_SLASH;
 
-function isHttpUrl(value: unknown): value is string {
+function isHttpUrl(value: unknown): boolean {
   return (
     typeof value === "string" &&
     (value.startsWith("http://") || value.startsWith("https://"))

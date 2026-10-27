@@ -175,7 +175,7 @@ function useStyles() {
         gap: space.sm,
         alignItems: "center",
       },
-      title: { ...typography.titleMd, fontWeight: "800", color: c.text, textAlign: "center" },
+      title: { ...typography.titleMd, color: c.text, textAlign: "center" },
       sub: { ...typography.bodyMd, color: c.textMuted, textAlign: "center" },
       hint: { ...typography.caption, color: c.textMuted, textAlign: "center" },
       waitingCard: {
@@ -215,9 +215,8 @@ function useStyles() {
         alignItems: "center",
       },
       sessionInfoTitle: {
-        ...typography.label,
+        ...typography.labelStrong,
         color: c.brandNavy,
-        fontWeight: "800",
         textTransform: "uppercase",
         letterSpacing: 0.4,
       },
@@ -243,7 +242,7 @@ function useStyles() {
         paddingHorizontal: 10,
         paddingVertical: 6,
       },
-      factChipText: { ...typography.caption, fontWeight: "700", color: c.brandNavy },
+      factChipText: { ...typography.captionStrong, color: c.brandNavy },
       waitingActions: { gap: space.xs, width: "100%" },
       successBadge: {
         alignSelf: "center",
@@ -260,7 +259,7 @@ function useStyles() {
         gap: 8,
         width: "100%",
       },
-      joinNowBtnText: { ...typography.button, color: c.brandTextOn, fontSize: 16 },
+      joinNowBtnText: { ...typography.bodyLg, color: c.brandTextOn, },
       minimizeBtn: {
         flexDirection: "row",
         alignItems: "center",
@@ -270,7 +269,7 @@ function useStyles() {
         borderRadius: radii.md,
         paddingVertical: 12,
       },
-      minimizeBtnText: { ...typography.bodyMd, fontWeight: "700", color: c.brandNavy },
+      minimizeBtnText: { ...typography.bodyMdStrong, color: c.brandNavy },
     })
   );
 }

@@ -44,7 +44,7 @@ export function SavedLessonsScreen() {
       cardTitle: { ...typography.titleSm, color: palette.text },
       cardDesc: { ...typography.bodySm, color: palette.textMuted, marginTop: 4 },
       cardMeta: { ...typography.caption, color: palette.textMuted, marginTop: 6 },
-      unavailable: { ...typography.caption, color: palette.warning, marginTop: 4, fontWeight: "600" },
+      unavailable: { ...typography.captionStrong, color: palette.warning, marginTop: 4 },
     })
   );
 
@@ -95,7 +95,7 @@ export function SavedLessonsScreen() {
             actionLabel={t("savedLessons.emptyCta", { defaultValue: "Browse clips" })}
             onAction={() => {
               try {
-                openShellSurface(navigation, { surfaceId: "clips" });
+                openShellSurface(navigation as Parameters<typeof openShellSurface>[0], { surfaceId: "clips" });
               } catch {
                 /* Older navigators — best effort. */
               }

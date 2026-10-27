@@ -204,7 +204,7 @@ function useStyles() {
       tappable: { alignItems: "center" },
       copy: { flex: 1, minWidth: 0 },
       text: { ...typography.bodySm, color: palette.text, flex: 1 },
-      tipTitle: { ...typography.bodySm, fontWeight: "600", color: palette.text },
+      tipTitle: { ...typography.label, color: palette.text },
       tipBody: {
         ...typography.bodySm,
         color: palette.textSecondary,

@@ -153,6 +153,6 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, lineHeight: 18 },
   cta: { paddingHorizontal: 8, paddingVertical: 4 },
-  ctaText: { fontWeight: "800", fontSize: 13 },
+  ctaText: { ...typography.labelStrong },
   close: { padding: 4 },
 });

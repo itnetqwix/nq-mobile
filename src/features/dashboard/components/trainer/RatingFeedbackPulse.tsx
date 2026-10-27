@@ -95,7 +95,7 @@ function useStyles() {
         borderColor: palette.border,
       },
       row: { flexDirection: "row", alignItems: "center", gap: space.sm },
-      rating: { ...typography.titleMd, color: palette.text, fontWeight: "800" },
+      rating: { ...typography.titleMd, color: palette.text },
       sub: { ...typography.caption, color: palette.textMuted, flex: 1 },
       quote: { ...typography.bodySm, color: palette.textMuted, marginTop: space.sm, fontStyle: "italic" },
     })

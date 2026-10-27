@@ -1,3 +1,4 @@
+import { space } from "../../../theme";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ClipThumbnailImage } from "../../../components/ui";
@@ -47,7 +48,7 @@ export function AttachedClipsRow({ clips }: { clips: ClipRow[] }) {
 function useStyles() {
   return useThemedStyles((c) =>
     StyleSheet.create({
-      chip: { width: THUMB + 8, alignItems: "center", gap: 4 },
+      chip: { width: THUMB + 8, alignItems: "center", gap: space.xs },
       thumb: {
         width: THUMB,
         height: THUMB,
@@ -57,16 +58,16 @@ function useStyles() {
         backgroundColor: c.surfaceMuted,
         overflow: "hidden",
       },
-      label: { ...typography.caption, fontSize: 10, fontWeight: "600", color: c.textMuted, maxWidth: THUMB + 8 },
+      label: { ...typography.micro, color: c.textMuted, maxWidth: THUMB + 8 },
       section: {
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: c.border,
-        paddingTop: 12,
-        marginTop: 4,
-        gap: 8,
+        paddingTop: space.smd,
+        marginTop: space.xs,
+        gap: space.sm,
       },
-      heading: { ...typography.caption, fontSize: 10, fontWeight: "700", letterSpacing: 0.8, color: c.textMuted },
-      row: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+      heading: { ...typography.micro, letterSpacing: 0.8, color: c.textMuted },
+      row: { flexDirection: "row", flexWrap: "wrap", gap: space.smd },
     })
   );
 }

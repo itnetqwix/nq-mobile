@@ -83,7 +83,7 @@ function useStyles() {
         borderColor: c.warning,
       },
       textCol: { flex: 1 },
-      title: { ...typography.bodyMd, fontWeight: "700", color: c.text },
+      title: { ...typography.bodyMdStrong, color: c.text },
       sub: { ...typography.caption, color: c.textMuted, marginTop: 2 },
       cta: {
         paddingHorizontal: 12,
@@ -91,7 +91,7 @@ function useStyles() {
         borderRadius: radii.sm,
         backgroundColor: c.brandNavy,
       },
-      ctaText: { ...typography.caption, fontWeight: "700", color: c.brandTextOn },
+      ctaText: { ...typography.captionStrong, color: c.brandTextOn },
     })
   );
 }

@@ -169,9 +169,8 @@ function useStyles() {
         flex: 1,
       },
       prompt: {
-        ...typography.bodySm,
+        ...typography.label,
         color: c.text,
-        fontWeight: "600",
       },
       buttons: {
         gap: space.sm,

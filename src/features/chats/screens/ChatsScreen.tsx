@@ -70,6 +70,8 @@ import {
   type InboxFilter,
 } from "../lib/chatInboxFormat";
 import { createOrGetConversation, fetchConversations } from "../api/chatActionsApi";
+import type { PartnerPresenceSeed } from "../hooks/useChatPartnerPresence";
+import { partnerPresenceSeedFromConversation } from "../lib/partnerPresenceSeed";
 
 /** Thin wrapper over the shared `Avatar` that preserves this screen's exact pixel sizing. */
 function Avatar({ uri, name, size = 48 }: { uri?: string; name?: string; size?: number }) {
@@ -94,24 +96,6 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
   const c = useThemeColors();
   const styles = useThemedStyles((palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.surface },
-  listHeader: {
-    paddingHorizontal: space.md,
-    paddingBottom: space.sm,
-    backgroundColor: palette.surface,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: palette.border,
-  },
-  listTitle: {
-    ...typography.titleSm,
-    color: palette.brandNavy,
-  },
-  listIntro: {
-    ...typography.bodySm,
-    color: palette.textMuted,
-    marginHorizontal: space.md,
-    marginBottom: space.sm,
-    lineHeight: 20,
-  },
   headerIconBtn: {
     width: layout.minTapTarget,
     height: layout.minTapTarget,
@@ -165,7 +149,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
   rowTime: { ...typography.caption, color: palette.textMuted },
   rowBottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 3 },
   rowPreviewWrap: { flex: 1, marginRight: 8, minWidth: 0 },
-  rowOnline: { fontSize: 12, fontWeight: "600", color: palette.chatPresence, marginBottom: 1 },
+  rowOnline: { ...typography.captionStrong, color: palette.chatPresence, marginBottom: 1 },
   rowPreview: { ...typography.bodySm, color: palette.textMuted },
   unreadBadge: {
     backgroundColor: palette.brandNavy,
@@ -249,7 +233,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
     borderColor: palette.brandNavy,
   },
   friendName: { ...typography.subtitle, color: palette.text, flex: 1 },
-  modalCreateBtn: { color: palette.brandNavy, fontWeight: "700", fontSize: 16 },
+  modalCreateBtn: { color: palette.brandNavy, ...typography.bodyLgStrong },
   groupNameRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -276,9 +260,8 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
   selectedCount: {
     paddingHorizontal: space.md,
     paddingTop: 8,
-    fontSize: 13,
+    ...typography.label,
     color: palette.brandNavy,
-    fontWeight: "600",
   },
   inviteSection: {
     paddingHorizontal: space.md,
@@ -287,8 +270,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
     borderBottomColor: palette.border,
   },
   inviteTitle: {
-    fontSize: 13,
-    fontWeight: "700",
+    ...typography.labelStrong,
     color: palette.brandNavy,
     marginBottom: 8,
     textTransform: "uppercase",
@@ -309,7 +291,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
     borderRadius: radii.sm,
     backgroundColor: palette.brandNavy,
   },
-  inviteBtnText: { color: palette.brandTextOn, fontSize: 13, fontWeight: "600" },
+  inviteBtnText: { color: palette.brandTextOn, ...typography.label },
   inviteDecline: {
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -317,7 +299,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
     borderWidth: 1,
     borderColor: palette.border,
   },
-  inviteDeclineText: { color: palette.textMuted, fontSize: 13, fontWeight: "600" },
+  inviteDeclineText: { color: palette.textMuted, ...typography.label },
 }));
   const tabBarPad = useFloatingTabBarBottomInset(space.md);
   const listPadBottom = useMemo(() => tabBarPad + 56 + space.md, [tabBarPad]);
@@ -339,6 +321,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
     groupAdminId?: string;
     groupDescription?: string;
     highlightMessageId?: string;
+    partnerPresenceSeed?: PartnerPresenceSeed;
   } | null>(null);
   useChatRoomChrome(!!activeChat);
 
@@ -626,7 +609,11 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
         setShowNewChat(false);
         setFriendSearch("");
         queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
-        setActiveChat({ conversationId: convId, partner: friend });
+        setActiveChat({
+          conversationId: convId,
+          partner: friend,
+          partnerPresenceSeed: { isOnline: isOnline(friend._id) },
+        });
       } else {
         Alert.alert(t("common.error"), t("chats.openChatError"));
       }
@@ -636,7 +623,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
     } finally {
       setCreatingChat(false);
     }
-  }, [queryClient, t]);
+  }, [isOnline, queryClient, t]);
 
   if (activeChat) {
     return (
@@ -648,6 +635,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
         groupAdminId={activeChat.groupAdminId}
         groupDescription={activeChat.groupDescription}
         initialHighlightMessageId={activeChat.highlightMessageId}
+        partnerPresenceSeed={activeChat.partnerPresenceSeed}
         onGoBack={() => {
           setActiveChat(null);
           refetch();
@@ -693,7 +681,6 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
           <Icon name="archive-outline" size={22} color={c.brandNavy} />
         </Pressable>
       </View>
-      <Text style={styles.listIntro}>{t("chats.listIntro")}</Text>
 
       {conversations.length > 0 && debouncedSearch.trim().length < 2 ? (
         <SegmentedControl<InboxFilter>
@@ -857,6 +844,9 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
                       profile_picture: partner.profile_picture,
                       isGroup,
                     },
+                    partnerPresenceSeed: isGroup
+                      ? undefined
+                      : partnerPresenceSeedFromConversation(item, currentUserId, isOnline),
                   });
                 }}
                 onLongPress={() => {

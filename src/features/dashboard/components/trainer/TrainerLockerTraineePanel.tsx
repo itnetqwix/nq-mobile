@@ -12,6 +12,7 @@ import { sortClipsByCreatedAtDesc } from "../../../clips/sortClipsByCreatedAt";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemedStyles } from "../../../../theme";
 import { TrainerRecentTraineesSection } from "./TrainerRecentTraineesSection";
+import { LockerRegionLabel } from "../locker/LockerRegionLabel";
 
 type Props = {
   selectedTraineeId: string | null;
@@ -67,12 +68,14 @@ export function TrainerLockerTraineePanel({
 
       {selectedGroup ? (
         <View style={styles.clipsBlock}>
-          <Text style={styles.sectionTitle}>
-            {t("locker.traineeClipsSection", {
+          <LockerRegionLabel
+            variant="part"
+            label={t("locker.traineeClipsSection", {
               name: selectedGroup.traineeName,
-              defaultValue: "{{name}}'s clips",
+              defaultValue: "{{name}}'s videos",
             })}
-          </Text>
+            count={selectedGroup.clips.length}
+          />
           {renderClips(
             sortClipsByCreatedAtDesc(selectedGroup.clips) as LockerClip[],
             `trainee-clip-${selectedGroup.traineeId}`
@@ -97,12 +100,6 @@ function useStyles() {
       clipsBlock: {
         marginTop: space.sm,
         marginBottom: space.md,
-      },
-      sectionTitle: {
-        ...typography.titleSm,
-        color: palette.text,
-        fontWeight: "700",
-        marginBottom: space.sm,
       },
       emptyHint: {
         ...typography.bodySm,

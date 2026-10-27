@@ -8,8 +8,9 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { haptics } from "../../../lib/haptics";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "../../../components/ui";
+import { Button, Chip, CloseButton } from "../../../components/ui";
 import { fetchSportCategories } from "../../auth/api/masterApi";
 import { type AppColors, radii, space, typography, useThemeColors } from "../../../theme";
 import {
@@ -31,6 +32,24 @@ const SORT_OPTIONS: { key: TrainerBrowseFilters["sortBy"]; label: string }[] = [
   { key: "hourly_rate", label: "Price: low to high" },
   { key: "hourly_rate_desc", label: "Price: high to low" },
 ];
+
+/** Role + selected state + haptic for a filter option (radio/checkbox semantics). */
+function optionProps(
+  active: boolean,
+  label: string,
+  role: "radio" | "checkbox",
+  onToggle: () => void
+) {
+  return {
+    accessibilityRole: role,
+    accessibilityLabel: label,
+    accessibilityState: role === "radio" ? { selected: active } : { checked: active },
+    onPress: () => {
+      haptics.select();
+      onToggle();
+    },
+  } as const;
+}
 
 type Props = {
   visible: boolean;
@@ -79,13 +98,12 @@ export function TrainerBrowseFiltersSheet({ visible, value, onApply, onDismiss }
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onDismiss}>
       <View style={[styles.root, { paddingTop: pageSheetPaddingTop(insets) }]}>
         <View style={styles.header}>
-          <Pressable onPress={onDismiss} hitSlop={12} accessibilityLabel="Close filters">
-            <Icon name="close" size={26} color={themeColors.text} />
-          </Pressable>
-          <Text style={styles.headerTitle}>Filters</Text>
+          <CloseButton onPress={onDismiss} accessibilityLabel="Close filters" />
+          <Text style={styles.headerTitle} accessibilityRole="header">Filters</Text>
           <Pressable
             onPress={() => setDraft(DEFAULT_BROWSE_FILTERS)}
             hitSlop={8}
+            accessibilityRole="button"
             accessibilityLabel="Clear all filters"
           >
             <Text style={styles.clearText}>Clear</Text>
@@ -95,55 +113,48 @@ export function TrainerBrowseFiltersSheet({ visible, value, onApply, onDismiss }
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <Text style={styles.sectionLabel}>Sort by</Text>
           <View style={styles.chipWrap}>
-            {SORT_OPTIONS.map((opt) => {
-              const active = draft.sortBy === opt.key;
-              return (
-                <Pressable
-                  key={opt.key}
-                  style={[styles.chip, active && styles.chipActive]}
-                  onPress={() => setDraft((p) => ({ ...p, sortBy: opt.key }))}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{opt.label}</Text>
-                </Pressable>
-              );
-            })}
+            {SORT_OPTIONS.map((opt) => (
+              <Chip
+                key={opt.key}
+                label={opt.label}
+                accessibilityRole="radio"
+                selected={draft.sortBy === opt.key}
+                onPress={() => setDraft((p) => ({ ...p, sortBy: opt.key }))}
+              />
+            ))}
           </View>
 
           <Text style={styles.sectionLabel}>Price per hour</Text>
           <View style={styles.chipWrap}>
-            {PRICE_FILTER_OPTIONS.map((opt) => {
-              const active = draft.priceKey === opt.key;
-              return (
-                <Pressable
-                  key={opt.key}
-                  style={[styles.chip, active && styles.chipActive]}
-                  onPress={() => setDraft((p) => ({ ...p, priceKey: opt.key }))}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{opt.label}</Text>
-                </Pressable>
-              );
-            })}
+            {PRICE_FILTER_OPTIONS.map((opt) => (
+              <Chip
+                key={opt.key}
+                label={opt.label}
+                accessibilityRole="radio"
+                selected={draft.priceKey === opt.key}
+                onPress={() => setDraft((p) => ({ ...p, priceKey: opt.key }))}
+              />
+            ))}
           </View>
 
           <Text style={styles.sectionLabel}>Rating</Text>
           <View style={styles.chipWrap}>
-            {RATING_FILTER_OPTIONS.map((opt) => {
-              const active = draft.ratingKey === opt.key;
-              return (
-                <Pressable
-                  key={opt.key}
-                  style={[styles.chip, active && styles.chipActive]}
-                  onPress={() => setDraft((p) => ({ ...p, ratingKey: opt.key }))}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{opt.label}</Text>
-                </Pressable>
-              );
-            })}
+            {RATING_FILTER_OPTIONS.map((opt) => (
+              <Chip
+                key={opt.key}
+                label={opt.label}
+                accessibilityRole="radio"
+                selected={draft.ratingKey === opt.key}
+                onPress={() => setDraft((p) => ({ ...p, ratingKey: opt.key }))}
+              />
+            ))}
           </View>
 
           <Pressable
             style={[styles.onlineRow, draft.onlineOnly && styles.onlineRowActive]}
-            onPress={() => setDraft((p) => ({ ...p, onlineOnly: !p.onlineOnly }))}
+            {...optionProps(draft.onlineOnly, "Online coaches only", "checkbox", () =>
+              setDraft((p) => ({ ...p, onlineOnly: !p.onlineOnly }))
+            )}
           >
             <Icon
               name={draft.onlineOnly ? "checkmark-circle" : "ellipse-outline"}
@@ -155,7 +166,9 @@ export function TrainerBrowseFiltersSheet({ visible, value, onApply, onDismiss }
 
           <Pressable
             style={[styles.onlineRow, draft.hasOpenSlots && styles.onlineRowActive]}
-            onPress={() => setDraft((p) => ({ ...p, hasOpenSlots: !p.hasOpenSlots }))}
+            {...optionProps(draft.hasOpenSlots, "Has open slots", "checkbox", () =>
+              setDraft((p) => ({ ...p, hasOpenSlots: !p.hasOpenSlots }))
+            )}
           >
             <Icon
               name={draft.hasOpenSlots ? "checkmark-circle" : "ellipse-outline"}
@@ -169,7 +182,13 @@ export function TrainerBrowseFiltersSheet({ visible, value, onApply, onDismiss }
           {draft.selectedCategories.length > 0 && (
             <View style={styles.selectedRow}>
               {draft.selectedCategories.map((cat) => (
-                <Pressable key={cat} style={styles.selectedChip} onPress={() => toggleCategory(cat)}>
+                <Pressable
+                  key={cat}
+                  style={styles.selectedChip}
+                  onPress={() => toggleCategory(cat)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${cat}`}
+                >
                   <Text style={styles.selectedChipText}>{cat}</Text>
                   <Icon name="close" size={14} color={themeColors.brandNavy} />
                 </Pressable>
@@ -186,15 +205,13 @@ export function TrainerBrowseFiltersSheet({ visible, value, onApply, onDismiss }
                   {section.data.map((cat) => {
                     const active = draft.selectedCategories.includes(cat);
                     return (
-                      <Pressable
+                      <Chip
                         key={cat}
-                        style={[styles.chip, active && styles.chipActive]}
+                        label={cat}
+                        accessibilityRole="checkbox"
+                        selected={active}
                         onPress={() => toggleCategory(cat)}
-                      >
-                        <Text style={[styles.chipText, active && styles.chipTextActive]} numberOfLines={1}>
-                          {cat}
-                        </Text>
-                      </Pressable>
+                      />
                     );
                   })}
                 </View>
@@ -225,12 +242,12 @@ function makeStyles(colors: AppColors) {
       alignItems: "center",
       justifyContent: "space-between",
       paddingHorizontal: space.md,
-      paddingVertical: 12,
+      paddingVertical: space.smd,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
     },
-    headerTitle: { ...typography.titleSm, color: colors.text },
-    clearText: { ...typography.bodySm, color: colors.brandNavy, fontWeight: "600" },
+    headerTitle: { ...typography.titleSm, color: colors.textHeading },
+    clearText: { ...typography.label, color: colors.brandNavy },
     scroll: { flex: 1 },
     scrollContent: { padding: space.md, paddingBottom: space.xl },
     sectionLabel: {
@@ -241,45 +258,33 @@ function makeStyles(colors: AppColors) {
       textTransform: "uppercase",
       letterSpacing: 0.6,
     },
-    chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    chip: {
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      borderRadius: radii.pill,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surfaceElevated,
-      maxWidth: "100%",
-    },
-    chipActive: { backgroundColor: colors.brandNavy, borderColor: colors.brandNavy },
-    chipText: { ...typography.bodySm, color: colors.text },
-    chipTextActive: { color: colors.brandTextOn, fontWeight: "600" },
+    chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
     onlineRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
+      gap: space.smd,
       marginTop: space.md,
       padding: space.md,
-      borderRadius: radii.md,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.surfaceElevated,
     },
     onlineRowActive: { borderColor: colors.brandNavy, backgroundColor: `${colors.brandNavy}08` },
-    onlineLabel: { ...typography.bodyMd, color: colors.text, fontWeight: "500" },
-    selectedRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: space.sm },
+    onlineLabel: { ...typography.bodyMdStrong, color: colors.text },
+    selectedRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, marginBottom: space.sm },
     selectedChip: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
+      gap: space.xs,
+      paddingHorizontal: space.smd,
+      paddingVertical: space.sm,
       borderRadius: radii.pill,
       backgroundColor: `${colors.brandNavy}12`,
     },
-    selectedChipText: { ...typography.caption, color: colors.brandNavy, fontWeight: "600" },
+    selectedChipText: { ...typography.captionStrong, color: colors.brandNavy },
     catSection: { marginBottom: space.sm },
-    catSectionTitle: { ...typography.subtitle, color: colors.brandNavy, marginBottom: 8, fontWeight: "700" },
+    catSectionTitle: { ...typography.subtitle, color: colors.textHeading, marginBottom: space.sm },
     emptyCats: { ...typography.bodySm, color: colors.textMuted },
     footer: {
       paddingHorizontal: space.md,

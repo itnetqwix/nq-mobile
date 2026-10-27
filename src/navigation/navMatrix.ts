@@ -117,7 +117,7 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
   {
     id: "friends",
     label: "Friends",
-    icon: "person-add-outline",
+    icon: "person-outline",
     target: { kind: "feature", featureId: "friends" },
     surfaces: ["drawer", "more"],
     group: "dashboard",
@@ -169,7 +169,7 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
     },
     {
       id: "sessionRecordings",
-      label: "Session recordings",
+      label: "Session Recordings",
       icon: "videocam-outline",
       target: { kind: "shell", surfaceId: "sessionRecordings" },
       surfaces: ["drawer", "more"],
@@ -223,7 +223,7 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
     label: "About Us",
     icon: "information-circle-outline",
     target: { kind: "feature", featureId: "about-us" },
-    surfaces: ["drawer", "more"],
+    surfaces: ["more"],
     group: "tools",
   },
   {

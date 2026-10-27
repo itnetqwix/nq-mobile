@@ -111,7 +111,7 @@ function useStyles() {
         borderColor: `${palette.brandNavy}40`,
       },
       textCol: { flex: 1, minWidth: 0, gap: 4 },
-      title: { ...typography.bodySm, fontWeight: "700", color: palette.text },
+      title: { ...typography.labelStrong, color: palette.text },
       sub: { ...typography.caption, color: palette.textSecondary, lineHeight: 18 },
       actions: {
         flexDirection: "row",
@@ -127,13 +127,11 @@ function useStyles() {
         paddingVertical: 8,
       },
       primaryLabel: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: "#fff",
       },
       link: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: palette.brandNavy,
       },
     })

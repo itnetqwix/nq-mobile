@@ -7,7 +7,8 @@ import { PricingBreakdownSummary } from "../../payments/PricingBreakdownSummary"
 import type { PricingQuote } from "../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../payments/pricingTypes";
 import { resolveMixedPortions } from "../../payments/wizardPaymentLogic";
-import { Icon, type IconName } from "@/components/ui";
+import { Icon, Pill, type IconName } from "@/components/ui";
+import { CancellationPolicyCard } from "../components/CancellationPolicyCard";
 import {
   ScheduleActionFooter,
   ScheduleInfoChip,
@@ -105,24 +106,19 @@ export function ScheduleStepConfirm({
             />
           </>
         ) : null}
-        <View style={styles.divider} />
-        <SummaryRow
-          icon="time-outline"
-          label={t("scheduledBooking.confirm.duration")}
-          value={t("scheduledBooking.confirm.durationValue", { minutes: durationMinutes })}
-        />
-        <View style={styles.divider} />
-        <SummaryRow icon="videocam-outline" label={t("scheduledBooking.confirm.clips")} value={clipsLabel} />
-        {couponCode.trim() ? (
-          <>
-            <View style={styles.divider} />
-            <SummaryRow
-              icon="ticket-outline"
-              label={t("scheduledBooking.confirm.promo")}
-              value={couponCode.trim()}
-            />
-          </>
-        ) : null}
+        <View style={styles.metaRow}>
+          <Pill
+            icon="time-outline"
+            tone="brand"
+            label={t("scheduledBooking.confirm.durationValue", { minutes: durationMinutes })}
+          />
+          {selectedClipIds.length > 0 ? (
+            <Pill icon="videocam-outline" tone="info" label={clipsLabel} />
+          ) : null}
+          {couponCode.trim() ? (
+            <Pill icon="ticket-outline" tone="success" label={couponCode.trim()} />
+          ) : null}
+        </View>
         <AttachedClipsRow clips={selectedClips} />
       </View>
 
@@ -158,6 +154,8 @@ export function ScheduleStepConfirm({
         icon="information-circle-outline"
         message={t("scheduledBooking.confirm.pendingNote")}
       />
+
+      <CancellationPolicyCard />
 
       <ScheduleActionFooter
         testID="schedule-confirm-submit"
@@ -206,19 +204,20 @@ function useStyles() {
         borderWidth: 1,
         borderColor: palette.border,
       },
+      metaRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, marginTop: space.smd },
       divider: {
         height: StyleSheet.hairlineWidth,
         backgroundColor: palette.border,
-        marginVertical: 10,
+        marginVertical: space.smd,
       },
       summaryLine: {
         flexDirection: "row",
         alignItems: "flex-start",
-        gap: 8,
+        gap: space.sm,
       },
       summaryIcon: {
         width: 22,
-        marginTop: 2,
+        marginTop: space.xxs,
         alignItems: "center",
       },
       summaryKey: {

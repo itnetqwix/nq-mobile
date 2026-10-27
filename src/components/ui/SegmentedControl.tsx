@@ -126,7 +126,6 @@ function useSegmentedControlStyles() {
       segmentText: {
         ...typography.label,
         color: palette.textMuted,
-        fontWeight: "600",
         fontSize: 13,
       },
       segmentTextCompact: { fontSize: 12 },

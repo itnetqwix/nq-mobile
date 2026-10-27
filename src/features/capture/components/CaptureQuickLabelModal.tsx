@@ -54,7 +54,6 @@ export function CaptureQuickLabelModal({
       title: {
         ...typography.titleSm,
         color: palette.text,
-        fontWeight: "800",
         fontSize: 20,
         textAlign: "center",
       },

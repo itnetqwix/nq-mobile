@@ -414,11 +414,10 @@ function useShareClipsStyles() {
     borderTopColor: colors.borderSubtle,
   },
   userAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.brandSubtle },
-  userName: { ...typography.bodyMd, fontWeight: "700", color: colors.text },
+  userName: { ...typography.bodyMdStrong, color: colors.text },
   userEmail: { ...typography.caption, color: colors.textMuted, marginTop: 1 },
   userRole: {
-    fontSize: 10,
-    fontWeight: "700",
+    ...typography.micro,
     color: colors.brandNavy,
     backgroundColor: colors.brandSubtle,
     paddingHorizontal: 8,
@@ -439,13 +438,13 @@ function useShareClipsStyles() {
   },
   recipientAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surfaceElevated },
   recipientAvatarFb: { alignItems: "center", justifyContent: "center" },
-  recipientAvatarInitial: { color: colors.brandNavy, fontWeight: "800", fontSize: 15 },
-  recipientName: { ...typography.bodyMd, fontWeight: "700", color: colors.text },
+  recipientAvatarInitial: { ...typography.subtitle, color: colors.brandNavy },
+  recipientName: { ...typography.bodyMdStrong, color: colors.text },
   recipientEmail: { ...typography.caption, color: colors.textMuted, marginTop: 1 },
 
   toolbar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   clipCount: { ...typography.caption, color: colors.textMuted },
-  link: { ...typography.bodySm, fontWeight: "600", color: colors.brandNavy },
+  link: { ...typography.label, color: colors.brandNavy },
 
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: space.sm },
   tile: {
@@ -480,8 +479,8 @@ function useShareClipsStyles() {
     justifyContent: "center",
   },
   checkOn: { backgroundColor: colors.brandNavy },
-  tileTitle: { ...typography.caption, fontWeight: "600", color: colors.text },
-  tileCat: { ...typography.caption, color: colors.textMuted, fontSize: 11 },
+  tileTitle: { ...typography.captionStrong, color: colors.text },
+  tileCat: { ...typography.micro, color: colors.textMuted },
 
   empty: { alignItems: "center", paddingVertical: space.lg, gap: 8 },
   emptyText: { ...typography.bodyMd, color: colors.textMuted },
@@ -493,7 +492,7 @@ function useShareClipsStyles() {
     paddingVertical: 14,
     alignItems: "center",
   },
-  shareBtnText: { ...typography.button, color: colors.brandTextOn, fontSize: 16 },
+  shareBtnText: { ...typography.button, color: colors.brandTextOn },
     })
   );
 }

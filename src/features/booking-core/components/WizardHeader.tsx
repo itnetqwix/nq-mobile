@@ -41,7 +41,13 @@ export function WizardHeader({ step: _step, stepNum, totalSteps, onGoBack }: Pro
   return (
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
-        <Pressable onPress={onGoBack} style={styles.headerBtn} hitSlop={12}>
+        <Pressable
+          onPress={onGoBack}
+          style={styles.headerBtn}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={isFirstStep ? t("instantLesson.wizardClose") : t("instantLesson.wizardBack")}
+        >
           <Icon
             name={isFirstStep ? "close" : "chevron-back"}
             size={22}
@@ -58,6 +64,10 @@ export function WizardHeader({ step: _step, stepNum, totalSteps, onGoBack }: Pro
       </View>
       <View
         style={styles.progressTrack}
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={t("instantLesson.wizardStep", { current: stepNum, total: totalSteps })}
+        accessibilityValue={{ min: 0, max: totalSteps, now: stepNum }}
         onLayout={(e) => {
           trackW.value = e.nativeEvent.layout.width;
           fillW.value = e.nativeEvent.layout.width * ratio;
@@ -82,15 +92,14 @@ function useStyles() {
         alignItems: "center",
         justifyContent: "space-between",
       },
-      headerBtn: { flexDirection: "row", alignItems: "center", gap: 4, width: 88 },
-      headerBtnText: { ...typography.bodyMd, fontWeight: "600", color: c.brandNavy },
+      headerBtn: { flexDirection: "row", alignItems: "center", gap: space.xs, width: 88 },
+      headerBtnText: { ...typography.bodyMdStrong, color: c.brandNavy },
       stepPill: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: c.textMuted,
         backgroundColor: c.surfaceMuted,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
+        paddingHorizontal: space.smd,
+        paddingVertical: space.sm,
         borderRadius: radii.pill,
         overflow: "hidden",
       },

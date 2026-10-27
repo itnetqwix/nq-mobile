@@ -1,14 +1,23 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { Button, ConfirmSheet, TextField } from "../../../components/ui";
+import {
+  Button,
+  Chip,
+  ConfirmSheet,
+  Icon,
+  IconTile,
+  PressableScale,
+  type IconName,
+} from "../../../components/ui";
+import { WalletAmountField } from "./WalletAmountField";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { notify } from "../../../lib/ui/notify";
 import { queryKeys } from "../../../lib/queryKeys";
-import { radii, space, typography, useThemedStyles } from "../../../theme";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useWalletBalance } from "../hooks/useWalletBalance";
 import {
   parseWithdrawAmountDollars,
@@ -51,6 +60,8 @@ export function TrainerWithdrawSection({
   const bankReady = Boolean(balance?.bankPayoutReady || balance?.withdrawEnabled);
   const currency = balance?.currency || "USD";
   const region = resolveWithdrawFeeRegion(currency);
+  const currencySymbol = fmt(0, { currency, maximumFractionDigits: 0 }).replace(/[0-9.,\s]/g, "");
+  const colors = useThemeColors();
   const availableMinor =
     balance?.balances?.available_minor ??
     Math.round((balance?.balances?.available ?? 0) * 100);
@@ -66,38 +77,42 @@ export function TrainerWithdrawSection({
     StyleSheet.create({
       card: {
         backgroundColor: c.surfaceElevated,
-        borderRadius: radii.md,
-        borderWidth: 1,
+        borderRadius: radii.xl,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: c.border,
         padding: space.md,
-        gap: space.sm,
+        gap: space.smd,
       },
-      title: { ...typography.bodyMd, fontWeight: "700", color: c.text },
+      title: { ...typography.titleSm, color: c.textHeading },
       body: { ...typography.bodySm, color: c.textSecondary, lineHeight: 20 },
-      prefRow: { flexDirection: "row", gap: space.sm },
+      prefStack: { gap: space.sm },
       prefBtn: {
-        flex: 1,
-        borderRadius: radii.md,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.smd,
+        borderRadius: radii.lg,
         borderWidth: 1,
         borderColor: c.border,
-        padding: space.sm,
-        gap: 4,
-      },
-      prefBtnActive: {
-        borderColor: c.brand,
+        padding: space.smd,
         backgroundColor: c.surface,
       },
-      prefTitle: { ...typography.bodySm, fontWeight: "700", color: c.text },
+      prefBtnActive: {
+        borderColor: c.brandAccent,
+        backgroundColor: c.brandAccentSubtle,
+      },
+      prefText: { flex: 1, minWidth: 0, gap: 2 },
+      prefTitle: { ...typography.labelStrong, color: c.text },
       prefHint: { ...typography.caption, color: c.textSecondary },
       feeRow: {
         flexDirection: "row",
         justifyContent: "space-between",
         gap: space.sm,
       },
-      feeLabel: { ...typography.caption, color: c.textSecondary },
-      feeValue: { ...typography.caption, fontWeight: "700", color: c.text },
-      feeNet: { ...typography.bodySm, fontWeight: "700", color: c.brand },
-      fieldError: { ...typography.caption, color: c.danger, fontWeight: "600" },
+      feeLabel: { ...typography.caption, color: c.textSecondary, flexShrink: 1 },
+      feeValue: { ...typography.amountSm, color: c.text, flexShrink: 0 },
+      feeNet: { ...typography.amountSm, color: c.brand, flexShrink: 0 },
+      fieldError: { ...typography.captionStrong, color: c.danger },
+      maxRow: { flexDirection: "row" },
     })
   );
 
@@ -232,6 +247,37 @@ export function TrainerWithdrawSection({
     </>
   );
 
+  const preferenceOptions: {
+    key: Pref;
+    icon: IconName;
+    title: string;
+    hint: string;
+  }[] = [
+    {
+      key: "wallet_fast",
+      icon: "wallet-outline",
+      title: t("wallet.pref.wallet", { defaultValue: "NetQwix wallet" }),
+      hint: t("wallet.pref.walletHint", {
+        defaultValue:
+          "Lands after escrow release — typically same day funds clear. No bank fee until you withdraw.",
+      }),
+    },
+    {
+      key: "bank_standard",
+      icon: "business-outline",
+      title: t("wallet.pref.bank", { defaultValue: "Bank or debit card (via Stripe)" }),
+      hint: bankReady
+        ? t("wallet.pref.bankHintReady", {
+            defaultValue:
+              "Cleared earnings transfer on release. Stripe usually pays out in 1–3 business days.",
+          })
+        : t("wallet.pref.bankHintConnect", {
+            defaultValue:
+              "Connect Stripe once, then choose this path. Payouts usually arrive in 1–3 business days.",
+          }),
+    },
+  ];
+
   const preferenceCard = showPreference ? (
     <View style={styles.card}>
       <Text style={styles.title}>
@@ -243,44 +289,33 @@ export function TrainerWithdrawSection({
             "After escrow clears, choose wallet (fast) or bank/debit via Stripe. Switching does not move money already in your wallet.",
         })}
       </Text>
-      <View style={styles.prefRow}>
-        <Pressable
-          disabled={prefBusy}
-          onPress={() => void setPreference("wallet_fast")}
-          style={[styles.prefBtn, preference === "wallet_fast" && styles.prefBtnActive]}
-        >
-          <Text style={styles.prefTitle}>
-            {t("wallet.pref.wallet", { defaultValue: "NetQwix wallet" })}
-          </Text>
-          <Text style={styles.prefHint}>
-            {t("wallet.pref.walletHint", {
-              defaultValue:
-                "Lands after escrow release — typically same day funds clear. No bank fee until you withdraw.",
-            })}
-          </Text>
-        </Pressable>
-        <Pressable
-          disabled={prefBusy}
-          onPress={() => void setPreference("bank_standard")}
-          style={[styles.prefBtn, preference === "bank_standard" && styles.prefBtnActive]}
-        >
-          <Text style={styles.prefTitle}>
-            {t("wallet.pref.bank", {
-              defaultValue: "Bank or debit card (via Stripe)",
-            })}
-          </Text>
-          <Text style={styles.prefHint}>
-            {bankReady
-              ? t("wallet.pref.bankHintReady", {
-                  defaultValue:
-                    "Cleared earnings transfer on release. Stripe usually pays out in 1–3 business days.",
-                })
-              : t("wallet.pref.bankHintConnect", {
-                  defaultValue:
-                    "Connect Stripe once, then choose this path. Payouts usually arrive in 1–3 business days.",
-                })}
-          </Text>
-        </Pressable>
+      <View style={styles.prefStack}>
+        {preferenceOptions.map((option) => {
+          const active = preference === option.key;
+          return (
+            <PressableScale
+              key={option.key}
+              disabled={prefBusy}
+              haptic="select"
+              pressedScale={0.985}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: active, disabled: prefBusy }}
+              onPress={() => void setPreference(option.key)}
+              style={[styles.prefBtn, active && styles.prefBtnActive]}
+            >
+              <IconTile name={option.icon} size="md" tone={active ? "blue" : "neutral"} />
+              <View style={styles.prefText}>
+                <Text style={styles.prefTitle}>{option.title}</Text>
+                <Text style={styles.prefHint}>{option.hint}</Text>
+              </View>
+              <Icon
+                name={active ? "checkmark-circle" : "ellipse-outline"}
+                size={22}
+                color={active ? colors.brandAccent : colors.neutral300}
+              />
+            </PressableScale>
+          );
+        })}
       </View>
       <Text style={styles.prefHint}>
         {t("wallet.pref.switchBack", {
@@ -339,17 +374,31 @@ export function TrainerWithdrawSection({
               })}
             </Text>
           ) : null}
-          <TextField
-            label={t("wallet.withdraw.amount", { defaultValue: "Amount" })}
-            keyboardType="decimal-pad"
+          <Text style={styles.title}>
+            {t("wallet.withdraw.amount", { defaultValue: "Amount" })}
+          </Text>
+          <WalletAmountField
+            currencySymbol={currencySymbol}
             value={amount}
             onChangeText={(v) => {
               setAmountError(null);
-              setAmount(v);
+              setAmount(v.replace(/[^0-9.]/g, ""));
             }}
             placeholder="0.00"
+            error={amountError ?? undefined}
           />
-          {amountError ? <Text style={styles.fieldError}>{amountError}</Text> : null}
+          {availableMinor > 0 ? (
+            <View style={styles.maxRow}>
+              <Chip
+                label={t("wallet.withdraw.useMax", { defaultValue: "Withdraw all" })}
+                icon="cash-outline"
+                onPress={() => {
+                  setAmountError(null);
+                  setAmount((availableMinor / 100).toFixed(2));
+                }}
+              />
+            </View>
+          ) : null}
           {withdrawQuote ? (
             <View style={{ gap: 4 }}>
               <View style={styles.feeRow}>

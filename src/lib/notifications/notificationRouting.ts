@@ -5,7 +5,7 @@ import type { ChatTabOpenPayload } from "../../navigation/types";
 export type NotificationRoute =
   | { kind: "meeting"; lessonId: string }
   | { kind: "feature"; featureId: string }
-  | { kind: "shell"; surfaceId: ShellSurfaceRouteId }
+  | { kind: "shell"; surfaceId: ShellSurfaceRouteId; walletScreen?: "PointsActivity" }
   | { kind: "tab"; tab: "Chats" | "Schedule" | "Home" }
   | { kind: "chat"; open: ChatTabOpenPayload }
   | { kind: "trainer"; trainerId: string };
@@ -36,6 +36,10 @@ export function buildNotificationRoute(item: {
       booking?.sessionId ??
       ""
   );
+
+  if (kind === "points_earned" || kind === "points_expiring" || kind === "points_milestone") {
+    return { kind: "shell", surfaceId: "wallet", walletScreen: "PointsActivity" };
+  }
 
   if (
     kind === "trainer_payout_setup_reminder" ||
@@ -192,7 +196,7 @@ export function navigateNotificationRoute(route: NotificationRoute): boolean {
             screen: "Home",
             params: {
               screen: "ShellSurface",
-              params: { surfaceId: route.surfaceId },
+              params: { surfaceId: route.surfaceId, walletScreen: route.walletScreen },
             },
           },
         });

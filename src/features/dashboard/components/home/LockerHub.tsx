@@ -3,8 +3,8 @@ import { LockerQuickChipsRow } from "./LockerQuickChipsRow";
 
 type Props = {
   accountType: string | null;
-  onOpenFeature: (id: string, extra?: any) => void;
-  onOpenSurface: (id: string, extra?: any) => void;
+  onOpenFeature: (id: any, extra?: any) => void;
+  onOpenSurface: (id: any, extra?: any) => void;
 };
 
 export function LockerHub({ accountType, onOpenSurface }: Props) {

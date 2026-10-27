@@ -93,7 +93,6 @@ export function PlatformPayButtonRow({
       }
       try {
         const ok = await isPlatformPaySupported({
-          applePay: Platform.OS === "ios" ? { merchantCountryCode: merchantCountryCode } : undefined,
           googlePay: Platform.OS === "android" ? { testEnv } : undefined,
         });
         if (mounted) setSupported(ok);

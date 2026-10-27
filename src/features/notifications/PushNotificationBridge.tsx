@@ -12,6 +12,8 @@
  */
 
 import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../../lib/queryKeys";
 import * as Notifications from "expo-notifications";
 import { Alert, AppState, Linking } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -108,6 +110,7 @@ async function handleInstantLessonNotificationAction(
 
 export function PushNotificationBridge() {
   const { status, accountType } = useAuth();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     setActiveNotificationAccountType(status === "signedIn" ? accountType : null);
@@ -158,6 +161,10 @@ export function PushNotificationBridge() {
   useEffect(() => {
     const received = Notifications.addNotificationReceivedListener((notification) => {
       const data = notification.request.content.data as Record<string, unknown> | undefined;
+      if (String(data?.kind ?? "").startsWith("points_")) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.points.balance });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.points.ledger });
+      }
       markRemoteNotificationPresented(data);
       if (!shouldDeliverOnThisDevice(data)) return;
       const payload = parseInstantLessonNotificationData(data);

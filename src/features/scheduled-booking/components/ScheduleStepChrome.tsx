@@ -304,9 +304,8 @@ function useHeroStyles() {
     StyleSheet.create({
       root: { gap: space.xs },
       trainer: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.brandNavy,
-        fontWeight: "800",
         textTransform: "uppercase",
         letterSpacing: 0.5,
       },
@@ -319,21 +318,19 @@ function useHeroStyles() {
       title: {
         ...typography.titleMd,
         color: palette.text,
-        fontWeight: "800",
         flexShrink: 1,
       },
       badge: {
-        paddingHorizontal: 10,
-        paddingVertical: 4,
+        paddingHorizontal: space.smd,
+        paddingVertical: space.xs,
         borderRadius: radii.pill,
         backgroundColor: palette.surfaceMuted,
         borderWidth: 1,
         borderColor: palette.border,
       },
       badgeText: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.textMuted,
-        fontWeight: "700",
       },
       subtitle: {
         ...typography.bodySm,
@@ -356,10 +353,9 @@ function useInfoStyles() {
         borderWidth: 1,
       },
       text: {
-        ...typography.caption,
+        ...typography.captionStrong,
         flex: 1,
         lineHeight: 18,
-        fontWeight: "500",
       },
     })
   );
@@ -369,13 +365,11 @@ function useSectionStyles() {
   return useStaticStyles((palette) =>
     StyleSheet.create({
       root: { gap: space.sm },
-      header: { gap: 2 },
+      header: { gap: space.xxs },
       title: {
-        ...typography.label,
+        ...typography.bodyMd,
         color: palette.text,
-        fontWeight: "800",
-        fontSize: 15,
-      },
+        },
       subtitle: {
         ...typography.caption,
         color: palette.textMuted,
@@ -394,7 +388,7 @@ function useFlowStyles() {
         paddingVertical: space.sm,
         paddingHorizontal: space.xs,
       },
-      step: { alignItems: "center", flex: 1, gap: 4 },
+      step: { alignItems: "center", flex: 1, gap: space.xs },
       dot: {
         width: 26,
         height: 26,
@@ -414,14 +408,12 @@ function useFlowStyles() {
         backgroundColor: palette.brandNavy,
       },
       dotNum: {
-        fontSize: 11,
-        fontWeight: "800",
+        ...typography.micro,
         color: palette.textMuted,
       },
       dotNumActive: { color: palette.brandNavy },
       label: {
-        fontSize: 10,
-        fontWeight: "600",
+        ...typography.micro,
         color: palette.textMuted,
         textAlign: "center",
       },
@@ -431,7 +423,7 @@ function useFlowStyles() {
         flex: 0.35,
         height: 2,
         backgroundColor: palette.border,
-        marginBottom: 18,
+        marginBottom: space.md,
         borderRadius: 1,
       },
       connectorDone: { backgroundColor: palette.brandNavy },
@@ -461,21 +453,19 @@ function useSummaryStyles() {
         justifyContent: "center",
       },
       label: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.textMuted,
-        fontWeight: "600",
       },
       value: {
-        ...typography.bodySm,
+        ...typography.labelStrong,
         color: palette.text,
-        fontWeight: "700",
-        marginTop: 2,
+        marginTop: space.xxs,
         lineHeight: 20,
       },
       hint: {
         ...typography.caption,
         color: palette.textSecondary,
-        marginTop: 4,
+        marginTop: space.xs,
       },
     })
   );
@@ -503,24 +493,23 @@ function useFooterStyles() {
         borderColor: palette.success + "44",
       },
       summary: {
-        ...typography.bodySm,
+        ...typography.labelStrong,
         color: palette.text,
-        fontWeight: "700",
         lineHeight: 20,
       },
       summaryHint: {
         ...typography.caption,
         color: palette.textMuted,
-        marginTop: 2,
+        marginTop: space.xxs,
       },
       btn: {
         backgroundColor: palette.brandNavy,
         borderRadius: radii.lg,
-        paddingVertical: 15,
+        paddingVertical: space.md,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 8,
+        gap: space.sm,
       },
       btnDisabled: { opacity: 0.55 },
       btnText: { ...typography.button, color: palette.brandTextOn },

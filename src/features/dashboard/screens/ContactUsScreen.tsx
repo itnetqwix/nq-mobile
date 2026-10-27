@@ -3,12 +3,20 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useState } from "react";
 import {
   Alert,
-  Pressable,
+  Linking,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { Button, FormField, KeyboardAwareScrollScreen } from "../../../components/ui";
+import {
+  Button,
+  Card,
+  FormField,
+  GroupedRows,
+  KeyboardAwareScrollScreen,
+  ListRow,
+  StaggerIn,
+} from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
 import { postWriteUs } from "../../home/api/homeApi";
@@ -16,7 +24,6 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { useSubmitGuard } from "../../../lib/timing";
 import type { MenuStackParamList } from "../../../navigation/types";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { Icon } from "@/components/ui";
 
 /**
  * Web parity: this is the trainee/trainer "Contact Us" hub. It has TWO entries (same as
@@ -68,34 +75,36 @@ export function ContactUsScreen() {
 
   return (
     <KeyboardAwareScrollScreen style={styles.root} contentContainerStyle={styles.content}>
-        <View style={styles.heroCard}>
-          <View style={styles.heroIcon}>
-            <Icon name="mail-outline" size={28} color="#fff" />
-          </View>
-          <Text style={styles.heroTitle}>{t("support.heroTitle")}</Text>
-          <Text style={styles.heroSub}>{t("support.heroSub")}</Text>
-        </View>
+        <StaggerIn index={1}>
+          <Card variant="outlined" padding={0} style={styles.groupCard}>
+            <GroupedRows inset={space.md + 36 + space.md}>
+              <ListRow
+                icon="mail-outline"
+                title="support@netqwix.com"
+                subtitle={t("support.emailRowHint", { defaultValue: "Email us" })}
+                onPress={() => void Linking.openURL("mailto:support@netqwix.com")}
+              />
+              <ListRow
+                icon="globe-outline"
+                title="www.netqwix.com"
+                subtitle={t("support.webRowHint", { defaultValue: "Visit our website" })}
+                onPress={() => void Linking.openURL("https://www.netqwix.com")}
+              />
+              <ListRow
+                icon="alert-circle-outline"
+                iconTint={c.warning}
+                title={t("support.altTitle")}
+                subtitle={t("support.altSub")}
+                onPress={() => navigation.navigate("ShellSurface", { surfaceId: "reportIssue" })}
+              />
+            </GroupedRows>
+          </Card>
+        </StaggerIn>
 
-        <View style={styles.tipsCard}>
+        <StaggerIn index={2} style={styles.tipsCard}>
           <Text style={styles.tipsTitle}>{t("support.tipsTitle")}</Text>
           <Text style={styles.tipsBody}>{t("support.tipsBody")}</Text>
-        </View>
-
-        <Pressable
-          style={({ pressed }) => [styles.altCard, pressed && { opacity: 0.85 }]}
-          onPress={() =>
-            navigation.navigate("ShellSurface", { surfaceId: "reportIssue" })
-          }
-        >
-          <View style={styles.altIcon}>
-            <Icon name="alert-circle-outline" size={24} color={c.warning} />
-          </View>
-          <View style={styles.altText}>
-            <Text style={styles.altTitle}>{t("support.altTitle")}</Text>
-            <Text style={styles.altSub}>{t("support.altSub")}</Text>
-          </View>
-          <Icon name="chevron-forward" size={20} color={c.textMuted} />
-        </Pressable>
+        </StaggerIn>
 
         <View style={styles.form}>
           <Text style={styles.formTitle}>{t("support.formTitle")}</Text>
@@ -147,16 +156,6 @@ export function ContactUsScreen() {
           />
         </View>
 
-        <View style={styles.infoSection}>
-          <View style={styles.infoRow}>
-            <Icon name="mail-outline" size={18} color={c.iconPrimary} />
-            <Text style={styles.infoText}>support@netqwix.com</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Icon name="globe-outline" size={18} color={c.iconPrimary} />
-            <Text style={styles.infoText}>www.netqwix.com</Text>
-          </View>
-        </View>
     </KeyboardAwareScrollScreen>
   );
 }
@@ -166,88 +165,26 @@ function useContactStyles() {
     StyleSheet.create({
       root: { flex: 1, backgroundColor: palette.background },
       content: { padding: space.md, gap: space.md, paddingBottom: space.xl },
-      heroCard: {
-        backgroundColor: palette.brandNavy,
-        borderRadius: radii.xl ?? 20,
-        padding: space.lg,
-        alignItems: "center",
-        gap: space.sm,
-      },
-      heroIcon: {
-        width: 56,
-        height: 56,
-        borderRadius: 28,
-        backgroundColor: "rgba(255,255,255,0.15)",
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      heroTitle: {
-        fontSize: 22,
-        fontWeight: "800",
-        color: palette.brandTextOn,
-        textAlign: "center",
-      },
-      heroSub: {
-        ...typography.bodyMd,
-        color: palette.brandTextOn,
-        opacity: 0.88,
-        textAlign: "center",
-      },
+      groupCard: { borderRadius: radii.xl, overflow: "hidden" },
       tipsCard: {
         backgroundColor: palette.surfaceMuted ?? palette.surface,
-        borderRadius: radii.xl ?? 16,
+        borderRadius: radii.xl,
         padding: space.md,
-        borderWidth: 1,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
       },
-      tipsTitle: { ...typography.subtitle, color: palette.brandNavy, marginBottom: 6, fontWeight: "700" },
+      tipsTitle: { ...typography.subtitle, color: palette.textHeading, marginBottom: 6 },
       tipsBody: { ...typography.bodySm, color: palette.textSecondary, lineHeight: 20 },
-      altCard: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.md,
-        backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.xl ?? 16,
-        padding: space.md,
-        borderWidth: 1,
-        borderColor: palette.border,
-      },
-      altIcon: {
-        width: 44,
-        height: 44,
-        borderRadius: radii.md,
-        backgroundColor: palette.warningSubtle,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      altText: { flex: 1 },
-      altTitle: { ...typography.bodyMd, fontWeight: "700", color: palette.text },
-      altSub: { ...typography.caption, color: palette.textSecondary, marginTop: 2 },
       form: {
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.xl ?? 16,
+        borderRadius: radii.xl,
         padding: space.md,
         gap: space.sm,
-        borderWidth: 1,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
       },
-      formTitle: {
-        fontSize: 18,
-        fontWeight: "800",
-        color: palette.brandNavy ?? palette.text,
-        marginBottom: 4,
-      },
+      formTitle: { ...typography.titleSm, color: palette.textHeading, marginBottom: 4 },
       textarea: { minHeight: 120 },
-      infoSection: {
-        backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.xl ?? 16,
-        padding: space.md,
-        gap: space.sm,
-        borderWidth: 1,
-        borderColor: palette.border,
-      },
-      infoRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
-      infoText: { ...typography.bodyMd, color: palette.textSecondary, fontWeight: "600" },
     })
   );
 }

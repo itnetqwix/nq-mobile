@@ -1,6 +1,6 @@
 import { createDrawerNavigator } from "@react-navigation/drawer";
 import React from "react";
-import { useThemeColors, layout } from "../theme";
+import { layout, radii, useThemeColors } from "../theme";
 import { DashboardDrawerContent } from "./DashboardDrawerContent";
 import { MainTabs } from "./MainTabs";
 import type { DashboardDrawerParamList } from "./types";
@@ -19,7 +19,10 @@ export function DashboardDrawerShell() {
         overlayColor: c.scrim,
         drawerStyle: {
           width: layout.drawerWidth,
-          backgroundColor: c.background,
+          backgroundColor: c.surface,
+          borderTopRightRadius: radii.xl,
+          borderBottomRightRadius: radii.xl,
+          overflow: "hidden",
         },
         swipeEdgeWidth: 28,
       }}

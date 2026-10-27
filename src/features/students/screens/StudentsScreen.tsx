@@ -391,7 +391,7 @@ function useStudentsScreenStyles() {
         alignItems: "center",
         justifyContent: "space-between",
       },
-      summaryText: { ...typography.label, color: palette.textSecondary, fontWeight: "700" },
+      summaryText: { ...typography.labelStrong, color: palette.textSecondary },
       onlinePill: {
         flexDirection: "row",
         alignItems: "center",
@@ -411,11 +411,11 @@ function useStudentsScreenStyles() {
       cardPressed: { opacity: 0.92 },
       cardTop: { flexDirection: "row", alignItems: "center", gap: space.md },
       cardInfo: { flex: 1, minWidth: 0 },
-      studentName: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
+      studentName: { ...typography.subtitle, color: palette.text },
       studentEmail: { ...typography.bodySm, color: palette.textMuted, marginTop: 2 },
       onlineRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
       onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.success },
-      onlineText: { ...typography.caption, color: palette.success, fontWeight: "700" },
+      onlineText: { ...typography.captionStrong, color: palette.success },
       metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
       metaText: { ...typography.caption, color: palette.textMuted },
       actions: {
@@ -453,7 +453,7 @@ function useStudentsScreenStyles() {
         alignItems: "center",
       },
       actionPressed: { opacity: 0.85 },
-      actionText: { ...typography.label, color: palette.brandNavy, fontWeight: "700" },
+      actionText: { ...typography.labelStrong, color: palette.brandNavy },
       actionTextPrimary: { color: palette.brandTextOn },
     })
   );

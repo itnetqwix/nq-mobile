@@ -38,7 +38,7 @@ export function PinPad({ value, onChange, maxLength = 6, disabled }: Props) {
         justifyContent: "center",
       },
       keyPressed: { opacity: 0.75 },
-      keyText: { ...typography.titleMd, color: palette.text, fontWeight: "600" },
+      keyText: { ...typography.titleMd, color: palette.text },
     })
   );
 

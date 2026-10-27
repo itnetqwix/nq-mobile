@@ -272,8 +272,7 @@ function useStyles() {
       },
       textWrap: { flex: 1, minWidth: 0 },
       title: {
-        ...typography.bodySm,
-        fontWeight: "700",
+        ...typography.labelStrong,
         color: palette.brandNavy,
       },
       sub: {
@@ -315,8 +314,7 @@ function useStyles() {
         backgroundColor: palette.brandNavy,
       },
       targetChipText: {
-        fontSize: 12,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: palette.brandNavy,
       },
       targetChipTextSelected: {
@@ -328,8 +326,7 @@ function useStyles() {
         lineHeight: 16,
       },
       fieldLabel: {
-        ...typography.caption,
-        fontWeight: "600",
+        ...typography.captionStrong,
         color: palette.text,
         marginTop: 2,
       },
@@ -375,13 +372,11 @@ function useStyles() {
         borderColor: palette.brandNavy,
       },
       actionChipText: {
-        fontSize: 12,
-        fontWeight: "600",
+        ...typography.captionStrong,
         color: palette.brandNavy,
       },
       actionChipTextPrimary: {
-        fontSize: 12,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: palette.brandTextOn,
       },
     })

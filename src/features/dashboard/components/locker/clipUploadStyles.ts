@@ -17,16 +17,15 @@ export function useStyles() {
       },
       headerText: { flex: 1, minWidth: 0 },
       backIcon: { padding: 4 },
-      headerTitle: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
+      headerTitle: { ...typography.titleSm, color: palette.text },
       headerSub: { ...typography.caption, color: palette.textMuted, marginTop: 2, lineHeight: 18 },
       headerStorageWarning: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.warningText,
         marginTop: 4,
         lineHeight: 18,
-        fontWeight: "600",
       },
-      headerBatch: { ...typography.caption, color: palette.brandNavy, marginTop: 4, fontWeight: "700" },
+      headerBatch: { ...typography.captionStrong, color: palette.brandNavy, marginTop: 4 },
       body: { padding: space.lg, gap: space.md },
       formCard: {
         backgroundColor: palette.surfaceElevated,
@@ -48,7 +47,7 @@ export function useStyles() {
         borderColor: palette.brandNavy,
         backgroundColor: palette.brandSubtle,
       },
-      pickBtnText: { ...typography.bodyMd, fontWeight: "700", color: palette.brandNavy },
+      pickBtnText: { ...typography.bodyMdStrong, color: palette.brandNavy },
       rowCenter: { flexDirection: "row", alignItems: "center", gap: space.sm },
       muted: { ...typography.caption, color: palette.textMuted },
       previewBox: { alignItems: "center", gap: space.sm },
@@ -75,7 +74,7 @@ export function useStyles() {
       },
       previewMeta: { flex: 1, gap: 2, minWidth: 0 },
       thumbPickBtn: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
-      thumbPickText: { ...typography.caption, color: palette.brandNavy, fontWeight: "600" },
+      thumbPickText: { ...typography.captionStrong, color: palette.brandNavy },
       accordionHeader: {
         flexDirection: "row",
         alignItems: "center",
@@ -96,12 +95,11 @@ export function useStyles() {
         borderRadius: radii.pill,
         backgroundColor: palette.brandSubtle,
       },
-      accordionPillText: { ...typography.caption, fontWeight: "700", color: palette.brandNavy },
+      accordionPillText: { ...typography.captionStrong, color: palette.brandNavy },
       accordionValue: {
-        ...typography.bodySm,
+        ...typography.label,
         color: palette.textSecondary,
         marginBottom: space.xs,
-        fontWeight: "600",
       },
       previewImg: {
         width: "100%",
@@ -110,7 +108,7 @@ export function useStyles() {
         backgroundColor: palette.surfaceMuted,
       },
       fileMeta: { ...typography.caption, color: palette.textMuted },
-      label: { ...typography.caption, fontWeight: "700", color: palette.text },
+      label: { ...typography.captionStrong, color: palette.text },
       input: {
         borderWidth: 1,
         borderColor: palette.border,
@@ -122,7 +120,7 @@ export function useStyles() {
         backgroundColor: palette.background,
       },
       categoryReadonly: { gap: 4 },
-      profileCat: { ...typography.bodyMd, fontWeight: "600", color: palette.text },
+      profileCat: { ...typography.bodyMdStrong, color: palette.text },
       chips: { flexDirection: "row", flexWrap: "wrap", gap: 10, paddingBottom: space.sm },
       chip: {
         paddingHorizontal: 14,
@@ -134,7 +132,7 @@ export function useStyles() {
         maxWidth: "100%",
       },
       chipOn: { borderColor: palette.brandNavy, backgroundColor: palette.brandSubtle },
-      chipText: { ...typography.caption, fontWeight: "600", color: palette.text },
+      chipText: { ...typography.captionStrong, color: palette.text },
       chipTextOn: { color: palette.brandNavy },
       footer: {
         position: "absolute",
@@ -161,7 +159,7 @@ export function useStyles() {
         borderRadius: radii.md,
       },
       submitDisabled: { opacity: 0.45 },
-      submitText: { ...typography.bodyMd, fontWeight: "700", color: palette.brandTextOn },
+      submitText: { ...typography.bodyMdStrong, color: palette.brandTextOn },
       progressBlock: {
         backgroundColor: palette.surfaceMuted,
         borderRadius: radii.md,
@@ -171,10 +169,9 @@ export function useStyles() {
         borderColor: palette.border,
       },
       progressRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-      progressLabel: { ...typography.caption, fontWeight: "600", color: palette.text },
+      progressLabel: { ...typography.captionStrong, color: palette.text },
       progressPercent: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: palette.brandNavy,
         minWidth: 44,
         textAlign: "right",
@@ -216,8 +213,7 @@ export function useStyles() {
         backgroundColor: palette.brandSubtle,
       },
       shareSegmentLabel: {
-        ...typography.caption,
-        fontWeight: "600",
+        ...typography.captionStrong,
         color: palette.textMuted,
         textAlign: "center",
       },
@@ -242,7 +238,7 @@ export function useStyles() {
         borderColor: palette.border,
         backgroundColor: palette.surfaceElevated,
       },
-      editVideoBtnText: { ...typography.bodySm, fontWeight: "700", color: palette.brandNavy },
+      editVideoBtnText: { ...typography.labelStrong, color: palette.brandNavy },
       batchList: { gap: space.md },
       batchCard: {
         gap: space.sm,
@@ -305,9 +301,8 @@ export function useStyles() {
         maxWidth: "100%",
       },
       emailChipText: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.brandNavy,
-        fontWeight: "700",
         flexShrink: 1,
       },
       emailPreviewRow: {
@@ -330,7 +325,7 @@ export function useStyles() {
         gap: space.sm,
       },
       storageLabel: { ...typography.caption, color: palette.textMuted, flex: 1 },
-      storagePct: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" },
+      storagePct: { ...typography.captionStrong, color: palette.brandNavy },
       storageTrack: {
         height: 8,
         borderRadius: radii.pill,

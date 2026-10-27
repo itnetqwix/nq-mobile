@@ -380,7 +380,6 @@ export function useScheduledBookingWizard({
       return hold.held === true;
     } catch (err) {
       if (__DEV__) {
-        // eslint-disable-next-line no-console
         console.warn("[scheduledBooking] hold slot failed", err);
       }
       return false;

@@ -325,12 +325,12 @@ function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       section: { marginBottom: space.md },
-      sectionTitle: { ...typography.subtitle, fontWeight: "800", marginBottom: space.sm },
+      sectionTitle: { ...typography.subtitle, marginBottom: space.sm },
       avatarRow: { flexDirection: "row", alignItems: "center", gap: space.md, marginBottom: space.md },
       avatarCopy: { flex: 1, gap: 4 },
-      avatarLabel: { ...typography.label, fontWeight: "700" },
+      avatarLabel: { ...typography.labelStrong },
       avatarHint: { ...typography.caption, lineHeight: 18 },
-      fieldLabel: { ...typography.label, marginBottom: space.xs, fontWeight: "700" },
+      fieldLabel: { ...typography.labelStrong, marginBottom: space.xs },
       catScroll: { marginBottom: space.md },
       catChip: {
         paddingHorizontal: 12,
@@ -339,7 +339,7 @@ function useStyles() {
         borderWidth: 1,
         marginRight: space.xs,
       },
-      catChipText: { ...typography.caption, fontWeight: "700" },
+      catChipText: { ...typography.captionStrong },
       body: { ...typography.bodySm, lineHeight: 20, marginBottom: space.sm },
       webviewWrap: {
         height: 360,

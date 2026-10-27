@@ -77,7 +77,7 @@ export function TimeRemaining({
   startingInSeconds = null,
 }: Props) {
   const reduceMotion = useReduceMotion();
-  const [color, setColor] = useState(meetingTheme.success);
+  const [color, setColor] = useState<string>(meetingTheme.success);
   const [warning, setWarning] = useState<Warning>(null);
   const [justStarted, setJustStarted] = useState(false);
   const lastSeconds = useRef<number | null>(null);

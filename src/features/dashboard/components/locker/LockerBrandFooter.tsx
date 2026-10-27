@@ -74,7 +74,6 @@ function useStyles() {
       title: {
         ...typography.titleSm,
         color: palette.text,
-        fontWeight: "700",
         textAlign: "center",
       },
       sub: {
@@ -103,9 +102,8 @@ function useStyles() {
       pressed: { opacity: 0.7 },
       feedbackText: { flex: 1 },
       feedbackTitle: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.text,
-        fontWeight: "700",
       },
       feedbackSub: {
         ...typography.caption,

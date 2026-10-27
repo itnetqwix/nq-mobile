@@ -269,7 +269,7 @@ function useStyles() {
         padding: space.md,
         gap: space.sm,
       },
-      label: { ...typography.caption, fontWeight: "700", color: palette.text, marginTop: space.xs },
+      label: { ...typography.captionStrong, color: palette.text, marginTop: space.xs },
       chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
       chip: {
         paddingHorizontal: space.md,
@@ -280,10 +280,10 @@ function useStyles() {
         borderColor: palette.border,
       },
       chipOn: { backgroundColor: palette.brandSubtle, borderColor: palette.brandNavy },
-      chipText: { ...typography.caption, color: palette.textMuted, fontWeight: "600" },
+      chipText: { ...typography.captionStrong, color: palette.textMuted },
       chipTextOn: { color: palette.brandNavy },
       profileRow: { gap: 4, marginBottom: space.xs },
-      profileValue: { ...typography.bodyMd, color: palette.text, fontWeight: "600" },
+      profileValue: { ...typography.bodyMdStrong, color: palette.text },
       muted: { ...typography.caption, color: palette.textMuted },
       footer: {
         paddingHorizontal: space.lg,
@@ -299,7 +299,7 @@ function useStyles() {
         alignItems: "center",
       },
       submitDisabled: { opacity: 0.5 },
-      submitText: { ...typography.bodyMd, color: palette.brandTextOn, fontWeight: "700" },
+      submitText: { ...typography.bodyMdStrong, color: palette.brandTextOn },
       statusBox: {
         backgroundColor: palette.surfaceMuted,
         borderRadius: radii.md,
@@ -308,7 +308,7 @@ function useStyles() {
         borderColor: palette.border,
       },
       statusLabel: { ...typography.caption, color: palette.textMuted },
-      statusValue: { ...typography.bodyMd, color: palette.text, fontWeight: "700", marginTop: 4 },
+      statusValue: { ...typography.bodyMdStrong, color: palette.text, marginTop: 4 },
       rejectBox: {
         backgroundColor: palette.dangerSubtle,
         borderRadius: radii.md,
@@ -316,7 +316,7 @@ function useStyles() {
         borderWidth: 1,
         borderColor: palette.danger,
       },
-      rejectTitle: { ...typography.bodySm, fontWeight: "700", color: palette.dangerText, marginBottom: 4 },
+      rejectTitle: { ...typography.labelStrong, color: palette.dangerText, marginBottom: 4 },
       reason: { ...typography.bodySm, color: palette.text, lineHeight: 20 },
     })
   );

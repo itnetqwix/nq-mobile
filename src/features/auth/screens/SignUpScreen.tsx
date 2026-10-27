@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
-import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import {
   Avatar,
@@ -11,6 +11,7 @@ import {
   PasswordVisibilityToggle,
   ScreenContainer,
   Stack,
+  UsageBar,
 } from "../../../components/ui";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { AccountType } from "../../../constants/accountType";
@@ -53,7 +54,7 @@ import {
   loadSignupDraft,
   saveSignupDraft,
 } from "../lib/signupDraftStorage";
-import { Icon } from "@/components/ui";
+import { Icon, type IconName } from "@/components/ui";
 import {
   minAgeForAccountType,
   validateSignupDateOfBirth,
@@ -240,6 +241,9 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
 
   const categories = categoriesQuery.data ?? [];
   const [submitting, setSubmitting] = useState(false);
+  const emailRef = useRef<TextInput>(null);
+  const newPasswordRef = useRef<TextInput>(null);
+  const confirmPasswordRef = useRef<TextInput>(null);
 
   const visibleSteps = useMemo(() => {
     const base = isSsoSignup ? STEP_ORDER.filter((s) => s !== "password") : STEP_ORDER;
@@ -462,19 +466,18 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
             </Text>
           </FadeInView>
         ) : null}
-        <FadeInView index={3} style={styles.stepRow}>
-          {visibleSteps.map((s, i) => (
-            <React.Fragment key={s}>
-              {i > 0 ? (
-                <Icon name="chevron-forward" size={10} color={c.textMuted} />
-              ) : null}
-              <StepPill
-                label={stepLabel(t, s, isSsoSignup)}
-                active={step === s}
-                done={visibleSteps.indexOf(step) > i}
-              />
-            </React.Fragment>
-          ))}
+        <FadeInView index={3} style={styles.progressWrap}>
+          <View style={styles.progressHead}>
+            <Text style={styles.progressStep}>
+              {t("auth.stepProgress", {
+                defaultValue: "Step {{current}} of {{total}}",
+                current: Math.max(0, visibleSteps.indexOf(step)) + 1,
+                total: visibleSteps.length,
+              })}
+            </Text>
+            <Text style={styles.progressLabel}>{stepLabel(t, step, isSsoSignup)}</Text>
+          </View>
+          <UsageBar pct={((Math.max(0, visibleSteps.indexOf(step)) + 1) / visibleSteps.length) * 100} color={c.brandAccent} height={6} />
         </FadeInView>
 
         {step !== "accountType" ? (
@@ -504,6 +507,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
             </Text>
             <View style={styles.row}>
               <TypeChip
+                icon="person-outline"
                 label={t("auth.trainee")}
                 selected={accountType === AccountType.TRAINEE}
                 onPress={() => {
@@ -512,6 +516,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
                 }}
               />
               <TypeChip
+                icon="ribbon-outline"
                 label={t("auth.trainer")}
                 selected={accountType === AccountType.TRAINER}
                 onPress={() => {
@@ -579,10 +584,20 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               value={fullname}
               onChangeText={setFullname}
               autoCapitalize="words"
+              textContentType="name"
+              autoComplete="name"
+              returnKeyType="next"
+              blurOnSubmit={false}
+              onSubmitEditing={() => emailRef.current?.focus()}
               required
             />
             <FormField
+              ref={emailRef}
               label={t("auth.email")}
+              textContentType="emailAddress"
+              autoComplete="email"
+              autoCorrect={false}
+              returnKeyType="done"
               value={email}
               onChangeText={(text) => {
                 setEmail(text);
@@ -699,12 +714,18 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
           <Stack gap="md">
             <PasswordRequirements password={password} />
             <FormField
+              ref={newPasswordRef}
               label={t("auth.password")}
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               autoCorrect={false}
+              textContentType="newPassword"
+              autoComplete="new-password"
+              returnKeyType="next"
+              blurOnSubmit={false}
+              onSubmitEditing={() => confirmPasswordRef.current?.focus()}
               required
               trailing={
                 <PasswordVisibilityToggle
@@ -714,12 +735,16 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               }
             />
             <FormField
+              ref={confirmPasswordRef}
               label={t("auth.confirmPassword")}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               secureTextEntry={!showConfirm}
               autoCapitalize="none"
               autoCorrect={false}
+              textContentType="newPassword"
+              autoComplete="new-password"
+              returnKeyType="done"
               required
               trailing={
                 <PasswordVisibilityToggle
@@ -784,47 +809,20 @@ function stepLabel(
   }
 }
 
-function StepPill({
-  label,
-  active,
-  done,
-}: {
-  label: string;
-  active: boolean;
-  done: boolean;
-}) {
-  const styles = useSignUpStyles();
-  return (
-    <View
-      style={[
-        styles.pill,
-        active && styles.pillActive,
-        done && !active && styles.pillDone,
-      ]}
-    >
-      <Text
-        style={[styles.pillText, (active || done) && styles.pillTextActive]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.85}
-      >
-        {label}
-      </Text>
-    </View>
-  );
-}
-
 function TypeChip({
   label,
+  icon,
   selected,
   onPress,
   disabled = false,
 }: {
   label: string;
+  icon?: IconName;
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const c = useThemeColors();
   const styles = useSignUpStyles();
   return (
     <Pressable
@@ -836,6 +834,7 @@ function TypeChip({
         disabled && !selected && styles.chipDisabled,
       ]}
     >
+      {icon ? <Icon name={icon} size={26} color={selected ? c.brandAccent : c.textMuted} /> : null}
       <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
     </Pressable>
   );

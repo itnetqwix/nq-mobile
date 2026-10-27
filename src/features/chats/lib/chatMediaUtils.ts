@@ -5,6 +5,7 @@ import {
   mediaCdnHostname,
   rewriteMediaUrlToConfiguredEnv,
 } from "../../../config/mediaBases";
+import { isGamePlanMeta } from "../../sessions/lib/gamePlanChatMeta";
 
 export type ChatMediaKind = "image" | "video";
 
@@ -95,4 +96,69 @@ export function buildChatMediaList(
       };
     })
     .filter((x): x is ChatMediaItem => x != null);
+}
+
+export type ChatSharedItemKind = "image" | "video" | "file" | "game_plan";
+
+export type ChatSharedItem = {
+  id: string;
+  kind: ChatSharedItemKind;
+  createdAt: string;
+  uri?: string;
+  title?: string;
+  sessionId?: string;
+};
+
+type SharedMessageRow = {
+  _id: string;
+  type: string;
+  content?: string;
+  mediaUrl?: string | null;
+  createdAt: string;
+  meta?: Record<string, unknown> | null;
+};
+
+/** Photos, videos, PDF/file shares, and game plan system cards for the profile Media tab. */
+export function buildChatSharedMediaList(messages: SharedMessageRow[]): ChatSharedItem[] {
+  const items: ChatSharedItem[] = [];
+  for (const m of messages) {
+    const mediaKind = inferChatMediaKind(m.type, m.mediaUrl);
+    if (mediaKind && m.mediaUrl) {
+      const uri = resolveChatMediaUri(m.mediaUrl);
+      if (uri) {
+        items.push({
+          id: m._id,
+          kind: mediaKind,
+          createdAt: m.createdAt,
+          uri,
+        });
+        continue;
+      }
+    }
+    if (m.type === "file" && m.mediaUrl) {
+      const uri = resolveChatMediaUri(m.mediaUrl);
+      if (uri) {
+        items.push({
+          id: m._id,
+          kind: "file",
+          createdAt: m.createdAt,
+          uri,
+          title: m.content?.trim() || undefined,
+        });
+        continue;
+      }
+    }
+    if (m.type === "system" && isGamePlanMeta(m.meta)) {
+      items.push({
+        id: m._id,
+        kind: "game_plan",
+        createdAt: m.createdAt,
+        sessionId: m.meta.sessionId,
+        title: m.meta.title?.trim() || "Game plan",
+      });
+    }
+  }
+  return items.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
 }

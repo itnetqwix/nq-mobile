@@ -1,15 +1,14 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { Icon } from "@/components/ui";
+import { space, typography, useThemedStyles } from "../../../theme";
+import { IconTile, SettingsAccordion } from "../../../components/ui";
 
 /**
  * Trainer-facing copy for earnings, escrow release, refunds, and payouts.
  */
 export function TrainerPaymentExplainer() {
   const { t  } = useAppTranslation();
-  const c = useThemeColors();
   const styles = useStyles();
 
   const items = [
@@ -38,48 +37,34 @@ export function TrainerPaymentExplainer() {
   ];
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.heading}>
-        {t("wallet.trainerExplainer.heading", { defaultValue: "Earnings" })}
-      </Text>
+    <SettingsAccordion
+      tone="blue"
+      icon="information-circle-outline"
+      label={t("wallet.trainerExplainer.heading", { defaultValue: "How you get paid" })}
+      summary={t("wallet.trainerExplainer.summary", { defaultValue: "Escrow, cancellations and payouts" })}
+      collapsible
+      dividerInset={space.md}
+    >
       {items.map((item) => (
         <View key={item.title} style={styles.row}>
-          <View style={[styles.icon, { backgroundColor: c.brandSubtle }]}>
-            <Icon name={item.icon} size={20} color={c.brandNavy} />
-          </View>
-          <View style={{ flex: 1 }}>
+          <IconTile name={item.icon} size="sm" />
+          <View style={styles.rowText}>
             <Text style={styles.title}>{item.title}</Text>
             <Text style={styles.text}>{item.text}</Text>
           </View>
         </View>
       ))}
-    </View>
+    </SettingsAccordion>
   );
 }
 
 function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      wrap: {
-        marginBottom: space.md,
-        padding: space.md,
-        borderRadius: radii.md,
-        borderWidth: 1,
-        borderColor: palette.border,
-        backgroundColor: palette.surfaceElevated,
-        gap: space.md,
-      },
-      heading: { ...typography.subtitle, fontWeight: "700", color: palette.text },
-      row: { flexDirection: "row", gap: space.md, alignItems: "flex-start" },
-      icon: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      title: { ...typography.bodyMd, fontWeight: "700", color: palette.text },
-      text: { ...typography.bodySm, color: palette.textMuted, marginTop: 2, lineHeight: 18 },
+      row: { flexDirection: "row", gap: space.smd, alignItems: "flex-start", padding: space.md },
+      rowText: { flex: 1, minWidth: 0 },
+      title: { ...typography.bodyMdStrong, color: palette.text },
+      text: { ...typography.bodySm, color: palette.textMuted, marginTop: 2 },
     })
   );
 }

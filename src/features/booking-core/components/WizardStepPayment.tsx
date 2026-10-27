@@ -1,3 +1,4 @@
+import { typography } from "../../../theme";
 import { useStripe } from "@stripe/stripe-react-native";
 import { isStripePublishableKeyConfigured, STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../../config/env";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -302,7 +303,6 @@ export function WizardStepPayment({
         if (isStale()) return null;
         const message = getApiErrorMessage(e, "Could not set up payment.");
         if (__DEV__) {
-          // eslint-disable-next-line no-console
           console.warn("[WizardStepPayment] setup failed", message, e);
         }
         setSetupError(message);
@@ -369,7 +369,6 @@ export function WizardStepPayment({
       // Invalidate in-flight setup when leaving / key changes.
       setupGenRef.current += 1;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberate key gate
   }, [bootstrapKey]);
 
   useEffect(() => setPayError(null), [payMethod]);
@@ -857,14 +856,14 @@ function usePaymentStyles() {
       payErrorRow: {
         flexDirection: "row",
         alignItems: "flex-start",
-        gap: 6,
+        gap: space.sm,
         padding: space.sm,
         borderRadius: radii.md,
         backgroundColor: palette.danger + "12",
         borderWidth: 1,
         borderColor: palette.danger + "40",
       },
-      payErrorText: { flex: 1, fontSize: 13, lineHeight: 18, color: palette.danger, fontWeight: "600" },
+      payErrorText: { ...typography.label, flex: 1, color: palette.danger, },
       trainerRow: {
         flexDirection: "row",
         alignItems: "center",
@@ -875,15 +874,15 @@ function usePaymentStyles() {
         borderBottomColor: palette.border,
       },
       trainerInfo: { flex: 1, minWidth: 0 },
-      trainerNameText: { fontSize: 15, fontWeight: "700", color: palette.text },
-      trainerCategoryText: { fontSize: 12, color: palette.textMuted, marginTop: 1 },
+      trainerNameText: { ...typography.subtitle, color: palette.text },
+      trainerCategoryText: { ...typography.caption, color: palette.textMuted, marginTop: 1 },
       durationBadge: {
-        paddingHorizontal: 8,
-        paddingVertical: 4,
+        paddingHorizontal: space.sm,
+        paddingVertical: space.xs,
         borderRadius: radii.pill,
         backgroundColor: palette.surfaceMuted,
       },
-      durationBadgeText: { fontSize: 11, fontWeight: "700", color: palette.textMuted },
+      durationBadgeText: { ...typography.micro, color: palette.textMuted },
       secureHeader: {
         flexDirection: "row",
         alignItems: "flex-start",
@@ -902,45 +901,44 @@ function usePaymentStyles() {
         justifyContent: "center",
         backgroundColor: palette.brandNavy + "18",
       },
-      secureCopy: { flex: 1, gap: 2 },
-      secureTitle: { fontSize: 14, fontWeight: "700", color: palette.text },
-      secureSubtitle: { fontSize: 11, color: palette.textMuted, lineHeight: 16 },
+      secureCopy: { flex: 1, gap: space.xxs },
+      secureTitle: { ...typography.bodyMdStrong, color: palette.text },
+      secureSubtitle: { ...typography.micro, color: palette.textMuted, },
       totalDueRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
         paddingHorizontal: space.md,
-        paddingVertical: 10,
+        paddingVertical: space.smd,
         borderRadius: radii.md,
         backgroundColor: palette.surfaceElevated,
         borderWidth: 1,
         borderColor: palette.border,
       },
-      totalDueLabel: { fontSize: 13, fontWeight: "600", color: palette.textMuted },
-      totalDueValue: { fontSize: 18, fontWeight: "800", color: palette.brandNavy },
+      totalDueLabel: { ...typography.label, color: palette.textMuted },
+      totalDueValue: { ...typography.titleSm, color: palette.brandNavy },
       summaryBox: {
         backgroundColor: palette.surfaceMuted,
         borderRadius: radii.md,
         padding: space.md,
-        gap: 8,
+        gap: space.sm,
       },
       summaryLine: {
         flexDirection: "row",
         alignItems: "flex-start",
-        gap: 12,
+        gap: space.smd,
       },
       summaryKey: {
-        fontSize: 15,
-        fontWeight: "700",
+        ...typography.subtitle,
         color: palette.iconPrimary,
         width: 100,
       },
-      summaryValue: { flex: 1, fontSize: 15, color: palette.text },
+      summaryValue: { ...typography.bodyMd, flex: 1, color: palette.text },
       bold: { fontWeight: "700" },
       promoApplied: { color: palette.success },
       loadingBox: {
         alignItems: "center",
-        gap: 8,
+        gap: space.sm,
         paddingVertical: space.lg,
       },
       errorBox: {
@@ -964,11 +962,10 @@ function usePaymentStyles() {
         borderColor: palette.danger + "44",
       },
       offlineText: {
+        ...typography.bodyMd,
         flex: 1,
         color: palette.text,
-        fontSize: 14,
-        lineHeight: 20,
-      },
+        },
       errorText: {
         color: palette.text,
         textAlign: "center",
@@ -987,8 +984,9 @@ function usePaymentStyles() {
         borderColor: palette.border,
         gap: space.sm,
       },
-      pinLabel: { fontSize: 12, fontWeight: "700", color: palette.text },
+      pinLabel: { ...typography.captionStrong, color: palette.text },
       pinInput: {
+        ...typography.titleSm,
         borderWidth: 1,
         borderColor: palette.border,
         borderRadius: radii.md,
@@ -997,10 +995,8 @@ function usePaymentStyles() {
         color: palette.text,
         textAlign: "center",
         letterSpacing: 4,
-        fontSize: 18,
-        fontWeight: "700",
-      },
-      shortfallBox: { marginBottom: space.sm, gap: 4 },
+        },
+      shortfallBox: { marginBottom: space.sm, gap: space.xs },
       addFundsLink: { alignSelf: "flex-start" },
       addFundsText: { color: palette.iconPrimary, fontWeight: "600" },
     })

@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: space.sm,
   },
-  channelLabel: { fontWeight: "700", fontSize: 13 },
+  channelLabel: { ...typography.labelStrong },
   destination: { flex: 1, fontSize: 13 },
   sentHint: { fontSize: 12, marginBottom: space.xs },
   hint: { ...typography.caption, marginTop: space.xs, marginBottom: space.sm },
@@ -374,5 +374,5 @@ const styles = StyleSheet.create({
     marginTop: space.xs,
     marginBottom: space.sm,
   },
-  verifiedText: { ...typography.label, fontWeight: "600" },
+  verifiedText: { ...typography.label },
 });

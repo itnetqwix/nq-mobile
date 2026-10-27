@@ -107,10 +107,10 @@ export function buildPaymentReceiptText(
     if (tb?.sessionSubtotalCents != null) {
       lines.push(`  Session gross: ${centsToStr(tb.sessionSubtotalCents, currency, fmt)}`);
     }
-    if (Number(tb?.surgeCents) > 0) {
+    if (tb && Number(tb.surgeCents) > 0) {
       lines.push(`  Peak pricing: ${centsToStr(tb.surgeCents, currency, fmt)}`);
     }
-    if (Number(tb?.commissionCents) > 0) {
+    if (tb && Number(tb.commissionCents) > 0) {
       lines.push(`  Commission: -${centsToStr(tb.commissionCents, currency, fmt)}`);
     }
     const netMinor =

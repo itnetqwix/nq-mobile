@@ -1,9 +1,9 @@
-export type DebouncedFn<T extends (...args: never[]) => void> = T & {
+export type DebouncedFn<T extends (...args: any[]) => void> = T & {
   cancel: () => void;
   flush: () => void;
 };
 
-export function debounce<T extends (...args: never[]) => void>(
+export function debounce<T extends (...args: any[]) => void>(
   fn: T,
   waitMs: number
 ): DebouncedFn<T> {
@@ -39,11 +39,11 @@ export function debounce<T extends (...args: never[]) => void>(
   return debounced;
 }
 
-export type ThrottledFn<T extends (...args: never[]) => void> = T & {
+export type ThrottledFn<T extends (...args: any[]) => void> = T & {
   cancel: () => void;
 };
 
-export function throttle<T extends (...args: never[]) => void>(
+export function throttle<T extends (...args: any[]) => void>(
   fn: T,
   waitMs: number,
   opts: { leading?: boolean; trailing?: boolean } = {}

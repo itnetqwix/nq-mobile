@@ -106,12 +106,11 @@ function useStyles() {
         paddingVertical: space.sm,
         marginBottom: space.xs,
       },
-      logoText: { fontSize: 22, fontWeight: "800", color: palette.brandTextOn, letterSpacing: 1 },
+      logoText: { ...typography.titleMd, color: palette.brandTextOn, letterSpacing: 1 },
       tagline: {
         ...typography.titleSm,
         color: palette.brandTextOn,
         textAlign: "center",
-        fontWeight: "700",
       },
       heroDescription: {
         ...typography.bodyMd,
@@ -135,7 +134,6 @@ function useStyles() {
         ...typography.titleSm,
         color: palette.brandNavy ?? palette.text,
         marginBottom: space.md,
-        fontWeight: "800",
       },
       featureRow: {
         flexDirection: "row",
@@ -155,7 +153,7 @@ function useStyles() {
         flexShrink: 0,
       },
       featureText: { flex: 1 },
-      featureTitle: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
+      featureTitle: { ...typography.subtitle, color: palette.text },
       featureDesc: { ...typography.bodySm, color: palette.textMuted, marginTop: 2 },
       missionCard: {
         backgroundColor: palette.brandNavy,
@@ -163,7 +161,7 @@ function useStyles() {
         padding: space.lg,
         gap: space.sm,
       },
-      missionTitle: { ...typography.titleSm, color: palette.brandTextOn, fontWeight: "800" },
+      missionTitle: { ...typography.titleSm, color: palette.brandTextOn },
       missionText: { ...typography.bodyMd, color: palette.brandTextOn, opacity: 0.88 },
       versionCard: { alignItems: "center", paddingVertical: space.md, gap: 4 },
       versionText: { ...typography.bodySm, color: palette.textMuted },

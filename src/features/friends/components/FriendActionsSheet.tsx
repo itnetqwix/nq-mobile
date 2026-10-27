@@ -113,5 +113,5 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     borderWidth: 1,
   },
-  rowLabel: { ...typography.bodyMd, flex: 1, fontWeight: "600" },
+  rowLabel: { ...typography.bodyMdStrong, flex: 1 },
 });

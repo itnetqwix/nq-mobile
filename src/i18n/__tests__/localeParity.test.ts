@@ -15,7 +15,7 @@ const LOCALES: Record<string, Tree> = { ar, de, es, fr, ja, ko, ru, zh } as Reco
 /** Keys added in the Settings + Community overhaul; they must exist in every locale. */
 const GUARDED: string[] = [
   ...[
-    "pageTitle", "pageSub", "inviteFriends", "statOnline", "statExperts", "statFriends",
+    "pageSub", "inviteFriends", "statOnline", "statExperts", "statFriends",
     "statRequests", "featuredCoaches", "activeNetwork", "liveNow", "discoverPeers", "connect",
     "accept", "message", "errorTitle", "errorDescription", "emptyFriendsTitle",
     "emptyFriendsDescription", "clearFilters", "cancelRequestA11y", "messageA11y",

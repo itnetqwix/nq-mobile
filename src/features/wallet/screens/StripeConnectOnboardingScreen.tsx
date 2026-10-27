@@ -33,7 +33,7 @@ export function StripeConnectOnboardingScreen({ navigation }: Props) {
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       scroll: { padding: space.lg, gap: space.lg },
-      title: { ...typography.titleMd, color: palette.text, fontWeight: "700" },
+      title: { ...typography.titleMd, color: palette.text },
       body: { ...typography.body, color: palette.textSecondary, lineHeight: 22, marginTop: space.sm },
     })
   );

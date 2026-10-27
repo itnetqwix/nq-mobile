@@ -21,7 +21,7 @@ type MeetingEndOverlaysProps = React.ComponentProps<typeof MeetingSessionModals>
   requestCallTakeover: () => void;
   setErrorBannerDismissed: (v: boolean) => void;
   clearLastError: () => void;
-  endedNotice: { reason?: string | null } | null;
+  endedNotice: { reason: { code: string; text: string | null } | null } | null;
   lessonId: string;
   isTrainer: boolean;
   peerDisplayName: string;
@@ -95,11 +95,7 @@ export function MeetingEndOverlays({
         lessonId={lessonId}
         role={isTrainer ? "trainer" : "trainee"}
         peerName={peerDisplayName}
-        reason={
-          typeof endedNotice?.reason === "string"
-            ? endedNotice.reason
-            : endedNotice?.reason ?? null
-        }
+        reason={endedNotice?.reason ?? null}
         onContinue={dismissEndedNotice}
       />
 

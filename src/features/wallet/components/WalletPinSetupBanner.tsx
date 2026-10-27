@@ -1,8 +1,8 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { radii, space, typography, useThemedStyles } from "../../../theme";
+import { StyleSheet, View } from "react-native";
+import { AppText, Button, IconTile, StaggerIn } from "../../../components/ui";
 import { navigateToWalletSecurity } from "../../../navigation/navigationRef";
-import { Icon } from "@/components/ui";
+import { radii, space, useThemeColors } from "../../../theme";
 
 type Props = {
   onSetupPin?: () => void;
@@ -10,44 +10,44 @@ type Props = {
 
 /** Shown when a wallet payment needs step-up auth but the trainee has no PIN yet. */
 export function WalletPinSetupBanner({ onSetupPin }: Props) {
-  const styles = useThemedStyles((c) =>
-    StyleSheet.create({
-      box: {
-        flexDirection: "row",
-        alignItems: "flex-start",
-        gap: space.sm,
-        padding: space.md,
-        borderRadius: radii.md,
-        backgroundColor: c.surfaceElevated,
-        borderWidth: 1,
-        borderColor: c.border,
-      },
-      textCol: { flex: 1, gap: 4 },
-      title: { ...typography.label, color: c.text, fontWeight: "700" },
-      body: { ...typography.bodySm, color: c.textMuted, lineHeight: 18 },
-      link: { ...typography.label, color: c.brandNavy, fontWeight: "700", marginTop: 4 },
-    })
-  );
-
+  const c = useThemeColors();
   return (
-    <View style={styles.box}>
-      <Icon name="lock-closed-outline" size={20} color={styles.title.color} />
-      <View style={styles.textCol}>
-        <Text style={styles.title}>Wallet PIN required</Text>
-        <Text style={styles.body}>
-          Payments this size need a 6-digit wallet PIN. Create one first, then return to complete
-          payment.
-        </Text>
-        <Pressable
+    <StaggerIn index={1}>
+      <View style={[styles.box, { backgroundColor: c.warningSubtle, borderColor: c.warning }]}>
+        <View style={styles.head}>
+          <IconTile name="lock-closed-outline" size="md" tone="orange" />
+          <View style={styles.text}>
+            <AppText variant="subtitle" style={{ color: c.textHeading }}>
+              Wallet PIN required
+            </AppText>
+            <AppText variant="bodySm" tone="muted">
+              Payments this size need a 6-digit wallet PIN. Create one first, then return to
+              complete payment.
+            </AppText>
+          </View>
+        </View>
+        <Button
+          size="sm"
+          label="Set up PIN"
+          leftIcon="shield-checkmark-outline"
           onPress={() => {
             if (onSetupPin) onSetupPin();
             else navigateToWalletSecurity();
           }}
-          accessibilityRole="button"
-        >
-          <Text style={styles.link}>Set up PIN in Wallet security</Text>
-        </Pressable>
+        />
       </View>
-    </View>
+    </StaggerIn>
   );
 }
+
+const styles = StyleSheet.create({
+  box: {
+    padding: space.md,
+    borderRadius: radii.xl,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: space.smd,
+    marginBottom: space.md,
+  },
+  head: { flexDirection: "row", gap: space.smd, alignItems: "flex-start" },
+  text: { flex: 1, minWidth: 0, gap: 2 },
+});

@@ -48,7 +48,7 @@ function useStyles() {
         borderColor: palette.warning,
       },
       textCol: { flex: 1, minWidth: 0 },
-      title: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
+      title: { ...typography.subtitle, color: palette.text },
       sub: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
     })
   );

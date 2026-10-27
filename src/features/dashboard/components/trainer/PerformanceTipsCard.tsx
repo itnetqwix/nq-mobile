@@ -215,7 +215,7 @@ function useStyles() {
         gap: space.xs,
         marginBottom: space.sm,
       },
-      title: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
+      title: { ...typography.titleSm, color: palette.text },
       daily: { ...typography.caption, color: palette.textMuted, flex: 1 },
       strip: {
         gap: space.sm,
@@ -238,8 +238,7 @@ function useStyles() {
         marginBottom: 2,
       },
       tipTitle: {
-        ...typography.bodySm,
-        fontWeight: "800",
+        ...typography.labelStrong,
         lineHeight: 18,
       },
       tipBody: {

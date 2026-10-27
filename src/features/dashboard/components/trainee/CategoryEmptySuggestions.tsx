@@ -46,7 +46,7 @@ function useStyles() {
         borderWidth: 1,
         borderColor: palette.brandNavy,
       },
-      chipText: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" },
+      chipText: { ...typography.captionStrong, color: palette.brandNavy },
     })
   );
 }

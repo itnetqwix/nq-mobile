@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
     padding: space.md,
     gap: space.sm,
   },
-  title: { ...typography.label, fontWeight: "600", marginBottom: 2 },
+  title: { ...typography.label, marginBottom: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: space.sm },
   rule: { ...typography.bodySm, flex: 1 },
 });

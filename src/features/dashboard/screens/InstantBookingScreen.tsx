@@ -66,7 +66,7 @@ export function InstantBookingScreen() {
       root: { flex: 1, backgroundColor: palette.surface },
       list: { padding: space.md, gap: space.sm, paddingBottom: space.xl },
       listHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
-      listHeaderText: { ...typography.bodySm, fontWeight: "700", color: palette.brandNavy },
+      listHeaderText: { ...typography.labelStrong, color: palette.brandNavy },
       trainerCard: {
         flexDirection: "row",
         alignItems: "center",
@@ -81,7 +81,7 @@ export function InstantBookingScreen() {
       trainerName: { ...typography.subtitle, color: palette.text },
       onlineRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
       onlineDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: palette.success },
-      onlineText: { ...typography.caption, color: palette.success, fontWeight: "600" },
+      onlineText: { ...typography.captionStrong, color: palette.success },
       trainerCat: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
     })
   );
@@ -147,9 +147,8 @@ export function InstantBookingScreen() {
                     {item?.featured_by_netqwix === true ? (
                       <Text
                         style={{
-                          ...typography.caption,
+                          ...typography.captionStrong,
                           color: c.brandNavy,
-                          fontWeight: "700",
                           fontSize: 10,
                           textTransform: "uppercase",
                         }}

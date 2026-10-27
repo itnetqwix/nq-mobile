@@ -44,6 +44,8 @@ type Props = {
   trailing?: React.ReactNode;
   walletBalanceLabel?: string;
   onOpenWallet?: () => void;
+  pointsLabel?: string;
+  onOpenPoints?: () => void;
   voiceState?: VoiceInputState;
   onVoicePress?: () => void;
   showAsOnline?: boolean;
@@ -206,10 +208,14 @@ function TraineeProfileMeta({
   subline,
   walletBalanceLabel,
   onOpenWallet,
+  pointsLabel,
+  onOpenPoints,
 }: {
   subline?: string;
   walletBalanceLabel?: string;
   onOpenWallet?: () => void;
+  pointsLabel?: string;
+  onOpenPoints?: () => void;
 }) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -237,6 +243,19 @@ function TraineeProfileMeta({
             {walletBalanceLabel}
           </Text>
           <Icon name="chevron-forward" size={14} color={c.brandNavy} />
+        </Pressable>
+      ) : null}
+      {pointsLabel && onOpenPoints ? (
+        <Pressable
+          onPress={onOpenPoints}
+          style={({ pressed }) => [styles.pill, styles.walletPill, pressed && { opacity: 0.88 }]}
+          accessibilityRole="button"
+          accessibilityLabel={t("points.chipA11y", { defaultValue: "Open your points" })}
+        >
+          <Icon name="star" size={14} color={c.brandNavy} />
+          <Text style={[styles.walletValue, text.caption, { color: c.brandNavy }]} numberOfLines={1}>
+            {pointsLabel}
+          </Text>
         </Pressable>
       ) : null}
     </View>
@@ -393,6 +412,8 @@ export function DiscoverHomeChrome({
   trailing,
   walletBalanceLabel,
   onOpenWallet,
+  pointsLabel,
+  onOpenPoints,
   voiceState,
   onVoicePress,
   showAsOnline,
@@ -478,6 +499,8 @@ export function DiscoverHomeChrome({
                 subline={isGuest ? undefined : subline}
                 walletBalanceLabel={isGuest ? undefined : walletBalanceLabel}
                 onOpenWallet={isGuest ? undefined : onOpenWallet}
+                pointsLabel={isGuest ? undefined : pointsLabel}
+                onOpenPoints={isGuest ? undefined : onOpenPoints}
               />
             )}
           </View>

@@ -85,7 +85,7 @@ function useStyles() {
         backgroundColor: palette.surfaceElevated,
         gap: 0,
       },
-      link: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" },
+      link: { ...typography.captionStrong, color: palette.brandNavy },
       scheduleHintRow: {
         paddingVertical: space.sm,
         paddingHorizontal: space.md,

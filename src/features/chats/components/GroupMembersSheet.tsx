@@ -518,7 +518,7 @@ function useSheetStyles() {
         borderWidth: 1,
         borderColor: palette.border,
       },
-      actionChipText: { fontSize: 13, fontWeight: "600", color: palette.brandNavy },
+      actionChipText: { ...typography.label, color: palette.brandNavy },
       searchBar: {
         flexDirection: "row",
         alignItems: "center",
@@ -561,8 +561,8 @@ function useSheetStyles() {
         paddingTop: 12,
       },
       footerBtn: { alignItems: "center", paddingVertical: 10 },
-      footerBtnDanger: { color: palette.danger, fontWeight: "700", fontSize: 15 },
-      createLink: { color: palette.brandNavy, fontWeight: "700", fontSize: 16 },
+      footerBtnDanger: { color: palette.danger, ...typography.button },
+      createLink: { color: palette.brandNavy, ...typography.bodyLgStrong },
     })
   );
 }

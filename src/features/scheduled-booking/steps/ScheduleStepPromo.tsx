@@ -11,6 +11,7 @@ import {
 import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useActiveCurrency, useCurrencyFormatter } from "../../../lib/intl";
+import { haptics } from "../../../lib/haptics";
 import { PricingBreakdownSummary } from "../../payments/PricingBreakdownSummary";
 import type { PricingQuote } from "../../payments/pricingTypes";
 import { chargeTotalDollars } from "../../payments/pricingTypes";
@@ -120,59 +121,6 @@ export function ScheduleStepPromo({
         />
       )}
 
-      <ScheduleSection title={t("scheduledBooking.promo.enterCode")}>
-        <View style={styles.inputCard}>
-          <View style={styles.promoRow}>
-            <TextInput
-              value={couponCode}
-              onChangeText={(text) => {
-                onCouponCodeChange(text);
-                onCouponErrorClear();
-              }}
-              editable={!promoResult}
-              placeholder={t("scheduledBooking.promo.placeholder")}
-              placeholderTextColor={c.textMuted}
-              style={[styles.input, couponError ? styles.inputError : null]}
-              autoCapitalize="characters"
-              accessibilityLabel={t("scheduledBooking.promo.placeholder")}
-            />
-            {promoResult ? (
-              <Pressable style={styles.applyBtn} onPress={onRemovePromo}>
-                <Text style={styles.applyBtnText}>{t("scheduledBooking.promo.remove")}</Text>
-              </Pressable>
-            ) : (
-              <Pressable
-                style={[styles.applyBtn, promoValidating && styles.applyBtnDisabled]}
-                onPress={() => onApplyPromo()}
-                disabled={promoValidating}
-              >
-                {promoValidating ? (
-                  <ActivityIndicator color={c.brandTextOn} size="small" />
-                ) : (
-                  <Text style={styles.applyBtnText}>{t("scheduledBooking.promo.apply")}</Text>
-                )}
-              </Pressable>
-            )}
-          </View>
-          {couponError ? <Text style={styles.errorText}>{couponError}</Text> : null}
-          {promoResult?.valid ? (
-            <View style={styles.successRow}>
-              <Icon name="checkmark-circle" size={18} color={c.success} />
-              <Text style={styles.successText}>
-              {promoResult.display_label
-                ? t("scheduledBooking.promo.appliedWithLabel", {
-                    total: fmt(appliedTotal, { currency }),
-                    label: promoResult.display_label,
-                  })
-                : t("scheduledBooking.promo.applied", {
-                    total: fmt(appliedTotal, { currency }),
-                  })}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      </ScheduleSection>
-
       {visiblePromos.length > 0 ? (
         <ScheduleSection title={t("scheduledBooking.promo.availableTitle")}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.promoList}>
@@ -202,6 +150,70 @@ export function ScheduleStepPromo({
         </ScheduleSection>
       ) : null}
 
+      <ScheduleSection title={t("scheduledBooking.promo.enterCode")}>
+        <View style={styles.inputCard}>
+          <View style={styles.promoRow}>
+            <TextInput
+              value={couponCode}
+              onChangeText={(text) => {
+                onCouponCodeChange(text);
+                onCouponErrorClear();
+              }}
+              editable={!promoResult}
+              placeholder={t("scheduledBooking.promo.placeholder")}
+              placeholderTextColor={c.textMuted}
+              style={[styles.input, couponError ? styles.inputError : null]}
+              autoCapitalize="characters"
+              accessibilityLabel={t("scheduledBooking.promo.placeholder")}
+            />
+            {promoResult ? (
+              <Pressable
+                style={styles.applyBtn}
+                onPress={onRemovePromo}
+                accessibilityRole="button"
+                accessibilityLabel={t("scheduledBooking.promo.remove")}
+              >
+                <Text style={styles.applyBtnText}>{t("scheduledBooking.promo.remove")}</Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                style={[styles.applyBtn, promoValidating && styles.applyBtnDisabled]}
+                onPress={() => {
+                  haptics.press();
+                  onApplyPromo();
+                }}
+                disabled={promoValidating}
+                accessibilityRole="button"
+                accessibilityLabel={t("scheduledBooking.promo.apply")}
+                accessibilityState={{ disabled: promoValidating, busy: promoValidating }}
+              >
+                {promoValidating ? (
+                  <ActivityIndicator color={c.brandTextOn} size="small" />
+                ) : (
+                  <Text style={styles.applyBtnText}>{t("scheduledBooking.promo.apply")}</Text>
+                )}
+              </Pressable>
+            )}
+          </View>
+          {couponError ? <Text style={styles.errorText}>{couponError}</Text> : null}
+          {promoResult?.valid ? (
+            <View style={styles.successRow}>
+              <Icon name="checkmark-circle" size={18} color={c.success} />
+              <Text style={styles.successText}>
+              {promoResult.display_label
+                ? t("scheduledBooking.promo.appliedWithLabel", {
+                    total: fmt(appliedTotal, { currency }),
+                    label: promoResult.display_label,
+                  })
+                : t("scheduledBooking.promo.applied", {
+                    total: fmt(appliedTotal, { currency }),
+                  })}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      </ScheduleSection>
+
       {expectedPrice > 0 ? (
         <PricingBreakdownSummary
           sessionSubtotal={expectedPrice}
@@ -222,16 +234,6 @@ export function ScheduleStepPromo({
         />
       ) : null}
 
-      <View testID="schedule-cancellation-policy" style={styles.policyCard}>
-        <Text style={styles.policyTitle}>{t("scheduledBooking.policy.title")}</Text>
-        {(["beforeConfirm", "expertDeclines", "afterConfirm"] as const).map((k) => (
-          <View key={k} style={styles.policyRow}>
-            <Text style={styles.policyBullet}>•</Text>
-            <Text style={styles.policyText}>{t(`scheduledBooking.policy.${k}`)}</Text>
-          </View>
-        ))}
-      </View>
-
       <ScheduleActionFooter
         testID="schedule-promo-continue"
         label={t("scheduledBooking.promo.continue")}
@@ -244,6 +246,7 @@ export function ScheduleStepPromo({
         style={styles.skipBtn}
         onPress={onSkip}
         disabled={stepTransitioning || promoValidating}
+        accessibilityRole="button"
       >
         <Text style={styles.skipText}>{t("scheduledBooking.promo.skip")}</Text>
       </Pressable>
@@ -263,7 +266,7 @@ function useStyles() {
         borderColor: palette.border,
         gap: space.sm,
       },
-      promoRow: { flexDirection: "row", gap: 8, alignItems: "center" },
+      promoRow: { flexDirection: "row", gap: space.sm, alignItems: "center" },
       input: {
         flex: 1,
         borderWidth: 1,
@@ -278,20 +281,20 @@ function useStyles() {
       applyBtn: {
         backgroundColor: palette.brandNavy,
         borderRadius: radii.md,
-        paddingHorizontal: 16,
-        paddingVertical: 14,
+        paddingHorizontal: space.md,
+        paddingVertical: space.md,
         minWidth: 88,
         alignItems: "center",
       },
       applyBtnDisabled: { opacity: 0.6 },
       applyBtnText: { color: palette.brandTextOn, fontWeight: "700" },
-      errorText: { color: palette.danger, fontSize: 13 },
-      successRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+      errorText: { ...typography.bodySm, color: palette.danger, },
+      successRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
       successText: { color: palette.success, fontWeight: "600", flex: 1 },
-      promoList: { gap: 8, paddingVertical: space.xs },
+      promoList: { gap: space.sm, paddingVertical: space.xs },
       promoChip: {
-        paddingVertical: 12,
-        paddingHorizontal: 14,
+        paddingVertical: space.smd,
+        paddingHorizontal: space.md,
         borderRadius: radii.lg,
         backgroundColor: palette.surfaceMuted,
         borderWidth: 1.5,
@@ -302,9 +305,9 @@ function useStyles() {
         backgroundColor: palette.brandNavy,
         borderColor: palette.brandNavy,
       },
-      promoChipCode: { fontWeight: "800", color: palette.text, fontSize: 15 },
+      promoChipCode: { ...typography.subtitle, color: palette.text, },
       promoChipCodeOn: { color: palette.brandTextOn },
-      promoChipLabel: { fontSize: 12, color: palette.textMuted, marginTop: 4 },
+      promoChipLabel: { ...typography.caption, color: palette.textMuted, marginTop: space.xs },
       promoChipLabelOn: { color: palette.brandTextOn + "CC" },
       policyCard: {
         padding: space.md,
@@ -323,9 +326,8 @@ function useStyles() {
         paddingVertical: space.sm,
       },
       skipText: {
-        ...typography.bodySm,
+        ...typography.label,
         color: palette.textMuted,
-        fontWeight: "600",
       },
     })
   );

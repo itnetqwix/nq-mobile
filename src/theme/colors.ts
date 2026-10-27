@@ -103,12 +103,18 @@ export const colorsLight: Palette & {
   brandHero: "#000080",
   brandHeroTint: "rgba(255, 255, 255, 0.12)",
 
-  text: "#111827",
+  /** Body copy. */
+  text: "#1a1a2e",
+  /** Screen / section headings (Studio Court navy ink). */
+  textHeading: "#0f2b5b",
   textSecondary: "#374151",
-  textMuted: "#6b7280",
+  textMuted: "#5c6370",
   textInverse: "#ffffff",
 
-  border: "#e5e7eb",
+  /** Soft brand wash behind splash / hero bands. */
+  surfaceBrandWash: "#e8f1ff",
+
+  border: "#c5ddf0",
   borderSubtle: "#f3f4f6",
   borderStrong: "#d1d5db",
   borderFocus: BRAND.brandAccent,
@@ -175,6 +181,8 @@ export const colorsDark: typeof colorsLight = {
   surfaceMuted: "#18181e",
 
   text: "#f4f4f5",
+  textHeading: "#e8eefc",
+  surfaceBrandWash: "#141b33",
   textSecondary: "#d4d4d8",
   textMuted: "#a8b0bc",
   textInverse: "#111827",

@@ -14,28 +14,24 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import React, { useCallback, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import React, { useCallback, useState } from "react";
+import { ActivityIndicator, Alert, StyleSheet, Switch, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
+  AppText,
   Button,
   Card,
   EmptyState,
+  GroupedRows,
+  Icon,
   ScreenContainer,
   SectionHeader,
+  StaggerIn,
 } from "../../../components/ui";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { Icon } from "@/components/ui";
+import { durations, radii, space, useThemeColors } from "../../../theme";
 import {
   disableTwoFactor,
   fetchTrustedDevices,
@@ -46,72 +42,19 @@ import {
   type TrustedDevice,
   type TwoFactorStatus,
 } from "../api/privacyApi";
+import { OtpCodeInput } from "../components/OtpCodeInput";
+import { TwoFactorMethodPicker, type TwoFactorMethod } from "../components/TwoFactorMethodPicker";
 
 const STATUS_KEY = ["settings", "twoFactor", "status"] as const;
 const DEVICES_KEY = ["settings", "twoFactor", "devices"] as const;
 
-type Method = "email" | "sms";
+type Method = TwoFactorMethod;
 
 export function TwoFactorScreen() {
-  const { t  } = useAppTranslation();
+  const { t } = useAppTranslation();
   const c = useThemeColors();
   const qc = useQueryClient();
-
-  const styles = useThemedStyles((p) =>
-    StyleSheet.create({
-      methodCard: {
-        padding: space.md,
-        gap: space.sm,
-      },
-      methodRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.sm,
-        paddingVertical: space.sm,
-      },
-      methodPill: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: p.border,
-      },
-      methodPillActive: {
-        backgroundColor: p.brandAccentSubtle,
-        borderColor: p.brandAccent,
-      },
-      otpInput: {
-        ...typography.titleLg,
-        color: p.text,
-        textAlign: "center",
-        letterSpacing: 8,
-        backgroundColor: p.input,
-        borderColor: p.inputBorder,
-        borderWidth: 1,
-        borderRadius: radii.md,
-        paddingVertical: 14,
-        paddingHorizontal: space.md,
-        marginTop: space.sm,
-      },
-      deviceRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.md,
-        padding: space.md,
-      },
-      revokeBtn: {
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: p.border,
-        backgroundColor: p.surfaceElevated,
-      },
-    })
-  );
+  const reduceMotion = useReduceMotion();
 
   const statusQ = useQuery({
     queryKey: STATUS_KEY,
@@ -228,189 +171,125 @@ export function TwoFactorScreen() {
     [revokeMut, t]
   );
 
-  const enabledBlock = useMemo(() => {
-    if (!status.enabled) return null;
-    const last = status.lastVerifiedAt
-      ? new Date(status.lastVerifiedAt).toLocaleString()
-      : null;
-    return (
-      <Card variant="outlined" padding="md" style={{ marginBottom: space.md, gap: space.sm }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-          <View
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              backgroundColor: c.successSubtle,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Icon name="shield-checkmark" size={20} color={c.success} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[typography.titleSm, { color: c.text }]}>
-              {t("twoFactor.activeTitle", { defaultValue: "Two-factor authentication is active" })}
-            </Text>
-            <Text style={[typography.caption, { color: c.textMuted }]}>
-              {t("twoFactor.activeMethod", {
-                defaultValue: "Method: {{method}}",
-                method: status.method?.toUpperCase() ?? "EMAIL",
-              })}
-            </Text>
-          </View>
-        </View>
-        {last ? (
-          <Text style={[typography.caption, { color: c.textMuted }]}>
-            {t("twoFactor.lastVerified", { defaultValue: "Last verified {{when}}", when: last })}
-          </Text>
-        ) : null}
-        <Button
-          label={t("twoFactor.disable", { defaultValue: "Turn off two-factor" })}
-          variant="ghost"
-          onPress={handleDisable}
-          loading={disableMut.isPending}
-        />
-      </Card>
-    );
-  }, [status, c, t, handleDisable, disableMut.isPending]);
+  const last = status.lastVerifiedAt ? new Date(status.lastVerifiedAt).toLocaleString() : null;
+  const devices = devicesQ.data ?? [];
 
   return (
     <ScreenContainer scroll padding="md" background={c.surface}>
-      <SectionHeader label={t("twoFactor.title", { defaultValue: "Two-factor authentication" })} />
-
-      <Card variant="outlined" padding="md" style={{ marginBottom: space.md }}>
-        <View style={{ flexDirection: "row", gap: space.sm }}>
-          <Icon name="lock-closed-outline" size={20} color={c.iconPrimary} />
-          <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>
-            {t("twoFactor.intro", {
-              defaultValue: "Add an extra OTP step for expert accounts so a leaked password alone can't unlock your business profile and payouts.",
-            })}
-          </Text>
-        </View>
-      </Card>
-
       {statusQ.isLoading ? (
         <ActivityIndicator color={c.brandAccent} style={{ marginVertical: space.lg }} />
       ) : status.enabled ? (
-        enabledBlock
+        <StaggerIn index={1}>
+          <Card variant="outlined" padding="md" style={styles.card}>
+            <View style={styles.activeRow}>
+              <View style={[styles.activeBadge, { backgroundColor: c.successSubtle }]}>
+                <Icon name="shield-checkmark" size={22} color={c.success} />
+              </View>
+              <View style={styles.flex}>
+                <AppText variant="titleSm" style={{ color: c.textHeading }}>
+                  {t("twoFactor.activeTitle", { defaultValue: "Two-factor authentication is active" })}
+                </AppText>
+                <AppText variant="caption" tone="muted">
+                  {t("twoFactor.activeMethod", {
+                    defaultValue: "Method: {{method}}",
+                    method: status.method?.toUpperCase() ?? "EMAIL",
+                  })}
+                </AppText>
+              </View>
+            </View>
+            {last ? (
+              <AppText variant="caption" tone="muted">
+                {t("twoFactor.lastVerified", { defaultValue: "Last verified {{when}}", when: last })}
+              </AppText>
+            ) : null}
+            <Button
+              label={t("twoFactor.disable", { defaultValue: "Turn off two-factor" })}
+              variant="ghost"
+              onPress={handleDisable}
+              loading={disableMut.isPending}
+            />
+          </Card>
+        </StaggerIn>
       ) : (
-        <Card variant="outlined" padding={0} style={styles.methodCard}>
-          <Text style={[typography.subtitle, { color: c.text }]}>
-            {t("twoFactor.chooseMethod", { defaultValue: "Choose how to receive codes" })}
-          </Text>
+        <StaggerIn index={1}>
+          <Card variant="outlined" padding="md" style={styles.card}>
+            <AppText variant="subtitle" style={{ color: c.textHeading }}>
+              {t("twoFactor.chooseMethod", { defaultValue: "Choose how to receive codes" })}
+            </AppText>
+            <TwoFactorMethodPicker value={method} onChange={setMethod} />
 
-          <View style={{ flexDirection: "row", gap: space.sm, marginTop: space.xs }}>
-            {(["email", "sms"] as const).map((m) => {
-              const active = method === m;
-              return (
-                <Pressable
-                  key={m}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    m === "email"
-                      ? t("twoFactor.methodEmailA11y", { defaultValue: "Receive codes by email" })
-                      : t("twoFactor.methodSmsA11y", { defaultValue: "Receive codes by SMS" })
-                  }
-                  onPress={() => setMethod(m)}
-                  style={[styles.methodPill, active && styles.methodPillActive]}
-                >
-                  <Icon
-                    name={m === "email" ? "mail-outline" : "chatbubble-outline"}
-                    size={16}
-                    color={active ? c.brandAccent : c.textMuted}
-                  />
-                  <Text
-                    style={[
-                      typography.label,
-                      { color: active ? c.brandAccent : c.textSecondary },
-                    ]}
-                  >
-                    {m === "email" ? t("twoFactor.email", { defaultValue: "Email" }) : t("twoFactor.sms", { defaultValue: "SMS" })}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {challengeTarget ? (
-            <>
-              <Text style={[typography.bodySm, { color: c.textSecondary, marginTop: space.sm }]}>
-                {t("twoFactor.codeSent", {
-                  defaultValue: "We sent a 6-digit code to {{target}}",
-                  target: challengeTarget,
-                })}
-              </Text>
-              <TextInput
-                value={code}
-                onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))}
-                placeholder="••••••"
-                placeholderTextColor={c.textMuted}
-                keyboardType="number-pad"
-                maxLength={6}
-                accessibilityLabel={t("twoFactor.codeInputA11y", {
-                  defaultValue: "6-digit verification code",
-                })}
-                style={styles.otpInput}
-              />
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: space.sm,
-                  marginTop: space.sm,
-                }}
+            {challengeTarget ? (
+              <Animated.View
+                entering={reduceMotion ? undefined : FadeInDown.duration(durations.slow)}
+                style={styles.verifyBlock}
               >
-                <Switch
-                  value={rememberDevice}
-                  onValueChange={setRememberDevice}
-                  trackColor={{ false: c.neutral200, true: c.brandAccentSubtle }}
-                  thumbColor={rememberDevice ? c.brandAccent : c.neutral100}
-                  accessibilityLabel={t("twoFactor.trustDeviceA11y", {
-                    defaultValue: "Remember this device for 30 days",
+                <AppText variant="bodySm" tone="muted">
+                  {t("twoFactor.codeSent", {
+                    defaultValue: "We sent a 6-digit code to {{target}}",
+                    target: challengeTarget,
+                  })}
+                </AppText>
+                <OtpCodeInput
+                  value={code}
+                  onChange={setCode}
+                  autoFocus
+                  accessibilityLabel={t("twoFactor.codeInputA11y", {
+                    defaultValue: "6-digit verification code",
                   })}
                 />
-                <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>
-                  {t("twoFactor.trustDevice", {
-                    defaultValue:
-                      "Trust this device for 30 days. New devices will still need a fresh code.",
-                  })}
-                </Text>
-              </View>
+                <View style={styles.trustRow}>
+                  <Switch
+                    value={rememberDevice}
+                    onValueChange={setRememberDevice}
+                    trackColor={{ false: c.neutral200, true: c.brandAccentSubtle }}
+                    thumbColor={rememberDevice ? c.brandAccent : c.neutral100}
+                    accessibilityLabel={t("twoFactor.trustDeviceA11y", {
+                      defaultValue: "Remember this device for 30 days",
+                    })}
+                  />
+                  <AppText variant="bodySm" tone="muted" style={styles.flex}>
+                    {t("twoFactor.trustDevice", {
+                      defaultValue:
+                        "Trust this device for 30 days. New devices will still need a fresh code.",
+                    })}
+                  </AppText>
+                </View>
+                <Button
+                  label={t("twoFactor.verify", { defaultValue: "Verify code" })}
+                  onPress={handleSubmitCode}
+                  loading={verifyMut.isPending}
+                />
+                <Button
+                  label={t("twoFactor.resend", { defaultValue: "Resend code" })}
+                  variant="ghost"
+                  onPress={handleStartEnrolment}
+                  loading={challengeMut.isPending}
+                />
+              </Animated.View>
+            ) : (
               <Button
-                label={t("twoFactor.verify", { defaultValue: "Verify code" })}
-                onPress={handleSubmitCode}
-                loading={verifyMut.isPending}
-                style={{ marginTop: space.sm }}
-              />
-              <Button
-                label={t("twoFactor.resend", { defaultValue: "Resend code" })}
-                variant="ghost"
+                label={t("twoFactor.sendCode", { defaultValue: "Send me a code" })}
                 onPress={handleStartEnrolment}
                 loading={challengeMut.isPending}
+                leftIcon="paper-plane-outline"
               />
-            </>
-          ) : (
-            <Button
-              label={t("twoFactor.sendCode", { defaultValue: "Send me a code" })}
-              onPress={handleStartEnrolment}
-              loading={challengeMut.isPending}
-              leftIcon="paper-plane-outline"
-              style={{ marginTop: space.sm }}
-            />
-          )}
-        </Card>
+            )}
+          </Card>
+        </StaggerIn>
       )}
 
       {status.enabled ? (
-        <>
-          <SectionHeader label={t("twoFactor.trustedDevices", { defaultValue: "Trusted devices" })} />
-          <Card variant="outlined" padding={0}>
+        <StaggerIn index={2}>
+          <SectionHeader
+            label={t("twoFactor.trustedDevices", { defaultValue: "Trusted devices" })}
+            variant="title"
+          />
+          <Card variant="outlined" padding={0} style={styles.devicesCard}>
             {devicesQ.isLoading ? (
-              <View style={{ padding: space.md, alignItems: "center" }}>
+              <View style={styles.centered}>
                 <ActivityIndicator color={c.brandAccent} />
               </View>
-            ) : (devicesQ.data?.length ?? 0) === 0 ? (
+            ) : devices.length === 0 ? (
               <EmptyState
                 icon="phone-portrait-outline"
                 title={t("twoFactor.noDevicesTitle", { defaultValue: "No trusted devices yet" })}
@@ -420,62 +299,77 @@ export function TwoFactorScreen() {
                 })}
               />
             ) : (
-              (devicesQ.data ?? []).map((d, idx) => (
-                <React.Fragment key={d.id}>
-                  {idx > 0 ? (
-                    <View
-                      style={{
-                        height: StyleSheet.hairlineWidth,
-                        backgroundColor: c.border,
-                        marginLeft: space.md,
-                      }}
-                    />
-                  ) : null}
-                  <View style={styles.deviceRow}>
-                    <Icon
-                      name={d.current ? "phone-portrait" : "laptop-outline"}
-                      size={22}
-                      color={c.iconPrimary}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text style={[typography.subtitle, { color: c.text }]}>
+              <GroupedRows inset={space.md + 40 + space.md}>
+                {devices.map((d) => (
+                  <View key={d.id} style={styles.deviceRow}>
+                    <View style={[styles.deviceTile, { backgroundColor: c.brandAccentSubtle }]}>
+                      <Icon
+                        name={d.current ? "phone-portrait" : "laptop-outline"}
+                        size={20}
+                        color={c.brandAccent}
+                      />
+                    </View>
+                    <View style={styles.flex}>
+                      <AppText variant="subtitle" numberOfLines={1} style={{ color: c.textHeading }}>
                         {d.label}
-                        {d.current ? (
-                          <Text style={[typography.caption, { color: c.brandAccent }]}>
-                            {"  "}
-                            {t("twoFactor.thisDevice", { defaultValue: "(this device)" })}
-                          </Text>
-                        ) : null}
-                      </Text>
-                      <Text style={[typography.caption, { color: c.textMuted }]}>
+                      </AppText>
+                      {d.current ? (
+                        <AppText variant="captionStrong" tone="accent">
+                          {t("twoFactor.thisDevice", { defaultValue: "(this device)" })}
+                        </AppText>
+                      ) : null}
+                      <AppText variant="caption" tone="muted" numberOfLines={1}>
                         {[d.location, d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString() : null]
                           .filter(Boolean)
                           .join(" · ")}
-                      </Text>
+                      </AppText>
                     </View>
-                    <Pressable
-                      onPress={() => handleRevokeDevice(d)}
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      fullWidth={false}
+                      label={t("twoFactor.revoke", { defaultValue: "Revoke" })}
                       disabled={d.current || revokeMut.isPending}
-                      accessibilityRole="button"
+                      onPress={() => handleRevokeDevice(d)}
                       accessibilityLabel={t("twoFactor.revokeA11y", {
                         defaultValue: "Revoke trust for {{label}}",
                         label: d.label,
                       })}
-                      style={[styles.revokeBtn, d.current && { opacity: 0.5 }]}
-                    >
-                      <Text style={[typography.label, { color: c.text }]}>
-                        {t("twoFactor.revoke", { defaultValue: "Revoke" })}
-                      </Text>
-                    </Pressable>
+                    />
                   </View>
-                </React.Fragment>
-              ))
+                ))}
+              </GroupedRows>
             )}
           </Card>
-        </>
+        </StaggerIn>
       ) : null}
 
       <View style={{ height: space.xl }} />
     </ScreenContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  card: { borderRadius: radii.xl, marginBottom: space.md, gap: space.smd },
+  activeRow: { flexDirection: "row", alignItems: "center", gap: space.smd },
+  activeBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.lg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  verifyBlock: { gap: space.smd, marginTop: space.xs },
+  trustRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  devicesCard: { borderRadius: radii.xl, overflow: "hidden" },
+  centered: { padding: space.md, alignItems: "center" },
+  deviceRow: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md },
+  deviceTile: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

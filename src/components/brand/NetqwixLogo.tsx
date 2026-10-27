@@ -12,8 +12,8 @@ import { space } from "../../theme";
 import { useThemeColors } from "../../theme";
 
 type Props = {
-  /** `pin` = assets/netqwix_logo.png (home header). `wordmark` = login banner. */
-  variant?: "pin" | "wordmark";
+  /** `pin` = mark. `wordmark` = login banner. `header` = tight booking top-bar crop. */
+  variant?: "pin" | "wordmark" | "header";
   maxWidth?: number;
   height?: number;
   style?: StyleProp<ImageStyle>;
@@ -37,11 +37,16 @@ export function NetqwixLogo({
   const [failed, setFailed] = useState(false);
 
   const isPin = variant === "pin";
-  const wordmarkFull = !isPin && fullWidth;
-  const width = wordmarkFull ? "100%" : (maxWidth ?? (isPin ? 52 : 220));
-  const imgHeight = height ?? (isPin ? 52 : wordmarkFull ? 88 : 72);
+  const isHeader = variant === "header";
+  const wordmarkFull = !isPin && !isHeader && fullWidth;
+  const width = wordmarkFull ? "100%" : (maxWidth ?? (isPin ? 52 : isHeader ? 200 : 220));
+  const imgHeight = height ?? (isPin ? 52 : isHeader ? 40 : wordmarkFull ? 88 : 72);
   const maxW = wordmarkFull ? (maxWidth ?? 340) : undefined;
-  const source = isPin ? brandImages.netqwixPin : brandImages.netqwixWordmark;
+  const source = isPin
+    ? brandImages.netqwixPin
+    : isHeader
+      ? brandImages.netqwixHeader
+      : brandImages.netqwixWordmark;
 
   if (failed) {
     return (

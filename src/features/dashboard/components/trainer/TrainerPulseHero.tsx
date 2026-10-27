@@ -176,15 +176,14 @@ function useStyles() {
       },
       headerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
       cardLabel: {
-        fontSize: 11,
-        fontWeight: "700",
+        ...typography.micro,
         textTransform: "uppercase",
         letterSpacing: 0.6,
       },
-      amount: { ...typography.titleLg, fontWeight: "800" },
+      amount: { ...typography.titleLg },
       footerRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-      footerText: { fontSize: 11, fontWeight: "700" },
-      footerSub: { fontSize: 11, fontWeight: "600", flexShrink: 1 },
+      footerText: { ...typography.micro },
+      footerSub: { ...typography.micro, flexShrink: 1 },
     })
   );
 }

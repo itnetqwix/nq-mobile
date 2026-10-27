@@ -64,3 +64,25 @@ Typography migration beyond the exact-match tokens; real navigator screens for t
 **Cloud** `npm run deploy:testflight` only when under the Expo free monthly iOS build limit.
 
 **Preflight:** `store:preflight` + `store:preflight:ios-local` (Xcode, patches, clean git, typecheck, lint). See `docs/STORE_RELEASE.md`.
+
+## 2026-10 — Scroll, sticky and icon rules (mobile UI)
+
+**Scroll.** A page has one scroll. Titles, banners, calendars and promo cards are list headers or rows and scroll away. Do not stack a fixed title + fixed tabs + fixed calendar above a short list (that left Sessions with a thin scroll area).
+
+**Sticky.** Pin only the control that is used while scrolling: the tab/segment switcher or the search bar. Use `StickyBar` as row 0 of a FlashList with `stickyHeaderIndices={[0]}`. Never pin titles, banners, day headings or decorative content. Bottom action bars (`StickyCtaBar`) stay fixed only on booking/checkout screens.
+
+**Loading / error / empty** states render as rows under the sticky control so the user can still switch tabs while loading.
+
+**Icons.** Icons in a rounded tile use `IconTile` (sizes sm 30, md 40, lg 52, xl 56; tone from `SettingsTone`). Bare icons use `Icon` at 16 / 20 / 24. List and settings rows get their tile colour from the section tone (`SettingsAccordion tone`), destructive rows use the danger tone.
+
+**Settings order.** Profile + quick jump, Invite, Expert, Storage, Security, Privacy, Friend sharing, Notifications, Appearance, Regional, Help & support, About & legal, Session, Danger zone. Help rows: FAQ, Chat with support, Contact us, Report a problem, Share feedback, Replay tour.
+
+Applied to: Sessions, Friends (list tabs), Community (title scrolls, search pinned). Still to apply: Chats, Notifications, Clips, Game plans, Transactions and other long lists.
+
+## 2026-10 — Page headers (nav owns the title)
+
+`AppScreenHeader` / `Header` is the only page title. Do not add an in-page `titleLg` that repeats the nav string, and do not add a muted “what this page means” explainer under it.
+
+Keep in-content copy that is not chrome: live stats, form-step hints, empty/error states, list-row subtitles, auth layouts with no nav bar, and feature promo cards (e.g. invite referral).
+
+Applied across tab roots and stack screens. `SettingsPageHero` and `LockerScreenIntro` were removed.

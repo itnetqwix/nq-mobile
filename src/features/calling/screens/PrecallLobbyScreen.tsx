@@ -23,6 +23,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { useZizzyStore } from "../../ai/zizzyStore";
 import { ClipThumbnailImage } from "../../../components/ui";
 import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemedStyles, useThemeColors } from "../../../theme";
@@ -188,6 +189,7 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { isOnline } = useOnlinePresence();
+  useEffect(() => () => useZizzyStore.getState().clearAvoid("lobby"), []);
 
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [permissionDenied, setPermissionDenied] = useState(false);
@@ -840,7 +842,10 @@ export function PrecallLobbyScreen({ lessonId, onJoin, onCancel }: Props) {
 
     </ScrollView>
 
-      <View style={[styles.stickyActions, { paddingBottom: insets.bottom + 12, borderTopColor: c.border, backgroundColor: c.background }]}>
+      <View
+        style={[styles.stickyActions, { paddingBottom: insets.bottom + 12, borderTopColor: c.border, backgroundColor: c.background }]}
+        onLayout={(e) => useZizzyStore.getState().setAvoid("lobby", e.nativeEvent.layout.height + 12)}
+      >
       <View style={styles.actions}>
         {callSlotBlocked && callSlotCanTakeOver ? (
           <Pressable

@@ -171,6 +171,7 @@ export const API_ROUTES = {
   },
   points: {
     balance: "/points/balance",
+    features: "/points/features",
     catalog: "/points/catalog",
     ledger: "/points/ledger",
     redeem: "/points/redeem",

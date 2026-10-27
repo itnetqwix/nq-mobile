@@ -128,7 +128,7 @@ function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       wrap: { gap: space.xs },
-      label: { ...typography.bodySm, fontWeight: "600" },
+      label: { ...typography.label },
       row: {
         flexDirection: "row",
         alignItems: "center",
@@ -144,7 +144,7 @@ function useStyles() {
         paddingVertical: space.md,
         borderRightWidth: 1,
       },
-      dial: { fontWeight: "700", fontSize: 15 },
+      dial: { ...typography.button },
       input: {
         flex: 1,
         paddingHorizontal: space.sm,
@@ -163,7 +163,7 @@ function useStyles() {
         borderTopRightRadius: radii.xl,
         padding: space.md,
       },
-      sheetTitle: { ...typography.titleSm, fontWeight: "700", marginBottom: space.sm },
+      sheetTitle: { ...typography.titleSm, marginBottom: space.sm },
       countryRow: {
         flexDirection: "row",
         justifyContent: "space-between",

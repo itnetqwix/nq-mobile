@@ -218,7 +218,6 @@ function useBillStyles() {
       },
       heading: {
         ...typography.titleSm,
-        fontWeight: "800",
         paddingHorizontal: space.md,
         paddingTop: space.md,
         paddingBottom: space.sm,
@@ -240,15 +239,13 @@ function useBillStyles() {
       },
       rowLabelMuted: { color: c.textMuted },
       rowValue: {
-        ...typography.bodySm,
-        fontWeight: "500",
+        ...typography.label,
         color: c.text,
       },
       rowValueMuted: { color: c.textMuted },
       rowValueAccent: { color: c.success, fontWeight: "700" },
       boldText: {
-        fontWeight: "700",
-        fontSize: 15,
+        ...typography.button,
       },
       divider: {
         borderTopWidth: StyleSheet.hairlineWidth,
@@ -267,13 +264,11 @@ function useBillStyles() {
         borderTopColor: c.border,
       },
       toPayLabel: {
-        ...typography.bodyMd,
-        fontWeight: "800",
+        ...typography.bodyMdStrong,
         color: c.text,
       },
       toPayValue: {
-        fontSize: 20,
-        fontWeight: "900",
+        ...typography.titleMd,
         letterSpacing: -0.5,
         color: c.text,
       },
@@ -286,8 +281,7 @@ function useBillStyles() {
         backgroundColor: c.brandAccentSubtle,
       },
       savingsText: {
-        ...typography.bodySm,
-        fontWeight: "700",
+        ...typography.labelStrong,
         color: c.success,
       },
       footnote: {

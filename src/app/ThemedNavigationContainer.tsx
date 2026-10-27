@@ -8,6 +8,7 @@ import { RootNavigator } from "../navigation/RootNavigator";
 import { signalAppShellReady } from "../components/splash/splashHandoff";
 import { setClarityScreenName } from "../lib/clarity";
 import { setSentryScreen } from "../lib/sentry";
+import { syncZizzyNavScreen } from "../features/ai/ZizzyHost";
 
 type Props = {
   children?: React.ReactNode;
@@ -16,7 +17,7 @@ type Props = {
 /** Navigation shell with React Navigation theme derived from app ThemeProvider. */
 export function ThemedNavigationContainer({ children }: Props) {
   const { scheme, colors } = useTheme();
-  const routeNameRef = useRef<string | undefined>();
+  const routeNameRef = useRef<string | undefined>(undefined);
   const navTheme = useMemo<NavigationTheme>(
     () => buildNavigationTheme(scheme, colors),
     [scheme, colors]
@@ -30,6 +31,7 @@ export function ThemedNavigationContainer({ children }: Props) {
         routeNameRef.current = navigationRef.getCurrentRoute()?.name;
         setClarityScreenName(routeNameRef.current);
         setSentryScreen(routeNameRef.current);
+        syncZizzyNavScreen();
         // First screen is mounted: lets the splash dissolve over a finished Locker / intro / sign-in.
         signalAppShellReady();
       }}
@@ -40,6 +42,7 @@ export function ThemedNavigationContainer({ children }: Props) {
           setClarityScreenName(current);
           setSentryScreen(current);
         }
+        syncZizzyNavScreen();
       }}
     >
       <AppStatusBar />

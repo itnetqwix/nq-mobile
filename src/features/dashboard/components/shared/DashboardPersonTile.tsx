@@ -183,9 +183,8 @@ function useStyles() {
         borderColor: palette.surfaceElevated,
       },
       name: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.text,
-        fontWeight: "700",
         textAlign: "center",
         minHeight: 24,
         fontSize: 11,
@@ -200,16 +199,14 @@ function useStyles() {
         marginTop: 2,
       },
       ratingText: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.text,
-        fontWeight: "700",
         fontSize: 11,
       },
       reviewText: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.textMuted,
         fontSize: 10,
-        fontWeight: "600",
       },
       mostLikedRow: {
         flexDirection: "row",
@@ -219,8 +216,7 @@ function useStyles() {
         marginTop: 3,
       },
       mostLikedText: {
-        fontSize: 10,
-        fontWeight: "700",
+        ...typography.micro,
         color: palette.danger,
       },
     })

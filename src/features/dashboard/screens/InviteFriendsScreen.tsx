@@ -40,6 +40,7 @@ import {
 import { DashboardPersonTile } from "../components/shared/DashboardPersonTile";
 import { withSignupInviteRole } from "../../referral/lib/signupInviteLink";
 import { Icon, type IconName } from "@/components/ui";
+import { usePointsFeatures } from "../../points/hooks/usePointsFeatures";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -87,6 +88,7 @@ function rewardSummaryPoints(preview: ReferralRewardPreviewPoints | undefined): 
 }
 
 export function InviteFriendsScreen() {
+  const pointsFeatures = usePointsFeatures();
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useInviteStyles();
@@ -397,12 +399,16 @@ export function InviteFriendsScreen() {
               value={stats.joined}
               highlight
             />
+            {pointsFeatures.master && pointsFeatures.earn.referral ? (
+              <>
             <View style={styles.statDivider} />
             <StatBlock
               icon="star-outline"
               label={t("invites.statPoints", { defaultValue: "Points" })}
               value={stats.pointsBalance}
             />
+              </>
+            ) : null}
           </View>
 
           {/* Quick share action card */}
@@ -509,12 +515,14 @@ export function InviteFriendsScreen() {
             </View>
           )}
 
-          <Text style={[styles.pointsHint, { color: c.textMuted }]}>
-            {t("points.inviteHowBody", {
-              defaultValue:
-                "Earn 1–5 points per action. Redeem 100 points for $5 wallet credit in the Wallet tab.",
-            })}
-          </Text>
+          {pointsFeatures.master && pointsFeatures.earn.referral ? (
+            <Text style={[styles.pointsHint, { color: c.textMuted }]}>
+              {t("points.inviteHowBody", {
+                defaultValue:
+                  "Earn points for invites, sessions, reviews, and more. Redeem them for wallet credit from the Points screen.",
+              })}
+            </Text>
+          ) : null}
         </View>
       )}
 
@@ -796,7 +804,7 @@ function TargetChip({
           : { backgroundColor: c.surfaceMuted, borderColor: c.borderSubtle },
       ]}
     >
-      <Text style={{ ...typography.bodySm, fontWeight: "700", color: c.text }}>{label}</Text>
+      <Text style={{ ...typography.labelStrong, color: c.text }}>{label}</Text>
     </Pressable>
   );
 }
@@ -840,7 +848,7 @@ function StatBlock({
       >
         {value}
       </Text>
-      <Text style={{ ...typography.caption, color: c.textMuted, fontWeight: "700" }}>{label}</Text>
+      <Text style={{ ...typography.captionStrong, color: c.textMuted }}>{label}</Text>
     </View>
   );
 }
@@ -886,7 +894,7 @@ function ShareAction({
       >
         <Icon name={icon} size={22} color={tint ?? c.brandNavy} />
       </View>
-      <Text style={{ ...typography.caption, color: c.text, fontWeight: "600" }}>
+      <Text style={{ ...typography.captionStrong, color: c.text }}>
         {label}
       </Text>
     </Pressable>
@@ -923,8 +931,7 @@ function useInviteStyles() {
         ...themedShadow("sm", isDark),
       },
       mainTabText: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         color: palette.textMuted,
       },
       mainTabTextActive: {
@@ -946,11 +953,10 @@ function useInviteStyles() {
         alignItems: "center",
         justifyContent: "center",
       },
-      heroTitle: { ...typography.titleMd, textAlign: "center", fontWeight: "800" },
+      heroTitle: { ...typography.titleMd, textAlign: "center" },
       heroSub: { ...typography.bodySm, textAlign: "center", lineHeight: 16 },
       codePill: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         paddingHorizontal: 12,
         paddingVertical: 6,
         borderRadius: radii.pill,
@@ -975,10 +981,9 @@ function useInviteStyles() {
         padding: space.md,
         gap: space.xs,
       },
-      cardTitle: { ...typography.titleSm, fontWeight: "700" },
+      cardTitle: { ...typography.titleSm },
       cardEyebrow: {
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.captionStrong,
         textTransform: "uppercase",
         letterSpacing: 0.5,
       },
@@ -996,7 +1001,7 @@ function useInviteStyles() {
         paddingHorizontal: 12,
         paddingVertical: 10,
       },
-      linkPillText: { ...typography.bodySm, flex: 1, fontWeight: "600" },
+      linkPillText: { ...typography.label, flex: 1 },
       pointsHint: { ...typography.caption, marginTop: 4, lineHeight: 16, textAlign: "center" },
       shareRow: {
         flexDirection: "row",
@@ -1032,9 +1037,8 @@ function useInviteStyles() {
         maxWidth: "90%",
       },
       chipText: {
-        ...typography.bodySm,
+        ...typography.label,
         color: palette.iconPrimary,
-        fontWeight: "600",
         flexShrink: 1,
       },
       chipInput: {
@@ -1067,7 +1071,6 @@ function useInviteStyles() {
       sectionHeader: {
         ...typography.titleSm,
         color: palette.text,
-        fontWeight: "700",
       },
       sectionSubtitle: {
         ...typography.caption,
@@ -1101,7 +1104,7 @@ function useInviteStyles() {
         borderRadius: radii.sm,
         alignItems: "center",
       },
-      trackerSegText: { ...typography.caption, fontWeight: "700" },
+      trackerSegText: { ...typography.captionStrong },
       trackerSegCount: { fontWeight: "700", opacity: 0.7 },
       emptyHistory: { alignItems: "center", gap: 6, paddingVertical: space.md },
       emptyHistoryText: { ...typography.bodySm, color: palette.textMuted, textAlign: "center" },
@@ -1120,7 +1123,7 @@ function useInviteStyles() {
         alignItems: "center",
         justifyContent: "center",
       },
-      historyEmail: { ...typography.bodySm, color: palette.text, fontWeight: "600" },
+      historyEmail: { ...typography.label, color: palette.text },
       historyDate: { ...typography.caption, color: palette.textMuted, marginTop: 1 },
       historyMeta: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
       statusPill: {
@@ -1128,7 +1131,7 @@ function useInviteStyles() {
         paddingVertical: 4,
         borderRadius: radii.pill,
       },
-      statusPillText: { ...typography.caption, fontWeight: "700" },
+      statusPillText: { ...typography.captionStrong },
     })
   );
 }

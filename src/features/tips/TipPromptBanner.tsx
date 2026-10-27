@@ -106,7 +106,7 @@ function useStyles() {
         borderColor: palette.borderFocus,
       },
       textCol: { flex: 1 },
-      title: { ...typography.bodyMd, fontWeight: "700", color: palette.text },
+      title: { ...typography.bodyMdStrong, color: palette.text },
       sub: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
       cta: {
         minHeight: 44,
@@ -115,7 +115,7 @@ function useStyles() {
         borderRadius: radii.sm,
         backgroundColor: palette.brandNavy,
       },
-      ctaText: { ...typography.caption, fontWeight: "700", color: palette.brandTextOn },
+      ctaText: { ...typography.captionStrong, color: palette.brandTextOn },
     })
   );
 }

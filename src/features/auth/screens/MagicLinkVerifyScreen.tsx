@@ -232,8 +232,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1.5,
     textAlign: "center",
-    fontSize: 24,
-    fontWeight: "700",
+    ...typography.titleLg,
   },
   resendWrap: {
     flexDirection: "row",
@@ -243,9 +242,9 @@ const styles = StyleSheet.create({
     marginTop: space.md,
     paddingVertical: 8,
   },
-  resendText: { fontSize: 14, fontWeight: "600" },
+  resendText: { ...typography.bodyMdStrong },
   changeEmailWrap: { alignItems: "center", paddingVertical: 4 },
-  changeEmailText: { fontSize: 13, fontWeight: "500" },
+  changeEmailText: { ...typography.bodySm },
   hintCard: {
     flexDirection: "row",
     gap: 8,

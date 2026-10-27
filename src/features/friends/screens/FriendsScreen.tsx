@@ -16,6 +16,7 @@ import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import {
   Avatar as SharedAvatar,
   Button,
+  Chip,
   EmptyState,
   FriendRowSkeleton,
   MorphRefreshScrollSurface,
@@ -23,10 +24,13 @@ import {
   PresenceDot,
   SegmentedControl,
   SkeletonGroup,
+  StickyBar,
 } from "../../../components/ui";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { durations, radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import {
   fetchFriends,
@@ -39,6 +43,7 @@ import { ShareClipsPanel } from "../components/ShareClipsPanel";
 import { InviteFriendsScreen } from "../../dashboard/screens/InviteFriendsScreen";
 import { useChatRoomChrome } from "../../chats/hooks/useChatRoomChrome";
 import { ChatRoomScreen } from "../../chats/screens/ChatRoomScreen";
+import type { PartnerPresenceSeed } from "../../chats/hooks/useChatPartnerPresence";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { FriendDetailScreen } from "./FriendDetailScreen";
 import { ErrorState, Icon } from "@/components/ui";
@@ -265,6 +270,7 @@ function isSecondaryTab(tab: Tab): tab is SecondaryTab {
 }
 
 export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: FriendsScreenProps) {
+  const reduceMotion = useReduceMotion();
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useFriendsScreenStyles();
@@ -282,7 +288,9 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
   const [activeChat, setActiveChat] = useState<{
     conversationId: string;
     partner: { _id: string; fullname?: string; profile_picture?: string };
+    partnerPresenceSeed?: PartnerPresenceSeed;
   } | null>(null);
+  const { isOnline } = useOnlinePresence();
   const [activeFriend, setActiveFriend] = useState<any | null>(null);
   useChatRoomChrome(!!activeChat);
   const queryClient = useQueryClient();
@@ -446,6 +454,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
           setActiveChat({
             conversationId: convId,
             partner: { _id: userId, fullname: name, profile_picture: picture },
+            partnerPresenceSeed: { isOnline: isOnline(userId) },
           });
         } else {
           notify.error(t("friends.couldNotOpenChat"));
@@ -461,17 +470,81 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
         setMessageBusy(false);
       }
     },
-    [queryClient, t]
+    [isOnline, queryClient, t]
   );
 
+  /** Non-list tabs (share / invite) own their scrolling. */
   const renderTabBody = () => {
     if (tab === "share") {
       return <ShareClipsPanel preselectedFriendId={preselectedFriendId} />;
     }
-    if (tab === "invite") {
-      return <InviteFriendsScreen />;
-    }
+    return <InviteFriendsScreen />;
+  };
 
+  type FriendsRow =
+    | { kind: "tabs"; key: string }
+    | { kind: "links"; key: string }
+    | { kind: "hub"; key: string }
+    | { kind: "skeleton"; key: string }
+    | { kind: "error"; key: string }
+    | { kind: "empty"; key: string }
+    | { kind: "item"; key: string; item: any; index: number };
+
+  const segmentControl = (
+    <SegmentedControl
+      options={PRIMARY_TABS.map((item) => ({
+        key: item.key,
+        label: t(item.labelKey),
+        badge: item.key === "requests" ? requests.length : undefined,
+      }))}
+      value={isSecondaryTab(tab) ? null : tab}
+      onChange={(key) => setTab(key)}
+    />
+  );
+
+  const quickLinksRow = (
+    <View style={styles.quickLinks}>
+      {SECONDARY_TABS.map((item) => (
+        <Chip
+          key={item.key}
+          label={t(item.labelKey)}
+          icon={item.key === "share" ? "share-social-outline" : "person-add-outline"}
+          selected={tab === item.key}
+          onPress={() => setTab(item.key)}
+          style={styles.quickLink}
+        />
+      ))}
+    </View>
+  );
+
+  const hubBanner = (
+    <Pressable
+      style={({ pressed }) => [styles.hubBanner, pressed && { opacity: 0.94 }]}
+      onPress={() => setTab("invite")}
+    >
+      <View style={{ flex: 1 }}>
+        <Text style={styles.hubBannerTitle}>
+          {t("friends.hubTitle", { defaultValue: "Team Up for Success" })}
+        </Text>
+        <Text style={styles.hubBannerBody}>
+          {t("friends.hubBody", {
+            defaultValue: "Invite friends and grow your training network.",
+          })}
+        </Text>
+      </View>
+      <View style={styles.hubBannerCta}>
+        <Text style={styles.hubBannerCtaText}>
+          {t("friends.tabs.invite", { defaultValue: "Invite" })}
+        </Text>
+      </View>
+    </Pressable>
+  );
+
+  /**
+   * Friends / Requests / Sent: one scrolling list. The title scrolls away, the tab switcher
+   * sticks to the top, and shortcuts + banner scroll under it.
+   */
+  const renderListTab = () => {
     const tabKey = tab as PrimaryTab;
     const isLoading =
       tabKey === "friends" ? loadingFriends : tabKey === "requests" ? loadingReqs : loadingSent;
@@ -481,89 +554,112 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
       tabKey === "friends" ? refetchFriends : tabKey === "requests" ? refetchReqs : refetchSent;
     const data =
       tabKey === "friends" ? friends : tabKey === "requests" ? requests : sentRequests;
-
-    if (isLoading) {
-      return (
-        <SkeletonGroup
-          count={3}
-          style={styles.list}
-          renderRow={() => (
-            <View style={styles.skeletonCard}>
-              <FriendRowSkeleton />
-            </View>
-          )}
-        />
-      );
-    }
-
     const isError =
       tabKey === "friends" ? errorFriends : tabKey === "requests" ? errorReqs : errorSent;
-    if (isError && data.length === 0) {
-      return <ErrorState onRetry={() => void refetch()} />;
+
+    const rows: FriendsRow[] = [
+      { kind: "tabs", key: "tabs" },
+      { kind: "links", key: "links" },
+      { kind: "hub", key: "hub" },
+    ];
+    if (isLoading) {
+      for (let i = 0; i < 3; i++) rows.push({ kind: "skeleton", key: `sk-${i}` });
+    } else if (isError && data.length === 0) {
+      rows.push({ kind: "error", key: "error" });
+    } else if (data.length === 0) {
+      rows.push({ kind: "empty", key: "empty" });
+    } else {
+      data.forEach((item: any, index: number) =>
+        rows.push({ kind: "item", key: flatListKeyExtractor(item, index), item, index })
+      );
     }
 
     return (
       <MorphRefreshScrollSurface onRefresh={refetch} externalRefreshing={isRefetching} tintColor={c.brandNavy}>
         {({ refreshControl, onScroll, scrollEventThrottle }) => (
           <FlashList
-            data={data}
-            keyExtractor={flatListKeyExtractor}
-            renderItem={({ item, index }) =>
-              tabKey === "friends" ? (
-                <FriendCard
-                  friend={item}
-                  index={index}
-                  onMessage={handleMessage}
-                  messageBusy={messageBusy}
-                  onMore={setActionTarget}
-                  onOpen={setActiveFriend}
-                />
-              ) : tabKey === "sent" ? (
-                <SentRequestCard
-                  request={item}
-                  index={index}
-                  onCancel={handleCancelRequest}
-                  cancelBusy={cancelBusy}
-                />
-              ) : (
-                <RequestCard
-                  request={item}
-                  index={index}
-                  onAccept={handleAccept}
-                  onReject={handleReject}
-                />
-              )
-            }
-            contentContainerStyle={styles.list}
+            data={rows}
+            keyExtractor={(row) => row.key}
+            getItemType={(row) => row.kind}
+            stickyHeaderIndices={[0]}
+            renderItem={({ item: row }) => {
+              switch (row.kind) {
+                case "tabs":
+                  return <StickyBar gutter={0}>{segmentControl}</StickyBar>;
+                case "links":
+                  return quickLinksRow;
+                case "hub":
+                  return hubBanner;
+                case "skeleton":
+                  return (
+                    <View style={[styles.skeletonCard, styles.rowPad]}>
+                      <FriendRowSkeleton />
+                    </View>
+                  );
+                case "error":
+                  return <ErrorState onRetry={() => void refetch()} />;
+                case "empty":
+                  return (
+                    <EmptyState
+                      icon={
+                        tabKey === "friends"
+                          ? "people-outline"
+                          : tabKey === "sent"
+                            ? "paper-plane-outline"
+                            : "person-add-outline"
+                      }
+                      title={
+                        tabKey === "friends"
+                          ? t("friends.emptyFriends")
+                          : tabKey === "sent"
+                            ? t("friends.emptySent")
+                            : t("friends.emptyRequests")
+                      }
+                      description={
+                        tabKey === "friends"
+                          ? t("friends.emptyFriendsDescription")
+                          : tabKey === "sent"
+                            ? t("friends.emptySentDescription")
+                            : t("friends.emptyRequestsDescription")
+                      }
+                    />
+                  );
+                default:
+                  return (
+                    <View style={styles.rowPad}>
+                      {tabKey === "friends" ? (
+                        <FriendCard
+                          friend={row.item}
+                          index={row.index}
+                          onMessage={handleMessage}
+                          messageBusy={messageBusy}
+                          onMore={setActionTarget}
+                          onOpen={setActiveFriend}
+                        />
+                      ) : tabKey === "sent" ? (
+                        <SentRequestCard
+                          request={row.item}
+                          index={row.index}
+                          onCancel={handleCancelRequest}
+                          cancelBusy={cancelBusy}
+                        />
+                      ) : (
+                        <RequestCard
+                          request={row.item}
+                          index={row.index}
+                          onAccept={handleAccept}
+                          onReject={handleReject}
+                        />
+                      )}
+                    </View>
+                  );
+              }
+            }}
+            contentContainerStyle={{ paddingBottom: space.xl }}
             refreshControl={refreshControl}
             onScroll={onScroll}
             scrollEventThrottle={scrollEventThrottle}
             {...FLASHLIST_PERF_DEFAULTS}
-            ListEmptyComponent={
-              <EmptyState
-                icon={
-                  tabKey === "friends"
-                    ? "people-outline"
-                    : tabKey === "sent"
-                      ? "paper-plane-outline"
-                      : "person-add-outline"
-                }
-                title={
-                  tabKey === "friends"
-                    ? t("friends.emptyFriends")
-                    : tabKey === "sent"
-                      ? t("friends.emptySent")
-                      : t("friends.emptyRequests")
-                }
-                description={
-                  tabKey === "friends"
-                    ? t("friends.emptyFriendsDescription")
-                    : tabKey === "sent"
-                      ? t("friends.emptySentDescription")
-                      : t("friends.emptyRequestsDescription")
-                }
-              />
-            }
           />
         )}
       </MorphRefreshScrollSurface>
@@ -575,6 +671,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
       <ChatRoomScreen
         conversationId={activeChat.conversationId}
         partner={activeChat.partner}
+        partnerPresenceSeed={activeChat.partnerPresenceSeed}
         onGoBack={() => {
           setActiveChat(null);
           queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
@@ -587,79 +684,44 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
     return <FriendDetailScreen friend={activeFriend} onBack={() => setActiveFriend(null)} />;
   }
 
+  const actionsSheet = (
+    <FriendActionsSheet
+      target={actionTarget}
+      reportReasons={reportReasons}
+      onClose={() => setActionTarget(null)}
+      onRemove={handleRemoveFriend}
+      onBlock={handleBlockUser}
+      onReport={handleReportUser}
+    />
+  );
+
+  if (!isSecondaryTab(tab)) {
+    return (
+      <View style={styles.root}>
+        <Animated.View
+          key={tab}
+          entering={reduceMotion ? undefined : FadeIn.duration(durations.base)}
+          style={styles.body}
+        >
+          {renderListTab()}
+        </Animated.View>
+        {actionsSheet}
+      </View>
+    );
+  }
+
   return (
     <View style={styles.root}>
-      <View style={styles.pageHero}>
-        <Text style={styles.pageTitle}>
-          {t("friends.pageTitle", { defaultValue: "Friends & Network" })}
-        </Text>
-        <Text style={styles.pageSub}>
-          {t("friends.pageSub", {
-            defaultValue: "Message friends, accept requests, and invite athletes to NetQwix.",
-          })}
-        </Text>
-      </View>
-      <SegmentedControl
-        options={PRIMARY_TABS.map((item) => ({
-          key: item.key,
-          label: t(item.labelKey),
-          badge: item.key === "requests" ? requests.length : undefined,
-        }))}
-        value={isSecondaryTab(tab) ? null : tab}
-        onChange={(key) => setTab(key)}
-      />
-      <View style={styles.quickLinks}>
-        {SECONDARY_TABS.map((item) => {
-          const active = tab === item.key;
-          return (
-            <Pressable
-              key={item.key}
-              onPress={() => setTab(item.key)}
-              style={[styles.quickLink, active && styles.quickLinkActive]}
-            >
-              <Icon
-                name={item.key === "share" ? "share-social-outline" : "person-add-outline"}
-                size={16}
-                color={active ? c.brandTextOn : c.brandNavy}
-              />
-              <Text style={[styles.quickLinkText, active && styles.quickLinkTextActive]}>
-                {t(item.labelKey)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {!isSecondaryTab(tab) ? (
-        <Pressable
-          style={({ pressed }) => [styles.hubBanner, pressed && { opacity: 0.94 }]}
-          onPress={() => setTab("invite")}
-        >
-          <View style={{ flex: 1 }}>
-            <Text style={styles.hubBannerTitle}>
-              {t("friends.hubTitle", { defaultValue: "Team Up for Success" })}
-            </Text>
-            <Text style={styles.hubBannerBody}>
-              {t("friends.hubBody", {
-                defaultValue: "Invite friends and grow your training network.",
-              })}
-            </Text>
-          </View>
-          <View style={styles.hubBannerCta}>
-            <Text style={styles.hubBannerCtaText}>
-              {t("friends.tabs.invite", { defaultValue: "Invite" })}
-            </Text>
-          </View>
-        </Pressable>
-      ) : null}
-      <View style={styles.body}>{renderTabBody()}</View>
-      <FriendActionsSheet
-        target={actionTarget}
-        reportReasons={reportReasons}
-        onClose={() => setActionTarget(null)}
-        onRemove={handleRemoveFriend}
-        onBlock={handleBlockUser}
-        onReport={handleReportUser}
-      />
+      {segmentControl}
+      {quickLinksRow}
+      <Animated.View
+        key={tab}
+        entering={reduceMotion ? undefined : FadeIn.duration(durations.base)}
+        style={styles.body}
+      >
+        {renderTabBody()}
+      </Animated.View>
+      {actionsSheet}
     </View>
   );
 }
@@ -668,19 +730,6 @@ function useFriendsScreenStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       root: { flex: 1, backgroundColor: palette.background },
-      pageHero: {
-        paddingHorizontal: space.md,
-        paddingTop: space.md,
-        paddingBottom: space.sm,
-        gap: 4,
-      },
-      pageTitle: {
-        fontSize: 24,
-        lineHeight: 30,
-        fontWeight: "800",
-        color: palette.brandNavy ?? palette.text,
-      },
-      pageSub: { ...typography.bodySm, color: palette.textMuted, lineHeight: 20 },
       body: { flex: 1 },
       hubBanner: {
         marginHorizontal: space.md,
@@ -692,12 +741,7 @@ function useFriendsScreenStyles() {
         alignItems: "center",
         gap: space.md,
       },
-      hubBannerTitle: {
-        ...typography.label,
-        fontWeight: "800",
-        color: palette.brandTextOn,
-        fontSize: 15,
-      },
+      hubBannerTitle: { ...typography.subtitle, color: palette.brandTextOn },
       hubBannerBody: {
         ...typography.caption,
         color: palette.brandTextOn,
@@ -710,31 +754,15 @@ function useFriendsScreenStyles() {
         paddingVertical: 8,
         borderRadius: radii.pill,
       },
-      hubBannerCtaText: { color: palette.brandTextOn, fontWeight: "800", fontSize: 12 },
+      hubBannerCtaText: { ...typography.captionStrong, color: palette.brandTextOn },
       quickLinks: {
         flexDirection: "row",
         gap: space.sm,
         paddingHorizontal: space.md,
         paddingBottom: space.sm,
       },
-      quickLink: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingVertical: 10,
-        borderRadius: radii.pill,
-        borderWidth: 1,
-        borderColor: palette.border,
-        backgroundColor: palette.surfaceElevated,
-      },
-      quickLinkActive: {
-        backgroundColor: palette.brandNavy,
-        borderColor: palette.brandNavy,
-      },
-      quickLinkText: { ...typography.label, color: palette.brandNavy, fontWeight: "600", fontSize: 12 },
-      quickLinkTextActive: { color: palette.brandTextOn },
+      quickLink: { flex: 1, justifyContent: "center" },
+      rowPad: { paddingHorizontal: space.md },
 
       list: { padding: space.md, gap: space.sm, paddingBottom: space.xl },
       skeletonCard: {
@@ -752,7 +780,7 @@ function useFriendsScreenStyles() {
         borderRadius: radii.xl ?? 16,
         padding: space.md,
         gap: space.md,
-        borderWidth: 1,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
         marginBottom: space.sm,
       },
@@ -770,9 +798,9 @@ function useFriendsScreenStyles() {
         backgroundColor: palette.brandSubtle,
       },
 
-      rowName: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
+      rowName: { ...typography.subtitle, color: palette.textHeading },
       rowSub: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
-      rowHint: { ...typography.caption, color: palette.brandNavy, fontWeight: "600", marginTop: 4 },
+      rowHint: { ...typography.captionStrong, color: palette.brandNavy, marginTop: 4 },
 
       reqActions: { alignItems: "flex-end", gap: 6 },
     })

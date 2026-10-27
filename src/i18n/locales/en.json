@@ -56,7 +56,7 @@
     "friends": "Friends",
     "clips": "Videos",
     "gamePlans": "Game Plans",
-    "sessionRecordings": "Session recordings",
+    "sessionRecordings": "Session Recordings",
     "savedLessons": "Saved sessions",
     "wallet": "Wallet",
     "notifications": "Notifications",
@@ -309,6 +309,8 @@
     "themeSelectedSuffix": " (selected)",
     "hapticFeedback": "Haptic feedback",
     "hapticFeedbackSubtitle": "Light taps and vibrations for buttons and actions",
+    "zizzyHelper": "Show Zizzy helper",
+    "zizzyHelperSubtitle": "Floating assistant on locker, tabs, and live lessons",
     "appUnlockTitle": "{{label}} app unlock",
     "appUnlockSubtitle": "Require biometrics when opening NetQwix",
     "activeSessions": "Active sessions",
@@ -410,6 +412,39 @@
       "monthly": "Monthly",
       "yearly": "Yearly",
       "one_time": "One month"
+    }
+  },
+  "plans": {
+    "yourLocker": "Your locker",
+    "popular": "Popular",
+    "payWithWallet": "Pay with wallet balance",
+    "cancelAnytime": "Cancel anytime. Your clips are always yours.",
+    "whatYouGet": "What you get with {{plan}}",
+    "reason": {
+      "default": { "title": "Give your locker more room", "body": "Pick the plan that fits how much you record and keep." },
+      "storageFull": { "title": "Keep your locker from filling up", "body": "More space means your lessons and clips stay saved." },
+      "uploadBlocked": { "title": "This clip needs more space", "body": "Add storage and your upload can go right through." },
+      "recording": { "title": "Record your lessons", "body": "Save live lessons to your locker and rewatch them anytime." },
+      "pastDue": { "title": "Update your payment", "body": "Fix your card to keep your plan. Your access continues for now." }
+    },
+    "nudge": {
+      "dismiss": "Dismiss",
+      "cta": "See options",
+      "fixPayment": "Update payment",
+      "soft": { "title": "Your locker is filling up", "body": "You've used most of your space. Plenty of room to grow if you need it." },
+      "strong": { "title": "Locker almost full", "body": "New clips and recordings may not fit soon." },
+      "blocked": { "title": "Not enough space for this clip", "body": "Free up some space or add storage to upload it." },
+      "pastDue": { "title": "Payment didn't go through", "body": "Update your card to keep your locker plan." }
+    },
+    "summary": {
+      "a11y": "Your locker plan and storage",
+      "upgrade": "Get more space",
+      "manage": "Manage"
+    },
+    "success": {
+      "title": "You're all set",
+      "body": "Your locker now holds {{gb}} GB. It may take a moment to show everywhere.",
+      "done": "Done"
     }
   },
   "capture": {
@@ -720,15 +755,13 @@
     }
   },
   "locker": {
-    "surfaceIntro": {
-      "clips": "Your videos by category — upload, share, and use them in lessons.",
-      "gamePlans": "Session reports and game plan PDFs from your locker.",
-      "recordings": "Recorded live lessons — play back or share when you're ready."
-    },
     "myClips": "Videos",
     "sharedClips": "Shared videos",
     "sharedWithYou": "Shared with you",
     "myUploadsSection": "Uploads",
+    "regionShared": "Shared with you",
+    "regionUploads": "Uploads",
+    "regionLibrary": "Library",
     "traineeClipsSection": "{{name}}'s videos",
     "noTraineeClips": "No videos from this enthusiast yet.",
     "sharedBy": "Shared by {{name}}",
@@ -931,7 +964,7 @@
   },
   "points": {
     "balance": "Points balance",
-    "redeemHint": "Redeem {{block}} points for ${{dollars}} wallet credit.",
+    "redeemHint": "Redeem points for wallet credit.",
     "redeemCta": "Redeem {{block}} points",
     "howToEarn": "How to earn",
     "history": "Recent activity",
@@ -940,10 +973,53 @@
     "errorTitle": "Points",
     "needMore": "You need at least {{block}} points to redeem.",
     "walletTitle": "NetQwix points",
-    "walletBalance": "{{balance}} pts · redeem {{block}} for ${{dollars}}",
+    "walletBalance": "{{balance}} pts · {{rate}} pts = $1",
     "view": "View",
     "inviteHowTitle": "How points work",
-    "inviteHowBody": "Earn 1–5 points for invites, sessions, reviews, and more. Redeem 100 points for $5 wallet credit in Wallet."
+    "inviteHowBody": "Earn points for invites, sessions, reviews, and more. Redeem them for wallet credit from the Points screen.",
+    "redeemAmount": "Points to redeem",
+    "redeemMax": "Max",
+    "redeemYouGet": "You get ${{dollars}} wallet credit",
+    "redeemConfirmTitle": "Redeem points?",
+    "redeemConfirmBody": "Convert {{points}} points to ${{dollars}} in your wallet. This can't be undone.",
+    "redeemConfirm": "Redeem",
+    "redeemCancel": "Cancel",
+    "limitsToday": "Left today: ${{dollars}} of ${{cap}}",
+    "limitsMonth": "Left this month: ${{dollars}} of ${{cap}}",
+    "loadFailed": "Couldn't load your points.",
+    "retry": "Try again",
+    "empty": "No activity yet. Complete a lesson to earn your first points.",
+    "loadMore": "Load more",
+    "earnedToast": "You earned +{{points}} points",
+    "tabOverview": "Overview",
+    "tabHistory": "History",
+    "milestoneTitle": "Next milestone",
+    "milestoneNext": "{{left}} more points to reach {{target}}",
+    "milestoneDone": "You've unlocked every milestone!",
+    "lifetime": "{{points}} points earned all-time",
+    "expiryWarn": "Your points expire on {{date}}. Earn or redeem to keep them.",
+    "chip": "{{points}} pts",
+    "chipA11y": "Open your points",
+    "filter": {
+      "all": "All",
+      "earned": "Earned",
+      "redeemed": "Redeemed"
+    },
+    "label": {
+      "lesson_completed_trainee": "Lesson completed",
+      "lesson_completed_trainer": "Lesson completed (coach)",
+      "booking_completed_trainee": "Booking completed",
+      "review_submitted": "Review submitted",
+      "game_plan_pdf_created": "Game plan saved",
+      "referral_signup_referrer": "Friend joined",
+      "referral_signup_referee": "Welcome bonus",
+      "referral_first_booking_referrer": "Friend's first lesson",
+      "points_redeem": "Redeemed to wallet",
+      "points_redeem_refund": "Redemption refunded",
+      "points_expired": "Points expired",
+      "admin_adjustment": "Adjustment by support"
+    },
+    "unavailable": "Points aren't available right now."
   },
   "chats": {
     "archived": "Archived",
@@ -955,7 +1031,6 @@
     "unarchivedBody": "This chat is back in your inbox.",
     "unarchiveError": "Could not unarchive",
     "unknownUser": "User",
-    "listIntro": "Message coaches and enthusiasts — search or start a new chat.",
     "searchPlaceholder": "Search conversations...",
     "newChat": "New chat",
     "newGroup": "New Group",
@@ -1130,7 +1205,10 @@
       "profile": {
         "block": "Block",
         "report": "Report",
-        "noMedia": "No photos or videos shared yet",
+        "noMedia": "No photos, videos, or game plans shared yet",
+        "mediaCount": "{{count}} shared items",
+        "gamePlanDefault": "Game plan",
+        "gamePlanTileA11y": "Game plan: {{title}}",
         "searchPlaceholder": "Search messages...",
         "noMessagesFound": "No messages found",
         "searchHint": "Type to search this conversation"
@@ -1299,8 +1377,6 @@
     "pinSet": "PIN is set",
     "pinSetupRequired": "Required for wallet payments — set up now",
     "pinNotSet": "Set your wallet PIN",
-    "addFundsSecurely": "Add funds securely",
-    "addFundsSecurelySub": "Pay with debit or credit card via Stripe. Funds appear in your wallet for faster checkout.",
     "amountUsd": "Amount (USD)",
     "shortfallHint": "Add at least ${{amount}} to cover your booking.",
     "validAmount": "Enter a valid amount",
@@ -1371,7 +1447,6 @@
       "menuLabel": "Auto top-up",
       "menuSub": "Reload automatically when low",
       "title": "Auto top-up",
-      "intro": "Avoid running out mid-session. We'll top up your wallet automatically when it dips below your threshold.",
       "enableLabel": "Enable auto top-up",
       "enabledHint": "If below {{threshold}}, add {{reload}}",
       "disabledHint": "Currently disabled",
@@ -1616,8 +1691,6 @@
     "setEndTime": "Set end time"
   },
   "meetingRoom": {
-    "title": "Meeting Room",
-    "subtitle": "Join your live session below. Make sure you have a stable internet connection.",
     "checkingSessions": "Checking your sessions…",
     "activeSessions": "Active sessions",
     "sessionFallback": "Session",
@@ -1658,8 +1731,6 @@
     "loading": "Loading"
   },
   "faq": {
-    "heroTitle": "Help & FAQ",
-    "heroSub": "Answers to common questions about sessions, video calls, payments, and chat.",
     "askTitle": "Still need help?",
     "askSub": "Ask us on {{email}} — fill in the form below and we will email you back.",
     "topic": "Topic",
@@ -2121,6 +2192,10 @@
     "upcomingSessions": "Upcoming sessions",
     "upcomingSessionsSub": "Your confirmed schedule",
     "seeAllSessions": "See all {{count}} sessions",
+    "regionNow": "Now",
+    "regionLibrary": "Library",
+    "regionLocker": "Locker",
+    "regionPeople": "People",
     "recentTrainees": "Recent Enthusiasts",
     "recentTrainers": "Recent Experts",
     "photoOf": "Photo of {{name}}",
@@ -2196,7 +2271,7 @@
     "clipsBody": "Sign in to upload, save, and share training videos.",
     "gamePlansTitle": "Game Plans",
     "gamePlansBody": "Sign in to view and create session game plans.",
-    "sessionRecordingsTitle": "Session recordings",
+    "sessionRecordingsTitle": "Session Recordings",
     "sessionRecordingsBody": "Sign in to play recorded lessons from your locker.",
     "lock": {
       "chatWithCoach": "Sign in to chat with {{name}}",
@@ -2718,8 +2793,6 @@
     "emptyCta": "Browse videos"
   },
   "support": {
-    "heroTitle": "Contact NetQwix",
-    "heroSub": "Have a question about booking, sessions, payments, or your account? Our support team typically replies within one business day (Mon–Fri).",
     "tipsTitle": "Before you write",
     "tipsBody": "• Instant sessions: both sides must tap Join within 2 minutes.\n• Scheduled sessions: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
     "altTitle": "Report a Technical issue / Request a refund",
@@ -2858,8 +2931,6 @@
     "invitedAs": "Invited as {{role}}"
   },
   "transactions": {
-    "bookingHistory": "Booking history",
-    "pageSub": "Session payments and receipts. Manage your wallet from the wallet icon on Home.",
     "sessionWith": "Session with {{name}}",
     "sessionDefault": "Session",
     "emptyTitle": "No booking history",
@@ -3291,7 +3362,6 @@
     }
   },
   "community": {
-    "pageTitle": "NQ Community",
     "pageSub": "{{online}} active now · {{members}} members",
     "inviteFriends": "Invite",
     "statOnline": "Online",
@@ -3416,8 +3486,6 @@
     "showLess": "Show less"
   },
   "bookExpert": {
-    "heroTitle": "Book an expert",
-    "heroSub": "Browse experts, filter by sport, rating, and price — tap an expert for full profile and reviews.",
     "searchPlaceholder": "Search by name…",
     "clearSearchA11y": "Clear search",
     "openFiltersA11y": "Open filters",
@@ -3490,7 +3558,7 @@
   "shell": {
     "clips": "Videos",
     "gamePlans": "Game Plans",
-    "sessionRecordings": "Session recordings",
+    "sessionRecordings": "Session Recordings",
     "savedLessons": "Saved sessions",
     "invite": "Invite friends",
     "notifications": "Notifications",
@@ -3590,7 +3658,6 @@
   },
   "blockList": {
     "title": "Blocked accounts",
-    "explainer": "Blocked accounts can't message you, see your online status, or find your profile. Unblocking lifts those restrictions but does not restore deleted conversations.",
     "blockedOn": "Blocked on {{date}}",
     "unblock": "Unblock",
     "unblockA11y": "Unblock {{name}}",
@@ -3605,7 +3672,6 @@
   },
   "dataExport": {
     "title": "Export my data",
-    "lead": "Get a copy of the data NetQwix holds about you. Required under GDPR (EU/UK) and India's DPDP Act, useful when moving accounts or auditing your information.",
     "includedTitle": "What's included",
     "includedProfile": "Profile details, settings, login history.",
     "includedBookings": "Bookings, session notes, and ratings.",
@@ -3635,7 +3701,6 @@
   },
   "twoFactor": {
     "title": "Two-factor authentication",
-    "intro": "Add an extra OTP step for expert accounts so a leaked password alone can't unlock your business profile and payouts.",
     "chooseMethod": "Choose how to receive codes",
     "email": "Email",
     "sms": "SMS",
@@ -4098,6 +4163,7 @@
     "clearBody": "Removes the saved history on this device.",
     "clearAction": "Clear",
     "clearA11y": "Clear conversation",
+    "hideA11y": "Hide Zizzy",
     "suggest": {
       "bookExpert": "How do I book an expert?",
       "instant": "Tell me about instant sessions",
@@ -4110,7 +4176,16 @@
       "instantExpert": "How do instant sessions work for experts?",
       "cancelExpert": "What happens if I cancel a session?",
       "getVerified": "How do I get verified?",
-      "createGamePlan": "How do I create a game plan?"
+      "createGamePlan": "How do I create a game plan?",
+      "joinLesson": "How do I join the lesson?",
+      "otherPersonLate": "What if the other person is late?",
+      "cameraMic": "How do camera and mic work?",
+      "extendLesson": "How do I extend the lesson?",
+      "clipsInLesson": "How do clips work in a lesson?",
+      "gamePlanAfter": "How do game plans work after a lesson?",
+      "takeScreenshot": "How do I take a screenshot?",
+      "playClipInLesson": "How do I play a clip during a lesson?",
+      "uploadVideo": "How do I upload a video?"
     },
     "voice": {
       "start": "Record a voice message",
@@ -4146,6 +4221,8 @@
       "students": "Students",
       "chats": "Open chats",
       "instantRequests": "Instant session requests",
+      "clips": "Open videos",
+      "gamePlans": "Open game plans",
       "open": "Open"
     }
   },

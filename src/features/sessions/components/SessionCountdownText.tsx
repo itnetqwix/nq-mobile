@@ -66,11 +66,10 @@ function useStyles() {
         backgroundColor: c.surfaceMuted,
       },
       wrapUrgent: { backgroundColor: c.dangerSubtle },
-      label: { ...typography.bodyMd, fontWeight: "700", color: c.brandNavy },
+      label: { ...typography.bodyMdStrong, color: c.brandNavy },
       labelUrgent: { color: c.danger },
       timeOnly: {
-        ...typography.bodyMd,
-        fontWeight: "700",
+        ...typography.bodyMdStrong,
         color: c.brandNavy,
         fontVariant: ["tabular-nums"],
       },

@@ -86,7 +86,7 @@ function useStyles() {
         gap: space.xs,
         marginBottom: space.sm,
       },
-      title: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
+      title: { ...typography.titleSm, color: palette.text },
       strip: { gap: space.sm, paddingVertical: space.xs },
       tile: {
         width: TILE_WIDTH,
@@ -99,9 +99,8 @@ function useStyles() {
         gap: 4,
       },
       name: {
-        ...typography.bodySm,
+        ...typography.labelStrong,
         color: palette.text,
-        fontWeight: "700",
         textAlign: "center",
         marginTop: 2,
         minHeight: 34,
@@ -116,7 +115,7 @@ function useStyles() {
         borderRadius: radii.pill,
         backgroundColor: palette.brandAccentSubtle,
       },
-      bookAgainText: { ...typography.caption, color: palette.brandNavy, fontWeight: "700", fontSize: 11 },
+      bookAgainText: { ...typography.captionStrong, color: palette.brandNavy, fontSize: 11 },
     })
   );
 }

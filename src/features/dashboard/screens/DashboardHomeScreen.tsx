@@ -1,13 +1,10 @@
 import { LockerTourTrigger } from "../../onboarding/tour";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import {
-  ActivityIndicator,
   Alert,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -19,16 +16,13 @@ import { useAuth } from "../../auth/context/AuthContext";
 import { AccountType } from "../../../constants/accountType";
 import {
   FriendRequestTilesSkeleton,
-  ImageWithSkeleton,
   MorphRefreshHeader,
-  Skeleton,
   TrainerHomeSkeleton,
 } from "../../../components/ui";
 import { useCombinedScroll } from "../../../lib/refresh/useCombinedScroll";
 import { useMorphRefreshBundle } from "../../../lib/refresh/useMorphRefreshBundle";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { radii, space, typography, useThemeColors } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
-import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { resolveShowAsOnline } from "../../../lib/user/resolveShowAsOnline";
 import {
   formatTrainerGoOnlineMessage,
@@ -66,15 +60,14 @@ import {
   SessionListSection,
   TraineeDiscoverDashboard,
 } from "../components/home";
+import { FriendRequestRow } from "../components/home/FriendRequestRow";
+import { LockerLiveLessonBanner } from "../components/home/LockerLiveLessonBanner";
 import { TrainerDashboardHub } from "../components/trainer/TrainerDashboardHub";
 import { useTrainerSoftGate } from "../../verification/softGate/TrainerSoftGateContext";
-import AIFloatingButton from "../../ai/AIFloatingButton";
-import AIAssistantScreen from "../../ai/AIAssistantScreen";
 import { useSessionBooking } from "../../sessions/SessionBookingContext";
 import {
   getOtherParty,
   isSessionInProgress,
-  isWithinBookedLessonWindow,
   shouldShowInDashboardPending,
   shouldShowInDashboardUpcoming,
 } from "../../../lib/sessions/sessionUtils";
@@ -97,285 +90,17 @@ import { HomeOffersCarousel } from "../../home/components/HomeOffersCarousel";
 import { StickyBottomPromoBar } from "../../home/components/StickyBottomPromoBar";
 import { DiscoverHomeChrome } from "../../home/layout/DiscoverHomeChrome";
 import { useHomeScrollHandler } from "../../home/hooks/useHomeScrollHandler";
-import { Icon, type IconName } from "@/components/ui";
-
-function useDashboardHomeStyles() {
-  return useThemedStyles((palette) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: palette.surface },
-  content: {},
-
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: space.lg,
-    paddingBottom: space.md,
-    backgroundColor: palette.surfaceElevated,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: palette.border,
-  },
-  greeting: { ...typography.titleMd, color: palette.text },
-  roleTag: { ...typography.bodySm, color: palette.textMuted, marginTop: 2 },
-  avatarOnlineDot: {
-    position: "absolute",
-    right: 0,
-    bottom: 0,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: palette.success,
-    borderWidth: 2,
-    borderColor: palette.surfaceElevated,
-  },
-  avatarOfflineDot: {
-    position: "absolute",
-    right: 0,
-    bottom: 0,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: palette.danger,
-    borderWidth: 2,
-    borderColor: palette.surfaceElevated,
-  },
-
-  quickRow: {
-    flexDirection: "row",
-    paddingVertical: space.md,
-    gap: space.sm,
-    backgroundColor: palette.surfaceElevated,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: palette.border,
-    flexWrap: "wrap",
-  },
-  quickBtn: {
-    flex: 1,
-    minWidth: 72,
-    alignItems: "center",
-    paddingVertical: space.md,
-    backgroundColor: palette.brandSubtle,
-    borderRadius: radii.md,
-    gap: space.xs,
-  },
-  quickBtnPressed: { opacity: 0.8 },
-  quickBtnText: { ...typography.label, color: palette.text, textAlign: "center", fontSize: 11 },
-
-  section: { marginTop: space.md, backgroundColor: palette.surfaceElevated, paddingVertical: space.md },
-  sectionHeader: {
-    ...typography.titleSm,
-    color: palette.brandNavy,
-    paddingHorizontal: space.md,
-    marginBottom: space.sm,
-  },
-  loadingRow: { alignItems: "center", paddingVertical: space.lg },
-
-  coachName: {
-    ...typography.label,
-    color: palette.text,
-    marginTop: space.xs,
-    textAlign: "center",
-  },
-  coachCat: { ...typography.caption, color: palette.textMuted, textAlign: "center", marginTop: 2 },
-  bookBtn: {
-    marginTop: space.sm,
-    backgroundColor: palette.brandNavy,
-    borderRadius: radii.sm,
-    paddingHorizontal: space.sm,
-    paddingVertical: 5,
-  },
-  bookBtnPressed: { opacity: 0.75 },
-  bookBtnText: { fontSize: 12, color: palette.brandTextOn, fontWeight: "600" },
-
-  recentChip: { alignItems: "center", width: 68 },
-  recentName: {
-    fontSize: 11,
-    color: palette.text,
-    marginTop: 4,
-    textAlign: "center",
-    fontWeight: "500",
-  },
-
-  friendName: { ...typography.label, color: palette.text, fontSize: 14 },
-  friendActions: { flexDirection: "row", gap: space.sm, marginTop: 6 },
-  friendBtn: { borderRadius: radii.sm, paddingHorizontal: space.md, paddingVertical: 5 },
-  friendBtnText: { fontSize: 12, color: palette.brandTextOn, fontWeight: "600" },
-
-  avatarFallback: {
-    backgroundColor: palette.brandNavy,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInitial: { color: palette.brandTextOn, fontWeight: "700" },
-
-}));
-}
-
-function Avatar({
-  uri,
-  name,
-  size = 56,
-  onlineStatus,
-}: {
-  uri?: string;
-  name?: string;
-  size?: number;
-  onlineStatus?: "online" | "offline";
-}) {
-  const { t } = useAppTranslation();
-  const styles = useDashboardHomeStyles();
-  const [failed, setFailed] = React.useState(false);
-  const url = getS3ImageUrl(uri);
-
-  React.useEffect(() => {
-    setFailed(false);
-  }, [uri]);
-
-  const inner =
-    !url || failed ? (
-      <View style={[styles.avatarFallback, { width: size, height: size, borderRadius: size / 2 }]}>
-        <Text style={[styles.avatarInitial, { fontSize: size * 0.38 }]}>
-          {(name ?? "?")[0]?.toUpperCase()}
-        </Text>
-      </View>
-    ) : (
-      <ImageWithSkeleton
-        uri={url}
-        width={size}
-        height={size}
-        borderRadius={size / 2}
-        resizeMode="cover"
-        onLoadError={() => setFailed(true)}
-        accessibilityLabel={
-          name ? t("dashboardHome.photoOf", { name }) : t("dashboardHome.profilePhoto")
-        }
-      />
-    );
-
-  if (!onlineStatus) return inner;
-
-  return (
-    <View style={{ width: size, height: size }}>
-      {inner}
-      <View
-        style={
-          onlineStatus === "online" ? styles.avatarOnlineDot : styles.avatarOfflineDot
-        }
-      />
-    </View>
-  );
-}
-
-function SectionHeader({ title }: { title: string }) {
-  const styles = useDashboardHomeStyles();
-  return <Text style={styles.sectionHeader}>{title}</Text>;
-}
-
-/** Native compact friend-request row (replaces the old web-ported tile layout) */
-function FriendRequestRow({
-  request,
-  onAccept,
-  onReject,
-  isLast,
-}: {
-  request: any;
-  onAccept: (id: string) => void;
-  onReject: (id: string) => void;
-  isLast?: boolean;
-}) {
-  const { t } = useAppTranslation();
-  const themeColors = useThemeColors();
-  const styles = useThemedStyles((palette) =>
-    StyleSheet.create({
-      row: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: space.md,
-        paddingVertical: space.sm,
-        gap: space.sm,
-        borderBottomWidth: isLast ? 0 : StyleSheet.hairlineWidth,
-        borderBottomColor: palette.border,
-      },
-      nameWrap: { flex: 1, minWidth: 0 },
-      name: { ...typography.label, color: palette.text, fontSize: 14 },
-      sport: { ...typography.caption, color: palette.textMuted, marginTop: 1 },
-      actions: { flexDirection: "row", gap: space.xs },
-      btn: {
-        borderRadius: radii.sm,
-        paddingHorizontal: space.sm,
-        paddingVertical: 5,
-        minWidth: 56,
-        alignItems: "center",
-      },
-      btnText: { fontSize: 12, color: palette.brandTextOn, fontWeight: "600" },
-    })
-  );
-  const sender = request?.senderId;
-  const name = sender?.fullname || sender?.fullName || t("dashboardHome.userDefault");
-  const sport = sender?.sport || sender?.sports?.[0];
-  return (
-    <View style={styles.row}>
-      <Avatar uri={sender?.profile_picture} name={name} size={44} />
-      <View style={styles.nameWrap}>
-        <Text style={styles.name} numberOfLines={1}>{name}</Text>
-        {!!sport && <Text style={styles.sport} numberOfLines={1}>{sport}</Text>}
-      </View>
-      <View style={styles.actions}>
-        <Pressable
-          style={[styles.btn, { backgroundColor: themeColors.success }]}
-          onPress={() => onAccept(request._id)}
-          accessibilityRole="button"
-          accessibilityLabel={t("dashboardHome.acceptRequestA11y", { name })}
-        >
-          <Text style={styles.btnText}>{t("dashboardHome.accept")}</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.btn, { backgroundColor: themeColors.danger }]}
-          onPress={() => onReject(request._id)}
-          accessibilityRole="button"
-          accessibilityLabel={t("dashboardHome.rejectRequestA11y", { name })}
-        >
-          <Text style={styles.btnText}>{t("dashboardHome.reject")}</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
-function QuickActionButton({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-}) {
-  const styles = useDashboardHomeStyles();
-  const themeColors = useThemeColors();
-  return (
-    <Pressable
-      style={({ pressed }) => [styles.quickBtn, pressed && styles.quickBtnPressed]}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Icon name={icon} size={26} color={themeColors.brandNavy} />
-      <Text style={styles.quickBtnText}>{label}</Text>
-    </Pressable>
-  );
-}
+import { Icon } from "@/components/ui";
 
 type DashboardHomeProps = CompositeScreenProps<
   NativeStackScreenProps<HomeStackParamList, "DashboardHome">,
   BottomTabScreenProps<MainTabParamList>
 >;
 
-export function DashboardHomeScreen(_props: DashboardHomeProps) {
+export function DashboardHomeScreen(_props: NativeStackScreenProps<HomeStackParamList, "DashboardHome">) {
   const navigation = useNavigation<DashboardHomeProps["navigation"]>();
   const { t } = useAppTranslation();
   const themeColors = useThemeColors();
-  const styles = useDashboardHomeStyles();
-  const [aiOpen, setAiOpen] = useState(false);
   const [profileTrainer, setProfileTrainer] = useState<Record<string, unknown> | null>(null);
   const [profileTrainee, setProfileTrainee] = useState<Record<string, unknown> | null>(null);
   const traineeActions = useTraineeActions();
@@ -748,6 +473,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
           onInstantBook={setWizardTrainer}
           onScheduleBook={setScheduleTrainer}
           onOpenWallet={() => openShell("wallet")}
+          onOpenPoints={() => openShell("wallet", { walletScreen: "PointsActivity" })}
           onOpenSession={openSession}
           onOpenPendingRequests={() => openFeature("upcoming-sessions")}
           onOpenFriends={() => openFeature("friends")}
@@ -764,7 +490,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
               <LockerHub accountType={accountType} onOpenFeature={openFeature} onOpenSurface={openShell} />
             </>
           }
-          contentContainerStyle={[edgePad, styles.content]}
+          contentContainerStyle={edgePad}
           onScroll={onHomeScroll}
           scrollEventThrottle={morphHome.scrollEventThrottle}
           refreshControl={
@@ -872,10 +598,7 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
         <MorphRefreshHeader {...morphHome.headerProps} />
         <ScrollView
           style={{ flex: 1, backgroundColor: themeColors.background }}
-          contentContainerStyle={[
-            styles.content,
-            { paddingBottom: marketplaceScrollBottom },
-          ]}
+          contentContainerStyle={{ paddingBottom: marketplaceScrollBottom }}
           nestedScrollEnabled
           keyboardShouldPersistTaps="handled"
           onScroll={onHomeScroll}
@@ -1050,13 +773,6 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
       </TabScreenShell>
     )}
 
-      {trainerSoftGate ? null : (
-        <AIFloatingButton onPress={() => setAiOpen(true)} />
-      )}
-
-      <Modal visible={aiOpen} animationType="slide" onRequestClose={() => setAiOpen(false)}>
-        <AIAssistantScreen onClose={() => setAiOpen(false)} />
-      </Modal>
       {profileTrainee ? (
         <TraineeProfileModal
           visible
@@ -1079,137 +795,3 @@ export function DashboardHomeScreen(_props: DashboardHomeProps) {
     </>
   );
 }
-
-function LockerLiveLessonBanner({
-  nowSessions,
-  upcomingConfirmed,
-  onOpenSession,
-  isTrainer,
-}: {
-  nowSessions: any[];
-  upcomingConfirmed: any[];
-  onOpenSession: (session: any) => void;
-  isTrainer: boolean;
-}) {
-  const { t } = useAppTranslation();
-  const c = useThemeColors();
-  const styles = useThemedStyles((palette) =>
-    StyleSheet.create({
-      banner: {
-        position: "absolute",
-        bottom: 0,
-        left: space.md,
-        right: space.md,
-        backgroundColor: palette.surfaceElevated,
-        borderWidth: 1,
-        borderColor: palette.border,
-        borderRadius: radii.lg,
-        paddingHorizontal: space.md,
-        paddingVertical: 12,
-        flexDirection: "row",
-        alignItems: "center",
-        zIndex: 1000,
-      },
-      iconWrap: {
-        width: 38,
-        height: 38,
-        borderRadius: 19,
-        alignItems: "center",
-        justifyContent: "center",
-        marginRight: 10,
-      },
-      iconWrapActive: { backgroundColor: palette.successSubtle },
-      iconWrapUpcoming: { backgroundColor: palette.warningSubtle },
-      meta: { flex: 1 },
-      partnerName: { ...typography.label, color: palette.text, fontWeight: "700" },
-      status: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
-      cta: {
-        borderRadius: radii.pill,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      ctaActive: { backgroundColor: palette.success },
-      ctaUpcoming: { backgroundColor: palette.warning },
-      ctaText: { ...typography.caption, color: palette.brandTextOn, fontWeight: "800", fontSize: 11 },
-    })
-  );
-  const bottomPad = useFloatingTabBarBottomInset(space.md);
-
-  // Tick so the banner drops as soon as booked end passes (not after a stale list filter).
-  const [clockTick, setClockTick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setClockTick((n) => n + 1), 15_000);
-    return () => clearInterval(id);
-  }, []);
-
-  const activeSession = useMemo(() => {
-    void clockTick;
-    return nowSessions.find((s) => isWithinBookedLessonWindow(s)) ?? null;
-  }, [nowSessions, clockTick]);
-
-  const upcomingSession = useMemo(() => {
-    void clockTick;
-    return upcomingConfirmed.find((s: any) => {
-      const startMs = new Date(s.booked_date).getTime();
-      const diff = startMs - Date.now();
-      return Number.isFinite(startMs) && diff > 0 && diff <= 15 * 60 * 1000;
-    });
-  }, [upcomingConfirmed, clockTick]);
-
-  const session = activeSession || upcomingSession;
-  if (!session) return null;
-
-  const partner = getOtherParty(session, isTrainer);
-  const partnerName = partner?.fullname || partner?.fullName || t("dashboardHome.coachDefault");
-  const isActive = !!activeSession;
-
-  let timeStr = "";
-  if (!isActive && upcomingSession) {
-    const diffMs = new Date(upcomingSession.booked_date).getTime() - Date.now();
-    const diffMins = Math.max(1, Math.round(diffMs / 60000));
-    timeStr = t("dashboardHome.startsInMins", { count: diffMins });
-  } else {
-    timeStr = t("dashboardHome.lessonActiveNow");
-  }
-
-  return (
-    <Pressable
-      onPress={() => onOpenSession(session)}
-      style={({ pressed }) => [
-        styles.banner,
-        { bottom: bottomPad + 12 },
-        pressed && { opacity: 0.95, transform: [{ scale: 0.98 }] },
-      ]}
-    >
-      <View
-        style={[
-          styles.iconWrap,
-          isActive ? styles.iconWrapActive : styles.iconWrapUpcoming,
-        ]}
-      >
-        <Icon
-          name={isActive ? "radio-button-on" : "calendar-outline"}
-          size={20}
-          color={isActive ? c.success : c.warning}
-        />
-      </View>
-      <View style={styles.meta}>
-        <Text style={styles.partnerName} numberOfLines={1}>
-          {partnerName}
-        </Text>
-        <Text style={styles.status}>
-          {isActive ? t("dashboardHome.lessonInProgress") : t("dashboardHome.scheduledSession")}
-        </Text>
-      </View>
-
-      <View style={[styles.cta, isActive ? styles.ctaActive : styles.ctaUpcoming]}>
-        <Text style={styles.ctaText}>
-          {isActive ? t("dashboardHome.joinNow") : timeStr.toUpperCase()}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-

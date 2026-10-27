@@ -12,17 +12,25 @@ import {
   Banner,
   Button,
   Card,
+  Chip,
+  ChipRow,
   Divider,
   EmptyState,
   FormField,
   Header,
   ListRow,
   Pill,
+  Rail,
   ScreenContainer,
   SectionHeader,
   Sheet,
   Skeleton,
+  SkeletonCard,
+  SkeletonRow,
+  SkeletonText,
   Stack,
+  StickyCtaBar,
+  AppText,
 } from "../../components/ui";
 import {
   radii,
@@ -51,6 +59,7 @@ export function DesignSystemScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [text, setText] = useState("");
   const [toggled, setToggled] = useState(false);
+  const [chipId, setChipId] = useState<string | null>("tennis");
   const c = useThemeColors();
   const { mode, scheme } = useTheme();
   const styles = useDesignSystemStyles();
@@ -225,6 +234,54 @@ export function DesignSystemScreen() {
           <Skeleton height={14} width="80%" />
         </Card>
 
+        <SectionHeader label="Skeleton blocks" />
+        <Card>
+          <SkeletonRow />
+          <View style={{ height: 12 }} />
+          <SkeletonText lines={3} />
+        </Card>
+
+        <SectionHeader label="Chips" />
+        <ChipRow
+          items={[
+            { id: "tennis", label: "Tennis", icon: "tennisball-outline" },
+            { id: "golf", label: "Golf", count: 12 },
+            { id: "boxing", label: "Boxing" },
+          ]}
+          selectedId={chipId}
+          onSelect={setChipId}
+        />
+        <Chip label="Disabled" disabled />
+
+        <Rail
+          title="Top trainers"
+          onSeeAll={() => undefined}
+          data={[1, 2, 3]}
+          keyExtractor={(n) => String(n)}
+          renderItem={({ item }) => (
+            <Card style={{ width: 200 }}>
+              <AppText variant="subtitle">Trainer {item}</AppText>
+            </Card>
+          )}
+        />
+        <Rail
+          title="Loading rail"
+          data={[]}
+          loading
+          keyExtractor={(n) => String(n)}
+          renderItem={() => <View />}
+          renderSkeleton={() => <SkeletonCard width={160} mediaHeight={90} />}
+        />
+
+        <SectionHeader label="Sticky CTA bar" />
+        <StickyCtaBar
+          summaryLabel="Total"
+          summaryValue="$45.00"
+          primaryLabel="Book now"
+          onPrimaryPress={() => undefined}
+          safeAreaBottom={false}
+        />
+
         <SectionHeader label="Empty State" />
         <Card padding={0}>
           <EmptyState
@@ -250,6 +307,7 @@ export function DesignSystemScreen() {
         title="Bottom sheet"
         description="Used for forms, pickers and detail views."
         showClose
+        footer={<Button label="Confirm" onPress={() => setSheetOpen(false)} />}
       >
         <Stack gap="sm">
           <Banner tone="info" title="This is inside a sheet" />

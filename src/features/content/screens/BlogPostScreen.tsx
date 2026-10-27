@@ -87,6 +87,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     marginBottom: space.md,
   },
-  videoText: { ...typography.label, fontWeight: "700" },
+  videoText: { ...typography.labelStrong },
   web: { minHeight: 280, width: "100%", marginBottom: space.lg },
 });

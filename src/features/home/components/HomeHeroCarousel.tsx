@@ -15,6 +15,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { radii, space, typography, useScaledTypography, useTheme, themedShadow, useThemeColors, useThemedStyles } from "../../../theme";
 import { A11Y_MAX_FONT_SIZE_MULTIPLIER } from "../../../lib/a11y";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { type HomeBanner, type HomeBannerCta } from "../../content/api/contentApi";
 import { useCmsHomeHero } from "../../content/hooks/useCmsHome";
 import { dismissedBanners } from "../../content/dismissedBanners";
@@ -147,7 +148,13 @@ function HeroCard({
         <HeroCtaRow banner={banner} onDeepLink={onDeepLink} styles={styles} />
       </View>
       {banner.dismissible && onDismiss ? (
-        <Pressable style={styles.dismiss} onPress={onDismiss} hitSlop={10}>
+        <Pressable
+          style={styles.dismiss}
+          onPress={onDismiss}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss"
+        >
           <Icon name="close" size={18} color={c.brandTextOn} />
         </Pressable>
       ) : null}
@@ -171,6 +178,7 @@ function HeroCard({
  */
 export function HomeHeroCarousel({ guest, onDeepLink, contentWidth }: Props) {
   const { t } = useAppTranslation();
+  const reduceMotion = useReduceMotion();
   const c = useThemeColors();
   const styles = useHeroStyles();
   const fallbackWidth = useContentWidth();
@@ -223,13 +231,13 @@ export function HomeHeroCarousel({ guest, onDeepLink, contentWidth }: Props) {
   );
 
   useEffect(() => {
-    if (items.length <= 1 || paused || userDragging.current) return;
+    if (items.length <= 1 || paused || reduceMotion || userDragging.current) return;
     const timer = setInterval(() => {
       const next = (page + 1) % items.length;
       scrollToPage(next);
     }, advanceMs);
     return () => clearInterval(timer);
-  }, [items.length, page, paused, advanceMs, scrollToPage]);
+  }, [items.length, page, paused, reduceMotion, advanceMs, scrollToPage]);
 
   const onScrollEnd = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -302,7 +310,14 @@ export function HomeHeroCarousel({ guest, onDeepLink, contentWidth }: Props) {
       {items.length > 1 ? (
         <View style={styles.dots}>
           {items.map((b, i) => (
-            <Pressable key={String(b._id)} onPress={() => scrollToPage(i)} hitSlop={8}>
+            <Pressable
+              key={String(b._id)}
+              onPress={() => scrollToPage(i)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={`${i + 1} / ${items.length}`}
+              accessibilityState={{ selected: i === page }}
+            >
               <View
                 style={[
                   styles.dot,

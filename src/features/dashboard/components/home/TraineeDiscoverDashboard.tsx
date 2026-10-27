@@ -14,6 +14,8 @@ import {
 } from "react-native";
 import { haptics } from "../../../../lib/haptics";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { fetchPointsBalance } from "../../../points/api/pointsApi";
+import { usePointsFeatures } from "../../../points/hooks/usePointsFeatures";
 import { ErrorState, SkeletonGroup, TrainerBrowseCardSkeleton } from "../../../../components/ui";
 import { AccountType } from "../../../../constants/accountType";
 import { fetchSportCategories } from "../../../auth/api/masterApi";
@@ -93,6 +95,7 @@ type Props = {
   /** When set, guest users see favorite control and tapping redirects to auth. */
   onToggleFavoriteGuest?: (t: Record<string, unknown>) => void;
   onOpenWallet?: () => void;
+  onOpenPoints?: () => void;
   onOpenSession?: (session: Record<string, unknown>) => void;
   onOpenPendingRequests?: () => void;
   onOpenFriends?: () => void;
@@ -121,6 +124,7 @@ export function TraineeDiscoverDashboard({
   onScheduleBook,
   onToggleFavoriteGuest,
   onOpenWallet,
+  onOpenPoints,
   onOpenSession,
   onOpenPendingRequests,
   onOpenFriends,
@@ -225,6 +229,15 @@ export function TraineeDiscoverDashboard({
   const trimmed = debouncedSearch;
   const searchActive = trimmed.length >= 2 && !/^\d+$/.test(trimmed);
 
+  const pointsFeatures = usePointsFeatures();
+  const showPointsChip = pointsFeatures.master && pointsFeatures.hub && pointsFeatures.homeChip;
+  const { data: pointsData } = useQuery({
+    queryKey: queryKeys.points.balance,
+    queryFn: fetchPointsBalance,
+    enabled: !isGuest && showPointsChip,
+    staleTime: 60_000,
+  });
+  const pointsBalance = pointsData?.balance ?? null;
   const { data: masterSports = [] } = useQuery({
     queryKey: queryKeys.master.sportCategories,
     queryFn: fetchSportCategories,
@@ -628,6 +641,12 @@ export function TraineeDiscoverDashboard({
               : undefined
           }
           onOpenWallet={!isGuest ? onOpenWallet : undefined}
+          pointsLabel={
+            !isGuest && showPointsChip && pointsBalance != null
+              ? t("points.chip", { points: pointsBalance, defaultValue: "{{points}} pts" })
+              : undefined
+          }
+          onOpenPoints={!isGuest ? onOpenPoints : undefined}
           searchValue={search}
           onSearchChange={setSearch}
           onOpenFilters={isGuest ? undefined : () => setFiltersOpen(true)}
@@ -687,7 +706,6 @@ function useStyles() {
       walletValue: {
         ...typography.titleSm,
         color: palette.text,
-        fontWeight: "700",
         flex: 1,
         textAlign: "right",
       },
@@ -714,7 +732,7 @@ function useStyles() {
         justifyContent: "center",
         paddingHorizontal: 4,
       },
-      filterBadgeText: { fontSize: 10, fontWeight: "700", color: palette.brandTextOn },
+      filterBadgeText: { ...typography.micro, color: palette.brandTextOn },
       searchHint: {
         ...typography.caption,
         color: palette.textMuted,
@@ -727,7 +745,7 @@ function useStyles() {
         marginTop: space.xs,
         gap: space.sm,
       },
-      listTitle: { ...typography.titleSm, color: palette.text, fontWeight: "800" },
+      listTitle: { ...typography.titleSm, color: palette.text },
       listMeta: { ...typography.caption, color: palette.textMuted, marginTop: space.xxs },
       listHint: {
         ...typography.caption,
@@ -756,7 +774,7 @@ function useStyles() {
         borderColor: palette.brandNavy,
         backgroundColor: palette.brandSubtle,
       },
-      filterChipText: { ...typography.caption, color: palette.textMuted, fontWeight: "600" },
+      filterChipText: { ...typography.captionStrong, color: palette.textMuted },
       filterChipTextOn: { color: palette.brandNavy, fontWeight: "700" },
       showMoreBtn: {
         flexDirection: "row",
@@ -769,7 +787,7 @@ function useStyles() {
         borderColor: palette.brandNavy,
         backgroundColor: palette.surfaceElevated,
       },
-      showMoreText: { ...typography.label, color: palette.brandNavy, fontWeight: "700" },
+      showMoreText: { ...typography.labelStrong, color: palette.brandNavy },
       liveFilterDot: {
         width: 8,
         height: 8,
@@ -785,7 +803,7 @@ function useStyles() {
         gap: space.sm,
         paddingHorizontal: space.md,
       },
-      emptyTitle: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
+      emptyTitle: { ...typography.titleSm, color: palette.text },
       emptySub: { ...typography.bodySm, color: palette.textMuted, textAlign: "center", lineHeight: 20 },
       guestEmptyBtn: {
         marginTop: space.sm,
@@ -794,7 +812,7 @@ function useStyles() {
         borderRadius: radii.pill,
         backgroundColor: palette.brandNavy,
       },
-      guestEmptyBtnText: { color: palette.brandTextOn, fontWeight: "700", fontSize: 15 },
+      guestEmptyBtnText: { color: palette.brandTextOn, ...typography.button },
     })
   );
 }

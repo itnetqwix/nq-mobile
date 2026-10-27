@@ -71,7 +71,7 @@ function useStyles() {
         gap: space.xs,
         marginBottom: space.sm,
       },
-      title: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
+      title: { ...typography.titleSm, color: palette.text },
       strip: { gap: space.sm, paddingVertical: space.xs },
       tile: {
         width: TILE_WIDTH,
@@ -84,14 +84,13 @@ function useStyles() {
         gap: 4,
       },
       name: {
-        ...typography.bodySm,
+        ...typography.labelStrong,
         color: palette.text,
-        fontWeight: "700",
         textAlign: "center",
         marginTop: 2,
         minHeight: 34,
       },
-      rate: { ...typography.caption, color: palette.textMuted, fontWeight: "600", textAlign: "center" },
+      rate: { ...typography.captionStrong, color: palette.textMuted, textAlign: "center" },
     })
   );
 }

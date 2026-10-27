@@ -145,7 +145,7 @@ function useStyles() {
         gap: space.xs,
         marginBottom: space.xs,
       },
-      title: { ...typography.label, color: palette.text, fontWeight: "700" },
+      title: { ...typography.labelStrong, color: palette.text },
       strip: { gap: space.sm, paddingVertical: 2, paddingRight: space.sm },
     })
   );

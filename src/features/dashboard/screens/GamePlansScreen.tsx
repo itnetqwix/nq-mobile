@@ -13,12 +13,13 @@ import {
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Avatar, EmptyState, GamePlanCardSkeleton, ImageWithSkeleton, Pill } from "../../../components/ui";
 import { MediaLoadingOverlay } from "../../../components/media";
-import { radii, space, useThemeColors } from "../../../theme";
+import { radii, space, typography, useThemeColors } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { isLikelyPdf } from "../../../lib/clipMediaUrl";
 import { postReportsGetAll, fetchStorageInfo } from "../../home/api/homeApi";
 import { LockerListShell } from "../components/locker/LockerListShell";
 import { LockerBrandFooter } from "../components/locker/LockerBrandFooter";
+import { LockerRegionLabel } from "../components/locker/LockerRegionLabel";
 import { LockerViewerModal, type LockerViewerMode } from "../components/locker/LockerViewerModal";
 import { PdfFirstPageThumb, SessionRecordingThumb } from "../components/locker/ListingHeroPreview";
 import { SessionRecordingPasswordSheet } from "../components/locker/SessionRecordingPasswordSheet";
@@ -528,6 +529,16 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     };
   }, [flatPlans]);
 
+  const groupedPlans = useMemo(() => {
+    const groups: { date: string; items: typeof filteredPlans }[] = [];
+    for (const row of filteredPlans) {
+      const last = groups[groups.length - 1];
+      if (last && last.date === row.sectionDate) last.items.push(row);
+      else groups.push({ date: row.sectionDate, items: [row] });
+    }
+    return groups;
+  }, [filteredPlans]);
+
   const isFiltering =
     debouncedSearch.trim().length > 0 || (isTrainer && planFilter !== "all");
 
@@ -558,11 +569,6 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         onRetry={() => void reportsQ.refetch()}
         refreshing={reportsQ.isRefetching}
         onRefresh={onRefresh}
-        intro={
-          mode === "recordings"
-            ? t("locker.surfaceIntro.recordings")
-            : t("locker.surfaceIntro.gamePlans")
-        }
         applyTopSafeArea={false}
         renderSkeletonRow={() => <GamePlanCardSkeleton />}
         listFooter={
@@ -585,7 +591,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                 {reportsQ.isFetchingNextPage ? (
                   <ActivityIndicator color={c.brandNavy} />
                 ) : (
-                  <Text style={{ color: c.brandNavy, fontWeight: "600", fontSize: 13 }}>
+                  <Text style={[typography.label, { color: c.brandNavy }]}>
                     {t("common.loadMore", { defaultValue: "Load more" })}
                   </Text>
                 )}
@@ -724,7 +730,14 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
               </View>
             ) : (
               <View style={styles.planList}>
-                {filteredPlans.map(({ item, sectionDate, take: rowTake }, index) => {
+                {groupedPlans.map((group, groupIndex) => (
+                  <View key={`${group.date}-${groupIndex}`}>
+                    <LockerRegionLabel
+                      variant="part"
+                      label={group.date}
+                      count={group.items.length}
+                    />
+                    {group.items.map(({ item, sectionDate, take: rowTake }, index) => {
                   const reportData = (item.reportData as { imageUrl?: string; title?: string }[] | undefined)?.[0];
                   const session = item.session as SessionPlanMeta | undefined;
                   const take = mode === "recordings" ? rowTake ?? visibleTake(item, myId) : visibleTake(item, myId);
@@ -1097,7 +1110,9 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                       ) : null}
                     </View>
                   );
-                })}
+                    })}
+                  </View>
+                ))}
               </View>
             )}
           </>

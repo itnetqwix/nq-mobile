@@ -69,7 +69,6 @@ export function CapturedLibraryScreen() {
         ...typography.subtitle,
         marginLeft: space.sm,
         color: palette.brandNavy ?? palette.text,
-        fontWeight: "800",
       },
       headerAction: {
         width: layout.minTapTarget,
@@ -78,7 +77,7 @@ export function CapturedLibraryScreen() {
         justifyContent: "center",
       },
       headerActions: { flexDirection: "row", alignItems: "center" },
-      cancelText: { color: palette.brand, fontWeight: "600", fontSize: 15 },
+      cancelText: { color: palette.brand, ...typography.subtitle },
       recordHero: {
         marginHorizontal: space.md,
         marginTop: space.md,
@@ -92,8 +91,7 @@ export function CapturedLibraryScreen() {
       },
       recordHeroText: { flex: 1 },
       recordHeroTitle: {
-        ...typography.label,
-        fontWeight: "800",
+        ...typography.labelStrong,
         color: palette.brandTextOn,
         fontSize: 16,
       },
@@ -119,7 +117,7 @@ export function CapturedLibraryScreen() {
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: palette.border,
       },
-      selectBarText: { ...typography.bodySm, color: palette.textSecondary, fontWeight: "600" },
+      selectBarText: { ...typography.label, color: palette.textSecondary },
       selectActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" },
       selectAction: {
         flexDirection: "row",
@@ -132,13 +130,12 @@ export function CapturedLibraryScreen() {
         borderWidth: 1,
         borderColor: palette.border,
       },
-      selectActionTextDark: { color: palette.brand, fontWeight: "700", fontSize: 12 },
+      selectActionTextDark: { color: palette.brand, ...typography.captionStrong },
       listHeading: {
         marginHorizontal: space.md,
         marginTop: space.sm,
         marginBottom: space.xs,
-        fontSize: 13,
-        fontWeight: "700",
+        ...typography.labelStrong,
         color: palette.textMuted,
         textTransform: "uppercase",
         letterSpacing: 0.4,
@@ -202,7 +199,7 @@ export function CapturedLibraryScreen() {
         ...StyleSheet.absoluteFillObject,
       },
       clipMeta: { flex: 1 },
-      clipDate: { fontSize: 14, fontWeight: "600", color: palette.text },
+      clipDate: { ...typography.bodyMdStrong, color: palette.text },
       clipDur: { fontSize: 12, color: palette.textMuted, marginTop: 2 },
       emptyActions: {
         alignSelf: "stretch",

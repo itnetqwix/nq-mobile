@@ -1,6 +1,6 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Icon } from "@/components/ui";
+import { StyleSheet, Text, View } from "react-native";
+import { Icon, PressableScale } from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useCurrencyFormatter } from "../../../lib/intl";
 import type { computeWalletPaymentOption } from "../hooks/walletPaymentOptionLogic";
@@ -39,11 +39,13 @@ export function WalletPayMethodPicker({
         Wallet pays the full amount. Card checkout supports debit, credit, and express pay.
       </Text>
 
-      <Pressable
+      <PressableScale
+        haptic="select"
+        pressedScale={0.985}
         style={[styles.option, method === "wallet" && styles.optionSelected, walletDisabled && styles.optionDisabled]}
         onPress={() => !walletDisabled && onChange("wallet")}
         disabled={walletDisabled}
-        accessibilityRole="button"
+        accessibilityRole="radio"
         accessibilityState={{ selected: method === "wallet", disabled: walletDisabled }}
         accessibilityLabel={`Wallet, ${fmt(option.available, { currency })} available`}
       >
@@ -55,9 +57,9 @@ export function WalletPayMethodPicker({
                 size={18}
                 color={method === "wallet" ? c.brandTextOn : c.text}
               />
-              <Text style={[styles.optionTitle, method === "wallet" && styles.optionSelectedText]}>Wallet</Text>
+              <Text style={[styles.optionTitle, method === "wallet" && styles.optionSelectedText]} numberOfLines={1}>Wallet</Text>
             </View>
-            <Text style={[styles.optionMeta, method === "wallet" && styles.optionSelectedMeta]}>
+            <Text style={[styles.optionMeta, method === "wallet" && styles.optionSelectedMeta]} numberOfLines={2}>
               Available balance: {fmt(option.available, { currency })}
             </Text>
           </View>
@@ -75,12 +77,14 @@ export function WalletPayMethodPicker({
             </View>
           ) : null}
         </View>
-      </Pressable>
+      </PressableScale>
 
-      <Pressable
+      <PressableScale
+        haptic="select"
+        pressedScale={0.985}
         style={[styles.option, method === "card" && styles.optionCardSelected]}
         onPress={() => onChange("card")}
-        accessibilityRole="button"
+        accessibilityRole="radio"
         accessibilityState={{ selected: method === "card" }}
         accessibilityLabel="Card and express pay"
       >
@@ -92,7 +96,7 @@ export function WalletPayMethodPicker({
                 size={18}
                 color={method === "card" ? c.brandTextOn : c.text}
               />
-              <Text style={[styles.optionTitle, method === "card" && styles.optionCardSelectedText]}>
+              <Text style={[styles.optionTitle, method === "card" && styles.optionCardSelectedText]} numberOfLines={1}>
                 Card and express pay
               </Text>
             </View>
@@ -111,7 +115,7 @@ export function WalletPayMethodPicker({
             </Text>
           </View>
         </View>
-      </Pressable>
+      </PressableScale>
     </View>
   );
 }
@@ -120,10 +124,10 @@ function usePickerStyles() {
   return useThemedStyles((c) =>
     StyleSheet.create({
       root: { gap: space.sm, marginTop: space.sm },
-      heading: { ...typography.bodyMd, fontWeight: "700", color: c.text },
+      heading: { ...typography.bodyMdStrong, color: c.text },
       subheading: { ...typography.caption, color: c.textMuted, lineHeight: 16 },
       option: {
-        borderRadius: radii.lg,
+        borderRadius: radii.xl,
         borderWidth: 1.5,
         borderColor: c.border,
         backgroundColor: c.surfaceElevated,
@@ -140,8 +144,8 @@ function usePickerStyles() {
       optionDisabled: { opacity: 0.55 },
       optionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
       optionBody: { flex: 1, gap: 4 },
-      optionTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-      optionTitle: { ...typography.bodySm, fontWeight: "700", color: c.text },
+      optionTitleRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
+      optionTitle: { ...typography.labelStrong, color: c.text },
       optionSelectedText: { color: c.brandTextOn },
       optionCardSelectedText: { color: c.brandTextOn },
       optionMeta: { ...typography.caption, color: c.textMuted },
@@ -162,12 +166,12 @@ function usePickerStyles() {
         paddingVertical: 4,
         backgroundColor: c.warningSubtle,
       },
-      badgeText: { fontSize: 10, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.3 },
+      badgeText: { ...typography.micro, textTransform: "uppercase", letterSpacing: 0.3 },
       badgeTextReady: { color: c.success },
       badgeTextRecommended: { color: c.brandNavy },
       badgeTextOnSelected: { color: c.brandTextOn },
       badgeTextOnCardSelected: { color: c.brandTextOn },
-      badgeTextShortfall: { fontSize: 10, fontWeight: "700", color: c.warning },
+      badgeTextShortfall: { ...typography.micro, color: c.warning },
     })
   );
 }

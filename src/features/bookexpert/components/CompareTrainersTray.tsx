@@ -152,9 +152,9 @@ function useTrayStyles() {
       card: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
-        paddingVertical: 10,
-        paddingHorizontal: 12,
+        gap: space.smd,
+        paddingVertical: space.smd,
+        paddingHorizontal: space.smd,
         borderRadius: 18,
         borderWidth: 1,
         borderColor: c.borderSubtle,
@@ -178,7 +178,7 @@ function useTrayStyles() {
         backgroundColor: c.brandAccentSubtle,
       },
       avatarImg: { width: 32, height: 32, borderRadius: 16 },
-      avatarLetter: { fontSize: 14, fontWeight: "800" },
+      avatarLetter: { ...typography.bodyMdStrong },
       avatarRemove: {
         position: "absolute",
         top: -6,
@@ -189,17 +189,17 @@ function useTrayStyles() {
         alignItems: "center",
         justifyContent: "center",
       },
-      meta: { flex: 1, gap: 2, marginLeft: space.xs },
-      clearText: { ...typography.caption, fontWeight: "600", color: c.textMuted, textDecorationLine: "underline" },
+      meta: { flex: 1, gap: space.xxs, marginLeft: space.xs },
+      clearText: { ...typography.captionStrong, color: c.textMuted, textDecorationLine: "underline" },
       cta: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
+        gap: space.sm,
+        paddingHorizontal: space.md,
+        paddingVertical: space.smd,
         borderRadius: radii.pill,
       },
-      ctaText: { fontSize: 13, fontWeight: "800" },
+      ctaText: { ...typography.labelStrong },
     })
   );
 }

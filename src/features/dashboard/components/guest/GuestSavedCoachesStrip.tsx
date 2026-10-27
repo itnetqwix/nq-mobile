@@ -111,7 +111,7 @@ function useStyles() {
         borderRadius: 999,
         marginLeft: 4,
       },
-      countText: { fontSize: 11, fontWeight: "800" },
+      countText: { ...typography.micro },
       empty: { fontSize: 13, lineHeight: 18 },
       row: { gap: space.sm, paddingRight: space.md },
       card: {
@@ -132,8 +132,8 @@ function useStyles() {
         marginBottom: 8,
       },
       avatarImg: { width: "100%", height: "100%" },
-      avatarLetter: { fontWeight: "800", fontSize: 20 },
-      name: { fontSize: 12, fontWeight: "700", textAlign: "center" },
+      avatarLetter: { ...typography.titleMd },
+      name: { ...typography.captionStrong, textAlign: "center" },
     })
   );
 }

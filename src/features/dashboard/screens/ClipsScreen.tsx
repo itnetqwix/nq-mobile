@@ -8,7 +8,14 @@ import {
   View,
 } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipSectionSkeleton, ClipThumbnailImage, EmptyState, Button } from "../../../components/ui";
+import {
+  Button,
+  ClipSectionSkeleton,
+  ClipThumbnailImage,
+  EmptyState,
+  PressableScale,
+  SegmentedControl,
+} from "../../../components/ui";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
 import { getClipPlaybackUrl } from "../../../lib/clipMediaUrl";
@@ -30,7 +37,8 @@ import { useAppDispatch } from "../../../store/hooks";
 import { LockerListShell } from "../components/locker/LockerListShell";
 import { LockerClipsGrid } from "../components/locker/LockerClipsGrid";
 import { LockerBrandFooter } from "../components/locker/LockerBrandFooter";
-import { LockerPlanUpgradeStrip } from "../components/locker/LockerPlanUpgradeStrip";
+import { LockerRegionLabel } from "../components/locker/LockerRegionLabel";
+import { PlanNudgeCard } from "../../plans/components/PlanNudgeCard";
 import { LockerViewerModal, type LockerViewerMode, type LockerViewerPlaylistItem } from "../components/locker/LockerViewerModal";
 import { ClipUploadModal } from "../components/locker/ClipUploadModal";
 import { LibrarySubmissionSheet } from "../../clips/components/LibrarySubmissionSheet";
@@ -114,25 +122,33 @@ function CategorySection({
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       section: {
-        marginBottom: space.xs,
+        marginBottom: space.sm,
       },
       sectionHead: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        paddingVertical: 10,
+        paddingVertical: 8,
         minHeight: 44,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: palette.border,
       },
-      sectionHeadLeft: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
-      sectionTitle: { flex: 1, ...typography.titleSm, color: palette.text, fontWeight: "700" },
-      countPill: {
-        backgroundColor: palette.brandSubtle,
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: radii.pill,
+      sectionTitle: {
+        flex: 1,
+        ...typography.bodyMdStrong,
+        color: palette.text,
       },
-      countPillText: { color: palette.brandNavy, fontSize: 11, fontWeight: "700" },
-      sectionBody: { paddingBottom: space.sm },
+      trailing: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+      },
+      count: {
+        ...typography.caption,
+        color: palette.textMuted,
+        fontVariant: ["tabular-nums"],
+      },
+      sectionBody: { paddingTop: space.sm, paddingBottom: space.xs },
     })
   );
 
@@ -144,15 +160,13 @@ function CategorySection({
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
       >
-        <View style={styles.sectionHeadLeft}>
-          <Text style={styles.sectionTitle} numberOfLines={1}>
-            {title}
-          </Text>
-          <View style={styles.countPill}>
-            <Text style={styles.countPillText}>{count}</Text>
-          </View>
+        <Text style={styles.sectionTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        <View style={styles.trailing}>
+          <Text style={styles.count}>{count}</Text>
+          <Icon name={open ? "chevron-up" : "chevron-down"} size={18} color={c.textMuted} />
         </View>
-        <Icon name={open ? "chevron-up" : "chevron-down"} size={20} color={c.textMuted} />
       </Pressable>
       {open ? <View style={styles.sectionBody}>{children}</View> : null}
     </View>
@@ -171,13 +185,11 @@ function NestedTaxonomySections({
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       nestedTitle: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.textMuted,
         marginBottom: 8,
-        marginTop: 4,
-        fontWeight: "600",
       },
-      nestedBlock: { marginBottom: space.sm },
+      nestedBlock: { marginBottom: space.md },
     })
   );
 
@@ -212,18 +224,26 @@ function NestedTaxonomySections({
             count={totalClips}
             defaultOpen={ci === 0}
           >
-            {cat.subcategories.map((sub, si) => {
-              const clips = sortClipsByCreatedAtDesc(
-                dedupeClipsById(sub.clips) as LockerClip[]
-              ) as LockerClip[];
-              if (clips.length === 0) return null;
-              return (
+            {(() => {
+              const filled = cat.subcategories
+                .map((sub, si) => ({
+                  sub,
+                  si,
+                  clips: sortClipsByCreatedAtDesc(
+                    dedupeClipsById(sub.clips) as LockerClip[]
+                  ) as LockerClip[],
+                }))
+                .filter((row) => row.clips.length > 0);
+              const showSubLabels = filled.length > 1;
+              return filled.map(({ sub, si, clips }) => (
                 <View key={`sub-${sub.subcategoryId ?? si}`} style={styles.nestedBlock}>
-                  <Text style={styles.nestedTitle}>{sub.subcategoryName}</Text>
+                  {showSubLabels ? (
+                    <Text style={styles.nestedTitle}>{sub.subcategoryName}</Text>
+                  ) : null}
                   {renderClips(clips, `clip-${ci}-${si}`)}
                 </View>
-              );
-            })}
+              ));
+            })()}
           </CategorySection>
         );
       })}
@@ -342,8 +362,7 @@ export function ClipsScreen() {
       },
       processingOverlayText: {
         color: palette.brandTextOn,
-        fontSize: 10,
-        fontWeight: "700",
+        ...typography.micro,
         textAlign: "center",
       },
       sharedBadge: {
@@ -375,10 +394,9 @@ export function ClipsScreen() {
         borderColor: palette.brandNavy,
       },
       tileCaption: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.text,
         marginTop: 4,
-        fontWeight: "600",
         lineHeight: 15,
       },
       libChip: {
@@ -389,7 +407,7 @@ export function ClipsScreen() {
         borderRadius: radii.pill,
         backgroundColor: palette.brandSubtle,
       },
-      libChipText: { fontSize: 9, fontWeight: "700", color: palette.brandNavy },
+      libChipText: { ...typography.nano, color: palette.brandNavy },
       shareBar: {
         flexDirection: "row",
         alignItems: "center",
@@ -415,7 +433,7 @@ export function ClipsScreen() {
       deleteBtn: {
         backgroundColor: palette.danger,
       },
-      shareBtnText: { color: palette.brandTextOn, fontWeight: "700", fontSize: 13 },
+      shareBtnText: { color: palette.brandTextOn, ...typography.labelStrong },
       shareModeBtn: {
         width: 44,
         height: 44,
@@ -431,12 +449,8 @@ export function ClipsScreen() {
         borderColor: palette.brandNavy,
       },
       sectionHeading: {
-        ...typography.titleSm,
-        color: palette.text,
-        fontWeight: "700",
         marginTop: space.sm,
         marginBottom: space.xs,
-        paddingHorizontal: space.xs,
       },
     })
   );
@@ -620,42 +634,35 @@ export function ClipsScreen() {
   const toolbar = useMemo(
     () => (
       <View style={styles.toolbarRow}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.segmentScroll}
-          contentContainerStyle={styles.segment}
-        >
-          <Pressable
-            style={[styles.segBtn, tab === "mine" && styles.segBtnOn]}
-            onPress={() => setTab("mine")}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: tab === "mine" }}
-          >
-            <Text style={[styles.segLabel, tab === "mine" && styles.segLabelOn]}>
-              {myClipCount > 0 ? `${t("locker.myClips")} (${myClipCount})` : t("locker.myClips")}
-            </Text>
-          </Pressable>
-          {isTrainer ? (
-            <Pressable
-              style={[styles.segBtn, tab === "library" && styles.segBtnOn]}
-              onPress={() => setTab("library")}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === "library" }}
-            >
-              <Text style={[styles.segLabel, tab === "library" && styles.segLabelOn]}>
-                {libraryClipCount > 0
-                  ? `${t("locker.netqwixLibrary")} (${libraryClipCount})`
-                  : t("locker.netqwixLibrary")}
-              </Text>
-            </Pressable>
-          ) : null}
-        </ScrollView>
+        <View style={styles.segmentScroll}>
+          <SegmentedControl<"mine" | "library">
+            compact
+            options={[
+              {
+                key: "mine",
+                label: myClipCount > 0 ? `${t("locker.myClips")} (${myClipCount})` : t("locker.myClips"),
+              },
+              ...(isTrainer
+                ? [
+                    {
+                      key: "library" as const,
+                      label:
+                        libraryClipCount > 0
+                          ? `${t("locker.netqwixLibrary")} (${libraryClipCount})`
+                          : t("locker.netqwixLibrary"),
+                    },
+                  ]
+                : []),
+            ]}
+            value={tab}
+            onChange={(key) => setTab(key)}
+          />
+        </View>
         {tab === "mine" ? (
           <>
             {isTrainer ? (
-              <Pressable
-                style={({ pressed }) => [styles.shareModeBtn, pressed && { opacity: 0.88 }]}
+              <PressableScale
+                style={styles.shareModeBtn}
                 onPress={() =>
                   openShellSurface(navigation, { surfaceId: "clipSubmissions" })
                 }
@@ -665,14 +672,10 @@ export function ClipsScreen() {
                 })}
               >
                 <Icon name="document-text-outline" size={20} color={c.brandNavy} />
-              </Pressable>
+              </PressableScale>
             ) : null}
-            <Pressable
-              style={({ pressed }) => [
-                styles.shareModeBtn,
-                shareMode && styles.shareModeBtnOn,
-                pressed && { opacity: 0.88 },
-              ]}
+            <PressableScale
+              style={[styles.shareModeBtn, shareMode && styles.shareModeBtnOn]}
               onPress={() => {
                 if (shareMode) exitShareMode();
                 else setShareMode(true);
@@ -686,15 +689,15 @@ export function ClipsScreen() {
                 size={20}
                 color={c.brandNavy}
               />
-            </Pressable>
-            <Pressable
-              style={({ pressed }) => [styles.uploadFab, pressed && { opacity: 0.88 }]}
+            </PressableScale>
+            <PressableScale
+              style={styles.uploadFab}
               onPress={() => setUploadVisible(true)}
               accessibilityRole="button"
               accessibilityLabel={t("locker.uploadClip")}
             >
               <Icon name="cloud-upload-outline" size={20} color={c.brandTextOn} />
-            </Pressable>
+            </PressableScale>
           </>
         ) : null}
       </View>
@@ -899,12 +902,11 @@ export function ClipsScreen() {
         refreshing={active.isRefetching}
         onRefresh={onRefresh}
         toolbar={toolbar}
-        intro={t("locker.surfaceIntro.clips")}
         applyTopSafeArea={false}
         renderSkeletonRow={() => <ClipSectionSkeleton rows={3} />}
         listFooter={<LockerBrandFooter />}
       >
-        <LockerPlanUpgradeStrip />
+        <PlanNudgeCard surface="locker" />
         <TrainerReviewHubCard />
         {tab === "mine" && shareMode ? (
           <View style={styles.shareBar}>
@@ -973,8 +975,10 @@ export function ClipsScreen() {
               }}
             />
 
-            {orderedSharedGroups.length > 0
-              ? orderedSharedGroups.map((group, index) => (
+            {orderedSharedGroups.length > 0 ? (
+              <View>
+                <LockerRegionLabel label={t("locker.regionShared", { defaultValue: "Shared with you" })} />
+                {orderedSharedGroups.map((group, index) => (
                   <CategorySection
                     key={`shared-${group.sharerId ?? index}`}
                     title={group.sharerName || t("locker.sharedWithYou")}
@@ -985,13 +989,18 @@ export function ClipsScreen() {
                       showRemoveAction: true,
                     })}
                   </CategorySection>
-                ))
-              : null}
+                ))}
+              </View>
+            ) : null}
 
             {myGroups.length > 0 ? (
               <>
                 {sharedClipsFlat.length > 0 ? (
-                  <Text style={styles.sectionHeading}>{t("locker.myUploadsSection")}</Text>
+                  <View style={styles.sectionHeading}>
+                    <LockerRegionLabel
+                      label={t("locker.regionUploads", { defaultValue: "Uploads" })}
+                    />
+                  </View>
                 ) : null}
                 <NestedTaxonomySections
                   groups={myGroups}

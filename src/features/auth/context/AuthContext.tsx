@@ -1,4 +1,6 @@
-import React, { createContext, useCallback, useContext, useMemo } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { mmkvHotStorage } from "../../../lib/storage/mmkvHotStorage";
 import { useProactiveTokenRefresh } from "../../../lib/auth/useProactiveTokenRefresh";
 import {
   completeSessionFromTokens as completeSessionFromTokensThunk,
@@ -34,6 +36,8 @@ type AuthContextValue = {
   patchUser: (patch: Record<string, unknown>) => void;
 };
 
+const QUERY_OWNER_KEY = "nq-query-cache-owner";
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /** Thin bridge — state lives in Redux (`auth` slice). */
@@ -44,6 +48,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const accountType = useAppSelector(selectAccountType);
 
   useProactiveTokenRefresh(status === "signedIn");
+
+  // The React Query cache is persisted for 24h and its keys carry no user id, so without this a second
+  // account on the same device briefly sees the previous account's balances, points, chats, etc.
+  const queryClient = useQueryClient();
+  const userId = user && (user as { _id?: unknown })._id ? String((user as { _id?: unknown })._id) : null;
+  useEffect(() => {
+    if (status === "signedOut") {
+      queryClient.clear();
+      mmkvHotStorage.delete(QUERY_OWNER_KEY);
+      return;
+    }
+    if (status !== "signedIn" || !userId) return;
+    const owner = mmkvHotStorage.getString(QUERY_OWNER_KEY);
+    if (owner && owner !== userId) queryClient.clear();
+    mmkvHotStorage.set(QUERY_OWNER_KEY, userId);
+  }, [status, userId, queryClient]);
 
   const signIn = useCallback(
     async (email: string, password: string, rememberMe = true) => {

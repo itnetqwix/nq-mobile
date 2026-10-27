@@ -32,6 +32,7 @@ import {
   SessionRowSkeleton,
   Sheet,
   SkeletonGroup,
+  StickyBar,
 } from "../../../components/ui";
 import { useCombinedScroll } from "../../../lib/refresh/useCombinedScroll";
 import { useMorphRefresh } from "../../../lib/refresh/useMorphRefresh";
@@ -446,7 +447,7 @@ function SessionCard({
   );
 }
 
-export function UpcomingSessionsScreen() {
+export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } = {}) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useScreenStyles();
@@ -537,6 +538,11 @@ export function UpcomingSessionsScreen() {
   const listBottomPad = useFloatingTabBarBottomInset(space.md);
 
   type ListRow =
+    | { type: "tabs"; key: string }
+    | { type: "calendar"; key: string }
+    | { type: "skeleton"; key: string }
+    | { type: "error"; key: string }
+    | { type: "empty"; key: string }
     | { type: "header"; key: string; label: string }
     | { type: "session"; key: string; session: any };
 
@@ -552,7 +558,23 @@ export function UpcomingSessionsScreen() {
   );
 
   const listRows = useMemo<ListRow[]>(() => {
-    const rows: ListRow[] = [];
+    /** Tabs are row 0 (sticky). The calendar and everything else scroll under them. */
+    const rows: ListRow[] = [
+      { type: "tabs", key: "tabs" },
+      { type: "calendar", key: "calendar" },
+    ];
+    if (isLoading) {
+      for (let i = 0; i < 3; i++) rows.push({ type: "skeleton", key: `sk-${i}` });
+      return rows;
+    }
+    if (isError && rawSessions.length === 0) {
+      rows.push({ type: "error", key: "error" });
+      return rows;
+    }
+    if (sessions.length === 0) {
+      rows.push({ type: "empty", key: "empty" });
+      return rows;
+    }
     for (const group of groupSessionsByDay(sessions)) {
       rows.push({ type: "header", key: `h-${group.dayKey ?? "none"}-${rows.length}`, label: dayHeading(group.dayKey) });
       for (const session of group.sessions) {
@@ -560,28 +582,7 @@ export function UpcomingSessionsScreen() {
       }
     }
     return rows;
-  }, [sessions, dayHeading]);
-
-
-  const renderSessionRow = useCallback(
-    ({ item, index }: { item: ListRow; index: number }) =>
-      item.type === "header" ? (
-        <AppText variant="subtitle" accessibilityRole="header" style={styles.dayHeading}>
-          {item.label}
-        </AppText>
-      ) : (
-        <SessionCard
-          session={item.session}
-          accountType={accountType}
-          activeTab={activeTab}
-          index={index}
-          onSessionActionComplete={() => {
-            void refetch();
-          }}
-        />
-      ),
-    [accountType, activeTab, refetch, styles.dayHeading]
-  );
+  }, [sessions, dayHeading, isLoading, isError, rawSessions.length]);
 
   const sessionsEmpty = useMemo(
     () => (
@@ -634,101 +635,150 @@ export function UpcomingSessionsScreen() {
     [activeTab, isTrainerOuter, outerNavigation, selectedDate, t]
   );
 
+  const renderSessionRow = useCallback(
+    ({ item, index }: { item: ListRow; index: number }) => {
+      switch (item.type) {
+        case "tabs":
+          return (
+            <StickyBar>
+              <SegmentedControl
+                scrollable
+                compact
+                options={STATUS_TAB_KEYS.map((tab) => ({
+                  key: tab.key,
+                  label: t(tab.labelKey),
+                }))}
+                value={activeTab}
+                onChange={(key) => {
+                  setActiveTab(key);
+                  setSelectedDate(null);
+                }}
+                style={styles.segmentControl}
+              />
+            </StickyBar>
+          );
+        case "calendar":
+          return (
+            <View style={styles.rowPad}>
+              <SessionsCalendar
+                monthAnchor={monthAnchor}
+                selectedDate={selectedDate}
+                sessionDates={sessionDates}
+                todayKey={todayKey}
+                collapsed={calendarCollapsed}
+                onToggleCollapsed={toggleCalendarCollapsed}
+                onMonthChange={(delta) => {
+                  setMonthAnchor((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
+                }}
+                onSelectDate={setSelectedDate}
+              />
+            </View>
+          );
+        case "skeleton":
+          return (
+            <View style={styles.rowPad}>
+              <SessionRowSkeleton />
+            </View>
+          );
+        case "error":
+          return (
+            <View style={styles.rowPad}>
+              <EmptyState
+                icon="cloud-offline-outline"
+                title={t("sessions.errorTitle", { defaultValue: "Couldn't load sessions" })}
+                description={t("sessions.errorBody", { defaultValue: "Check your connection and try again." })}
+                actionLabel={t("common.retry", { defaultValue: "Retry" })}
+                onAction={() => void refetch()}
+              />
+            </View>
+          );
+        case "empty":
+          return <View style={styles.rowPad}>{sessionsEmpty}</View>;
+        case "header":
+          return (
+            <View style={styles.rowPad}>
+              <AppText variant="subtitle" accessibilityRole="header" style={styles.dayHeading}>
+                {item.label}
+              </AppText>
+            </View>
+          );
+        default:
+          return (
+            <View style={styles.rowPad}>
+              <SessionCard
+                session={item.session}
+                accountType={accountType}
+                activeTab={activeTab}
+                index={index}
+                onSessionActionComplete={() => {
+                  void refetch();
+                }}
+              />
+            </View>
+          );
+      }
+    },
+    [
+      accountType,
+      activeTab,
+      calendarCollapsed,
+      monthAnchor,
+      refetch,
+      selectedDate,
+      sessionDates,
+      sessionsEmpty,
+      styles,
+      t,
+      todayKey,
+      toggleCalendarCollapsed,
+    ]
+  );
+
   return (
     <View style={styles.root}>
       <MorphRefreshHeader
         {...morphRefresh.headerProps}
         refreshing={morphRefresh.refreshing || isRefetching}
       />
-      <View style={styles.tabsScroll}>
-        <SegmentedControl
-          scrollable
-          compact
-          options={STATUS_TAB_KEYS.map((tab) => ({
-            key: tab.key,
-            label: t(tab.labelKey),
-          }))}
-          value={activeTab}
-          onChange={(key) => {
-            setActiveTab(key);
-            setSelectedDate(null);
-            listScrollRef.current?.scrollToOffset({ offset: 0, animated: false });
-          }}
-          style={styles.segmentControl}
-        />
-      </View>
-
-      <SessionsCalendar
-        monthAnchor={monthAnchor}
-        selectedDate={selectedDate}
-        sessionDates={sessionDates}
-        todayKey={todayKey}
-        collapsed={calendarCollapsed}
-        onToggleCollapsed={toggleCalendarCollapsed}
-        onMonthChange={(delta) => {
-          setMonthAnchor((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
-        }}
-        onSelectDate={setSelectedDate}
-      />
-
-      {isLoading ? (
-        /** Session-row shape skeleton: avatar + 3 stacked lines + CTA pill,
-         *  mirroring the upcoming session card so the page doesn't jolt. */
-        <SkeletonGroup
-          count={3}
-          gap={space.sm}
-          renderRow={() => <SessionRowSkeleton />}
-          style={styles.list}
-        />
-      ) : isError && rawSessions.length === 0 ? (
-        <EmptyState
-          icon="cloud-offline-outline"
-          title={t("sessions.errorTitle", { defaultValue: "Couldn't load sessions" })}
-          description={t("sessions.errorBody", { defaultValue: "Check your connection and try again." })}
-          actionLabel={t("common.retry", { defaultValue: "Retry" })}
-          onAction={() => void refetch()}
-        />
-      ) : (
-        <FlashList
-          ref={listScrollRef}
-          data={listRows}
-          getItemType={(row) => row.type}
-          keyExtractor={(row) => row.key}
-          renderItem={renderSessionRow}
-          onScroll={onSessionsScroll}
-          scrollEventThrottle={16}
-          contentContainerStyle={[
-            styles.list,
-            { flexGrow: 1, paddingBottom: listBottomPad },
-          ]}
-          refreshControl={
-            <RefreshControl
-              refreshing={morphRefresh.refreshing || isRefetching}
-              onRefresh={morphRefresh.onRefreshControl}
-              tintColor={c.brand}
-            />
-          }
-          ListEmptyComponent={sessionsEmpty}
-          ListHeaderComponent={
-            <>
-              {isError ? (
-                <Banner
-                  tone="warning"
-                  title={t("sessions.refreshFailed", { defaultValue: "Couldn't refresh — showing your last sessions" })}
-                  action={{ label: t("common.retry", { defaultValue: "Retry" }), onPress: () => void refetch() }}
-                />
-              ) : null}
-              <LiveLessonDashboardBanners
-                activeSessions={activeSessions}
-                completedSessions={completedSessions}
-                accountType={accountType}
-                isTrainer={isTrainerOuter}
+      <FlashList
+        ref={listScrollRef}
+        data={listRows}
+        getItemType={(row) => row.type}
+        keyExtractor={(row) => row.key}
+        renderItem={renderSessionRow}
+        stickyHeaderIndices={[0]}
+        onScroll={onSessionsScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom: listBottomPad }}
+        refreshControl={
+          <RefreshControl
+            refreshing={morphRefresh.refreshing || isRefetching}
+            onRefresh={morphRefresh.onRefreshControl}
+            tintColor={c.brand}
+          />
+        }
+        ListHeaderComponent={
+          <>
+            {header}
+            <View style={styles.rowPad}>
+            {isError && rawSessions.length > 0 ? (
+              <Banner
+                tone="warning"
+                title={t("sessions.refreshFailed", { defaultValue: "Couldn't refresh — showing your last sessions" })}
+                action={{ label: t("common.retry", { defaultValue: "Retry" }), onPress: () => void refetch() }}
               />
-            </>
-          }
-          {...FLASHLIST_PERF_DEFAULTS}
-        />
-      )}
+            ) : null}
+            <LiveLessonDashboardBanners
+              activeSessions={activeSessions}
+              completedSessions={completedSessions}
+              accountType={accountType}
+              isTrainer={isTrainerOuter}
+            />
+            </View>
+          </>
+        }
+        {...FLASHLIST_PERF_DEFAULTS}
+      />
     </View>
   );
 }
@@ -743,11 +793,7 @@ function useScreenStyles() {
       root: { flex: 1, backgroundColor: palette.background ?? palette.surface },
       center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
-      tabsScroll: {
-        backgroundColor: "transparent",
-        paddingVertical: space.xs,
-        paddingHorizontal: space.sm,
-      },
+      rowPad: { paddingHorizontal: space.md, paddingVertical: space.xs },
       segmentControl: { marginVertical: 0, marginHorizontal: 0 },
 
       list: { padding: space.md, gap: space.sm },
@@ -757,7 +803,7 @@ function useScreenStyles() {
         borderRadius: radii.xl ?? 16,
         padding: space.md,
         paddingBottom: space.sm,
-        borderWidth: 1,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
         ...themedShadow("sm", isDark),
       },
@@ -788,7 +834,7 @@ function useScreenStyles() {
         marginBottom: space.xxs,
       },
       cardInfo: { flex: 1, minWidth: 0 },
-      cardName: { color: palette.text, flexShrink: 1 },
+      cardName: { color: palette.textHeading, flexShrink: 1 },
       cardRole: { marginTop: space.xxs },
       metaRow: { flexDirection: "row", alignItems: "center", gap: space.xs, marginTop: space.xxs },
       metaText: { flexShrink: 1 },
@@ -800,7 +846,7 @@ function useScreenStyles() {
         paddingVertical: space.xs,
         paddingHorizontal: space.sm,
         backgroundColor: palette.dangerSubtle,
-        borderRadius: radii.sm,
+        borderRadius: radii.md,
       },
       outcomeText: { color: palette.dangerText, flex: 1 },
 
@@ -828,7 +874,7 @@ function useScreenStyles() {
         justifyContent: "center",
       },
       joinHint: { textAlign: "center" },
-      dayHeading: { color: palette.text, paddingTop: space.sm },
+      dayHeading: { color: palette.textHeading, paddingTop: space.sm },
     })
   );
 }

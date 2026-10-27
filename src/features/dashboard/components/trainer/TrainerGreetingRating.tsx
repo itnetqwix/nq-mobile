@@ -84,8 +84,7 @@ function useStyles() {
         borderColor: palette.borderSubtle,
       },
       rating: {
-        ...typography.label,
-        fontWeight: "800",
+        ...typography.labelStrong,
         color: palette.text,
       },
       count: {

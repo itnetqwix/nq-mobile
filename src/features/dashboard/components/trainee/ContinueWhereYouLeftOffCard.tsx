@@ -113,7 +113,7 @@ function useStyles() {
         gap: space.sm,
         marginBottom: space.md,
       },
-      kicker: { ...typography.caption, color: palette.brandAccent, fontWeight: "700", flexShrink: 1 },
+      kicker: { ...typography.captionStrong, color: palette.brandAccent, flexShrink: 1 },
       livePill: {
         flexDirection: "row",
         alignItems: "center",
@@ -124,7 +124,7 @@ function useStyles() {
         backgroundColor: palette.successSubtle,
       },
       liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: palette.success },
-      liveText: { ...typography.caption, fontSize: 11, fontWeight: "700", color: palette.successText },
+      liveText: { ...typography.captionStrong, fontSize: 11, color: palette.successText },
       row: { flexDirection: "row", alignItems: "center", gap: space.md },
       avatarRing: {
         padding: 2,
@@ -134,10 +134,10 @@ function useStyles() {
         backgroundColor: palette.surfaceMuted,
       },
       meta: { flex: 1, minWidth: 0, gap: 2 },
-      name: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
+      name: { ...typography.titleSm, color: palette.text },
       sub: { ...typography.caption, color: palette.textMuted },
       whenRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
-      when: { ...typography.caption, color: palette.text, fontWeight: "600", flexShrink: 1 },
+      when: { ...typography.captionStrong, color: palette.text, flexShrink: 1 },
       cta: { marginTop: space.md },
     })
   );

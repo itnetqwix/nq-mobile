@@ -134,7 +134,7 @@ function useGuestDiscoverStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       headerBtn: { paddingHorizontal: space.sm, paddingVertical: space.xs },
-      headerBtnText: { fontWeight: "700", fontSize: 16 },
+      headerBtnText: { ...typography.bodyLgStrong },
       banner: {
         marginBottom: space.md,
         padding: space.md,

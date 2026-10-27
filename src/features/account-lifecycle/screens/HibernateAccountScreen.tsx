@@ -234,6 +234,9 @@ export function HibernateAccountScreen() {
             <FormField
               label={t("hibernate.codeLabel", { defaultValue: "Verification code" })}
               keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="sms-otp"
+              maxLength={6}
               value={code}
               onChangeText={setCode}
               required

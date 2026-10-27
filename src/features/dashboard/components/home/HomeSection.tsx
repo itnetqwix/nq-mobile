@@ -38,7 +38,7 @@ export function HomeSection({
         gap: space.sm,
       },
       headerText: { flex: 1, minWidth: 0 },
-      title: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
+      title: { ...typography.titleSm, color: palette.text },
       subtitle: {
         ...typography.bodySm,
         color: palette.textMuted,

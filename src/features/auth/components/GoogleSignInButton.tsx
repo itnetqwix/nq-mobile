@@ -167,8 +167,7 @@ const styles = StyleSheet.create({
   },
   googleMark: { width: 22, height: 22 },
   socialLabel: {
-    ...typography.label,
-    fontWeight: "700",
+    ...typography.labelStrong,
     color: ssoBrandColors.googleText,
   },
   disabled: { opacity: 0.5 },

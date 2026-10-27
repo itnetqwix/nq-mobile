@@ -91,6 +91,6 @@ const styles = StyleSheet.create({
   },
   cover: { width: 88, height: 88 },
   cardBody: { flex: 1, padding: space.md, gap: 4 },
-  title: { ...typography.titleSm, fontWeight: "800" },
+  title: { ...typography.titleSm },
   excerpt: { ...typography.bodySm, lineHeight: 18 },
 });

@@ -8,7 +8,7 @@ import { haptics } from "../../lib/haptics";
 async function resolveFileSize(uri: string, reported?: number | null): Promise<number | undefined> {
   if (typeof reported === "number" && reported > 0) return reported;
   try {
-    const info = await FileSystem.getInfoAsync(uri, { size: true });
+    const info = await FileSystem.getInfoAsync(uri);
     if (info.exists && "size" in info && typeof info.size === "number" && info.size > 0) {
       return info.size;
     }

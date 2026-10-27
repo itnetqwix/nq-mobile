@@ -80,7 +80,7 @@ export function InstantLessonStatusBanner() {
         (s) => String(s._id ?? s.id ?? "") === String(id)
       );
       if (!row) return false;
-      const status = normalizeSessionStatus(row.status);
+      const status = normalizeSessionStatus(row.status as string | null | undefined);
       return status === "completed" || status === "cancelled" || isLessonEffectivelyEnded(row);
     };
     if (ended(traineeBooking?.lessonId)) clearTraineeBooking();
@@ -403,7 +403,7 @@ function useStyles(isDark: boolean) {
         maxWidth: "100%",
         ...themedShadow("md", isDark),
       },
-      pillText: { ...typography.bodySm, fontWeight: "700", color: c.brandNavy, maxWidth: 220 },
+      pillText: { ...typography.labelStrong, color: c.brandNavy, maxWidth: 220 },
 
       acceptedBanner: {
         flexDirection: "row",
@@ -425,7 +425,7 @@ function useStyles(isDark: boolean) {
         justifyContent: "center",
       },
       acceptedText: { flex: 1 },
-      acceptedTitle: { ...typography.bodyMd, fontWeight: "800", color: c.brandTextOn },
+      acceptedTitle: { ...typography.bodyMdStrong, color: c.brandTextOn },
       acceptedSub: {
         ...typography.caption,
         color: c.brandTextOn,
@@ -439,7 +439,7 @@ function useStyles(isDark: boolean) {
         paddingHorizontal: 12,
         paddingVertical: 6,
       },
-      joinBtnText: { ...typography.bodySm, fontWeight: "800", color: c.success },
+      joinBtnText: { ...typography.labelStrong, color: c.success },
       closeIcon: { padding: 4 },
     })
   );

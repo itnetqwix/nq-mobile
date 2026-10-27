@@ -106,7 +106,7 @@ function useStyles() {
       divider: { height: StyleSheet.hairlineWidth, backgroundColor: palette.border, marginVertical: space.sm },
       row: { flexDirection: "row", alignItems: "center", gap: space.sm },
       rowLabel: { ...typography.caption, color: palette.textMuted },
-      rowValue: { ...typography.bodySm, color: palette.text, fontWeight: "700" },
+      rowValue: { ...typography.labelStrong, color: palette.text },
       actions: { gap: space.sm, paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.md },
     })
   );

@@ -80,7 +80,6 @@ function useStyles() {
         ...typography.label,
         color: palette.brand,
         marginTop: space.sm,
-        fontWeight: "600",
       },
     })
   );

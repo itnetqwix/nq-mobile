@@ -71,7 +71,7 @@ export function CapturedShareSheet({ visible, onClose, onSelect }: Props) {
         justifyContent: "center",
       },
       copy: { flex: 1 },
-      rowTitle: { fontSize: 15, fontWeight: "700", color: palette.text },
+      rowTitle: { ...typography.button, color: palette.text },
       rowSub: { fontSize: 12, color: palette.textMuted, marginTop: 2, lineHeight: 16 },
       cancelWrap: { marginTop: space.md },
     })

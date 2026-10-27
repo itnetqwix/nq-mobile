@@ -13,7 +13,19 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NetQwixLoader } from "../../../components/brand/NetQwixLoader";
-import { Button, Card, ConfirmSheet, KeyboardAwareScrollScreen } from "../../../components/ui";
+import {
+  Banner,
+  Button,
+  Card,
+  ConfirmSheet,
+  IconTile,
+  KeyboardAwareScrollScreen,
+  StaggerIn,
+} from "../../../components/ui";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
+import { WalletAmountField } from "../components/WalletAmountField";
+import { WalletPresetChips } from "../components/WalletPresetChips";
 import { haptics } from "../../../lib/haptics";
 import { notify } from "../../../lib/ui/notify";
 import { AccountType } from "../../../constants/accountType";
@@ -36,6 +48,7 @@ const PRESETS = [25, 50, 100, 200];
 type Props = NativeStackScreenProps<WalletStackParamList, "WalletTopUp">;
 
 export function WalletTopUpScreen({ navigation, route }: Props) {
+  const reduceMotion = useReduceMotion();
   const { t  } = useAppTranslation();
   useShellHeaderTitle(t("wallet.addFunds"));
   const c = useThemeColors();
@@ -55,7 +68,7 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
   const { data: balance, refetch: refetchBalance } = useWalletBalance(isTrainee);
   const { data: config, isLoading: configLoading } = useQuery({
     queryKey: queryKeys.wallet.config,
-    queryFn: fetchWalletConfig,
+    queryFn: () => fetchWalletConfig(),
     staleTime: 300_000,
   });
 
@@ -67,46 +80,10 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
     StyleSheet.create({
       root: { flex: 1, backgroundColor: palette.surface },
       scroll: { padding: space.lg, paddingBottom: space.xl * 2 },
-      hero: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.md,
-        marginBottom: space.lg,
-      },
-      heroIcon: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: palette.brandSubtle,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      heroTitle: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
+      heroTitle: { ...typography.titleSm, color: palette.textHeading },
       heroSub: { ...typography.bodySm, color: palette.textMuted, marginTop: 4, lineHeight: 18 },
-      label: { ...typography.label, color: palette.text, fontWeight: "600", marginBottom: space.sm },
-      presets: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, marginBottom: space.md },
-      presetChip: {
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: radii.pill,
-        borderWidth: 1,
-        borderColor: palette.border,
-        backgroundColor: palette.surfaceElevated,
-      },
-      presetActive: { backgroundColor: palette.brandNavy, borderColor: palette.brandNavy },
-      presetText: { fontWeight: "600", color: palette.text },
-      presetTextActive: { color: palette.brandTextOn },
-      input: {
-        borderWidth: 1,
-        borderColor: palette.border,
-        borderRadius: radii.md,
-        padding: space.md,
-        fontSize: 22,
-        fontWeight: "600",
-        color: palette.text,
-        backgroundColor: palette.surfaceElevated,
-      },
-      inputError: { borderColor: palette.danger },
+      label: { ...typography.subtitle, color: palette.textHeading, marginBottom: space.sm },
+      fieldGap: { marginTop: space.md },
       hint: { ...typography.caption, color: palette.textMuted, marginTop: space.sm },
       error: { ...typography.caption, color: palette.danger, marginTop: space.xs },
       bonusBadge: {
@@ -120,7 +97,7 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
         borderRadius: radii.sm,
         alignSelf: "flex-start" as const,
       },
-      bonusBadgeText: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" as const },
+      bonusBadgeText: { ...typography.captionStrong, color: palette.brandNavy },
       methods: {
         flexDirection: "row",
         alignItems: "center",
@@ -128,8 +105,8 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
         marginTop: space.lg,
         padding: space.md,
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.md,
-        borderWidth: 1,
+        borderRadius: radii.xl,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
       },
       methodsText: { ...typography.caption, color: palette.textMuted, flex: 1 },
@@ -319,16 +296,6 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
           </>
         }
       >
-        <View style={styles.hero}>
-          <View style={styles.heroIcon}>
-            <Icon name="card-outline" size={24} color={c.iconPrimary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heroTitle}>{t("wallet.addFundsSecurely")}</Text>
-            <Text style={styles.heroSub}>{t("wallet.addFundsSecurelySub")}</Text>
-          </View>
-        </View>
-
         {!pinSet ? (
           <WalletPinSetupBanner
             onSetupPin={() => navigation.navigate("WalletSecurity")}
@@ -336,67 +303,61 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
         ) : (
           <>
         {!!shortfallHint && (
-          <Card variant="outlined" padding="md" style={{ marginBottom: space.md }}>
-            <Text style={{ ...typography.bodySm, color: c.brandNavy, fontWeight: "600" }}>
-              {shortfallHint}
-            </Text>
-          </Card>
+          <StaggerIn index={0} style={{ marginBottom: space.md }}>
+            <Banner tone="info" title={shortfallHint} />
+          </StaggerIn>
         )}
 
-        <Text style={styles.label}>{t("wallet.amountUsd")}</Text>
-        <View style={styles.presets}>
-          {PRESETS.filter((p) => p >= minDollars && p <= maxDollars).map((p) => (
-            <Pressable
-              key={p}
-              style={[styles.presetChip, amount === String(p) && styles.presetActive]}
-              onPress={() => {
-                setAmount(String(p));
+        <StaggerIn index={1}>
+          <Text style={styles.label}>{t("wallet.amountUsd")}</Text>
+          <WalletPresetChips
+            presets={PRESETS.filter((p) => p >= minDollars && p <= maxDollars)}
+            value={amount}
+            onChange={(v) => {
+              setAmount(v);
+              setAmountError(undefined);
+            }}
+            currency="USD"
+          />
+          <View style={styles.fieldGap}>
+            <WalletAmountField
+              currencySymbol="$"
+              value={amount}
+              onChangeText={(v) => {
+                setAmount(v.replace(/[^0-9.]/g, ""));
                 setAmountError(undefined);
               }}
-            >
-              <Text style={[styles.presetText, amount === String(p) && styles.presetTextActive]}>
-                ${p}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+              placeholder={`${minDollars.toFixed(0)} – ${maxDollars.toFixed(0)}`}
+              error={amountError}
+            />
+          </View>
+          {!amountError ? (
+            <Text style={styles.hint}>
+              {t("wallet.minMaxHint", {
+                min: minDollars.toFixed(2),
+                max: maxDollars.toFixed(2),
+              })}
+              {balance != null
+                ? t("wallet.currentBalanceHint", {
+                    balance: (balance.balances?.available ?? 0).toFixed(2),
+                  })
+                : ""}
+            </Text>
+          ) : null}
+        </StaggerIn>
 
-        <TextInput
-          style={[styles.input, amountError && styles.inputError]}
-          keyboardType="decimal-pad"
-          value={amount}
-          onChangeText={(t) => {
-            setAmount(t.replace(/[^0-9.]/g, ""));
-            setAmountError(undefined);
-          }}
-          placeholder={`${minDollars.toFixed(0)} – ${maxDollars.toFixed(0)}`}
-          placeholderTextColor={c.textMuted}
-          editable={!busy}
-        />
-        {amountError ? (
-          <Text style={styles.error}>{amountError}</Text>
-        ) : (
-          <Text style={styles.hint}>
-            {t("wallet.minMaxHint", {
-              min: minDollars.toFixed(2),
-              max: maxDollars.toFixed(2),
-            })}
-            {balance != null
-              ? t("wallet.currentBalanceHint", {
-                  balance: (balance.balances?.available ?? 0).toFixed(2),
-                })
-              : ""}
-          </Text>
-        )}
         {bonusPreview ? (
-          <View style={styles.bonusBadge}>
+          <Animated.View
+            entering={reduceMotion ? undefined : FadeInDown.springify().damping(14)}
+            style={styles.bonusBadge}
+          >
             <Icon name="gift-outline" size={14} color={c.brandNavy} />
             <Text style={styles.bonusBadgeText}>{bonusPreview.label}</Text>
-          </View>
+          </Animated.View>
         ) : null}
 
-        <View style={styles.methods}>
-          <Icon name="lock-closed-outline" size={18} color={c.textMuted} />
+        <StaggerIn index={2} style={styles.methods}>
+          <IconTile name="lock-closed-outline" size="sm" tone="neutral" />
           <Text style={styles.methodsText}>
             {t("wallet.securedByStripe", {
               applePay:
@@ -406,7 +367,7 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
               googlePay: Platform.OS === "android" ? t("wallet.googlePaySuffix") : "",
             })}
           </Text>
-        </View>
+        </StaggerIn>
           </>
         )}
       </KeyboardAwareScrollScreen>

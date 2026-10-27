@@ -170,7 +170,7 @@ function useStyles() {
         paddingHorizontal: space.lg,
         paddingBottom: space.sm,
       },
-      title: { ...typography.titleSm, fontWeight: "700", color: palette.text, flex: 1 },
+      title: { ...typography.titleSm, color: palette.text, flex: 1 },
       close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
       scroll: { paddingHorizontal: space.md, paddingBottom: space.xl, gap: space.md },
       infoCard: {
@@ -181,7 +181,7 @@ function useStyles() {
         borderColor: palette.border,
         gap: 4,
       },
-      infoTitle: { ...typography.label, fontWeight: "700", color: palette.text },
+      infoTitle: { ...typography.labelStrong, color: palette.text },
       infoBody: { ...typography.bodySm, color: palette.textMuted, lineHeight: 20 },
     })
   );

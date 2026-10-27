@@ -74,6 +74,8 @@ const styles = StyleSheet.create({
   },
   supportLink: {
     alignItems: "center",
+    justifyContent: "center",
+    minHeight: 44,
     paddingVertical: space.sm,
   },
 });

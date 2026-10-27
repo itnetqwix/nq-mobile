@@ -141,9 +141,11 @@ export const queryKeys = {
     referrals: ["myReferrals"] as const,
   },
   points: {
+    features: (userId: string) => ["pointsFeatures", userId] as const,
     balance: ["pointsBalance"] as const,
     catalog: ["pointsCatalog"] as const,
     ledger: ["pointsLedger"] as const,
+    ledgerFiltered: (type: string) => ["pointsLedger", type] as const,
   },
   referral: {
     resolve: (code: unknown, referrerId: unknown) => ["referralResolve", code, referrerId] as const,

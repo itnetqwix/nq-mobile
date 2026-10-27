@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { useShake } from "../../../lib/motion/useShake";
@@ -34,6 +34,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
   const [rememberMe, setRememberMe] = useState(true);
   const [emailError, setEmailError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
+  const passwordRef = useRef<TextInput>(null);
 
   const { style: shakeStyle, shake } = useShake();
   const lastMethod = peekLastAuthMethod();
@@ -153,6 +154,12 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
+          textContentType="username"
+          autoComplete="email"
+          returnKeyType="next"
+          blurOnSubmit={false}
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          clearable
           value={email}
           onChangeText={(text) => {
             setEmail(text);
@@ -164,10 +171,17 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
         </FadeInView>
         <FadeInView index={4}>
         <FormField
+          ref={passwordRef}
           label={t("auth.password")}
           secureTextEntry={!showPassword}
           autoCapitalize="none"
           autoCorrect={false}
+          textContentType="password"
+          autoComplete="current-password"
+          returnKeyType="go"
+          onSubmitEditing={() => {
+            if (email.trim() && password && !mutation.isPending) mutation.mutate();
+          }}
           value={password}
           onChangeText={(text) => {
             setPassword(text);
@@ -250,7 +264,7 @@ function useLoginStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       linkWrap: { marginTop: space.sm, alignItems: "center" },
-      link: { color: palette.brandAccent, fontSize: 15, fontWeight: "600" },
+      link: { color: palette.brandAccent, ...typography.subtitle },
       createAccountRow: {
         flexDirection: "row",
         alignItems: "center",
@@ -270,8 +284,8 @@ function useLoginStyles() {
         marginTop: space.xs,
         paddingVertical: 8,
       },
-      guestText: { color: palette.textMuted, fontSize: 14 },
-      guestLink: { color: palette.brandAccent, fontSize: 14, fontWeight: "700" },
+      guestText: { ...typography.bodyMd, color: palette.textMuted },
+      guestLink: { color: palette.brandAccent, ...typography.bodyMdStrong },
       rememberRow: {
         flexDirection: "row",
         alignItems: "center",
@@ -279,7 +293,7 @@ function useLoginStyles() {
         minHeight: 32,
       },
       rememberCopy: { flex: 1 },
-      rememberLabel: { ...typography.bodySm, color: palette.text, fontWeight: "600" },
+      rememberLabel: { ...typography.label, color: palette.text },
       rememberHint: { ...typography.caption, color: palette.textMuted },
       lastUsedBanner: {
         flexDirection: "row",
@@ -293,17 +307,17 @@ function useLoginStyles() {
         paddingVertical: 10,
         marginBottom: space.sm,
       },
-      lastUsedText: { ...typography.bodySm, color: palette.brandNavy, fontWeight: "600", flex: 1 },
+      lastUsedText: { ...typography.label, color: palette.brandNavy, flex: 1 },
       magicLinkBtn: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.sm,
         paddingVertical: space.sm,
         paddingHorizontal: space.md,
-        borderRadius: 12,
+        borderRadius: 16,
         borderWidth: 1,
       },
-      magicLinkText: { fontSize: 15, fontWeight: "700", flex: 1 },
+      magicLinkText: { ...typography.button, flex: 1 },
       lastUsedPill: {
         flexDirection: "row",
         alignItems: "center",
@@ -314,8 +328,7 @@ function useLoginStyles() {
       },
       lastUsedPillText: {
         color: palette.brandTextOn,
-        fontWeight: "800",
-        fontSize: 10,
+        ...typography.micro,
         letterSpacing: 0.3,
       },
     })

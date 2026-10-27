@@ -20,7 +20,7 @@ export function AuthScreenLayout({ title, subtitle, children, footer, style }: P
   const reduceMotion = useReduceMotion();
   const styles = StyleSheet.create({
     brand: { alignItems: "center", width: "100%" },
-    title: { ...typography.titleLg, color: c.text, marginTop: space.sm, textAlign: "center" },
+    title: { ...typography.titleLg, color: c.textHeading, marginTop: space.sm, textAlign: "center" },
     subtitle: {
       ...typography.bodyMd,
       color: c.textMuted,
@@ -31,8 +31,8 @@ export function AuthScreenLayout({ title, subtitle, children, footer, style }: P
     },
     card: {
       backgroundColor: c.surfaceElevated,
-      borderRadius: 20,
-      borderWidth: 1,
+      borderRadius: 24,
+      borderWidth: StyleSheet.hairlineWidth,
       borderColor: c.border,
       padding: space.md,
       shadowColor: c.brandNavy,

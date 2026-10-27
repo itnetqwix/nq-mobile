@@ -75,9 +75,8 @@ function useStyles() {
       },
       textWrap: { flex: 1, minWidth: 0 },
       title: {
-        ...typography.label,
+        ...typography.labelStrong,
         color: palette.text,
-        fontWeight: "700",
         fontSize: 13,
         marginBottom: 3,
       },
@@ -97,9 +96,8 @@ function useStyles() {
         flexShrink: 0,
       },
       ctaText: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.brandTextOn,
-        fontWeight: "700",
         fontSize: 12,
       },
     })

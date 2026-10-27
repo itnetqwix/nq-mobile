@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Image, View } from "react-native";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
@@ -30,6 +30,7 @@ import { MeetingTopToolButton } from "./MeetingTopToolButton";
 import { durations } from "../../../theme/motion";
 import { useReduceMotion } from "../../../lib/a11y";
 import { Icon } from "@/components/ui";
+import { useZizzyStore } from "../../ai/zizzyStore";
 
 type ChromeInsets = {
   top: number;
@@ -185,6 +186,11 @@ export function MeetingChrome(props: {
   const reduceMotion = useReduceMotion();
   const topEnter = reduceMotion ? undefined : FadeInDown.duration(durations.base);
   const bottomEnter = reduceMotion ? undefined : FadeInUp.duration(durations.base);
+
+  useEffect(() => {
+    const bottom = chrome.bottomChrome + measuredActionBarHeight + 8;
+    useZizzyStore.getState().setAvoid("meeting", bottom);
+  }, [chrome.bottomChrome, measuredActionBarHeight]);
 
   const extensionInProgress =
     extensionPhase === "requesting" ||

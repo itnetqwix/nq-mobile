@@ -103,8 +103,7 @@ function useStyles() {
         zIndex: 1,
       },
       title: {
-        ...typography.caption,
-        fontWeight: "600",
+        ...typography.captionStrong,
         color: c.text,
         paddingHorizontal: 6,
         paddingVertical: 6,

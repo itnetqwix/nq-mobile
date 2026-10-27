@@ -245,10 +245,9 @@ const styles = StyleSheet.create({
     columnGap: 5,
   },
   taglineWord: {
-    ...typography.bodyMd,
+    ...typography.bodyMdStrong,
     color: SPLASH_TEXT,
     letterSpacing: 0.15,
-    fontWeight: "600",
   },
   progressTrack: {
     width: PROGRESS_W,
@@ -265,10 +264,9 @@ const styles = StyleSheet.create({
     backgroundColor: SPLASH_ACCENT,
   },
   status: {
-    ...typography.caption,
+    ...typography.captionStrong,
     color: SPLASH_TEXT_MUTED,
     marginTop: 12,
-    fontWeight: "500",
     letterSpacing: 0.2,
   },
 });

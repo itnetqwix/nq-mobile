@@ -42,8 +42,6 @@ type Props = {
   /** Trainer-only: expand/collapse synced live-camera strip during clip review. */
   onToggleCameraStrip?: () => void;
   cameraStripCollapsed?: boolean;
-  /** @deprecated Cleared via clip picker — kept optional so callers can omit. */
-  onExitClipMode?: () => void;
   /** Prefer over CallContext — practice / solo rehearsal. */
   mediaOverride?: ActionButtonsMediaOverride;
   /** Measured bar height (absolute layout — parent cannot measure this). */

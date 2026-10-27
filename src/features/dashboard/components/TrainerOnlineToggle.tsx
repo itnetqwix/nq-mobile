@@ -346,20 +346,17 @@ function useStyles() {
         gap: 8,
       },
       title: {
-        ...typography.bodySm,
-        fontWeight: "700",
+        ...typography.labelStrong,
       },
       subtitle: {
-        ...typography.caption,
+        ...typography.captionStrong,
         marginTop: 2,
         lineHeight: 15,
-        fontWeight: "500",
       },
       deviceHint: {
-        ...typography.caption,
+        ...typography.captionStrong,
         marginTop: 4,
         lineHeight: 14,
-        fontWeight: "500",
       },
       syncSpinner: {
         marginLeft: 2,

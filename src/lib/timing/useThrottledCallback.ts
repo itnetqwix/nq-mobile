@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { throttle, type ThrottledFn } from "./debounce";
 
-export function useThrottledCallback<T extends (...args: never[]) => void>(
+export function useThrottledCallback<T extends (...args: any[]) => void>(
   callback: T,
   waitMs: number,
   opts?: { leading?: boolean; trailing?: boolean }

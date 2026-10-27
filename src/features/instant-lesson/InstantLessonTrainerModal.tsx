@@ -295,7 +295,7 @@ function useStyles() {
         justifyContent: "center",
         backgroundColor: c.surfaceMuted,
       },
-      headerTitle: { ...typography.bodyMd, color: c.brandNavy, fontWeight: "800", flexShrink: 1 },
+      headerTitle: { ...typography.bodyMdStrong, color: c.brandNavy, flexShrink: 1 },
       traineeRow: {
         flexDirection: "row",
         alignItems: "center",
@@ -323,7 +323,7 @@ function useStyles() {
         paddingHorizontal: space.md,
       },
       successBadge: { marginBottom: space.sm },
-      title: { ...typography.titleMd, fontWeight: "800", color: c.text, textAlign: "center" },
+      title: { ...typography.titleMd, color: c.text, textAlign: "center" },
       sub: {
         ...typography.bodyMd,
         color: c.textMuted,
@@ -341,8 +341,8 @@ function useStyles() {
         alignItems: "center",
         justifyContent: "center",
       },
-      avatarInitial: { fontSize: 22, fontWeight: "700", color: c.brandNavy },
-      traineeName: { ...typography.titleSm, fontWeight: "800", color: c.text },
+      avatarInitial: { ...typography.titleLg, color: c.brandNavy },
+      traineeName: { ...typography.titleSm, color: c.text },
       subtitle: { ...typography.bodySm, color: c.textMuted, marginTop: 2 },
       sessionInfoCard: {
         width: "100%",
@@ -354,9 +354,8 @@ function useStyles() {
         alignItems: "center",
       },
       sessionInfoTitle: {
-        ...typography.label,
+        ...typography.labelStrong,
         color: c.brandNavy,
-        fontWeight: "800",
         textTransform: "uppercase",
         letterSpacing: 0.4,
       },
@@ -381,7 +380,7 @@ function useStyles() {
         paddingHorizontal: 10,
         paddingVertical: 6,
       },
-      factChipText: { ...typography.caption, fontWeight: "700", color: c.brandNavy },
+      factChipText: { ...typography.captionStrong, color: c.brandNavy },
       btnRow: {
         flexDirection: "row",
         gap: space.sm,
@@ -402,13 +401,13 @@ function useStyles() {
         width: "100%",
         marginTop: space.sm,
       },
-      joinNowBtnText: { ...typography.bodyMd, fontWeight: "800", color: c.brandTextOn },
+      joinNowBtnText: { ...typography.bodyMdStrong, color: c.brandTextOn },
       secondaryBtn: {
         marginTop: space.md,
         paddingVertical: space.sm,
         paddingHorizontal: space.md,
       },
-      secondaryBtnText: { ...typography.bodySm, fontWeight: "700", color: c.brandNavy },
+      secondaryBtnText: { ...typography.labelStrong, color: c.brandNavy },
     })
   );
 }

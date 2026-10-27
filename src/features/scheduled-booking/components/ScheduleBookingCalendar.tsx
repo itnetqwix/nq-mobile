@@ -1,7 +1,7 @@
 import { DateTime } from "luxon";
 import React, { useMemo } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { radii, space, typography, useStaticStyles, useThemeColors } from "../../../theme";
+import { layout, radii, space, typography, useStaticStyles, useThemeColors } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { SCHEDULE_BOOKING_HORIZON_DAYS } from "../constants";
 import type { DayAvailabilityState } from "../hooks/useMonthAvailabilityMap";
@@ -188,9 +188,9 @@ function useStyles() {
         justifyContent: "space-between",
       },
       navBtn: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
+        width: layout.minTapTarget,
+        height: layout.minTapTarget,
+        borderRadius: radii.pill,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: palette.surfaceMuted,
@@ -203,7 +203,6 @@ function useStyles() {
       },
       monthTitle: {
         ...typography.subtitle,
-        fontWeight: "800",
         color: palette.text,
       },
       weekdayRow: {
@@ -213,18 +212,16 @@ function useStyles() {
       weekdayLabel: {
         flex: 1,
         textAlign: "center",
-        ...typography.caption,
-        fontWeight: "700",
+        ...typography.micro,
         color: palette.textMuted,
-        fontSize: 11,
-      },
-      grid: { gap: 4 },
+        },
+      grid: { gap: space.xs },
       weekRow: { flexDirection: "row" },
       dayCell: {
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        paddingVertical: 6,
+        paddingVertical: space.sm,
         borderRadius: radii.md,
         minHeight: 46,
       },
@@ -246,7 +243,7 @@ function useStyles() {
         height: 6,
         borderRadius: 3,
         backgroundColor: palette.success,
-        marginTop: 2,
+        marginTop: space.xxs,
       },
       dotOn: { backgroundColor: palette.brandTextOn },
       dotOccupied: {
@@ -254,14 +251,14 @@ function useStyles() {
         height: 6,
         borderRadius: 3,
         backgroundColor: palette.warning,
-        marginTop: 2,
+        marginTop: space.xxs,
       },
       dotNone: {
         width: 4,
         height: 4,
         borderRadius: 2,
         backgroundColor: palette.border,
-        marginTop: 3,
+        marginTop: space.xs,
       },
       dotLoading: {
         width: 6,
@@ -269,12 +266,11 @@ function useStyles() {
         borderRadius: 3,
         backgroundColor: palette.textMuted,
         opacity: 0.5,
-        marginTop: 2,
+        marginTop: space.xxs,
       },
       dotSpacer: { height: 8 },
       slotHint: {
-        fontSize: 8,
-        fontWeight: "700",
+        ...typography.nano,
         color: palette.success,
         marginTop: 1,
       },
@@ -287,7 +283,7 @@ function useStyles() {
       legendItem: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
+        gap: space.sm,
       },
       legendDot: {
         width: 8,
@@ -297,10 +293,9 @@ function useStyles() {
       legendDotAvailable: { backgroundColor: palette.success },
       legendDotUnavailable: { backgroundColor: palette.border },
       legendText: {
-        ...typography.caption,
+        ...typography.micro,
         color: palette.textMuted,
-        fontSize: 11,
-      },
+        },
     })
   );
 }

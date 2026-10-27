@@ -25,10 +25,11 @@ function readClientSecret(obj: Record<string, unknown>): string | null {
  * Backend uses ResponseBuilder.`result`; older double-wrap paths nest again under `.result`.
  */
 export function parseCreatePaymentIntentResponse(res: unknown): CreatePaymentIntentPayload {
-  let cur = asRecord(unwrapApiData(res));
-  if (!cur) {
+  const first = asRecord(unwrapApiData(res));
+  if (!first) {
     throw new Error("Invalid payment response from server.");
   }
+  let cur: Record<string, unknown> = first;
 
   // Peel axios / ResponseBuilder layers until skip or client_secret appears.
   for (let i = 0; i < 5; i++) {
@@ -43,7 +44,7 @@ export function parseCreatePaymentIntentResponse(res: unknown): CreatePaymentInt
         id: typeof cur.id === "string" ? cur.id : undefined,
       };
     }
-    const next = asRecord(cur.result) ?? asRecord(cur.data);
+    const next: Record<string, unknown> | null = asRecord(cur.result) ?? asRecord(cur.data);
     if (!next) break;
     cur = next;
   }

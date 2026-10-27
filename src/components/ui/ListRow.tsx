@@ -9,6 +9,8 @@ import { haptics, type HapticKind } from "../../lib/haptics";
 import { FONT_SEMIBOLD } from "../../theme/fonts";
 import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { Icon, type IconName } from "./Icon";
+import { IconTile } from "./IconTile";
+import { useSettingsTone } from "./settingsTone";
 
 export type ListRowProps = {
   icon?: IconName;
@@ -43,6 +45,7 @@ export function ListRow({
   density = "default",
 }: ListRowProps) {
   const c = useThemeColors();
+  const sectionTone = useSettingsTone();
   const compact = density === "compact";
   const styles = useThemedStyles((colors) =>
     StyleSheet.create({
@@ -51,16 +54,8 @@ export function ListRow({
         alignItems: "center",
         minHeight: compact ? 40 : layout.minTapTarget,
         paddingHorizontal: space.md,
-        paddingVertical: compact ? 6 : 10,
+        paddingVertical: compact ? 6 : space.smd,
         gap: compact ? space.sm : space.md,
-      },
-      iconBox: {
-        width: compact ? 28 : 36,
-        height: compact ? 28 : 36,
-        borderRadius: radii.sm,
-        backgroundColor: colors.brandSubtle,
-        alignItems: "center",
-        justifyContent: "center",
       },
       text: { flex: 1, gap: compact ? 0 : 2 },
       right: { marginLeft: "auto", flexShrink: 0 },
@@ -68,16 +63,19 @@ export function ListRow({
   );
 
   const titleColor = destructive ? c.danger : c.text;
-  const tint = iconTint ?? (destructive ? c.danger : c.brandNavy);
+  const tint = iconTint ?? (destructive ? c.danger : (sectionTone?.fg ?? c.brandNavy));
   const titleStyle = compact ? typography.bodySm : typography.subtitle;
   const subtitleStyle = compact ? typography.caption : typography.bodySm;
 
   const content = (
     <>
       {icon ? (
-        <View style={[styles.iconBox, destructive && { backgroundColor: c.dangerSubtle }]}>
-          <Icon name={icon} size={compact ? 16 : 20} color={tint} />
-        </View>
+        <IconTile
+          name={icon}
+          size={compact ? "sm" : "md"}
+          fg={tint}
+          bg={destructive ? c.dangerSubtle : (sectionTone?.bg ?? c.brandSubtle)}
+        />
       ) : null}
       <View style={[styles.text, { minWidth: 0 }]}>
         <Text

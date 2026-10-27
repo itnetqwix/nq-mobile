@@ -846,7 +846,6 @@ function useStyles() {
       errTitle: {
         ...typography.titleSm,
         color: palette.brandTextOn,
-        fontWeight: "700",
         textAlign: "center",
       },
       errBody: {
@@ -867,8 +866,7 @@ function useStyles() {
       },
       primaryBtnText: {
         color: palette.brandTextOn,
-        fontWeight: "700",
-        fontSize: 15,
+        ...typography.button,
       },
       pdfIosOpenRow: {
         position: "absolute",
@@ -896,8 +894,7 @@ function useStyles() {
       },
       qualityBtnText: {
         color: palette.brandTextOn,
-        fontSize: 11,
-        fontWeight: "700",
+        ...typography.micro,
       },
       navBtn: {
         position: "absolute",

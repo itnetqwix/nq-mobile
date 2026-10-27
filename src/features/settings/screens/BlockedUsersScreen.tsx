@@ -13,16 +13,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback } from "react";
 import { FlashList } from "@shopify/flash-list";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Avatar,
+  Button,
   Card,
   ChatRowSkeleton,
   EmptyState,
   ScreenContainer,
-  SectionHeader,
   SkeletonGroup,
+  StaggerIn,
 } from "../../../components/ui";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
@@ -30,8 +31,7 @@ import { queryKeys } from "../../../lib/queryKeys";
 import {
   FLASHLIST_PERF_DEFAULTS,
 } from "../../../lib/lists/flatListPerf";
-import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { Icon } from "@/components/ui";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import {
   fetchBlockedUsers,
   unblockUserById,
@@ -45,30 +45,17 @@ export function BlockedUsersScreen() {
   const c = useThemeColors();
   const qc = useQueryClient();
 
-  const styles = useThemedStyles((p) =>
+  const styles = useThemedStyles(() =>
     StyleSheet.create({
       row: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.md,
-        paddingVertical: space.sm,
+        paddingVertical: space.smd,
         paddingHorizontal: space.md,
       },
-      meta: { flex: 1, gap: 2 },
-      unblockBtn: {
-        paddingHorizontal: space.md,
-        paddingVertical: 8,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: p.border,
-        backgroundColor: p.surfaceElevated,
-      },
-      explainerCard: {
-        flexDirection: "row",
-        gap: space.sm,
-        padding: space.md,
-        marginBottom: space.md,
-      },
+      meta: { flex: 1, gap: space.xxs },
+      card: { borderRadius: radii.xl, overflow: "hidden" },
     })
   );
 
@@ -131,7 +118,7 @@ export function BlockedUsersScreen() {
         <View style={styles.row}>
           <Avatar size="md" name={name} uri={getS3ImageUrl(item.profile_picture) ?? undefined} />
           <View style={styles.meta}>
-            <Text style={[typography.subtitle, { color: c.text }]} numberOfLines={1}>
+            <Text style={[typography.subtitle, { color: c.textHeading }]} numberOfLines={1}>
               {name}
             </Text>
             {blockedAt ? (
@@ -140,22 +127,19 @@ export function BlockedUsersScreen() {
               </Text>
             ) : null}
           </View>
-          <Pressable
+          <Button
+            size="sm"
+            variant="secondary"
+            fullWidth={false}
+            label={t("blockList.unblock", { defaultValue: "Unblock" })}
+            loading={unblockMut.isPending && unblockMut.variables === item._id}
+            disabled={unblockMut.isPending}
             onPress={() => onUnblock(item)}
-            accessibilityRole="button"
             accessibilityLabel={t("blockList.unblockA11y", {
               defaultValue: "Unblock {{name}}",
               name,
             })}
-            disabled={unblockMut.isPending}
-            style={styles.unblockBtn}
-          >
-            <Text style={[typography.label, { color: c.text }]}>
-              {unblockMut.isPending && unblockMut.variables === item._id
-                ? t("common.loading")
-                : t("blockList.unblock", { defaultValue: "Unblock" })}
-            </Text>
-          </Pressable>
+          />
         </View>
       );
     },
@@ -164,20 +148,8 @@ export function BlockedUsersScreen() {
 
   return (
     <ScreenContainer padding="md" background={c.surface}>
-      <SectionHeader label={t("blockList.title", { defaultValue: "Blocked accounts" })} />
-
-      <Card variant="outlined" padding={0} style={styles.explainerCard}>
-        <Icon name="shield-checkmark-outline" size={22} color={c.iconPrimary} />
-        <Text style={[typography.bodySm, { color: c.textSecondary, flex: 1 }]}>
-          {t("blockList.explainer", {
-            defaultValue:
-              "Blocked accounts can't message you, see your online status, or find your profile. Unblocking lifts those restrictions but does not restore deleted conversations.",
-          })}
-        </Text>
-      </Card>
-
       {q.isLoading ? (
-        <Card variant="outlined" padding={0}>
+        <Card variant="outlined" padding={0} style={styles.card}>
           <SkeletonGroup count={4} renderRow={() => <ChatRowSkeleton />} />
         </Card>
       ) : q.isError ? (
@@ -198,18 +170,20 @@ export function BlockedUsersScreen() {
           })}
         />
       ) : (
-        <Card variant="outlined" padding={0}>
+        <StaggerIn index={1}>
+        <Card variant="outlined" padding={0} style={styles.card}>
           <FlashList
             data={q.data ?? []}
             keyExtractor={(u) => u._id}
             renderItem={renderItem}
             {...FLASHLIST_PERF_DEFAULTS}
             ItemSeparatorComponent={() => (
-              <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: 64 }} />
+              <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: 64 + space.xs }} />
             )}
             scrollEnabled={false}
           />
         </Card>
+        </StaggerIn>
       )}
     </ScreenContainer>
   );

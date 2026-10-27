@@ -5,7 +5,7 @@ import { TrainerRecentTraineesSection } from "./TrainerRecentTraineesSection";
 
 type Props = {
   trainees: Record<string, unknown>[];
-  onSelectTrainee?: (trainee: Record<string, unknown>) => void;
+  onSelectTrainee?: (trainee: Record<string, unknown> | null) => void;
 };
 
 /**

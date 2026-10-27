@@ -192,7 +192,7 @@ function TrainerDashboardHubInner({
   onPressInvite,
   marketplaceHeader = false,
   onOpenFeature,
-}: Props & { onOpenFeature: (id: string, extra?: any) => void }) {
+}: Props & { onOpenFeature: (id: any, extra?: any) => void }) {
   const { t } = useAppTranslation();
   const theme = useThemedStyles((palette) => createTrainerDashboardStyles(palette));
   const c = useThemeColors();

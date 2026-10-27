@@ -50,6 +50,7 @@ import {
 } from "../../notifications/NotificationContext";
 import { useChatRoomChrome } from "../../chats/hooks/useChatRoomChrome";
 import { ChatRoomScreen } from "../../chats/screens/ChatRoomScreen";
+import type { PartnerPresenceSeed } from "../../chats/hooks/useChatPartnerPresence";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import type { MenuStackParamList } from "../../../navigation/types";
 import { AccountType } from "../../../constants/accountType";
@@ -285,15 +286,15 @@ export function CommunityScreen() {
   const queryClient = useQueryClient();
   const navigation = useNavigation<NativeStackNavigationProp<MenuStackParamList>>();
   const { isTrainerOnline } = useTrainerOnlineLookup();
-  const { isOnline: isSocketOnline } = useOnlinePresence();
+  const { isOnline } = useOnlinePresence();
 
   const isMemberLive = useCallback(
     (user: any) =>
       isCommunityMemberLive(String(user?._id ?? ""), user, {
         isTrainerOnline,
-        isSocketOnline,
+        isSocketOnline: isOnline,
       }),
-    [isTrainerOnline, isSocketOnline]
+    [isTrainerOnline, isOnline]
   );
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<CommunityFilter>("all");
@@ -303,6 +304,7 @@ export function CommunityScreen() {
   const [activeChat, setActiveChat] = useState<{
     conversationId: string;
     partner: { _id: string; fullname?: string; profile_picture?: string };
+    partnerPresenceSeed?: PartnerPresenceSeed;
   } | null>(null);
   const [profileTarget, setProfileTarget] = useState<any | null>(null);
   const [trainerTarget, setTrainerTarget] = useState<any | null>(null);
@@ -542,6 +544,7 @@ export function CommunityScreen() {
           setActiveChat({
             conversationId: convId,
             partner: { _id: userId, fullname: name, profile_picture: picture },
+            partnerPresenceSeed: { isOnline: isOnline(userId) },
           });
         }
       } catch (e: any) {
@@ -555,7 +558,7 @@ export function CommunityScreen() {
         setMessageBusy(false);
       }
     },
-    [queryClient, t]
+    [isOnline, queryClient, t]
   );
 
   if (activeChat) {
@@ -563,6 +566,7 @@ export function CommunityScreen() {
       <ChatRoomScreen
         conversationId={activeChat.conversationId}
         partner={activeChat.partner}
+        partnerPresenceSeed={activeChat.partnerPresenceSeed}
         onGoBack={() => {
           setActiveChat(null);
           queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
@@ -720,21 +724,16 @@ export function CommunityScreen() {
     </View>
   );
 
-  return (
-    <View style={styles.root}>
+  /** Live member stats + invite — not a second page title. */
+  const pageHeadEl = (
       <View style={[styles.pageHead, gutter]}>
-        <View style={styles.pageHeadText}>
-          <Text style={styles.pageTitle} accessibilityRole="header">
-            {t("community.pageTitle", { defaultValue: "NQ Community" })}
-          </Text>
-          <Text style={styles.pageSub} numberOfLines={1}>
-            {t("community.pageSub", {
-              defaultValue: "{{online}} active now · {{members}} members",
-              online: communityStats.online,
-              members: communityStats.members,
-            })}
-          </Text>
-        </View>
+        <Text style={styles.pageSub} numberOfLines={1}>
+          {t("community.pageSub", {
+            defaultValue: "{{online}} active now · {{members}} members",
+            online: communityStats.online,
+            members: communityStats.members,
+          })}
+        </Text>
         <Pressable
           style={({ pressed }) => [styles.inviteBtn, pressed && { opacity: 0.9 }]}
           onPress={openInviteFriends}
@@ -746,6 +745,10 @@ export function CommunityScreen() {
           </Text>
         </Pressable>
       </View>
+  );
+
+  return (
+    <View style={styles.root}>
       <View style={[styles.searchWrap, gutter]}>
         <SearchBar
           value={search}
@@ -791,7 +794,12 @@ export function CommunityScreen() {
             refreshControl={refreshControl}
             onScroll={onScroll}
             scrollEventThrottle={scrollEventThrottle}
-            ListHeaderComponent={listHeader}
+            ListHeaderComponent={
+              <>
+                {pageHeadEl}
+                {listHeader}
+              </>
+            }
             {...FLASHLIST_PERF_DEFAULTS}
             ListEmptyComponent={
               isError ? (
@@ -924,9 +932,7 @@ function useScreenStyles() {
         paddingTop: space.md,
         paddingBottom: space.sm,
       },
-      pageHeadText: { flex: 1, minWidth: 0 },
-      pageTitle: { ...typography.titleLg, color: palette.text },
-      pageSub: { ...typography.bodySm, color: palette.textMuted, marginTop: 2 },
+      pageSub: { flex: 1, minWidth: 0, ...typography.bodySm, color: palette.textMuted },
       inviteBtn: {
         flexDirection: "row",
         alignItems: "center",
@@ -945,7 +951,7 @@ function useScreenStyles() {
         flexDirection: "row",
         backgroundColor: palette.surfaceElevated,
         borderRadius: radii.xl,
-        borderWidth: 1,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
         paddingVertical: space.md,
         ...themedShadow("sm", isDark),
@@ -955,10 +961,10 @@ function useScreenStyles() {
         borderLeftWidth: StyleSheet.hairlineWidth,
         borderLeftColor: palette.border,
       },
-      statValue: { ...typography.titleSm, color: palette.text },
+      statValue: { ...typography.amountMd, color: palette.textHeading },
       statLabel: { ...typography.caption, color: palette.textMuted },
       featuredBlock: { gap: space.sm },
-      sectionTitle: { ...typography.titleSm, color: palette.text },
+      sectionTitle: { ...typography.titleSm, color: palette.textHeading },
       featuredRail: { gap: space.sm, paddingRight: space.md },
       featuredCard: {
         width: 144,
@@ -966,11 +972,11 @@ function useScreenStyles() {
         gap: space.xs,
         padding: space.md,
         borderRadius: radii.xl,
-        borderWidth: 1,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
         backgroundColor: palette.surfaceElevated,
       },
-      featuredName: { ...typography.subtitle, color: palette.text, textAlign: "center" },
+      featuredName: { ...typography.subtitle, color: palette.textHeading, textAlign: "center" },
       featuredMeta: { ...typography.caption, color: palette.textMuted },
       featuredMetaLive: { color: palette.success },
       connectOutline: {
@@ -1036,9 +1042,9 @@ function useMemberStyles() {
         gap: space.sm,
         backgroundColor: palette.surfaceElevated,
         borderRadius: radii.xl,
-        paddingVertical: space.sm,
+        paddingVertical: space.smd,
         paddingHorizontal: space.md,
-        borderWidth: 1,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
       },
       identity: {
@@ -1061,7 +1067,7 @@ function useMemberStyles() {
         borderColor: palette.surfaceElevated,
       },
       cardBody: { flex: 1, minWidth: 0, gap: 2 },
-      name: { ...typography.subtitle, color: palette.text },
+      name: { ...typography.subtitle, color: palette.textHeading },
       meta: { ...typography.caption, color: palette.textMuted },
       metaLive: { color: palette.success },
       friendPill: {

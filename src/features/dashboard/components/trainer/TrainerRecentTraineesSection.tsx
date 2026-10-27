@@ -3,9 +3,8 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { CoachCarouselSkeleton } from "../../../../components/ui";
 import { trainerListItemKey } from "../../../../lib/lists/trainerListUtils";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
+import { space, typography, useThemedStyles } from "../../../../theme";
 import { DashboardPersonTile } from "../shared/DashboardPersonTile";
-import { Icon } from "@/components/ui";
 
 type Props = {
   trainees: Record<string, unknown>[];
@@ -21,7 +20,6 @@ export function TrainerRecentTraineesSection({
   onSelectTrainee,
 }: Props) {
   const { t } = useAppTranslation();
-  const c = useThemeColors();
   const styles = useStyles();
 
   if (loading) {
@@ -37,7 +35,7 @@ export function TrainerRecentTraineesSection({
   return (
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
-        <Icon name="time-outline" size={15} color={c.textSecondary} />
+        <View style={styles.tick} />
         <Text style={styles.title}>
           {t("dashboardHome.recentTrainees", { defaultValue: "Recent Enthusiasts" })}
         </Text>
@@ -86,10 +84,16 @@ function useStyles() {
       headerRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: space.xs,
-        marginBottom: space.xs,
+        gap: 8,
+        marginBottom: space.sm,
       },
-      title: { ...typography.label, color: palette.text, fontWeight: "700" },
+      tick: {
+        width: 14,
+        height: 2,
+        borderRadius: 1,
+        backgroundColor: palette.brandNavy,
+      },
+      title: { ...typography.titleSm, color: palette.text },
       strip: { gap: space.sm, paddingVertical: 2, paddingRight: space.sm },
       tileSelected: {
         borderColor: palette.brandNavy,

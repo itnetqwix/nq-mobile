@@ -131,8 +131,7 @@ function useStyles() {
       },
       ribbon: {
         textAlign: "center",
-        fontWeight: "800",
-        fontSize: 13,
+        ...typography.labelStrong,
         letterSpacing: 0.6,
         marginBottom: space.sm,
       },

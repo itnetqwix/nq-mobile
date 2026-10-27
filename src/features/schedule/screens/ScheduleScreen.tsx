@@ -198,38 +198,29 @@ export function TrainerScheduleTabs() {
   const styles = useStyles();
   const [segment, setSegment] = useState<TrainerSegment>("sessions");
 
+  const top = (
+    <SegmentedControl
+      options={[
+        { key: "sessions", label: t("schedule.mySessions") },
+        { key: "availability", label: t("schedule.availability") },
+      ]}
+      value={segment}
+      onChange={setSegment}
+    />
+  );
+
+  /** Sessions: the title and switcher scroll away with the list. Availability keeps them fixed. */
   return (
     <View style={styles.flex}>
-      <View style={styles.pageHero}>
-        <Text style={styles.pageTitle}>
-          {segment === "sessions"
-            ? t("schedule.mySessions")
-            : t("schedule.availability")}
-        </Text>
-        <Text style={styles.pageSub}>
-          {segment === "sessions"
-            ? t("schedule.sessionsSub", {
-                defaultValue: "Upcoming lessons, history, and live joins in one place.",
-              })
-            : t("schedule.availabilitySub", {
-                defaultValue: "Publish weekly windows so enthusiasts can book you.",
-              })}
-        </Text>
-      </View>
-      <SegmentedControl
-        options={[
-          { key: "sessions", label: t("schedule.mySessions") },
-          { key: "availability", label: t("schedule.availability") },
-        ]}
-        value={segment}
-        onChange={setSegment}
-      />
       {segment === "sessions" ? (
         <View style={styles.segmentBody}>
-          <UpcomingSessionsScreen />
+          <UpcomingSessionsScreen header={top} />
         </View>
       ) : (
-        <TrainerSchedule />
+        <>
+          {top}
+          <TrainerSchedule />
+        </>
       )}
     </View>
   );
@@ -237,7 +228,6 @@ export function TrainerScheduleTabs() {
 
 export function ScheduleScreen(_props: MainTabScreenProps<"Schedule">) {
   const { accountType } = useAuth();
-  const { t  } = useAppTranslation();
   const styles = useStyles();
   if (accountType === AccountType.TRAINER) {
     return (
@@ -249,16 +239,6 @@ export function ScheduleScreen(_props: MainTabScreenProps<"Schedule">) {
   return (
     <TabScreenShell clearFloatingTabBar={false}>
       <View style={styles.flex}>
-        <View style={styles.pageHero}>
-          <Text style={styles.pageTitle}>
-            {t("schedule.mySessions", { defaultValue: "My Sessions" })}
-          </Text>
-          <Text style={styles.pageSub}>
-            {t("schedule.sessionsSub", {
-              defaultValue: "Upcoming lessons, history, and live joins in one place.",
-            })}
-          </Text>
-        </View>
         <UpcomingSessionsScreen />
       </View>
     </TabScreenShell>
@@ -270,14 +250,6 @@ function useStyles() {
     StyleSheet.create({
       flex: { flex: 1 },
       center: { flex: 1, alignItems: "center", justifyContent: "center" },
-      pageHero: {
-        paddingHorizontal: space.md,
-        paddingTop: space.md,
-        paddingBottom: space.sm,
-        gap: space.xs,
-      },
-      pageTitle: { ...typography.titleLg, color: c.text },
-      pageSub: { ...typography.bodySm, color: c.textMuted, lineHeight: 20 },
 
       header: {
         flexDirection: "row",
@@ -290,10 +262,10 @@ function useStyles() {
         paddingHorizontal: space.md,
         paddingVertical: space.md,
         borderRadius: radii.xl,
-        borderWidth: 1,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: c.border,
       },
-      headerTitle: { ...typography.titleSm, color: c.text },
+      headerTitle: { ...typography.titleSm, color: c.textHeading },
 
       listContent: { padding: space.md },
       listEmptyGrow: { flexGrow: 1, padding: space.md },
@@ -301,7 +273,7 @@ function useStyles() {
 
       sectionTitle: {
         ...typography.subtitle,
-        color: c.brandNavy ?? c.text,
+        color: c.textHeading,
         marginBottom: 8,
         marginTop: space.xs,
       },
@@ -313,7 +285,7 @@ function useStyles() {
         borderRadius: radii.xl,
         padding: space.md,
         marginBottom: space.sm,
-        borderWidth: 1,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: c.border,
       },
       slotTime: { flex: 1, ...typography.subtitle, color: c.textSecondary },

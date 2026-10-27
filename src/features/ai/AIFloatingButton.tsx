@@ -1,84 +1,114 @@
-import React, { useRef } from "react";
-import { Animated, Pressable, StyleSheet, Text } from "react-native";
+import React, { useEffect } from "react";
+import { Pressable, StyleSheet, Text } from "react-native";
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 import { useReduceMotion } from "../../lib/a11y";
-import { typography, useThemeColors, useThemedStyles } from "../../theme";
+import { durations, easings, layout, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { ZizzyMark } from "../../components/brand/ZizzyMark";
-
-/** Extra gap so the FAB clears the floating tab pill. */
-const FAB_CLEARANCE_ABOVE_TAB = 12;
+import type { ZizzySlot } from "./zizzyScreens";
 
 type Props = {
   onPress: () => void;
   label?: string;
+  bottom: number;
+  slot?: ZizzySlot;
+  compact?: boolean;
 };
 
-export default function AIFloatingButton({ onPress, label }: Props) {
+export default function AIFloatingButton({
+  onPress,
+  label,
+  bottom,
+  slot = "tab-right",
+  compact,
+}: Props) {
   const { t } = useAppTranslation();
   const colors = useThemeColors();
   const styles = useFabStyles();
-  const bottom = FAB_CLEARANCE_ABOVE_TAB;
-
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-  const pulseAnim = useRef(new Animated.Value(0.4)).current;
   const reduceMotion = useReduceMotion();
+  const size = compact ? 44 : 56;
+  const bottomSv = useSharedValue(bottom);
+  const pulseSv = useSharedValue(reduceMotion ? 0.55 : 0.4);
+  const scaleSv = useSharedValue(1);
 
-  React.useEffect(() => {
+  useEffect(() => {
+    bottomSv.value = reduceMotion
+      ? bottom
+      : withTiming(bottom, { duration: durations.base, easing: easings.standard });
+  }, [bottom, bottomSv, reduceMotion]);
+
+  useEffect(() => {
     if (reduceMotion) {
-      pulseAnim.setValue(0.55);
+      pulseSv.value = 0.55;
       return;
     }
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 0.8, duration: 1500, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 0.4, duration: 1500, useNativeDriver: true }),
-      ])
+    pulseSv.value = withRepeat(
+      withTiming(0.8, { duration: 1500 }),
+      -1,
+      true
     );
-    pulse.start();
-    return () => pulse.stop();
-  }, [pulseAnim, reduceMotion]);
+    return () => cancelAnimation(pulseSv);
+  }, [pulseSv, reduceMotion]);
 
-  const handlePressIn = () => {
-    if (reduceMotion) {
-      scaleAnim.setValue(0.96);
-      return;
-    }
-    Animated.spring(scaleAnim, { toValue: 0.9, useNativeDriver: true }).start();
-  };
-  const handlePressOut = () => {
-    if (reduceMotion) {
-      scaleAnim.setValue(1);
-      return;
-    }
-    Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true }).start();
-  };
+  const wrapStyle = useAnimatedStyle(() => ({
+    bottom: bottomSv.value,
+    transform: [{ scale: scaleSv.value }],
+  }));
+  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulseSv.value }));
 
   const a11yLabel = label
     ? t("ai.fabA11yWithLabel", { label })
     : t("ai.fabA11y");
 
+  const sideStyle =
+    slot === "call-left" ? { left: 12, right: undefined } : { right: 16, left: undefined };
+
   return (
     <Animated.View
-      style={[styles.wrapper, { bottom, transform: [{ scale: scaleAnim }] }]}
+      pointerEvents="box-none"
+      style={[styles.wrapper, sideStyle, wrapStyle, { width: size, height: size }]}
     >
       <Animated.View
         style={[
           styles.pulseRing,
+          pulseStyle,
           {
             backgroundColor: colors.brandAccent,
-            opacity: pulseAnim,
+            width: size + 8,
+            height: size + 8,
+            borderRadius: (size + 8) / 2,
+            top: -4,
+            left: -4,
           },
         ]}
       />
       <Pressable
         onPress={onPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        style={[styles.button, { backgroundColor: colors.brand }]}
+        onPressIn={() => {
+          scaleSv.value = reduceMotion ? 0.96 : withTiming(0.9, { duration: durations.fast });
+        }}
+        onPressOut={() => {
+          scaleSv.value = reduceMotion ? 1 : withTiming(1, { duration: durations.fast });
+        }}
+        style={[
+          styles.button,
+          {
+            backgroundColor: colors.brand,
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+          },
+        ]}
         accessibilityRole="button"
         accessibilityLabel={a11yLabel}
       >
-        <ZizzyMark size={44} />
+        <ZizzyMark size={compact ? 36 : 44} />
         {label ? (
           <Text style={[typography.label, styles.label]}>{label}</Text>
         ) : null}
@@ -92,21 +122,14 @@ function useFabStyles() {
     StyleSheet.create({
       wrapper: {
         position: "absolute",
-        right: 20,
-        zIndex: 999,
+        zIndex: 40,
+        minWidth: layout.minTapTarget,
+        minHeight: layout.minTapTarget,
       },
       pulseRing: {
         position: "absolute",
-        width: 64,
-        height: 64,
-        borderRadius: 32,
-        top: -4,
-        left: -4,
       },
       button: {
-        width: 56,
-        height: 56,
-        borderRadius: 28,
         alignItems: "center",
         justifyContent: "center",
         shadowColor: c.overlayVideo,

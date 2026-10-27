@@ -108,7 +108,12 @@ export function StickyBottomPromoBar({ guest, onDeepLink }: Props) {
           </Text>
         ) : null}
         {banner.dismissible ? (
-          <Pressable onPress={handleDismiss} hitSlop={10}>
+          <Pressable
+            onPress={handleDismiss}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss"
+          >
             <Icon name="close" size={18} color={c.textMuted} />
           </Pressable>
         ) : null}
@@ -144,9 +149,8 @@ function useStyles() {
         justifyContent: "center",
       },
       text: {
-        ...typography.bodySm,
+        ...typography.label,
         flex: 1,
-        fontWeight: "600",
       },
     })
   );

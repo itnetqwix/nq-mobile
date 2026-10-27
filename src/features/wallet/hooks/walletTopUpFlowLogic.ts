@@ -4,7 +4,9 @@ export type TopUpFlowResult =
   | { ok: true; topupId: string; amountDollars: number }
   | { ok: false; code: "canceled" | "failed" | "timeout" | "validation"; message: string };
 
-export function validateTopUpAmount(amountDollars: number): TopUpFlowResult | null {
+export function validateTopUpAmount(
+  amountDollars: number
+): Extract<TopUpFlowResult, { ok: false }> | null {
   if (!Number.isFinite(amountDollars) || amountDollars <= 0) {
     return { ok: false, code: "validation", message: "Enter a valid amount." };
   }
@@ -24,7 +26,7 @@ export function parseTopUpIntent(intent: TopUpIntentResult): { topupId: string }
 }
 
 export type TopUpSettlementDeps = {
-  confirmTopUp: (topupId: string) => Promise<void>;
+  confirmTopUp: (topupId: string) => Promise<unknown>;
   waitForTopUpSettled: (
     topupId: string,
     opts: { maxAttempts: number; intervalMs: number }

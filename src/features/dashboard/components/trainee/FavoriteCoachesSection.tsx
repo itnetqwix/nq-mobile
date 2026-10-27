@@ -77,7 +77,7 @@ function useStyles() {
         gap: space.xs,
         marginBottom: space.md,
       },
-      title: { ...typography.titleSm, color: palette.text, fontWeight: "700" },
+      title: { ...typography.titleSm, color: palette.text },
       strip: { gap: space.md, paddingVertical: space.sm, paddingRight: space.sm },
       heartBadge: {
         position: "absolute",

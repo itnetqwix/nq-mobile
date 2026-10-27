@@ -29,7 +29,7 @@ export function LazyStripeProvider({ children }: Props) {
     if (!STRIPE_PUBLISHABLE_KEY) return;
     const frame = requestAnimationFrame(() => {
       const mod = require("@stripe/stripe-react-native") as typeof import("@stripe/stripe-react-native");
-      setStripeProvider(() => mod.StripeProvider);
+      setStripeProvider(() => mod.StripeProvider as unknown as React.ComponentType<{ children: ReactNode; publishableKey: string; merchantIdentifier?: string }>);
     });
     return () => cancelAnimationFrame(frame);
   }, []);

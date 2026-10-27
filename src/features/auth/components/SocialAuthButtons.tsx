@@ -97,7 +97,7 @@ function useSocialAuthStyles() {
         marginBottom: space.sm,
       },
       line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: palette.border },
-      or: { ...typography.caption, fontWeight: "600", color: palette.textMuted },
+      or: { ...typography.captionStrong, color: palette.textMuted },
       providerRow: { flexDirection: "column", gap: space.sm },
       providerSlot: { width: "100%", gap: 6 },
       lastUsedPill: {
@@ -109,8 +109,7 @@ function useSocialAuthStyles() {
       },
       lastUsedText: {
         color: palette.brandTextOn,
-        fontWeight: "800",
-        fontSize: 10,
+        ...typography.micro,
         letterSpacing: 0.4,
       },
     })

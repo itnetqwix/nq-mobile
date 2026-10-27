@@ -81,7 +81,6 @@ export function SessionPreviewRow({
       name: {
         ...typography.subtitle,
         color: palette.text,
-        fontWeight: "700",
         fontSize: scheduleVariant ? 16 : undefined,
       },
       meta: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
@@ -143,12 +142,12 @@ export function SessionPreviewRow({
       label="Add to Google Calendar"
       leftIcon="calendar-outline"
       size="sm"
-      variant="outline"
+      variant="ghost"
       fullWidth={scheduleVariant}
       onPress={() => {
         const start = getSessionStart(session);
         const end = getSessionEnd(session) || (start ? new Date(start.getTime() + 60 * 60 * 1000) : null);
-        if (!start) return;
+        if (!start || !end) return;
         const toUtcString = (date: Date) => {
           return date.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
         };

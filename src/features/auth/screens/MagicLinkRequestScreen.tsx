@@ -82,6 +82,10 @@ export function MagicLinkRequestScreen({
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="email-address"
+            textContentType="emailAddress"
+            autoComplete="email"
+            returnKeyType="send"
+            clearable
             value={email}
             onChangeText={(text) => {
               setEmail(text);
@@ -133,5 +137,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   rowText: { ...typography.bodySm, flex: 1 },
   linkWrap: { marginTop: space.md, alignItems: "center" },
-  link: { fontSize: 15, fontWeight: "600" },
+  link: { ...typography.subtitle },
 });

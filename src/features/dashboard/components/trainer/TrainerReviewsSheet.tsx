@@ -120,14 +120,13 @@ function useStyles() {
         justifyContent: "space-between",
         gap: space.sm,
       },
-      name: { ...typography.label, color: palette.text, fontWeight: "700", flex: 1 },
+      name: { ...typography.labelStrong, color: palette.text, flex: 1 },
       stars: { flexDirection: "row", alignItems: "center", gap: 4 },
-      score: { ...typography.label, color: palette.text, fontWeight: "700" },
+      score: { ...typography.labelStrong, color: palette.text },
       title: {
         ...typography.label,
         color: palette.text,
         marginTop: space.xs,
-        fontWeight: "600",
       },
       body: {
         ...typography.bodySm,

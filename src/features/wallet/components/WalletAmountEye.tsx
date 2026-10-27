@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { PressableScale } from "../../../components/ui";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { useThemeColors } from "../../../theme";
 import { PinVerifyModal } from "../security/PinVerifyModal";
 import { isPinSessionValid } from "../security/pinSessionStore";
@@ -26,6 +29,7 @@ export function WalletAmountEye({
 }: Props) {
   const c = useThemeColors();
   const eyeColor = iconColor ?? c.text;
+  const reduceMotion = useReduceMotion();
   const [revealed, setRevealed] = useState(true);
   const [sessionValid, setSessionValid] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
@@ -63,20 +67,38 @@ export function WalletAmountEye({
 
   return (
     <>
-      <View style={[{ flexDirection: "row", alignItems: "center", gap: 8 }, rowStyle]}>
-        <Text style={amountStyle}>{visible ? amountText : MASK}</Text>
-        <Pressable
+      <View style={[styles.row, rowStyle]}>
+        {/* Long balances shrink to fit the card instead of overflowing it. */}
+        <Animated.View
+          key={visible ? "shown" : "hidden"}
+          entering={reduceMotion ? undefined : FadeIn.duration(160)}
+          exiting={reduceMotion ? undefined : FadeOut.duration(100)}
+          style={styles.amountWrap}
+        >
+          <Text
+            style={amountStyle}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.55}
+          >
+            {visible ? amountText : MASK}
+          </Text>
+        </Animated.View>
+        <PressableScale
           onPress={() => void onEye()}
           accessibilityRole="button"
           accessibilityLabel={visible ? "Hide wallet balance" : "Show wallet balance"}
           hitSlop={8}
+          pressedScale={0.88}
+          haptic="select"
+          style={styles.eye}
         >
           <Icon
             name={visible ? "eye-off-outline" : "eye-outline"}
             size={22}
             color={eyeColor}
           />
-        </Pressable>
+        </PressableScale>
       </View>
       <PinVerifyModal
         visible={promptOpen}
@@ -91,3 +113,9 @@ export function WalletAmountEye({
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  amountWrap: { flexShrink: 1 },
+  eye: { padding: 4 },
+});

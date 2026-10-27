@@ -30,6 +30,9 @@ import {
   unarchiveChatConversation,
 } from "../api/chatActionsApi";
 import { useChatRoomChrome } from "../hooks/useChatRoomChrome";
+import type { PartnerPresenceSeed } from "../hooks/useChatPartnerPresence";
+import { partnerPresenceSeedFromConversation } from "../lib/partnerPresenceSeed";
+import { useOnlinePresence } from "../../socket/useOnlinePresence";
 import { ChatRoomScreen } from "./ChatRoomScreen";
 import { Icon } from "@/components/ui";
 
@@ -50,7 +53,9 @@ export function ArchivedChatsScreen() {
     conversationId: string;
     partner: any;
     isGroup?: boolean;
+    partnerPresenceSeed?: PartnerPresenceSeed;
   } | null>(null);
+  const { isOnline } = useOnlinePresence();
   useChatRoomChrome(!!activeChat);
 
   const q = useQuery({
@@ -78,7 +83,7 @@ export function ArchivedChatsScreen() {
         justifyContent: "center",
       },
       meta: { flex: 1, minWidth: 0 },
-      name: { ...typography.bodyMd, fontWeight: "600", color: palette.text },
+      name: { ...typography.bodyMdStrong, color: palette.text },
       preview: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
       unarchiveBtn: { padding: 8 },
     })
@@ -103,6 +108,7 @@ export function ArchivedChatsScreen() {
         conversationId={activeChat.conversationId}
         partner={activeChat.partner}
         isGroup={!!activeChat.isGroup}
+        partnerPresenceSeed={activeChat.partnerPresenceSeed}
         onGoBack={() => {
           setActiveChat(null);
           void q.refetch();
@@ -152,6 +158,9 @@ export function ArchivedChatsScreen() {
                       conversationId: String(item._id),
                       partner,
                       isGroup: !!item?.isGroup,
+                      partnerPresenceSeed: item?.isGroup
+                        ? undefined
+                        : partnerPresenceSeedFromConversation(item, myId, isOnline),
                     })
                   }
                 >

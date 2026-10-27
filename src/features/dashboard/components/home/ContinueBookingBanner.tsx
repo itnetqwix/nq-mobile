@@ -80,17 +80,17 @@ function useStyles() {
       },
       row: { flexDirection: "row", gap: space.sm, alignItems: "flex-start" },
       copy: { flex: 1 },
-      title: { ...typography.subtitle, fontWeight: "700" },
+      title: { ...typography.subtitle },
       body: { ...typography.bodySm, marginTop: 4, lineHeight: 20 },
       actions: { flexDirection: "row", justifyContent: "flex-end", gap: space.sm, marginTop: space.md },
       btnGhost: { paddingVertical: 10, paddingHorizontal: space.md },
-      btnGhostText: { ...typography.bodySm, fontWeight: "600" },
+      btnGhostText: { ...typography.label },
       btnPrimary: {
         paddingVertical: 10,
         paddingHorizontal: space.lg,
         borderRadius: radii.sm,
       },
-      btnPrimaryText: { ...typography.bodySm, color: palette.brandTextOn, fontWeight: "700" },
+      btnPrimaryText: { ...typography.labelStrong, color: palette.brandTextOn },
     })
   );
 }

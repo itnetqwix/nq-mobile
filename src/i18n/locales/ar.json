@@ -324,8 +324,6 @@
     "activitySub": "Top-ups and payments",
     "pinSet": "PIN is set",
     "pinNotSet": "Set your wallet PIN",
-    "addFundsSecurely": "Add funds securely",
-    "addFundsSecurelySub": "Pay with debit or credit card via Stripe. Funds appear in your wallet for faster checkout.",
     "amountUsd": "Amount (USD)",
     "shortfallHint": "Add at least ${{amount}} to cover your booking.",
     "validAmount": "Enter a valid amount",
@@ -386,8 +384,6 @@
     "timezoneError": "Could not save timezone."
   },
   "faq": {
-    "heroTitle": "Help & FAQ",
-    "heroSub": "Answers to common questions about lessons, video calls, payments, and chat.",
     "askTitle": "Still need help?",
     "askSub": "Ask us on {{email}} — fill in the form below and we will email you back.",
     "topic": "Topic",
@@ -782,8 +778,6 @@
     "previewUnavailable": "Preview not available for this file."
   },
   "support": {
-    "heroTitle": "Contact NetQwix",
-    "heroSub": "Have a question about booking, lessons, payments, or your account? Our support team typically replies within one business day (Mon–Fri).",
     "tipsTitle": "Before you write",
     "tipsBody": "• Instant lessons: both sides must tap Join within 2 minutes.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
     "altTitle": "Report a Technical issue / Request a refund",
@@ -900,8 +894,6 @@
     "noInvitationsYet": "No invitations sent yet"
   },
   "transactions": {
-    "bookingHistory": "Booking history",
-    "pageSub": "Session payments and receipts. Manage your wallet from the wallet icon on Home.",
     "sessionWith": "Session with {{name}}",
     "sessionDefault": "Session",
     "emptyTitle": "No booking history",
@@ -969,7 +961,6 @@
     "remove": "Remove",
     "errorGeneric": "Something went wrong.",
     "openChatError": "Could not open chat.",
-    "pageTitle": "NQ Community",
     "pageSub": "{{online}} نشط الآن · {{members}} عضو",
     "inviteFriends": "دعوة",
     "statOnline": "متصل",
@@ -1023,8 +1014,6 @@
     "nudgeFailed": "Could not send nudge."
   },
   "bookExpert": {
-    "heroTitle": "Book an expert",
-    "heroSub": "Browse experts, filter by sport, rating, and price — tap an expert for full profile and reviews.",
     "searchPlaceholder": "Search by name…",
     "clearSearchA11y": "Clear search",
     "openFiltersA11y": "Open filters",
@@ -1343,5 +1332,64 @@
     "emptyFilteredTitle": "لا توجد تقييمات مطابقة",
     "emptyFilteredBody": "جرّب فلترًا آخر لرؤية المزيد من تقييماتك.",
     "filterStarA11y": "تقييمات {{star}} نجوم: {{count}}"
+  },
+  "points": {
+    "balance": "رصيد النقاط",
+    "redeemHint": "استبدل نقاطك برصيد في المحفظة.",
+    "redeemCta": "استبدال {{block}} نقطة",
+    "howToEarn": "كيف تكسب",
+    "history": "النشاط الأخير",
+    "redeemSuccessTitle": "تم الاستبدال",
+    "redeemSuccessBody": "تم تحويل {{points}} نقطة إلى ${{dollars}} في محفظتك.",
+    "errorTitle": "النقاط",
+    "needMore": "تحتاج إلى {{block}} نقطة على الأقل للاستبدال.",
+    "walletTitle": "نقاط NetQwix",
+    "walletBalance": "{{balance}} نقطة · {{rate}} نقطة = $1",
+    "view": "عرض",
+    "inviteHowTitle": "كيف تعمل النقاط",
+    "inviteHowBody": "اكسب نقاطًا مقابل الدعوات والجلسات والتقييمات وغيرها. استبدلها برصيد المحفظة من شاشة النقاط.",
+    "redeemAmount": "النقاط المراد استبدالها",
+    "redeemMax": "الحد الأقصى",
+    "redeemYouGet": "ستحصل على ${{dollars}} رصيد محفظة",
+    "redeemConfirmTitle": "استبدال النقاط؟",
+    "redeemConfirmBody": "تحويل {{points}} نقطة إلى ${{dollars}} في محفظتك. لا يمكن التراجع عن ذلك.",
+    "redeemConfirm": "استبدال",
+    "redeemCancel": "إلغاء",
+    "limitsToday": "المتبقي اليوم: ${{dollars}} من ${{cap}}",
+    "limitsMonth": "المتبقي هذا الشهر: ${{dollars}} من ${{cap}}",
+    "loadFailed": "تعذّر تحميل نقاطك.",
+    "retry": "إعادة المحاولة",
+    "empty": "لا يوجد نشاط بعد. أكمل درسًا لتكسب أولى نقاطك.",
+    "loadMore": "تحميل المزيد",
+    "earnedToast": "لقد كسبت +{{points}} نقطة",
+    "tabOverview": "نظرة عامة",
+    "tabHistory": "السجل",
+    "milestoneTitle": "المرحلة التالية",
+    "milestoneNext": "تبقّى {{left}} نقطة للوصول إلى {{target}}",
+    "milestoneDone": "لقد فتحت جميع المراحل!",
+    "lifetime": "إجمالي ما كسبته {{points}} نقطة",
+    "expiryWarn": "تنتهي صلاحية نقاطك في {{date}}. اكسب أو استبدل للاحتفاظ بها.",
+    "chip": "{{points}} نقطة",
+    "chipA11y": "فتح نقاطك",
+    "filter": {
+      "all": "الكل",
+      "earned": "مكتسبة",
+      "redeemed": "مستبدلة"
+    },
+    "label": {
+      "lesson_completed_trainee": "اكتمل الدرس",
+      "lesson_completed_trainer": "اكتمل الدرس (مدرب)",
+      "booking_completed_trainee": "اكتمل الحجز",
+      "review_submitted": "تم إرسال التقييم",
+      "game_plan_pdf_created": "تم حفظ خطة اللعب",
+      "referral_signup_referrer": "انضم صديق",
+      "referral_signup_referee": "مكافأة ترحيبية",
+      "referral_first_booking_referrer": "أول درس لصديق",
+      "points_redeem": "تم الاستبدال إلى المحفظة",
+      "points_redeem_refund": "تم استرداد الاستبدال",
+      "points_expired": "انتهت صلاحية النقاط",
+      "admin_adjustment": "تعديل من الدعم"
+    },
+    "unavailable": "النقاط غير متاحة حاليًا."
   }
 }

@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     minHeight: 52,
   },
-  socialLabel: { ...typography.label, fontWeight: "700" },
+  socialLabel: { ...typography.labelStrong },
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.88 },
 });

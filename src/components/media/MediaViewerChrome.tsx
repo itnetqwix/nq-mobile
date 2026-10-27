@@ -80,7 +80,7 @@ function useStyles() {
         backgroundColor: "rgba(0,0,0,0.92)",
       },
       titleCol: { flex: 1, minWidth: 0 },
-      title: { ...typography.titleSm, color: immersiveMediaColors.brandTextOn, fontWeight: "700" },
+      title: { ...typography.titleSm, color: immersiveMediaColors.brandTextOn },
       subtitle: { ...typography.caption, color: "rgba(255,255,255,0.72)", marginTop: 2 },
       iconBtn: {
         width: layout.minTapTarget,

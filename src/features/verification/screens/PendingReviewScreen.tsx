@@ -347,7 +347,6 @@ function useStyles() {
       title: {
         ...typography.titleLg,
         textAlign: "center",
-        fontWeight: "800",
       },
       body: {
         ...typography.bodyMd,
@@ -386,7 +385,7 @@ function useStyles() {
         justifyContent: "center",
       },
       timelineCopy: { flex: 1, paddingVertical: space.xs },
-      timelineLabel: { ...typography.bodyMd, fontWeight: "700" },
+      timelineLabel: { ...typography.bodyMdStrong },
       timelineDescription: { ...typography.caption, marginTop: 2 },
       statusPillWrap: { alignItems: "center" },
       statusPill: {
@@ -401,7 +400,7 @@ function useStyles() {
         borderRadius: radii.pill,
       },
       statusDot: { width: 8, height: 8, borderRadius: 4 },
-      statusPillText: { ...typography.caption, color: palette.textMuted, fontWeight: "600" },
+      statusPillText: { ...typography.captionStrong, color: palette.textMuted },
       errorText: { ...typography.caption, textAlign: "center" },
       actions: { gap: space.sm, marginTop: space.sm },
       secondaryBtn: {
@@ -413,7 +412,7 @@ function useStyles() {
         borderRadius: radii.md,
         borderWidth: 1,
       },
-      secondaryBtnText: { ...typography.label, fontWeight: "700" },
+      secondaryBtnText: { ...typography.labelStrong },
       footnote: {
         ...typography.caption,
         textAlign: "center",

@@ -24,7 +24,7 @@ import {
   type ScrubThumb,
   type ScrubThumbnailPump,
 } from "../../calling/clipScrubThumbnailPump";
-import type { CapturedClip } from "../screens/CaptureScreen";
+import type { CapturedClip } from "../capturedClipsStorage";
 import { Icon } from "@/components/ui";
 
 type Props = {
@@ -68,7 +68,7 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
         alignItems: "center",
         justifyContent: "center",
       },
-      emptyTitle: { ...typography.bodyMd, fontWeight: "700", color: palette.text },
+      emptyTitle: { ...typography.bodyMdStrong, color: palette.text },
       emptyText: { ...typography.bodySm, color: palette.textMuted, textAlign: "center" },
       videoWrap: {
         aspectRatio: 16 / 9,
@@ -111,14 +111,13 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
       },
       meta: { flex: 1 },
       metaLabel: {
-        fontSize: 11,
-        fontWeight: "600",
+        ...typography.micro,
         color: palette.textMuted,
         textTransform: "uppercase",
         letterSpacing: 0.6,
         marginBottom: 2,
       },
-      metaDate: { fontSize: 14, fontWeight: "600", color: palette.textInverse },
+      metaDate: { ...typography.bodyMdStrong, color: palette.textInverse },
       toolbar: { flexDirection: "row", alignItems: "center", gap: 8 },
     })
   );

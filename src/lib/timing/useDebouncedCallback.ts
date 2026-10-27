@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { debounce, type DebouncedFn } from "./debounce";
 
-export function useDebouncedCallback<T extends (...args: never[]) => void>(
+export function useDebouncedCallback<T extends (...args: any[]) => void>(
   callback: T,
   delayMs: number
 ): DebouncedFn<T> {

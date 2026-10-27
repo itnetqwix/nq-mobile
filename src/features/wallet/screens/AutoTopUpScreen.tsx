@@ -27,7 +27,17 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Button, Card, ConfirmSheet, KeyboardAwareScrollScreen } from "../../../components/ui";
+import {
+  Banner,
+  Button,
+  Card,
+  ConfirmSheet,
+  IconTile,
+  KeyboardAwareScrollScreen,
+  ListRow,
+  StaggerIn,
+} from "../../../components/ui";
+import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
 import { notify } from "../../../lib/ui/notify";
@@ -43,7 +53,9 @@ import {
 } from "../walletApi";
 import type { WalletStackParamList } from "../navigation/WalletNavigator";
 import { pickDefaultPaymentMethod } from "../hooks/useDefaultSavedCard";
+import { WalletAmountField } from "../components/WalletAmountField";
 import { WalletPinSetupBanner } from "../components/WalletPinSetupBanner";
+import { WalletPresetChips } from "../components/WalletPresetChips";
 import { Icon } from "@/components/ui";
 
 const PRESET_THRESHOLDS = [5, 10, 20, 50];
@@ -210,14 +222,6 @@ export function AutoTopUpScreen() {
         </View>
       }
     >
-        <Text style={styles.title}>{t("wallet.autoTopUp.title", { defaultValue: "Auto top-up" })}</Text>
-        <Text style={styles.sub}>
-          {t("wallet.autoTopUp.intro", {
-            defaultValue:
-              "Avoid running out mid-lesson. We'll top up your wallet automatically when it dips below your threshold.",
-          })}
-        </Text>
-
         {!pinSet ? (
           <WalletPinSetupBanner
             onSetupPin={() => navigation.navigate("WalletSecurity")}
@@ -225,162 +229,141 @@ export function AutoTopUpScreen() {
         ) : null}
 
         {rule?.lastStatus === "failed" ? (
-          <Card
-            variant="outlined"
-            padding="md"
-            style={[styles.card, { borderColor: c.danger, backgroundColor: c.dangerSubtle }]}
-          >
-            <Text style={[styles.rowLabel, { color: c.dangerText }]}>
-              {t("wallet.autoTopUp.lastFailedTitle", {
+          <StaggerIn index={1}>
+            <Banner
+              tone="danger"
+              title={t("wallet.autoTopUp.lastFailedTitle", {
                 defaultValue: "Last auto top-up failed",
               })}
-            </Text>
-            <Text style={[styles.rowSub, { color: c.dangerText }]}>
-              {rule.lastError
-                ? t(`wallet.autoTopUp.error.${rule.lastError}`, {
-                    defaultValue: rule.lastError.replace(/_/g, " "),
-                  })
-                : t("wallet.autoTopUp.lastFailedBody", {
-                    defaultValue: "Update your card and try again, or top up manually.",
-                  })}
-            </Text>
-            <Pressable
-              onPress={() => navigation.navigate("WalletPaymentMethods")}
-              style={{ marginTop: space.sm }}
-              accessibilityRole="button"
-            >
-              <Text style={{ color: c.brandNavy, fontWeight: "700", fontSize: 13 }}>
-                {t("wallet.autoTopUp.updateCardCta", {
-                  defaultValue: "Update payment method",
-                })}
-              </Text>
-            </Pressable>
-          </Card>
-        ) : null}
-
-        <Card variant="outlined" padding="md" style={styles.card}>
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowLabel}>
-                {t("wallet.autoTopUp.enableLabel", { defaultValue: "Enable auto top-up" })}
-              </Text>
-              <Text style={styles.rowSub}>
-                {enabled
-                  ? t("wallet.autoTopUp.enabledHint", {
-                      threshold: fmt(parseFloat(threshold) || 0, { currency }),
-                      reload: fmt(parseFloat(reload) || 0, { currency }),
-                      defaultValue: "If below {{threshold}}, add {{reload}}",
+              description={
+                rule.lastError
+                  ? t(`wallet.autoTopUp.error.${rule.lastError}`, {
+                      defaultValue: rule.lastError.replace(/_/g, " "),
                     })
-                  : t("wallet.autoTopUp.disabledHint", {
-                      defaultValue: "Currently disabled",
-                    })}
-              </Text>
-            </View>
-            <Switch
-              value={enabled}
-              onValueChange={setEnabled}
-              accessibilityLabel={t("wallet.autoTopUp.enableLabel", { defaultValue: "Enable auto top-up" })}
+                  : t("wallet.autoTopUp.lastFailedBody", {
+                      defaultValue: "Update your card and try again, or top up manually.",
+                    })
+              }
+              action={{
+                label: t("wallet.autoTopUp.updateCardCta", {
+                  defaultValue: "Update payment method",
+                }),
+                onPress: () => navigation.navigate("WalletPaymentMethods"),
+              }}
             />
-          </View>
-        </Card>
-
-        <Text style={styles.section}>
-          {t("wallet.autoTopUp.threshold", { defaultValue: "When balance falls below" })}
-        </Text>
-        <Presets
-          presets={PRESET_THRESHOLDS}
-          value={threshold}
-          onChange={(v) => {
-            setFormError(null);
-            setThreshold(v);
-          }}
-          currency={currency}
-        />
-        <TextInput
-          style={styles.input}
-          keyboardType="decimal-pad"
-          value={threshold}
-          onChangeText={(v) => {
-            setFormError(null);
-            setThreshold(v.replace(/[^0-9.]/g, ""));
-          }}
-          placeholder={t("wallet.autoTopUp.thresholdPlaceholder", { defaultValue: "Threshold amount" })}
-          placeholderTextColor={c.textMuted}
-        />
-
-        <Text style={styles.section}>
-          {t("wallet.autoTopUp.reloadAmount", { defaultValue: "Add this amount" })}
-        </Text>
-        <Presets
-          presets={PRESET_RELOADS}
-          value={reload}
-          onChange={(v) => {
-            setFormError(null);
-            setReload(v);
-          }}
-          currency={currency}
-        />
-        <TextInput
-          style={styles.input}
-          keyboardType="decimal-pad"
-          value={reload}
-          onChangeText={(v) => {
-            setFormError(null);
-            setReload(v.replace(/[^0-9.]/g, ""));
-          }}
-          placeholder={t("wallet.autoTopUp.reloadPlaceholder", { defaultValue: "Reload amount" })}
-          placeholderTextColor={c.textMuted}
-        />
-
-        {formError ? (
-          <Text style={[styles.rowSub, { color: c.danger, fontWeight: "600" }]}>{formError}</Text>
+          </StaggerIn>
         ) : null}
 
-        <Text style={styles.section}>
-          {t("wallet.autoTopUp.payWith", { defaultValue: "Charge to" })}
-        </Text>
-        <Pressable
-          style={({ pressed }) => [styles.methodRow, pressed && { opacity: 0.85 }]}
-          accessibilityRole="button"
-          onPress={() => navigation.navigate("WalletPaymentMethods")}
-        >
-          <Icon
-            name={defaultMethod ? "card-outline" : "alert-circle-outline"}
-            size={20}
-            color={c.iconPrimary}
-          />
-          <View style={{ flex: 1 }}>
-            {defaultMethod ? (
-              <>
-                <Text style={styles.methodLabel}>
-                  {(ruleLinkedMethod ?? defaultMethod).brand.toUpperCase()} ••••{" "}
-                  {(ruleLinkedMethod ?? defaultMethod).last4}
+        <StaggerIn index={2}>
+          <Card variant="outlined" padding="md" style={styles.card}>
+            <View style={styles.switchRow}>
+              <IconTile name="refresh-outline" size="md" tone={enabled ? "green" : "neutral"} />
+              <View style={styles.switchText}>
+                <Text style={styles.rowLabel}>
+                  {t("wallet.autoTopUp.enableLabel", { defaultValue: "Enable auto top-up" })}
                 </Text>
-                <Text style={styles.methodSub}>
-                  {cardMismatch
+                <Text style={styles.rowSub}>
+                  {enabled
+                    ? t("wallet.autoTopUp.enabledHint", {
+                        threshold: fmt(parseFloat(threshold) || 0, { currency }),
+                        reload: fmt(parseFloat(reload) || 0, { currency }),
+                        defaultValue: "If below {{threshold}}, add {{reload}}",
+                      })
+                    : t("wallet.autoTopUp.disabledHint", {
+                        defaultValue: "Currently disabled",
+                      })}
+                </Text>
+              </View>
+              <Switch
+                value={enabled}
+                onValueChange={(next) => {
+                  haptics.select();
+                  setEnabled(next);
+                }}
+                accessibilityLabel={t("wallet.autoTopUp.enableLabel", { defaultValue: "Enable auto top-up" })}
+              />
+            </View>
+          </Card>
+        </StaggerIn>
+
+        <StaggerIn index={3}>
+          <Card variant="outlined" padding="md" style={styles.card}>
+            <Text style={styles.section}>
+              {t("wallet.autoTopUp.threshold", { defaultValue: "When balance falls below" })}
+            </Text>
+            <WalletPresetChips
+              presets={PRESET_THRESHOLDS}
+              value={threshold}
+              onChange={(v) => {
+                setFormError(null);
+                setThreshold(v);
+              }}
+              currency={currency}
+            />
+            <WalletAmountField
+              value={threshold}
+              onChangeText={(v) => {
+                setFormError(null);
+                setThreshold(v.replace(/[^0-9.]/g, ""));
+              }}
+              placeholder={t("wallet.autoTopUp.thresholdPlaceholder", { defaultValue: "Threshold amount" })}
+            />
+
+            <Text style={styles.section}>
+              {t("wallet.autoTopUp.reloadAmount", { defaultValue: "Add this amount" })}
+            </Text>
+            <WalletPresetChips
+              presets={PRESET_RELOADS}
+              value={reload}
+              onChange={(v) => {
+                setFormError(null);
+                setReload(v);
+              }}
+              currency={currency}
+            />
+            <WalletAmountField
+              value={reload}
+              onChangeText={(v) => {
+                setFormError(null);
+                setReload(v.replace(/[^0-9.]/g, ""));
+              }}
+              placeholder={t("wallet.autoTopUp.reloadPlaceholder", { defaultValue: "Reload amount" })}
+              error={formError ?? undefined}
+            />
+          </Card>
+        </StaggerIn>
+
+        <StaggerIn index={4}>
+          <Text style={styles.section}>
+            {t("wallet.autoTopUp.payWith", { defaultValue: "Charge to" })}
+          </Text>
+          <Card variant="outlined" padding={0} style={styles.card}>
+            <ListRow
+              icon={defaultMethod ? "card-outline" : "alert-circle-outline"}
+              iconTint={defaultMethod ? undefined : c.warning}
+              title={
+                defaultMethod
+                  ? `${(ruleLinkedMethod ?? defaultMethod).brand.toUpperCase()} •••• ${(ruleLinkedMethod ?? defaultMethod).last4}`
+                  : t("wallet.autoTopUp.noMethod", { defaultValue: "No saved card" })
+              }
+              subtitle={
+                defaultMethod
+                  ? cardMismatch
                     ? t("wallet.autoTopUp.cardMismatch", {
                         defaultValue:
                           "Your default card changed — save to update auto top-up billing.",
                       })
                     : t("wallet.autoTopUp.methodHint", {
                         defaultValue: "Tap to manage saved cards",
-                      })}
-                </Text>
-              </>
-            ) : (
-              <>
-                <Text style={styles.methodLabel}>
-                  {t("wallet.autoTopUp.noMethod", { defaultValue: "No saved card" })}
-                </Text>
-                <Text style={styles.methodSub}>
-                  {t("wallet.autoTopUp.noMethodHint", {
-                    defaultValue: "Tap to add a card for auto top-up.",
-                  })}
-                </Text>
-              </>
-            )}
-          </View>
-        </Pressable>
+                      })
+                  : t("wallet.autoTopUp.noMethodHint", {
+                      defaultValue: "Tap to add a card for auto top-up.",
+                    })
+              }
+              onPress={() => navigation.navigate("WalletPaymentMethods")}
+            />
+          </Card>
+        </StaggerIn>
 
         {rule?.lastTriggeredAt || rule?.lastStatus ? (
           <Card variant="outlined" padding="md" style={styles.card}>
@@ -427,84 +410,28 @@ export function AutoTopUpScreen() {
   );
 }
 
-function Presets({
-  presets,
-  value,
-  onChange,
-  currency,
-}: {
-  presets: number[];
-  value: string;
-  onChange: (v: string) => void;
-  currency: string;
-}) {
-  const styles = useStyles();
-  const fmt = useCurrencyFormatter();
-  return (
-    <View style={styles.presets}>
-      {presets.map((p) => {
-        const active = value === String(p);
-        return (
-          <Pressable
-            key={p}
-            onPress={() => onChange(String(p))}
-            style={[styles.presetChip, active && styles.presetActive]}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.presetText, active && styles.presetTextActive]}>
-              {fmt(p, { currency, maximumFractionDigits: 0 })}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 function useStyles() {
   return useThemedStyles((c) =>
     StyleSheet.create({
       root: { flex: 1, backgroundColor: c.background },
       content: { padding: space.lg, paddingBottom: space.xl * 2, gap: space.sm },
-      title: { ...typography.titleLg, color: c.text },
-      sub: { ...typography.bodySm, color: c.textMuted, marginBottom: space.md },
-      card: { marginVertical: space.sm },
-      switchRow: { flexDirection: "row", alignItems: "center", gap: space.md },
-      rowLabel: { ...typography.bodyMd, fontWeight: "700", color: c.text },
+      card: { marginVertical: space.xs, borderRadius: radii.xl, gap: space.sm },
+      switchRow: { flexDirection: "row", alignItems: "center", gap: space.smd },
+      switchText: { flex: 1, minWidth: 0 },
+      rowLabel: { ...typography.bodyMdStrong, color: c.text },
       rowSub: { ...typography.bodySm, color: c.textMuted, marginTop: 2 },
-      section: { ...typography.label, color: c.text, marginTop: space.md, marginBottom: space.xs },
-      presets: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, marginBottom: space.sm },
-      presetChip: {
-        paddingHorizontal: 14,
-        paddingVertical: 8,
-        borderRadius: radii.pill,
-        borderWidth: 1,
-        borderColor: c.border,
-        backgroundColor: c.surfaceElevated,
-      },
-      presetActive: { backgroundColor: c.brandNavy, borderColor: c.brandNavy },
-      presetText: { ...typography.bodySm, color: c.text, fontWeight: "600" },
-      presetTextActive: { color: c.brandTextOn },
-      input: {
-        borderWidth: 1,
-        borderColor: c.border,
-        borderRadius: radii.md,
-        padding: space.md,
-        backgroundColor: c.surfaceElevated,
-        ...typography.bodyMd,
-        color: c.text,
-      },
+      section: { ...typography.subtitle, color: c.textHeading, marginTop: space.sm, marginBottom: space.sm },
       methodRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.md,
         padding: space.md,
-        borderRadius: radii.md,
-        borderWidth: 1,
+        borderRadius: radii.xl,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: c.border,
         backgroundColor: c.surfaceElevated,
       },
-      methodLabel: { ...typography.bodyMd, fontWeight: "600", color: c.text },
+      methodLabel: { ...typography.bodyMdStrong, color: c.text },
       methodSub: { ...typography.bodySm, color: c.textMuted, marginTop: 2 },
       actions: { marginTop: space.lg, gap: space.sm },
     })

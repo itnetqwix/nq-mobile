@@ -20,9 +20,8 @@ export function useStyles() {
         backgroundColor: palette.brandNavy,
       },
       paymentBannerText: {
-        ...typography.label,
+        ...typography.labelStrong,
         color: palette.brandTextOn,
-        fontWeight: "700",
         flex: 1,
       },
       bannerClose: { padding: 2 },
@@ -51,11 +50,10 @@ export function useStyles() {
         paddingVertical: 12,
         backgroundColor: palette.dangerSubtle,
       },
-      outcomeBannerBody: { ...typography.bodyMd, color: palette.dangerText, flex: 1, fontWeight: "600" },
+      outcomeBannerBody: { ...typography.bodyMdStrong, color: palette.dangerText, flex: 1 },
       title: {
-        fontSize: 24,
+        ...typography.titleLg,
         lineHeight: 32,
-        fontWeight: "700",
         color: palette.brandNavy ?? palette.text,
       },
       subtitle: {
@@ -89,22 +87,19 @@ export function useStyles() {
       },
       bentoCopy: { flex: 1, minWidth: 0 },
       bentoLabel: {
-        ...typography.caption,
+        ...typography.captionStrong,
         fontSize: 11,
-        fontWeight: "600",
         color: palette.textMuted,
         textTransform: "uppercase",
         letterSpacing: 0.3,
       },
       bentoValue: {
-        ...typography.label,
-        fontWeight: "700",
+        ...typography.labelStrong,
         color: palette.brandNavy ?? palette.text,
         marginTop: 2,
       },
       sectionLabel: {
-        ...typography.label,
-        fontWeight: "700",
+        ...typography.labelStrong,
         color: palette.textMuted,
         textTransform: "uppercase",
         letterSpacing: 0.8,
@@ -134,7 +129,7 @@ export function useStyles() {
       },
       avatarInitialSm: { color: palette.brandTextOn, fontSize: 18, fontWeight: "700" },
       profileMeta: { flex: 1, minWidth: 0 },
-      name: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
+      name: { ...typography.subtitle, color: palette.text },
       role: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
       roleChip: {
         paddingHorizontal: 10,
@@ -143,8 +138,7 @@ export function useStyles() {
         backgroundColor: palette.brandSubtle ?? palette.surfaceMuted,
       },
       roleChipText: {
-        fontSize: 10,
-        fontWeight: "700",
+        ...typography.micro,
         color: palette.brandNavy ?? palette.text,
         letterSpacing: 0.4,
       },
@@ -162,8 +156,7 @@ export function useStyles() {
         backgroundColor: palette.surfaceElevated,
       },
       contextTitle: {
-        ...typography.label,
-        fontWeight: "700",
+        ...typography.labelStrong,
         color: palette.brandNavy ?? palette.text,
       },
       contextBody: {
@@ -188,7 +181,7 @@ export function useStyles() {
         gap: space.sm,
       },
       detailLabel: { ...typography.caption, color: palette.textMuted, width: 72 },
-      detailValue: { ...typography.bodySm, color: palette.text, flex: 1, fontWeight: "600" },
+      detailValue: { ...typography.label, color: palette.text, flex: 1 },
       hint: {
         ...typography.caption,
         color: palette.textMuted,
@@ -218,7 +211,7 @@ export function useStyles() {
         borderColor: (palette.warning ?? palette.border) + "55",
         gap: space.sm,
       },
-      rescheduleTitle: { ...typography.label, fontWeight: "700", color: palette.text },
+      rescheduleTitle: { ...typography.labelStrong, color: palette.text },
       rescheduleBody: { ...typography.bodySm, color: palette.text },
       dualTz: {
         ...typography.caption,
@@ -235,7 +228,7 @@ export function useStyles() {
         marginTop: space.sm,
         paddingVertical: space.sm,
       },
-      detailsLinkText: { ...typography.bodySm, fontWeight: "600", color: palette.brandNavy },
+      detailsLinkText: { ...typography.label, color: palette.brandNavy },
       secureFooter: {
         textAlign: "center",
         ...typography.caption,

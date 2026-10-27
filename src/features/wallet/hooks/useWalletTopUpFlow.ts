@@ -48,7 +48,6 @@ export function useWalletTopUpFlow() {
       }
       try {
         const ok = await isPlatformPaySupported({
-          applePay: Platform.OS === "ios" ? { merchantCountryCode: "US" } : undefined,
           googlePay: Platform.OS === "android" ? { testEnv: __DEV__ } : undefined,
         });
         if (mounted) setNativePaySupported(ok);
@@ -224,7 +223,7 @@ export function useWalletTopUpFlow() {
       const { topupId } = parsed;
 
       try {
-        const result = await confirmPlatformPayPayment(intent.client_secret, {
+        const result = await confirmPlatformPayPayment(intent.client_secret ?? "", {
           applePay: {
             cartItems: [
               {

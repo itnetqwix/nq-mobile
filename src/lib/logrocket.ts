@@ -118,11 +118,13 @@ export function identifyLogRocketUser(user: LogRocketUser | null | undefined): v
   if (!userId) return;
 
   try {
-    client.identify(userId, {
-      email: user.email ? String(user.email) : undefined,
-      name: String(user.fullname ?? user.fullName ?? "").trim() || undefined,
-      accountType: String(user.account_type ?? user.accountType ?? "").trim() || undefined,
-    });
+    const traits: Record<string, string> = {};
+    if (user.email) traits.email = String(user.email);
+    const name = String(user.fullname ?? user.fullName ?? "").trim();
+    if (name) traits.name = name;
+    const accountType = String(user.account_type ?? user.accountType ?? "").trim();
+    if (accountType) traits.accountType = accountType;
+    client.identify(userId, traits);
   } catch {
     // SDK not ready yet on cold start.
   }

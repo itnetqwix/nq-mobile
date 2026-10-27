@@ -104,8 +104,7 @@ export function useChatOverlayStyles() {
         backgroundColor: c.surfaceMuted,
       },
       actionLabel: {
-        ...typography.bodyMd,
-        fontWeight: "500",
+        ...typography.bodyMdStrong,
         color: c.text,
       },
       actionLabelDestructive: {
@@ -157,8 +156,7 @@ export function useChatOverlayStyles() {
         backgroundColor: c.surfaceMuted,
       },
       listTitle: {
-        ...typography.bodyMd,
-        fontWeight: "600",
+        ...typography.bodyMdStrong,
         color: c.text,
       },
       listSub: {
@@ -207,8 +205,7 @@ export function useChatOverlayStyles() {
       },
       avatarLetter: {
         color: c.textSecondary,
-        fontWeight: "700",
-        fontSize: 16,
+        ...typography.bodyLgStrong,
       },
       checkbox: {
         width: 22,
@@ -264,9 +261,8 @@ export function useChatOverlayStyles() {
         borderRadius: radii.sm,
       },
       cancelChipLabel: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: c.danger,
-        fontWeight: "700",
       },
       searchResultsWrap: {
         paddingHorizontal: space.sm,
@@ -280,9 +276,8 @@ export function useChatOverlayStyles() {
         paddingVertical: space.sm,
       },
       searchResultsHeaderLabel: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: c.textMuted,
-        fontWeight: "600",
       },
       scheduledRow: {
         flexDirection: "row",
@@ -291,8 +286,7 @@ export function useChatOverlayStyles() {
         paddingVertical: 12,
       },
       scheduledRecipient: {
-        ...typography.bodySm,
-        fontWeight: "700",
+        ...typography.labelStrong,
         color: c.text,
       },
       scheduledPreview: {

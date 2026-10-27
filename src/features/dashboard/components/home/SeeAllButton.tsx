@@ -24,7 +24,6 @@ export function SeeAllButton({ label, onPress }: Props) {
       text: {
         ...typography.label,
         color: palette.brandNavy,
-        fontWeight: "600",
       },
     })
   );

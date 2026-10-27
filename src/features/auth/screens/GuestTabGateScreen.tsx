@@ -244,7 +244,7 @@ function useMockStyles() {
       },
       avatar: { width: 44, height: 44, borderRadius: 22 },
       rowBody: { flex: 1, gap: 2 },
-      rowName: { fontWeight: "700", fontSize: 15 },
+      rowName: { ...typography.button },
       rowText: { fontSize: 13 },
       rowTime: { fontSize: 11 },
       cardList: { paddingTop: space.md, paddingHorizontal: space.md, gap: space.sm },
@@ -267,10 +267,10 @@ function useMockStyles() {
         minWidth: 54,
         backgroundColor: palette.brandAccentSubtle,
       },
-      dayLabel: { fontWeight: "700", fontSize: 11, letterSpacing: 1 },
+      dayLabel: { ...typography.micro, letterSpacing: 1 },
       dayDate: { fontWeight: "800", fontSize: 18 },
       sessionBody: { flex: 1 },
-      sessionTitle: { fontWeight: "700", fontSize: 15 },
+      sessionTitle: { ...typography.button },
       sessionTime: { fontSize: 12, marginTop: 2 },
       generic: { flex: 1, alignItems: "center", justifyContent: "center" },
     })
@@ -359,7 +359,7 @@ function useGuestTabGateStyles() {
         color: palette.textMuted,
       },
       linkBtn: { alignSelf: "center", marginTop: space.xs, paddingVertical: 8 },
-      linkText: { fontWeight: "700", fontSize: 14 },
+      linkText: { ...typography.bodyMdStrong },
     })
   );
 }

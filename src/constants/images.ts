@@ -29,6 +29,8 @@ export const brandImages = {
   /** Full NetQwix wordmark + mark (login, sign-up, drawer, loaders) */
   netqwixWordmark: require("../../assets/netqwix_logo-fulll.png"),
   netqwixFullLogo: require("../../assets/netqwix_logo-fulll.png"),
+  /** Tight header lockup — same crop as the booking web top bar. */
+  netqwixHeader: require("../../assets/netqwix_logo-header.png"),
   /** Slim wordmark for game-plan PDF HTML (keeps expo-print from corrupting output). */
   netqwixPdfLogo: require("../../assets/netqwix_logo_pdf.png"),
   /** Poster when a clip has no uploaded thumbnail, or the remote image fails. */

@@ -44,12 +44,6 @@ export function MeetingRoomScreen() {
 
   return (
     <View style={styles.root}>
-      <View style={styles.heroCard}>
-        <Icon name="videocam-outline" size={40} color={c.brandNavy} />
-        <Text style={styles.heroTitle}>{t("meetingRoom.title")}</Text>
-        <Text style={styles.heroSub}>{t("meetingRoom.subtitle")}</Text>
-      </View>
-
       {isLoading ? (
         <View style={styles.loadingCard}>
           <Text style={styles.loadingText}>{t("meetingRoom.checkingSessions")}</Text>
@@ -118,18 +112,6 @@ function useStyles() {
     StyleSheet.create({
       root: { flex: 1, backgroundColor: c.surface, padding: space.md, gap: space.md },
 
-      heroCard: {
-        backgroundColor: c.surfaceElevated,
-        borderRadius: radii.md,
-        padding: space.lg,
-        alignItems: "center",
-        gap: space.sm,
-        borderWidth: 1,
-        borderColor: c.border,
-      },
-      heroTitle: { ...typography.titleMd, color: c.brandNavy },
-      heroSub: { ...typography.bodyMd, color: c.textMuted, textAlign: "center" },
-
       loadingCard: {
         backgroundColor: c.surfaceElevated,
         borderRadius: radii.md,
@@ -157,7 +139,7 @@ function useStyles() {
         borderTopColor: c.borderSubtle,
       },
       sessionInfo: { flex: 1 },
-      sessionName: { ...typography.bodyMd, fontWeight: "700", color: c.text },
+      sessionName: { ...typography.bodyMdStrong, color: c.text },
       sessionTime: { ...typography.caption, color: c.textMuted, marginTop: 2 },
 
       tipsCard: {
@@ -168,7 +150,7 @@ function useStyles() {
         borderWidth: 1,
         borderColor: c.border,
       },
-      tipsTitle: { ...typography.bodyMd, fontWeight: "700", color: c.text, marginBottom: 4 },
+      tipsTitle: { ...typography.bodyMdStrong, color: c.text, marginBottom: 4 },
       tipRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
       tipText: { ...typography.bodySm, color: c.textSecondary, flex: 1 },
     })

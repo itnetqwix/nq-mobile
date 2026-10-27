@@ -205,14 +205,14 @@ export function TransactionDetailScreen({ navigation, route }: Props) {
         transactionId: data?.payment?.transaction_id ?? supportBookingId ?? ledgerEntryId,
         paymentMethod: paymentMethod ? String(paymentMethod) : null,
         status: status ? String(status) : null,
-        session: data.session ?? null,
-        parties: data.parties ?? null,
-        traineeBreakdown: !isTrainer ? data.payment_summary ?? null : null,
-        trainerBreakdown: isTrainer ? data.trainer_earnings_breakdown ?? null : null,
+        session: data?.session ?? null,
+        parties: data?.parties ?? null,
+        traineeBreakdown: !isTrainer ? data?.payment_summary ?? null : null,
+        trainerBreakdown: isTrainer ? data?.trainer_earnings_breakdown ?? null : null,
         trainerNetMinor: isTrainer
           ? Math.round((data?.amounts?.trainer_net ?? 0) * 100)
           : undefined,
-        holds: data.escrow_holds ?? null,
+        holds: data?.escrow_holds ?? null,
       },
       fmt
     );
@@ -679,7 +679,7 @@ function useTransactionDetailStyles() {
       amountLabel: { color: palette.surfaceOnMedia, ...typography.bodyMd },
       amountValue: { ...typography.displayMd, color: palette.brandTextOn },
       amountSub: { color: palette.surfaceOnMedia, ...typography.bodySm, marginTop: -4, opacity: 0.92 },
-      sectionTitle: { ...typography.subtitle, fontWeight: "700", color: palette.text, marginTop: space.sm },
+      sectionTitle: { ...typography.subtitle, color: palette.text, marginTop: space.sm },
       card: {
         backgroundColor: palette.surfaceElevated,
         borderRadius: radii.md,
@@ -690,7 +690,7 @@ function useTransactionDetailStyles() {
       },
       row: { gap: 2 },
       rowLabel: { ...typography.caption, color: palette.textMuted },
-      rowValue: { ...typography.bodyMd, color: palette.text, fontWeight: "500" },
+      rowValue: { ...typography.bodyMdStrong, color: palette.text },
       copyRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
       actions: { marginTop: space.lg, gap: space.sm },
       timelineCard: {
@@ -722,7 +722,7 @@ function useTransactionDetailStyles() {
       },
       timelineConnectorCompleted: { backgroundColor: palette.success },
       timelineBody: { flex: 1, paddingBottom: space.md },
-      timelineLabel: { ...typography.bodyMd, fontWeight: "600", color: palette.text },
+      timelineLabel: { ...typography.bodyMdStrong, color: palette.text },
       timelineMeta: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
     })
   );

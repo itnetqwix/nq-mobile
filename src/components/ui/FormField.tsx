@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import {
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -10,11 +11,27 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import {
   A11Y_MAX_FONT_SIZE_MULTIPLIER,
   fieldAccessibilityProps,
 } from "../../lib/a11y";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
+import { useReduceMotion } from "../../lib/a11y/useReduceMotion";
+import {
+  durations,
+  radii,
+  space,
+  typography,
+  useThemeColors,
+  useThemedStyles,
+} from "../../theme";
+import { Icon } from "./Icon";
 
 export type FormFieldProps = TextInputProps & {
   /** Forwarded to the inner TextInput (React 19 ref-as-prop), e.g. for focus chaining. */
@@ -35,6 +52,11 @@ export type FormFieldProps = TextInputProps & {
    * the label so it doesn't bloat the row.
    */
   labelAdornment?: React.ReactNode;
+  /**
+   * Show a clear (×) button while the field is focused and has text.
+   * Needs a controlled `value` and an `onChangeText` handler.
+   */
+  clearable?: boolean;
 };
 
 /** Tokenised text input — replaces ad-hoc `TextInput` wrappers across forms. */
@@ -48,6 +70,7 @@ export function FormField({
   leading,
   trailing,
   labelAdornment,
+  clearable,
   onFocus,
   onBlur,
   accessibilityLabel,
@@ -56,8 +79,47 @@ export function FormField({
   ...rest
 }: FormFieldProps) {
   const c = useThemeColors();
+  const reduceMotion = useReduceMotion();
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? c.danger : focused ? c.brandAccent : c.inputBorder;
+
+  // 0 = idle, 1 = focused. The border colour eases between them instead of
+  // snapping; error colour still wins and is applied on top.
+  const focusAnim = useSharedValue(0);
+  const shakeX = useSharedValue(0);
+  React.useEffect(() => {
+    focusAnim.value = reduceMotion
+      ? focused
+        ? 1
+        : 0
+      : withTiming(focused ? 1 : 0, { duration: durations.base });
+  }, [focused, reduceMotion, focusAnim]);
+
+  // Shake once each time an error message appears (not on every keystroke
+  // while it stays the same).
+  const hadError = React.useRef(false);
+  React.useEffect(() => {
+    const hasError = !!error;
+    if (hasError && !hadError.current && !reduceMotion) {
+      shakeX.value = withSequence(
+        withTiming(-6, { duration: 50 }),
+        withTiming(6, { duration: 50 }),
+        withTiming(-4, { duration: 50 }),
+        withTiming(0, { duration: 50 })
+      );
+    }
+    hadError.current = hasError;
+  }, [error, reduceMotion, shakeX]);
+
+  const wrapAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: shakeX.value }],
+    borderColor: interpolateColor(
+      focusAnim.value,
+      [0, 1],
+      [c.inputBorder, c.brandAccent]
+    ),
+  }));
+  const hasValue = typeof rest.value === "string" && rest.value.length > 0;
+  const showClear = !!clearable && focused && hasValue && !!rest.onChangeText;
   const a11y = fieldAccessibilityProps({
     label,
     hint,
@@ -122,7 +184,13 @@ export function FormField({
         )
       ) : null}
 
-      <View style={[styles.inputWrap, { borderColor }]}>
+      <Animated.View
+        style={[
+          styles.inputWrap,
+          wrapAnimStyle,
+          error ? { borderColor: c.danger } : null,
+        ]}
+      >
         {leading ? <View style={styles.adornment}>{leading}</View> : null}
         <TextInput
           placeholderTextColor={c.textMuted}
@@ -154,8 +222,19 @@ export function FormField({
             inputStyle,
           ]}
         />
+        {showClear ? (
+          <Pressable
+            onPress={() => rest.onChangeText?.("")}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Clear text"
+            style={styles.adornment}
+          >
+            <Icon name="close-circle" size={18} color={c.textMuted} />
+          </Pressable>
+        ) : null}
         {trailing ? <View style={styles.adornment}>{trailing}</View> : null}
-      </View>
+      </Animated.View>
 
       {error ? (
         <Text

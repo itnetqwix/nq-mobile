@@ -277,7 +277,7 @@ function useQuietHoursStyles() {
       },
       pickerRowDisabled: { opacity: 0.45 },
       pickerLabel: { color: palette.text },
-      pickerValue: { color: palette.brandAccent, fontWeight: "700" },
+      pickerValue: { ...typography.bodyMdStrong, color: palette.brandAccent },
       timezoneNote: { color: palette.textMuted, marginTop: space.md },
       cta: {
         height: 48,
@@ -288,7 +288,7 @@ function useQuietHoursStyles() {
         backgroundColor: palette.brandAccent,
       },
       ctaPressed: { opacity: 0.85 },
-      ctaLabel: { color: palette.brandTextOn, fontWeight: "700", fontSize: 15 },
+      ctaLabel: { ...typography.button, color: palette.brandTextOn },
       timeSheet: {
         position: "absolute",
         bottom: 0,
@@ -312,8 +312,8 @@ function useQuietHoursStyles() {
       },
       timeRowSelected: { backgroundColor: palette.brandAccentSubtle },
       timeRowPressed: { opacity: 0.7 },
-      timeRowLabel: { color: palette.text, fontWeight: "500" },
-      timeRowLabelSelected: { color: palette.brandAccent, fontWeight: "700" },
+      timeRowLabel: { ...typography.bodyMd, color: palette.text },
+      timeRowLabelSelected: { ...typography.bodyMdStrong, color: palette.brandAccent },
     })
   );
 }

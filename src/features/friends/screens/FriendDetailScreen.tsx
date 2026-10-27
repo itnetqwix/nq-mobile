@@ -16,6 +16,7 @@ import {
   SectionHeader,
   Skeleton,
   SkeletonGroup,
+  UsageBar,
 } from "../../../components/ui";
 import { queryKeys } from "../../../lib/queryKeys";
 import { radii, space, typography, type AppColors, useThemeColors, useThemedStyles } from "../../../theme";
@@ -50,7 +51,7 @@ function friendUser(row: any) {
 
 function Avatar({ uri, name }: { uri?: string; name: string }) {
   return (
-    <SharedAvatar uri={uri} name={name} style={{ width: 72, height: 72, borderRadius: 36 }} />
+    <SharedAvatar uri={uri} name={name} style={{ width: 96, height: 96, borderRadius: 48 }} />
   );
 }
 
@@ -223,17 +224,11 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
                   </Text>
                   <Text style={styles.storagePct}>{friendStoragePct}%</Text>
                 </View>
-                <View style={styles.storageTrack}>
-                  <View
-                    style={[
-                      styles.storageFill,
-                      {
-                        width: `${friendStoragePct}%`,
-                        backgroundColor: storageFillColor(c, friendStoragePct, friendStorage.isFull),
-                      },
-                    ]}
-                  />
-                </View>
+                <UsageBar
+                  pct={friendStoragePct}
+                  height={8}
+                  color={storageFillColor(c, friendStoragePct, friendStorage.isFull)}
+                />
                 {friendStorage.isFull ? (
                   <Text style={styles.storageWarning}>
                     {t("friends.uploadForFriend.storageFullInline", {
@@ -418,32 +413,36 @@ function useFriendDetailStyles() {
       root: { flex: 1, backgroundColor: palette.background },
       content: { paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md },
       hero: {
-        flexDirection: "row",
         alignItems: "center",
-        gap: space.md,
-        paddingVertical: space.sm,
+        gap: space.smd,
+        paddingVertical: space.md,
+        paddingHorizontal: space.md,
+        backgroundColor: palette.surfaceElevated,
+        borderRadius: radii.xl,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: palette.border,
       },
-      presenceDot: { position: "absolute", right: 2, bottom: 2 },
-      heroText: { flex: 1, minWidth: 0, gap: space.xs },
-      statsRow: { flexDirection: "row", flexWrap: "wrap", gap: space.xs },
+      presenceDot: { position: "absolute", right: 4, bottom: 4 },
+      heroText: { alignItems: "center", gap: space.xs },
+      statsRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space.xs },
       card: {
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.lg,
-        borderWidth: 1,
+        borderRadius: radii.xl,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
         padding: space.md,
         gap: space.sm,
       },
       cardFlush: {
         backgroundColor: palette.surfaceElevated,
-        borderRadius: radii.lg,
-        borderWidth: 1,
+        borderRadius: radii.xl,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
         overflow: "hidden",
         paddingVertical: space.xs,
       },
       cardPad: { paddingHorizontal: space.md, paddingTop: space.sm },
-      sectionTitle: { ...typography.subtitle, color: palette.text, fontWeight: "700" },
+      sectionTitle: { ...typography.titleSm, color: palette.textHeading },
       storageBlock: { gap: space.xs, marginTop: space.xs },
       storageRow: {
         flexDirection: "row",
@@ -452,17 +451,10 @@ function useFriendDetailStyles() {
         gap: space.sm,
       },
       storageLabel: { ...typography.caption, color: palette.textMuted, flex: 1 },
-      storagePct: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" },
-      storageTrack: {
-        height: 8,
-        borderRadius: radii.pill,
-        backgroundColor: palette.border,
-        overflow: "hidden",
-      },
-      storageFill: { height: "100%", borderRadius: radii.pill },
-      storageWarning: { ...typography.caption, color: palette.warningText, fontWeight: "600" },
+      storagePct: { ...typography.captionStrong, color: palette.brandNavy },
+      storageWarning: { ...typography.captionStrong, color: palette.warningText },
       muted: { ...typography.caption, color: palette.textMuted },
-      countTrailing: { ...typography.label, color: palette.textMuted, fontWeight: "700" },
+      countTrailing: { ...typography.labelStrong, color: palette.textMuted },
       clipTile: { marginBottom: space.xs },
       mediaRow: {
         flexDirection: "row",
@@ -483,7 +475,7 @@ function useFriendDetailStyles() {
         justifyContent: "center",
       },
       mediaText: { flex: 1, minWidth: 0 },
-      mediaTitle: { ...typography.bodyMd, color: palette.text, fontWeight: "700" },
+      mediaTitle: { ...typography.bodyMdStrong, color: palette.text },
     })
   );
 }

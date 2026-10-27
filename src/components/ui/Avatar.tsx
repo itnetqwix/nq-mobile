@@ -42,9 +42,8 @@ export function Avatar({ uri, user, name, size = "md", style, cacheBust }: Avata
         overflow: "hidden",
       },
       initials: {
-        ...typography.label,
+        ...typography.labelStrong,
         color: c.brandTextOn,
-        fontWeight: "700",
       },
     })
   );

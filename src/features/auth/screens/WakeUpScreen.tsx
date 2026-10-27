@@ -37,7 +37,7 @@ export function WakeUpScreen({ navigation, route }: AuthScreenProps<"WakeUp">) {
           alignItems: "center",
         },
         switchChannelText: { color: c.brandAccent, fontWeight: "600" },
-        link: { color: c.brandAccent, fontSize: 14, fontWeight: "600" },
+        link: { color: c.brandAccent, ...typography.bodyMdStrong },
         backRow: {
           flexDirection: "row",
           alignItems: "center",
@@ -178,6 +178,9 @@ export function WakeUpScreen({ navigation, route }: AuthScreenProps<"WakeUp">) {
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
+                textContentType="username"
+                autoComplete="email"
+                clearable
                 value={contact}
                 onChangeText={setContact}
                 required
@@ -212,6 +215,9 @@ export function WakeUpScreen({ navigation, route }: AuthScreenProps<"WakeUp">) {
               <FormField
                 label={t("wakeUp.codeLabel", { defaultValue: "Verification code" })}
                 keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                autoComplete="sms-otp"
+                maxLength={6}
                 value={code}
                 onChangeText={setCode}
                 required

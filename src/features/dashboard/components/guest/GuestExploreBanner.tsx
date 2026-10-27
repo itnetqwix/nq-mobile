@@ -46,6 +46,6 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
   },
   copy: { flex: 1, gap: 4 },
-  title: { ...typography.label, fontWeight: "800" },
+  title: { ...typography.labelStrong },
   body: { ...typography.bodySm, lineHeight: 18 },
 });

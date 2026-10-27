@@ -96,6 +96,15 @@ function build(scale: number) {
     caption: mk(12, 16, "400", 0, FONT_REGULAR),
     button: mk(15, 20, "700", 0.1, FONT_BOLD),
     monoNumber: mk(16, 20, "700", 1, FONT_MONO),
+    /** Prices, balances and timers: Poppins with fixed-width digits so values don't jitter. */
+    amountMd: {
+      ...mk(17, 24, "700", 0, FONT_BOLD),
+      fontVariant: ["tabular-nums"],
+    } as TextStyle,
+    amountSm: {
+      ...mk(14, 20, "600", 0, FONT_SEMIBOLD),
+      fontVariant: ["tabular-nums"],
+    } as TextStyle,
   } as const;
 }
 

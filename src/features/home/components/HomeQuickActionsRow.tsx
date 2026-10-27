@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { Icon, type IconName } from "@/components/ui";
+import { haptics } from "../../../lib/haptics";
 
 export type HomeQuickAction = {
   id: string;
@@ -39,7 +40,11 @@ export function HomeQuickActionsRow({ actions, compact = false }: Props) {
         return (
           <Pressable
             key={action.id}
-            onPress={action.onPress}
+            onPress={() => {
+              haptics.tap();
+              action.onPress();
+            }}
+            hitSlop={{ top: 4, bottom: 4 }}
             style={({ pressed }) => [
               styles.chip,
               compact && styles.chipCompact,
@@ -103,9 +108,8 @@ function useStyles() {
         borderColor: `${c.warning}55`,
       },
       label: {
-        ...typography.caption,
+        ...typography.captionStrong,
         fontSize: 12,
-        fontWeight: "700",
         color: palette.text,
       },
       labelCompact: {

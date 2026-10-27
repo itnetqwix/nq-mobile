@@ -51,8 +51,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   text: {
-    ...typography.caption,
-    fontWeight: "600",
+    ...typography.captionStrong,
     fontSize: 11,
     letterSpacing: 0.2,
     textTransform: "uppercase",

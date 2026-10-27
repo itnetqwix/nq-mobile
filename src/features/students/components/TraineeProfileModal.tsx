@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
     marginTop: space.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  sectionTitle: { ...typography.bodyMd, fontWeight: "700", marginBottom: space.sm },
+  sectionTitle: { ...typography.bodyMdStrong, marginBottom: space.sm },
   content: { paddingHorizontal: space.md, paddingTop: space.md },
   hero: {
     flexDirection: "row",
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
     marginBottom: space.md,
   },
   heroBody: { flex: 1, minWidth: 0 },
-  name: { ...typography.titleSm, fontWeight: "800" },
+  name: { ...typography.titleSm },
   friendBadge: {
     alignSelf: "flex-start",
     marginTop: 6,
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     borderWidth: 1,
   },
-  friendBadgeText: { ...typography.caption, fontWeight: "700", textTransform: "uppercase" },
+  friendBadgeText: { ...typography.captionStrong, textTransform: "uppercase" },
   email: { ...typography.bodySm, marginTop: 2 },
   joinedRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
   joinedText: { ...typography.caption },
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: space.md,
   },
-  blockTitle: { ...typography.bodyMd, fontWeight: "700", marginBottom: 6 },
+  blockTitle: { ...typography.bodyMdStrong, marginBottom: 6 },
   bodyText: { ...typography.bodyMd, lineHeight: 22 },
   actions: { flexDirection: "row", gap: space.sm, marginTop: space.xs, marginBottom: space.sm },
   uploadBlock: { gap: space.sm, marginBottom: space.sm },
@@ -427,6 +427,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   mediaText: { flex: 1, minWidth: 0 },
-  mediaTitle: { ...typography.bodyMd, fontWeight: "600" },
+  mediaTitle: { ...typography.bodyMdStrong },
   muted: { ...typography.caption, marginTop: 2 },
 });

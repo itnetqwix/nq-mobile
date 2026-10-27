@@ -1,0 +1,194 @@
+import React, { useEffect } from "react";
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Sheet } from "../../components/ui";
+import { useAuth } from "../auth/context/AuthContext";
+import { useTrainerSoftGate } from "../verification/softGate/TrainerSoftGateContext";
+import { floatingTabBarBottomInset } from "../../navigation/tabBarInsets";
+import { navigationRef } from "../../navigation/navigationRef";
+import { haptics } from "../../lib/haptics";
+import { durations, radii, space } from "../../theme";
+import { meetingTheme } from "../calling/meetingTheme";
+import AIFloatingButton from "./AIFloatingButton";
+import AIAssistantScreen from "./AIAssistantScreen";
+import { runAiAction, type AiAction } from "./aiActions";
+import {
+  hydrateZizzyHidden,
+  writeZizzyHiddenToStorage,
+} from "./zizzyPreference";
+import {
+  isLiveZizzyScreen,
+  resolveZizzyScreen,
+  walkRouteChain,
+  ZIZZY_PLACES,
+  type ZizzyScreenId,
+} from "./zizzyScreens";
+import { useZizzyStore, zizzyAvoidBottom } from "./zizzyStore";
+
+type Host = "global" | "meeting";
+
+export function syncZizzyNavScreen(opts?: { meetingJoined?: boolean }) {
+  if (!navigationRef.isReady()) return;
+  const threadOpen = useZizzyStore.getState().threadOpen;
+  const { leaf, ancestorNames } = walkRouteChain(navigationRef.getRootState());
+  const screen = resolveZizzyScreen(leaf, ancestorNames, {
+    threadOpen,
+    meetingJoined: opts?.meetingJoined,
+  });
+  useZizzyStore.getState().setNavScreen(screen);
+}
+
+export function ZizzyHost({
+  host,
+  screenId,
+  sessionId,
+}: {
+  host: Host;
+  /** Meeting host: live-lobby or live-lesson. Global host reads the nav store. */
+  screenId?: ZizzyScreenId;
+  sessionId?: string;
+}) {
+  const insets = useSafeAreaInsets();
+  const { status } = useAuth();
+  const { softGate } = useTrainerSoftGate();
+  const open = useZizzyStore((s) => s.open);
+  const hidden = useZizzyStore((s) => s.hidden);
+  const navScreen = useZizzyStore((s) => s.navScreen);
+  const meetingHosts = useZizzyStore((s) => s.meetingHosts);
+  const avoid = useZizzyStore((s) => s.avoid);
+  const avoidBottom = zizzyAvoidBottom(avoid);
+
+  useEffect(() => {
+    void hydrateZizzyHidden().then((v) => useZizzyStore.getState().setHidden(v));
+  }, []);
+
+  useEffect(() => {
+    if (host !== "meeting") return;
+    const { addMeetingHost, removeMeetingHost } = useZizzyStore.getState();
+    addMeetingHost();
+    return () => {
+      removeMeetingHost();
+      useZizzyStore.getState().setOpen(false);
+      useZizzyStore.getState().clearAvoid("meeting");
+      useZizzyStore.getState().clearAvoid("lobby");
+    };
+  }, [host]);
+
+  const screen = host === "meeting" ? screenId ?? "live-lesson" : navScreen;
+  const place = ZIZZY_PLACES[screen] ?? ZIZZY_PLACES.locker;
+  const signedIn = status === "signedIn";
+  const parked = host === "global" && meetingHosts > 0;
+  const show =
+    signedIn &&
+    !hidden &&
+    !softGate &&
+    place.show &&
+    !parked &&
+    !(host === "global" && isLiveZizzyScreen(screen));
+
+  const tabPad = floatingTabBarBottomInset(insets.bottom);
+  const fabBottom =
+    host === "meeting"
+      ? Math.max(insets.bottom + 56, avoidBottom)
+      : screen === "chat-thread"
+        ? Math.max(insets.bottom + 12, avoidBottom)
+        : tabPad + 12 + avoidBottom;
+
+  useEffect(() => {
+    if (host !== "global") return;
+    if ((parked || !place.show) && open) useZizzyStore.getState().setOpen(false);
+  }, [host, parked, place.show, open]);
+
+  if (!show && !open) return null;
+
+  const close = () => useZizzyStore.getState().setOpen(false);
+  const hide = () => {
+    haptics.warning();
+    writeZizzyHiddenToStorage(true);
+    useZizzyStore.getState().setHidden(true);
+    close();
+  };
+  const onAction = (action: AiAction) => {
+    close();
+    if (host === "meeting") return;
+    setTimeout(() => runAiAction(action), durations.base + 50);
+  };
+
+  const compact = place.openAs === "call-panel";
+
+  return (
+    <View pointerEvents="box-none" style={StyleSheet.absoluteFill} collapsable={false}>
+      {show && !open ? (
+        <AIFloatingButton
+          onPress={() => {
+            haptics.tap();
+            useZizzyStore.getState().setOpen(true);
+          }}
+          bottom={fabBottom}
+          slot={place.slot}
+          compact={compact}
+        />
+      ) : null}
+
+      {compact ? (
+        open ? (
+          <View
+            style={[
+              styles.callPanel,
+              {
+                bottom: fabBottom,
+                height: "45%",
+                backgroundColor: meetingTheme.surfaceElevated,
+                borderColor: meetingTheme.border,
+              },
+            ]}
+          >
+            <AIAssistantScreen
+              onClose={close}
+              onHide={hide}
+              screenId={screen}
+              sessionId={sessionId}
+              variant="call"
+              onAction={onAction}
+            />
+          </View>
+        ) : null
+      ) : (
+        <Sheet
+          visible={open}
+          onClose={close}
+          fullHeight
+          showClose={false}
+          contentStyle={styles.sheetBody}
+        >
+          <AIAssistantScreen
+            onClose={close}
+            onHide={hide}
+            screenId={screen}
+            variant="sheet"
+            onAction={onAction}
+          />
+        </Sheet>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheetBody: {
+    flex: 1,
+    minHeight: 420,
+    paddingHorizontal: 0,
+    marginHorizontal: -space.lg,
+  },
+  callPanel: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    borderRadius: radii.xl,
+    overflow: "hidden",
+    borderWidth: StyleSheet.hairlineWidth,
+    minHeight: 280,
+    zIndex: 45,
+  },
+});

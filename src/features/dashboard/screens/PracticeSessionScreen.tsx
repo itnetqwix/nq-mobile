@@ -57,7 +57,7 @@ export function PracticeSessionScreen() {
           backgroundColor: c.bg,
         }}
       >
-        <Text style={{ ...typography.subtitle, color: c.text, fontWeight: "700" }}>
+        <Text style={{ ...typography.subtitle, color: c.text }}>
           Practice tools need Plus
         </Text>
         <Text style={{ ...typography.body, color: c.textMuted, marginTop: space.sm }}>

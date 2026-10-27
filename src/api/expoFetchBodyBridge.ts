@@ -34,7 +34,7 @@ export function serializeAxiosData(data: unknown): BodyInit | undefined {
   if (typeof URLSearchParams !== "undefined" && data instanceof URLSearchParams) {
     return data;
   }
-  if (data instanceof Uint8Array) return data;
+  if (data instanceof Uint8Array) return data as unknown as BodyInit;
   if (data instanceof ArrayBuffer) return data;
   if (typeof Blob !== "undefined" && data instanceof Blob) return data;
   return JSON.stringify(data);

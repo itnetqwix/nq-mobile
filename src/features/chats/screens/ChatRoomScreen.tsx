@@ -36,15 +36,17 @@ import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing
 import { useAuth } from "../../auth/context/AuthContext";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useSocket } from "../../socket/SocketContext";
-import { useOnlinePresence } from "../../socket/useOnlinePresence";
+import { useChatPartnerPresence, type PartnerPresenceSeed } from "../hooks/useChatPartnerPresence";
 import { useNetworkOnline } from "../../../lib/networkStatusStore";
 import { ChatMediaViewerModal } from "../components/ChatMediaViewerModal";
 import { ChatVideoThumbnail } from "../components/ChatVideoThumbnail";
 import { LockerViewerModal } from "../../dashboard/components/locker/LockerViewerModal";
 import {
   buildChatMediaList,
+  buildChatSharedMediaList,
   inferChatMediaKind,
   resolveChatMediaUri,
+  type ChatSharedItem,
 } from "../lib/chatMediaUtils";
 import { newClientMessageId } from "../lib/chatClientId";
 import { formatTypingLabel } from "../lib/typingLabel";
@@ -90,6 +92,8 @@ import {
 import { useChatE2E } from "../hooks/useChatE2E";
 import { useChatMessageHistory } from "../hooks/useChatMessageHistory";
 import { useChatRoomActive } from "../hooks/useChatRoomActive";
+import { useZizzyStore } from "../../ai/zizzyStore";
+import { syncZizzyNavScreen } from "../../ai/ZizzyHost";
 import { useChatRoomSocketSync } from "../hooks/useChatRoomSocketSync";
 import { setActiveChatConversation } from "../lib/activeChatConversation";
 import type { ChatMessage, SenderRef } from "../lib/chatMessageModel";
@@ -133,6 +137,8 @@ type Props = {
   onGoBack: () => void;
   /** Open chat scrolled to this message (global search). */
   initialHighlightMessageId?: string;
+  /** From inbox row / conversations API — keeps room presence in sync with the list. */
+  partnerPresenceSeed?: PartnerPresenceSeed | null;
 };
 
 type ChatListRow =
@@ -168,6 +174,7 @@ export function ChatRoomScreen({
   groupDescription: groupDescriptionProp,
   onGoBack,
   initialHighlightMessageId,
+  partnerPresenceSeed,
 }: Props) {
   const themeColors = useThemeColors();
   const { t } = useAppTranslation();
@@ -175,7 +182,6 @@ export function ChatRoomScreen({
   const insets = useSafeAreaInsets();
   const { user: authUser } = useAuth();
   const { socket, isConnected } = useSocket();
-  const { isOnline: isUserOnline } = useOnlinePresence();
   const deviceOnline = useNetworkOnline();
   const queryClient = useQueryClient();
   const flashListRef = useRef<FlashListRef<ChatListRow>>(null);
@@ -195,6 +201,17 @@ export function ChatRoomScreen({
     initialHighlightMessageId ?? null
   );
   const { active: roomActive, activeRef: roomActiveRef } = useChatRoomActive();
+  useEffect(() => {
+    useZizzyStore.getState().setThreadOpen(roomActive);
+    if (roomActive) useZizzyStore.getState().setAvoid("chat", 72 + insets.bottom);
+    else useZizzyStore.getState().clearAvoid("chat");
+    syncZizzyNavScreen();
+    return () => {
+      useZizzyStore.getState().setThreadOpen(false);
+      useZizzyStore.getState().clearAvoid("chat");
+      syncZizzyNavScreen();
+    };
+  }, [roomActive, insets.bottom]);
   const didInitialScrollRef = useRef(false);
   const isNearBottomRef = useRef(true);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
@@ -202,8 +219,11 @@ export function ChatRoomScreen({
   const [profileSearch, setProfileSearch] = useState("");
   const debouncedProfileSearch = useDebouncedValue(profileSearch, SEARCH_LOCAL_DEBOUNCE_MS);
   const [profileTab, setProfileTab] = useState<"info" | "media" | "search">("info");
-  const [partnerOnline, setPartnerOnline] = useState(false);
-  const [partnerLastSeen, setPartnerLastSeen] = useState<string | null>(null);
+  const { partnerOnline, partnerLastSeen } = useChatPartnerPresence({
+    partnerId: partner?._id,
+    enabled: !isGroup,
+    seed: partnerPresenceSeed,
+  });
   const [disappearingTtlMinutes, setDisappearingTtlMinutes] = useState(0);
   const currentUserId = String((authUser as any)?._id ?? (authUser as any)?.id ?? "");
   const chatE2E = useChatE2E(isGroup ? undefined : partner?._id);
@@ -370,35 +390,6 @@ export function ChatRoomScreen({
       return () => setActiveChatConversation(null);
     }, [conversationId])
   );
-
-  useEffect(() => {
-    if (!isGroup && partner?._id) setPartnerOnline(isUserOnline(partner._id));
-  }, [partner?._id, isUserOnline, isGroup]);
-
-  // Fetch partner's online status / lastSeen (1:1 only)
-  useEffect(() => {
-    if (isGroup || !socket || !partner?._id) return;
-
-    const handleUserStatus = (data: any) => {
-      if (String(data?.userId) === partner._id) {
-        setPartnerOnline(data?.status === "online");
-        if (data?.status === "offline") setPartnerLastSeen(new Date().toISOString());
-      }
-    };
-    socket.on("userStatus", handleUserStatus);
-
-    const handleOnlineUser = (data: any) => {
-      if (data?.user && data.user[partner._id]) {
-        setPartnerOnline(true);
-      }
-    };
-    socket.on("onlineUser", handleOnlineUser);
-
-    return () => {
-      socket.off("userStatus", handleUserStatus);
-      socket.off("onlineUser", handleOnlineUser);
-    };
-  }, [socket, partner?._id, isGroup]);
 
   const { typingIds, emitTyping, stopTyping } = useTypingIndicator({
     socket,
@@ -1475,6 +1466,7 @@ export function ChatRoomScreen({
   }, [isGroup, onGoBack, openDisappearingPicker, partner, t]);
 
   const chatMediaItems = useMemo(() => buildChatMediaList(allMessages), [allMessages]);
+  const sharedMediaItems = useMemo(() => buildChatSharedMediaList(allMessages), [allMessages]);
 
   const openMediaViewer = useCallback(
     (messageId: string) => {
@@ -1516,6 +1508,24 @@ export function ChatRoomScreen({
 
   const handleBubbleLongPress = useCallback((m: Message) => setActionMessage(m), []);
   const handleOpenPdf = useCallback((uri: string, title: string) => setPdfViewer({ uri, title }), []);
+  const openSharedMediaItem = useCallback(
+    (item: ChatSharedItem) => {
+      setShowProfile(false);
+      if (item.kind === "image" || item.kind === "video") {
+        const index = chatMediaItems.findIndex((m) => m.id === item.id);
+        if (index >= 0) setMediaViewer({ index });
+        return;
+      }
+      if (item.kind === "file" && item.uri) {
+        handleOpenPdf(item.uri, item.title ?? t("chats.room.mediaFile", { defaultValue: "PDF document" }));
+        return;
+      }
+      if (item.kind === "game_plan" && item.sessionId) {
+        void openGamePlan(item.sessionId, item.title);
+      }
+    },
+    [chatMediaItems, handleOpenPdf, openGamePlan, t]
+  );
   const handleBubbleReact = useCallback(
     (messageId: string, emoji: string) => {
       applyReaction(messageId, emoji);
@@ -1623,7 +1633,7 @@ export function ChatRoomScreen({
   const partnerAvatar = getS3ImageUrl(partner?.profile_picture);
   const showPolicyBanner = !isGroup && !!(chatPolicy && !chatPolicy.hasPaidSession);
 
-  const sharedMedia = chatMediaItems;
+  const sharedMedia = sharedMediaItems;
 
   const searchHits = useMemo(() => {
     const q = debouncedProfileSearch.trim();
@@ -2120,7 +2130,9 @@ export function ChatRoomScreen({
                     style={[styles.profileTab, profileTab === tab && styles.profileTabActive]}
                   >
                     <Text style={[styles.profileTabText, profileTab === tab && styles.profileTabTextActive]}>
-                      {t(`chats.room.profileTabs.${tab}`)}
+                      {tab === "media" && sharedMedia.length > 0
+                        ? `${t("chats.room.profileTabs.media")} (${sharedMedia.length})`
+                        : t(`chats.room.profileTabs.${tab}`)}
                     </Text>
                   </Pressable>
                 ))}
@@ -2189,32 +2201,59 @@ export function ChatRoomScreen({
                   {sharedMedia.length === 0 ? (
                     <Text style={styles.profileEmptyText}>{t("chats.room.profile.noMedia")}</Text>
                   ) : (
-                    <View style={styles.mediaGrid}>
-                      {sharedMedia.map((item) => (
-                        <Pressable
-                          key={item.id}
-                          onPress={() => {
-                            const index = chatMediaItems.findIndex((m) => m.id === item.id);
-                            setShowProfile(false);
-                            if (index >= 0) setMediaViewer({ index });
-                          }}
-                        >
-                          {item.type === "video" ? (
-                            <ChatVideoThumbnail
-                              uri={item.uri}
-                              style={styles.mediaGridItem}
-                              onPress={() => {
-                                const index = chatMediaItems.findIndex((m) => m.id === item.id);
-                                setShowProfile(false);
-                                if (index >= 0) setMediaViewer({ index });
-                              }}
-                            />
-                          ) : (
-                            <Image source={{ uri: item.uri }} style={styles.mediaGridItem} resizeMode="cover" />
-                          )}
-                        </Pressable>
-                      ))}
-                    </View>
+                    <>
+                      <Text style={styles.mediaSectionCount}>
+                        {t("chats.room.profile.mediaCount", {
+                          count: sharedMedia.length,
+                          defaultValue: "{{count}} shared items",
+                        })}
+                      </Text>
+                      <View style={styles.mediaGrid}>
+                        {sharedMedia.map((item) => (
+                          <Pressable
+                            key={item.id}
+                            onPress={() => openSharedMediaItem(item)}
+                            accessibilityRole="button"
+                            accessibilityLabel={
+                              item.kind === "game_plan"
+                                ? t("chats.room.profile.gamePlanTileA11y", {
+                                    title: item.title ?? "Game plan",
+                                    defaultValue: "Game plan: {{title}}",
+                                  })
+                                : item.kind === "file"
+                                  ? item.title ?? t("chats.room.mediaFile", { defaultValue: "Document" })
+                                  : item.kind === "video"
+                                    ? t("chats.room.mediaVideo")
+                                    : t("chats.room.mediaPhoto")
+                            }
+                          >
+                            {item.kind === "video" && item.uri ? (
+                              <ChatVideoThumbnail
+                                uri={item.uri}
+                                style={styles.mediaGridItem}
+                                onPress={() => openSharedMediaItem(item)}
+                              />
+                            ) : item.kind === "image" && item.uri ? (
+                              <Image source={{ uri: item.uri }} style={styles.mediaGridItem} resizeMode="cover" />
+                            ) : (
+                              <View style={[styles.mediaGridItem, styles.mediaGridDoc]}>
+                                <Icon
+                                  name={item.kind === "game_plan" ? "clipboard-outline" : "document-text-outline"}
+                                  size={28}
+                                  color={themeColors.brandNavy}
+                                />
+                                <Text style={styles.mediaGridDocTitle} numberOfLines={3}>
+                                  {item.title ??
+                                    (item.kind === "game_plan"
+                                      ? t("chats.room.profile.gamePlanDefault", { defaultValue: "Game plan" })
+                                      : t("chats.room.mediaFile", { defaultValue: "Document" }))}
+                                </Text>
+                              </View>
+                            )}
+                          </Pressable>
+                        ))}
+                      </View>
+                    </>
                   )}
                 </View>
               )}

@@ -378,7 +378,7 @@ function useStyles() {
       tileImage: { width: "100%", height: 110 },
       tilePlaceholder: { alignItems: "center", justifyContent: "center" },
       tileMeta: { padding: space.sm },
-      tileTitle: { ...typography.label, fontWeight: "700" },
+      tileTitle: { ...typography.labelStrong },
       tileDesc: { ...typography.caption, marginTop: 2 },
       removeBtn: {
         position: "absolute",
@@ -391,7 +391,7 @@ function useStyles() {
         alignItems: "center",
         justifyContent: "center",
       },
-      uploadTitle: { ...typography.subtitle, fontWeight: "700", marginBottom: space.sm },
+      uploadTitle: { ...typography.subtitle, marginBottom: space.sm },
       typeRow: { flexDirection: "row", gap: space.sm, marginBottom: space.sm },
       typeChip: {
         paddingVertical: 8,

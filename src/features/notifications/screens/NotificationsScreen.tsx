@@ -2,15 +2,26 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import { FlashList } from "@shopify/flash-list";
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
+import { StyleSheet, View } from "react-native";
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  ZoomOut,
+} from "react-native-reanimated";
 import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { NotificationRowSkeleton, EmptyState, MorphRefreshScrollSurface, SkeletonGroup } from "../../../components/ui";
+  AppText,
+  EmptyState,
+  Icon,
+  MorphRefreshScrollSurface,
+  NotificationRowSkeleton,
+  PressableScale,
+  SkeletonGroup,
+} from "../../../components/ui";
+import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
+import { notificationVisual } from "../lib/notificationVisuals";
 import {
   FLASHLIST_PERF_DEFAULTS,
 } from "../../../lib/lists/flatListPerf";
@@ -19,7 +30,7 @@ import {
   buildNotificationRoute,
   navigateNotificationRoute,
 } from "../../../lib/notifications/notificationRouting";
-import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { durations, radii, space, useThemeColors, useThemedStyles } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useFloatingTabBarBottomInset } from "../../../navigation/useFloatingTabBarBottomInset";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
@@ -29,17 +40,6 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { localizeNotificationItem } from "../../../lib/intl/notificationCopy";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { haptics } from "../../../lib/haptics";
-import { Icon, type IconName } from "@/components/ui";
-
-function getNotificationIcon(title?: string): IconName {
-  const t = (title ?? "").toLowerCase();
-  if (t.includes("book") || t.includes("session")) return "calendar-outline";
-  if (t.includes("message") || t.includes("chat")) return "chatbubble-outline";
-  if (t.includes("accept") || t.includes("confirm")) return "checkmark-circle-outline";
-  if (t.includes("cancel") || t.includes("reject")) return "close-circle-outline";
-  if (t.includes("payment") || t.includes("transaction")) return "wallet-outline";
-  return "notifications-outline";
-}
 
 function timeAgo(
   dateStr: string | undefined,
@@ -60,6 +60,22 @@ function timeAgo(
   }
 }
 
+type ListEntry =
+  | { kind: "header"; key: string; label: string }
+  | { kind: "item"; key: string; item: any; index: number };
+
+function dayBucket(dateStr: string | undefined): "today" | "yesterday" | "earlier" {
+  if (!dateStr) return "earlier";
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return "earlier";
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const dayMs = 24 * 60 * 60 * 1000;
+  if (d.getTime() >= startOfToday.getTime()) return "today";
+  if (d.getTime() >= startOfToday.getTime() - dayMs) return "yesterday";
+  return "earlier";
+}
+
 function NotificationItem({
   item,
   onPress,
@@ -71,50 +87,71 @@ function NotificationItem({
 }) {
   const { t, i18n } = useAppTranslation();
   const c = useThemeColors();
+  const reduceMotion = useReduceMotion();
   const styles = useNotificationItemStyles();
   const localized = useMemo(
     () => localizeNotificationItem(item as Record<string, unknown>),
     [item, i18n.language]
   );
-  const icon = getNotificationIcon(localized.title as string | undefined);
-  const isRead = localized?.isRead ?? localized?.is_read ?? false;
+  const visual = notificationVisual(localized.title as string | undefined, c);
+  const isRead = Boolean(localized?.isRead ?? localized?.is_read ?? false);
   const bodyText = localized?.body ?? localized?.description ?? "";
+
+  /** 1 while unread, eases to 0 when the item is marked read (tint fades out). */
+  const unread = useSharedValue(isRead ? 0 : 1);
+  useEffect(() => {
+    unread.value = withTiming(isRead ? 0 : 1, { duration: reduceMotion ? 0 : durations.slow * 2 });
+  }, [isRead, reduceMotion, unread]);
+  const tintStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(unread.value, [0, 1], [c.surfaceElevated, c.brandAccentSubtle]),
+  }));
 
   return (
     <FadeInView index={index} direction="down">
-      <Pressable
-        style={({ pressed }) => [
-          styles.item,
-          !isRead && styles.itemUnread,
-          pressed && styles.itemPressed,
-        ]}
+      <PressableScale
+        haptic="none"
+        pressedScale={0.99}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={t("notifications.openA11y", {
           title: (localized?.title as string) ?? t("notifications.notificationDefault"),
         })}
       >
-        <View style={styles.iconWrap}>
-          <Icon name={icon} size={22} color={c.iconPrimary} />
-        </View>
-        <View style={styles.itemContent}>
-          {!!localized?.title && (
-            <Text style={[styles.itemTitle, !isRead && styles.itemTitleBold]}>
-              {localized.title as string}
-            </Text>
-          )}
-          {!!bodyText && (
-            <Text style={styles.itemBody} numberOfLines={3}>
-              {bodyText as string}
-            </Text>
-          )}
-          {!!localized?.createdAt && (
-            <Text style={styles.itemTime}>{timeAgo(localized.createdAt as string, t)}</Text>
-          )}
-        </View>
-        {!isRead && <View style={styles.unreadDot} />}
-        <Icon name="chevron-forward" size={16} color={c.textMuted} style={styles.chev} />
-      </Pressable>
+        <Animated.View style={[styles.item, tintStyle]}>
+          <View style={[styles.iconWrap, { backgroundColor: visual.bg }]}>
+            <Icon name={visual.icon} size={22} color={visual.fg} />
+          </View>
+          <View style={styles.itemContent}>
+            {!!localized?.title && (
+              <AppText
+                variant={isRead ? "bodyMd" : "bodyMdStrong"}
+                style={{ color: isRead ? c.textSecondary : c.textHeading }}
+                numberOfLines={2}
+              >
+                {localized.title as string}
+              </AppText>
+            )}
+            {!!bodyText && (
+              <AppText variant="bodySm" tone="muted" style={styles.itemBody} numberOfLines={3}>
+                {bodyText as string}
+              </AppText>
+            )}
+          </View>
+          <View style={styles.meta}>
+            {!!localized?.createdAt && (
+              <AppText variant="micro" tone="muted">
+                {timeAgo(localized.createdAt as string, t)}
+              </AppText>
+            )}
+            {!isRead && (
+              <Animated.View
+                exiting={reduceMotion ? undefined : ZoomOut.duration(durations.base)}
+                style={[styles.unreadDot, { backgroundColor: c.brandAccent }]}
+              />
+            )}
+          </View>
+        </Animated.View>
+      </PressableScale>
     </FadeInView>
   );
 }
@@ -180,6 +217,25 @@ export function NotificationsScreen() {
     [navigation]
   );
 
+  const entries = useMemo<ListEntry[]>(() => {
+    const labels = {
+      today: t("notifications.today", { defaultValue: "Today" }),
+      yesterday: t("notifications.yesterday", { defaultValue: "Yesterday" }),
+      earlier: t("notifications.earlier", { defaultValue: "Earlier" }),
+    };
+    const out: ListEntry[] = [];
+    let last: string | null = null;
+    notifications.forEach((item: any, index: number) => {
+      const bucket = dayBucket(item?.createdAt);
+      if (bucket !== last) {
+        out.push({ kind: "header", key: `header-${bucket}`, label: labels[bucket] });
+        last = bucket;
+      }
+      out.push({ kind: "item", key: flatListKeyExtractor(item, index), item, index });
+    });
+    return out;
+  }, [notifications, t]);
+
   if (isLoading) {
     return (
       <View style={{ flex: 1 }}>
@@ -208,15 +264,24 @@ export function NotificationsScreen() {
     <MorphRefreshScrollSurface onRefresh={refetch} externalRefreshing={isRefetching} tintColor={c.iconPrimary}>
       {({ refreshControl, onScroll, scrollEventThrottle }) => (
         <FlashList
-          data={notifications}
-          keyExtractor={flatListKeyExtractor}
-          renderItem={({ item, index }) => (
-            <NotificationItem
-              item={item}
-              index={index}
-              onPress={() => handleNotificationPress(item)}
-            />
-          )}
+          data={entries}
+          keyExtractor={(entry) => entry.key}
+          getItemType={(entry) => entry.kind}
+          renderItem={({ item: entry }) =>
+            entry.kind === "header" ? (
+              <View style={styles.sectionHeader}>
+                <AppText variant="overline" tone="muted">
+                  {entry.label.toUpperCase()}
+                </AppText>
+              </View>
+            ) : (
+              <NotificationItem
+                item={entry.item}
+                index={entry.index}
+                onPress={() => handleNotificationPress(entry.item)}
+              />
+            )
+          }
           contentContainerStyle={[styles.list, { paddingBottom: bottomPad }]}
           refreshControl={refreshControl}
           onScroll={onScroll}
@@ -237,35 +302,22 @@ function useNotificationItemStyles() {
         alignItems: "flex-start",
         paddingHorizontal: space.md,
         paddingVertical: space.md,
-        gap: space.sm,
-        backgroundColor: palette.surfaceElevated,
+        gap: space.smd,
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: palette.border,
       },
-      itemUnread: { backgroundColor: palette.brandAccentSubtle },
-      itemPressed: { opacity: 0.85 },
-      chev: { marginLeft: 4 },
       iconWrap: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: palette.brandSubtle,
+        width: 44,
+        height: 44,
+        borderRadius: radii.lg,
         alignItems: "center",
         justifyContent: "center",
         flexShrink: 0,
       },
-      itemContent: { flex: 1 },
-      itemTitle: { ...typography.bodyMd, color: palette.textSecondary },
-      itemTitleBold: { fontWeight: "700", color: palette.text },
-      itemBody: { ...typography.bodySm, color: palette.textMuted, marginTop: 2 },
-      itemTime: { ...typography.caption, color: palette.textMuted, marginTop: 4 },
-      unreadDot: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-        backgroundColor: palette.iconPrimary,
-        marginTop: 6,
-      },
+      itemContent: { flex: 1, gap: 2 },
+      itemBody: { marginTop: 2 },
+      meta: { alignItems: "flex-end", gap: space.sm, minWidth: 36 },
+      unreadDot: { width: 9, height: 9, borderRadius: 5 },
     })
   );
 }
@@ -275,6 +327,12 @@ function useNotificationListStyles() {
     StyleSheet.create({
       center: { flex: 1, alignItems: "center", justifyContent: "center" },
       list: { paddingBottom: space.xl, backgroundColor: palette.background },
+      sectionHeader: {
+        paddingHorizontal: space.md,
+        paddingTop: space.md,
+        paddingBottom: space.xs,
+        backgroundColor: palette.surface,
+      },
     })
   );
 }

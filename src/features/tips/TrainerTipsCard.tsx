@@ -19,11 +19,11 @@ export function TrainerTipsCard() {
       },
       head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
       title: { ...typography.subtitle, color: c.text },
-      total: { ...typography.caption, color: c.brandNavy, fontWeight: "700" },
+      total: { ...typography.captionStrong, color: c.brandNavy },
       row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4 },
       name: { ...typography.bodySm, color: c.text },
       date: { ...typography.caption, color: c.textMuted },
-      amount: { ...typography.bodySm, color: c.success, fontWeight: "700" },
+      amount: { ...typography.labelStrong, color: c.success },
       refunded: { color: c.textMuted, textDecorationLine: "line-through" },
     })
   );

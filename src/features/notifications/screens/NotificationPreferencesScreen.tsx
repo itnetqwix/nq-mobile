@@ -3,8 +3,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
-  Text,
   View,
   Linking,
   ActivityIndicator,
@@ -13,15 +11,19 @@ import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  AppText,
   Banner,
   Card,
+  Chip,
+  GroupedRows,
   Header,
   ListRow,
   ScreenLoadingState,
   SectionHeader,
   SettingsSectionSkeleton,
+  StaggerIn,
 } from "../../../components/ui";
-import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { radii, space, useThemeColors, useThemedStyles } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -275,8 +277,10 @@ export function NotificationPreferencesScreen() {
             />
           ) : null}
 
-          <SectionHeader label="Quick actions" />
+          <StaggerIn index={0}>
+          <SectionHeader label="Quick actions" variant="title" />
           <Card variant="outlined" padding={0} style={styles.sectionCard}>
+            <GroupedRows inset={space.md + 36 + space.md}>
             <ListRow
               icon="moon-outline"
               title={mutedLabel ?? "Mute notifications"}
@@ -294,14 +298,15 @@ export function NotificationPreferencesScreen() {
                       });
                     }}
                   >
-                    <Text style={styles.unmuteLabel}>Unmute</Text>
+                    <AppText variant="labelStrong" style={{ color: c.danger }}>
+                      Unmute
+                    </AppText>
                   </Pressable>
                 ) : (
                   <Icon name="chevron-forward" size={20} color={c.textMuted} />
                 )
               }
             />
-            <View style={styles.divider} />
             <ListRow
               icon="time-outline"
               title="Quiet hours"
@@ -313,63 +318,58 @@ export function NotificationPreferencesScreen() {
               onPress={() => setQuietSheetOpen(true)}
               rightAdornment={<Icon name="chevron-forward" size={20} color={c.textMuted} />}
             />
+            </GroupedRows>
           </Card>
+          </StaggerIn>
 
-          <SectionHeader label="What to notify me about" />
-          <Card variant="outlined" padding={0} style={styles.sectionCard}>
-            <View style={styles.matrixHeaderRow}>
-              <View style={{ flex: 1 }} />
-              {CHANNEL_IDS.map((ch) => (
-                <Text key={ch} style={styles.matrixHeaderLabel}>
-                  {t(`notifications.preferences.channels.${ch}`)}
-                </Text>
-              ))}
-            </View>
-            {NOTIFICATION_CATEGORIES.map((cat, idx) => {
+          <StaggerIn index={1}>
+          <SectionHeader label="What to notify me about" variant="title" />
+          <View style={styles.categoryStack}>
+            {NOTIFICATION_CATEGORIES.map((cat) => {
               const row = prefs.channels[cat];
               return (
-                <View
-                  key={cat}
-                  style={[
-                    styles.matrixRow,
-                    idx !== NOTIFICATION_CATEGORIES.length - 1 && styles.matrixRowBorder,
-                  ]}
-                >
-                  <View style={styles.matrixRowLeft}>
+                <Card key={cat} variant="outlined" padding="md" style={styles.categoryCard}>
+                  <View style={styles.categoryHead}>
                     <View style={[styles.iconBubble, { backgroundColor: c.brandAccentSubtle }]}>
-                      <Icon name={CATEGORY_ICONS[cat]} size={18} color={c.brandAccent} />
+                      <Icon name={CATEGORY_ICONS[cat]} size={20} color={c.brandAccent} />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={[typography.titleSm, { color: c.text }]}>
+                      <AppText variant="titleSm" style={{ color: c.textHeading }}>
                         {t(`notifications.preferences.categories.${cat}.title`)}
-                      </Text>
-                      <Text style={[typography.bodySm, { color: c.textMuted }]}>
+                      </AppText>
+                      <AppText variant="bodySm" tone="muted">
                         {t(`notifications.preferences.categories.${cat}.subtitle`)}
-                      </Text>
+                      </AppText>
                     </View>
                   </View>
-                  {CHANNEL_IDS.map((ch) => (
-                    <View key={ch} style={styles.matrixCell}>
-                      <Switch
-                        value={!!row[ch]}
-                        onValueChange={(v) => void handleToggle(cat, ch, v)}
-                        trackColor={{ false: c.neutral200, true: c.brandAccentSubtle }}
-                        thumbColor={row[ch] ? c.brandAccent : c.neutral100}
+                  <View style={styles.channelRow}>
+                    {CHANNEL_IDS.map((ch) => (
+                      <Chip
+                        key={ch}
+                        label={t(`notifications.preferences.channels.${ch}`)}
+                        icon={row[ch] ? "checkmark" : undefined}
+                        selected={!!row[ch]}
+                        onPress={() => void handleToggle(cat, ch, !row[ch])}
                       />
-                    </View>
-                  ))}
-                </View>
+                    ))}
+                  </View>
+                </Card>
               );
             })}
-          </Card>
+          </View>
+          </StaggerIn>
 
-          <SectionHeader label={t("settings.bookingReminders", { defaultValue: "Session reminders" })} />
+          <StaggerIn index={2}>
+          <SectionHeader
+            label={t("settings.bookingReminders", { defaultValue: "Session reminders" })}
+            variant="title"
+          />
           <Card variant="outlined" padding={0} style={styles.sectionCard}>
-            {REMINDER_CADENCES.map((cadence, idx) => {
+            <GroupedRows inset={space.md + 36 + space.md}>
+            {REMINDER_CADENCES.map((cadence) => {
               const selected = (prefs.bookingReminderCadence ?? "standard") === cadence;
               return (
                 <View key={cadence}>
-                  {idx > 0 ? <View style={styles.divider} /> : null}
                   <ListRow
                     icon={
                       cadence === "off"
@@ -395,7 +395,9 @@ export function NotificationPreferencesScreen() {
                 </View>
               );
             })}
+            </GroupedRows>
           </Card>
+          </StaggerIn>
         </ScrollView>
       )}
 
@@ -423,57 +425,21 @@ export function NotificationPreferencesScreen() {
 }
 
 function useNotificationPreferencesStyles() {
-  return useThemedStyles((palette) =>
+  return useThemedStyles(() =>
     StyleSheet.create({
       root: { flex: 1 },
-      sectionCard: { marginBottom: space.md, overflow: "hidden" },
-      unmuteLabel: {
-        color: palette.danger,
-        fontWeight: "700",
-        fontSize: 13,
-      },
-      divider: { height: StyleSheet.hairlineWidth, backgroundColor: palette.border },
-      matrixHeaderRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: 16,
-        paddingTop: 12,
-        paddingBottom: 6,
-      },
-      matrixHeaderLabel: {
-        width: 64,
-        textAlign: "center",
-        fontSize: 11,
-        fontWeight: "700",
-        color: palette.textMuted,
-        textTransform: "uppercase",
-        letterSpacing: 0.4,
-      },
-      matrixRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-      },
-      matrixRowBorder: {
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: palette.border,
-      },
-      matrixRowLeft: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingRight: 8,
-      },
+      sectionCard: { marginBottom: space.md, overflow: "hidden", borderRadius: radii.xl },
+      categoryStack: { gap: space.smd, marginBottom: space.md },
+      categoryCard: { borderRadius: radii.xl, gap: space.smd },
+      categoryHead: { flexDirection: "row", alignItems: "center", gap: space.smd },
+      channelRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
       iconBubble: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
+        width: 40,
+        height: 40,
+        borderRadius: radii.md,
         alignItems: "center",
         justifyContent: "center",
       },
-      matrixCell: { width: 64, alignItems: "center" },
     })
   );
 }

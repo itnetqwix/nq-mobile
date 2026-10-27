@@ -85,10 +85,10 @@ function useStyles() {
         backgroundColor: palette.surfaceElevated,
       },
       body: { flex: 1, gap: 2 },
-      heading: { ...typography.caption, color: palette.textMuted, fontWeight: "700" },
-      title: { ...typography.bodyMd, color: palette.text, fontWeight: "700" },
+      heading: { ...typography.captionStrong, color: palette.textMuted },
+      title: { ...typography.bodyMdStrong, color: palette.text },
       ctaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4, minHeight: 20 },
-      cta: { ...typography.caption, color: palette.brandNavy, fontWeight: "800" },
+      cta: { ...typography.captionStrong, color: palette.brandNavy },
       time: { ...typography.caption, color: palette.textMuted },
     })
   );

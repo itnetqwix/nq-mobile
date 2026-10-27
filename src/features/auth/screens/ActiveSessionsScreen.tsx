@@ -167,14 +167,14 @@ export function ActiveSessionsScreen() {
       paddingVertical: 2,
       borderRadius: 6,
     },
-    badgeText: { ...typography.caption, color: c.brandAccent, fontWeight: "600" },
+    badgeText: { ...typography.captionStrong, color: c.brandAccent },
     meta: { ...typography.caption, color: c.textMuted, marginTop: 4 },
     sessionId: { ...typography.caption, color: c.textMuted, marginTop: 6, fontFamily: "monospace" },
     revoke: { marginTop: space.sm, alignSelf: "flex-start" },
-    revokeText: { ...typography.bodySm, color: c.error, fontWeight: "600" },
+    revokeText: { ...typography.label, color: c.error },
     center: { flex: 1, justifyContent: "center", alignItems: "center", padding: space.xl },
     error: { ...typography.body, color: c.error, textAlign: "center", marginBottom: space.md },
-    retry: { ...typography.bodySm, color: c.brandAccent, fontWeight: "600" },
+    retry: { ...typography.label, color: c.brandAccent },
     footerBtn: {
       padding: space.md,
       borderRadius: 12,
@@ -182,7 +182,7 @@ export function ActiveSessionsScreen() {
       borderColor: c.border,
       alignItems: "center",
     },
-    footerBtnText: { ...typography.body, color: c.error, fontWeight: "600" },
+    footerBtnText: { ...typography.bodyMdStrong, color: c.error },
   });
 
   return (

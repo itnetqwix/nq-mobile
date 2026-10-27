@@ -324,8 +324,6 @@
     "activitySub": "Top-ups and payments",
     "pinSet": "PIN is set",
     "pinNotSet": "Set your wallet PIN",
-    "addFundsSecurely": "Add funds securely",
-    "addFundsSecurelySub": "Pay with debit or credit card via Stripe. Funds appear in your wallet for faster checkout.",
     "amountUsd": "Amount (USD)",
     "shortfallHint": "Add at least ${{amount}} to cover your booking.",
     "validAmount": "Enter a valid amount",
@@ -386,8 +384,6 @@
     "timezoneError": "Could not save timezone."
   },
   "faq": {
-    "heroTitle": "Help & FAQ",
-    "heroSub": "Answers to common questions about lessons, video calls, payments, and chat.",
     "askTitle": "Still need help?",
     "askSub": "Ask us on {{email}} — fill in the form below and we will email you back.",
     "topic": "Topic",
@@ -782,8 +778,6 @@
     "previewUnavailable": "Preview not available for this file."
   },
   "support": {
-    "heroTitle": "Contact NetQwix",
-    "heroSub": "Have a question about booking, lessons, payments, or your account? Our support team typically replies within one business day (Mon–Fri).",
     "tipsTitle": "Before you write",
     "tipsBody": "• Instant lessons: both sides must tap Join within 2 minutes.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
     "altTitle": "Report a Technical issue / Request a refund",
@@ -900,8 +894,6 @@
     "noInvitationsYet": "No invitations sent yet"
   },
   "transactions": {
-    "bookingHistory": "Booking history",
-    "pageSub": "Session payments and receipts. Manage your wallet from the wallet icon on Home.",
     "sessionWith": "Session with {{name}}",
     "sessionDefault": "Session",
     "emptyTitle": "No booking history",
@@ -969,7 +961,6 @@
     "remove": "Remove",
     "errorGeneric": "Something went wrong.",
     "openChatError": "Could not open chat.",
-    "pageTitle": "NQ Community",
     "pageSub": "当前 {{online}} 人在线 · {{members}} 位成员",
     "inviteFriends": "邀请",
     "statOnline": "在线",
@@ -1023,8 +1014,6 @@
     "nudgeFailed": "Could not send nudge."
   },
   "bookExpert": {
-    "heroTitle": "Book an expert",
-    "heroSub": "Browse experts, filter by sport, rating, and price — tap an expert for full profile and reviews.",
     "searchPlaceholder": "Search by name…",
     "clearSearchA11y": "Clear search",
     "openFiltersA11y": "Open filters",
@@ -1343,5 +1332,64 @@
     "emptyFilteredTitle": "没有符合条件的评价",
     "emptyFilteredBody": "换个筛选条件看看更多评价。",
     "filterStarA11y": "{{star}} 星评价：{{count}} 条"
+  },
+  "points": {
+    "balance": "积分余额",
+    "redeemHint": "将积分兑换为钱包余额。",
+    "redeemCta": "兑换 {{block}} 积分",
+    "howToEarn": "如何获得",
+    "history": "最近动态",
+    "redeemSuccessTitle": "兑换成功",
+    "redeemSuccessBody": "{{points}} 积分已兑换为钱包中的 ${{dollars}}。",
+    "errorTitle": "积分",
+    "needMore": "至少需要 {{block}} 积分才能兑换。",
+    "walletTitle": "NetQwix 积分",
+    "walletBalance": "{{balance}} 分 · {{rate}} 分 = $1",
+    "view": "查看",
+    "inviteHowTitle": "积分如何运作",
+    "inviteHowBody": "邀请、课程、评价等均可获得积分。可在积分页面兑换为钱包余额。",
+    "redeemAmount": "兑换积分",
+    "redeemMax": "最大",
+    "redeemYouGet": "您将获得 ${{dollars}} 钱包余额",
+    "redeemConfirmTitle": "兑换积分？",
+    "redeemConfirmBody": "将 {{points}} 积分兑换为钱包中的 ${{dollars}}。此操作无法撤销。",
+    "redeemConfirm": "兑换",
+    "redeemCancel": "取消",
+    "limitsToday": "今日剩余：${{dollars}} / ${{cap}}",
+    "limitsMonth": "本月剩余：${{dollars}} / ${{cap}}",
+    "loadFailed": "无法加载积分。",
+    "retry": "重试",
+    "empty": "暂无记录。完成一节课即可获得首批积分。",
+    "loadMore": "加载更多",
+    "earnedToast": "您获得了 +{{points}} 积分",
+    "tabOverview": "概览",
+    "tabHistory": "记录",
+    "milestoneTitle": "下一个里程碑",
+    "milestoneNext": "再获得 {{left}} 积分即可达到 {{target}}",
+    "milestoneDone": "您已解锁所有里程碑！",
+    "lifetime": "累计获得 {{points}} 积分",
+    "expiryWarn": "您的积分将于 {{date}} 过期。获得或兑换即可保留。",
+    "chip": "{{points}} 分",
+    "chipA11y": "打开积分",
+    "filter": {
+      "all": "全部",
+      "earned": "获得",
+      "redeemed": "兑换"
+    },
+    "label": {
+      "lesson_completed_trainee": "课程完成",
+      "lesson_completed_trainer": "课程完成（教练）",
+      "booking_completed_trainee": "预约完成",
+      "review_submitted": "已提交评价",
+      "game_plan_pdf_created": "已保存战术计划",
+      "referral_signup_referrer": "好友已加入",
+      "referral_signup_referee": "欢迎奖励",
+      "referral_first_booking_referrer": "好友的首节课",
+      "points_redeem": "已兑换至钱包",
+      "points_redeem_refund": "兑换已退回",
+      "points_expired": "积分已过期",
+      "admin_adjustment": "客服调整"
+    },
+    "unavailable": "积分功能暂时不可用。"
   }
 }

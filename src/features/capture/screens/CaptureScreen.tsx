@@ -35,7 +35,7 @@ import { Icon } from "@/components/ui";
 async function resolveFileSize(uri: string, reported?: number | null): Promise<number | undefined> {
   if (typeof reported === "number" && reported > 0) return reported;
   try {
-    const info = await FileSystem.getInfoAsync(uri, { size: true });
+    const info = await FileSystem.getInfoAsync(uri);
     if (info.exists && "size" in info && typeof info.size === "number" && info.size > 0) {
       return info.size;
     }
@@ -82,7 +82,6 @@ export function CaptureScreen() {
         marginLeft: space.sm,
         textAlign: "center",
         color: palette.brandNavy ?? palette.text,
-        fontWeight: "800",
       },
       body: {
         flex: 1,
@@ -112,7 +111,6 @@ export function CaptureScreen() {
       },
       heading: {
         ...typography.titleMd,
-        fontWeight: "800",
         color: palette.brandTextOn,
         textAlign: "center",
       },
@@ -142,7 +140,6 @@ export function CaptureScreen() {
       shutterLabel: {
         ...typography.button,
         color: palette.brandTextOn,
-        fontWeight: "700",
       },
       flashOverlay: {
         ...StyleSheet.absoluteFillObject,

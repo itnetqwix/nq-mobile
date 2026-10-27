@@ -2,14 +2,15 @@
 export const SETTINGS_SECTION_ORDER = [
   "expert",
   "account",
+  "storage",
   "security",
   "privacy",
   "friendSharing",
   "notifications",
   "appearance",
-  "storage",
   "regional",
-  "support",
+  "help",
+  "legal",
   "danger",
 ] as const;
 

@@ -14,12 +14,14 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Button,
   Card,
+  ConfirmSheet,
   FormField,
+  PasswordVisibilityToggle,
   ScreenContainer,
   SectionHeader,
 } from "../../../components/ui";
@@ -66,10 +68,10 @@ export function DeleteAccountScreen() {
         padding: space.md,
         borderRadius: 14,
         borderWidth: 1,
-        borderColor: palette.danger,
-        backgroundColor: palette.dangerSubtle,
+        borderColor: p.danger,
+        backgroundColor: p.dangerSubtle,
       },
-      warningText: { ...typography.bodySm, color: palette.dangerText, flex: 1 },
+      warningText: { ...typography.bodySm, color: p.dangerText, flex: 1 },
       reasonRow: {
         flexDirection: "row",
         flexWrap: "wrap",
@@ -109,6 +111,10 @@ export function DeleteAccountScreen() {
   const [channel, setChannel] = useState<"email" | "sms">("email");
   const [otp, setOtp] = useState<DeletionOtpStartResult | null>(null);
   const [code, setCode] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [formError, setFormError] = useState<string | undefined>();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [done, setDone] = useState<{ days: number } | null>(null);
 
   const lifecycle = useQuery({
     queryKey: LIFECYCLE_KEY,
@@ -134,20 +140,18 @@ export function DeleteAccountScreen() {
       });
     },
     onSuccess: (info) => {
+      setFormError(undefined);
       setOtp(info);
       setStage("otp");
       haptics.success?.();
     },
     onError: (err) => {
-      if ((err as Error).message === "password") {
-        Alert.alert(
-          t("deleteAccount.passwordRequiredTitle"),
-          t("deleteAccount.passwordRequiredBody")
-        );
-
-        return;
-      }
-      Alert.alert(t("deleteAccount.errorTitle"), getApiErrorMessage(err));
+      haptics.error();
+      setFormError(
+        (err as Error).message === "password"
+          ? t("deleteAccount.passwordRequiredBody")
+          : getApiErrorMessage(err)
+      );
     },
   });
 
@@ -163,23 +167,13 @@ export function DeleteAccountScreen() {
     },
     onSuccess: async (info) => {
       haptics.success?.();
-      Alert.alert(
-        t("deleteAccount.successTitle"),
-        t("deleteAccount.successBody", {
-          days: info.restoreWindowDays ?? 15,
-        }),
-        [
-          {
-            text: t("common.ok"),
-            onPress: () => {
-              void signOut();
-            },
-          },
-        ]
-      );
+      setConfirmOpen(false);
+      setDone({ days: info.restoreWindowDays ?? 15 });
     },
     onError: (err) => {
-      Alert.alert(t("deleteAccount.errorConfirmTitle"), getApiErrorMessage(err));
+      haptics.error();
+      setConfirmOpen(false);
+      setFormError(getApiErrorMessage(err));
     },
   });
 
@@ -188,13 +182,10 @@ export function DeleteAccountScreen() {
     onSuccess: () => {
       haptics.success?.();
       lifecycle.refetch();
-      Alert.alert(
-        t("deleteAccount.cancelledTitle"),
-        t("deleteAccount.cancelledBody")
-      );
     },
     onError: (err) => {
-      Alert.alert(t("deleteAccount.errorRestoreTitle"), getApiErrorMessage(err));
+      haptics.error();
+      setFormError(getApiErrorMessage(err));
     },
   });
 
@@ -203,6 +194,25 @@ export function DeleteAccountScreen() {
 
     return raw ? new Date(raw) : null;
   }, [lifecycle.data?.restoreDeadline]);
+
+  if (done) {
+    return (
+      <ScreenContainer>
+        <View style={{ flex: 1, justifyContent: "center", padding: space.lg, gap: space.md }}>
+          <View style={{ alignItems: "center", gap: space.sm }}>
+            <Icon name="checkmark-circle" size={56} color={c.brandAccent} />
+            <Text style={[styles.heading, { textAlign: "center" }]}>
+              {t("deleteAccount.successTitle")}
+            </Text>
+            <Text style={[styles.paragraph, { textAlign: "center" }]}>
+              {t("deleteAccount.successBody", { days: done.days })}
+            </Text>
+          </View>
+          <Button label={t("common.ok")} size="lg" onPress={() => void signOut()} />
+        </View>
+      </ScreenContainer>
+    );
+  }
 
   if (lifecycle.data?.pendingDeletion) {
     // Already deleted — offer to cancel the restore window.
@@ -258,12 +268,25 @@ export function DeleteAccountScreen() {
               </Text>
               <FormField
                 label={t("auth.password")}
-                secureTextEntry
+                secureTextEntry={!showPassword}
                 autoCapitalize="none"
                 autoCorrect={false}
+                textContentType="password"
+                autoComplete="current-password"
+                returnKeyType="done"
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(v) => {
+                  setPassword(v);
+                  if (formError) setFormError(undefined);
+                }}
+                error={formError}
                 required
+                trailing={
+                  <PasswordVisibilityToggle
+                    visible={showPassword}
+                    onToggle={() => setShowPassword((v) => !v)}
+                  />
+                }
               />
             </Card>
 
@@ -353,14 +376,20 @@ export function DeleteAccountScreen() {
               <FormField
                 label={t("deleteAccount.codeLabel")}
                 keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                autoComplete="sms-otp"
+                maxLength={6}
                 value={code}
-                onChangeText={setCode}
+                onChangeText={(v) => {
+                  setCode(v);
+                  if (formError) setFormError(undefined);
+                }}
+                error={formError}
                 required
               />
               <Button
                 variant="danger"
-                onPress={() => confirmMutation.mutate()}
-                loading={confirmMutation.isPending}
+                onPress={() => setConfirmOpen(true)}
                 disabled={!code.trim()}
                 label={t("deleteAccount.confirmDelete")}
               />
@@ -373,6 +402,20 @@ export function DeleteAccountScreen() {
           </>
         )}
       </ScrollView>
+      <ConfirmSheet
+        visible={confirmOpen}
+        destructive
+        busy={confirmMutation.isPending}
+        title={t("deleteAccount.finalConfirmTitle", { defaultValue: "Delete your account?" })}
+        description={t("deleteAccount.finalConfirmBody", {
+          defaultValue:
+            "Your profile will be hidden and your sessions closed. You can restore it by contacting support within 15 days.",
+        })}
+        confirmLabel={t("deleteAccount.confirmDelete")}
+        cancelLabel={t("common.cancel", { defaultValue: "Keep my account" })}
+        onConfirm={() => confirmMutation.mutate()}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </ScreenContainer>
   );
 }

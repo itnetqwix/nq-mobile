@@ -13,6 +13,10 @@
  */
 
 import React, { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../../../lib/queryKeys";
+import { fetchPointsEarnedForBooking } from "../../points/api/pointsApi";
+import { usePointsFeatures } from "../../points/hooks/usePointsFeatures";
 import {
   ActivityIndicator,
   Keyboard,
@@ -206,6 +210,9 @@ export function RatingsModal({
     })
   );
   const [submitted, setSubmitted] = useState(false);
+  const [earnedPoints, setEarnedPoints] = useState(0);
+  const queryClient = useQueryClient();
+  const pointsFeatures = usePointsFeatures();
   const [session, setSession] = useState(0);
   const [audio, setAudio] = useState(0);
   const [recommend, setRecommend] = useState(0);
@@ -270,6 +277,17 @@ export function RatingsModal({
         haptics.success();
         setSubmitted(true);
         onSubmitted?.();
+        // Points are awarded server-side right after the rating lands; give that a moment, then show the result.
+        setTimeout(() => {
+          if (!pointsFeatures.master || !pointsFeatures.earnedFeedback) return;
+          fetchPointsEarnedForBooking(bookingId)
+            .then((r) => setEarnedPoints(r?.total ?? 0))
+            .catch(() => undefined)
+            .finally(() => {
+              void queryClient.invalidateQueries({ queryKey: queryKeys.points.balance });
+              void queryClient.invalidateQueries({ queryKey: queryKeys.points.ledger });
+            });
+        }, 1500);
       } catch (err: any) {
         fail(
           err?.response?.data?.message ??
@@ -475,11 +493,17 @@ export function RatingsModal({
                         defaultValue: "Thank you for your feedback!",
                       })}
                     </Text>
+                    {earnedPoints > 0 ? (
+                      <Text style={[styles.title, { textAlign: "center", color: c.success }]}>
+                        {t("points.earnedToast", { points: earnedPoints })}
+                      </Text>
+                    ) : null}
                     <LessonSummaryCard sessionId={bookingId} />
                     <View style={[styles.row, { marginTop: space.md }]}>
                       <Pressable
                         onPress={() => {
                           setSubmitted(false);
+                          setEarnedPoints(0);
                           onClose();
                         }}
                         style={[styles.btn, styles.btnPrimary]}

@@ -298,7 +298,7 @@ function useBannerCarouselStyles() {
         alignItems: "flex-start",
         gap: space.sm,
       },
-      title: { ...typography.titleSm, flex: 1, fontWeight: "800" },
+      title: { ...typography.titleSm, flex: 1 },
       body: { ...typography.bodySm, lineHeight: 20, opacity: 0.92 },
       ctaRow: {
         flexDirection: "row",
@@ -320,7 +320,7 @@ function useBannerCarouselStyles() {
         backgroundColor: "transparent",
         paddingHorizontal: space.sm,
       },
-      ctaLabel: { ...typography.label, fontWeight: "700" },
+      ctaLabel: { ...typography.labelStrong },
     })
   );
 }

@@ -22,6 +22,8 @@ import { fetchStorageInfo } from "../../home/api/homeApi";
 import { canAccessPracticeTools } from "../../../lib/locker/toolsPack";
 import { AccountType } from "../../../constants/accountType";
 import { Icon } from "@/components/ui";
+import { PlanNudgeCard } from "../../plans/components/PlanNudgeCard";
+import { PlanSummaryCard } from "../../plans/components/PlanSummaryCard";
 
 /**
  * "More" surface — the second source of truth alongside the drawer. Both
@@ -125,6 +127,9 @@ export function MenuHomeScreen() {
         </Pressable>
       </Card>
 
+      <PlanNudgeCard surface="menu" />
+      <PlanSummaryCard index={1} />
+
       {dashboardEntries.length > 0 && (
         <Card variant="outlined" padding={0} style={styles.sectionCard}>
           <Text style={styles.sectionLabel}>{t("menu.dashboard")}</Text>
@@ -211,7 +216,7 @@ function useStyles() {
         borderWidth: 1,
         borderColor: c.dangerSubtle,
       },
-      logoutText: { fontSize: 15, fontWeight: "700", color: c.danger },
+      logoutText: { ...typography.button, color: c.danger },
     })
   );
 }

@@ -117,9 +117,8 @@ function useStyles() {
         backgroundColor: c.brandNavy,
       },
       label: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: c.textSecondary,
-        fontWeight: "600",
         textAlign: "center",
         fontSize: 11,
         lineHeight: 14,

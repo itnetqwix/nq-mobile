@@ -51,7 +51,7 @@ function useStyles() {
         paddingVertical: space.sm,
       },
       textCol: { flex: 1, minWidth: 0 },
-      title: { ...typography.subtitle, color: palette.text, fontWeight: "600" },
+      title: { ...typography.subtitle, color: palette.text },
       sub: { ...typography.caption, color: palette.textMuted, marginTop: 2 },
     })
   );

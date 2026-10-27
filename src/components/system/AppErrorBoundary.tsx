@@ -94,7 +94,7 @@ function useErrorPanelStyles() {
         backgroundColor: "rgba(255,255,255,0.96)",
         gap: space.sm,
       },
-      title: { ...typography.titleSm, fontWeight: "800", color: c.headerTitle },
+      title: { ...typography.titleSm, color: c.headerTitle },
       body: { ...typography.bodySm, color: c.textSecondary, lineHeight: 20 },
       btn: {
         alignSelf: "flex-start",
@@ -104,7 +104,7 @@ function useErrorPanelStyles() {
         borderRadius: 999,
         backgroundColor: c.primary,
       },
-      btnLabel: { ...typography.label, color: c.brandTextOn, fontWeight: "700" },
+      btnLabel: { ...typography.labelStrong, color: c.brandTextOn },
     })
   );
 }

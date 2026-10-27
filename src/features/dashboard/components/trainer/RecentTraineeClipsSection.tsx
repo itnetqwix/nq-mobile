@@ -132,7 +132,7 @@ export function RecentTraineeClipsSection({ onOpenClips }: Props) {
 function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      link: { ...typography.caption, color: palette.brandNavy, fontWeight: "700" },
+      link: { ...typography.captionStrong, color: palette.brandNavy },
       tile: { width: 112 },
       caption: { ...typography.caption, color: palette.text, marginTop: 4 },
     })

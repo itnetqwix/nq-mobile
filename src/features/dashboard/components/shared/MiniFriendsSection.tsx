@@ -112,7 +112,6 @@ function useStyles() {
       title: {
         ...typography.titleSm,
         color: palette.text,
-        fontWeight: "700",
       },
       seeAll: {
         flexDirection: "row",
@@ -120,9 +119,8 @@ function useStyles() {
         gap: 2,
       },
       seeAllText: {
-        ...typography.caption,
+        ...typography.captionStrong,
         color: palette.brandNavy,
-        fontWeight: "600",
       },
       strip: {
         gap: space.md,
@@ -161,8 +159,7 @@ function useStyles() {
         justifyContent: "center",
       },
       moreName: {
-        fontSize: 10,
-        fontWeight: "600",
+        ...typography.micro,
         color: palette.textMuted,
         textAlign: "center",
         marginTop: space.sm,
