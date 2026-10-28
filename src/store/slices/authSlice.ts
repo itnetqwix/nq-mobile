@@ -226,7 +226,16 @@ export const signInThunk = createAsyncThunk(
       }
       return result.payload;
     } catch (e) {
-      return rejectWithValue(getApiErrorMessage(e, "Sign in failed."));
+      const message = getApiErrorMessage(e, "Sign in failed.");
+      const data = (e as { data?: { retryAfterSeconds?: number; attemptsLeft?: number } })?.data;
+      if (data?.retryAfterSeconds || data?.attemptsLeft !== undefined) {
+        return rejectWithValue({
+          message,
+          retryAfterSeconds: data.retryAfterSeconds,
+          attemptsLeft: data.attemptsLeft,
+        });
+      }
+      return rejectWithValue(message);
     }
   }
 );

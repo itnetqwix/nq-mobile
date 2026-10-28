@@ -5,7 +5,7 @@ import Animated from "react-native-reanimated";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { useShake } from "../../../lib/motion/useShake";
 import { useLoader } from "../../../components/brand/LoaderProvider";
-import { Button, FormField, PasswordVisibilityToggle, Stack } from "../../../components/ui";
+import { Banner, Button, FormField, PasswordVisibilityToggle, Stack } from "../../../components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
@@ -19,6 +19,7 @@ import { promptEnableAppUnlock } from "../security/appUnlock";
 import { peekLastAuthMethod, setLastAuthMethod } from "../lib/lastAuthMethod";
 import { getRememberMe } from "../session/rememberMe";
 import { Icon } from "@/components/ui";
+import { formatLockWait, useLoginLockout } from "../hooks/useLoginLockout";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,6 +36,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
   const [emailError, setEmailError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
   const passwordRef = useRef<TextInput>(null);
+  const lockout = useLoginLockout();
 
   const { style: shakeStyle, shake } = useShake();
   const lastMethod = peekLastAuthMethod();
@@ -87,6 +89,8 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
         return;
       }
       shake();
+      // Lockout state is shown inline (banner + disabled button), not in an alert.
+      if (lockout.handleError(err)) return;
       Alert.alert(
         t("auth.signInFailed"),
         getApiErrorMessage(err, t("auth.signInFailedBody"))
@@ -215,12 +219,28 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
             <Text style={styles.rememberLabel}>{t("auth.rememberMe")}</Text>
           </Pressable>
         </View>
+        {lockout.locked ? (
+          <Banner
+            tone="danger"
+            title={t("auth.lockedTitle")}
+            description={t("auth.lockedBody", { wait: formatLockWait(lockout.remaining) })}
+          />
+        ) : lockout.attemptsLeft !== null && lockout.attemptsLeft <= 2 ? (
+          <Banner
+            tone="warning"
+            title={t("auth.attemptsLeft", { count: lockout.attemptsLeft })}
+          />
+        ) : null}
         <FadeInView index={6}>
         <Button
-          label={t("auth.signIn")}
+          label={
+            lockout.locked
+              ? t("auth.lockedCta", { wait: formatLockWait(lockout.remaining) })
+              : t("auth.signIn")
+          }
           loading={mutation.isPending}
           onPress={() => mutation.mutate()}
-          disabled={!email.trim() || !password}
+          disabled={!email.trim() || !password || lockout.locked}
           size="lg"
         />
         </FadeInView>

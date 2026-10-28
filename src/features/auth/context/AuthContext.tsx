@@ -75,6 +75,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               accountState?: string | null;
               wakeUpRequired?: boolean;
               pendingDeletion?: boolean;
+              retryAfterSeconds?: number;
+              attemptsLeft?: number;
             }
           | string
           | undefined;
@@ -86,11 +88,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           accountState?: string | null;
           wakeUpRequired?: boolean;
           pendingDeletion?: boolean;
+          retryAfterSeconds?: number;
+          attemptsLeft?: number;
         } = new Error(message);
         if (payload && typeof payload !== "string") {
           err.accountState = payload.accountState ?? null;
           err.wakeUpRequired = !!payload.wakeUpRequired;
           err.pendingDeletion = !!payload.pendingDeletion;
+          err.retryAfterSeconds = payload.retryAfterSeconds;
+          err.attemptsLeft = payload.attemptsLeft;
         }
         throw err;
       }
