@@ -66,7 +66,8 @@ export function OnboardingNavigator({ onComplete }: Props) {
     <Stack.Navigator
       initialRouteName={initialRoute}
       screenOptions={nestedStackScreenOptions({ animation: "fade" })}
-    >      <Stack.Screen name="Contact">
+    >
+      <Stack.Screen name="Contact">
         {({ navigation }) => (
           <VerifyContactScreen onDone={() => navigation.navigate("Profile")} />
         )}
