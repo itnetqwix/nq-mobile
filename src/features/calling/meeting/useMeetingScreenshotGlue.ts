@@ -184,11 +184,12 @@ export function useMeetingScreenshotGlue(args: {
       pendingScreenshotPreviewRef.current = localUri;
       setPendingScreenshotPreviewUri(localUri);
       setPendingScreenshotKey(null);
-      // Don't open the full-screen details sheet here — it blocks the lesson while the upload
-      // runs. A corner chip (MeetingSessionModals) opens it on tap.
+      // The details sheet opens straight away; the title/description can be queued while the
+      // upload finishes. The corner chip (MeetingSessionModals) reopens it if it is dismissed.
+      setScreenshotDetailsOpen(true);
       pushLocalToast({
         title: "Screenshot captured",
-        description: "Tap the thumbnail to add a description.",
+        description: "Add a description to save it to the game plan.",
         type: NOTIFICATION_TYPES.DEFAULT,
       });
     },

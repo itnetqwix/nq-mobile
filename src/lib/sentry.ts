@@ -144,6 +144,31 @@ export function recordApiFailure(info: ApiFailureInfo): void {
   });
 }
 
+export type RecordingFailureInfo = {
+  stage: "native_unavailable" | "native_start" | "native_stop" | "fallback_no_frames" | "audio_prepare";
+  message?: string;
+  code?: string;
+  data?: Record<string, unknown>;
+};
+
+/** A lesson-recording failure the UI only shows as a generic alert. Grouped by stage + native code. */
+export function recordRecordingFailure(info: RecordingFailureInfo): void {
+  if (!enabled) return;
+  Sentry.addBreadcrumb({
+    category: "recording",
+    level: "error",
+    message: `${info.stage}${info.code ? ` (${info.code})` : ""}`,
+    data: info.data,
+  });
+  Sentry.withScope((scope) => {
+    scope.setTag("recording_stage", info.stage);
+    if (info.code) scope.setTag("recording_native_code", info.code);
+    scope.setFingerprint(["recording-failure", info.stage, info.code ?? ""]);
+    scope.setContext("recording", { ...info.data, message: info.message?.slice(0, 300) });
+    Sentry.captureException(new Error(`Recording ${info.stage}: ${info.message ?? "failed"}`));
+  });
+}
+
 /** Wraps the root so touch breadcrumbs, profiling and the error boundary are attached. */
 export function wrapWithSentry<P extends Record<string, unknown>>(
   App: React.ComponentType<P>

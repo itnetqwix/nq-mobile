@@ -464,12 +464,12 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
-  const [calendarCollapsed, setCalendarCollapsed] = useState(false);
+  const [calendarCollapsed, setCalendarCollapsed] = useState(true);
 
   useEffect(() => {
     SecureStore.getItemAsync(CALENDAR_COLLAPSED_KEY)
       .then((v) => {
-        setCalendarCollapsed(parseCalendarCollapsed(v));
+        setCalendarCollapsed(v == null ? true : parseCalendarCollapsed(v));
       })
       .catch(() => undefined);
   }, []);
@@ -534,6 +534,15 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
     }
     return dates;
   }, [rawSessions, activeTab]);
+
+  const tabCounts = useMemo(
+    () => ({
+      upcoming: dedupeSessionsById(filterSessionsForStatusTab(rawSessions, "upcoming")).length,
+      completed: dedupeSessionsById(filterSessionsForStatusTab(rawSessions, "completed")).length,
+      cancelled: dedupeSessionsById(filterSessionsForStatusTab(rawSessions, "cancelled")).length,
+    }),
+    [rawSessions]
+  );
 
   const listBottomPad = useFloatingTabBarBottomInset(space.md);
 
@@ -647,6 +656,7 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
                 options={STATUS_TAB_KEYS.map((tab) => ({
                   key: tab.key,
                   label: t(tab.labelKey),
+                  badge: tabCounts[tab.key] > 0 ? tabCounts[tab.key] : undefined,
                 }))}
                 value={activeTab}
                 onChange={(key) => {
@@ -722,6 +732,7 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
       accountType,
       activeTab,
       calendarCollapsed,
+      tabCounts,
       monthAnchor,
       refetch,
       selectedDate,
@@ -874,7 +885,7 @@ function useScreenStyles() {
         justifyContent: "center",
       },
       joinHint: { textAlign: "center" },
-      dayHeading: { color: palette.textHeading, paddingTop: space.sm },
+      dayHeading: { color: palette.textHeading, paddingTop: space.md, paddingBottom: space.xxs },
     })
   );
 }

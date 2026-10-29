@@ -278,7 +278,7 @@ export function TrainerProfileModal({
   const showInstantCard = showBooking && online && canBook && !hideForMissingPin;
   const firstName = name.trim().split(/\s+/)[0] || name;
   // One instant CTA on screen: the footer's appears once the card's has scrolled away.
-  const showFooterInstant = !showInstantCard || cardCtaScrolledPast;
+  const showFooterInstant = true;
 
   const showHeroActions =
     showPeerConnect ||
@@ -403,6 +403,13 @@ export function TrainerProfileModal({
                     <PublicSocialLinksRow user={data} size="sm" style={styles.heroActionsItem} />
                   </View>
                   <View style={styles.heroCornerEnd}>
+                    {showPeerConnect && trainerId ? (
+                      <PeerConnectActions
+                        peerId={trainerId}
+                        currentUserId={currentUserId}
+                        enabled={showPeerConnect}
+                      />
+                    ) : null}
                     <FriendSocialStrip trainer={data} style={styles.heroActionsItem} />
                   </View>
                 </View>
@@ -490,20 +497,6 @@ export function TrainerProfileModal({
                 >
                   Peer view — booking is for enthusiasts. Connect below.
                 </Text>
-              ) : null}
-
-              {showHeroActions && showPeerConnect && trainerId ? (
-                <View style={styles.heroActions}>
-                  {showPeerConnect && trainerId ? (
-                    <View style={styles.heroActionsEnd}>
-                      <PeerConnectActions
-                        peerId={trainerId}
-                        currentUserId={currentUserId}
-                        enabled={showPeerConnect}
-                      />
-                    </View>
-                  ) : null}
-                </View>
               ) : null}
             </View>
 

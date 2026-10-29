@@ -18,6 +18,7 @@ import {
   HelpBubble,
   MorphRefreshHeader,
   SegmentedControl,
+  StickyCtaBar,
   TimeZoneSearchModal,
   TrainerScheduleSkeleton,
 } from "../../../components/ui";
@@ -84,6 +85,17 @@ function compare(a: string, b: string): number {
     return hour * 60 + minute;
   };
   return norm(a) - norm(b);
+}
+
+function slotMinutes(slot: Slot): number {
+  const s = parseHms(slot.start_time);
+  const e = parseHms(slot.end_time);
+  return Math.max(0, e.hour * 60 + e.minute - (s.hour * 60 + s.minute));
+}
+
+function formatHours(minutes: number): string {
+  const h = minutes / 60;
+  return Number.isInteger(h) ? `${h}h` : `${h.toFixed(1)}h`;
 }
 
 function buildDefaultDays(): DayState[] {
@@ -398,6 +410,9 @@ export function TrainerScheduleScreen() {
 
   const morph = useMorphRefreshBundle(refetch, isRefetching);
 
+  const weeklyMinutes = days.reduce((sum, d) => sum + d.slots.reduce((a, sl) => a + slotMinutes(sl), 0), 0);
+  const activeDays = days.filter((d) => d.slots.length > 0).length;
+
   if (isLoading) {
     return <TrainerScheduleSkeleton />;
   }
@@ -406,7 +421,7 @@ export function TrainerScheduleScreen() {
     <View style={styles.root}>
       <MorphRefreshHeader {...morph.headerProps} />
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: bottomPad }]}
+        contentContainerStyle={[styles.content, { paddingBottom: space.lg }]}
         scrollEnabled={!isPainting}
         onScroll={morph.onMorphScroll}
         scrollEventThrottle={morph.scrollEventThrottle}
@@ -424,8 +439,36 @@ export function TrainerScheduleScreen() {
         </Text> */}
 
         <FadeInView>
+        <View style={styles.hero}>
+          <View style={styles.heroHead}>
+            <View style={styles.heroIcon}>
+              <Icon name="calendar-outline" size={22} color={c.brandTextOn} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.heroTitle}>{t("trainerAvailability.weeklyTitle", { defaultValue: "Weekly availability" })}</Text>
+              <Text style={styles.heroSub}>
+                {t("trainerAvailability.weeklyLead", {
+                  defaultValue: "Paint or list your hours for each day. Enthusiasts book inside these windows for the next {{days}} days.",
+                  days: SCHEDULE_BOOKING_HORIZON_DAYS,
+                })}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.heroStats}>
+            <View style={styles.heroStat}>
+              <Text style={styles.heroStatValue}>{formatHours(weeklyMinutes)}</Text>
+              <Text style={styles.heroStatLabel}>{t("trainerAvailability.statHours", { defaultValue: "per week" })}</Text>
+            </View>
+            <View style={[styles.heroStat, styles.heroStatDivider]}>
+              <Text style={styles.heroStatValue}>{activeDays}/7</Text>
+              <Text style={styles.heroStatLabel}>{t("trainerAvailability.statDays", { defaultValue: "days open" })}</Text>
+            </View>
+          </View>
+        </View>
+
         <View style={styles.tzCard}>
           <View style={styles.tzTitleRow}>
+            <Icon name="globe-outline" size={18} color={c.brandNavy} />
             <Text style={styles.tzTitle}>{t("trainerAvailability.timezoneTitle")}</Text>
             <HelpBubble
               topic={t("help.slotLength.topic", { defaultValue: "Slot length & timezone" })}
@@ -435,14 +478,12 @@ export function TrainerScheduleScreen() {
               })}
             </HelpBubble>
           </View>
-          <Text style={styles.tzHint}>{t("trainerAvailability.timezoneSubtitle")}</Text>
           <Pressable
             onPress={() => setTzModalOpen(true)}
             style={styles.tzChip}
             accessibilityRole="button"
             accessibilityLabel={t("trainerAvailability.timezoneTitle")}
           >
-            <Icon name="globe-outline" size={18} color={c.brandNavy} />
             <Text style={styles.tzChipText} numberOfLines={2}>
               {profileTz}
             </Text>
@@ -455,18 +496,10 @@ export function TrainerScheduleScreen() {
               loading={tzBusy}
               disabled={tzBusy}
               onPress={() => void saveTimezoneOnly()}
-              style={{ marginTop: space.sm }}
             />
           ) : null}
         </View>
         </FadeInView>
-
-        <Text style={styles.lead}>
-          {t("trainerAvailability.weeklyLead", {
-            defaultValue: "Paint or list your hours for each day. Enthusiasts book inside these windows for the next {{days}} days.",
-            days: SCHEDULE_BOOKING_HORIZON_DAYS,
-          })}
-        </Text>
 
         <SegmentedControl
           options={[
@@ -485,9 +518,18 @@ export function TrainerScheduleScreen() {
           />
         ) : (
           days.map((d, dayIdx) => (
-          <View key={d.day} style={styles.dayCard}>
+          <View key={d.day} style={[styles.dayCard, d.slots.length > 0 && styles.dayCardActive]}>
             <View style={styles.dayHeader}>
-              <Text style={styles.dayTitle}>{d.day}</Text>
+              <View style={styles.dayTitleWrap}>
+                <Text style={styles.dayTitle}>{d.day}</Text>
+                {d.slots.length > 0 ? (
+                  <View style={styles.dayBadge}>
+                    <Text style={styles.dayBadgeText}>
+                      {formatHours(d.slots.reduce((a, sl) => a + slotMinutes(sl), 0))}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
               <View style={styles.dayHeaderActions}>
                 {d.slots.length > 0 ? (
                   <Pressable
@@ -545,15 +587,16 @@ export function TrainerScheduleScreen() {
         ))
         )}
 
-        <Button
-          label={dirty ? t("trainerAvailability.saveSchedule") : t("trainerAvailability.upToDate")}
-          leftIcon="save-outline"
-          loading={saveMutation.isPending}
-          disabled={!dirty || saveMutation.isPending}
-          onPress={() => saveMutation.mutate()}
-          style={{ marginTop: space.sm }}
-        />
       </ScrollView>
+
+      <StickyCtaBar
+        summaryLabel={t("trainerAvailability.statHours", { defaultValue: "per week" })}
+        summaryValue={formatHours(weeklyMinutes)}
+        primaryLabel={dirty ? t("trainerAvailability.saveSchedule") : t("trainerAvailability.upToDate")}
+        loading={saveMutation.isPending}
+        disabled={!dirty || saveMutation.isPending}
+        onPrimaryPress={() => saveMutation.mutate()}
+      />
 
       {editing && (
         <TimePickerModal
@@ -592,13 +635,44 @@ function useStyles() {
       content: { padding: space.md, gap: space.md, paddingBottom: space.xl * 2 },
       lead: { ...typography.bodySm, color: c.textMuted },
 
+      hero: {
+        backgroundColor: c.brandHero,
+        borderRadius: radii.xl,
+        overflow: "hidden",
+      },
+      heroHead: { flexDirection: "row", gap: space.smd, padding: space.md },
+      heroIcon: {
+        width: 44,
+        height: 44,
+        borderRadius: radii.lg,
+        backgroundColor: c.brandHeroTint,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      heroTitle: { ...typography.titleMd, color: c.brandTextOn },
+      heroSub: { ...typography.bodySm, color: c.brandTextOn, opacity: 0.75, marginTop: space.xxs },
+      heroStats: { flexDirection: "row", backgroundColor: c.brandHeroTint },
+      heroStat: { flex: 1, alignItems: "center", paddingVertical: space.smd, gap: space.xxs },
+      heroStatDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: "rgba(255,255,255,0.25)" },
+      heroStatValue: { ...typography.titleMd, color: c.brandTextOn },
+      heroStatLabel: { ...typography.caption, color: c.brandTextOn, opacity: 0.8 },
+      dayTitleWrap: { flexDirection: "row", alignItems: "center", gap: space.sm },
+      dayBadge: {
+        backgroundColor: c.brandSubtle,
+        borderRadius: radii.pill,
+        paddingHorizontal: space.sm,
+        paddingVertical: 2,
+      },
+      dayBadgeText: { ...typography.captionStrong, color: c.brandNavy },
+      dayCardActive: { borderLeftWidth: 4, borderLeftColor: c.brandAccent },
       tzCard: {
         backgroundColor: c.surfaceElevated,
         borderRadius: radii.xl,
         padding: space.md,
-        borderWidth: 1,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: c.border,
         gap: space.sm,
+        marginTop: space.md,
       },
       tzTitle: { ...typography.titleSm, color: c.brandNavy },
       tzTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },

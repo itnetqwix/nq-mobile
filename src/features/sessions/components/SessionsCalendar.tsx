@@ -114,6 +114,7 @@ export function SessionsCalendar({
         </Pressable>
       </View>
 
+      {!collapsed ? (
       <View style={styles.quickRow}>
         <Pressable
           style={[styles.quickPill, !selectedDate && styles.quickPillActive]}
@@ -138,6 +139,7 @@ export function SessionsCalendar({
           </Text>
         </Pressable>
       </View>
+      ) : null}
 
       {!collapsed ? (
         <>

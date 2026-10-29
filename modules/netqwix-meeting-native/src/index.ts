@@ -224,6 +224,26 @@ export type NativeLessonRecordOptions = {
 
 export type NativeLessonRecordStart = "ok" | "declined" | "failed";
 
+export type NativeRecordFailure = { stage: "start" | "stop"; code?: string; message: string };
+
+let lastNativeRecordFailure: NativeRecordFailure | null = null;
+
+/** Why the last native start/stop failed (those calls swallow errors and return "failed"/null). */
+export function takeLastNativeRecordFailure(): NativeRecordFailure | null {
+  const f = lastNativeRecordFailure;
+  lastNativeRecordFailure = null;
+  return f;
+}
+
+function noteNativeFailure(stage: "start" | "stop", e: unknown): void {
+  const err = e as { code?: string; message?: string } | null;
+  lastNativeRecordFailure = {
+    stage,
+    code: err?.code,
+    message: err?.message ?? String(e),
+  };
+}
+
 /**
  * Start OS-backed in-app screen record for Plus+ lessons.
  * Pair with stopNativeLessonRecord. "declined" = user refused the OS prompt
@@ -248,6 +268,7 @@ export async function startNativeLessonRecord(
     if (err?.code === "E_CONSENT" || err?.message?.includes("E_CONSENT")) {
       return "declined";
     }
+    noteNativeFailure("start", e);
     if (__DEV__) {
       // eslint-disable-next-line no-console
       console.warn("[startNativeLessonRecord] failed", e);
@@ -262,6 +283,7 @@ export async function stopNativeLessonRecord(): Promise<string | null> {
     const uri = await native.stopNativeLessonRecord();
     return uri || null;
   } catch (e) {
+    noteNativeFailure("stop", e);
     if (__DEV__) {
       // eslint-disable-next-line no-console
       console.warn("[stopNativeLessonRecord] failed", e);

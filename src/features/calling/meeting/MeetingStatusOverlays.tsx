@@ -111,6 +111,7 @@ export function MeetingStatusOverlays({
         <MeetingJoinBanner
           message={readinessBanner}
           variant="info"
+          loading
           topOffset={readinessTop}
         />
       ) : null}
@@ -119,6 +120,10 @@ export function MeetingStatusOverlays({
         <MeetingJoinBanner
           message={meetingStatusBanner!.message}
           variant={meetingStatusBanner!.variant}
+          loading={
+            meetingStatusBanner!.variant === "info" &&
+            /waiting|joining|connecting/i.test(meetingStatusBanner!.message)
+          }
           topOffset={joinBannerTop}
           onDismiss={() => setStatusBannerDismissed(true)}
         />

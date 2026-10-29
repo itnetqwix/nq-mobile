@@ -1,11 +1,13 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { meetingTheme } from "../meetingTheme";
 import { Icon } from "@/components/ui";
 
 type Props = {
   message: string;
   variant?: "info" | "success" | "warning";
+  /** Progress states ("Loading videos…", "Waiting for …"): spinner instead of a status icon. */
+  loading?: boolean;
   onDismiss?: () => void;
   topOffset?: number;
 };
@@ -13,6 +15,7 @@ type Props = {
 export function MeetingJoinBanner({
   message,
   variant = "info",
+  loading = false,
   onDismiss,
   topOffset = 56,
 }: Props) {
@@ -24,24 +27,30 @@ export function MeetingJoinBanner({
           variant === "success" && styles.cardSuccess,
           variant === "warning" && styles.cardWarning,
         ]}
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
       >
-        <Icon
-          name={
-            variant === "success"
-              ? "checkmark-circle"
-              : variant === "warning"
-                ? "alert-circle-outline"
-                : "people-outline"
-          }
-          size={18}
-          color={
-            variant === "success"
-              ? meetingTheme.success
-              : variant === "warning"
-                ? meetingTheme.joinBannerWarning
-                : meetingTheme.navy
-          }
-        />
+        {loading ? (
+          <ActivityIndicator size="small" color={meetingTheme.navy} />
+        ) : (
+          <Icon
+            name={
+              variant === "success"
+                ? "checkmark-circle"
+                : variant === "warning"
+                  ? "alert-circle-outline"
+                  : "people-outline"
+            }
+            size={18}
+            color={
+              variant === "success"
+                ? meetingTheme.success
+                : variant === "warning"
+                  ? meetingTheme.joinBannerWarning
+                  : meetingTheme.navy
+            }
+          />
+        )}
         <Text style={styles.text}>{message}</Text>
         {onDismiss ? (
           <Pressable onPress={onDismiss} hitSlop={8} accessibilityLabel="Dismiss">
@@ -56,18 +65,20 @@ export function MeetingJoinBanner({
 const styles = StyleSheet.create({
   wrap: {
     position: "absolute",
-    left: 12,
-    right: 12,
+    left: 16,
+    right: 16,
     zIndex: 55,
     elevation: 8,
+    alignItems: "center",
   },
   card: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    gap: 10,
+    maxWidth: 420,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 999,
     backgroundColor: meetingTheme.surfaceElevated,
     borderWidth: 1,
     borderColor: meetingTheme.border,
@@ -85,8 +96,9 @@ const styles = StyleSheet.create({
     backgroundColor: meetingTheme.joinBannerWarningBg,
   },
   text: {
-    flex: 1,
+    flexShrink: 1,
     fontSize: 13,
+    fontWeight: "600",
     color: meetingTheme.text,
     lineHeight: 18,
   },

@@ -4082,7 +4082,7 @@
     "extensionNotice": "Enthusiast added +{{minutes}} min to this lesson",
     "recordingConsent": {
       "title": "Record this lesson?",
-      "joinBody": "Your plan includes private recording{{quality}} of this lesson screen and both voices, saved only to your locker. Start now or tap Record anytime later.",
+      "joinBody": "Your plan includes private recording{{quality}} of this lesson screen and both voices, saved only to your locker. Your iPhone will ask once to confirm screen recording — choose Record. Start now or tap Record anytime later.",
       "startBody": "Records this lesson screen and both voices to your private locker{{quality}}; your partner sees a REC badge but can't open it. Your phone may show a recording indicator — that's NetQwix.",
       "notNow": "Not now",
       "yesRecord": "Yes, record",

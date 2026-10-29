@@ -17,6 +17,10 @@ enum NativeLessonScreenRecorder {
   private static var wroteVideoSample = false
   private static var accepting = false
   private static var ownedCapture = false
+  /// Why no video frame was written, surfaced in the stop() error so it reaches Sentry.
+  private static var videoSamplesSeen = 0
+  private static var videoSamplesDropped = 0
+  private static var lastWriterIssue: String?
 
   static var isOwnedCapture: Bool {
     writerQueue.sync { ownedCapture }
@@ -146,9 +150,13 @@ enum NativeLessonScreenRecorder {
     var writer: AVAssetWriter?
     var url: URL?
     var hadVideoSample = false
+    var diagnostics = ""
     writerQueue.sync {
       accepting = false
       hadVideoSample = wroteVideoSample
+      diagnostics = "video_seen=\(videoSamplesSeen) dropped=\(videoSamplesDropped) "
+        + "session_started=\(sessionStarted) writer_status=\(assetWriter?.status.rawValue ?? -1) "
+        + "issue=\(lastWriterIssue ?? "none")"
       if sessionStarted, let w = assetWriter, w.status == .writing {
         videoInput?.markAsFinished()
         appAudioInput?.markAsFinished()
@@ -168,7 +176,7 @@ enum NativeLessonScreenRecorder {
       throw stopError ?? NSError(
         domain: "NetQwixMeeting",
         code: 3,
-        userInfo: [NSLocalizedDescriptionKey: "No recording captured"]
+        userInfo: [NSLocalizedDescriptionKey: "No recording captured (\(diagnostics))"]
       )
     }
 
@@ -205,13 +213,20 @@ enum NativeLessonScreenRecorder {
 
   /// Runs on writerQueue.
   private static func append(_ sample: CMSampleBuffer, type: RPSampleBufferType) {
-    guard accepting,
-          let writer = assetWriter,
-          writer.status != .failed,
-          CMSampleBufferDataIsReady(sample) else { return }
+    guard accepting, let writer = assetWriter else { return }
+    if type == .video { videoSamplesSeen += 1 }
+    if writer.status == .failed {
+      lastWriterIssue = "writer failed: \(writer.error?.localizedDescription ?? "unknown")"
+      return
+    }
+    guard CMSampleBufferDataIsReady(sample) else { return }
     if !sessionStarted {
       // Open the take on the first video frame, not a stray audio buffer.
-      guard type == .video, writer.startWriting() else { return }
+      guard type == .video else { return }
+      guard writer.startWriting() else {
+        lastWriterIssue = "startWriting failed: \(writer.error?.localizedDescription ?? "unknown")"
+        return
+      }
       writer.startSession(atSourceTime: CMSampleBufferGetPresentationTimeStamp(sample))
       sessionStarted = true
     }
@@ -222,10 +237,18 @@ enum NativeLessonScreenRecorder {
     case .audioMic: input = micAudioInput
     @unknown default: input = nil
     }
-    if let input, input.isReadyForMoreMediaData, input.append(sample) {
+    guard let input else { return }
+    guard input.isReadyForMoreMediaData else {
+      if type == .video { videoSamplesDropped += 1 }
+      return
+    }
+    if input.append(sample) {
       if type == .video {
         wroteVideoSample = true
       }
+    } else if type == .video {
+      videoSamplesDropped += 1
+      lastWriterIssue = "append failed: \(writer.error?.localizedDescription ?? "unknown") status=\(writer.status.rawValue)"
     }
   }
 
@@ -318,5 +341,8 @@ enum NativeLessonScreenRecorder {
     outputURL = nil
     sessionStarted = false
     wroteVideoSample = false
+    videoSamplesSeen = 0
+    videoSamplesDropped = 0
+    lastWriterIssue = nil
   }
 }

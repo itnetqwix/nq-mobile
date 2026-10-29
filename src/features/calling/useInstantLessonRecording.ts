@@ -14,7 +14,9 @@ import {
   isNativeLessonRecordAvailable,
   startNativeLessonRecord,
   stopNativeLessonRecord,
+  takeLastNativeRecordFailure,
 } from "netqwix-meeting-native";
+import { recordRecordingFailure } from "../../lib/sentry";
 import {
   startInstantLessonAudioCapture,
   type InstantRecordingCaptureHandle,
@@ -477,8 +479,17 @@ export function useInstantLessonRecording({
         );
         return;
       }
+      // Judge this take by its own duration. The shared start ref can already
+      // belong to the next take (auto-restart while this one was finalizing),
+      // which made a full-length session read as "too short".
       const started = captureStartedAtRef.current;
-      if (started && Date.now() - started < 3000) {
+      const takeMs =
+        typeof durationSeconds === "number"
+          ? durationSeconds * 1000
+          : started
+            ? Date.now() - started
+            : null;
+      if (takeMs !== null && takeMs < 3000) {
         if (!silent) Alert.alert("Recording", "Recording was too short to save.");
         return;
       }
@@ -667,6 +678,15 @@ export function useInstantLessonRecording({
               }
             })
             .catch(() => undefined);
+          const stopFailure = takeLastNativeRecordFailure();
+          // eslint-disable-next-line no-console
+          console.warn("[recording] nothing to save", { stopFailure, frames: frames.length });
+          recordRecordingFailure({
+            stage: stopFailure ? "native_stop" : "fallback_no_frames",
+            code: stopFailure?.code,
+            message: stopFailure?.message ?? "No native file and fewer than 2 fallback frames",
+            data: { frames: frames.length, duration_s: durationSeconds, platform: Platform.OS },
+          });
           setUploadError("Could not save the screen recording file.");
           if (!silent) {
             Alert.alert(
@@ -1027,13 +1047,37 @@ export function useInstantLessonRecording({
       }
 
       // Prefer OS-backed screen record for all Plus+ when the native module is ready.
-      if (nativeRecordAllowedRef.current && isNativeLessonRecordAvailable()) {
+      const nativeAvailable = isNativeLessonRecordAvailable();
+      if (nativeRecordAllowedRef.current && !nativeAvailable) {
+        // Falling back to view-shot sampling, which cannot capture WebRTC video.
+        // eslint-disable-next-line no-console
+        console.warn("[recording] native recorder unavailable — using view-shot fallback", {
+          platform: Platform.OS,
+        });
+        recordRecordingFailure({
+          stage: "native_unavailable",
+          message: "Native lesson recorder reported unavailable",
+          data: { platform: Platform.OS, os_version: String(Platform.Version) },
+        });
+      }
+      if (nativeRecordAllowedRef.current && nativeAvailable) {
         const nativeStart = await startNativeLessonRecord({
           width: size.width,
           height: size.height > 0 ? size.height : size.width,
           bitrate: size.bitrate > 0 ? size.bitrate : 2_000_000,
           fps: size.fps > 0 ? size.fps : 24,
         });
+        if (nativeStart === "failed") {
+          const failure = takeLastNativeRecordFailure();
+          // eslint-disable-next-line no-console
+          console.warn("[recording] native start failed — using view-shot fallback", failure);
+          recordRecordingFailure({
+            stage: "native_start",
+            code: failure?.code,
+            message: failure?.message,
+            data: { platform: Platform.OS, os_version: String(Platform.Version) },
+          });
+        }
         if (nativeStart === "declined") {
           // User said no to the OS prompt — no silent fallback, no auto-retry.
           recordingDeclinedRef.current = true;
@@ -1228,6 +1272,10 @@ export function useInstantLessonRecording({
   const autoStartFromJoinOptIn = useCallback(
     async (opts?: { manual?: boolean }) => {
       joinConsentAcceptedRef.current = true;
+      // Every start path (join modal, Record button, retry) uses up the auto-start.
+      // Otherwise ending the take (Leave, Stop) re-runs the auto-start effect and
+      // iOS shows its screen-recording prompt again.
+      autoStartArmedRef.current = true;
       void postRecordingConsent({ sessions: sessionId, accept: true }).catch(
         () => {}
       );

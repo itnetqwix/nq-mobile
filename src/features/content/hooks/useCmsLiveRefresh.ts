@@ -28,7 +28,13 @@ export function useCmsLiveRefresh(enabled = true) {
     if (!manifest?.content_version) return;
     const v = manifest.content_version;
     if (lastVersion.current != null && lastVersion.current !== v) {
-      void queryClient.refetchQueries({ queryKey: queryKeys.content.all, type: "active" });
+      // Skip the manifest itself: refetching it returns the version we just
+      // saw, and a drifting version would otherwise feed back into this effect.
+      void queryClient.refetchQueries({
+        queryKey: queryKeys.content.all,
+        type: "active",
+        predicate: (q) => q.queryKey[1] !== "cmsManifest",
+      });
     }
     lastVersion.current = v;
   }, [manifest?.content_version, queryClient]);
