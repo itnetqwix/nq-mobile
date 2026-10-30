@@ -25,7 +25,7 @@ export function LockerBrandFooter() {
       </Text>
       <Text style={styles.sub}>
         {t("locker.brandFooterSub", {
-          defaultValue: "Clips, game plans & session assets — synced across devices.",
+          defaultValue: "Clips, game plans & session assets, synced across devices.",
         })}
       </Text>
 
