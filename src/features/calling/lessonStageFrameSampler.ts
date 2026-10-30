@@ -72,6 +72,14 @@ export function startLessonStageFrameSampler(
   // frame count; upgrade path is a native continuous encoder.
   let capturing = false;
   let flushing = false;
+  // A live WebRTC video view often screenshots as blank, so every capture is
+  // rejected. After a run of empties, probe once a second instead of 10x/s: the
+  // storm of failed view-shots costs CPU/memory mid-call, and we still recover
+  // as soon as a real frame comes back.
+  const BLANK_STREAK_BACKOFF = 30;
+  const BLANK_BACKOFF_EVERY = 10;
+  let blankStreak = 0;
+  let backoffTick = 0;
 
   const flushSegmentIfNeeded = async (force = false) => {
     if (flushing || !opts?.onSegment) return;
@@ -97,6 +105,10 @@ export function startLessonStageFrameSampler(
 
   const tick = async () => {
     if (stopped || paused || capturing) return;
+    if (blankStreak >= BLANK_STREAK_BACKOFF) {
+      backoffTick = (backoffTick + 1) % BLANK_BACKOFF_EVERY;
+      if (backoffTick !== 0) return;
+    }
     capturing = true;
     try {
       if (totalCaptured >= maxFrames) {
@@ -111,6 +123,15 @@ export function startLessonStageFrameSampler(
         uri = await captureFrame();
       } catch {
         uri = null;
+      }
+      if (!uri) {
+        blankStreak += 1;
+        if (blankStreak === BLANK_STREAK_BACKOFF) {
+          // eslint-disable-next-line no-console
+          console.warn("[recording] frame sampler: captures keep coming back blank — backing off");
+        }
+      } else {
+        blankStreak = 0;
       }
       if (uri && !stopped) {
         frames.push(uri);

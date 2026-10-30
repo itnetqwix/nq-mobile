@@ -336,6 +336,7 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                 p.freezePeerVisuals || !p.remoteStream || p.remoteCameraOff
               }
               freezePeerVisuals={!!p.freezePeerVisuals}
+              isTrainer={p.isTrainer}
               localStreamOffHint={p.localStreamOffHint}
               localLabel="You"
               remoteLabel={p.peerDisplayName}

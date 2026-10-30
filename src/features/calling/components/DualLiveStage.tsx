@@ -1,7 +1,6 @@
 /**
- * Live WebRTC layout — full-screen remote video with a synced draggable local PIP.
- * Trainer drag/hide emits MEETING_TILE_LAYOUT (normalized nx/ny) so iOS ↔ Android
- * trainees mirror the same corner placement across screen sizes.
+ * Live WebRTC layout — half screen trainer (top), half screen trainee (bottom).
+ * Camera PIPs only appear in clip mode (see DualVideoStrip).
  */
 
 import React, { useMemo } from "react";
@@ -51,6 +50,8 @@ type Props = {
   /** When true, disables drag. Live stage keeps this false for both roles. */
   pipDragDisabled?: boolean;
   freezePeerVisuals?: boolean;
+  /** Trainer's tile sits on top half; trainee's on the bottom half. */
+  isTrainer?: boolean;
 };
 
 export function DualLiveStage({
@@ -77,6 +78,7 @@ export function DualLiveStage({
   onLocalPipRestore,
   pipDragDisabled = false,
   freezePeerVisuals = false,
+  isTrainer = false,
 }: Props) {
   const { width: winW, height: winH } = useWindowDimensions();
   // Never skip self PIP — layout may not have measured meetingBounds yet.
@@ -99,10 +101,35 @@ export function DualLiveStage({
   const remoteOff = !!remoteStreamOff || freezePeerVisuals;
   const localOff = !!localStreamOff || freezePeerVisuals;
 
-  return (
-    <View style={styles.root}>
+  // Default live layout: half screen each, trainer on top, trainee below.
+  // Clip mode keeps cameras as small PIPs (DualVideoStrip), so this only
+  // covers the no-clips case.
+  const localTile = (
+    <View key="local" style={styles.half}>
       <Pressable
-        style={styles.remotePressable}
+        style={StyleSheet.absoluteFill}
+        onPress={onSelectLocal}
+        disabled={!onSelectLocal || freezePeerVisuals}
+        accessibilityLabel={localLabel}
+      >
+        <UserBox
+          user={localUser}
+          stream={localStream}
+          isStreamOff={localOff}
+          streamOffHint={localStreamOffHint}
+          muted
+          fallbackLabel={localLabel}
+          style={styles.fill}
+          zOrder={2}
+        />
+      </Pressable>
+      <Text style={styles.nameTag}>{localLabel}</Text>
+    </View>
+  );
+  const remoteTile = (
+    <View key="remote" style={styles.half}>
+      <Pressable
+        style={StyleSheet.absoluteFill}
         onPress={onSelectRemote}
         disabled={!onSelectRemote || freezePeerVisuals}
         accessibilityLabel={remoteLabel}
@@ -112,42 +139,19 @@ export function DualLiveStage({
           stream={remoteStream}
           isStreamOff={remoteOff}
           fallbackLabel={remoteLabel}
-          style={styles.remoteFill}
+          style={styles.fill}
           // Above LiveVideoCaptureHost (zOrder 0) — Android SurfaceViews ignore View zIndex.
           zOrder={1}
         />
       </Pressable>
-      <Text style={[styles.nameTag, styles.nameTagRemote]}>{remoteLabel}</Text>
+      <Text style={styles.nameTag}>{remoteLabel}</Text>
+    </View>
+  );
 
-      <DraggableVideoPip
-        tileId="local"
-        user={localUser}
-        stream={localStream}
-        isStreamOff={localOff}
-        streamOffHint={localStreamOffHint}
-        muted
-        fallbackLabel={localLabel}
-        bounds={pipBounds}
-        safeTop={safeTop}
-        pipReservedBottom={pipReservedBottom}
-        position={pipPosition}
-        isHidden={localPipHidden || freezePeerVisuals}
-        hiddenEdge={localPipHiddenEdge}
-        tabLabel={localLabel}
-        width={pipW}
-        height={pipH}
-        disabled={pipDragDisabled || freezePeerVisuals}
-        focusOnTap={!!onSelectLocal && !freezePeerVisuals}
-        onFocus={onSelectLocal}
-        onPositionChange={(pos) => onLocalPipPositionChange?.(pos)}
-        onHide={(edge, last) => onLocalPipHide?.(edge, last)}
-        onRestore={() => onLocalPipRestore?.()}
-        onToggleHidden={() =>
-          onLocalPipHide?.(localPipHiddenEdge, pipPosition)
-        }
-        zIndex={52}
-        rtcZOrder={2}
-      />
+  return (
+    <View style={styles.root}>
+      {isTrainer ? [localTile, remoteTile] : [remoteTile, localTile]}
+      <View pointerEvents="none" style={styles.divider} />
       {freezePeerVisuals ? (
         <View pointerEvents="none" style={styles.stageBlackout} />
       ) : null}
@@ -158,37 +162,43 @@ export function DualLiveStage({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    flexDirection: "column",
     backgroundColor: meetingTheme.videoPlaceholder,
     borderRadius: 0,
     overflow: "hidden",
   },
-  remotePressable: {
-    ...StyleSheet.absoluteFillObject,
+  half: {
+    flex: 1,
+    overflow: "hidden",
+  },
+  fill: {
+    flex: 1,
+    borderRadius: 0,
+    borderWidth: 0,
+  },
+  divider: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: "50%",
+    height: 2,
+    marginTop: -1,
+    backgroundColor: "rgba(0,0,0,0.6)",
   },
   stageBlackout: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "#000",
     zIndex: 200,
   },
-  remoteFill: {
-    flex: 1,
-    borderRadius: 0,
-    borderWidth: 0,
-  },
   nameTag: {
     position: "absolute",
-    bottom: 5,
-    left: 7,
+    bottom: 10,
+    left: 14,
     color: "rgba(255,255,255,0.92)",
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: "700",
     textShadowColor: "rgba(0,0,0,0.7)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
-  },
-  nameTagRemote: {
-    bottom: 14,
-    left: 14,
-    fontSize: 13,
   },
 });
