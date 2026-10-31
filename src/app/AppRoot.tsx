@@ -49,8 +49,12 @@ import { TourProvider } from "../features/onboarding/tour";
 import i18n from "../i18n";
 import { normalizeAppLocale } from "../i18n/languages";
 import { loadPersistedAppLocale } from "../i18n/localeStorage";
-import { initMobileLogRocket } from "../lib/logrocket";
-import { initMobileClarity } from "../lib/clarity";
+import { initMobileLogRocket, setLogRocketLiveLessonActive } from "../lib/logrocket";
+import {
+  setLiveLessonActiveListener,
+  setLiveLessonMemoryReader,
+} from "../features/calling/liveLessonCrashContext";
+import { readNativeMemoryStats } from "netqwix-meeting-native";
 import { initMobileSentry } from "../lib/sentry";
 import { queryKeys } from "../lib/queryKeys";
 import { StoreProvider } from "../store/StoreProvider";
@@ -61,7 +65,6 @@ import { LazyStripeProvider } from "./LazyStripeProvider";
 import { PlanSheetProvider } from "../features/plans/PlanSheetContext";
 import { DeferredNavigation } from "./DeferredNavigation";
 import { LogRocketAuthBridge } from "./LogRocketAuthBridge";
-import { ClarityAuthBridge } from "./ClarityAuthBridge";
 import { PostBootBridges } from "./PostBootBridges";
 import { ChatNotificationBridge } from "../features/notifications/ChatNotificationBridge";
 import { ChatBadgeBridge } from "../features/notifications/ChatBadgeBridge";
@@ -103,8 +106,19 @@ export function AppRoot() {
   useEffect(() => {
     return whenSplashCalm(() => {
       initMobileLogRocket();
-      initMobileClarity();
     });
+  }, []);
+
+  // LogRocket's screen capture stays paused while a lesson is live.
+  useEffect(() => {
+    setLiveLessonMemoryReader(readNativeMemoryStats);
+    setLiveLessonActiveListener((active) => {
+      setLogRocketLiveLessonActive(active);
+    });
+    return () => {
+      setLiveLessonActiveListener(null);
+      setLiveLessonMemoryReader(null);
+    };
   }, []);
 
   useEffect(() => {
@@ -208,7 +222,6 @@ export function AppRoot() {
                               <DeferredNavigation />
                               <PostBootBridges />
                               <LogRocketAuthBridge />
-                              <ClarityAuthBridge />
                             </TourProvider>
                             </CoachMarkProvider>
                             </PlanSheetProvider>

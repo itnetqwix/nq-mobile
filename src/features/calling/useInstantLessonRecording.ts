@@ -123,6 +123,13 @@ type Args = {
 /** Safety-net sampler cadence while the native recorder owns the take. */
 const SAFETY_NET_FRAME_INTERVAL_MS = 1_000;
 
+/**
+ * Join opt-in answer per lesson. The hook is rebuilt when the meeting screen
+ * remounts (reconnect, return from background), and its own refs reset with it —
+ * which re-showed "Record this lesson?" mid-lesson after consent was already given.
+ */
+const joinAnswerByLesson = new Map<string, "accepted" | "declined">();
+
 export function useInstantLessonRecording({
   socket,
   sessionId,
@@ -900,7 +907,8 @@ export function useInstantLessonRecording({
 
   useEffect(() => {
     if (lessonTimerStatus === "ended" && startedRef.current) {
-      void finalizeAndUpload();
+      // Automatic: failures go to Sentry and the upload pill, never a blocking alert.
+      void finalizeAndUpload({ silent: true });
     }
   }, [finalizeAndUpload, lessonTimerStatus]);
 
@@ -919,7 +927,8 @@ export function useInstantLessonRecording({
       // iOS: the take ends here; start a fresh one when the lesson is
       // foregrounded again so the rest of the lesson is not lost.
       restartOnForegroundRef.current = true;
-      void finalizeAndUpload();
+      // Automatic (backgrounding, PiP): an alert here lands in the middle of the lesson.
+      void finalizeAndUpload({ silent: true });
     });
     return () => sub.remove();
   }, [finalizeAndUpload, localRecordingLive]);
@@ -942,17 +951,29 @@ export function useInstantLessonRecording({
   finalizeAndUploadRef.current = finalizeAndUpload;
   useEffect(
     () => () => {
-      if (startedRef.current) void finalizeAndUploadRef.current();
+      // Unmount (reconnect, navigation): nobody is looking at this screen any more.
+      if (startedRef.current) void finalizeAndUploadRef.current({ silent: true });
     },
     []
   );
 
   useEffect(() => {
     if (joinPromptShownRef.current) return;
+    const answered = sessionId ? joinAnswerByLesson.get(sessionId) : undefined;
+    if (answered) {
+      joinPromptShownRef.current = true;
+      if (answered === "accepted") {
+        joinConsentAcceptedRef.current = true;
+      } else {
+        recordingDeclinedRef.current = true;
+        autoStartArmedRef.current = true;
+      }
+      return;
+    }
     if (!canRecord || !bothInLesson) return;
     joinPromptShownRef.current = true;
     setJoinOptInOpen(true);
-  }, [bothInLesson, canRecord]);
+  }, [bothInLesson, canRecord, sessionId]);
 
   const clearAutoRetryTimer = useCallback(() => {
     if (autoRetryTimerRef.current) {
@@ -1094,27 +1115,32 @@ export function useInstantLessonRecording({
           nativeRecordActiveRef.current = true;
           captureModeRef.current = "native_screen";
           setCaptureMode("native_screen");
-          // Keep a lightweight fallback in case native capture stops without
-          // producing a finalized file on a device or OS build.
-          startStageSamplerIfNeeded(size.fps, { safetyNet: true });
-          // Safety-net mic capture: native screen-record already captures its
-          // own audio, so this handle sits unused unless stopNativeLessonRecord()
-          // fails to return a file — then the frame-based fallback below needs
-          // an audio track instead of silently shipping a silent video. Reuses
-          // the same mic path already proven during live calls on the manual
-          // (non-native) record flow.
-          try {
-            const audioStart = await startInstantLessonAudioCapture();
-            if (audioStart.ok) {
-              if (nativeRecordActiveRef.current) {
-                captureRef.current = audioStart.handle;
-              } else {
-                // Recording was stopped before mic capture finished starting.
-                void audioStart.handle.stop().catch(() => undefined);
+          // Android keeps a lightweight view-shot fallback in case native capture
+          // stops without producing a finalized file. iOS does not: a live WebRTC
+          // view screenshots blank every time ("captures keep coming back blank"),
+          // so the fallback could never produce a usable take, while its JPEG
+          // encode/decode and the mic recorder (RecordingDisabledException while the
+          // call owns the audio session) competed with ReplayKit and the clip
+          // players for memory in the same seconds the app crashed.
+          if (Platform.OS !== "ios") {
+            startStageSamplerIfNeeded(size.fps, { safetyNet: true });
+            // Safety-net mic capture: native screen-record already captures its
+            // own audio, so this handle sits unused unless stopNativeLessonRecord()
+            // fails to return a file — then the frame-based fallback below needs
+            // an audio track instead of silently shipping a silent video.
+            try {
+              const audioStart = await startInstantLessonAudioCapture();
+              if (audioStart.ok) {
+                if (nativeRecordActiveRef.current) {
+                  captureRef.current = audioStart.handle;
+                } else {
+                  // Recording was stopped before mic capture finished starting.
+                  void audioStart.handle.stop().catch(() => undefined);
+                }
               }
+            } catch {
+              // Best-effort only; native recording proceeds regardless.
             }
-          } catch {
-            // Best-effort only; native recording proceeds regardless.
           }
           const now = Date.now();
           captureStartedAtRef.current = now;
@@ -1272,6 +1298,7 @@ export function useInstantLessonRecording({
   const autoStartFromJoinOptIn = useCallback(
     async (opts?: { manual?: boolean }) => {
       joinConsentAcceptedRef.current = true;
+      if (sessionId) joinAnswerByLesson.set(sessionId, "accepted");
       // Every start path (join modal, Record button, retry) uses up the auto-start.
       // Otherwise ending the take (Leave, Stop) re-runs the auto-start effect and
       // iOS shows its screen-recording prompt again.
@@ -1352,6 +1379,7 @@ export function useInstantLessonRecording({
   }, [clearAutoRetryTimer]);
 
   const acceptJoinOptIn = useCallback(() => {
+    if (sessionId) joinAnswerByLesson.set(sessionId, "accepted");
     setJoinOptInOpen(false);
     joinConsentAcceptedRef.current = true;
     recordingDeclinedRef.current = false;
@@ -1367,9 +1395,11 @@ export function useInstantLessonRecording({
     bothInLesson,
     clearAutoRetryTimer,
     lessonTimerStatus,
+    sessionId,
   ]);
 
   const declineJoinOptIn = useCallback(() => {
+    if (sessionId) joinAnswerByLesson.set(sessionId, "declined");
     setJoinOptInOpen(false);
     joinConsentAcceptedRef.current = false;
     recordingDeclinedRef.current = true;
@@ -1377,7 +1407,7 @@ export function useInstantLessonRecording({
     pendingRecordOnStartRef.current = false;
     autoRetryCountRef.current = AUTO_RETRY_MAX;
     clearAutoRetryTimer();
-  }, [clearAutoRetryTimer]);
+  }, [clearAutoRetryTimer, sessionId]);
 
   const pauseRecording = useCallback(async () => {
     if (recordingUiState !== "recording") return;

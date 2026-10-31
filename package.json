@@ -66,7 +66,6 @@
     "@hugeicons/core-free-icons": "^4.3.0",
     "@hugeicons/react-native": "^1.0.16",
     "@logrocket/react-native": "^3.4.0",
-    "@microsoft/react-native-clarity": "^4.6.3",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/netinfo": "11.5.2",
     "@react-navigation/bottom-tabs": "^7.15.13",

@@ -72,6 +72,22 @@ export function initMobileLogRocket(): void {
   }
 }
 
+/**
+ * Pause LogRocket's screen capture while a lesson is live (iOS). It snapshots the native
+ * view tree on top of WebRTC, ReplayKit, Sentry replay and two clip players — three screen
+ * capturers in the same seconds the app crashed — and logged "acceptance task queue has
+ * reached maximum size" mid-lesson. Console/network/crash capture keeps running.
+ */
+export function setLogRocketLiveLessonActive(active: boolean): void {
+  if (Platform.OS !== "ios" || !shouldInitLogRocket()) return;
+  try {
+    if (active) LogRocket.pauseViewCapture();
+    else LogRocket.unpauseViewCapture();
+  } catch {
+    // SDK not ready; replay is a diagnostic aid, never worth breaking a lesson.
+  }
+}
+
 /** Best-effort session URL for correlating API logs with a replay. */
 export function getLogRocketSessionUrlSync(): string | null {
   const client = lr();

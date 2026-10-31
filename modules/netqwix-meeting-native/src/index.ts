@@ -4,6 +4,7 @@ type NetQwixMeetingNative = {
   isPipSupported: () => boolean;
   isScreenCaptured?: () => boolean;
   isNativeLessonRecordAvailable?: () => boolean;
+  getMemoryStats?: () => { footprintMb: number; availableMb: number };
   startNativeLessonRecord?: (
     width: number,
     height: number,
@@ -202,6 +203,20 @@ export async function composeLessonRecording(
       // eslint-disable-next-line no-console
       console.warn("[composeLessonRecording] failed", e);
     }
+    return null;
+  }
+}
+
+/** Whole-process memory (iOS): footprint and headroom before the OS refuses allocations. */
+export function readNativeMemoryStats(): { footprintMb: number; availableMb: number } | null {
+  try {
+    const s = native?.getMemoryStats?.();
+    if (!s) return null;
+    const footprintMb = Number(s.footprintMb);
+    const availableMb = Number(s.availableMb);
+    if (!Number.isFinite(footprintMb) || !Number.isFinite(availableMb)) return null;
+    return { footprintMb, availableMb };
+  } catch {
     return null;
   }
 }

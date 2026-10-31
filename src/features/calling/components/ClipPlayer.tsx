@@ -44,7 +44,7 @@ import {
   type StripEntry,
 } from "../clipScrubThumbnailPump";
 import { ensureClipCached, getCachedClipUri } from "../clipScrubLocalCache";
-import { sampleHeapBreadcrumb } from "../liveLessonCrashContext";
+import { sampleHeapBreadcrumb, subscribeLowMemory } from "../liveLessonCrashContext";
 import {
   getKnownClipDisplaySize,
   pickTrueDisplaySize,
@@ -698,6 +698,11 @@ export function ClipPlayer({
       logScrub("thumb", "memory-warning-shed", { count: skiaByUriRef.current.size }, { force: true });
       shedMemory();
     });
+    // iOS often aborts the app without a memoryWarning; shed on low measured headroom too.
+    const unsubLowMemory = subscribeLowMemory(() => {
+      logScrub("thumb", "low-headroom-shed", { count: skiaByUriRef.current.size }, { force: true });
+      shedMemory();
+    });
     const applyStripEntries = (entries: StripEntry[]) => {
       if (skiaDecodeGenRef.current !== decodeGen) return;
       if (fetchBudget <= 0) return;
@@ -813,6 +818,7 @@ export function ClipPlayer({
     // saturate the link. Delayed remote prewarm (below) + first-scrub kick instead.
     return () => {
       memorySub.remove();
+      unsubLowMemory();
       pump.dispose();
       scrubThumbPumpRef.current = null;
       skiaDecodeGenRef.current += 1;

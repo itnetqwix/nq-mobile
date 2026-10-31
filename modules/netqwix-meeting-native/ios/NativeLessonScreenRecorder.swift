@@ -17,6 +17,20 @@ enum NativeLessonScreenRecorder {
   private static var wroteVideoSample = false
   private static var accepting = false
   private static var ownedCapture = false
+
+  /// Requested capture (from the plan); the writer is built from the first real frame.
+  private static var plannedWidth = 0
+  private static var plannedHeight = 0
+  private static var plannedBitrate = 0
+  private static var plannedFps = 24
+
+  /// A failed AVAssetWriter cannot recover, so each failure moves to a simpler
+  /// writer instead of ending the take: 0 = video + both audio tracks,
+  /// 1 = video only, 2 = video only with baseline H.264 and no tuning keys.
+  private static let maxWriterAttempts = 3
+  private static var writerAttempt = 0
+  private static var writerGaveUp = false
+
   /// Why no video frame was written, surfaced in the stop() error so it reaches Sentry.
   private static var videoSamplesSeen = 0
   private static var videoSamplesDropped = 0
@@ -46,79 +60,39 @@ enum NativeLessonScreenRecorder {
       )
     }
 
-    let w = max(2, width - (width % 2))
-    let h = max(2, height - (height % 2))
-    let bps = max(500_000, bitrate)
-    let frameRate = max(10, min(30, fps))
-
-    let url = FileManager.default.temporaryDirectory
-      .appendingPathComponent("nq-lesson-\(UUID().uuidString).mp4")
-    try? FileManager.default.removeItem(at: url)
-
-    let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
-    let videoSettings: [String: Any] = [
-      AVVideoCodecKey: AVVideoCodecType.h264,
-      AVVideoWidthKey: w,
-      AVVideoHeightKey: h,
-      AVVideoCompressionPropertiesKey: [
-        AVVideoAverageBitRateKey: bps,
-        AVVideoExpectedSourceFrameRateKey: frameRate,
-      ],
-    ]
-    let vIn = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
-    vIn.expectsMediaDataInRealTime = true
-    guard writer.canAdd(vIn) else {
-      throw NSError(
-        domain: "NetQwixMeeting",
-        code: 2,
-        userInfo: [NSLocalizedDescriptionKey: "Cannot add video input"]
-      )
-    }
-    writer.add(vIn)
-
-    // App audio (peer voice) and mic (local voice) run on separate clocks — one
-    // shared input receives out-of-order timestamps and fails the whole writer.
-    let appIn = makeAudioInput()
-    let micIn = makeAudioInput()
-    let appAdded = writer.canAdd(appIn)
-    if appAdded { writer.add(appIn) }
-    let micAdded = writer.canAdd(micIn)
-    if micAdded { writer.add(micIn) }
-
     writerQueue.sync {
-      assetWriter = writer
-      videoInput = vIn
-      appAudioInput = appAdded ? appIn : nil
-      micAudioInput = micAdded ? micIn : nil
-      outputURL = url
-      sessionStarted = false
+      plannedWidth = max(2, width)
+      plannedHeight = max(2, height)
+      plannedBitrate = max(500_000, bitrate)
+      plannedFps = max(10, min(30, fps))
+      writerAttempt = 0
+      writerGaveUp = false
+      clearState()
       accepting = true
       ownedCapture = true
     }
 
-    let semaphore = DispatchSemaphore(value: 0)
-    var startError: Error?
     recorder.isMicrophoneEnabled = true
-    recorder.startCapture(handler: { sample, bufferType, error in
-      if error != nil { return }
-      writerQueue.sync { append(sample, type: bufferType) }
-    }, completionHandler: { error in
-      startError = error
-      semaphore.signal()
-    })
-    // First use shows the ReplayKit consent alert — give the user time to answer,
-    // and never report success while the prompt is still up.
-    if semaphore.wait(timeout: .now() + 30) == .timedOut {
-      stopQuietly()
-      throw NSError(
-        domain: "NetQwixMeeting",
-        code: 4,
-        userInfo: [NSLocalizedDescriptionKey: "Screen recording did not start"]
-      )
+    var startError = beginCapture(recorder)
+    // "Recording failed to start" is often transient (a previous capture still
+    // tearing down). The consent prompt was already answered, so one quiet retry
+    // does not show it again.
+    if let err = startError as NSError?,
+       err.domain == RPRecordingErrorDomain,
+       err.code == RPRecordingErrorCode.failedToStart.rawValue {
+      if recorder.isRecording {
+        let done = DispatchSemaphore(value: 0)
+        recorder.stopCapture { _ in done.signal() }
+        _ = done.wait(timeout: .now() + 3)
+      }
+      Thread.sleep(forTimeInterval: 0.6)
+      startError = beginCapture(recorder)
     }
+
     if let startError {
       stopQuietly()
       let ns = startError as NSError
+      if ns.domain == "NetQwixMeeting", ns.code == 4 { throw startError }
       if ns.domain == RPRecordingErrorDomain,
          ns.code == RPRecordingErrorCode.userDeclined.rawValue {
         // JS maps "E_CONSENT" to "declined" and skips the view-shot fallback.
@@ -128,8 +102,34 @@ enum NativeLessonScreenRecorder {
           userInfo: [NSLocalizedDescriptionKey: "E_CONSENT: screen recording declined"]
         )
       }
-      throw startError
+      throw NSError(
+        domain: "NetQwixMeeting",
+        code: 6,
+        userInfo: [NSLocalizedDescriptionKey: "Recording failed to start (\(describe(startError)))"]
+      )
     }
+  }
+
+  /// Starts ReplayKit and waits for its completion. First use shows the consent
+  /// alert — give the user time to answer, and never report success while it is up.
+  private static func beginCapture(_ recorder: RPScreenRecorder) -> Error? {
+    let semaphore = DispatchSemaphore(value: 0)
+    var startError: Error?
+    recorder.startCapture(handler: { sample, bufferType, error in
+      if error != nil { return }
+      writerQueue.sync { append(sample, type: bufferType) }
+    }, completionHandler: { error in
+      startError = error
+      semaphore.signal()
+    })
+    if semaphore.wait(timeout: .now() + 30) == .timedOut {
+      return NSError(
+        domain: "NetQwixMeeting",
+        code: 4,
+        userInfo: [NSLocalizedDescriptionKey: "Screen recording did not start"]
+      )
+    }
+    return startError
   }
 
   static func stop() throws -> String {
@@ -156,6 +156,7 @@ enum NativeLessonScreenRecorder {
       hadVideoSample = wroteVideoSample
       diagnostics = "video_seen=\(videoSamplesSeen) dropped=\(videoSamplesDropped) "
         + "session_started=\(sessionStarted) writer_status=\(assetWriter?.status.rawValue ?? -1) "
+        + "attempt=\(writerAttempt) gave_up=\(writerGaveUp) "
         + "issue=\(lastWriterIssue ?? "none")"
       if sessionStarted, let w = assetWriter, w.status == .writing {
         videoInput?.markAsFinished()
@@ -191,7 +192,7 @@ enum NativeLessonScreenRecorder {
       throw writer.error ?? NSError(
         domain: "NetQwixMeeting",
         code: 3,
-        userInfo: [NSLocalizedDescriptionKey: "No recording file"]
+        userInfo: [NSLocalizedDescriptionKey: "No recording file (\(diagnostics))"]
       )
     }
     return mixAudioTracks(url).absoluteString
@@ -213,23 +214,21 @@ enum NativeLessonScreenRecorder {
 
   /// Runs on writerQueue.
   private static func append(_ sample: CMSampleBuffer, type: RPSampleBufferType) {
-    guard accepting, let writer = assetWriter else { return }
+    guard accepting, !writerGaveUp else { return }
     if type == .video { videoSamplesSeen += 1 }
-    if writer.status == .failed {
-      lastWriterIssue = "writer failed: \(writer.error?.localizedDescription ?? "unknown")"
-      return
+
+    if let failed = assetWriter, failed.status == .failed {
+      failAttempt("writer failed: \(describe(failed.error))")
     }
-    guard CMSampleBufferDataIsReady(sample) else { return }
-    if !sessionStarted {
-      // Open the take on the first video frame, not a stray audio buffer.
-      guard type == .video else { return }
-      guard writer.startWriting() else {
-        lastWriterIssue = "startWriting failed: \(writer.error?.localizedDescription ?? "unknown")"
-        return
-      }
-      writer.startSession(atSourceTime: CMSampleBufferGetPresentationTimeStamp(sample))
-      sessionStarted = true
+    guard !writerGaveUp, CMSampleBufferDataIsReady(sample) else { return }
+
+    if assetWriter == nil {
+      // Open the take on the first video frame, not a stray audio buffer — the
+      // frame also gives the real capture size the writer must be built for.
+      guard type == .video, makeWriter(from: sample) else { return }
     }
+    guard let writer = assetWriter else { return }
+
     let input: AVAssetWriterInput?
     switch type {
     case .video: input = videoInput
@@ -248,14 +247,125 @@ enum NativeLessonScreenRecorder {
       }
     } else if type == .video {
       videoSamplesDropped += 1
-      lastWriterIssue = "append failed: \(writer.error?.localizedDescription ?? "unknown") status=\(writer.status.rawValue)"
+      lastWriterIssue = "append failed: \(describe(writer.error)) status=\(writer.status.rawValue)"
     }
   }
 
-  private static func makeAudioInput() -> AVAssetWriterInput {
+  /// Runs on writerQueue. Records why this writer died and arms the next, simpler one.
+  private static func failAttempt(_ reason: String) {
+    lastWriterIssue = "attempt\(writerAttempt) \(reason)"
+    let dead = assetWriter
+    let deadURL = outputURL
+    dead?.cancelWriting()
+    if let deadURL { try? FileManager.default.removeItem(at: deadURL) }
+    assetWriter = nil
+    videoInput = nil
+    appAudioInput = nil
+    micAudioInput = nil
+    outputURL = nil
+    sessionStarted = false
+    wroteVideoSample = false
+    writerAttempt += 1
+    if writerAttempt >= maxWriterAttempts { writerGaveUp = true }
+  }
+
+  /// Runs on writerQueue. Builds the writer from the first frame's real size.
+  private static func makeWriter(from sample: CMSampleBuffer) -> Bool {
+    guard let pixels = CMSampleBufferGetImageBuffer(sample) else { return false }
+    let srcW = CVPixelBufferGetWidth(pixels)
+    let srcH = CVPixelBufferGetHeight(pixels)
+    guard srcW >= 2, srcH >= 2 else { return false }
+
+    // Keep the screen's aspect ratio; never encode larger than the plan allows.
+    let plannedLong = max(plannedWidth, plannedHeight)
+    let srcLong = max(srcW, srcH)
+    let scale = srcLong > plannedLong ? Double(plannedLong) / Double(srcLong) : 1.0
+    let w = max(2, Int(Double(srcW) * scale) & ~1)
+    let h = max(2, Int(Double(srcH) * scale) & ~1)
+
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("nq-lesson-\(UUID().uuidString).mp4")
+    try? FileManager.default.removeItem(at: url)
+
+    let writer: AVAssetWriter
+    do {
+      writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+    } catch {
+      failAttempt("create failed: \(describe(error))")
+      return false
+    }
+
+    var compression: [String: Any] = [:]
+    if writerAttempt < 2 {
+      compression[AVVideoAverageBitRateKey] = plannedBitrate
+      compression[AVVideoExpectedSourceFrameRateKey] = plannedFps
+      compression[AVVideoProfileLevelKey] = AVVideoProfileLevelH264HighAutoLevel
+    } else {
+      compression[AVVideoProfileLevelKey] = AVVideoProfileLevelH264BaselineAutoLevel
+    }
+    let videoSettings: [String: Any] = [
+      AVVideoCodecKey: AVVideoCodecType.h264,
+      AVVideoWidthKey: w,
+      AVVideoHeightKey: h,
+      AVVideoCompressionPropertiesKey: compression,
+    ]
+    let vIn = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
+    vIn.expectsMediaDataInRealTime = true
+    guard writer.canAdd(vIn) else {
+      failAttempt("cannot add video input (\(w)x\(h))")
+      return false
+    }
+    writer.add(vIn)
+
+    // App audio (peer voice) and mic (local voice) run on separate clocks — one
+    // shared input receives out-of-order timestamps and fails the whole writer.
+    // Retries drop audio: a failing audio input takes the video down with it.
+    var appIn: AVAssetWriterInput?
+    var micIn: AVAssetWriterInput?
+    if writerAttempt == 0 {
+      // ReplayKit app audio is stereo and the mic is mono. The writer does not
+      // down-mix, so a channel-count mismatch fails the whole writer.
+      let a = makeAudioInput(channels: 2)
+      let m = makeAudioInput(channels: 1)
+      if writer.canAdd(a) { writer.add(a); appIn = a }
+      if writer.canAdd(m) { writer.add(m); micIn = m }
+    }
+
+    guard writer.startWriting() else {
+      assetWriter = writer
+      outputURL = url
+      failAttempt("startWriting failed: \(describe(writer.error))")
+      return false
+    }
+    writer.startSession(atSourceTime: CMSampleBufferGetPresentationTimeStamp(sample))
+
+    assetWriter = writer
+    videoInput = vIn
+    appAudioInput = appIn
+    micAudioInput = micIn
+    outputURL = url
+    sessionStarted = true
+    if writerAttempt > 0 {
+      lastWriterIssue = "\(lastWriterIssue ?? "") -> recovered with simpler writer \(w)x\(h)"
+    }
+    return true
+  }
+
+  /// Domain, code and the underlying error: "The operation could not be completed"
+  /// alone says nothing about which setting AVFoundation rejected.
+  private static func describe(_ error: Error?) -> String {
+    guard let ns = error as NSError? else { return "unknown" }
+    var text = "\(ns.domain)#\(ns.code) \(ns.localizedDescription)"
+    if let under = ns.userInfo[NSUnderlyingErrorKey] as? NSError {
+      text += " <- \(under.domain)#\(under.code) \(under.localizedDescription)"
+    }
+    return text
+  }
+
+  private static func makeAudioInput(channels: Int) -> AVAssetWriterInput {
     let settings: [String: Any] = [
       AVFormatIDKey: kAudioFormatMPEG4AAC,
-      AVNumberOfChannelsKey: 1,
+      AVNumberOfChannelsKey: channels,
       AVSampleRateKey: 44_100,
       AVEncoderBitRateKey: 128_000,
     ]
@@ -344,5 +454,7 @@ enum NativeLessonScreenRecorder {
     videoSamplesSeen = 0
     videoSamplesDropped = 0
     lastWriterIssue = nil
+    writerAttempt = 0
+    writerGaveUp = false
   }
 }

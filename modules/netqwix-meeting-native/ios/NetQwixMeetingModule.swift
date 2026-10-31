@@ -1,5 +1,6 @@
 import AVKit
 import ExpoModulesCore
+import os
 import ReplayKit
 import UIKit
 
@@ -13,6 +14,27 @@ public class NetQwixMeetingModule: Module {
 
     Function("isScreenCaptured") { () -> Bool in
       self.isExternallyCaptured()
+    }
+
+    /// Whole-process memory: phys_footprint is what iOS weighs against the jetsam limit,
+    /// and os_proc_available_memory is the headroom left. The Hermes heap alone says
+    /// nothing about video/IOSurface/ReplayKit memory, which is what crashed lessons.
+    Function("getMemoryStats") { () -> [String: Double] in
+      var info = task_vm_info_data_t()
+      var count = mach_msg_type_number_t(
+        MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size
+      )
+      let kr = withUnsafeMutablePointer(to: &info) {
+        $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+          task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+        }
+      }
+      let footprintMb = kr == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : -1
+      var availableMb: Double = -1
+      if #available(iOS 13.0, *) {
+        availableMb = Double(os_proc_available_memory()) / 1_048_576
+      }
+      return ["footprintMb": footprintMb.rounded(), "availableMb": availableMb.rounded()]
     }
 
     Function("isNativeLessonRecordAvailable") { () -> Bool in

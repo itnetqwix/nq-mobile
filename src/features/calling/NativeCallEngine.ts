@@ -479,6 +479,19 @@ export class NativeCallEngine {
     }
   }
 
+  /**
+   * Memory a few seconds after a rebuild has settled, to pair with the `pc_rebuild` /
+   * `pc_renegotiate` sample taken just before it: the difference is what one rebuild
+   * costs. Skipped if another rebuild or dispose happens first.
+   */
+  private sampleAfterRebuild(kind: string): void {
+    const gen = this.pcGeneration;
+    setTimeout(() => {
+      if (this.disposed || this.pcGeneration !== gen) return;
+      sampleHeapBreadcrumb(`${kind}_settled`, { pcGeneration: gen });
+    }, 4_000);
+  }
+
   /** Null event handlers then close — prevents stale PC callbacks after rebuild. */
   private detachAndClosePc(pc: RTCPeerConnection | null) {
     if (!pc) return;
@@ -1099,6 +1112,7 @@ export class NativeCallEngine {
     } finally {
       this.rebuildInFlight = false;
     }
+    this.sampleAfterRebuild("pc_rebuild");
     /** Keep last frame visible until ontrack delivers fresh media (avoid blank partner tile). */
   }
 
@@ -1133,6 +1147,7 @@ export class NativeCallEngine {
     } finally {
       this.rebuildInFlight = false;
     }
+    this.sampleAfterRebuild("pc_renegotiate");
     return true;
   }
 

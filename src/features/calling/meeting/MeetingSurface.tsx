@@ -1845,9 +1845,12 @@ export function MeetingSurface({
             onLocalPipRestore: handleDefaultLivePipRestore,
           },
           {
+            // "finalizing" is the save/upload tail: capture has already stopped, so
+            // holding the stage in capture mode for those seconds only disrupts the lesson.
             capturing:
               screenshot.capturing ||
-              instantRecording.recordingUiState !== "idle",
+              (instantRecording.recordingUiState !== "idle" &&
+                instantRecording.recordingUiState !== "finalizing"),
             hideCaptureChrome: screenshot.capturing,
             compositeFrameUris: screenshot.compositeFrameUris,
             compositeHostRef: screenshot.compositeHostRef,
