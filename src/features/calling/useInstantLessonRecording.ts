@@ -163,6 +163,9 @@ export function useInstantLessonRecording({
   const [joinOptInOpen, setJoinOptInOpen] = useState(false);
   const hadUploadedTakeRef = useRef(false);
   const [hadRecordingThisSession, setHadRecordingThisSession] = useState(false);
+  useEffect(() => {
+    if (hadRecordingThisSession) hadRecordingRef.current = true;
+  }, [hadRecordingThisSession]);
   const [gate, setGate] = useState<RecordingGate | null>(null);
   const gateRef = useRef<RecordingGate | null>(null);
   const [gateLoadError, setGateLoadError] = useState<string | null>(null);
@@ -214,6 +217,8 @@ export function useInstantLessonRecording({
     (CaptureSize & { device_class: "phone" | "tablet" | "desktop" | "unknown" }) | null
   >(null);
   const finalizeInFlightRef = useRef(false);
+  /** True once any take started this lesson — a cancelled Leave only resumes a lesson that was recording. */
+  const hadRecordingRef = useRef(false);
   /** In-flight S3 upload promise — leave gate awaits this after stop returns. */
   const uploadInFlightRef = useRef<Promise<void> | null>(null);
   const uploadingRef = useRef(false);
@@ -1409,6 +1414,22 @@ export function useInstantLessonRecording({
     clearAutoRetryTimer();
   }, [clearAutoRetryTimer, sessionId]);
 
+  /**
+   * Tapping Leave ends the take at once (the leave dialog opens in parallel). If the user
+   * then taps Stay, pick the recording back up instead of losing the rest of the lesson.
+   * Waits for the first take to finish saving so the new one can start.
+   */
+  const restartAfterLeaveCancelled = useCallback(async () => {
+    if (!hadRecordingRef.current) return;
+    if (recordingDeclinedRef.current || !joinConsentAcceptedRef.current) return;
+    const deadline = Date.now() + 20_000;
+    while (finalizeInFlightRef.current && Date.now() < deadline) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 250));
+    }
+    if (startedRef.current || finalizeInFlightRef.current) return;
+    await autoStartFromJoinOptIn();
+  }, [autoStartFromJoinOptIn]);
+
   const pauseRecording = useCallback(async () => {
     if (recordingUiState !== "recording") return;
     if (nativeRecordActiveRef.current) {
@@ -1614,6 +1635,7 @@ export function useInstantLessonRecording({
     uploading,
     hadRecordingThisSession,
     finalizeAndUpload,
+    restartAfterLeaveCancelled,
     flushPendingUpload,
     traineeNoticeOpen,
     dismissTraineeNotice: () => setTraineeNoticeOpen(false),

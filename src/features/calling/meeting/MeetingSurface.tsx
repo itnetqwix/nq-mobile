@@ -1009,6 +1009,9 @@ export function MeetingSurface({
     active: isTrainer && (screenshot.capturing || screenshotDetailsOpen),
   });
 
+  // Leave ends the take immediately, in parallel with the leave dialog. If the dialog is
+  // dismissed without leaving ("Stay"), resume recording so the rest of the lesson is kept.
+  const leaveDialogWasOpenRef = useRef(false);
   const instantRecording = useInstantLessonRecording({
     socket,
     sessionId: lessonId,
@@ -1022,6 +1025,15 @@ export function MeetingSurface({
     captureStageFrame: captureRecordingFrame,
     ensureMicOn,
   });
+
+  useEffect(() => {
+    const wasOpen = leaveDialogWasOpenRef.current;
+    leaveDialogWasOpenRef.current = leaveReasonOpen;
+    // Submitting sets leaveBusy in the same update that closes the dialog; a plain close does not.
+    if (wasOpen && !leaveReasonOpen && !leaveBusy && lessonTimer.status === "running") {
+      void instantRecording.restartAfterLeaveCancelled?.();
+    }
+  }, [leaveReasonOpen, leaveBusy, lessonTimer.status, instantRecording]);
 
   useEffect(() => {
     setLiveLessonCrashContext({
