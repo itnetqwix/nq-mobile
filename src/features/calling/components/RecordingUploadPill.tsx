@@ -23,9 +23,12 @@ import {
 export function RecordingUploadPill({
   host,
   top,
+  suppress = false,
 }: {
   host: "global" | "meeting";
   top?: number;
+  /** Hide while the lesson is live: saving is background work and must not sit over the controls. */
+  suppress?: boolean;
 }) {
   const c = useThemeColors();
   const { t } = useAppTranslation();
@@ -41,6 +44,7 @@ export function RecordingUploadPill({
   }, [host]);
 
   if (host === "global" && meetingHosts > 0) return null;
+  if (suppress) return null;
 
   const entries = Object.values(uploads);
   const failed = entries.filter((u) => u.status === "failed");

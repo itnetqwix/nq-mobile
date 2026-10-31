@@ -308,7 +308,11 @@ export function MeetingChrome(props: {
         />
       ) : null}
 
-      <RecordingUploadPill host="meeting" top={chrome.insets.top + 100} />
+      <RecordingUploadPill
+        host="meeting"
+        top={chrome.insets.top + 100}
+        suppress={lessonTimer.status !== "ended"}
+      />
 
       {instantRecording.uploadError ? (
         <MeetingRecordingUploadErrorNotice

@@ -230,7 +230,7 @@ describe("live lesson structural smoke", () => {
     expect(clipMini).toContain("film-outline");
   });
 
-  it("shows explicit recording preparation states before upload progress", () => {
+  it("tracks recording start/finalize states but shows only 'Starting…' in the lesson", () => {
     const recording = read("useInstantLessonRecording.ts");
     const bar = read("components/RecordingBar.tsx");
 
@@ -238,7 +238,9 @@ describe("live lesson structural smoke", () => {
     expect(recording).toContain('"finalizing"');
     expect(recording).toContain('setRecordingUiState("starting")');
     expect(recording).toContain('setRecordingUiState("finalizing")');
-    expect(bar).toContain("Preparing recording…");
     expect(bar).toContain("Starting…");
+    // Saving is background work (product rule, 2026-11-01): no chip or pill over a live
+    // lesson. Progress shows after the lesson (handoff screen / global upload pill).
+    expect(bar).not.toContain("Preparing recording");
   });
 });

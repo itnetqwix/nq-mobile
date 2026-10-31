@@ -130,21 +130,17 @@ export function RecordingBar({
         </Pressable>
       ) : null}
 
-      {visible &&
-      (uiState === "starting" || uiState === "finalizing") ? (
+      {/* Saving is background work: nothing is shown for it mid-lesson. */}
+      {visible && uiState === "starting" ? (
         <View
           style={styles.busyChip}
           accessibilityRole="progressbar"
-          accessibilityLabel={
-            uiState === "starting"
-              ? "Starting recording"
-              : "Preparing recording"
-          }
+          accessibilityLabel="Starting recording"
           accessibilityLiveRegion="polite"
         >
           <ActivityIndicator size="small" color={meetingTheme.chromeIcon} />
           <Text style={styles.busyLabel} maxFontSizeMultiplier={1.2}>
-            {uiState === "starting" ? "Starting…" : "Preparing recording…"}
+            Starting…
           </Text>
         </View>
       ) : null}

@@ -1857,12 +1857,15 @@ export function MeetingSurface({
             onLocalPipRestore: handleDefaultLivePipRestore,
           },
           {
-            // "finalizing" is the save/upload tail: capture has already stopped, so
-            // holding the stage in capture mode for those seconds only disrupts the lesson.
+            // Capture mode hides the clip stage's controls and mounts a heavy 1080×720 live
+            // view, so it is only for the view-shot recorder that actually reads that view.
+            // Native screen recording, "starting" (waiting on the iOS consent prompt) and
+            // "finalizing" (saving) must never change what the user can do mid-lesson.
             capturing:
               screenshot.capturing ||
-              (instantRecording.recordingUiState !== "idle" &&
-                instantRecording.recordingUiState !== "finalizing"),
+              (instantRecording.captureMode === "view_shot" &&
+                (instantRecording.recordingUiState === "recording" ||
+                  instantRecording.recordingUiState === "paused")),
             hideCaptureChrome: screenshot.capturing,
             compositeFrameUris: screenshot.compositeFrameUris,
             compositeHostRef: screenshot.compositeHostRef,
