@@ -30,7 +30,8 @@ type PlayerLike = {
   ) => Promise<Array<object>>;
 };
 
-const THUMB_MAX_WIDTH = 240;
+/** 180 px (was 240): ~45% less decoded image memory per still — scrub stills are small on screen. */
+const THUMB_MAX_WIDTH = 180;
 /** Player thumb budget (rarely used — HTTPS player batch is empty on device). */
 const PLAYER_THUMB_BUDGET_MS = 250;
 const URI_THUMB_BUDGET_MS = 400;
@@ -38,7 +39,8 @@ const URI_THUMB_BUDGET_MS = 400;
  * Local-file stills for ~20fps scrub. Idle only, full await.
  * Parallel workers cut seed from ~5s → ~1.5s (MMR is mostly serial but overlap helps).
  */
-const URI_FILL_CONCURRENCY = 3;
+/** One decode at a time (was 3): with two clips that was 6 simultaneous video-frame grabs next to WebRTC + ReplayKit. */
+const URI_FILL_CONCURRENCY = 1;
 /** Log every Nth uri-ok (full spam was drowning the JS thread mid-scrub). */
 const URI_OK_LOG_EVERY = 8;
 const REQUEST_THROTTLE_MS = 32;
@@ -48,9 +50,11 @@ const REQUEST_THROTTLE_MS = 32;
  */
 const CACHE_BUCKET_SEC = 0.05;
 /** ±seconds around scrub/focus for background densify. */
-export const FILMSTRIP_WINDOW_SEC = 8;
+/** ±3.6 s at 0.2 s spacing = 37 stills ≈ the cache size: no more generating stills only to evict them. */
+export const FILMSTRIP_WINDOW_SEC = 3.6;
 /** Max URI stills retained (Skia decode input). */
-export const FILMSTRIP_MAX_CACHE = 80;
+/** Was 80 per clip (160 decoded images with two clips): MOBILE-APPLICATION-12 crashed amid this decode load. */
+export const FILMSTRIP_MAX_CACHE = 36;
 /** Densify spacing inside the window (~5fps). */
 export const FILMSTRIP_DENSE_BUCKET_SEC = 0.2;
 const PREWARM_BATCH_BUDGET_MS = 4000;

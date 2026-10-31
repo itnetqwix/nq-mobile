@@ -44,7 +44,11 @@ import {
   type StripEntry,
 } from "../clipScrubThumbnailPump";
 import { ensureClipCached, getCachedClipUri } from "../clipScrubLocalCache";
-import { sampleHeapBreadcrumb, subscribeLowMemory } from "../liveLessonCrashContext";
+import {
+  getLiveLessonCrashContext,
+  sampleHeapBreadcrumb,
+  subscribeLowMemory,
+} from "../liveLessonCrashContext";
 import {
   getKnownClipDisplaySize,
   pickTrueDisplaySize,
@@ -62,6 +66,14 @@ import { meetingTheme } from "../meetingTheme";
 import { ClipScrubSkiaOverlay } from "./ClipScrubSkiaOverlay";
 import { ClipSpeedBadge } from "./ClipSpeedBadge";
 import { Icon } from "@/components/ui";
+
+/** Smaller strip while the screen recorder is live: it shares graphics memory with the decoder. */
+const FILMSTRIP_CAP_WHILE_RECORDING = 20;
+function filmstripCap(): number {
+  return getLiveLessonCrashContext().recordingLive
+    ? Math.min(FILMSTRIP_MAX_CACHE, FILMSTRIP_CAP_WHILE_RECORDING)
+    : FILMSTRIP_MAX_CACHE;
+}
 
 /** Filmstrip owns paint once enough ~20fps cells exist; else Exo chase. */
 const STILL_ONLY_MIN_STRIP = 8;
@@ -738,7 +750,7 @@ export function ClipPlayer({
         let grew = false;
         for (const entry of entries) {
           if (skiaByUriRef.current.has(entry.uri) || failedUris.has(entry.uri)) continue;
-          if (skiaByUriRef.current.size >= FILMSTRIP_MAX_CACHE) break;
+          if (skiaByUriRef.current.size >= filmstripCap()) break;
           if (fetchBudget <= 0) {
             logScrub("thumb", "fetch-budget-exhausted", { count: skiaByUriRef.current.size }, { force: true });
             break;
