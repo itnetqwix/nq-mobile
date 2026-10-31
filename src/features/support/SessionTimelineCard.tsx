@@ -39,7 +39,7 @@ export function SessionTimelineCard({ bookingId, title = "Session timeline" }: P
         <Text style={styles.title}>{title}</Text>
       </View>
       <Text style={styles.sub}>
-        Join times, extensions, and live timer state — helpful when reporting an issue.
+        Join times, extensions, and live timer state, helpful when reporting an issue.
       </Text>
 
       {q.isLoading ? (

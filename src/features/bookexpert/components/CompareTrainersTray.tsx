@@ -52,7 +52,7 @@ export function CompareTrainersTray({ onOpenCompare }: Props) {
                 styles.avatarSlot,
                 {
                   borderColor: row ? c.brandAccent : c.borderSubtle,
-                  borderStyle: row ? "solid" : "dashed",
+                  borderStyle: "solid",
                 },
               ]}
             >

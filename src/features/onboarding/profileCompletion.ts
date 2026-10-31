@@ -270,7 +270,7 @@ export function computeProfileCompletion(
     {
       id: "sport",
       label: "Pick your primary sport",
-      hint: "Trainees filter by sport when browsing — this unlocks discovery.",
+      hint: "Trainees filter by sport when browsing, this unlocks discovery.",
       icon: "tennisball-outline",
       weight: 16,
       done:
@@ -374,7 +374,7 @@ export function computeProfileCompletion(
     {
       id: "interests",
       label: "Favourite a few trainers",
-      hint: "Save coaches you like — they appear instantly on your home.",
+      hint: "Save coaches you like, they appear instantly on your home.",
       icon: "heart-outline",
       weight: 8,
       done: anyNonEmptyArray(u, [

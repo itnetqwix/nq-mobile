@@ -8,7 +8,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
       {
         id: "gs1",
         q: "What is NetQwix?",
-        a: "NetQwix connects trainees with expert coaches for live video lessons, clip review, scheduling, and progress tracking — all in one app.",
+        a: "NetQwix connects trainees with expert coaches for live video lessons, clip review, scheduling, and progress tracking, all in one app.",
       },
       {
         id: "gs2",

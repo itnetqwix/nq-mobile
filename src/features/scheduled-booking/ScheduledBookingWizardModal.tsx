@@ -19,6 +19,7 @@ import {
   pageSheetPaddingTop,
 } from "../../lib/ui/useOverlaySheetStyles";
 import { WizardHeader, WizardStepClips, WizardStepPayment } from "../booking-core";
+import { WizardClipsContinueButton } from "../booking-core/components/WizardStepClips";
 import { navigateToWalletSecurity, navigateToWalletTopUp } from "../../navigation/navigationRef";
 import {
   ScheduleActionFooterView,
@@ -203,6 +204,7 @@ export function ScheduledBookingWizardModal({
               onToggleClip={w.toggleClip}
               onNext={w.goNext}
               submitting={w.stepTransitioning}
+              showContinueButton={false}
             />
           )}
 
@@ -276,7 +278,19 @@ export function ScheduledBookingWizardModal({
           {w.step === "confirm" ? <RecordingCheckoutToggle /> : null}
           </ScrollView>
           </ScheduleFooterSlotContext.Provider>
-          {footer ? (
+          {w.step === "clips" ? (
+            <View
+              testID="wizard-clips-footer"
+              style={[styles.pinnedFooter, { paddingBottom: Math.max(insets.bottom, space.md) }]}
+            >
+              <WizardClipsContinueButton
+                selectedCount={w.selectedClipIds.length}
+                submitting={w.stepTransitioning}
+                onPress={w.goNext}
+                style={{ marginTop: 0 }}
+              />
+            </View>
+          ) : footer ? (
             <View style={[styles.pinnedFooter, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
               <ScheduleActionFooterView {...footer} pinned />
             </View>
@@ -325,8 +339,8 @@ function HoldCountdownBanner({
     >
       <Text style={[styles.holdCountdownText, secsLeft === 0 && styles.holdExpiredText]}>
         {secsLeft > 0
-          ? `Slot held for ${secsLeft}s — confirm soon`
-          : "Hold expired — slot may have been taken"}
+          ? `Slot held for ${secsLeft}s: confirm soon`
+          : "Hold expired: slot may have been taken"}
       </Text>
     </Animated.View>
   );

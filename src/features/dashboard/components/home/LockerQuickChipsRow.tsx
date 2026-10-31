@@ -2,7 +2,14 @@ import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { fetchStorageInfo } from "../../../home/api/homeApi";
-import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
+import {
+  layout,
+  radii,
+  space,
+  typography,
+  useThemeColors,
+  useThemedStyles,
+} from "../../../../theme";
 import { Icon, type IconName } from "@/components/ui";
 import { TourTarget } from "../../../onboarding/tour";
 
@@ -47,7 +54,9 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
       tour: "locker.gamePlans",
       icon: "document-text-outline",
       label: t("locker.chips.gamePlans", { defaultValue: "Game Plans" }),
-      a11y: t("locker.chips.gamePlansA11y", { defaultValue: "Open game plans" }),
+      a11y: t("locker.chips.gamePlansA11y", {
+        defaultValue: "Open game plans",
+      }),
       onPress: () => onOpenSurface("gamePlans"),
     },
     ...(allowSessionRecording
@@ -57,7 +66,9 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
             tour: "locker.recordings",
             icon: "videocam-outline" as IconName,
             label: t("locker.chips.recordings", { defaultValue: "Recordings" }),
-            a11y: t("locker.chips.recordingsA11y", { defaultValue: "Open session recordings" }),
+            a11y: t("locker.chips.recordingsA11y", {
+              defaultValue: "Open session recordings",
+            }),
             onPress: () => onOpenSurface("sessionRecordings"),
           },
         ]
@@ -67,33 +78,37 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.rail} accessibilityRole="toolbar">
-        {actions.map((a, index) => (
-          <React.Fragment key={a.id}>
-            {index > 0 ? <View style={styles.railRule} /> : null}
-            <TourTarget id={a.tour} style={styles.chipSlot}>
-              <Pressable
-                style={({ pressed }) => [styles.cell, pressed && styles.cellPressed]}
-                onPress={a.onPress}
-                accessibilityRole="button"
-                accessibilityLabel={a.a11y}
-                testID={`locker-action-${a.id}`}
+        {actions.map((a) => (
+          <TourTarget key={a.id} id={a.tour} style={styles.chipSlot}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.cell,
+                a.primary && styles.cellPrimary,
+                pressed && styles.cellPressed,
+              ]}
+              onPress={a.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={a.a11y}
+              testID={`locker-action-${a.id}`}
+            >
+              <Icon
+                name={a.icon}
+                size={20}
+                color={a.primary ? c.brandNavy : c.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.cellText,
+                  a.primary ? styles.cellTextPrimary : styles.cellTextMuted,
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
               >
-                <Icon
-                  name={a.icon}
-                  size={20}
-                  color={a.primary ? c.brandNavy : c.textSecondary}
-                />
-                <Text
-                  style={[styles.cellText, a.primary ? styles.cellTextPrimary : styles.cellTextMuted]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.85}
-                >
-                  {a.label}
-                </Text>
-              </Pressable>
-            </TourTarget>
-          </React.Fragment>
+                {a.label}
+              </Text>
+            </Pressable>
+          </TourTarget>
         ))}
       </View>
     </View>
@@ -111,16 +126,7 @@ function useStyles() {
         flexDirection: "row",
         alignItems: "stretch",
         width: "100%",
-        borderRadius: radii.lg,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: palette.border,
-        backgroundColor: palette.surfaceElevated,
-        overflow: "hidden",
-      },
-      railRule: {
-        width: StyleSheet.hairlineWidth,
-        backgroundColor: palette.border,
-        alignSelf: "stretch",
+        gap: space.sm,
       },
       chipSlot: { flex: 1 },
       cell: {
@@ -131,11 +137,19 @@ function useStyles() {
         minHeight: layout.minTapTarget + 12,
         paddingHorizontal: space.xs,
         paddingVertical: space.sm,
+        borderRadius: radii.lg,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
       },
-      cellPressed: { backgroundColor: palette.surfaceMuted },
+      cellPrimary: {
+        borderColor: palette.brandNavy,
+        backgroundColor: palette.brandSubtle,
+      },
+      cellPressed: { opacity: 0.7 },
       cellText: { ...typography.label, maxWidth: "100%" },
       cellTextPrimary: { color: palette.brandNavy, fontWeight: "700" },
       cellTextMuted: { color: palette.textSecondary, fontWeight: "600" },
-    })
+    }),
   );
 }

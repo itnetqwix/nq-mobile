@@ -17,6 +17,8 @@ export type AvatarProps = {
   /** Used to compute the initials fallback. */
   name?: string | null;
   size?: AvatarSize;
+  /** Exact diameter in px; overrides `size` for one-off layouts. */
+  dimension?: number;
   style?: StyleProp<ViewStyle>;
   /** Append to URL as ?t=<value> to bust the expo-image disk cache after an upload. */
   cacheBust?: string | number;
@@ -30,8 +32,10 @@ const SIZE_MAP: Record<AvatarSize, { dim: number; font: number }> = {
   xl: { dim: 80, font: 28 },
 };
 
-export function Avatar({ uri, user, name, size = "md", style, cacheBust }: AvatarProps) {
-  const { dim, font } = SIZE_MAP[size];
+export function Avatar({ uri, user, name, size = "md", dimension, style, cacheBust }: AvatarProps) {
+  const base = SIZE_MAP[size];
+  const dim = dimension ?? base.dim;
+  const font = dimension ? Math.round(base.font * (dimension / base.dim)) : base.font;
   const initials = pickInitials(name);
   const styles = useThemedStyles((c) =>
     StyleSheet.create({

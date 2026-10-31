@@ -259,7 +259,7 @@ export function TrainerWithdrawSection({
       title: t("wallet.pref.wallet", { defaultValue: "NetQwix wallet" }),
       hint: t("wallet.pref.walletHint", {
         defaultValue:
-          "Lands after escrow release — typically same day funds clear. No bank fee until you withdraw.",
+          "Lands after escrow release, typically same day funds clear. No bank fee until you withdraw.",
       }),
     },
     {
@@ -320,7 +320,7 @@ export function TrainerWithdrawSection({
       <Text style={styles.prefHint}>
         {t("wallet.pref.switchBack", {
           defaultValue:
-            "Switch back to wallet anytime. Teaching works without Connect. Apple Pay / PayPal / Amazon Pay are pay-in only — settlement is wallet or bank/debit via Stripe.",
+            "Switch back to wallet anytime. Teaching works without Connect. Apple Pay / PayPal / Amazon Pay are pay-in only, settlement is wallet or bank/debit via Stripe.",
         })}
       </Text>
     </View>
@@ -450,7 +450,7 @@ export function TrainerWithdrawSection({
         <Text style={styles.body}>
           {t("wallet.payoutConnectedBody", {
             defaultValue:
-              "New lesson earnings follow your preference above. Manual withdraw from wallet may be limited in this environment — bank-preference earnings still settle via Stripe on release.",
+              "New lesson earnings follow your preference above. Manual withdraw from wallet may be limited in this environment, bank-preference earnings still settle via Stripe on release.",
           })}
         </Text>
         <Button

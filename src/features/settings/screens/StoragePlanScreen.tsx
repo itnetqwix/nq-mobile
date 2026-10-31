@@ -61,14 +61,14 @@ export function StoragePlanScreen() {
           : null;
   const periodCopy = periodLabel
     ? info?.billingStatus === "past_due"
-      ? `Payment failed — update your card. Access continues until ${periodLabel}`
+      ? `Payment failed: update your card. Access continues until ${periodLabel}`
       : info?.renews
         ? `Auto-renews ${intervalLabel ? `(${intervalLabel}) ` : ""}on ${periodLabel}`
         : info?.willRevertToFree
-          ? `Expires on ${periodLabel} — reverts to Free`
+          ? `Expires on ${periodLabel}, reverts to Free`
           : `Current period ends ${periodLabel}`
     : info?.billingStatus === "past_due"
-      ? "Payment failed — update your card to keep your Locker plan"
+      ? "Payment failed: update your card to keep your Locker plan"
       : null;
 
   const displayRole: PlanDisplayRole =

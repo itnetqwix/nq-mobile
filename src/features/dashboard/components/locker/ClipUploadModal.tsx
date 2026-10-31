@@ -296,7 +296,7 @@ export function ClipUploadModal({
           shareTarget === SHARE_FRIENDS
             ? "Choose sport, subcategory, and friend for your clip(s)."
             : shareTarget === SHARE_EMAIL
-              ? "Invite new user by email — enter a single address."
+              ? "Invite new user by email, enter a single address."
               : "Add title, sport, and subcategory to save in your locker.",
       });
 
@@ -320,13 +320,25 @@ export function ClipUploadModal({
     [categories, isTrainer, profileCategory]
   );
 
+  /** What this user picked on their previous upload, if it still exists in the taxonomy. */
+  const lastPicked = useMemo(() => {
+    const last = readLastUploadCategory(user?._id != null ? String(user._id) : null);
+    const cat = last ? categories.find((item) => item.id === last.categoryId) : undefined;
+    if (!last || !cat) return null;
+    const sub = cat.subcategories?.find((item) => item.id === last.subcategoryId);
+    return { categoryId: cat.id, subcategoryId: sub?.id ?? "" };
+  }, [categories, user?._id]);
+
   const batchCatFor = useCallback(
     (uri: string) =>
-      batchCats[uri] ?? {
-        categoryId: trainerCategory?.id ?? "",
-        subcategoryId: trainerCategory?.subcategories?.[0]?.id ?? "",
-      },
-    [batchCats, trainerCategory]
+      batchCats[uri] ??
+      (trainerCategory
+        ? {
+            categoryId: trainerCategory.id,
+            subcategoryId: trainerCategory.subcategories?.[0]?.id ?? "",
+          }
+        : lastPicked ?? { categoryId: "", subcategoryId: "" }),
+    [batchCats, trainerCategory, lastPicked]
   );
 
   const setBatchCat = (
@@ -339,6 +351,9 @@ export function ClipUploadModal({
       const next = { ...base, ...patch };
       if (patch.categoryId != null && patch.categoryId !== base.categoryId) {
         next.subcategoryId = "";
+      }
+      if (next.categoryId) {
+        writeLastUploadCategory(user?._id != null ? String(user._id) : null, next);
       }
       return { ...prev, [uri]: next };
     });

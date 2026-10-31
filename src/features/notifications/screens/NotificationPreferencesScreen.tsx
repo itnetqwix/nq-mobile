@@ -56,7 +56,7 @@ function pushHealthCopy(health: PushRegistryHealth): string | null {
     case "no_device":
       return "Push unavailable on simulator";
     case "register_failed":
-      return "Push token not registered with NetQwix — try toggling a push category";
+      return "Push token not registered with NetQwix, try toggling a push category";
     default:
       return null;
   }

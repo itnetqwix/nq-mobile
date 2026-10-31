@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { useQuery } from "@tanstack/react-query";
+import { Alert, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipTileSkeleton, ClipThumbnailImage } from "../../../../components/ui";
 import { FadeInView } from "../../../../lib/motion/FadeInView";
 import { getClipPlaybackUrl } from "../../../../lib/clipMediaUrl";
 import { flattenNestedClipsForPicker } from "../../../../lib/lists/clipListUtils";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { postMyClipsGrouped } from "../../../home/api/homeApi";
-import type { NestedCategoryGroup } from "../../../clips/api/clipsApi";
+import { deleteLockerClip, type NestedCategoryGroup } from "../../../clips/api/clipsApi";
 import { clipConvertLabel, clipPlaybackStatusOf, nestedClipGroupsHaveProcessing } from "../../../calling/clipSyncUtils";
 import { radii, space, typography, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -28,6 +28,7 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
   const { width: screenWidth } = useWindowDimensions();
   const cellWidth = Math.floor((screenWidth - space.md * 2 - space.sm * 2) / COLS);
   const thumbHeight = Math.round(cellWidth * 0.62);
+  const queryClient = useQueryClient();
   const [viewerIndex, setViewerIndex] = useState(0);
   const [viewer, setViewer] = useState<{
     uri: string;
@@ -214,6 +215,18 @@ export function DashboardClipsPreviewSection({ onViewMore }: Props) {
       playlist={previewPlaylist}
       initialIndex={viewerIndex}
       onIndexChange={setViewerIndex}
+      onDeleteClip={async (activeClipId) => {
+        const id = activeClipId ?? viewer?.clipId;
+        if (!id) return;
+        try {
+          await deleteLockerClip(id);
+          void queryClient.invalidateQueries({ queryKey: queryKeys.locker.myClips });
+          setViewer(null);
+        } catch {
+          Alert.alert(t("common.error"), t("locker.deleteFailed", { defaultValue: "Could not delete the clip." }));
+        }
+      }}
+      deleteAccessibilityLabel={t("locker.deleteClipA11y")}
     />
     </>
   );

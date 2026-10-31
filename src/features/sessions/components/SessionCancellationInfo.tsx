@@ -41,7 +41,7 @@ export function CancellationPolicyNote({
         {forCoach
           ? t("sessions.cancelPolicyCoachFoot", {
               defaultValue:
-                "Applies when your Enthusiast cancels — you keep your share of the non-refunded amount (after the platform fee). If you cancel, they get a full refund.",
+                "Applies when your Enthusiast cancels, you keep your share of the non-refunded amount (after the platform fee). If you cancel, they get a full refund.",
             })
           : t("sessions.cancelPolicyTraineeFoot", {
               defaultValue:
@@ -84,18 +84,18 @@ export function SessionCancellationSummary({
             amount: c.coach_payout_amount.toFixed(2),
             share,
             defaultValue:
-              "Late cancellation — ${{amount}} was added to your wallet ({{share}}% of your earnings).",
+              "Late cancellation: ${{amount}} was added to your wallet ({{share}}% of your earnings).",
           })
         : t("sessions.lateCancelPaidShare", {
             share,
-            defaultValue: "Late cancellation — you receive {{share}}% of your earnings for this session.",
+            defaultValue: "Late cancellation: you receive {{share}}% of your earnings for this session.",
           })
       : t("sessions.cancelNoPayout", { defaultValue: "No payout for this session." });
   } else if (c.refund_percent != null) {
     outcome =
       c.refund_percent === 0
         ? t("sessions.cancelNoRefundApplied", {
-            defaultValue: "No refund — cancelled inside the cancellation window.",
+            defaultValue: "No refund: cancelled inside the cancellation window.",
           })
         : c.refunded_amount != null
           ? t("sessions.cancelRefundedAmount", {

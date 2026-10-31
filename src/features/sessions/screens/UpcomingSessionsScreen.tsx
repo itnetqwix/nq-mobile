@@ -775,7 +775,7 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
             {isError && rawSessions.length > 0 ? (
               <Banner
                 tone="warning"
-                title={t("sessions.refreshFailed", { defaultValue: "Couldn't refresh — showing your last sessions" })}
+                title={t("sessions.refreshFailed", { defaultValue: "Couldn't refresh: showing your last sessions" })}
                 action={{ label: t("common.retry", { defaultValue: "Retry" }), onPress: () => void refetch() }}
               />
             ) : null}

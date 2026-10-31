@@ -173,7 +173,7 @@ export const systemStateRegistry: Record<SystemStateId, SystemStatePreset> = {
   },
   payment_success: {
     title: "Payment successful",
-    description: "Thank you — your payment was processed.",
+    description: "Thank you: your payment was processed.",
     icon: "checkmark-circle-outline",
     primary: { label: "Continue", action: "go_home" },
     variant: "success",

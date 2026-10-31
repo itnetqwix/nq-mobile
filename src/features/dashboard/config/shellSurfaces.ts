@@ -156,15 +156,15 @@ export const SHELL_SURFACES: readonly ShellSurfaceMeta[] = [
     title: "Delete account",
     subtitle:
       "Two-step delete with a 15-day support-restore window before everything is permanently removed.",
-    webContext: "Mobile-only — backend: POST /user/me/deletion/request + confirm.",
+    webContext: "Mobile-only: backend: POST /user/me/deletion/request + confirm.",
     allowedRoles: [AccountType.TRAINER, AccountType.TRAINEE],
   },
   {
     id: "hibernateAccount",
     title: "Pause account",
     subtitle:
-      "Take a break — sign out, hide from search, and come back later with a one-time wake-up code.",
-    webContext: "Mobile-only — backend: POST /user/me/hibernate/request + confirm.",
+      "Take a break: sign out, hide from search, and come back later with a one-time wake-up code.",
+    webContext: "Mobile-only: backend: POST /user/me/hibernate/request + confirm.",
     allowedRoles: [AccountType.TRAINER, AccountType.TRAINEE],
   },
   {
@@ -178,7 +178,7 @@ export const SHELL_SURFACES: readonly ShellSurfaceMeta[] = [
     id: "trainerReviews",
     title: "Your reviews",
     subtitle: "Ratings and written feedback from trainees after sessions.",
-    webContext: "Mobile-only — GET /trainer/my-stats reviews list.",
+    webContext: "Mobile-only: GET /trainer/my-stats reviews list.",
     allowedRoles: [AccountType.TRAINER],
     hasOwnHeader: true,
   },
@@ -186,7 +186,7 @@ export const SHELL_SURFACES: readonly ShellSurfaceMeta[] = [
     id: "trainerInsights",
     title: "Insights",
     subtitle: "Profile views, bookings, earnings and NetQwix growth tips.",
-    webContext: "/dashboard/insights — GET /trainer/insights (tiers follow locker plan analyticsLevel).",
+    webContext: "/dashboard/insights: GET /trainer/insights (tiers follow locker plan analyticsLevel).",
     allowedRoles: [AccountType.TRAINER],
     hasOwnHeader: true,
   },

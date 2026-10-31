@@ -40,7 +40,7 @@ export function TrainerReviewHubCard() {
     setMsg(null);
     try {
       await notifyAdminResubmit();
-      setMsg("Admin notified — we’ll re-review your profile.");
+      setMsg("Admin notified: we’ll re-review your profile.");
       refetch();
     } catch (e: any) {
       setMsg(e?.message || "Could not notify admin");
@@ -93,7 +93,7 @@ export function TrainerReviewHubCard() {
             style={{ marginTop: space.md }}
           />
           <Button
-            label={busy ? "Sending…" : "I’ve updated — notify admin"}
+            label={busy ? "Sending…" : "I’ve updated: notify admin"}
             onPress={() => void onNotify()}
             disabled={busy}
             style={{ marginTop: space.sm }}
@@ -106,7 +106,7 @@ export function TrainerReviewHubCard() {
           </Text>
           <Text style={[typography.body, { color: c.textSecondary, marginTop: space.xs }]}>
             We’re reviewing your profile. You’ll usually hear back within 24–48 hours. Meanwhile, finish
-            your profile below — Schedule and bookings unlock when you’re confirmed. After edits, notify
+            your profile below: Schedule and bookings unlock when you’re confirmed. After edits, notify
             admin so they pull the latest version.
           </Text>
           <Button
@@ -116,7 +116,7 @@ export function TrainerReviewHubCard() {
             style={{ marginTop: space.md }}
           />
           <Button
-            label={busy ? "Sending…" : "I’ve updated — notify admin"}
+            label={busy ? "Sending…" : "I’ve updated: notify admin"}
             onPress={() => void onNotify()}
             disabled={busy}
             style={{ marginTop: space.sm }}

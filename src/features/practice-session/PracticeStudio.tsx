@@ -801,7 +801,7 @@ export function PracticeStudio({ onExit }: Props) {
           </View>
           <Text style={[styles.landingTitle, { color: c.text }]}>Live lesson practice</Text>
           <Text style={[styles.landingSub, { color: c.textMuted }]}>
-            Rehearse the trainer live-lesson experience solo — camera, clips, and
+            Rehearse the trainer live-lesson experience solo, camera, clips, and
             annotations. Pinch-zoom is live-lesson only. No trainee required.
           </Text>
 

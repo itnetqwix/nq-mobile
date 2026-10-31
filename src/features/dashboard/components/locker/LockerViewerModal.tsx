@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  PanResponder,
   Linking,
   Modal,
   Pressable,
@@ -75,7 +77,8 @@ type Props = {
   playlist?: LockerViewerPlaylistItem[];
   initialIndex?: number;
   onIndexChange?: (index: number) => void;
-  onDeleteClip?: () => void;
+  /** Receives the clip currently on screen (it changes as the user swipes the playlist). */
+  onDeleteClip?: (clipId?: string) => void;
   deleteBusy?: boolean;
   deleteAccessibilityLabel?: string;
   onRemoveFromLocker?: () => void;
@@ -169,6 +172,54 @@ export function LockerViewerModal({
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const pagerRef = useRef<PagerView>(null);
+  // Swipe down anywhere on the video to close it and return to the screen it was opened from.
+  const dismissY = useRef(new Animated.Value(0)).current;
+  const scrubbingRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const dismissEnabledRef = useRef(true);
+  const dismissResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) =>
+          dismissEnabledRef.current &&
+          !scrubbingRef.current &&
+          g.dy > 12 &&
+          g.dy > Math.abs(g.dx) * 1.5,
+        onPanResponderMove: (_e, g) => dismissY.setValue(Math.max(0, g.dy)),
+        onPanResponderRelease: (_e, g) => {
+          if (g.dy > 120 || g.vy > 0.9) {
+            Animated.timing(dismissY, { toValue: 900, duration: 180, useNativeDriver: true }).start(() => {
+              onCloseRef.current();
+              dismissY.setValue(0);
+            });
+          } else {
+            Animated.spring(dismissY, { toValue: 0, useNativeDriver: true, bounciness: 6 }).start();
+          }
+        },
+        onPanResponderTerminate: () =>
+          Animated.spring(dismissY, { toValue: 0, useNativeDriver: true }).start(),
+      }),
+    [dismissY]
+  );
+  // Scrubbing the timeline must not also swipe the pager to the next/previous video.
+  const [scrubbing, setScrubbing] = useState(false);
+  scrubbingRef.current = scrubbing;
+  // Gallery arrows fade out ~1s after playback starts and return when controls are shown.
+  const [navVisible, setNavVisible] = useState(true);
+  const navTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handleChromeChange = useCallback(({ visible: shown, playing }: { visible: boolean; playing: boolean }) => {
+    if (navTimer.current) clearTimeout(navTimer.current);
+    setNavVisible(true);
+    if (playing && shown) {
+      navTimer.current = setTimeout(() => setNavVisible(false), 1000);
+    } else if (playing && !shown) {
+      setNavVisible(false);
+    }
+  }, []);
+  useEffect(() => () => {
+    if (navTimer.current) clearTimeout(navTimer.current);
+  }, []);
   const [mediaHeight, setMediaHeight] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -218,6 +269,8 @@ export function LockerViewerModal({
   useScreenCaptureSecure(visible && resolvedMode === "video", setScreenCaptured);
 
   const nativeMode = resolvedMode === "video" ? "video" : "image";
+  // PDFs scroll vertically inside a web view, so a downward drag must stay with the document.
+  dismissEnabledRef.current = resolvedMode !== "pdf";
   const playbackUri = qualityOverrideUri ?? currentUri;
   const availableQualities = useMemo(
     () => (recordingRenditions ?? []).map((r) => String(r.quality)).filter(Boolean),
@@ -460,9 +513,13 @@ export function LockerViewerModal({
     if (!onDeleteClip) return;
     Alert.alert(t("locker.viewer.deleteClipTitle"), t("locker.viewer.deleteClipBody"), [
       { text: t("common.cancel"), style: "cancel" },
-      { text: t("locker.viewer.delete"), style: "destructive", onPress: onDeleteClip },
+      {
+        text: t("locker.viewer.delete"),
+        style: "destructive",
+        onPress: () => onDeleteClip(current?.clipId ?? clipId),
+      },
     ]);
-  }, [onDeleteClip, t]);
+  }, [onDeleteClip, current?.clipId, clipId, t]);
 
   const confirmRemove = useCallback(() => {
     if (!onRemoveFromLocker) return;
@@ -505,13 +562,16 @@ export function LockerViewerModal({
       onRequestClose={onClose}
     >
       <StatusBar barStyle="light-content" />
-      <View
+      <Animated.View
+        {...dismissResponder.panHandlers}
         style={[
           styles.root,
           {
             paddingTop: insets.top,
             paddingLeft: insets.left,
             paddingRight: insets.right,
+            transform: [{ translateY: dismissY }],
+            opacity: dismissY.interpolate({ inputRange: [0, 400], outputRange: [1, 0.55], extrapolate: "clamp" }),
           },
         ]}
       >
@@ -691,6 +751,7 @@ export function LockerViewerModal({
             <PagerView
               ref={pagerRef}
               style={styles.fill}
+              scrollEnabled={!scrubbing}
               initialPage={activeIndex}
               onPageSelected={(e) => {
                 const next = e.nativeEvent.position;
@@ -715,6 +776,8 @@ export function LockerViewerModal({
                     onCyclePlaybackRate={cyclePlaybackRate}
                     isLandscape={isLandscape}
                     onToggleLandscape={toggleLandscape}
+                    onScrubbingChange={setScrubbing}
+                    onChromeChange={pageIndex === activeIndex ? handleChromeChange : undefined}
                     onReady={() => {
                       if (pageIndex === activeIndex) setLoading(false);
                     }}
@@ -744,6 +807,8 @@ export function LockerViewerModal({
               onCyclePlaybackRate={cyclePlaybackRate}
               isLandscape={isLandscape}
               onToggleLandscape={toggleLandscape}
+              onScrubbingChange={setScrubbing}
+              onChromeChange={handleChromeChange}
               onReady={() => setLoading(false)}
               onError={() => {
                 setLoading(false);
@@ -771,7 +836,7 @@ export function LockerViewerModal({
             />
           ) : null}
 
-          {canSwipe ? (
+          {canSwipe && navVisible && !scrubbing ? (
             <>
               {activeIndex > 0 ? (
                 <Pressable
@@ -815,7 +880,7 @@ export function LockerViewerModal({
             />
           ) : null}
         </View>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }

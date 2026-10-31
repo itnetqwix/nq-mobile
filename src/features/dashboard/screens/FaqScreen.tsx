@@ -153,7 +153,7 @@ export function FaqScreen() {
           <Icon name="search" size={20} color={c.iconMuted} />
           <Text style={[typography.bodySm, { color: c.textMuted, textAlign: "center" }]}>
             {t("faq.noResults", {
-              defaultValue: "No matches yet — try simpler keywords or ask the team below.",
+              defaultValue: "No matches yet: try simpler keywords or ask the team below.",
             })}
           </Text>
         </View>

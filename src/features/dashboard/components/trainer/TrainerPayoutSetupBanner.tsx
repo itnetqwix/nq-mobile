@@ -59,7 +59,7 @@ export function TrainerPayoutSetupBanner({ onSetup, onOpenWallet }: Props) {
         <Text style={styles.sub}>
           {t("trainerDashboard.payoutSetupBody", {
             defaultValue:
-              "Connect a bank or debit card via Stripe so lesson earnings can settle there. Teaching does not require this — wallet works. Apple Pay / PayPal / Amazon Pay are for enthusiasts paying in, not expert settlement.",
+              "Connect a bank or debit card via Stripe so lesson earnings can settle there. Teaching does not require this, wallet works. Apple Pay / PayPal / Amazon Pay are for enthusiasts paying in, not expert settlement.",
           })}
         </Text>
         <View style={styles.actions}>

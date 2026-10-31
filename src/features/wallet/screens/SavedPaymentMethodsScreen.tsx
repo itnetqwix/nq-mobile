@@ -363,7 +363,7 @@ export function SavedPaymentMethodsScreen({ navigation }: Props) {
               </Text>
               <Text style={styles.addCardSub}>
                 {t("wallet.cards.addCardSub", {
-                  defaultValue: "Save a card for top-ups and checkout — no charge.",
+                  defaultValue: "Save a card for top-ups and checkout, no charge.",
                 })}
               </Text>
             </View>

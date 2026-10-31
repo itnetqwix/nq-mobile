@@ -34,8 +34,8 @@ export function planBullets(
   if (Array.isArray(plan.marketingFeatures) && plan.marketingFeatures.length) {
     return {
       description: isTrainer
-        ? `${plan.label} teaching locker — ${storageLabel}.`
-        : `${plan.label} locker & recording — ${storageLabel}.`,
+        ? `${plan.label} teaching locker: ${storageLabel}.`
+        : `${plan.label} locker & recording: ${storageLabel}.`,
       features: [...plan.marketingFeatures],
     };
   }
@@ -69,7 +69,7 @@ export function currentPlanRecordingCopy(opts: {
     const tier = quality ? ` up to ${quality}` : "";
     return opts.isTrainer
       ? `Live recording${tier} into your teaching locker when you choose Record in a lesson.`
-      : `Live recording included${quality ? ` (${quality})` : ""} — Record during a lesson; saved only to your locker.`;
+      : `Live recording included${quality ? ` (${quality})` : ""}. Record during a lesson; saved only to your locker.`;
   }
   return opts.isTrainer
     ? "Upgrade to Plus for a larger teaching locker and live lesson recording."
@@ -79,8 +79,8 @@ export function currentPlanRecordingCopy(opts: {
 export const RECOMMENDED_STORAGE_PLAN_ID = "pro_10gb";
 
 export function storageUsageWarning(pct: number): string | null {
-  if (pct >= 95) return "Locker almost full — free space or upgrade soon.";
-  if (pct >= 80) return "Locker is getting full — consider upgrading.";
+  if (pct >= 95) return "Locker almost full: free space or upgrade soon.";
+  if (pct >= 80) return "Locker is getting full, consider upgrading.";
   return null;
 }
 

@@ -45,7 +45,7 @@ export function ReviewCard({ name, rating, title, remarks, updatedAt, badge, chi
       {remarks ? <Text style={styles.body}>{remarks}</Text> : null}
       {!title && !remarks ? (
         <Text style={styles.muted}>
-          {t("trainerDashboard.reviewStarsOnly", { defaultValue: "Rated the session — no written comment." })}
+          {t("trainerDashboard.reviewStarsOnly", { defaultValue: "Rated the session: no written comment." })}
         </Text>
       ) : null}
       {children}

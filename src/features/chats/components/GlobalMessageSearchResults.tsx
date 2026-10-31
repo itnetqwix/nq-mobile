@@ -89,7 +89,7 @@ export function GlobalMessageSearchResults({
         <Text style={styles.searchResultsHeaderLabel}>
           {isLoading
             ? "Searching messages…"
-            : `Matches in messages — ${hits.length}`}
+            : `Matches in messages: ${hits.length}`}
         </Text>
       </View>
       {isLoading ? (

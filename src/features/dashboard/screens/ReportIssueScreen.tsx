@@ -465,7 +465,7 @@ export function ReportIssueScreen() {
 
             <FormField
               label="Description"
-              placeholder="Tell us exactly what happened — the more detail, the faster we can help."
+              placeholder="Tell us exactly what happened, the more detail, the faster we can help."
               value={description}
               onChangeText={setDescription}
               multiline

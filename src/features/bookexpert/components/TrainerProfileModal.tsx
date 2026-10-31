@@ -148,7 +148,7 @@ export function TrainerProfileModal({
     Alert.alert(
       t("expertProfile.ownProfileTitle", { defaultValue: "Your profile" }),
       t("expertProfile.ownProfileBody", {
-        defaultValue: "That’s you — edit your profile from Settings.",
+        defaultValue: "That’s you: edit your profile from Settings.",
       })
     );
     onDismiss();
@@ -495,7 +495,7 @@ export function TrainerProfileModal({
                     { color: themeColors.textMuted },
                   ]}
                 >
-                  Peer view — booking is for enthusiasts. Connect below.
+                  Peer view: booking is for enthusiasts. Connect below.
                 </Text>
               ) : null}
             </View>

@@ -191,7 +191,7 @@ export function ShareClipsPanel({ preselectedFriendId }: ShareClipsPanelProps) {
       {friendRows.length === 0 ? (
         <Text style={styles.pickEmpty}>
           No enthusiasts to share with. Videos can only go to an enthusiast&apos;s
-          locker — add enthusiasts from the Community.
+          locker: add enthusiasts from the Community.
         </Text>
       ) : (
         <View style={styles.pickList}>

@@ -12,7 +12,7 @@
     "slides": {
       "leap": {
         "title": "Level up your game",
-        "body": "Get 1-on-1 coaching from verified experts — the same edge pros use, built for every athlete.",
+        "body": "Get 1-on-1 coaching from verified experts. The same edge pros use, built for every athlete.",
         "badge": "Live coaching"
       },
       "coaches": {
@@ -22,7 +22,7 @@
       },
       "live": {
         "title": "Train live, anywhere",
-        "body": "HD video sessions, shared videos, and game plans in your locker — court, field, or living room.",
+        "body": "HD video sessions, shared videos, and game plans in your locker. Court, field, or living room.",
         "badge": "All-in-one"
       }
     }
@@ -128,7 +128,7 @@
     "sendSmsOtp": "Send SMS OTP",
     "emailVerified": "Email verified",
     "phoneVerified": "Phone verified",
-    "verifyEmailBeforePhone": "Verify your email first, then your mobile number (one code each — only during signup).",
+    "verifyEmailBeforePhone": "Verify your email first, then your mobile number (one code each, only during signup).",
     "signupContactOnceHint": "Email and mobile are verified once here. You will not be asked again after you create your account.",
     "verificationCode": "Verification code",
     "sixDigitCode": "6-digit code",
@@ -142,7 +142,7 @@
     "chooseCategory": "Pick one category to continue.",
     "categoryTraineeTitle": "What do you want to learn?",
     "categoryTrainerTitle": "What do you teach?",
-    "categoryStepHint": "Choose one — the list updates automatically from our catalog.",
+    "categoryStepHint": "Choose one: the list updates automatically from our catalog.",
     "legalTermsRequired": "You must accept the Terms and Conditions and Privacy Policy to continue.",
     "legalTermsNotice": "By creating an account, you agree to our",
     "legalTermsPrefix": "I agree to the",
@@ -176,7 +176,7 @@
     "stepFinish": "Finish",
     "stepPassword": "Password",
     "accountTypeStepHint": "Choose whether you want to learn from experts or teach as an expert.",
-    "signupPendingInviteNotice": "Videos are waiting for this email. You can join as Enthusiast or Expert — they'll move to your account after signup.",
+    "signupPendingInviteNotice": "Videos are waiting for this email. You can join as Enthusiast or Expert, they'll move to your account after signup.",
     "verifyStepHint": "Verify your email and phone with the codes we send you.",
     "continueBrowsing": "Continue browsing",
     "emailVerifiedWith": "Email verified with {{provider}}",
@@ -215,7 +215,7 @@
       "title": "Sign in with email",
       "subtitle": "We'll email you a one-time link and a 6-digit code. No password needed.",
       "featurePoint1": "One-tap link that opens NetQwix straight away",
-      "featurePoint2": "Code expires in 15 minutes — single use only",
+      "featurePoint2": "Code expires in 15 minutes, single use only",
       "featurePoint3": "Skip the password entirely",
       "requestCta": "Send me the link",
       "verifyTitle": "Check your email",
@@ -249,9 +249,9 @@
       "mustAccept": "You must accept the updated policies to continue.",
       "acceptLabel": "I have read and agree to the updated policies listed above.",
       "acceptA11y": "Accept updated policies",
-      "continue": "I agree — continue",
+      "continue": "I agree and continue",
       "failed": "Could not save your acceptance. Check your connection and try again.",
-      "thanks": "Thank you — you're all set."
+      "thanks": "Thank you. You're all set."
     }
   },
   "verification": {
@@ -319,7 +319,7 @@
     "appUnlockTitle": "{{label}} app unlock",
     "appUnlockSubtitle": "Require biometrics when opening NetQwix",
     "activeSessions": "Active sessions",
-    "activeSessionsSubtitle": "See every device signed in — remove ones you don’t recognize",
+    "activeSessionsSubtitle": "See every device signed in, remove ones you don’t recognize",
     "walletSecurity": "Wallet security",
     "privateAccount": "Private account",
     "promotionalEmail": "Promotional email",
@@ -463,7 +463,7 @@
     "uploadTitleEmail": "Share by email",
     "uploadSubtitleLibrary": "Add title, sport, and subcategory to save in your locker.",
     "uploadSubtitleFriends": "Choose sport, subcategory, and friends for your video(s).",
-    "uploadSubtitleEmail": "Invite new users by email — add multiple addresses separated by commas.",
+    "uploadSubtitleEmail": "Invite new users by email, add multiple addresses separated by commas.",
     "batchCount": "{{count}} videos",
     "batchUploadedTitle": "Upload complete",
     "batchUploadedBody": "{{count}} video(s) uploaded successfully.",
@@ -484,7 +484,7 @@
       "friends": "Friends",
       "email": "Email",
       "emptyTitle": "Capture your first video",
-      "emptyDescription": "Record technique, drills, or progress — then keep them private or share with friends and experts in a tap.",
+      "emptyDescription": "Record technique, drills, or progress, then keep them private or share with friends and experts in a tap.",
       "emptyFeaturePrivate": "Saved privately on your device",
       "emptyFeatureImport": "Import existing videos anytime",
       "recordClip": "Record a video",
@@ -563,7 +563,7 @@
       "myVideosTab": "My Videos",
       "libraryTab": "NetQwix Library",
       "untitled": "Untitled video",
-      "pdfWarning": "PDF — open after lesson",
+      "pdfWarning": "PDF: open after lesson",
       "cannotPlay": "Cannot play in call",
       "playbackError": "Selected items cannot play in a live lesson (PDFs open after the call)."
     },
@@ -578,7 +578,7 @@
       "subtitleWithPeer": "Lesson with {{name}}",
       "subtitleFallback": "Here’s a quick summary of your lesson.",
       "recordingsTitle": "Session recordings",
-      "recordingsSaving": "Saving privately… you can leave — it keeps uploading.",
+      "recordingsSaving": "Saving privately… you can leave, it keeps uploading.",
       "recordingsHadTake": "Your take is in Session recordings (private until you share).",
       "recordingsPlus": "Plus+ can record the lesson into Session recordings.",
       "download": "Download",
@@ -600,7 +600,7 @@
       "gamePlan": "Game plan",
       "gamePlanDraft": "Draft (not shared)",
       "gamePlanPdfPending": "PDF generating…",
-      "gamePlanPdfFailed": "PDF failed — retry from locker",
+      "gamePlanPdfFailed": "PDF failed: retry from locker",
       "gamePlanShared": "Shared with trainee",
       "gamePlanPending": "Pending upload",
       "gamePlanNotShared": "Not shared yet",
@@ -609,12 +609,12 @@
       "liveNotesValue": "{{count}} saved",
       "gamePlanReady": "Game plan ready",
       "gamePlanReadyBody": "Your Expert shared a session plan. Open Game Plans in your locker.",
-      "gamePlanPdfPreparing": "PDF is being prepared — the link will appear here and in your chat with your Expert.",
+      "gamePlanPdfPreparing": "PDF is being prepared, the link will appear here and in your chat with your Expert.",
       "gamePlanComing": "Game plan coming soon",
       "gamePlanComingBody": "Your Expert will update your game plan within 30 minutes after this lesson.",
       "gamePlanExpected": " Expected by {{time}}.",
       "expertNotes": "Expert notes",
-      "ratingSaved": "Thanks — your rating was saved.",
+      "ratingSaved": "Thanks: your rating was saved.",
       "rateSession": "Rate session",
       "bookAgain": "Book again",
       "bookSameTime": "Book same time next week · {{when}}",
@@ -634,7 +634,7 @@
       "frameNotesPlaceholder": "Notes for this frame (shown in PDF)",
       "previewBuilding": "Building preview…",
       "previewPdf": "Preview PDF",
-      "draftBanner": "Draft — not visible to enthusiast",
+      "draftBanner": "Draft: not visible to enthusiast",
       "saveDraft": "Save draft",
       "publishUpdate": "Publish update",
       "publishNotify": "Publish & notify enthusiast",
@@ -677,7 +677,7 @@
       "retryPdf": "Retry PDF",
       "publishedAndSent": "Game plan published & sent",
       "publishedChatBody": "Your enthusiast received a chat message and can open Game Plans in their locker.",
-      "stitchPendingAndroid": "Screenshots saved. PDF is being generated on the server — it will appear in locker shortly. If it does not, open this plan and tap Retry PDF.",
+      "stitchPendingAndroid": "Screenshots saved. PDF is being generated on the server, it will appear in locker shortly. If it does not, open this plan and tap Retry PDF.",
       "stitchPendingIos": "Screenshots saved. PDF is being generated and will appear in locker shortly.",
       "publishedPdfBody": "PDF and screenshots are in your locker under Game Plans.",
       "publishedScreenshotsBody": "Screenshots are in your enthusiast's locker under Game Plans.",
@@ -688,11 +688,11 @@
       "restoredTitle": "Unsaved edits restored",
       "restoredBody": "We restored the game plan edits saved on this device.",
       "offlineRestoredTitle": "Offline",
-      "offlineRestoredBody": "Could not reach the server — showing your edits saved on this device.",
+      "offlineRestoredBody": "Could not reach the server, showing your edits saved on this device.",
       "publishFellBackTitle": "Saved as draft",
-      "publishFellBackBody": "Could not publish right now — your plan was saved as a draft in Game Plans. Publish it from there.",
+      "publishFellBackBody": "Could not publish right now, your plan was saved as a draft in Game Plans. Publish it from there.",
       "keptOnDevice": "Your game plan is saved on this device and will be saved as a draft automatically when you're back online.",
-      "keptOnDevicePublished": "Your changes are kept on this device — reopen this plan to retry.",
+      "keptOnDevicePublished": "Your changes are kept on this device, reopen this plan to retry.",
       "cropFailed": "Crop failed",
       "cropFailedDefault": "Crop upload failed.",
       "planTitleLabel": "Plan title",
@@ -722,7 +722,7 @@
       "failed": "Recording upload failed",
       "retry": "Retry",
       "dismiss": "Dismiss upload error",
-      "handoffSaving": "Saving privately… {{percent}}%. You can leave — it keeps uploading."
+      "handoffSaving": "Saving privately… {{percent}}%. You can leave, it keeps uploading."
     },
     "screenshotDetails": {
       "modalTitle": "Screenshot details",
@@ -733,8 +733,8 @@
       "frameTitlePlaceholder": "Frame title (optional)",
       "descriptionPlaceholder": "What should the enthusiast practice?",
       "uploading": "Uploading photo…",
-      "uploadingQueued": "Uploading photo — will save when ready…",
-      "queued": "Queued — waiting for upload",
+      "uploadingQueued": "Uploading photo: will save when ready…",
+      "queued": "Queued: waiting for upload",
       "saveWhenUpload": "Save when upload finishes",
       "add": "Complete",
       "saveFailed": "Could not save",
@@ -1098,11 +1098,11 @@
       "members_one": "{{count}} member",
       "members_other": "{{count}} members",
       "e2eEncrypted": "🔒 Text messages end-to-end encrypted",
-      "notEncrypted": "E2E encrypted — partner secure chat not set up",
+      "notEncrypted": "E2E encrypted: partner secure chat not set up",
       "composerPlaceholder": "Message...",
-      "composerOffline": "You're offline — messages will send when you're back",
+      "composerOffline": "You're offline: messages will send when you're back",
       "replyingTo": "Replying to",
-      "emptyChat": "Say hello — your messages are private and secure.",
+      "emptyChat": "Say hello: your messages are private and secure.",
       "forwarded": "Forwarded",
       "editedPrefix": "Edited · ",
       "transcribing": "Transcribing…",
@@ -1276,7 +1276,7 @@
       },
       "platformFee": {
         "title": "Platform fee",
-        "body": "Helps run NetQwix — scheduling, secure video, support, and keeping experts and enthusiasts connected."
+        "body": "Helps run NetQwix: scheduling, secure video, support, and keeping experts and enthusiasts connected."
       },
       "serviceFee": {
         "title": "Service fee",
@@ -1380,7 +1380,7 @@
     "benefitClearHistoryText": "See every top-up and payment in your activity feed.",
     "activitySub": "Top-ups and payments",
     "pinSet": "PIN is set",
-    "pinSetupRequired": "Required for wallet payments — set up now",
+    "pinSetupRequired": "Required for wallet payments, set up now",
     "pinNotSet": "Set your wallet PIN",
     "amountUsd": "Amount (USD)",
     "shortfallHint": "Add at least ${{amount}} to cover your booking.",
@@ -1410,8 +1410,8 @@
     "noActivityDescription": "Top-ups and wallet payments will show here.",
     "pinProtects": "Your PIN protects larger payments. Verify before booking or withdrawing.",
     "createPin": "Create a 6-digit PIN to secure wallet payments.",
-    "stepChoosePin": "Step 1 of 2 — Choose PIN",
-    "stepConfirmPin": "Step 2 of 2 — Confirm PIN",
+    "stepChoosePin": "Step 1 of 2. Choose PIN",
+    "stepConfirmPin": "Step 2 of 2. Confirm PIN",
     "continue": "Continue",
     "setPin": "Set PIN",
     "verifyPinSession": "Verify PIN (15 min session)",
@@ -1444,7 +1444,7 @@
       "emptyTitle": "No saved cards yet",
       "emptyDescription": "When you pay with a card on NetQwix, you can save it here for faster checkout.",
       "addViaTopUp": "Add a card",
-      "addViaTopUpSub": "Top up your wallet — save your card during checkout",
+      "addViaTopUpSub": "Top up your wallet, save your card during checkout",
       "applePay": "Apple Pay",
       "googlePay": "Google Pay"
     },
@@ -1464,7 +1464,7 @@
       "noMethod": "No saved card",
       "noMethodHint": "Tap to add a card for auto top-up.",
       "addCardCta": "Add a card to continue",
-      "cardMismatch": "Your default card changed — save to update auto top-up billing.",
+      "cardMismatch": "Your default card changed, save to update auto top-up billing.",
       "removeDefaultTitle": "Card used for auto top-up",
       "removeDefaultBody": "This card is linked to auto top-up. Set another default card first, or turn off auto top-up.",
       "lastFired": "Last reload",
@@ -1475,7 +1475,7 @@
       "invalidReload": "Invalid reload",
       "invalidReloadBody": "Enter a reload amount greater than zero.",
       "reloadBelowThresholdTitle": "Reload should be larger",
-      "reloadBelowThresholdBody": "Set the reload higher than the threshold — otherwise the wallet would re-trigger immediately.",
+      "reloadBelowThresholdBody": "Set the reload higher than the threshold, otherwise the wallet would re-trigger immediately.",
       "savedTitle": "Auto top-up updated",
       "savedBody": "Your wallet will reload automatically when it drops below the threshold.",
       "status": {
@@ -1555,7 +1555,7 @@
     "rangeLockedBody": "Your {{current}} plan shows up to {{max}}. Upgrade your locker plan to look further back.",
     "heroEyebrow": "Earned in the last {{range}}",
     "heroSummary": "{{views}} people viewed your profile and {{bookings}} booked a session.",
-    "heroSummaryNoViews": "No profile views yet in this period — the tips below help you get discovered.",
+    "heroSummaryNoViews": "No profile views yet in this period, the tips below help you get discovered.",
     "vsBefore": "Arrows compare with the {{range}} before.",
     "before": "Before: {{value}}",
     "reviewsCount": "{{count}} reviews",
@@ -1603,7 +1603,7 @@
     "busiestDays": "Busiest days",
     "peakHours": "Peak lesson times",
     "hourPill": "{{hour}} · {{count}} lessons",
-    "peakHint": "Keep these times open in your schedule — that is when enthusiasts book you.",
+    "peakHint": "Keep these times open in your schedule, that is when enthusiasts book you.",
     "topEnthusiasts": "Top enthusiasts",
     "sessionsCount": "{{count}} sessions",
     "noLessons": "No lessons in this period yet.",
@@ -1652,7 +1652,7 @@
     },
     "updatedAt": "Updated {{time}}",
     "loadingRange": "Loading {{range}}…",
-    "refreshFailedTitle": "Couldn't refresh — showing your last numbers",
+    "refreshFailedTitle": "Couldn't refresh: showing your last numbers",
     "emptyTitle": "No activity yet",
     "emptyBody": "Once enthusiasts view your profile and book, your numbers show up here.",
     "unlockTitle": "More with a higher plan",
@@ -1712,7 +1712,7 @@
   "practiceSession": {
     "title": "Practice sessions",
     "subtitle": "Solo practice drills and self-review between coaching sessions. Full guided practice flows are on the roadmap.",
-    "trainerSubtitle": "Rehearse live-lesson annotation on a board, your camera, or locker videos — same tools as a real session.",
+    "trainerSubtitle": "Rehearse live-lesson annotation on a board, your camera, or locker videos, same tools as a real session.",
     "studioTitle": "Practice studio",
     "studioBody": "Draw over video and videos with the same annotation tools you use in live lessons. No enthusiast required.",
     "openStudio": "Open practice studio",
@@ -1737,7 +1737,7 @@
   },
   "faq": {
     "askTitle": "Still need help?",
-    "askSub": "Ask us on {{email}} — fill in the form below and we will email you back.",
+    "askSub": "Ask us on {{email}}, fill in the form below and we will email you back.",
     "topic": "Topic",
     "topicPlaceholder": "Brief topic",
     "yourQuestion": "Your question",
@@ -1746,12 +1746,12 @@
     "missingFieldsTitle": "Missing fields",
     "missingFieldsBody": "Please add a topic and your question.",
     "receivedTitle": "Question received",
-    "receivedBody": "Thanks — our team will get back to you as soon as possible.",
+    "receivedBody": "Thanks: our team will get back to you as soon as possible.",
     "couldNotSend": "Could not send",
     "emailSupport": "Email support",
     "searchPlaceholder": "Search FAQ…",
     "searchA11y": "Search frequently asked questions",
-    "noResults": "No matches yet — try simpler keywords or ask the team below."
+    "noResults": "No matches yet: try simpler keywords or ask the team below."
   },
   "activeSessions": {
     "title": "Active sessions",
@@ -1780,7 +1780,7 @@
     "moneyOfflineBody": "Connect to the internet to book or pay. We won't charge from a cached quote while you're offline."
   },
   "networkBanner": {
-    "offline": "You're offline — we'll retry automatically",
+    "offline": "You're offline: we'll retry automatically",
     "offlineQueued_one": "You're offline · {{count}} item queued",
     "offlineQueued_other": "You're offline · {{count}} items queued",
     "offlineQueued": "You're offline · {{count}} items queued",
@@ -1923,7 +1923,7 @@
     },
     "payment_success": {
       "title": "Payment successful",
-      "description": "Thank you — your payment was processed.",
+      "description": "Thank you: your payment was processed.",
       "primary": "Continue"
     },
     "password_changed": {
@@ -2083,7 +2083,7 @@
     "couldNotRemove": "Could not remove friend.",
     "couldNotBlock": "Could not block user.",
     "couldNotReport": "Could not submit report.",
-    "couldNotOpenChat": "Could not open chat — no conversation returned.",
+    "couldNotOpenChat": "Could not open chat, no conversation returned.",
     "friendDefault": "Friend",
     "userDefault": "User",
     "card": {
@@ -2102,8 +2102,8 @@
       "gamePlanCount_one": "{{count}} game plan",
       "gamePlanCount_other": "{{count}} game plans",
       "sessionGrantBanner": "Session access is active for this expert.",
-      "sessionGrantBannerExpert": "Expert content unlocked — you can view their videos for this session.",
-      "sessionGrantBannerEnthusiast": "Enthusiast content unlocked — you can view their videos and upload to their gallery.",
+      "sessionGrantBannerExpert": "Expert content unlocked: you can view their videos for this session.",
+      "sessionGrantBannerEnthusiast": "Enthusiast content unlocked: you can view their videos and upload to their gallery.",
       "uploadViewOnlyHint": "After a session you can view your expert's content here. Only they can add to your gallery.",
       "uploadTitle": "Upload for {{name}}",
       "clips": "Videos",
@@ -2281,8 +2281,8 @@
     "lock": {
       "chatWithCoach": "Sign in to chat with {{name}}",
       "bookWithCoach": "Sign in to book {{name}}",
-      "chatBody": "Create a free NetQwix account to message {{name}} — they usually reply within an hour.",
-      "bookBody": "Create a free NetQwix account to book a session with {{name}} — instant or scheduled, your choice.",
+      "chatBody": "Create a free NetQwix account to message {{name}}, they usually reply within an hour.",
+      "bookBody": "Create a free NetQwix account to book a session with {{name}}, instant or scheduled, your choice.",
       "coachWaiting": "Ready to message",
       "coachAvailable": "Ready to coach you",
       "alreadyHave": "I already have an account"
@@ -2298,7 +2298,7 @@
       "freeIntroCta": "Claim my free session"
     },
     "nudge": {
-      "continueBrowsing": "Loving NetQwix? Save your spot — sign up free.",
+      "continueBrowsing": "Loving NetQwix? Save your spot, sign up free.",
       "dismiss": "Not now",
       "signUp": "Sign up"
     }
@@ -2410,7 +2410,7 @@
     "latestReview": "Latest review",
     "noReviewsYet": "Complete sessions to get reviews",
     "performanceTips": "Tips for you",
-    "tipPendingRequests": "You have {{count}} booking requests waiting — respond soon.",
+    "tipPendingRequests": "You have {{count}} booking requests waiting: respond soon.",
     "tipAddSlots": "Add more open slots this week to get more bookings.",
     "tipGoLive": "Turn on Go live when you're ready for instant sessions.",
     "lockerTitle": "Quick Access",
@@ -2438,7 +2438,7 @@
     "reviewsSheetTitle": "Your reviews",
     "reviewsSheetSubtitle": "{{rating}} average · {{count}} reviews from enthusiasts",
     "reviewsEmpty": "When enthusiasts rate a session, their stars and written feedback show up here.",
-    "reviewStarsOnly": "Rated the session — no written comment."
+    "reviewStarsOnly": "Rated the session: no written comment."
   },
   "sessionPreview": {
     "needsConfirmation": "Needs confirmation",
@@ -2487,7 +2487,7 @@
       "afternoon": "Afternoon",
       "evening": "Evening",
       "emptyTitle": "No open times this day",
-      "emptySub": "Try another date — your expert may have availability on nearby days.",
+      "emptySub": "Try another date: your expert may have availability on nearby days.",
       "loading": "Loading availability…",
       "smartLoading": "Finding suggested times…",
       "selectedLabel": "Selected start",
@@ -2557,8 +2557,8 @@
       "placeholder": "Enter promo code",
       "apply": "Apply",
       "remove": "Remove",
-      "applied": "Applied — total {{total}}",
-      "appliedWithLabel": "Applied — total {{total}} ({{label}})",
+      "applied": "Applied: total {{total}}",
+      "appliedWithLabel": "Applied: total {{total}} ({{label}})",
       "availableTitle": "Available offers",
       "percentOff": "{{value}}% off",
       "amountOff": "{{value}} off",
@@ -2585,7 +2585,7 @@
       "bookingFailedTitle": "Booking failed",
       "bookingFailedBody": "Could not book the session. Please try again.",
       "bookingFailedPaidTitle": "Slot taken after payment",
-      "bookingFailedPaidBody": "This time was just taken. Your card payment was refunded automatically — choose another slot.",
+      "bookingFailedPaidBody": "This time was just taken. Your card payment was refunded automatically, choose another slot.",
       "legalReconsentTitle": "Accept updated policies",
       "legalReconsentBody": "Accept the updated policies, then book again. Any card charge was refunded."
     }
@@ -2690,7 +2690,7 @@
         "description": "A scheduled session was cancelled. No payout will be issued for this booking."
       },
       "scheduled_late_cancel_trainer": {
-        "title": "Late cancellation — you'll be paid"
+        "title": "Late cancellation: you'll be paid"
       },
       "scheduled_late_cancel_trainee": {
         "title": "Late cancellation"
@@ -2699,7 +2699,7 @@
         "title": "Cancellation fine applied"
       },
       "scheduled_unconfirmed_expired": {
-        "title": "Session expired — not confirmed",
+        "title": "Session expired: not confirmed",
         "description": "Your expert did not confirm before the start time. The booking was cancelled and your payment is being returned to your wallet."
       },
       "scheduled_unconfirmed_expired_trainer": {
@@ -2707,7 +2707,7 @@
         "description": "A pending scheduled session passed its start time without confirmation and was cancelled. No payout will be issued."
       },
       "scheduled_overlap_superseded": {
-        "title": "Session cancelled — schedule conflict",
+        "title": "Session cancelled: schedule conflict",
         "description": "Another overlapping session was confirmed first. This booking was cancelled and your payment is being returned to your wallet."
       },
       "scheduled_overlap_superseded_trainer": {
@@ -2774,7 +2774,7 @@
     "emptyDescription": "Record from a live lesson. Only you can see it unless you share.",
     "total": "{{count}} recordings",
     "totalFiltered": "{{filtered}} of {{total}} recordings",
-    "processing": "Processing — ready later today",
+    "processing": "Processing: ready later today",
     "failed": "Couldn't save",
     "shareWithPartner": "Share with lesson partner",
     "shareLink": "Share link",
@@ -2822,7 +2822,7 @@
     "sendFailed": "Failed to send message. Please try again.",
     "reportProblem": "Report a problem",
     "teamLabel": "NetQwix support",
-    "autoReply": "Thanks — we've got your message. A team-member will follow up soon. Need anything else?",
+    "autoReply": "Thanks: we've got your message. A team-member will follow up soon. Need anything else?",
     "placeholder": "Message support…",
     "send": "Send to support",
     "openReportA11y": "Open Report a problem to send diagnostics",
@@ -2837,9 +2837,9 @@
     "description": "NetQwix connects athletes and learners with world-class experts for live, personalized training sessions. Whether you are an aspiring professional or a dedicated enthusiast, NetQwix brings expert guidance to your screen.",
     "whatWeOffer": "What We Offer",
     "howItWorks": "How it works",
-    "howItWorksBody": "1. Enthusiasts book instant or scheduled sessions with verified experts.\n2. Both join the native video room — review videos, draw, and record progress.\n3. Experts deliver game plans and feedback stored in your locker.",
+    "howItWorksBody": "1. Enthusiasts book instant or scheduled sessions with verified experts.\n2. Both join the native video room, review videos, draw, and record progress.\n3. Experts deliver game plans and feedback stored in your locker.",
     "missionTitle": "Our Mission",
-    "missionText": "To democratize access to expert coaching by making world-class guidance available to everyone, everywhere — through technology that feels as natural as being in the same room as your expert.",
+    "missionText": "To democratize access to expert coaching by making world-class guidance available to everyone, everywhere, through technology that feels as natural as being in the same room as your expert.",
     "mobileApp": "NetQwix Mobile App",
     "copyright": "© 2024 NetQwix. All rights reserved.",
     "features": {
@@ -2849,7 +2849,7 @@
       },
       "scheduling": {
         "title": "Smart Scheduling",
-        "desc": "Flexible booking system — schedule instant or recurring sessions."
+        "desc": "Flexible booking system: schedule instant or recurring sessions."
       },
       "clips": {
         "title": "Video Sharing",
@@ -3000,8 +3000,8 @@
       "trainerCancelled": "Cancelled by expert",
       "traineeCancelled": "Cancelled by enthusiast",
       "traineeCancelledScheduled": "Cancelled by enthusiast",
-      "unconfirmedExpired": "Unconfirmed — expired at start time",
-      "overlapSuperseded": "Cancelled — overlapping session confirmed first",
+      "unconfirmedExpired": "Unconfirmed: expired at start time",
+      "overlapSuperseded": "Cancelled: overlapping session confirmed first",
       "cancelled": "Cancelled"
     },
     "cancelBookingTitle": "Cancel this booking?",
@@ -3010,7 +3010,7 @@
     "cancelBookingPolicy": "You can cancel while your expert has not confirmed. A full refund is issued automatically.",
     "cancelBookingSuccessTitle": "Booking cancelled",
     "cancelBookingSuccessBody": "Your refund has been initiated. You can track it in Wallet → Activity.",
-    "cancelBookingRefundReviewBody": "We could not confirm the refund automatically. Our team will review it — check Wallet → Activity or contact support.",
+    "cancelBookingRefundReviewBody": "We could not confirm the refund automatically. Our team will review it, check Wallet → Activity or contact support.",
     "cancelBookingFailedTitle": "Cancel failed",
     "cancelBookingFailed": "Could not cancel booking.",
     "cancelConfirmedTitle": "Cancel this session?",
@@ -3037,10 +3037,10 @@
     "cancelBookingBodyTo": "Your Expert hasn't confirmed yet. Cancelling now starts a full refund to {{to}}.",
     "declineBodyTo": "Your Enthusiast gets a full refund to {{to}} and is notified right away.",
     "refundWindowPending": "Free to cancel until your Expert confirms.",
-    "refundWindowUntil": "{{percent}}% refund if you cancel before {{when}} — then {{next}}%.",
-    "refundWindowUntilNone": "{{percent}}% refund if you cancel before {{when}} — then no refund.",
-    "refundWindowGrace": "Just booked: free to cancel until {{when}} — then {{next}}%.",
-    "refundWindowGraceNone": "Just booked: free to cancel until {{when}} — then no refund.",
+    "refundWindowUntil": "{{percent}}% refund if you cancel before {{when}}, then {{next}}%.",
+    "refundWindowUntilNone": "{{percent}}% refund if you cancel before {{when}}, then no refund.",
+    "refundWindowGrace": "Just booked: free to cancel until {{when}}, then {{next}}%.",
+    "refundWindowGraceNone": "Just booked: free to cancel until {{when}}, then no refund.",
     "refundWindowNow": "Cancelling now refunds {{percent}}%.",
     "refundWindowNone": "Cancelling now won't be refunded.",
     "refundPercentChangedTitle": "Refund changed",
@@ -3088,22 +3088,22 @@
     "coachPenaltyCount": "This is cancellation {{nth}} after accepting this month ({{free}} free).",
     "coachPenaltyFine": "A ${{amount}} cancellation fine will be taken from your wallet, or from your next earnings if your balance is short.",
     "keepSession": "Keep session",
-    "cancelPolicyCoachFoot": "Applies when your Enthusiast cancels — you keep your share of the non-refunded amount (after the platform fee). If you cancel, they get a full refund.",
+    "cancelPolicyCoachFoot": "Applies when your Enthusiast cancels, you keep your share of the non-refunded amount (after the platform fee). If you cancel, they get a full refund.",
     "cancelPolicyTraineeFoot": "Free to cancel while the Expert hasn't confirmed. Refunds go to your original payment method or wallet.",
     "cancelledBySelf": "You cancelled",
     "cancelledByCoach": "Your Expert cancelled",
     "cancelledByTraineeForCoach": "Your Enthusiast cancelled",
     "cancelledBySupport": "NetQwix support cancelled",
     "cancelledAutomatically": "Cancelled automatically",
-    "lateCancelPaidAmount": "Late cancellation — ${{amount}} was added to your wallet ({{share}}% of your earnings).",
-    "lateCancelPaidShare": "Late cancellation — you receive {{share}}% of your earnings for this session.",
+    "lateCancelPaidAmount": "Late cancellation: ${{amount}} was added to your wallet ({{share}}% of your earnings).",
+    "lateCancelPaidShare": "Late cancellation: you receive {{share}}% of your earnings for this session.",
     "cancelNoPayout": "No payout for this session.",
-    "cancelNoRefundApplied": "No refund — cancelled inside the cancellation window.",
+    "cancelNoRefundApplied": "No refund: cancelled inside the cancellation window.",
     "cancelRefundedAmount": "${{amount}} refunded ({{percent}}%) to your original payment method or wallet.",
     "cancelRefundedPercent": "{{percent}}% refunded to your original payment method or wallet.",
     "cancelling": "Cancelling…",
     "offlineTitle": "Offline",
-    "offlineCancelBody": "You're offline — we'll cancel this booking when you're back online.",
+    "offlineCancelBody": "You're offline: we'll cancel this booking when you're back online.",
     "outcomeLabel": "Outcome",
     "viewBookingDetails": "View full booking details",
     "emptyCtaTrainee": "Find an expert",
@@ -3230,7 +3230,7 @@
       "rejoinSession": "Rejoin Now",
       "joinSession": "Join session",
       "openingGamePlan": "Opening game plan…",
-      "viewGamePlanNamed": "View game plan — {{title}}",
+      "viewGamePlanNamed": "View game plan, {{title}}",
       "viewGamePlan": "View game plan",
       "editGamePlan": "Edit game plan",
       "yourRating": "Your rating: {{rating}}",
@@ -3249,15 +3249,15 @@
       "sessionConfirmedBody": "The enthusiast has been notified. Join opens 15 minutes before the scheduled start time.",
       "confirmFailedTitle": "Confirm failed",
       "confirmFailed": "Could not confirm session.",
-      "offlineConfirmBody": "You're offline — we'll confirm this session when you're back online.",
+      "offlineConfirmBody": "You're offline: we'll confirm this session when you're back online.",
       "declineTitle": "Decline session?",
       "declineBody": "The enthusiast will be notified that this booking was cancelled.",
       "keep": "Keep",
       "declineFailed": "Could not decline session.",
       "declineFailedTitle": "Decline failed",
-      "offlineDeclineBody": "You're offline — we'll send the decline when you're back online.",
+      "offlineDeclineBody": "You're offline: we'll send the decline when you're back online.",
       "declinedRefundReviewTitle": "Session declined",
-      "declinedRefundReviewBody": "The refund needs a manual review — our team will process it."
+      "declinedRefundReviewBody": "The refund needs a manual review, our team will process it."
     },
     "status": {
       "booked": "Pending",
@@ -3272,7 +3272,7 @@
     "moreActions": "More actions",
     "errorTitle": "Couldn't load sessions",
     "errorBody": "Check your connection and try again.",
-    "refreshFailed": "Couldn't refresh — showing your last sessions",
+    "refreshFailed": "Couldn't refresh: showing your last sessions",
     "details": "Details"
   },
   "instantLesson": {
@@ -3319,9 +3319,9 @@
     "expiredBody": "No response in time. Try again later.",
     "joinExpiredBody": "Your Expert didn't join the session in time. Your payment will be returned to your wallet.",
     "readyTitle": "Instant lesson ready",
-    "traineeWaitingJoin": "{{name}} is waiting — tap Join to enter.",
+    "traineeWaitingJoin": "{{name}} is waiting: tap Join to enter.",
     "trainerConfirmed": "{{name}} confirmed!",
-    "lessonReadyJoin": "Your instant lesson is ready — tap Join to enter.",
+    "lessonReadyJoin": "Your instant lesson is ready, tap Join to enter.",
     "join": "Join",
     "instantRequestFrom": "Instant request from {{name}}…",
     "respondWithin": "Respond within",
@@ -3440,13 +3440,13 @@
     "notAvailableTitle": "Not available",
     "notAvailableDescription": "This section is only available for expert accounts.",
     "emptyTitle": "No enthusiasts yet",
-    "emptyDescription": "Enthusiasts you have booked sessions with will appear here — not the full NetQwix directory.",
+    "emptyDescription": "Enthusiasts you have booked sessions with will appear here, not the full NetQwix directory.",
     "message": "Message",
     "messageA11y": "Message {{name}}",
     "nudgeBook": "Nudge",
     "nudgeA11y": "Nudge {{name}} to book",
     "noteA11y": "Private note for {{name}}",
-    "noteTitle": "Note — {{name}}",
+    "noteTitle": "Note, {{name}}",
     "nudgeSentTitle": "Nudge sent",
     "nudgeSentBody": "{{name}} received a booking reminder.",
     "nudgeFailed": "Could not send nudge.",
@@ -3485,7 +3485,7 @@
     "credentials": "Credentials & affiliations",
     "curriculum": "Curriculum",
     "reviews": "Reviews",
-    "noReviews": "No reviews yet — be the first to book a session.",
+    "noReviews": "No reviews yet: be the first to book a session.",
     "showingReviews": "Showing {{shown}} of {{count}} reviews",
     "viewMoreReviews": "View more reviews ({{count}})",
     "showLess": "Show less"
@@ -3507,7 +3507,7 @@
     "slotsAvailable_other": "{{count}} slots available",
     "slotsAvailableToday": "{{count}} slot available today",
     "slotsAvailableToday_other": "{{count}} slots available today",
-    "noSlotsTodaySeeCalendar": "No times left today — open calendar to book",
+    "noSlotsTodaySeeCalendar": "No times left today, open calendar to book",
     "todayOpenLabel": "Today:",
     "instant": "Instant",
     "schedule": "Schedule",
@@ -3557,7 +3557,7 @@
     "alertTitle": "Online status",
     "updateFailed": "Could not update online status.",
     "setupRequired": "Finish setup (including wallet PIN) before going online.",
-    "deviceOfflineHint": "You're offline — status won't sync until you're back",
+    "deviceOfflineHint": "You're offline: status won't sync until you're back",
     "deviceOfflineShort": "No network"
   },
   "shell": {
@@ -3640,7 +3640,7 @@
     "mySessions": "Sessions",
     "availability": "Availability",
     "horizonPreview": "Enthusiasts can book you on highlighted days for the next {{days}} days (based on your weekly hours).",
-    "noSlotsThisDay": "No weekly hours on this weekday — edit your schedule to open it.",
+    "noSlotsThisDay": "No weekly hours on this weekday, edit your schedule to open it.",
     "weeklyPattern": "Weekly pattern",
     "dayFallback": "Day",
     "timeRange": "{{start}} – {{end}}",
@@ -3749,7 +3749,7 @@
     "bulletContact": "Email and phone number confirmed via one-time codes.",
     "disclaimer": "Verification confirms identity and stated credentials. It does not guarantee outcomes or substitute for your own due diligence.",
     "reviewedOn": "Reviewed on {{date}}",
-    "accessibility": "Verified expert — tap to learn what verification means"
+    "accessibility": "Verified expert: tap to learn what verification means"
   },
   "coachMark": {
     "gotIt": "Got it",
@@ -3798,7 +3798,7 @@
       },
       "locker": {
         "title": "Your Locker",
-        "body": "Home base for videos, uploads, saved sessions and progress — everything you've worked on, one tap away.",
+        "body": "Home base for videos, uploads, saved sessions and progress, everything you've worked on, one tap away.",
         "tip": "Home tab"
       },
       "book": {
@@ -3813,7 +3813,7 @@
       },
       "chat": {
         "title": "Chat & Community",
-        "body": "Message friends, share videos, and build your network — react, reply, schedule, and forward without leaving the chat.",
+        "body": "Message friends, share videos, and build your network, react, reply, schedule, and forward without leaving the chat.",
         "tip": "Chats tab"
       },
       "notify": {
@@ -3834,7 +3834,7 @@
     },
     "dashboardChats": {
       "title": "Message experts and friends",
-      "description": "Chats live in the bottom tab — and this shortcut takes you straight there."
+      "description": "Chats live in the bottom tab, and this shortcut takes you straight there."
     },
     "chatsFab": {
       "title": "Start your first chat",
@@ -3882,7 +3882,7 @@
       },
       "sport": {
         "label": "Pick your primary sport",
-        "hint": "Enthusiasts filter by sport when browsing — this unlocks discovery."
+        "hint": "Enthusiasts filter by sport when browsing, this unlocks discovery."
       },
       "hourly_rate": {
         "label": "Set your hourly rate",
@@ -3902,7 +3902,7 @@
       },
       "interests": {
         "label": "Favourite a few experts",
-        "hint": "Save experts you like — they appear instantly on your home."
+        "hint": "Save experts you like, they appear instantly on your home."
       }
     }
   },
@@ -3912,7 +3912,7 @@
     "camera": "Test your camera",
     "cameraHint": "Open the device camera to confirm it's working and well-lit.",
     "mic": "Test your microphone",
-    "micHint": "Say a few words — make sure permissions are granted.",
+    "micHint": "Say a few words, make sure permissions are granted.",
     "quiet": "Find a quiet space",
     "quietHint": "Close the door, mute notifications, use headphones if you can.",
     "water": "Grab a water bottle",
@@ -3978,7 +3978,7 @@
     "editA11y": "Edit enthusiast note",
     "editorTitle": "Private note",
     "editorSubtitle": "Only you can see this. Use it for goals, injuries, or context about {{name}}.",
-    "placeholder": "e.g. Knee injury — avoid jumps. Targeting May 5k race.",
+    "placeholder": "e.g. Knee injury: avoid jumps. Targeting May 5k race.",
     "tagsLabel": "Tags",
     "tagPlaceholder": "Add a tag (e.g. injury)",
     "deleteConfirmTitle": "Remove note?",
@@ -3987,7 +3987,7 @@
     "delete": "Delete",
     "save": "Save note",
     "saving": "Saving…",
-    "privateHint": "Only you see this — same note appears in chat with this enthusiast.",
+    "privateHint": "Only you see this, same note appears in chat with this enthusiast.",
     "saveFailed": "Could not save note.",
     "errorTitle": "Note error"
   },
@@ -3995,11 +3995,11 @@
     "title": "Send a nudge",
     "subtitle": "Re-engage {{name}} with a templated message.",
     "tplComebackTitle": "Bring back",
-    "tplComebackSub": "\"Haven't seen you in a while — let's pick a session.\"",
+    "tplComebackSub": "\"Haven't seen you in a while, let's pick a session.\"",
     "tplCheckinTitle": "Casual check-in",
     "tplCheckinSub": "\"Just checking in. How's training going?\"",
     "tplPromoTitle": "Open slots this week",
-    "tplPromoSub": "\"I'm holding slots this week — want me to lock one in?\"",
+    "tplPromoSub": "\"I'm holding slots this week, want me to lock one in?\"",
     "customLabel": "Add your own twist (optional)",
     "customPlaceholder": "Skip to send the template, or type your own message.",
     "sendBtn": "Send nudge",
@@ -4066,11 +4066,11 @@
     },
     "hourlyRate": {
       "topic": "Hourly rate",
-      "body": "Charge per booked hour. NetQwix takes a platform commission (typically 15%) and the rest is your earnings. Set this where your bookings are competitive — you can update it any time and existing bookings keep their original price."
+      "body": "Charge per booked hour. NetQwix takes a platform commission (typically 15%) and the rest is your earnings. Set this where your bookings are competitive, you can update it any time and existing bookings keep their original price."
     },
     "slotLength": {
       "topic": "Slot length & timezone",
-      "body": "Enthusiasts see your weekly slots in their own timezone. Each block is the duration of one bookable session — keep it consistent so bookings don't overlap. Update the timezone if you travel so the slots line up with your local hours."
+      "body": "Enthusiasts see your weekly slots in their own timezone. Each block is the duration of one bookable session, keep it consistent so bookings don't overlap. Update the timezone if you travel so the slots line up with your local hours."
     }
   },
   "meeting": {
@@ -4082,8 +4082,8 @@
     "extensionNotice": "Enthusiast added +{{minutes}} min to this lesson",
     "recordingConsent": {
       "title": "Record this lesson?",
-      "joinBody": "Your plan includes private recording{{quality}} of this lesson screen and both voices, saved only to your locker. Your iPhone will ask once to confirm screen recording — choose Record. Start now or tap Record anytime later.",
-      "startBody": "Records this lesson screen and both voices to your private locker{{quality}}; your partner sees a REC badge but can't open it. Your phone may show a recording indicator — that's NetQwix.",
+      "joinBody": "Your plan includes private recording{{quality}} of this lesson screen and both voices, saved only to your locker. Your iPhone will ask once to confirm screen recording, choose Record. Start now or tap Record anytime later.",
+      "startBody": "Records this lesson screen and both voices to your private locker{{quality}}; your partner sees a REC badge but can't open it. Your phone may show a recording indicator, that's NetQwix.",
       "notNow": "Not now",
       "yesRecord": "Yes, record",
       "cancel": "Cancel",
@@ -4096,15 +4096,15 @@
       "extensionWants": "{{name}} wants {{minutes}} more minutes on this lesson.",
       "extensionWantsRole": "{{enthusiast}} wants {{minutes}} more minutes on this lesson.",
       "extensionDeclined": "{{expert}} declined the extension.",
-      "pausedTraineeDisconnected": "Paused — {{enthusiast}} disconnected",
-      "enthusiastLeftTimerRunning": "{{enthusiast}} left — timer running"
+      "pausedTraineeDisconnected": "Paused, {{enthusiast}} disconnected",
+      "enthusiastLeftTimerRunning": "{{enthusiast}} left: timer running"
     },
     "liveStatus": {
       "partnerReconnecting": "Partner reconnecting…",
-      "pausedNetworkOutage": "Paused — connection outage",
-      "pausedExpertDisconnected": "Paused — {{expert}} disconnected",
-      "partnerStayedRejoin": "Partner stayed — rejoin in {{time}}",
-      "weakConnection": "Weak connection — lesson continues"
+      "pausedNetworkOutage": "Paused: connection outage",
+      "pausedExpertDisconnected": "Paused, {{expert}} disconnected",
+      "partnerStayedRejoin": "Partner stayed: rejoin in {{time}}",
+      "weakConnection": "Weak connection: lesson continues"
     },
     "network": {
       "videoPaused": "Video paused",
@@ -4147,7 +4147,7 @@
     "errorConfirmTitle": "Couldn't confirm",
     "errorRestoreTitle": "Couldn't restore",
     "successTitle": "Account scheduled",
-    "successBody": "We've scheduled your account for deletion. Support can restore it for the next {{days}} days — after that everything is permanently removed.",
+    "successBody": "We've scheduled your account for deletion. Support can restore it for the next {{days}} days: after that everything is permanently removed.",
     "cancelledTitle": "Restored",
     "cancelledBody": "Your account is no longer scheduled for deletion."
   },

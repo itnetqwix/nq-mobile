@@ -57,7 +57,7 @@ export function VerifiedBadge({ size = 14, reviewedAt, noTooltip, tint }: Verifi
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={t("verified.accessibility", {
-          defaultValue: "Verified expert — tap to learn what verification means",
+          defaultValue: "Verified expert: tap to learn what verification means",
         })}
         style={({ pressed }) => [
           {

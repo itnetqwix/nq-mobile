@@ -334,7 +334,7 @@ export function WalletSecurityScreen() {
               : inPinCreation && pinSet
               ? t("wallet.changePinHint", {
                   defaultValue: resetToken
-                    ? "Forgot PIN — choose a new 6-digit PIN, then confirm it."
+                    ? "Forgot PIN: choose a new 6-digit PIN, then confirm it."
                     : "Choose a new 6-digit PIN, then confirm it.",
                 })
               : pinSet

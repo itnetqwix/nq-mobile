@@ -361,7 +361,6 @@ function useStyles() {
       hint: { ...typography.bodySm, lineHeight: 20, marginBottom: space.sm },
       empty: {
         borderWidth: 1,
-        borderStyle: "dashed",
         borderRadius: radii.md,
         padding: space.lg,
         alignItems: "center",

@@ -13,7 +13,7 @@ import { useInstantLessonBookingWizard } from "./useInstantLessonBookingWizard";
 import { WizardHeader } from "../../booking-core/components/WizardHeader";
 import { WizardStepMotion } from "./WizardStepMotion";
 import { WizardTitleBlock } from "./WizardTitleBlock";
-import { WizardStepClips } from "../../booking-core/components/WizardStepClips";
+import { WizardClipsContinueButton, WizardStepClips } from "../../booking-core/components/WizardStepClips";
 import {
   WizardConfirmButton,
   WizardStepConfirm,
@@ -46,7 +46,7 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
           overlay.root,
           {
             paddingTop: pageSheetPaddingTop(insets),
-            paddingBottom: w.step === "confirm" ? 0 : bottomPadding,
+            paddingBottom: w.step === "confirm" || w.step === "clips" ? 0 : bottomPadding,
           },
         ]}
       >
@@ -97,6 +97,7 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
               onToggleClip={w.toggleClip}
               onNext={w.goNext}
               submitting={w.submitIsPending}
+              showContinueButton={false}
             />
           )}
 
@@ -145,6 +146,20 @@ export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }:
           </WizardStepMotion>
         </ScrollView>
         )}
+
+        {w.step === "clips" ? (
+          <View
+            testID="wizard-clips-footer"
+            style={[styles.stickyFooter, { paddingBottom: bottomPadding }]}
+          >
+            <WizardClipsContinueButton
+              selectedCount={w.selectedClipIds.length}
+              submitting={w.submitIsPending}
+              onPress={w.goNext}
+              style={styles.footerButton}
+            />
+          </View>
+        ) : null}
 
         {w.step === "confirm" ? (
           <View

@@ -151,7 +151,6 @@ export function useStyles() {
         padding: space.md,
         borderRadius: radii.xl ?? 16,
         borderWidth: 2,
-        borderStyle: "dashed",
         borderColor: palette.border,
         backgroundColor: palette.surfaceElevated,
       },

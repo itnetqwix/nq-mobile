@@ -266,7 +266,7 @@ export function PendingReviewScreen({ onApproved }: Props) {
         <Text style={[styles.footnote, { color: c.textMuted }]}>
           {t("pendingReview.footnote", {
             defaultValue:
-              "You can close the app — we'll email you the moment your account is approved.",
+              "You can close the app, we'll email you the moment your account is approved.",
           })}
         </Text>
       </ScrollView>

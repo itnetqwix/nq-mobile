@@ -27,7 +27,7 @@ export function Icon({ name, size = 20, color = "#000000", strokeWidth = 1.8, st
   if (!glyph) {
     if (__DEV__) {
       // eslint-disable-next-line no-console
-      console.warn(`[Icon] no Hugeicons mapping for "${name}" — using fallback glyph.`);
+      console.warn(`[Icon] no Hugeicons mapping for "${name}", using fallback glyph.`);
     }
   }
   return (

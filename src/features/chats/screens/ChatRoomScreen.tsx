@@ -1780,7 +1780,7 @@ export function ChatRoomScreen({
                 <Icon name="cloud-offline-outline" size={14} color={themeColors.textInverse} />
                 <Text style={styles.offlineChipText} numberOfLines={1}>
                   {t("chats.room.composerOffline", {
-                    defaultValue: "You're offline — messages will send when you're back",
+                    defaultValue: "You're offline: messages will send when you're back",
                   })}
                 </Text>
               </View>

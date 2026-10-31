@@ -278,7 +278,7 @@ export function GroupMembersSheet({
         )}
 
         {/* Group messages only travel over TLS to the server, never
-            end-to-end encrypted — unlike 1:1 chats. State that plainly so
+            end-to-end encrypted: unlike 1:1 chats. State that plainly so
             nobody assumes the padlock behavior of a DM applies here. */}
         <View style={styles.encryptionNotice}>
           <Icon name="lock-open-outline" size={14} color={c.textMuted} />

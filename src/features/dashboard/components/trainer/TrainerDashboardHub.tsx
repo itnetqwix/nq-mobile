@@ -112,7 +112,7 @@ function SoftGateLockerBody({
           <View style={{ flex: 1 }}>
             <Text style={[typography.body, { color: c.text, fontWeight: "600" }]}>Set hourly rate</Text>
             <Text style={[typography.caption, { color: c.textSecondary }]}>
-              You choose your rate — nothing is set for you
+              You choose your rate, nothing is set for you
             </Text>
           </View>
           <Icon name="chevron-forward" size={18} color={c.textSecondary} />

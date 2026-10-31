@@ -100,7 +100,7 @@ export function WakeUpScreen({ navigation, route }: AuthScreenProps<"WakeUp">) {
       Alert.alert(
         t("wakeUp.errorTitle", { defaultValue: "Couldn't sign in" }),
         t("wakeUp.noPendingChallenge", {
-          defaultValue: "Start over — we couldn't find a paused account for that contact.",
+          defaultValue: "Start over: we couldn't find a paused account for that contact.",
         })
       );
 

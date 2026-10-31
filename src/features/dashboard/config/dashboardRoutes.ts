@@ -14,7 +14,7 @@ export const MOBILE_TAB_ONLY_SURFACES = [
     id: "capture",
     title: "Capture",
     subtitle: "Record and manage clips from the device camera roll.",
-    webContext: "Mobile-only bottom tab — no web dashboard route.",
+    webContext: "Mobile-only bottom tab: no web dashboard route.",
   },
 ] as const;
 export const DASHBOARD_ROUTE_IDS = [
@@ -127,7 +127,7 @@ export const DASHBOARD_ROUTES: readonly DashboardRouteMeta[] = [
   {
     id: "students",
     title: "Enthusiasts",
-    subtitle: "Enthusiasts you have had sessions with — not every user on the platform.",
+    subtitle: "Enthusiasts you have had sessions with, not every user on the platform.",
     webPath: "/dashboard/student",
     allowedRoles: [AccountType.TRAINER],
   },

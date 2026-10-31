@@ -142,7 +142,7 @@ export function InviteFriendsScreen() {
     () =>
       t("invites.shareMessage", {
         defaultValue:
-          "Join me on NetQwix for coaching — we earn points when you sign up: {{link}}",
+          "Join me on NetQwix for coaching, we earn points when you sign up: {{link}}",
         link: referralLink,
       }),
     [referralLink, t]
@@ -661,7 +661,7 @@ export function InviteFriendsScreen() {
               <Text style={styles.emptyHistoryText}>
                 {tab === "joined"
                   ? t("invites.noJoinedYet", {
-                      defaultValue: "Nobody has joined yet — keep sharing!",
+                      defaultValue: "Nobody has joined yet, keep sharing!",
                     })
                   : t("invites.noInvitationsYet")}
               </Text>

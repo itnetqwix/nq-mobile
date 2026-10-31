@@ -342,7 +342,7 @@ export function TrainerInsightsScreen() {
         {q.isError ? (
           <Banner
             tone="warning"
-            title={t("trainerInsights.refreshFailedTitle", { defaultValue: "Couldn't refresh — showing your last numbers" })}
+            title={t("trainerInsights.refreshFailedTitle", { defaultValue: "Couldn't refresh: showing your last numbers" })}
             action={{ label: t("common.retry", { defaultValue: "Retry" }), onPress: () => void q.refetch() }}
           />
         ) : null}
@@ -401,7 +401,7 @@ export function TrainerInsightsScreen() {
                     bookings: cur.bookings,
                   })
                 : t("trainerInsights.heroSummaryNoViews", {
-                    defaultValue: "No profile views yet in this period — the tips below help you get discovered.",
+                    defaultValue: "No profile views yet in this period, the tips below help you get discovered.",
                   })}
             </AppText>
             <View style={s.heroStats}>
@@ -609,7 +609,7 @@ export function TrainerInsightsScreen() {
                 <AppText variant="caption" tone="muted">{t("trainerInsights.noLessons", { defaultValue: "No lessons in this period yet." })}</AppText>
               )}
               <AppText variant="caption" tone="muted">
-                {t("trainerInsights.peakHint", { defaultValue: "Keep these times open in your schedule — that's when enthusiasts book you." })}
+                {t("trainerInsights.peakHint", { defaultValue: "Keep these times open in your schedule, that's when enthusiasts book you." })}
               </AppText>
             </Card>
             <Card variant="outlined" style={{ gap: space.sm }}>

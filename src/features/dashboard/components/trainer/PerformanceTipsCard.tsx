@@ -51,7 +51,7 @@ function buildTipPool(
       ? [{
           icon: "notifications" as const,
           title: t("trainerDashboard.tipPendingTitle", { defaultValue: "{{count}} requests waiting", count: pendingCount }),
-          body: t("trainerDashboard.tipPendingBody", { defaultValue: "Respond quickly — enthusiasts book the expert who replies first." }),
+          body: t("trainerDashboard.tipPendingBody", { defaultValue: "Respond quickly: enthusiasts book the expert who replies first." }),
           tone: "warning" as TipTone,
         }]
       : []),
@@ -61,7 +61,7 @@ function buildTipPool(
           title: t("trainerDashboard.tipGoLiveTitle", { defaultValue: "Ready to go live?" }),
           body: t("trainerDashboard.tipGoLiveBody", {
             defaultValue:
-              "Set About, hourly rate, and weekly availability first — then flip Online so enthusiasts can book you instantly.",
+              "Set About, hourly rate, and weekly availability first, then flip Online so enthusiasts can book you instantly.",
           }),
           tone: "success" as TipTone,
         }]
@@ -108,13 +108,13 @@ function buildTipPool(
     {
       icon: "people-outline",
       title: t("trainerDashboard.tip.referralTitle", { defaultValue: "Invite your students" }),
-      body: t("trainerDashboard.tip.referralBody", { defaultValue: "Invite past students to the platform — repeat clients generate 40% of top expert revenue." }),
+      body: t("trainerDashboard.tip.referralBody", { defaultValue: "Invite past students to the platform, repeat clients generate 40% of top expert revenue." }),
       tone: "success",
     },
     {
       icon: "time-outline",
       title: t("trainerDashboard.tip.consistencyTitle", { defaultValue: "Be consistent" }),
-      body: t("trainerDashboard.tip.consistencyBody", { defaultValue: "Experts who log in daily get ranked higher in discovery — stay active." }),
+      body: t("trainerDashboard.tip.consistencyBody", { defaultValue: "Experts who log in daily get ranked higher in discovery, stay active." }),
       tone: "navy",
     },
     {

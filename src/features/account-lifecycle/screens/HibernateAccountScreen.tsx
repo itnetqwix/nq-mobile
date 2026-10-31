@@ -143,7 +143,7 @@ export function HibernateAccountScreen() {
           <Text style={styles.infoText}>
             {t("hibernate.intro", {
               defaultValue:
-                "Hibernating hides your profile from search, pauses bookings and messages, and signs you out. Nothing is deleted — come back any time.",
+                "Hibernating hides your profile from search, pauses bookings and messages, and signs you out. Nothing is deleted, come back any time.",
             })}
           </Text>
         </View>

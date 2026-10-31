@@ -70,7 +70,7 @@ export function NetworkStatusBanner() {
             defaultValue: `You're offline · ${pendingCount} item${pendingCount === 1 ? "" : "s"} queued`,
           })
         : t("networkBanner.offline", {
-            defaultValue: "You're offline — we'll retry automatically",
+            defaultValue: "You're offline: we'll retry automatically",
           });
   } else if (showReconnected && pendingCount === 0) {
     label = t("networkBanner.backOnline", { defaultValue: "Back online" });

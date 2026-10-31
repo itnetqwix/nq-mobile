@@ -60,6 +60,6 @@ export async function finalizeTopUpSettlement(
     ok: false,
     code: "timeout",
     message:
-      "Payment received — your balance may take a minute to update. Check Activity or pull to refresh.",
+      "Payment received: your balance may take a minute to update. Check Activity or pull to refresh.",
   };
 }

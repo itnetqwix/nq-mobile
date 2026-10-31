@@ -363,7 +363,6 @@ function useDurationStyles() {
         paddingVertical: space.sm,
         borderRadius: 20,
         borderWidth: 1,
-        borderStyle: "dashed",
         borderColor: palette.iconPrimary,
         backgroundColor: palette.surfaceMuted,
       },

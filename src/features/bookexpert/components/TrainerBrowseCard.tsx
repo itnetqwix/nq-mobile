@@ -72,7 +72,7 @@ export function TrainerBrowseCard({
   const todaySlotsCount = getTrainerTodaySlotsCount(trainer);
   const nextSlots = React.useMemo(() => getTrainerNextSlots(trainer, 2), [trainer]);
   const showMostLiked =
-    isMostLiked ?? (rating != null && rating >= 4.5 && reviewCount > 0);
+    isMostLiked ?? false;
 
   const metaBits: string[] = [];
   if (completedCount > 0) metaBits.push(t("traineeDiscover.sessionsCompleted", { count: completedCount }));

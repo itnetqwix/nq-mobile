@@ -713,7 +713,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                 Alert.alert(
                   t("sessions.offlineTitle", { defaultValue: "Offline" }),
                   t("sessions.offlineCancelBody", {
-                    defaultValue: "You're offline — we'll cancel this booking when you're back online.",
+                    defaultValue: "You're offline: we'll cancel this booking when you're back online.",
                   })
                 );
               } else {
@@ -1187,7 +1187,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
             {pending && isTrainer && !terminal ? (
               <Text style={styles.hint}>
                 {confirmPastStart
-                  ? "Start time has passed — this request can no longer be confirmed."
+                  ? "Start time has passed, this request can no longer be confirmed."
                   : t("sessions.actionModal.trainerPendingHint")}
               </Text>
             ) : null}

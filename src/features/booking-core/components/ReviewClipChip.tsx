@@ -5,9 +5,9 @@ import { ClipThumbnailImage } from "../../../components/ui";
 import { radii, typography, useThemedStyles } from "../../../theme";
 import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
 
-const THUMB = 48;
+const THUMB = 60;
 
-/** Web `ReviewClipChip` parity: 48px thumbnail + truncated label on booking review steps. */
+/** Web `ReviewClipChip` parity: 60px thumbnail + truncated label on booking review steps. */
 export function ReviewClipChip({ clip }: { clip: ClipRow }) {
   const styles = useStyles();
   const label = clip.title || clip.name || "Clip";

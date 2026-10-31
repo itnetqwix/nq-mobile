@@ -626,6 +626,30 @@ export function ClipsScreen() {
     void enqueueClipTranscode(ids).catch(() => {});
   }, [tab, myGroups, sharedClipsFlat]);
 
+  // The server drops clips whose conversion failed from the locker; tell the uploader why one vanished.
+  const processingIds = useRef(new Set<string>());
+  useEffect(() => {
+    if (tab !== "mine" || !myQ.data) return;
+    const all = [...flattenNestedGroups(myGroups), ...sharedClipsFlat];
+    const present = new Set(all.map((c) => String(c._id ?? "")));
+    const dropped = [...processingIds.current].filter((id) => !present.has(id));
+    processingIds.current = new Set(
+      all
+        .filter((c) => clipPlaybackStatusOf(c) === "processing")
+        .map((c) => String(c._id ?? ""))
+        .filter(Boolean)
+    );
+    if (dropped.length) {
+      Alert.alert(
+        t("locker.conversionFailedTitle", { defaultValue: "Video couldn't be added" }),
+        t("locker.conversionFailedBody", {
+          defaultValue:
+            "A video could not be converted for playback, so it wasn't added to your locker. Export it as MP4 (H.264) and upload again.",
+        })
+      );
+    }
+  }, [tab, myQ.data, myGroups, sharedClipsFlat, t]);
+
   const libraryClipCount = useMemo(
     () => flattenNestedGroups(libraryGroups).length,
     [libraryGroups]
@@ -1094,8 +1118,8 @@ export function ClipsScreen() {
         shareAccessibilityLabel={t("locker.shareExternal")}
         onDeleteClip={
           viewer?.clipId && tab === "mine" && !viewer.canRemove
-            ? async () => {
-                const cId = viewer.clipId!;
+            ? async (activeClipId?: string) => {
+                const cId = activeClipId ?? viewer.clipId!;
                 try {
                   await deleteLockerClip(cId);
                   void queryClient.invalidateQueries({ queryKey: queryKeys.locker.myClips });

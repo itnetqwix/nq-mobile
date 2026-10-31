@@ -36,19 +36,19 @@ const GUIDE: GuideItem[] = [
   {
     id: "zoom",
     title: "No pinch-zoom in practice",
-    body: "Pinch zoom and pan are live-lesson only (synced with your Enthusiast). In practice, videos stay framed — use the bottom-bar lock for synced scrub.",
+    body: "Pinch zoom and pan are live-lesson only (synced with your Enthusiast). In practice, videos stay framed, use the bottom-bar lock for synced scrub.",
     icon: "search-outline",
   },
   {
     id: "lock",
     title: "Lock videos",
-    body: "With two videos loaded, tap the lock icon on the bottom bar so they scrub and play together — same as a live lesson.",
+    body: "With two videos loaded, tap the lock icon on the bottom bar so they scrub and play together, same as a live lesson.",
     icon: "lock-closed-outline",
   },
   {
     id: "annotate",
     title: "Annotate",
-    body: "Open drawing tools and draw directly on the video or live feed you touch — no need to select a video first.",
+    body: "Open drawing tools and draw directly on the video or live feed you touch, no need to select a video first.",
     icon: "draw",
   },
   {
@@ -60,13 +60,13 @@ const GUIDE: GuideItem[] = [
   {
     id: "screenshot",
     title: "Screenshot & practice PDF",
-    body: "Capture the stage, then create a practice PDF plan (title + notes). Saved plans appear under Past practice on this screen — not in the Game Plans tab.",
+    body: "Capture the stage, then create a practice PDF plan (title + notes). Saved plans appear under Past practice on this screen, not in the Game Plans tab.",
     icon: "camera-outline",
   },
   {
     id: "end",
     title: "End session",
-    body: "The red hang-up button ends practice — same exit control as leaving a live lesson.",
+    body: "The red hang-up button ends practice, same exit control as leaving a live lesson.",
     icon: "phone-hangup",
   },
 ];
@@ -79,7 +79,7 @@ export function PracticeTrainerGuide() {
     <View style={[styles.wrap, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
       <Text style={[styles.heading, { color: c.text }]}>Live lesson controls</Text>
       <Text style={[styles.intro, { color: c.textMuted }]}>
-        This practice room mirrors a live lesson for trainers — except pinch zoom, which only
+        This practice room mirrors a live lesson for trainers, except pinch zoom, which only
         works in a real call with an Enthusiast. Use the controls below the same way you would on a live
         lesson.
       </Text>

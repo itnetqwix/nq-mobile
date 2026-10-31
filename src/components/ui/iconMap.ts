@@ -80,6 +80,9 @@ import {
   EraserIcon,
   Eraser01Icon,
   ExpandIcon,
+  GoBackward10SecIcon,
+  GoForward10SecIcon,
+  VolumeMute02Icon,
   EyeIcon,
   ViewOffSlashIcon,
   Facebook01Icon,
@@ -352,6 +355,9 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
   "eraser-outline": Eraser01Icon,
   gesture: PaintBrush01Icon,
   "expand-outline": ExpandIcon,
+  "seek-back-10": GoBackward10SecIcon,
+  "seek-forward-10": GoForward10SecIcon,
+  "volume-mute-outline": VolumeMute02Icon,
   "brush-outline": PaintBrush01Icon,
 
   // Documents / files

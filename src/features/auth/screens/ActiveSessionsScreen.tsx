@@ -218,7 +218,7 @@ export function ActiveSessionsScreen() {
         scrollEventThrottle={scrollEventThrottle}
       >
         <Text style={styles.intro}>
-          See where your account is signed in — phone, tablet, or web. Remove any session you do not recognize.
+          See where your account is signed in, phone, tablet, or web. Remove any session you do not recognize.
         </Text>
 
         {loading && !refreshing ? (

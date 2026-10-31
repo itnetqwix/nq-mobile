@@ -98,7 +98,7 @@ export function PracticeHistoryList({ userId, refreshKey = 0 }: Props) {
         <Text style={[styles.heading, { color: c.text }]}>Past practice</Text>
         <Text style={[styles.empty, { color: c.textMuted }]}>
           Saved practice PDF plans appear here. Open the full PDF (logo, session info, frame titles)
-          in the app — separate from Game Plans.
+          in the app: separate from Game Plans.
         </Text>
       </View>
     );

@@ -24,7 +24,7 @@ const REFUND_STATUS_LABELS: Record<string, string> = {
   processing: "Refund processing",
   completed: "Refund completed",
   refunded: "Refund completed",
-  failed: "Refund failed — contact support if this persists",
+  failed: "Refund failed: contact support if this persists",
 };
 
 export function formatEscrowStatusLabel(status: string | null | undefined): string | null {

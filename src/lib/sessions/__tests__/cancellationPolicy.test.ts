@@ -41,10 +41,10 @@ describe("describeRefundWindow", () => {
         quote({ refund_percent: 100, next_change_at: "2026-10-03T16:00:00Z", next_refund_percent: 50 }),
         fmt
       )
-    ).toBe("100% refund if you cancel before Fri 4:00 PM — then 50%.");
+    ).toBe("100% refund if you cancel before Fri 4:00 PM, then 50%.");
     expect(
       describeRefundWindow(t, quote({ next_change_at: "2026-10-03T16:00:00Z", next_refund_percent: 0 }), fmt)
-    ).toBe("50% refund if you cancel before Fri 4:00 PM — then no refund.");
+    ).toBe("50% refund if you cancel before Fri 4:00 PM, then no refund.");
   });
 
   it("names the free-cancel window right after booking", () => {
@@ -59,7 +59,7 @@ describe("describeRefundWindow", () => {
         }),
         fmt
       )
-    ).toBe("Just booked: free to cancel until Fri 4:00 PM — then 50%.");
+    ).toBe("Just booked: free to cancel until Fri 4:00 PM, then 50%.");
   });
 
   it("covers pending, coach, last tier and blocked", () => {

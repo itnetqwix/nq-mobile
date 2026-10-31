@@ -241,7 +241,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
           t("sessionRecordings.cardTitle", { defaultValue: "Session recording" }),
           take.status === "failed"
             ? "Recording failed to process."
-            : "Recording is still processing — check back later today."
+            : "Recording is still processing, check back later today."
         );
         return;
       }
@@ -894,7 +894,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                                   <ActivityIndicator size="small" color={c.brandTextOn} />
                                   <Text style={styles.heroProcessingText}>
                                     {t("sessionRecordings.processing", {
-                                      defaultValue: "Processing — ready later today",
+                                      defaultValue: "Processing: ready later today",
                                     })}
                                   </Text>
                                 </View>

@@ -474,7 +474,7 @@ export function TrainerScheduleScreen() {
               topic={t("help.slotLength.topic", { defaultValue: "Slot length & timezone" })}
             >
               {t("help.slotLength.body", {
-                defaultValue: "Enthusiasts see your weekly slots in their own timezone. Each block is the duration of one bookable session — keep it consistent so bookings don't overlap. Update the timezone if you travel so the slots line up with your local hours.",
+                defaultValue: "Enthusiasts see your weekly slots in their own timezone. Each block is the duration of one bookable session, keep it consistent so bookings don't overlap. Update the timezone if you travel so the slots line up with your local hours.",
               })}
             </HelpBubble>
           </View>

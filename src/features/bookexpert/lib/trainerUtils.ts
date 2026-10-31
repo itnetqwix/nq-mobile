@@ -77,6 +77,19 @@ export function getTrainerMostLikedScore(
   return bayesian * bayesian * Math.log10(n + 1);
 }
 
+/** A coach must be clearly well-liked, not just top of a weak list, to earn the badge. */
+export const MOST_LIKED_MIN_REVIEWS = 3;
+export const MOST_LIKED_MIN_AVG = 4.5;
+
+export function isTrainerMostLikedEligible(
+  trainer: Record<string, unknown> | null | undefined
+): boolean {
+  return (
+    (getTrainerAvgRating(trainer) ?? 0) >= MOST_LIKED_MIN_AVG &&
+    getTrainerReviewCount(trainer) >= MOST_LIKED_MIN_REVIEWS
+  );
+}
+
 /** Higher most-liked score first; ties break on avg, then count, then name. */
 export function compareTrainersByMostLiked(
   a: Record<string, unknown>,
@@ -91,13 +104,13 @@ export function compareTrainersByMostLiked(
   return getTrainerName(a).localeCompare(getTrainerName(b));
 }
 
-/** Top N trainer ids by most-liked score (both avg + count). */
+/** Top N eligible trainer ids (min reviews + min avg) by most-liked score. */
 export function pickMostLikedTrainerIds(
   trainers: Array<Record<string, unknown>>,
   topN = 3
 ): Set<string> {
   const ranked = trainers
-    .filter((t) => getTrainerMostLikedScore(t) > 0)
+    .filter((t) => isTrainerMostLikedEligible(t) && getTrainerMostLikedScore(t) > 0)
     .sort(compareTrainersByMostLiked);
   const ids = new Set<string>();
   for (const t of ranked.slice(0, Math.max(0, topN))) {

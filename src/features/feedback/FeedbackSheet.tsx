@@ -264,7 +264,6 @@ function useStyles() {
         justifyContent: "center",
         gap: 2,
         borderWidth: 1.5,
-        borderStyle: "dashed",
         borderColor: p.border,
         borderRadius: radii.md,
       },

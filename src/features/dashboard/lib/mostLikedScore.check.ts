@@ -5,6 +5,7 @@ import assert from "assert";
 import {
   compareTrainersByMostLiked,
   getTrainerMostLikedScore,
+  isTrainerMostLikedEligible,
   pickMostLikedTrainerIds,
 } from "../../bookexpert/lib/trainerUtils";
 
@@ -21,5 +22,10 @@ assert.ok(compareTrainersByMostLiked(loneFive, solidMany) > 0);
 const top = pickMostLikedTrainerIds([loneFive, solidMany, weakMany, noReviews], 1);
 assert.ok(top.has("b"));
 assert.ok(!top.has("a"));
+
+assert.ok(isTrainerMostLikedEligible(solidMany));
+assert.ok(!isTrainerMostLikedEligible(loneFive));
+assert.ok(!isTrainerMostLikedEligible(weakMany));
+assert.strictEqual(pickMostLikedTrainerIds([loneFive, weakMany, noReviews], 3).size, 0);
 
 console.log("mostLikedScore check ok");

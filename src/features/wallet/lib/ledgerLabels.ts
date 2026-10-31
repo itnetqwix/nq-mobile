@@ -21,8 +21,8 @@ const REFUND_REASON_LABELS: Record<string, string> = {
   trainer_cancelled_scheduled: "Coach cancelled",
   trainee_cancelled: "Session cancelled",
   trainee_cancelled_scheduled: "Enthusiast cancelled",
-  scheduled_unconfirmed_expired: "Unconfirmed — expired at start time",
-  scheduled_overlap_superseded: "Cancelled — overlapping session confirmed first",
+  scheduled_unconfirmed_expired: "Unconfirmed: expired at start time",
+  scheduled_overlap_superseded: "Cancelled: overlapping session confirmed first",
 };
 
 export function ledgerReferenceLabel(

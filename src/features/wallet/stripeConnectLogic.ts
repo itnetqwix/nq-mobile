@@ -47,7 +47,7 @@ export function stripeConnectStatusLabel(status: StripeConnectStatus): string {
     return "Stripe is still verifying your details. Try again later or finish any open items in Stripe.";
   }
   if (/stripe id not found/i.test(status.message ?? "")) {
-    return "Start by tapping Connect bank account — we will create your Stripe payout profile.";
+    return "Start by tapping Connect bank account, we will create your Stripe payout profile.";
   }
   return (
     status.message ||

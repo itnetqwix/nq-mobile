@@ -638,7 +638,7 @@ export function WizardStepPayment({
         <View style={styles.secureCopy}>
           <Text style={styles.secureTitle}>Secure payment</Text>
           <Text style={styles.secureSubtitle}>
-            Card details are handled by Stripe — NetQwix never stores your full card number.
+            Card details are handled by Stripe. NetQwix never stores your full card number.
           </Text>
         </View>
       </View>
@@ -651,7 +651,7 @@ export function WizardStepPayment({
         >
           <Icon name="cloud-offline-outline" size={20} color={c.danger} />
           <Text style={styles.offlineText}>
-            You're offline. Connect to book or pay — we won't charge from a
+            You're offline. Connect to book or pay, we won't charge from a
             cached quote.
           </Text>
         </View>
@@ -783,7 +783,7 @@ export function WizardStepPayment({
           accessibilityLabel={`Add funds, need ${fmt(wallet.shortfall, { currency: activeCurrency })} more`}
         >
           <Text style={styles.addFundsText}>
-            Need {fmt(wallet.shortfall, { currency: activeCurrency })} more — Add funds
+            Need {fmt(wallet.shortfall, { currency: activeCurrency })} more: Add funds
           </Text>
         </Pressable>
       ) : null}

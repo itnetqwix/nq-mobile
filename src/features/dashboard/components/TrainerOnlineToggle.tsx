@@ -265,7 +265,7 @@ export function TrainerOnlineToggle({
           {!deviceOnline ? (
             <Text style={[styles.deviceHint, { color: c.textMuted }]} numberOfLines={2}>
               {t("trainerOnline.deviceOfflineHint", {
-                defaultValue: "You're offline — status won't sync until you're back",
+                defaultValue: "You're offline: status won't sync until you're back",
               })}
             </Text>
           ) : null}

@@ -66,7 +66,7 @@ export function TrainerAvailabilityCalendarPreview({ inventory, trainerTz }: Pro
         {selectedSlots.length === 0 ? (
           <Text style={[styles.dayEmpty, { color: c.textMuted }]}>
             {t("schedule.noSlotsThisDay", {
-              defaultValue: "No weekly hours on this weekday — edit your schedule to open it.",
+              defaultValue: "No weekly hours on this weekday, edit your schedule to open it.",
             })}
           </Text>
         ) : (

@@ -150,7 +150,7 @@ function ChatsMock({
   mockStyles: MockStyles;
 }) {
   const rows = [
-    { name: "Coach Asha", text: "See you at 6 — bring a towel!", time: "1m" },
+    { name: "Coach Asha", text: "See you at 6, bring a towel!", time: "1m" },
     { name: "Coach Marco", text: "Loved your form on those squats", time: "12m" },
     { name: "Group: Run Club", text: "Mei: pace was 🔥 today", time: "1h" },
     { name: "Coach Priya", text: "Workout plan attached", time: "3h" },

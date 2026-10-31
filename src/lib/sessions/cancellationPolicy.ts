@@ -180,11 +180,11 @@ export function describeRefundWindow(
       ? t("sessions.refundWindowGrace", {
           when,
           next: quote.next_refund_percent,
-          defaultValue: "Just booked: free to cancel until {{when}} — then {{next}}%.",
+          defaultValue: "Just booked: free to cancel until {{when}}, then {{next}}%.",
         })
       : t("sessions.refundWindowGraceNone", {
           when,
-          defaultValue: "Just booked: free to cancel until {{when}} — then no refund.",
+          defaultValue: "Just booked: free to cancel until {{when}}, then no refund.",
         });
   }
   if (quote.next_change_at && quote.next_refund_percent != null) {
@@ -197,8 +197,8 @@ export function describeRefundWindow(
       when,
       defaultValue:
         quote.next_refund_percent > 0
-          ? "{{percent}}% refund if you cancel before {{when}} — then {{next}}%."
-          : "{{percent}}% refund if you cancel before {{when}} — then no refund.",
+          ? "{{percent}}% refund if you cancel before {{when}}, then {{next}}%."
+          : "{{percent}}% refund if you cancel before {{when}}, then no refund.",
     });
   }
   return pct > 0

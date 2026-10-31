@@ -104,7 +104,7 @@ export function WizardStepConfirm({
       </View>
 
       <View style={styles.hero}>
-        <Avatar user={trainer} name={trainerName} size="md" />
+        <Avatar user={trainer} name={trainerName} size="md" dimension={50} />
         <View style={{ flex: 1 }}>
           <Text style={styles.trainerName} numberOfLines={1}>
             {trainerName}

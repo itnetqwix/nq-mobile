@@ -1,6 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { space, typography, useThemeColors } from "../../../theme";
 import type { ClipRow } from "../../instant-lesson/instantLessonClipsApi";
 import { CLIP_LIMIT_MESSAGE, MAX_CLIPS, clipsContinueLabel } from "../../instant-lesson/booking-wizard/constants";
@@ -18,7 +18,37 @@ type Props = {
   submitting?: boolean;
   /** Review-page mode: collapsible optional section, no Continue button (the pinned bar continues). */
   embedded?: boolean;
+  /** Set false when the parent pins `WizardClipsContinueButton` in a footer. */
+  showContinueButton?: boolean;
 };
+
+/** Continue CTA for the clips step; wizards pin it in a footer so it stays reachable while scrolling videos. */
+export function WizardClipsContinueButton({
+  selectedCount,
+  submitting = false,
+  onPress,
+  style,
+}: {
+  selectedCount: number;
+  submitting?: boolean;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const c = useThemeColors();
+  const sharedStepStyles = useSharedStepStyles();
+  return (
+    <Pressable
+      testID="wizard-clips-continue"
+      style={[sharedStepStyles.primaryBtn, style, submitting && sharedStepStyles.btnDisabled]}
+      onPress={onPress}
+      disabled={submitting}
+      accessibilityRole="button"
+    >
+      <Text style={sharedStepStyles.primaryBtnText}>{clipsContinueLabel(selectedCount)}</Text>
+      <Icon name="arrow-forward" size={18} color={c.brandTextOn} />
+    </Pressable>
+  );
+}
 
 /** Web InstantClipsStep parity — the wizard's page sheet scrolls, so no nested list. */
 export function WizardStepClips({
@@ -29,6 +59,7 @@ export function WizardStepClips({
   onNext,
   submitting = false,
   embedded = false,
+  showContinueButton = true,
 }: Props) {
   const c = useThemeColors();
   const sharedStepStyles = useSharedStepStyles();
@@ -81,19 +112,12 @@ export function WizardStepClips({
         </Text>
       ) : null}
 
-      {!embedded ? (
-      <Pressable
-        testID="wizard-clips-continue"
-        style={[sharedStepStyles.primaryBtn, submitting && sharedStepStyles.btnDisabled]}
-        onPress={onNext}
-        disabled={submitting}
-        accessibilityRole="button"
-      >
-        <Text style={sharedStepStyles.primaryBtnText}>
-          {clipsContinueLabel(selectedClipIds.length)}
-        </Text>
-        <Icon name="arrow-forward" size={18} color={c.brandTextOn} />
-      </Pressable>
+      {!embedded && showContinueButton ? (
+        <WizardClipsContinueButton
+          selectedCount={selectedClipIds.length}
+          submitting={submitting}
+          onPress={onNext}
+        />
       ) : null}
 
       {!showBody ? null : clipsQuery.isLoading ? (

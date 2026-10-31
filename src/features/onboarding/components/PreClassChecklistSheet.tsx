@@ -171,7 +171,7 @@ export function PreClassChecklistSheet({
         icon: "mic-outline",
         title: t("preClass.mic", { defaultValue: "Test your microphone" }),
         description: t("preClass.micHint", {
-          defaultValue: "Say a few words — make sure permissions are granted.",
+          defaultValue: "Say a few words, make sure permissions are granted.",
         }),
         done: !!checked.mic,
       },

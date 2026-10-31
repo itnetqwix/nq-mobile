@@ -76,7 +76,7 @@ function CredentialsHub({
     <View style={{ flex: 1, backgroundColor: c.background, padding: space.lg, gap: space.md }}>
       <Text style={[typography.titleLg, { color: c.text }]}>Complete your expert profile</Text>
       <Text style={[typography.body, { color: c.textSecondary }]}>
-        Open any section below — fill what you have now and finish when you are ready.
+        Open any section below, fill what you have now and finish when you are ready.
       </Text>
       {rows.map((row) => (
         <Pressable

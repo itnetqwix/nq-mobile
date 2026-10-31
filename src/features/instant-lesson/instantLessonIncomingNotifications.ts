@@ -61,7 +61,7 @@ export async function presentInstantLessonIncomingCall(
       identifier: notificationId,
       content: {
         title: "Instant lesson!",
-        body: `${traineeName} wants a lesson now — tap ✓ to accept or ✕ to decline.`,
+        body: `${traineeName} wants a lesson now, tap ✓ to accept or ✕ to decline.`,
         categoryIdentifier: INSTANT_LESSON_CALL_CATEGORY,
         sound: "instant_lesson_ring.wav",
         ...(Platform.OS === "android"

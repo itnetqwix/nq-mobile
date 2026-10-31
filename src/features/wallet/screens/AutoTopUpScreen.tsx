@@ -174,7 +174,7 @@ export function AutoTopUpScreen() {
       setFormError(
         t("wallet.autoTopUp.reloadBelowThresholdBody", {
           defaultValue:
-            "Set the reload higher than the threshold — otherwise the wallet would re-trigger immediately.",
+            "Set the reload higher than the threshold, otherwise the wallet would re-trigger immediately.",
         })
       );
       return;
@@ -351,7 +351,7 @@ export function AutoTopUpScreen() {
                   ? cardMismatch
                     ? t("wallet.autoTopUp.cardMismatch", {
                         defaultValue:
-                          "Your default card changed — save to update auto top-up billing.",
+                          "Your default card changed, save to update auto top-up billing.",
                       })
                     : t("wallet.autoTopUp.methodHint", {
                         defaultValue: "Tap to manage saved cards",
