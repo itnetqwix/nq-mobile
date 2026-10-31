@@ -60,3 +60,8 @@ releases/*.apk
 .agents/
 agents/
 
+
+# Local EAS/Xcode build artifacts (72 MB each) — never commit
+*.ipa
+*.apk
+*.aab
