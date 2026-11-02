@@ -5,6 +5,7 @@ import { StyleSheet } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS } from "react-native-reanimated";
 import type { MainTabParamList } from "./types";
+import { navigateHomeDashboard } from "./navigateHomeDashboard";
 import { useTabBarAnimatedSceneStyle } from "./TabBarScrollContext";
 import { useIsChatThreadOpen } from "../features/chats/lib/activeChatConversation";
 
@@ -39,7 +40,7 @@ export function TabSwipeShell({ tabIndex, children }: Props) {
   const goNext = useCallback(() => {
     const next = TAB_ORDER[tabIndex + 1];
     if (next === "Home") {
-      navigation.navigate("Home", { screen: "DashboardHome" });
+      navigateHomeDashboard(navigation);
     } else if (next === "Schedule") {
       navigation.navigate("Schedule");
     } else if (next === "Chats") {
@@ -56,7 +57,7 @@ export function TabSwipeShell({ tabIndex, children }: Props) {
     }
     const prev = TAB_ORDER[tabIndex - 1];
     if (prev === "Home") {
-      navigation.navigate("Home", { screen: "DashboardHome" });
+      navigateHomeDashboard(navigation);
     } else if (prev === "Schedule") {
       navigation.navigate("Schedule");
     } else if (prev === "Chats") {

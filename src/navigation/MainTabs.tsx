@@ -22,6 +22,10 @@ import { TabSwipeShell } from "./TabSwipeShell";
 import { TabBarSceneInset } from "./TabBarSceneInset";
 import i18n from "../i18n";
 import type { MainTabParamList } from "./types";
+import {
+  homeStackIndexFromTabState,
+  navigateHomeDashboard,
+} from "./navigateHomeDashboard";
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -79,6 +83,16 @@ export function MainTabs() {
     >
       <Tab.Screen
         name="Home"
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            const state = navigation.getState();
+            const onHomeTab = state.routes[state.index]?.name === "Home";
+            if (onHomeTab && homeStackIndexFromTabState(state) > 0) {
+              e.preventDefault();
+              navigateHomeDashboard(navigation);
+            }
+          },
+        })}
         options={{
           title: i18n.t("tabs.home"),
           tabBarIcon: tabIcon("home-outline"),

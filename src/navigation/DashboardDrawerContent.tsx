@@ -34,6 +34,7 @@ import { getActiveNavState, isNavEntryActive } from "./activeNavState";
 import { navMatrixFor, type NavMatrixEntry } from "./navMatrix";
 import type { MainTabParamList } from "./types";
 import type { NavigatorScreenParams } from "@react-navigation/native";
+import { navigateHomeDashboard } from "./navigateHomeDashboard";
 
 function DrawerRow({
   icon,
@@ -178,10 +179,8 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
     const { target } = entry;
     if (target.kind === "tab") {
       if (target.tab === "Home") {
-        props.navigation.navigate("Tabs", {
-          screen: "Home",
-          params: { screen: "DashboardHome" },
-        } as NavigatorScreenParams<MainTabParamList>);
+        navigateHomeDashboard(props.navigation);
+        close();
       } else {
         goTab(target.tab);
       }
