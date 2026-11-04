@@ -246,14 +246,14 @@ export default function AIAssistantScreen({
   onAction,
   screenId,
   sessionId,
-  variant = "sheet",
+  variant = "stack",
 }: {
   onClose?: () => void;
   onHide?: () => void;
   onAction?: (action: AiAction) => void;
   screenId?: ZizzyScreenId;
   sessionId?: string;
-  variant?: "sheet" | "call";
+  variant?: "stack" | "call";
 }) {
   const { t, i18n } = useAppTranslation();
   const colors = useThemeColors();
@@ -650,9 +650,13 @@ export default function AIAssistantScreen({
           hitSlop={12}
           style={styles.backButton}
           accessibilityRole="button"
-          accessibilityLabel={t("common.close")}
+          accessibilityLabel={variant === "stack" ? t("common.back", { defaultValue: "Back" }) : t("common.close")}
         >
-          <Icon name="close" size={22} color={colors.brandTextOn} />
+          <Icon
+            name={variant === "stack" ? "chevron-back" : "close"}
+            size={22}
+            color={colors.brandTextOn}
+          />
         </Pressable>
         <View style={styles.headerBrand}>
           <ZizzyMark size={variant === "call" ? 28 : 38} ring={variant !== "call"} />

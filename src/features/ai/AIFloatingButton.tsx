@@ -1,10 +1,8 @@
 import React, { useEffect } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import Animated, {
-  cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
-  withRepeat,
   withTiming,
 } from "react-native-reanimated";
 import { useReduceMotion } from "../../lib/a11y";
@@ -32,9 +30,8 @@ export default function AIFloatingButton({
   const colors = useThemeColors();
   const styles = useFabStyles();
   const reduceMotion = useReduceMotion();
-  const size = compact ? 44 : 56;
+  const size = compact ? 40 : 48;
   const bottomSv = useSharedValue(bottom);
-  const pulseSv = useSharedValue(reduceMotion ? 0.55 : 0.4);
   const scaleSv = useSharedValue(1);
 
   useEffect(() => {
@@ -43,24 +40,10 @@ export default function AIFloatingButton({
       : withTiming(bottom, { duration: durations.base, easing: easings.standard });
   }, [bottom, bottomSv, reduceMotion]);
 
-  useEffect(() => {
-    if (reduceMotion) {
-      pulseSv.value = 0.55;
-      return;
-    }
-    pulseSv.value = withRepeat(
-      withTiming(0.8, { duration: 1500 }),
-      -1,
-      true
-    );
-    return () => cancelAnimation(pulseSv);
-  }, [pulseSv, reduceMotion]);
-
   const wrapStyle = useAnimatedStyle(() => ({
     bottom: bottomSv.value,
     transform: [{ scale: scaleSv.value }],
   }));
-  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulseSv.value }));
 
   const a11yLabel = label
     ? t("ai.fabA11yWithLabel", { label })
@@ -74,24 +57,10 @@ export default function AIFloatingButton({
       pointerEvents="box-none"
       style={[styles.wrapper, sideStyle, wrapStyle, { width: size, height: size }]}
     >
-      <Animated.View
-        style={[
-          styles.pulseRing,
-          pulseStyle,
-          {
-            backgroundColor: colors.brandAccent,
-            width: size + 8,
-            height: size + 8,
-            borderRadius: (size + 8) / 2,
-            top: -4,
-            left: -4,
-          },
-        ]}
-      />
       <Pressable
         onPress={onPress}
         onPressIn={() => {
-          scaleSv.value = reduceMotion ? 0.96 : withTiming(0.9, { duration: durations.fast });
+          scaleSv.value = reduceMotion ? 0.96 : withTiming(0.92, { duration: durations.fast });
         }}
         onPressOut={() => {
           scaleSv.value = reduceMotion ? 1 : withTiming(1, { duration: durations.fast });
@@ -108,7 +77,7 @@ export default function AIFloatingButton({
         accessibilityRole="button"
         accessibilityLabel={a11yLabel}
       >
-        <ZizzyMark size={compact ? 36 : 44} />
+        <ZizzyMark size={compact ? 30 : 36} />
         {label ? (
           <Text style={[typography.label, styles.label]}>{label}</Text>
         ) : null}
@@ -126,17 +95,14 @@ function useFabStyles() {
         minWidth: layout.minTapTarget,
         minHeight: layout.minTapTarget,
       },
-      pulseRing: {
-        position: "absolute",
-      },
       button: {
         alignItems: "center",
         justifyContent: "center",
         shadowColor: c.overlayVideo,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 8,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.18,
+        shadowRadius: 4,
+        elevation: 4,
         flexDirection: "row",
       },
       label: {

@@ -4190,7 +4190,11 @@
       "gamePlanAfter": "How do game plans work after a lesson?",
       "takeScreenshot": "How do I take a screenshot?",
       "playClipInLesson": "How do I play a clip during a lesson?",
-      "uploadVideo": "How do I upload a video?"
+      "uploadVideo": "How do I upload a video?",
+      "downloadVideo": "How do I download a video?",
+      "uploadForFriend": "How do I upload a video for a friend?",
+      "deleteChat": "How do I delete a chat?",
+      "liveLessonsOverview": "How do live lessons work?"
     },
     "voice": {
       "start": "Record a voice message",

@@ -23,7 +23,8 @@ export const ZIZZY_SCREEN_IDS = [
 export type ZizzyScreenId = (typeof ZIZZY_SCREEN_IDS)[number];
 
 export type ZizzySlot = "tab-right" | "call-left" | "lobby-right";
-export type ZizzyOpenAs = "sheet" | "call-panel";
+/** Tabs push a root stack screen; live call keeps an in-place overlay. */
+export type ZizzyOpenAs = "stack" | "call-panel";
 
 export type ZizzyPlace = {
   show: boolean;
@@ -38,7 +39,7 @@ const ROLE_NONE = { enthusiast: [] as const, expert: [] as const };
 const TAB_PLACE: ZizzyPlace = {
   show: true,
   slot: "tab-right",
-  openAs: "sheet",
+  openAs: "stack",
   chips: ROLE_NONE,
 };
 
@@ -53,20 +54,47 @@ export const ZIZZY_PLACES: Record<ZizzyScreenId, ZizzyPlace> = {
     chips: { enthusiast: ["ai.suggest.bookExpert"], expert: ["ai.suggest.setAvailability"] },
   },
   book: TAB_PLACE,
-  chats: TAB_PLACE,
-  "chat-thread": TAB_PLACE,
+  chats: {
+    ...TAB_PLACE,
+    chips: {
+      enthusiast: ["ai.suggest.deleteChat"],
+      expert: ["ai.suggest.deleteChat"],
+    },
+  },
+  "chat-thread": {
+    ...TAB_PLACE,
+    chips: {
+      enthusiast: ["ai.suggest.deleteChat"],
+      expert: ["ai.suggest.deleteChat"],
+    },
+  },
   clips: {
     ...TAB_PLACE,
-    chips: { enthusiast: ["ai.suggest.uploadVideo"], expert: ["ai.suggest.uploadVideo"] },
+    chips: {
+      enthusiast: ["ai.suggest.uploadVideo", "ai.suggest.downloadVideo"],
+      expert: ["ai.suggest.uploadVideo", "ai.suggest.downloadVideo"],
+    },
   },
   "game-plans": {
     ...TAB_PLACE,
     chips: { enthusiast: ["ai.suggest.gamePlanAfter"], expert: ["ai.suggest.createGamePlan"] },
   },
-  sessions: TAB_PLACE,
+  sessions: {
+    ...TAB_PLACE,
+    chips: {
+      enthusiast: ["ai.suggest.liveLessonsOverview"],
+      expert: ["ai.suggest.liveLessonsOverview"],
+    },
+  },
   settings: TAB_PLACE,
-  friends: TAB_PLACE,
-  capture: { show: false, slot: "tab-right", openAs: "sheet", chips: ROLE_NONE },
+  friends: {
+    ...TAB_PLACE,
+    chips: {
+      enthusiast: ["ai.suggest.uploadForFriend"],
+      expert: ["ai.suggest.uploadForFriend"],
+    },
+  },
+  capture: { show: false, slot: "tab-right", openAs: "stack", chips: ROLE_NONE },
   "live-lobby": {
     show: true,
     slot: "lobby-right",
@@ -128,6 +156,8 @@ export function resolveZizzyScreen(
   opts?: { threadOpen?: boolean; meetingJoined?: boolean }
 ): ZizzyScreenId {
   const names = [...ancestorNames, leaf.name].filter(Boolean) as string[];
+  // Assistant stack route: keep prior navScreen (syncZizzyNavScreen skips update).
+  if (leaf.name === "AIAssistant") return "locker";
   if (names.includes("Meeting")) {
     return opts?.meetingJoined === false ? "live-lobby" : "live-lesson";
   }

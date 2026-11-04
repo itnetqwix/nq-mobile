@@ -1,13 +1,12 @@
 import React, { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Sheet } from "../../components/ui";
 import { useAuth } from "../auth/context/AuthContext";
 import { useTrainerSoftGate } from "../verification/softGate/TrainerSoftGateContext";
 import { floatingTabBarBottomInset } from "../../navigation/tabBarInsets";
 import { navigationRef } from "../../navigation/navigationRef";
 import { haptics } from "../../lib/haptics";
-import { durations, radii, space } from "../../theme";
+import { durations, radii } from "../../theme";
 import { meetingTheme } from "../calling/meetingTheme";
 import AIFloatingButton from "./AIFloatingButton";
 import AIAssistantScreen from "./AIAssistantScreen";
@@ -31,11 +30,19 @@ export function syncZizzyNavScreen(opts?: { meetingJoined?: boolean }) {
   if (!navigationRef.isReady()) return;
   const threadOpen = useZizzyStore.getState().threadOpen;
   const { leaf, ancestorNames } = walkRouteChain(navigationRef.getRootState());
+  // Don't overwrite context while Zizzy's stack screen is focused.
+  if (leaf.name === "AIAssistant") return;
   const screen = resolveZizzyScreen(leaf, ancestorNames, {
     threadOpen,
     meetingJoined: opts?.meetingJoined,
   });
   useZizzyStore.getState().setNavScreen(screen);
+}
+
+export function openZizzyStack(screenId?: ZizzyScreenId) {
+  if (!navigationRef.isReady()) return;
+  const id = screenId ?? useZizzyStore.getState().navScreen;
+  navigationRef.navigate("AIAssistant", { screenId: id });
 }
 
 export function ZizzyHost({
@@ -52,6 +59,7 @@ export function ZizzyHost({
   const { status } = useAuth();
   const { softGate } = useTrainerSoftGate();
   const open = useZizzyStore((s) => s.open);
+  const stackOpen = useZizzyStore((s) => s.stackOpen);
   const hidden = useZizzyStore((s) => s.hidden);
   const navScreen = useZizzyStore((s) => s.navScreen);
   const meetingHosts = useZizzyStore((s) => s.meetingHosts);
@@ -84,12 +92,13 @@ export function ZizzyHost({
     !softGate &&
     place.show &&
     !parked &&
-    !(host === "global" && isLiveZizzyScreen(screen));
+    !(host === "global" && isLiveZizzyScreen(screen)) &&
+    !(host === "global" && stackOpen);
 
   const tabPad = floatingTabBarBottomInset(insets.bottom);
   const fabBottom =
     host === "meeting"
-      ? Math.max(insets.bottom + 56, avoidBottom)
+      ? Math.max(insets.bottom + 72, avoidBottom)
       : screen === "chat-thread"
         ? Math.max(insets.bottom + 12, avoidBottom)
         : tabPad + 12 + avoidBottom;
@@ -99,7 +108,7 @@ export function ZizzyHost({
     if ((parked || !place.show) && open) useZizzyStore.getState().setOpen(false);
   }, [host, parked, place.show, open]);
 
-  if (!show && !open) return null;
+  if (!show && !(host === "meeting" && open)) return null;
 
   const close = () => useZizzyStore.getState().setOpen(false);
   const hide = () => {
@@ -116,79 +125,62 @@ export function ZizzyHost({
 
   const compact = place.openAs === "call-panel";
 
+  const onFabPress = () => {
+    haptics.tap();
+    if (compact) {
+      useZizzyStore.getState().setOpen(true);
+      return;
+    }
+    openZizzyStack(screen);
+  };
+
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill} collapsable={false}>
-      {show && !open ? (
+      {show && !(compact && open) ? (
         <AIFloatingButton
-          onPress={() => {
-            haptics.tap();
-            useZizzyStore.getState().setOpen(true);
-          }}
+          onPress={onFabPress}
           bottom={fabBottom}
           slot={place.slot}
           compact={compact}
         />
       ) : null}
 
-      {compact ? (
-        open ? (
-          <View
-            style={[
-              styles.callPanel,
-              {
-                bottom: fabBottom,
-                height: "45%",
-                backgroundColor: meetingTheme.surfaceElevated,
-                borderColor: meetingTheme.border,
-              },
-            ]}
-          >
-            <AIAssistantScreen
-              onClose={close}
-              onHide={hide}
-              screenId={screen}
-              sessionId={sessionId}
-              variant="call"
-              onAction={onAction}
-            />
-          </View>
-        ) : null
-      ) : (
-        <Sheet
-          visible={open}
-          onClose={close}
-          fullHeight
-          showClose={false}
-          contentStyle={styles.sheetBody}
+      {compact && open ? (
+        <View
+          style={[
+            styles.callPanel,
+            {
+              bottom: fabBottom,
+              height: "34%",
+              backgroundColor: meetingTheme.surfaceElevated,
+              borderColor: meetingTheme.border,
+            },
+          ]}
         >
           <AIAssistantScreen
             onClose={close}
             onHide={hide}
             screenId={screen}
-            variant="sheet"
+            sessionId={sessionId}
+            variant="call"
             onAction={onAction}
           />
-        </Sheet>
-      )}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  sheetBody: {
-    flex: 1,
-    minHeight: 420,
-    paddingHorizontal: 0,
-    marginHorizontal: -space.lg,
-  },
   callPanel: {
     position: "absolute",
-    left: 12,
-    right: 12,
+    left: 10,
+    right: 10,
     borderRadius: radii.xl,
     overflow: "hidden",
     borderWidth: StyleSheet.hairlineWidth,
-    minHeight: 280,
+    minHeight: 240,
+    maxHeight: "38%",
     zIndex: 45,
   },
 });

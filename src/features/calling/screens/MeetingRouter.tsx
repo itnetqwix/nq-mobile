@@ -21,6 +21,7 @@ import { meetingTheme } from "../meetingTheme";
 import { durations } from "../../../theme/motion";
 import { useReduceMotion } from "../../../lib/a11y";
 import { isTerminalJoinCode } from "../joinReadinessUi";
+import { ZizzyHost } from "../../ai/ZizzyHost";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Meeting">;
 
@@ -190,6 +191,7 @@ export function MeetingRouter(props: Props) {
             onCancel={() => props.navigation.goBack()}
           />
         </Animated.View>
+        <ZizzyHost host="meeting" screenId="live-lobby" sessionId={lessonId} />
       </View>
     );
   }
@@ -202,6 +204,7 @@ export function MeetingRouter(props: Props) {
             <LazyNativeMeetingScreen {...props} />
           </Suspense>
         </Animated.View>
+        <ZizzyHost host="meeting" screenId="live-lesson" sessionId={lessonId} />
       </View>
     );
   }
@@ -214,6 +217,7 @@ export function MeetingRouter(props: Props) {
             <LazyWebMeetingScreen {...props} />
           </Suspense>
         </Animated.View>
+        <ZizzyHost host="meeting" screenId="live-lesson" sessionId={lessonId} />
       </View>
     );
   }

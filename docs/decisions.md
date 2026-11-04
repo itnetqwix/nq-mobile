@@ -86,3 +86,10 @@ Applied to: Sessions, Friends (list tabs), Community (title scrolls, search pinn
 Keep in-content copy that is not chrome: live stats, form-step hints, empty/error states, list-row subtitles, auth layouts with no nav bar, and feature promo cards (e.g. invite referral).
 
 Applied across tab roots and stack screens. `SettingsPageHero` and `LockerScreenIntro` were removed.
+
+## 2026-11-04 — Zizzy opens as stack screen; quieter FAB; live call panel
+
+**Decision:** On tabs, the Zizzy FAB navigates to root stack `AIAssistant` (real push + back) instead of a full-height Sheet. Live lobby/lesson remount `ZizzyHost host="meeting"` with a shorter bottom call-panel (~34% height). FAB drops the looping pulse, uses a smaller softer button, and hides while the stack assistant is focused.
+
+**Why:** Full-height sheet felt heavy; staying on the call requires an overlay, not a stack push.
+**Affects:** `ZizzyHost`, `AIFloatingButton`, `RootNavigator`, `MeetingRouter`, `zizzyStore.stackOpen`.

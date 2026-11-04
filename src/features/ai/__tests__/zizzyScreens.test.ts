@@ -72,6 +72,12 @@ describe("suggestionKeysFor", () => {
     expect(suggestionKeysFor("live-lesson", true)[0]).toBe("ai.suggest.takeScreenshot");
     expect(suggestionKeysFor("locker", false)[0]).toBe("ai.suggest.bookExpert");
   });
+
+  it("overlays friends / clips / chats how-to chips", () => {
+    expect(suggestionKeysFor("friends", false)[0]).toBe("ai.suggest.uploadForFriend");
+    expect(suggestionKeysFor("clips", true)).toContain("ai.suggest.downloadVideo");
+    expect(suggestionKeysFor("chats", false)[0]).toBe("ai.suggest.deleteChat");
+  });
 });
 
 describe("isLiveZizzyScreen", () => {

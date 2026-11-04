@@ -29,6 +29,7 @@ import {
 import { AuthNavigator } from "./AuthNavigator";
 import { DashboardDrawerShell } from "./DashboardDrawerShell";
 import { SystemStateScreen } from "../features/system-states/screens/SystemStateScreen";
+import { AIAssistantRouteScreen } from "../features/ai/AIAssistantRouteScreen";
 import type { RootStackParamList } from "./types";
 import {
   rootFadeModalScreenOptions,
@@ -180,6 +181,15 @@ export function RootNavigator() {
               name="Meeting"
               component={MeetingRouter}
               options={rootModalScreenOptions({ gestureEnabled: false })}
+            />
+            <Stack.Screen
+              name="AIAssistant"
+              component={AIAssistantRouteScreen}
+              options={{
+                ...rootPushScreenOptions(),
+                headerShown: false,
+                title: "",
+              }}
             />
             <Stack.Screen
               name="Auth"

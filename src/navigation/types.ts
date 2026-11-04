@@ -132,6 +132,8 @@ export type RootStackParamList = {
     /** Precall camera toggled off (without full audio-only mode). */
     startWithCameraOff?: boolean;
   };
+  /** Zizzy assistant — root push so FAB can open from any tab. */
+  AIAssistant: { screenId?: string } | undefined;
   SystemState: { stateId: SystemStateId; message?: string };
 };
 

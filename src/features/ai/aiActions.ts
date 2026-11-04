@@ -37,7 +37,8 @@ export type AiActionType =
   | "open-chats"
   | "open-instant-requests"
   | "open-clips"
-  | "open-game-plans";
+  | "open-game-plans"
+  | "open-friends";
 
 export type AiAction = {
   type: AiActionType;
@@ -78,6 +79,8 @@ export function describeAiAction(action: AiAction): string {
       return i18n.t("ai.action.clips", { defaultValue: "Open videos" });
     case "open-game-plans":
       return i18n.t("ai.action.gamePlans", { defaultValue: "Open game plans" });
+    case "open-friends":
+      return i18n.t("ai.action.friends", { defaultValue: "Open friends" });
     default:
       return i18n.t("ai.action.open", { defaultValue: "Open" });
   }
@@ -160,6 +163,8 @@ export function runAiAction(action: AiAction): boolean {
       return navigateToLockerClips();
     case "open-game-plans":
       return navigateToMyLocker();
+    case "open-friends":
+      return navFeature("friends");
     default:
       return false;
   }
@@ -188,6 +193,7 @@ export function parseAiActions(value: unknown): AiAction[] {
     "open-instant-requests",
     "open-clips",
     "open-game-plans",
+    "open-friends",
   ];
   const out: AiAction[] = [];
   for (const raw of value) {

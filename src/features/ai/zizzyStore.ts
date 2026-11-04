@@ -2,13 +2,17 @@ import { create } from "zustand";
 import type { ZizzyScreenId } from "./zizzyScreens";
 
 type ZizzyState = {
+  /** Call-panel overlay open (live lesson / lobby only). */
   open: boolean;
+  /** Root-stack AIAssistant route focused. */
+  stackOpen: boolean;
   hidden: boolean;
   navScreen: ZizzyScreenId;
   threadOpen: boolean;
   meetingHosts: number;
   avoid: Record<string, number>;
   setOpen: (open: boolean) => void;
+  setStackOpen: (stackOpen: boolean) => void;
   setHidden: (hidden: boolean) => void;
   setNavScreen: (screen: ZizzyScreenId) => void;
   setThreadOpen: (open: boolean) => void;
@@ -20,12 +24,14 @@ type ZizzyState = {
 
 export const useZizzyStore = create<ZizzyState>((set) => ({
   open: false,
+  stackOpen: false,
   hidden: false,
   navScreen: "locker",
   threadOpen: false,
   meetingHosts: 0,
   avoid: {},
   setOpen: (open) => set({ open }),
+  setStackOpen: (stackOpen) => set({ stackOpen }),
   setHidden: (hidden) => set({ hidden }),
   setNavScreen: (navScreen) => set({ navScreen }),
   setThreadOpen: (threadOpen) => set({ threadOpen }),
