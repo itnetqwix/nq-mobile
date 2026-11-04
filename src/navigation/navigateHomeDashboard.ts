@@ -7,12 +7,15 @@ export { homeStackIndexFromTabState } from "./homeTabStackState";
 
 type NavLike = {
   getState?: () => NavigationState | PartialState<NavigationState> | undefined;
-  dispatch?: (action: unknown) => void;
+  // RN `dispatch` is contravariant vs `(action: unknown) => void`; keep loose so drawer/tab props assign.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  dispatch?: (action: any) => void;
   getParent?: () => NavLike | undefined;
 };
 
 type TabHost = {
-  dispatch: (action: unknown) => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  dispatch: (action: any) => void;
   /** Bottom-tab navigator state, whether `host` is the tab nav or the drawer. */
   tabState: NavigationState | PartialState<NavigationState> | undefined;
   viaDrawer: boolean;
