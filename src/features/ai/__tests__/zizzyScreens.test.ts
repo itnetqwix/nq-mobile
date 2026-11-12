@@ -9,6 +9,7 @@ import {
 describe("resolveZizzyScreen", () => {
   it("maps Meeting to live-lesson, or lobby when not joined", () => {
     expect(resolveZizzyScreen({ name: "NativeMeeting" }, ["Meeting"])).toBe("live-lesson");
+    expect(ZIZZY_PLACES["live-lesson"].show).toBe(false);
     expect(
       resolveZizzyScreen({ name: "PrecallLobby" }, ["Meeting"], { meetingJoined: false })
     ).toBe("live-lobby");

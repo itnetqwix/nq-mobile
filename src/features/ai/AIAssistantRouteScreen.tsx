@@ -13,7 +13,7 @@ type Props = NativeStackScreenProps<RootStackParamList, "AIAssistant">;
 
 /**
  * Root-stack Zizzy chat. Opened from the FAB on tabs; back pops like any other screen.
- * Live lessons keep the overlay panel in ZizzyHost instead.
+ * The joined live lesson does not show Zizzy.
  */
 export function AIAssistantRouteScreen({ navigation, route }: Props) {
   const navScreen = useZizzyStore((s) => s.navScreen);

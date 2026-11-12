@@ -105,7 +105,7 @@ export const ZIZZY_PLACES: Record<ZizzyScreenId, ZizzyPlace> = {
     },
   },
   "live-lesson": {
-    show: true,
+    show: false,
     slot: "call-left",
     openAs: "call-panel",
     chips: {

@@ -204,7 +204,6 @@ export function MeetingRouter(props: Props) {
             <LazyNativeMeetingScreen {...props} />
           </Suspense>
         </Animated.View>
-        <ZizzyHost host="meeting" screenId="live-lesson" sessionId={lessonId} />
       </View>
     );
   }
@@ -217,7 +216,6 @@ export function MeetingRouter(props: Props) {
             <LazyWebMeetingScreen {...props} />
           </Suspense>
         </Animated.View>
-        <ZizzyHost host="meeting" screenId="live-lesson" sessionId={lessonId} />
       </View>
     );
   }
