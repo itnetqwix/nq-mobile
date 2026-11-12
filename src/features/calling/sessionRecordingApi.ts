@@ -203,16 +203,25 @@ export async function uploadRecordingTake(
     take.takeId = takeId;
     await updatePendingTake(take.localUri, { takeId }).catch(() => undefined);
   };
-  const usedMultipart = await uploadSessionRecordingMultipart({
-    sessions: take.sessions,
-    trainee: take.trainee,
-    localUri: take.localUri,
-    format: take.format,
-    meta,
-    onProgress: opts?.onProgress,
-    replaceTakeId,
-    onTakeCreated: remember,
-  });
+  let usedMultipart = false;
+  try {
+    usedMultipart = await uploadSessionRecordingMultipart({
+      sessions: take.sessions,
+      trainee: take.trainee,
+      localUri: take.localUri,
+      format: take.format,
+      meta,
+      onProgress: opts?.onProgress,
+      replaceTakeId,
+      onTakeCreated: remember,
+    });
+  } catch (err) {
+    // Parts failed after the server take was opened. Single PUT below
+    // replaces that 0-byte shell instead of leaving upload_abandoned.
+    const empty =
+      err instanceof Error && err.message === "Recording was empty.";
+    if (empty || !replaceTakeId) throw err;
+  }
   if (usedMultipart) return;
   // Presigned PUT URLs expire after 60s, so every attempt asks for a new one.
   const key = await withRetry(async () => {
