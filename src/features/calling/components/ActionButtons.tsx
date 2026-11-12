@@ -42,6 +42,9 @@ type Props = {
   /** Trainer-only: expand/collapse synced live-camera strip during clip review. */
   onToggleCameraStrip?: () => void;
   cameraStripCollapsed?: boolean;
+  /** Trainer: stack (larger) vs compact PiP for live cameras over clips. */
+  onToggleLiveCameraLayout?: () => void;
+  liveCameraStacked?: boolean;
   /** Prefer over CallContext — practice / solo rehearsal. */
   mediaOverride?: ActionButtonsMediaOverride;
   /** Measured bar height (absolute layout — parent cannot measure this). */
@@ -68,6 +71,8 @@ export function ActionButtons({
   onToggleAudioRoute,
   onToggleCameraStrip,
   cameraStripCollapsed = false,
+  onToggleLiveCameraLayout,
+  liveCameraStacked = true,
   mediaOverride,
   onLayoutHeight,
 }: Props) {
@@ -150,6 +155,25 @@ export function ActionButtons({
               name={cameraStripCollapsed ? "eye-outline" : "eye-off-outline"}
               size={ICON}
               color={!cameraStripCollapsed ? meetingTheme.chromeActiveIcon : meetingTheme.chromeIcon}
+            />
+          </RoundButton>
+        ) : null}
+
+        {isTrainer && inClipMode && onToggleLiveCameraLayout && !cameraStripCollapsed ? (
+          <RoundButton
+            onPress={onToggleLiveCameraLayout}
+            accessibilityLabel={
+              liveCameraStacked
+                ? "Switch live cameras to picture-in-picture"
+                : "Show live cameras side by side"
+            }
+            active={liveCameraStacked}
+            haptic="select"
+          >
+            <Icon
+              name={liveCameraStacked ? "grid-outline" : "scan-outline"}
+              size={ICON}
+              color={liveCameraStacked ? meetingTheme.chromeActiveIcon : meetingTheme.chromeIcon}
             />
           </RoundButton>
         ) : null}

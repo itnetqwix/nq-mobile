@@ -23,7 +23,7 @@ import { TabBarSceneInset } from "./TabBarSceneInset";
 import i18n from "../i18n";
 import type { MainTabParamList } from "./types";
 import {
-  homeStackIndexFromTabState,
+  homeTabShouldReturnToDashboard,
   navigateHomeDashboard,
 } from "./navigateHomeDashboard";
 
@@ -86,11 +86,9 @@ export function MainTabs() {
         listeners={({ navigation }) => ({
           tabPress: (e) => {
             const state = navigation.getState();
-            const onHomeTab = state.routes[state.index]?.name === "Home";
-            if (onHomeTab && homeStackIndexFromTabState(state) > 0) {
-              e.preventDefault();
-              navigateHomeDashboard(navigation);
-            }
+            if (!homeTabShouldReturnToDashboard(state)) return;
+            e.preventDefault();
+            navigateHomeDashboard(navigation);
           },
         })}
         options={{

@@ -281,9 +281,9 @@ export function TrainerProfileModal({
   const degreeRows = getTrainerDegrees(data);
 
   const showInstantCard = showBooking && online && canBookInstant && !hideForMissingPin;
+  const showScheduleCta = showBooking && canBookScheduled && !hideForMissingPin;
   const firstName = name.trim().split(/\s+/)[0] || name;
-  // One instant CTA on screen: the footer's appears once the card's has scrolled away.
-  const showFooterInstant = true;
+  const showFooterInstant = showInstantCard;
 
   const showHeroActions =
     showPeerConnect ||
@@ -570,7 +570,7 @@ export function TrainerProfileModal({
               </View>
             ) : null}
 
-            {showBooking ? (
+            {showScheduleCta ? (
             <ProfileSection title={t("expertProfile.todayAvailability")} styles={styles}>
               {todayOpenCount != null && todayOpenCount > 0 ? (
                 <>
@@ -682,7 +682,9 @@ export function TrainerProfileModal({
             {showBooking && !isGuest && trainerId ? (
               <>
                 <WaitlistToggle trainerId={trainerId} />
-                {packagesOn ? <TrainerPackagesSection trainerId={trainerId} /> : null}
+                {showScheduleCta && packagesOn ? (
+                  <TrainerPackagesSection trainerId={trainerId} />
+                ) : null}
               </>
             ) : null}
 
@@ -829,15 +831,13 @@ export function TrainerProfileModal({
           </ScrollView>
         )}
 
-        {showBooking ? (
+        {showBooking && (showFooterInstant || showScheduleCta) ? (
         <View
           style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}
           onLayout={(e) => setFooterHeight(Math.ceil(e.nativeEvent.layout.height))}
         >
-          {!canBookInstant ? (
+          {!canBookInstant && !showScheduleCta ? (
             <Text style={styles.footerHint}>This expert hasn’t finished profile setup yet.</Text>
-          ) : !online ? (
-            <Text style={styles.footerHint}>{t("expertProfile.instantOfflineHint")}</Text>
           ) : null}
           <View style={styles.footerBtns}>
             {showFooterInstant ? (
@@ -849,32 +849,30 @@ export function TrainerProfileModal({
                 <Button
                   label={t("expertProfile.instantLesson")}
                   leftIcon="flash"
-                  variant={online && canBookInstant ? "primary" : "secondary"}
-                  disabled={!online || !canBookInstant}
+                  variant="primary"
                   onPress={openInstant}
-                  accessibilityState={{ disabled: !online || !canBookInstant }}
                 />
               </Animated.View>
             ) : null}
+            {showScheduleCta ? (
             <Animated.View
               style={{ flex: 1 }}
               layout={reduceMotion ? undefined : LinearTransition.duration(durations.slow)}
             >
               <Button
                 label={t("expertProfile.schedule")}
-                variant={online ? "secondary" : "primary"}
+                variant={showFooterInstant ? "secondary" : "primary"}
                 leftIconElement={
                   <CalendarDayIcon
                     size={18}
-                    color={online ? themeColors.brand : themeColors.brandTextOn}
+                    color={showFooterInstant ? themeColors.brand : themeColors.brandTextOn}
                     timeZone={traineeTimeZone}
                   />
                 }
-                disabled={!canBookScheduled}
                 onPress={openSchedule}
-                accessibilityState={{ disabled: !canBookScheduled }}
               />
             </Animated.View>
+            ) : null}
           </View>
         </View>
         ) : null}

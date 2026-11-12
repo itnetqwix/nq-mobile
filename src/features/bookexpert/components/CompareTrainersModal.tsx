@@ -14,6 +14,7 @@ import { haptics } from "../../../lib/haptics";
 import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors } from "../../../theme";
 import { Button, CloseButton, Icon } from "../../../components/ui";
+import { getTrainerBookability } from "../../../lib/trainer/bookability";
 import {
   compareTrainersStore,
   type CompareTrainerRow,
@@ -124,6 +125,10 @@ function CompareColumn({
 }) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const showInstant =
+    !!row.is_online &&
+    getTrainerBookability(row.raw, { requireAvailability: false }).ok;
+  const showSchedule = getTrainerBookability(row.raw).ok;
 
   return (
     <View
@@ -202,13 +207,15 @@ function CompareColumn({
       />
 
       <View style={styles.actions}>
+        {showInstant ? (
         <Button
           size="sm"
           leftIcon="flash"
           label={t("bookExpert.instant")}
           onPress={onInstant}
-          disabled={!row.is_online}
         />
+        ) : null}
+        {showSchedule ? (
         <Button
           size="sm"
           variant="secondary"
@@ -216,6 +223,7 @@ function CompareColumn({
           label={t("traineeDiscover.bookSession")}
           onPress={onSchedule}
         />
+        ) : null}
         <Pressable
           onPress={() => {
             haptics.tap();

@@ -10,8 +10,12 @@ import type { TileLayout } from "./useMeetingLayout";
 
 /** Same footprint as live PIP / web strip (88×124). */
 export const CLIP_MODE_PIP = { w: PIP_WIDTH, h: PIP_HEIGHT };
+/** Larger synced tiles when trainer picks stack layout over compact PiP. */
+export const CLIP_MODE_STRIP = { w: 140, h: 186 };
 
 export type ClipModePipLayoutOpts = {
+  /** Trainer stack layout — larger bottom tiles instead of compact PiP. */
+  stacked?: boolean;
   /** Both unlocked dual panes visible — park clear of the mid-pane timeline. */
   dualUnlockedSplit?: boolean;
   /** Real mid-pane timeline band (from stage edges); estimated from PIP insets if omitted. */
@@ -74,19 +78,20 @@ export function defaultClipModeLocalPipLayout(
   pipReservedBottom: number,
   opts?: ClipModePipLayoutOpts
 ): { position: { x: number; y: number }; size: { w: number; h: number }; hiddenEdge: PipEdge } {
+  const box = opts?.stacked ? CLIP_MODE_STRIP : CLIP_MODE_PIP;
   const y = opts?.dualUnlockedSplit
     ? dualUnlockedPipY(
         "local",
         bounds,
         safeTop,
         pipReservedBottom,
-        CLIP_MODE_PIP.h,
+        box.h,
         opts.midTimelineBand
       )
-    : midStagePipY(bounds, safeTop, pipReservedBottom, CLIP_MODE_PIP.h);
+    : midStagePipY(bounds, safeTop, pipReservedBottom, box.h);
   return {
-    position: { x: bounds.width - CLIP_MODE_PIP.w - 14, y },
-    size: { ...CLIP_MODE_PIP },
+    position: { x: bounds.width - box.w - 14, y },
+    size: { ...box },
     hiddenEdge: "right",
   };
 }
@@ -97,19 +102,20 @@ export function defaultClipModeRemotePipLayout(
   pipReservedBottom: number,
   opts?: ClipModePipLayoutOpts
 ): { position: { x: number; y: number }; size: { w: number; h: number }; hiddenEdge: PipEdge } {
+  const box = opts?.stacked ? CLIP_MODE_STRIP : CLIP_MODE_PIP;
   const y = opts?.dualUnlockedSplit
     ? dualUnlockedPipY(
         "remote",
         bounds,
         safeTop,
         pipReservedBottom,
-        CLIP_MODE_PIP.h,
+        box.h,
         opts.midTimelineBand
       )
-    : midStagePipY(bounds, safeTop, pipReservedBottom, CLIP_MODE_PIP.h);
+    : midStagePipY(bounds, safeTop, pipReservedBottom, box.h);
   return {
     position: { x: 14, y },
-    size: { ...CLIP_MODE_PIP },
+    size: { ...box },
     hiddenEdge: "left",
   };
 }

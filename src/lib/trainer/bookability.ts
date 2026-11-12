@@ -49,6 +49,26 @@ function isConfirmedTrainer(user: Record<string, unknown> | null | undefined): b
   return false;
 }
 
+/** Listings stamp this so clients don't guess from stripped extraInfo. */
+export function listingHasPublishedAvailability(
+  user: Record<string, unknown> | null | undefined
+): boolean | undefined {
+  if (!user) return undefined;
+  if (user.has_published_availability === true) return true;
+  if (user.has_published_availability === false) return false;
+  return undefined;
+}
+
+function hasAvailabilityForScheduled(
+  user: Record<string, unknown>,
+  fromProfileFields: boolean
+): boolean {
+  const stamped = listingHasPublishedAvailability(user);
+  if (stamped === true) return true;
+  if (stamped === false) return false;
+  return fromProfileFields;
+}
+
 /** Public listings omit PIN until the API stamps `wallet_pin_set`. */
 export function listingWalletPinSet(
   user: Record<string, unknown> | null | undefined,
@@ -91,7 +111,7 @@ export function getTrainerBookability(
   const byId = Object.fromEntries(completion.steps.map((s) => [s.id, s.done]));
   if (!byId.bio) reasons.push("missing_about");
   if (!byId.hourly_rate) reasons.push("missing_hourly_rate");
-  if (requireAvailability && !byId.availability) {
+  if (requireAvailability && !hasAvailabilityForScheduled(user, !!byId.availability)) {
     reasons.push("missing_availability");
   }
   if (listingWalletPinSet(user, options) === false) {

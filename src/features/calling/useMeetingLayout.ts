@@ -38,6 +38,8 @@ export type MeetingLayoutPayload = {
   focusPip?: TileLayout;
   /** Trainer toggles clip-mode camera strip visibility for both parties. */
   cameraStripCollapsed?: boolean;
+  /** `stack` = larger bottom-aligned tiles; `pip` = compact floating PiPs. */
+  liveCameraLayout?: "stack" | "pip";
   userInfo?: ClipUserInfo;
   sessionId?: string;
 };
@@ -77,6 +79,7 @@ export function useMeetingLayout({
     h: 140,
   });
   const [cameraStripCollapsed, setCameraStripCollapsed] = useState(false);
+  const [liveCameraStacked, setLiveCameraStacked] = useState(true);
   const emitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const userInfo: ClipUserInfo = { from_user: myId, to_user: peerId };
@@ -97,6 +100,8 @@ export function useMeetingLayout({
     if (typeof payload.cameraStripCollapsed === "boolean") {
       setCameraStripCollapsed(payload.cameraStripCollapsed);
     }
+    if (payload.liveCameraLayout === "stack") setLiveCameraStacked(true);
+    if (payload.liveCameraLayout === "pip") setLiveCameraStacked(false);
   }, []);
 
   useEffect(() => {
@@ -159,13 +164,19 @@ export function useMeetingLayout({
             patch.cameraStripCollapsed !== undefined
               ? patch.cameraStripCollapsed
               : cameraStripCollapsed,
+          liveCameraLayout:
+            patch.liveCameraLayout !== undefined
+              ? patch.liveCameraLayout
+              : liveCameraStacked
+                ? "stack"
+                : "pip",
           userInfo,
           sessionId,
         };
         socket.emit(CLIP_EVENTS.MEETING_TILE_LAYOUT, payload);
       }, 180);
     },
-    [cameraStripCollapsed, focusPip, focusedStreamId, isTrainer, sessionId, socket, tiles, userInfo]
+    [cameraStripCollapsed, focusPip, focusedStreamId, isTrainer, liveCameraStacked, sessionId, socket, tiles, userInfo]
   );
 
   const updateFocusPip = useCallback(
@@ -227,6 +238,16 @@ export function useMeetingLayout({
     [emitLayout, isTrainer]
   );
 
+  const setLiveCameraStackedSync = useCallback(
+    (stacked: boolean) => {
+      setLiveCameraStacked(stacked);
+      if (isTrainer) {
+        emitLayout({ liveCameraLayout: stacked ? "stack" : "pip" });
+      }
+    },
+    [emitLayout, isTrainer]
+  );
+
   /** Re-broadcast layout after trainer socket reconnect so trainee PIP stays aligned. */
   const replayLayoutState = useCallback(() => {
     if (!isTrainer || !socket?.connected) return;
@@ -235,6 +256,7 @@ export function useMeetingLayout({
       tiles,
       focusPip,
       cameraStripCollapsed,
+      liveCameraLayout: liveCameraStacked ? "stack" : "pip",
       userInfo,
       sessionId,
     };
@@ -255,7 +277,9 @@ export function useMeetingLayout({
     tiles,
     focusPip,
     cameraStripCollapsed,
+    liveCameraStacked,
     setCameraStripCollapsed: setCameraStripCollapsedSync,
+    setLiveCameraStacked: setLiveCameraStackedSync,
     focusStream,
     clearFocus: () => focusStream(null),
     updateTile,

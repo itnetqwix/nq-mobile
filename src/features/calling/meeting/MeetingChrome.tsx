@@ -135,6 +135,8 @@ export function MeetingChrome(props: {
   setPickerOpen: (open: boolean) => void;
   cameraStripCollapsed: boolean;
   setCameraStripCollapsed: (collapsed: boolean) => void;
+  liveCameraStacked?: boolean;
+  onToggleLiveCameraLayout?: () => void;
 }) {
   const {
     isTrainer,
@@ -180,6 +182,8 @@ export function MeetingChrome(props: {
     setPickerOpen,
     cameraStripCollapsed,
     setCameraStripCollapsed,
+    liveCameraStacked,
+    onToggleLiveCameraLayout,
   } = props;
 
   const reduceMotion = useReduceMotion();
@@ -453,6 +457,12 @@ export function MeetingChrome(props: {
           onToggleCameraStrip={
             inClipMode
               ? () => setCameraStripCollapsed(!cameraStripCollapsed)
+              : undefined
+          }
+          liveCameraStacked={liveCameraStacked}
+          onToggleLiveCameraLayout={
+            isTrainer && inClipMode
+              ? onToggleLiveCameraLayout
               : undefined
           }
         />

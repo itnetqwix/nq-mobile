@@ -44,6 +44,8 @@ type Props = {
   onRebook?: () => void;
   onRetry?: () => void;
   onDone: () => void;
+  /** Fires after the sheet has finished dismissing. */
+  onDismiss?: () => void;
 };
 
 export function SessionHandoffScreen({
@@ -58,6 +60,7 @@ export function SessionHandoffScreen({
   onRebook,
   onRetry,
   onDone,
+  onDismiss,
 }: Props) {
   const c = useThemeColors();
   const styles = useStyles();
@@ -94,7 +97,12 @@ export function SessionHandoffScreen({
   }, [visible]);
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onDismiss={onDismiss}
+    >
       <View
         style={[
           styles.shell,

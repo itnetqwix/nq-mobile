@@ -14,6 +14,7 @@ import {
 } from "../pipDragMath";
 import {
   CLIP_MODE_PIP,
+  CLIP_MODE_STRIP,
   defaultClipModeLocalPipLayout,
   defaultClipModeRemotePipLayout,
   defaultLocalPipLayout,
@@ -128,9 +129,15 @@ export function useMeetingPipControllers({
   );
 
   const clipLayoutOpts = useMemo(
-    () => ({ dualUnlockedSplit: dualUnlockedSplit || dualStackedSplit, midTimelineBand }),
-    [dualUnlockedSplit, dualStackedSplit, midTimelineBand]
+    () => ({
+      stacked: meetingLayout.liveCameraStacked,
+      dualUnlockedSplit: dualUnlockedSplit || dualStackedSplit,
+      midTimelineBand,
+    }),
+    [dualUnlockedSplit, dualStackedSplit, meetingLayout.liveCameraStacked, midTimelineBand]
   );
+
+  const clipModeBox = meetingLayout.liveCameraStacked ? CLIP_MODE_STRIP : CLIP_MODE_PIP;
 
   const focusPipSize = useMemo(() => {
     const fp = meetingLayout.focusPip;
@@ -344,14 +351,14 @@ export function useMeetingPipControllers({
 
   const clipModeLocalPipSize = useMemo(
     () =>
-      resolveTileSize(meetingLayout.tiles.local, meetingBounds, CLIP_MODE_PIP),
-    [meetingLayout.tiles.local, meetingBounds]
+      resolveTileSize(meetingLayout.tiles.local, meetingBounds, clipModeBox),
+    [meetingLayout.tiles.local, meetingBounds, clipModeBox]
   );
 
   const clipModeRemotePipSize = useMemo(
     () =>
-      resolveTileSize(meetingLayout.tiles.remote, meetingBounds, CLIP_MODE_PIP),
-    [meetingLayout.tiles.remote, meetingBounds]
+      resolveTileSize(meetingLayout.tiles.remote, meetingBounds, clipModeBox),
+    [meetingLayout.tiles.remote, meetingBounds, clipModeBox]
   );
 
   useEffect(() => {

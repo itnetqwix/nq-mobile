@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useQueryClient } from "@tanstack/react-query";
@@ -216,6 +216,16 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
 
   const [postCallGamePlan, setPostCallGamePlan] = useState(false);
   const [captionQueued, setCaptionQueued] = useState(false);
+  const leaveToPlansRef = useRef(false);
+
+  const openPlansAfterLeave = () => {
+    if (!leaveToPlansRef.current) return;
+    leaveToPlansRef.current = false;
+    onExit();
+    // Wait until Main is committed. A microtask navigate replaces the Home
+    // stack with Game Plans as its only route, and the Home tab then no-ops.
+    setTimeout(() => navigateToMyLocker(), 0);
+  };
 
   const trainerHasScreenshots =
     screenshot.hasCaptures ?? screenshot.screenshotKeys.length > 0;
@@ -566,12 +576,12 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
             : undefined
         }
         onDone={() => {
+          leaveToPlansRef.current = true;
           setHandoffOpen(false);
-          onExit();
-          queueMicrotask(() => {
-            navigateToMyLocker();
-          });
+          // Android can skip Modal onDismiss; don't leave the user on a closed sheet.
+          setTimeout(openPlansAfterLeave, 400);
         }}
+        onDismiss={openPlansAfterLeave}
       />
     </>
   );

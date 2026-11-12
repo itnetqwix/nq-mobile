@@ -1,9 +1,9 @@
 import { CommonActions, StackActions } from "@react-navigation/native";
 import type { NavigationState, PartialState } from "@react-navigation/native";
 import type { MainTabParamList } from "./types";
-import { homeStackIndexFromTabState } from "./homeTabStackState";
+import { focusedHomeStack } from "./homeTabStackState";
 
-export { homeStackIndexFromTabState } from "./homeTabStackState";
+export { focusedHomeStack, homeStackIndexFromTabState, homeTabShouldReturnToDashboard } from "./homeTabStackState";
 
 type NavLike = {
   getState?: () => NavigationState | PartialState<NavigationState> | undefined;
@@ -61,9 +61,23 @@ export function navigateHomeDashboard(navigation: NavLike): void {
 
   const { dispatch, tabState, viaDrawer } = host;
   const onHomeTab = tabState?.routes?.[tabState.index ?? 0]?.name === "Home";
-  const homeRoute = tabState?.routes?.find((r) => r.name === "Home");
-  const stackKey = homeRoute?.state?.key;
-  const stackIndex = homeStackIndexFromTabState(tabState);
+  const stack = focusedHomeStack(tabState);
+  const stackKey = stack?.key;
+  const stackIndex = stack?.index ?? 0;
+  const rootName = stack?.routes?.[0]?.name;
+
+  // Lesson exit can mount Game Plans as the Home stack's only route. popToTop
+  // stays there. Reset so the bottom Home control actually opens the dashboard.
+  if (onHomeTab && stackKey && rootName && rootName !== "DashboardHome") {
+    dispatch({
+      ...CommonActions.reset({
+        index: 0,
+        routes: [{ name: "DashboardHome" }],
+      }),
+      target: stackKey,
+    });
+    return;
+  }
 
   if (onHomeTab && stackIndex > 0 && stackKey) {
     dispatch({

@@ -77,6 +77,8 @@ export function TrainerBrowseCard({
   );
   const canBookInstant = instantReady.ok;
   const canBookScheduled = scheduledReady.ok;
+  const showInstantCta = showOnline && canBookInstant;
+  const showScheduleCta = canBookScheduled;
   const todaySlotsCount = getTrainerTodaySlotsCount(trainer);
   const nextSlots = React.useMemo(() => getTrainerNextSlots(trainer, 2), [trainer]);
   const showMostLiked =
@@ -182,7 +184,7 @@ export function TrainerBrowseCard({
           ) : null}
         </PressableScale>
 
-        {!compact && nextSlots.length > 0 ? (
+        {!compact && showScheduleCta && nextSlots.length > 0 ? (
           <View style={styles.slotsRow}>
             <Text style={styles.slotsLabel}>{t("bookExpert.todayOpenLabel")}</Text>
             {nextSlots.map((slot) => (
@@ -201,7 +203,7 @@ export function TrainerBrowseCard({
               </PressableScale>
             ))}
           </View>
-        ) : noSlotsToday && canBookScheduled ? (
+        ) : noSlotsToday && showScheduleCta ? (
           <Pressable onPress={() => onSchedule(trainer)} accessibilityRole="button" style={styles.slotsRow}>
             <Text style={styles.noSlots}>{t("bookExpert.noSlotsTodaySeeCalendar")}</Text>
           </Pressable>
@@ -218,6 +220,7 @@ export function TrainerBrowseCard({
               />
             </View>
           ) : null}
+          {showInstantCta ? (
           <Button
             label={t("bookExpert.instant")}
             leftIcon="flash"
@@ -225,8 +228,9 @@ export function TrainerBrowseCard({
             fullWidth={false}
             style={styles.cta}
             onPress={() => onBook(trainer)}
-            disabled={!showOnline || !canBookInstant}
           />
+          ) : null}
+          {showScheduleCta ? (
           <Button
             testID="book-expert-schedule"
             label={t("traineeDiscover.bookSession")}
@@ -235,8 +239,8 @@ export function TrainerBrowseCard({
             fullWidth={false}
             style={styles.cta}
             onPress={() => onSchedule(trainer)}
-            disabled={!canBookScheduled}
           />
+          ) : null}
         </View>
 
         {!canBookInstant && !compact ? (

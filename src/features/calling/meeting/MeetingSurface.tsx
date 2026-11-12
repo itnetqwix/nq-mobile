@@ -1965,6 +1965,10 @@ export function MeetingSurface({
         setPickerOpen={setPickerOpen}
         cameraStripCollapsed={meetingLayout.cameraStripCollapsed}
         setCameraStripCollapsed={meetingLayout.setCameraStripCollapsed}
+        liveCameraStacked={meetingLayout.liveCameraStacked}
+        onToggleLiveCameraLayout={() =>
+          meetingLayout.setLiveCameraStacked(!meetingLayout.liveCameraStacked)
+        }
       />
 
       <MeetingEndOverlays
