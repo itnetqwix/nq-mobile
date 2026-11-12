@@ -16,7 +16,7 @@ export function TrainerPaymentExplainer() {
       icon: "hourglass-outline" as const,
       title: t("wallet.trainerExplainer.escrowTitle", { defaultValue: "Session escrow" }),
       text: t("wallet.trainerExplainer.escrowText", {
-        defaultValue: "Enthusiast payments sit in escrow until the lesson ends and both parties rate. Then funds move to your available balance.",
+        defaultValue: "Enthusiast payments sit in escrow until the lesson ends. A review is not required. After clearance, funds move to your available balance.",
       }),
     },
     {
@@ -31,7 +31,7 @@ export function TrainerPaymentExplainer() {
       title: t("wallet.trainerExplainer.payoutTitle", { defaultValue: "Getting paid" }),
       text: t("wallet.trainerExplainer.payoutText", {
         defaultValue:
-          "After the lesson and ratings (or the clearance window), earnings land in your wallet or transfer to your connected bank/debit via Stripe, based on your payout preference in Wallet.",
+          "After the lesson ends and the clearance window passes, earnings land in your wallet or transfer to your connected bank/debit via Stripe, based on your payout preference in Wallet. A review is not required.",
       }),
     },
   ];

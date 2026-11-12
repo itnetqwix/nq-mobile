@@ -181,7 +181,7 @@ The trainer still **lists** their rate (e.g. $100/hr). They do not manually subt
 **What happens to that money**
 
 - The full amount (~$112.27) is collected and held in **escrow**.
-- After the lesson completes, both rate, and the 24-hour clearance passes:
+- After the lesson completes and the 24-hour clearance passes (a review is not required):
 
 | Line item | Amount | Taken from | Who receives |
 |-----------|--------|------------|--------------|
@@ -268,7 +268,7 @@ This section covers real-world scenarios that differ from the simple flow above.
 | Situation | What happens |
 |-----------|--------------|
 | Lesson not finished yet | Money stays in escrow |
-| Only one person rated | Payout **waits** until both trainee and trainer rate |
+| Only one person rated, or nobody rates | Payout still proceeds after the lesson ends and clearance passes |
 | 24-hour clearance not passed | Payout **waits** (timer starts when payment is made, not when lesson ends) |
 | Dispute opened | Admin must resolve before money moves |
 | Session extension purchased | **Separate** escrow hold; each hold releases on its own |
@@ -289,7 +289,7 @@ This section covers real-world scenarios that differ from the simple flow above.
 | **Session extension** | Wallet or card only (no mixed) |
 | **Cancel before lesson** | Refund from escrow (wallet credit or card refund) |
 | **Trainer no-show** (scheduled) | Trainee refunded automatically |
-| **Unrated session** | Funds can stay in escrow until both rate (or admin steps in) |
+| **Unrated session** | Funds still release after the lesson ends and clearance passes |
 
 ### What the Transactions screen shows
 
@@ -347,7 +347,7 @@ This section covers real-world scenarios that differ from the simple flow above.
 1. **The trainer sets the hourly rate** — e.g. $100/hr. That is the “session price” for a 1-hour lesson.
 2. **The trainee pays more than $100** — because platform fee, card fee, and tax are added at checkout (wallet pay avoids card fee).
 3. **The trainer earns less than $100** — because commission (15%) and trainer platform fee ($0.50) are deducted.
-3. **Escrow holds the payment** until the lesson is done and both people rate (see edge cases for timing details).
+3. **Escrow holds the payment** until the lesson is done and the clearance period passes. A review is not required.
 5. **Commission can differ per trainer** — some trainers may have a custom rate agreed with NetQwix (minimum 5%).
 6. **Tax varies** — Texas, California, New York, etc. each have different rates; Canada has provincial tax (HST/GST).
 
@@ -406,7 +406,7 @@ Trainer accepts (~2 min) or declines → refund
         ↓
 Both join (~2 min window)
         ↓
-Lesson ends + both rate
+Lesson ends (review optional)
         ↓
 24-hour clearance
         ↓
@@ -484,10 +484,10 @@ The lesson is $100, but checkout also adds a small platform fee ($0.50), card pr
 NetQwix takes a 15% commission ($15) and a $0.50 trainer platform fee. $100 − $15 − $0.50 = **$84.50** (default US rates).
 
 **Q: What if one person never rates the session?**  
-Funds stay in escrow until **both** parties rate, or NetQwix support/admin resolves it.
+The coach is still paid after the lesson ends and the clearance period passes. A review is optional.
 
 **Q: Does the trainer get paid immediately when I book?**  
-No. Payment is held in escrow until the lesson is done, both sides rate, and the clearance period passes.
+No. Payment is held in escrow until the lesson is done and the clearance period passes. A review is not required.
 
 **Q: Can I pay without a card every time?**  
 Yes — add money to your wallet once, then pay from wallet balance.

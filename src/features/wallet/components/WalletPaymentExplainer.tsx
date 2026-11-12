@@ -23,7 +23,7 @@ export function WalletPaymentExplainer() {
       title: t("wallet.explainer.escrowTitle", { defaultValue: "Escrow protection" }),
       text: t("wallet.explainer.escrowText", {
         defaultValue:
-          "Lesson payments are held in escrow until the session completes. Your Expert is paid only after the lesson ends and ratings are in.",
+          "Lesson payments are held in escrow until the session ends. Your Expert is paid after clearance, whether or not you leave a review.",
       }),
     },
     {
