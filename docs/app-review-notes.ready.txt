@@ -1,0 +1,33 @@
+Paste into App Store Connect → App Review Information → Notes.
+Replace [[VIDEO_URL]], [[ENTHUSIAST_EMAIL/PASSWORD]], [[EXPERT_EMAIL/PASSWORD]].
+
+1) DEMO VIDEO (physical iPhone, latest iOS)
+Unlisted recording: [[VIDEO_URL]]
+Starts at home-screen launch → Enthusiast login → book Expert with Stripe → Sessions → Wallet → Chats/Locker (UGC) → Report/Block → Delete Account (OTP; throwaway account for final confirm). Primary demo logins stay active.
+
+2) PURPOSE / AUDIENCE
+NetQwix connects Enthusiasts with vetted Experts for live 1:1 video coaching (sports/skills), scheduling, payment, messaging, and post-session clips/game plans. Target: adults seeking remote coaching; Experts are independent coaches.
+
+3) REVIEWER ACCESS
+API: https://api-netqwix.com (build 1.0.0 / 88).
+
+ENTHUSIAST
+Email: [[ENTHUSIAST_EMAIL]]
+Password: [[ENTHUSIAST_PASSWORD]]
+Flow: email/password Sign in → Home → Expert → Book scheduled → Stripe pay → Sessions. Wallet under Account. Chats / Locker. Delete: Account → Settings → Delete account → password → OTP (15-day restore).
+
+EXPERT
+Email: [[EXPERT_EMAIL]]
+Password: [[EXPERT_PASSWORD]]
+Flow: Sign in → Online toggle, accept booking, join live lesson. Wallet shows earnings; Stripe Connect only for payout testing.
+
+Support: phil@wealthrecruiting.com · +1 212 829 8749
+
+4) EXTERNAL SERVICES
+NetQwix REST + Socket.IO (auth, booking, chat, signaling); Stripe (payments/wallet/Connect); Sign in with Apple/Google; CDN data.netqwix.com (R2); WebRTC live video; APNs; Sentry. No Apple IAP — coaching paid via Stripe for real-world services.
+
+5) REGIONAL
+Same features worldwide. Language/timezone in Account → Regional. Wallet top-up may be geo-limited; card checkout at booking remains primary.
+
+6) REGULATED / THIRD-PARTY CONTENT
+Coaching marketplace, not medical. UGC video/chat/session content. Users can Report and Block (chat/profiles/Settings → Privacy). Experts accept platform terms. No preloaded licensed third-party media.

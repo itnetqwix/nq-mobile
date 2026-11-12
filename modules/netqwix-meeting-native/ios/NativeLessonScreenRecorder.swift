@@ -195,6 +195,18 @@ enum NativeLessonScreenRecorder {
         userInfo: [NSLocalizedDescriptionKey: "No recording file (\(diagnostics))"]
       )
     }
+    let preMix = AVURLAsset(url: url)
+    if preMix.tracks(withMediaType: .audio).isEmpty {
+      try? FileManager.default.removeItem(at: url)
+      throw NSError(
+        domain: "NetQwixMeeting",
+        code: 7,
+        userInfo: [
+          NSLocalizedDescriptionKey:
+            "No audio captured — video-only take discarded (\(diagnostics))",
+        ]
+      )
+    }
     return mixAudioTracks(url).absoluteString
   }
 

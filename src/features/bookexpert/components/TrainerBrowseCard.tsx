@@ -67,8 +67,16 @@ export function TrainerBrowseCard({
   const completedCount = getTrainerCompletedSessionCount(trainer);
   const verified = isTrainerVerified(trainer);
   const hourly = getTrainerHourlyRate(trainer);
-  const bookability = React.useMemo(() => getTrainerBookability(trainer), [trainer]);
-  const canBook = bookability.ok;
+  const instantReady = React.useMemo(
+    () => getTrainerBookability(trainer, { requireAvailability: false }),
+    [trainer]
+  );
+  const scheduledReady = React.useMemo(
+    () => getTrainerBookability(trainer),
+    [trainer]
+  );
+  const canBookInstant = instantReady.ok;
+  const canBookScheduled = scheduledReady.ok;
   const todaySlotsCount = getTrainerTodaySlotsCount(trainer);
   const nextSlots = React.useMemo(() => getTrainerNextSlots(trainer, 2), [trainer]);
   const showMostLiked =
@@ -193,7 +201,7 @@ export function TrainerBrowseCard({
               </PressableScale>
             ))}
           </View>
-        ) : noSlotsToday ? (
+        ) : noSlotsToday && canBookScheduled ? (
           <Pressable onPress={() => onSchedule(trainer)} accessibilityRole="button" style={styles.slotsRow}>
             <Text style={styles.noSlots}>{t("bookExpert.noSlotsTodaySeeCalendar")}</Text>
           </Pressable>
@@ -217,7 +225,7 @@ export function TrainerBrowseCard({
             fullWidth={false}
             style={styles.cta}
             onPress={() => onBook(trainer)}
-            disabled={!showOnline || !canBook}
+            disabled={!showOnline || !canBookInstant}
           />
           <Button
             testID="book-expert-schedule"
@@ -227,15 +235,15 @@ export function TrainerBrowseCard({
             fullWidth={false}
             style={styles.cta}
             onPress={() => onSchedule(trainer)}
-            disabled={!canBook}
+            disabled={!canBookScheduled}
           />
         </View>
 
-        {!canBook && !compact ? (
+        {!canBookInstant && !compact ? (
           <View style={styles.notBookableRow}>
             <Icon name="information-circle-outline" size={14} color={themeColors.textMuted} />
             <Text style={styles.notBookableText} numberOfLines={2}>
-              {bookability.message}
+              {instantReady.message}
             </Text>
           </View>
         ) : null}

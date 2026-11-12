@@ -15,6 +15,7 @@ import {
   startNativeLessonRecord,
   stopNativeLessonRecord,
   takeLastNativeRecordFailure,
+  lessonRecordingFileHasAudio,
 } from "netqwix-meeting-native";
 import { recordRecordingFailure } from "../../lib/sentry";
 import {
@@ -631,6 +632,25 @@ export function useInstantLessonRecording({
           return;
         }
         if (!nativeUri) {
+          const stopFail = takeLastNativeRecordFailure();
+          if (stopFail?.message?.includes("No audio")) {
+            recordRecordingFailure({
+              stage: "no_audio_upload",
+              code: stopFail.code,
+              message: stopFail.message,
+              data: { platform: Platform.OS },
+            });
+            setUploadError(
+              "Recording had no audio and was not saved. Unmute your mic and try Record again."
+            );
+            if (!silent) {
+              Alert.alert(
+                "Recording",
+                "This take had no audio, so it was not saved. Check your mic and try Record again."
+              );
+            }
+            return;
+          }
           if (frames.length >= 2) {
             const meta =
               captureMetaRef.current ||
@@ -665,6 +685,29 @@ export function useInstantLessonRecording({
               )
             );
             if (fallbackAsset) {
+              if (
+                !fallbackAudioUri ||
+                !(await lessonRecordingFileHasAudio(fallbackAsset.uri))
+              ) {
+                void FileSystem.deleteAsync(fallbackAsset.uri, {
+                  idempotent: true,
+                }).catch(() => undefined);
+                recordRecordingFailure({
+                  stage: "no_audio_upload",
+                  message: "View-shot fallback had no audio track",
+                  data: { platform: Platform.OS, frames: frames.length },
+                });
+                setUploadError(
+                  "Recording had no audio and was not saved. Unmute your mic and try Record again."
+                );
+                if (!silent) {
+                  Alert.alert(
+                    "Recording",
+                    "This take had no audio, so it was not saved. Check your mic and try Record again."
+                  );
+                }
+                return;
+              }
               const uploadPromise = uploadRecordingAsset(
                 fallbackAsset.uri,
                 fallbackAsset.format,
@@ -740,6 +783,27 @@ export function useInstantLessonRecording({
             return { ...size, device_class: deviceClass };
           })();
         captureMetaRef.current = meta;
+        if (!(await lessonRecordingFileHasAudio(nativeUri))) {
+          void FileSystem.deleteAsync(
+            nativeUri.startsWith("file://") ? nativeUri : nativeUri,
+            { idempotent: true }
+          ).catch(() => undefined);
+          recordRecordingFailure({
+            stage: "no_audio_upload",
+            message: "Native recorder produced a video-only file",
+            data: { platform: Platform.OS },
+          });
+          setUploadError(
+            "Recording had no audio and was not saved. Unmute your mic and try Record again."
+          );
+          if (!silent) {
+            Alert.alert(
+              "Recording",
+              "This take had no audio, so it was not saved. Check your mic and try Record again."
+            );
+          }
+          return;
+        }
         const uploadPromise = uploadRecordingAsset(
           nativeUri,
           "mp4",
@@ -814,6 +878,29 @@ export function useInstantLessonRecording({
       );
       if (!asset) {
         throw new Error("Could not prepare the recording file.");
+      }
+      if (
+        !audioUri ||
+        !(await lessonRecordingFileHasAudio(asset.uri))
+      ) {
+        void FileSystem.deleteAsync(asset.uri, { idempotent: true }).catch(
+          () => undefined
+        );
+        recordRecordingFailure({
+          stage: "no_audio_upload",
+          message: "View-shot mux had no audio track",
+          data: { platform: Platform.OS, frames: frames.length },
+        });
+        setUploadError(
+          "Recording had no audio and was not saved. Unmute your mic and try Record again."
+        );
+        if (!silent) {
+          Alert.alert(
+            "Recording",
+            "This take had no audio, so it was not saved. Check your mic and try Record again."
+          );
+        }
+        return;
       }
       // eslint-disable-next-line no-console
       console.warn("[recording] upload start", { format: asset.format });

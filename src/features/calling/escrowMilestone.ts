@@ -15,7 +15,7 @@ export function escrowMilestoneCopy(milestone: EscrowMilestone): {
     case "session_active":
       return {
         title: "Payment held in escrow",
-        body: "Your payment is securely held until the lesson completes and both parties rate.",
+        body: "Your payment is securely held until the lesson completes.",
       };
     case "ending_soon_five":
       return {
@@ -29,8 +29,8 @@ export function escrowMilestoneCopy(milestone: EscrowMilestone): {
       };
     case "early_end":
       return {
-        title: "Rate to release payment",
-        body: "Your session ended. Rate your Expert to help release escrow after clearance (~24 hours).",
+        title: "Rate your lesson",
+        body: "Your session ended. Rate your Expert to help others choose. Payment to your Expert releases after clearance (~24 hours), whether or not you rate.",
       };
     case "both_rated":
       return {

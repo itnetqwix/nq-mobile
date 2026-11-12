@@ -26,6 +26,7 @@ type NetQwixMeetingNative = {
     bitrate?: number | null,
     frameTimestampsMs?: number[] | null
   ) => Promise<string>;
+  lessonRecordingFileHasAudio?: (uri: string) => Promise<boolean>;
 };
 
 let native: NetQwixMeetingNative | null = null;
@@ -289,6 +290,15 @@ export async function startNativeLessonRecord(
       console.warn("[startNativeLessonRecord] failed", e);
     }
     return "failed";
+  }
+}
+
+export async function lessonRecordingFileHasAudio(uri: string): Promise<boolean> {
+  if (!native?.lessonRecordingFileHasAudio) return true;
+  try {
+    return !!(await native.lessonRecordingFileHasAudio(uri));
+  } catch {
+    return false;
   }
 }
 

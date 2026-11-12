@@ -61,7 +61,7 @@ function buildTipPool(
           title: t("trainerDashboard.tipGoLiveTitle", { defaultValue: "Ready to go live?" }),
           body: t("trainerDashboard.tipGoLiveBody", {
             defaultValue:
-              "Set About, hourly rate, and weekly availability first, then flip Online so enthusiasts can book you instantly.",
+              "Set About, hourly rate, and wallet PIN first, then flip Online so enthusiasts can book you instantly. Publish weekly hours if you also want scheduled bookings.",
           }),
           tone: "success" as TipTone,
         }]

@@ -175,3 +175,20 @@ Copy **SHA-1** of the upload keystore → [Google Cloud Console](https://console
 - iOS build number / Android versionCode: incremented automatically on each production build
 
 Bump `expo.version` in `app.json` when you ship a new marketing version (1.0.1, 1.1.0, …).
+
+---
+
+## Part C — App Store review (production release)
+
+TestFlight and **App Store Review** use the same iOS bundle (`com.netqwix.nqmobile`) and production API in `eas.json`.
+
+If Apple rejects with **Guideline 2.1 — Information Needed**, you usually **do not need a new binary** — add demo logins, notes, and a physical-device screen recording, then resubmit the same build.
+
+| Step | Command / doc |
+|------|----------------|
+| Compliance preflight | `npm run store:preflight:app-review` |
+| Full resubmission runbook | `docs/APP_STORE_REVIEW.md` |
+| Notes to paste in Connect | `docs/app-review-notes.template.txt` |
+| Submit IPA to ASC (new build) | `npm run submit:ios` (after `npm run build:ios` or local deploy) |
+
+Promote a TestFlight build to the App Store version in App Store Connect, or upload via EAS Submit with `ascAppId` **6778370988** (see `eas.json`).

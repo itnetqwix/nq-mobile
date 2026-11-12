@@ -1,0 +1,79 @@
+Copy everything below into App Store Connect → Your App → App Store tab → iOS App →
+App Review Information → Notes. Replace every [[PLACEHOLDER]].
+
+================================================================================
+1) DEMO VIDEO (physical iPhone, iOS [[e.g. 18.x]])
+================================================================================
+Unlisted screen recording: [[HTTPS_URL_TO_VIDEO]]
+
+The video starts from the home screen icon, shows Enthusiast login, booking with
+Stripe payment, Sessions, Wallet, Chats/Locker (UGC), Report/Block, and the
+Delete Account flow (OTP). Account deletion completion uses a throwaway test
+account so primary reviewer logins stay active.
+
+================================================================================
+2) PURPOSE AND TARGET AUDIENCE
+================================================================================
+NetQwix is a marketplace connecting Enthusiasts (athletes and hobbyists) with
+vetted Experts (coaches) for live one-to-one video coaching—swing analysis,
+game plans, and follow-up materials. It solves scheduling, payment, live
+instruction, messaging, and post-session recordings/PDFs in one app. Adults
+seeking remote coaching; Experts are independent professionals.
+
+================================================================================
+3) REVIEWER ACCESS — MAIN FEATURES
+================================================================================
+Production backend: https://api-netqwix.com (store build 88 points here).
+
+ENTHUSIAST (student / trainee)
+  Email:    [[ENTHUSIAST_EMAIL]]
+  Password: [[ENTHUSIAST_PASSWORD]]
+  Flow: Sign in with email/password (Google/Apple also on login screen).
+        Home → pick Expert → Book (scheduled recommended) → Stripe checkout →
+        Sessions tab. Wallet under Account. Chats, Friends, NQ Community.
+        Locker: Videos, Game Plans, Session Recordings.
+        Delete account: Account → Settings → Delete account (or search settings)
+        → password → email OTP → schedules deletion (15-day restore window).
+
+EXPERT (coach / trainer) — same app, Expert role
+  Email:    [[EXPERT_EMAIL]]
+  Password: [[EXPERT_PASSWORD]]
+  Flow: Sign in → Home: Online toggle, pending requests, today's schedule →
+        accept booking → join live lesson (video, drawing, game plan). Wallet
+        shows earnings; Stripe Connect only needed for bank payout testing.
+
+Stripe test card (if test mode available): 4242 4242 4242 4242, future expiry,
+any CVC/ZIP. Store build uses live Stripe; reviewer Enthusiast account should
+use a real card with a small booking or pre-funded wallet.
+
+Support during review: [[REVIEW_CONTACT_EMAIL]] · [[REVIEW_CONTACT_PHONE]]
+
+================================================================================
+4) EXTERNAL SERVICES (CORE)
+================================================================================
+- NetQwix REST API + Socket.IO (WSS): auth, bookings, chat, signaling
+- Stripe: payments, wallet, Expert Connect payouts
+- Sign in with Apple / Google Sign-In (optional SSO)
+- CDN media: data.netqwix.com (Cloudflare R2)
+- WebRTC / native meeting module: in-app live video
+- Apple Push Notification service
+- Sentry (crash reporting), optional Expo Updates (JS OTA on approved builds)
+
+No Apple In-App Purchase products; coaching is paid via Stripe.
+
+================================================================================
+5) REGIONAL DIFFERENCES
+================================================================================
+Same feature set globally. Users set language/timezone in Account → Regional.
+Wallet "add funds" may be unavailable in some regions; card payment at booking
+checkout remains the primary path where Stripe is enabled.
+
+================================================================================
+6) REGULATED INDUSTRY / THIRD-PARTY CONTENT
+================================================================================
+Sports/skills coaching platform—not a licensed medical provider. User-generated
+video, chat, and session content. Users can Report and Block from chat, profiles,
+and friends; blocked list under Settings → Privacy. Experts accept platform terms
+in-app. No preloaded licensed third-party media bundles.
+
+================================================================================

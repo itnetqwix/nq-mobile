@@ -260,13 +260,18 @@ export function TrainerProfileModal({
   const bio = getTrainerBio(data);
   const reviews = extractTrainerReviews(data);
   const online = isOnline(trainerId) || !!(data as { is_online?: boolean })?.is_online;
-  const bookabilityRaw = getTrainerBookability(data);
-  const bookability = traineeBookabilityView(bookabilityRaw);
-  const bookabilityItems = trainerBookabilityChecklist(bookability);
-  const canBook = showBooking && bookabilityRaw.ok;
+  const instantReadyRaw = getTrainerBookability(data, {
+    requireAvailability: false,
+  });
+  const scheduledRaw = getTrainerBookability(data);
+  const instantReady = traineeBookabilityView(instantReadyRaw);
+  const scheduledReady = traineeBookabilityView(scheduledRaw);
+  const bookabilityItems = trainerBookabilityChecklist(instantReady);
+  const canBookInstant = showBooking && instantReadyRaw.ok;
+  const canBookScheduled = showBooking && scheduledRaw.ok;
   // Never show wallet-PIN setup details to enthusiasts — treat as unavailable.
   const hideForMissingPin =
-    bookabilityRaw.reasons.includes("missing_wallet_pin") ||
+    instantReadyRaw.reasons.includes("missing_wallet_pin") ||
     (data as { wallet_pin_set?: boolean })?.wallet_pin_set === false;
   const teachingStyle = getTrainerExtraSection(data, "teaching_style");
   const credentials = getTrainerExtraSection(data, "credentials_and_affiliations");
@@ -275,7 +280,7 @@ export function TrainerProfileModal({
   const workRows = getTrainerWorkExperience(data);
   const degreeRows = getTrainerDegrees(data);
 
-  const showInstantCard = showBooking && online && canBook && !hideForMissingPin;
+  const showInstantCard = showBooking && online && canBookInstant && !hideForMissingPin;
   const firstName = name.trim().split(/\s+/)[0] || name;
   // One instant CTA on screen: the footer's appears once the card's has scrolled away.
   const showFooterInstant = true;
@@ -299,8 +304,8 @@ export function TrainerProfileModal({
       notify.info("This expert isn’t available right now.");
       return;
     }
-    if (!canBook) {
-      notify.info(bookability.message);
+    if (!canBookScheduled) {
+      notify.info(scheduledReady.message);
       return;
     }
     requireAuth(() => handoffToWizard(() => onSchedule(data)), {
@@ -317,8 +322,8 @@ export function TrainerProfileModal({
       notify.info("This expert isn’t available right now.");
       return;
     }
-    if (!canBook) {
-      notify.info(bookability.message);
+    if (!canBookInstant) {
+      notify.info(instantReady.message);
       return;
     }
     requireAuth(() => handoffToWizard(() => onInstant(data)), {
@@ -480,7 +485,7 @@ export function TrainerProfileModal({
                   title="Not available right now"
                   description="This expert isn’t available for booking at the moment."
                 />
-              ) : showBooking && !canBook ? (
+              ) : showBooking && !canBookInstant ? (
                 <Banner
                   tone="warning"
                   title="Not bookable yet"
@@ -829,7 +834,7 @@ export function TrainerProfileModal({
           style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}
           onLayout={(e) => setFooterHeight(Math.ceil(e.nativeEvent.layout.height))}
         >
-          {!canBook ? (
+          {!canBookInstant ? (
             <Text style={styles.footerHint}>This expert hasn’t finished profile setup yet.</Text>
           ) : !online ? (
             <Text style={styles.footerHint}>{t("expertProfile.instantOfflineHint")}</Text>
@@ -844,10 +849,10 @@ export function TrainerProfileModal({
                 <Button
                   label={t("expertProfile.instantLesson")}
                   leftIcon="flash"
-                  variant={online && canBook ? "primary" : "secondary"}
-                  disabled={!online || !canBook}
+                  variant={online && canBookInstant ? "primary" : "secondary"}
+                  disabled={!online || !canBookInstant}
                   onPress={openInstant}
-                  accessibilityState={{ disabled: !online || !canBook }}
+                  accessibilityState={{ disabled: !online || !canBookInstant }}
                 />
               </Animated.View>
             ) : null}
@@ -865,9 +870,9 @@ export function TrainerProfileModal({
                     timeZone={traineeTimeZone}
                   />
                 }
-                disabled={!canBook}
+                disabled={!canBookScheduled}
                 onPress={openSchedule}
-                accessibilityState={{ disabled: !canBook }}
+                accessibilityState={{ disabled: !canBookScheduled }}
               />
             </Animated.View>
           </View>

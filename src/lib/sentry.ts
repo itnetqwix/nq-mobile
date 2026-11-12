@@ -145,7 +145,13 @@ export function recordApiFailure(info: ApiFailureInfo): void {
 }
 
 export type RecordingFailureInfo = {
-  stage: "native_unavailable" | "native_start" | "native_stop" | "fallback_no_frames" | "audio_prepare";
+  stage:
+    | "native_unavailable"
+    | "native_start"
+    | "native_stop"
+    | "fallback_no_frames"
+    | "audio_prepare"
+    | "no_audio_upload";
   message?: string;
   code?: string;
   data?: Record<string, unknown>;

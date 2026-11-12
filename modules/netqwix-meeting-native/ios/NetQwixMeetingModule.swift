@@ -114,6 +114,16 @@ public class NetQwixMeetingModule: Module {
       )
     }
 
+    AsyncFunction("lessonRecordingFileHasAudio") { (uri: String) -> Bool in
+      let path = uri.hasPrefix("file://")
+        ? String(uri.dropFirst("file://".count))
+        : uri
+      let url = URL(fileURLWithPath: path)
+      guard FileManager.default.fileExists(atPath: url.path) else { return false }
+      let asset = AVURLAsset(url: url)
+      return !asset.tracks(withMediaType: .audio).isEmpty
+    }
+
     AsyncFunction("composeLessonRecording") { (
       framePaths: [String],
       audioPath: String?,

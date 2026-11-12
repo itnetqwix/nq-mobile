@@ -130,6 +130,24 @@ class NetQwixMeetingModule : Module() {
       // User expands PiP to return; no explicit Android API required here.
     }
 
+    AsyncFunction("lessonRecordingFileHasAudio") { uri: String ->
+      val path = uri.removePrefix("file://")
+      val extractor = android.media.MediaExtractor()
+      try {
+        extractor.setDataSource(path)
+        for (i in 0 until extractor.trackCount) {
+          val format = extractor.getTrackFormat(i)
+          val mime = format.getString(android.media.MediaFormat.KEY_MIME) ?: continue
+          if (mime.startsWith("audio/")) {
+            return@AsyncFunction true
+          }
+        }
+        false
+      } finally {
+        extractor.release()
+      }
+    }
+
     AsyncFunction("composeLessonRecording") { framePaths: List<String>, audioPath: String?, frameDurationMs: Double, bitrate: Double?, frameTimestampsMs: List<Double>? ->
       val bitrateInt = bitrate?.takeIf { it > 0 }?.toInt()
       LessonRecordingComposer.compose(

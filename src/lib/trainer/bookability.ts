@@ -31,6 +31,12 @@ const GO_ONLINE_LABELS: Record<TrainerBookabilityReason, string> = {
   missing_wallet_pin: "Set your wallet PIN in Wallet → Security",
 };
 
+export type TrainerBookabilityOptions = {
+  walletPinSet?: boolean;
+  /** Default true (scheduled). Instant / go-online pass false. */
+  requireAvailability?: boolean;
+};
+
 function isConfirmedTrainer(user: Record<string, unknown> | null | undefined): boolean {
   if (!user) return false;
   const status = String(user.status ?? "").toLowerCase();
@@ -59,12 +65,15 @@ export function listingWalletPinSet(
 /**
  * Client-side mirror of backend `getTrainerBookability`.
  * Advisory only — server still enforces.
+ * Scheduled booking requires weekly availability; instant / go-online pass
+ * `{ requireAvailability: false }`.
  */
 export function getTrainerBookability(
   user: Record<string, unknown> | null | undefined,
-  options?: { walletPinSet?: boolean }
+  options?: TrainerBookabilityOptions
 ): TrainerBookabilityResult {
   const reasons: TrainerBookabilityReason[] = [];
+  const requireAvailability = options?.requireAvailability !== false;
   if (!user) {
     return {
       ok: false,
@@ -82,7 +91,9 @@ export function getTrainerBookability(
   const byId = Object.fromEntries(completion.steps.map((s) => [s.id, s.done]));
   if (!byId.bio) reasons.push("missing_about");
   if (!byId.hourly_rate) reasons.push("missing_hourly_rate");
-  if (!byId.availability) reasons.push("missing_availability");
+  if (requireAvailability && !byId.availability) {
+    reasons.push("missing_availability");
+  }
   if (listingWalletPinSet(user, options) === false) {
     reasons.push("missing_wallet_pin");
   }

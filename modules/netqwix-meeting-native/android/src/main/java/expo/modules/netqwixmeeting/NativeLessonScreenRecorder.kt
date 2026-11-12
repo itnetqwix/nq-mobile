@@ -289,9 +289,14 @@ class NativeLessonScreenRecorder(
         muxer.release()
       }
     }
-    if (!ok || !outputFile.exists() || outputFile.length() < 64) {
+    if (
+      !ok ||
+      !outputFile.exists() ||
+      outputFile.length() < 64 ||
+      audioTrack < 0
+    ) {
       outputFile.delete()
-      throw IllegalStateException("No recording captured")
+      throw IllegalStateException("No recording captured (missing audio track)")
     }
     return outputFile
   }

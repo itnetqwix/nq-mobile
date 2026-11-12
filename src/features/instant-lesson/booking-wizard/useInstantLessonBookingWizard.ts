@@ -129,7 +129,10 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
 
   const trainerHourlyRate = getTrainerHourlyRate(trainer as Record<string, unknown>) ?? 0;
   const bookability = useMemo(
-    () => getTrainerBookability(trainer as Record<string, unknown>),
+    () =>
+      getTrainerBookability(trainer as Record<string, unknown>, {
+        requireAvailability: false,
+      }),
     [trainer]
   );
   const expectedPrice = Number(((trainerHourlyRate / 60) * durationMinutes).toFixed(2));

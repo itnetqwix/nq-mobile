@@ -137,7 +137,10 @@ export function InstantBookingScreen() {
           keyExtractor={flatListKeyExtractor}
           renderItem={({ item }) => {
             const name = item?.fullname ?? item?.fullName ?? t("instantBooking.trainerDefault");
-            const bookability = getTrainerBookability(item as Record<string, unknown>);
+            const bookability = getTrainerBookability(
+              item as Record<string, unknown>,
+              { requireAvailability: false }
+            );
             return (
               <View style={styles.trainerCard}>
                 <TrainerAvatar uri={item?.profile_picture} name={name} size={56} />

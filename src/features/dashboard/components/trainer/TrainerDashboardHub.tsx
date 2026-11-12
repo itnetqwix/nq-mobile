@@ -204,8 +204,11 @@ function TrainerDashboardHubInner({
       getTrainerBookability(
         user ?? null,
         walletBalance == null
-          ? undefined
-          : { walletPinSet: walletBalance.pinSet === true }
+          ? { requireAvailability: false }
+          : {
+              walletPinSet: walletBalance.pinSet === true,
+              requireAvailability: false,
+            }
       ),
     [user, walletBalance]
   );

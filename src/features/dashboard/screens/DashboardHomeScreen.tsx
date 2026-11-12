@@ -119,8 +119,11 @@ export function DashboardHomeScreen(_props: NativeStackScreenProps<HomeStackPara
       getTrainerBookability(
         user as Record<string, unknown> | null,
         walletBalance == null
-          ? undefined
-          : { walletPinSet: walletBalance.pinSet === true }
+          ? { requireAvailability: false }
+          : {
+              walletPinSet: walletBalance.pinSet === true,
+              requireAvailability: false,
+            }
       ),
     [user, walletBalance]
   );
@@ -165,8 +168,11 @@ export function DashboardHomeScreen(_props: NativeStackScreenProps<HomeStackPara
         const ready = getTrainerBookability(
           user as Record<string, unknown> | null,
           walletBalance == null
-            ? undefined
-            : { walletPinSet: walletBalance.pinSet === true }
+            ? { requireAvailability: false }
+            : {
+                walletPinSet: walletBalance.pinSet === true,
+                requireAvailability: false,
+              }
         );
         if (!ready.ok || walletBalance?.pinSet !== true) {
           Alert.alert(
@@ -174,7 +180,7 @@ export function DashboardHomeScreen(_props: NativeStackScreenProps<HomeStackPara
             formatTrainerGoOnlineMessage(ready) ||
               (walletBalance?.pinSet !== true
                 ? "Set your wallet PIN in Wallet → Security before going online."
-                : "Add your About, hourly rate, and weekly availability first.")
+                : "Add your About, hourly rate, and wallet PIN first.")
           );
           return;
         }
