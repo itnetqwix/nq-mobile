@@ -29,6 +29,7 @@ type MeetingLayoutApi = {
   focusPip: any;
   focusedStreamId: string | null;
   tiles: { local: any; remote: any };
+  liveCameraStacked: boolean;
   updateFocusPip: (patch: any) => void;
   updateTile: (tile: "local" | "remote", patch: any) => void;
 };
