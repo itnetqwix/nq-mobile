@@ -22,7 +22,6 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { localizedNavLabel } from "../i18n/navLabels";
 import { useReduceMotion } from "../lib/a11y/useReduceMotion";
 import { haptics } from "../lib/haptics";
-import { canAccessPracticeTools } from "../lib/locker/toolsPack";
 import {
   layout,
   radii,
@@ -100,7 +99,6 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
   const { openAuth } = useRequireAuth();
   const reduceMotion = useReduceMotion();
   const progress = useDrawerProgress();
-  const [allowPracticeTools, setAllowPracticeTools] = useState(true);
   const [allowSessionRecording, setAllowSessionRecording] = useState(true);
   const displayName = String((user as Record<string, unknown> | null)?.fullname ?? "");
   const panelStyle = useAnimatedStyle(() => ({
@@ -120,28 +118,19 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
     void fetchStorageInfo()
       .then((info) => {
         setAllowSessionRecording(info.recordingEnabled === true);
-        if (accountType === AccountType.TRAINER) {
-          setAllowPracticeTools(
-            canAccessPracticeTools(
-              (info.entitlements as { toolsPack?: string } | undefined)?.toolsPack
-            )
-          );
-        }
       })
       .catch(() => {
         setAllowSessionRecording(true);
-        setAllowPracticeTools(true);
       });
-  }, [accountType]);
+  }, []);
 
   const drawerEntries = useMemo(
     () =>
       navMatrixFor("drawer", accountType, undefined, {
         guest: isGuest,
-        allowPracticeTools,
         allowSessionRecording,
       }),
-    [accountType, isGuest, allowPracticeTools, allowSessionRecording]
+    [accountType, isGuest, allowSessionRecording]
   );
 
   const helpEntries = useMemo(

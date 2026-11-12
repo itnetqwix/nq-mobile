@@ -19,8 +19,6 @@ import type { MenuStackParamList } from "../../../navigation/types";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
 import { fetchStorageInfo } from "../../home/api/homeApi";
-import { canAccessPracticeTools } from "../../../lib/locker/toolsPack";
-import { AccountType } from "../../../constants/accountType";
 import { Icon } from "@/components/ui";
 import { PlanNudgeCard } from "../../plans/components/PlanNudgeCard";
 import { PlanSummaryCard } from "../../plans/components/PlanSummaryCard";
@@ -36,26 +34,17 @@ export function MenuHomeScreen() {
   const styles = useStyles();
   const { user, accountType, signOut } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<MenuStackParamList>>();
-  const [allowPracticeTools, setAllowPracticeTools] = useState(true);
   const [allowSessionRecording, setAllowSessionRecording] = useState(true);
 
   useEffect(() => {
     void fetchStorageInfo()
       .then((info) => {
         setAllowSessionRecording(info.recordingEnabled === true);
-        if (accountType === AccountType.TRAINER) {
-          setAllowPracticeTools(
-            canAccessPracticeTools(
-              (info.entitlements as { toolsPack?: string } | undefined)?.toolsPack
-            )
-          );
-        }
       })
       .catch(() => {
         setAllowSessionRecording(true);
-        setAllowPracticeTools(true);
       });
-  }, [accountType]);
+  }, []);
 
   const name =
     (user?.fullname as string) ||
@@ -67,18 +56,16 @@ export function MenuHomeScreen() {
   const dashboardEntries = useMemo(
     () =>
       navMatrixFor("more", accountType, "dashboard", {
-        allowPracticeTools,
         allowSessionRecording,
       }),
-    [accountType, allowPracticeTools, allowSessionRecording]
+    [accountType, allowSessionRecording]
   );
   const toolEntries = useMemo(
     () =>
       navMatrixFor("more", accountType, "tools", {
-        allowPracticeTools,
         allowSessionRecording,
       }),
-    [accountType, allowPracticeTools, allowSessionRecording]
+    [accountType, allowSessionRecording]
   );
 
   const goEntry = useCallback(

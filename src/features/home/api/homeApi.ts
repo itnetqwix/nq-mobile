@@ -850,6 +850,7 @@ export type StoragePlanInfo = {
   usedBytes: number;
   maxClipFileBytes?: number;
   entitlements?: Record<string, unknown>;
+  /** Every trainer. Not tied to locker plan or toolsPack. */
   practiceToolsAllowed?: boolean;
   fairUse?: {
     level?: "ok" | "warning" | "critical";
