@@ -2190,8 +2190,8 @@
     "semantic_hash": ""
   },
   "src/features/calling/useInstantLessonRecording.ts": {
-    "mtime": 1794476590.9456296,
-    "ast_hash": "cd91ae1caf36ef0f1a9a2d9a11a1b2bb",
+    "mtime": 1795065875.1589947,
+    "ast_hash": "8ed1c303f30c9a22c8d4ca9ee16324b1",
     "semantic_hash": ""
   },
   "src/features/calling/useLessonCountdown.ts": {
@@ -3175,8 +3175,8 @@
     "semantic_hash": ""
   },
   "src/features/dashboard/lib/sessionRecordingTake.ts": {
-    "mtime": 1791220335.5217998,
-    "ast_hash": "7e556bc3a30cbb87c9370ea5b323e985",
+    "mtime": 1795065917.0789282,
+    "ast_hash": "fc77e543088ee967611335830eae269e",
     "semantic_hash": ""
   },
   "src/features/dashboard/lib/sortTrainersForDiscover.ts": {
@@ -6380,8 +6380,8 @@
     "semantic_hash": ""
   },
   "modules/netqwix-meeting-native/ios/NativeLessonScreenRecorder.swift": {
-    "mtime": 1794476567.8935976,
-    "ast_hash": "4eeb43114d52a8736aea22ad58842f83",
+    "mtime": 1795065878.073679,
+    "ast_hash": "729a19f841fb9874b17d06926c97fc8d",
     "semantic_hash": ""
   },
   "src/features/calling/__tests__/recordingCaptureQuality.test.ts": {
@@ -6450,8 +6450,8 @@
     "semantic_hash": ""
   },
   "modules/netqwix-meeting-native/android/src/main/java/expo/modules/netqwixmeeting/LessonAudioTap.kt": {
-    "mtime": 1790685977.3453324,
-    "ast_hash": "2c46b782e9e7c59df01729c27dd433e9",
+    "mtime": 1795020256.4979677,
+    "ast_hash": "aa577eabe8a40d0334193034904f0cc6",
     "semantic_hash": ""
   },
   "modules/netqwix-meeting-native/android/src/main/java/expo/modules/netqwixmeeting/LessonRecordService.kt": {
@@ -6460,8 +6460,8 @@
     "semantic_hash": ""
   },
   "modules/netqwix-meeting-native/android/src/main/java/expo/modules/netqwixmeeting/NativeLessonScreenRecorder.kt": {
-    "mtime": 1794476545.9239757,
-    "ast_hash": "ae413a0c72983cc830b88c2025f513c2",
+    "mtime": 1795065881.003466,
+    "ast_hash": "dbb5332bb893b3f7b228a2e6e515982c",
     "semantic_hash": ""
   },
   "modules/netqwix-meeting-native/android/src/main/java/expo/modules/netqwixmeeting/NetQwixMeetingPackage.kt": {
@@ -7957,6 +7957,11 @@
   "src/lib/trainer/bookability.check.ts": {
     "mtime": 1794487898.0113807,
     "ast_hash": "d9099206069358e146330bdd850faf84",
+    "semantic_hash": ""
+  },
+  "src/features/calling/__tests__/nativeRecordingContinuity.test.ts": {
+    "mtime": 1795065939.9205952,
+    "ast_hash": "20ec18864539f8ddda35eacdcf78fda6",
     "semantic_hash": ""
   }
 }
