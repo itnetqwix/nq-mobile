@@ -991,11 +991,26 @@ export function useInstantLessonRecording({
 
     socket.on(INSTANT_LESSON_SOCKET_EVENTS.SESSION_RECORDING, onRecording);
     socket.on(INSTANT_LESSON_SOCKET_EVENTS.SCREEN_CAPTURE_DETECTED, onScreenCapture);
+    const onDisconnect = () => {
+      setPeerRecordingLive(false);
+      setTraineeNoticeOpen(false);
+    };
+    socket.on("disconnect", onDisconnect);
     return () => {
       socket.off(INSTANT_LESSON_SOCKET_EVENTS.SESSION_RECORDING, onRecording);
       socket.off(INSTANT_LESSON_SOCKET_EVENTS.SCREEN_CAPTURE_DETECTED, onScreenCapture);
+      socket.off("disconnect", onDisconnect);
     };
   }, [clearIntentionalCapture, ensureMicOn, myId, sessionId, shouldIgnoreOsCapture, socket]);
+
+  // Recording consent covers both voices. If either participant mutes after
+  // recording starts, restore the mic instead of producing a silent interval.
+  useEffect(() => {
+    if (!localRecordingLive && !peerRecordingLive) return;
+    ensureMicOn?.();
+    const timer = setInterval(() => ensureMicOn?.(), 2000);
+    return () => clearInterval(timer);
+  }, [ensureMicOn, localRecordingLive, peerRecordingLive]);
 
   useEffect(() => {
     if (lessonTimerStatus === "ended" && startedRef.current) {

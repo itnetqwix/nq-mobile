@@ -35,6 +35,13 @@ enum NativeLessonScreenRecorder {
   private static var videoSamplesSeen = 0
   private static var videoSamplesDropped = 0
   private static var lastWriterIssue: String?
+  private static var captureStartedAt: TimeInterval = 0
+  private static var firstMicSampleAt: TimeInterval = 0
+  private static var lastMicSampleAt: TimeInterval = 0
+  private static var maxMicGapSeconds: TimeInterval = 0
+  private static var micSamplesSeen = 0
+  private static let unhealthyMicGapSeconds: TimeInterval = 8
+  private static let micHealthMinimumTakeSeconds: TimeInterval = 15
 
   static var isOwnedCapture: Bool {
     writerQueue.sync { ownedCapture }
@@ -139,6 +146,7 @@ enum NativeLessonScreenRecorder {
       }
     }
 
+    let captureEndedAt = Date().timeIntervalSince1970
     let semaphore = DispatchSemaphore(value: 0)
     var stopError: Error?
     RPScreenRecorder.shared().stopCapture { error in
@@ -150,13 +158,22 @@ enum NativeLessonScreenRecorder {
     var writer: AVAssetWriter?
     var url: URL?
     var hadVideoSample = false
+    var micHealthy = true
     var diagnostics = ""
     writerQueue.sync {
       accepting = false
+      let stoppedAt = captureEndedAt
+      let takeSeconds = max(0, stoppedAt - captureStartedAt)
+      let leadingGap = firstMicSampleAt > 0 ? firstMicSampleAt - captureStartedAt : takeSeconds
+      let trailingGap = lastMicSampleAt > 0 ? stoppedAt - lastMicSampleAt : takeSeconds
+      let worstMicGap = max(maxMicGapSeconds, leadingGap, trailingGap)
+      micHealthy = takeSeconds < micHealthMinimumTakeSeconds
+        || (micSamplesSeen > 0 && worstMicGap < unhealthyMicGapSeconds)
       hadVideoSample = wroteVideoSample
       diagnostics = "video_seen=\(videoSamplesSeen) dropped=\(videoSamplesDropped) "
         + "session_started=\(sessionStarted) writer_status=\(assetWriter?.status.rawValue ?? -1) "
         + "attempt=\(writerAttempt) gave_up=\(writerGaveUp) "
+        + "mic_seen=\(micSamplesSeen) mic_gap=\(String(format: "%.1f", worstMicGap))s "
         + "issue=\(lastWriterIssue ?? "none")"
       if sessionStarted, let w = assetWriter, w.status == .writing {
         videoInput?.markAsFinished()
@@ -195,6 +212,17 @@ enum NativeLessonScreenRecorder {
         userInfo: [NSLocalizedDescriptionKey: "No recording file (\(diagnostics))"]
       )
     }
+    if !micHealthy {
+      try? FileManager.default.removeItem(at: url)
+      throw NSError(
+        domain: "NetQwixMeeting",
+        code: 8,
+        userInfo: [
+          NSLocalizedDescriptionKey:
+            "Microphone capture stopped during recording — incomplete take discarded (\(diagnostics))",
+        ]
+      )
+    }
     let preMix = AVURLAsset(url: url)
     if preMix.tracks(withMediaType: .audio).isEmpty {
       try? FileManager.default.removeItem(at: url)
@@ -227,7 +255,17 @@ enum NativeLessonScreenRecorder {
   /// Runs on writerQueue.
   private static func append(_ sample: CMSampleBuffer, type: RPSampleBufferType) {
     guard accepting, !writerGaveUp else { return }
+    if captureStartedAt == 0 { captureStartedAt = Date().timeIntervalSince1970 }
     if type == .video { videoSamplesSeen += 1 }
+    if type == .audioMic {
+      let now = Date().timeIntervalSince1970
+      if firstMicSampleAt == 0 { firstMicSampleAt = now }
+      if lastMicSampleAt > 0 {
+        maxMicGapSeconds = max(maxMicGapSeconds, now - lastMicSampleAt)
+      }
+      lastMicSampleAt = now
+      micSamplesSeen += 1
+    }
 
     if let failed = assetWriter, failed.status == .failed {
       failAttempt("writer failed: \(describe(failed.error))")
@@ -466,6 +504,11 @@ enum NativeLessonScreenRecorder {
     videoSamplesSeen = 0
     videoSamplesDropped = 0
     lastWriterIssue = nil
+    captureStartedAt = 0
+    firstMicSampleAt = 0
+    lastMicSampleAt = 0
+    maxMicGapSeconds = 0
+    micSamplesSeen = 0
     writerAttempt = 0
     writerGaveUp = false
   }

@@ -3,6 +3,7 @@ package expo.modules.netqwixmeeting
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.os.SystemClock
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import org.webrtc.audio.AudioDeviceModule
@@ -14,18 +15,32 @@ import org.webrtc.audio.JavaAudioDeviceModule
  */
 object LessonAudioTap {
   const val SAMPLE_RATE = 48_000
+  data class MicHealth(
+    val callbacks: Long,
+    val worstGapMs: Long,
+  )
 
   private val lock = Object()
   private val ring = ShortArray(SAMPLE_RATE * 2)
   private var readPos = 0L
   private var writePos = 0L
+  private var callbackCount = 0L
+  private var firstCallbackMs = 0L
+  private var lastCallbackMs = 0L
+  private var maxCallbackGapMs = 0L
 
   @Volatile
   var active = false
     set(value) {
-      synchronized(lock) {
-        readPos = 0
-        writePos = 0
+      if (value) {
+        synchronized(lock) {
+          readPos = 0
+          writePos = 0
+          callbackCount = 0
+          firstCallbackMs = 0
+          lastCallbackMs = 0
+          maxCallbackGapMs = 0
+        }
       }
       field = value
     }
@@ -49,6 +64,15 @@ object LessonAudioTap {
 
   private fun onMicSamples(samples: JavaAudioDeviceModule.AudioSamples) {
     if (!active || samples.audioFormat != AudioFormat.ENCODING_PCM_16BIT) return
+    val now = SystemClock.elapsedRealtime()
+    synchronized(lock) {
+      if (firstCallbackMs == 0L) firstCallbackMs = now
+      if (lastCallbackMs > 0L) {
+        maxCallbackGapMs = maxOf(maxCallbackGapMs, now - lastCallbackMs)
+      }
+      lastCallbackMs = now
+      callbackCount++
+    }
     val ch = samples.channelCount.coerceAtLeast(1)
     val bb = ByteBuffer.wrap(samples.data).order(ByteOrder.LITTLE_ENDIAN)
     val frames = samples.data.size / 2 / ch
@@ -77,6 +101,14 @@ object LessonAudioTap {
       }
       readPos += avail
     }
+  }
+
+  /** Callback continuity, independent of speech volume (silence still produces samples). */
+  fun micHealth(startedMs: Long, stoppedMs: Long): MicHealth = synchronized(lock) {
+    val duration = (stoppedMs - startedMs).coerceAtLeast(0)
+    val leading = if (firstCallbackMs > 0L) firstCallbackMs - startedMs else duration
+    val trailing = if (lastCallbackMs > 0L) stoppedMs - lastCallbackMs else duration
+    MicHealth(callbackCount, maxOf(maxCallbackGapMs, leading, trailing))
   }
 
   private fun resample(src: ShortArray, fromRate: Int): ShortArray {

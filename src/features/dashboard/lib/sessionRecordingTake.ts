@@ -12,6 +12,8 @@ export type ViewerRecordingTake = {
   take_index?: number;
   has_file?: boolean;
   is_owner?: boolean;
+  is_merged?: boolean;
+  is_share_alias?: boolean;
   failed_reason?: string | null;
   capture_mode?: string | null;
   duration_seconds?: number | null;
@@ -34,13 +36,41 @@ export function listViewerRecordingTakes<T extends ViewerRecordingTake>(
   takes: T[] | null | undefined,
   _viewerId?: string | null
 ): T[] {
-  const list = Array.isArray(takes) ? takes : [];
+  const list = (Array.isArray(takes) ? takes : []).filter(
+    (take) =>
+      take.status !== "failed" &&
+      !String(take.failed_reason || "").startsWith("short_take")
+  );
   if (!list.length) return [];
-  return [...list].sort((a, b) => {
+  const sorted = [...list].sort((a, b) => {
     const ai = Number(a.take_index) || 0;
     const bi = Number(b.take_index) || 0;
     if (ai && bi && ai !== bi) return ai - bi;
     return takeCreatedMs(a) - takeCreatedMs(b);
+  });
+  const byOwner = new Map<string, T[]>();
+  for (const take of sorted) {
+    const owner = String(take.owner_id || "");
+    byOwner.set(owner, [...(byOwner.get(owner) || []), take]);
+  }
+  return [...byOwner.values()].flatMap((ownerTakes) => {
+    const latest = (predicate: (take: T) => boolean) =>
+      [...ownerTakes].reverse().find(predicate);
+    const merged =
+      latest(
+        (take) =>
+          !!take.is_merged &&
+          take.status === "ready" &&
+          take.has_file !== false
+      ) ||
+      latest(
+        (take) =>
+          !!take.is_merged &&
+          (take.status === "processing" || take.status === "uploading")
+      );
+    return merged
+      ? [merged, ...ownerTakes.filter((take) => take.is_share_alias)]
+      : ownerTakes;
   });
 }
 
@@ -68,8 +98,7 @@ export function pickViewerRecordingTake<T extends ViewerRecordingTake>(
 export function recordingTakeLabel(
   take: ViewerRecordingTake | null | undefined
 ): string {
-  const n = Number(take?.take_index) || 0;
-  return n > 0 ? `Take ${n}` : "Take";
+  return take?.is_share_alias ? "Shared original" : "Recording";
 }
 
 export function recordingCardKind(

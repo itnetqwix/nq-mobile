@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.RequiresApi
 import java.io.File
@@ -63,6 +64,7 @@ class NativeLessonScreenRecorder(
   private var audioThread: Thread? = null
   @Volatile private var running = false
   private val startNs = System.nanoTime()
+  private var startElapsedMs = 0L
 
   init {
     // Keep the screen's aspect inside the plan's long edge; H.264 encoders want /16.
@@ -120,6 +122,7 @@ class NativeLessonScreenRecorder(
     )
     playbackRecord = createPlaybackCapture()
     playbackRecord?.startRecording()
+    startElapsedMs = SystemClock.elapsedRealtime()
     LessonAudioTap.active = true
 
     running = true
@@ -267,9 +270,11 @@ class NativeLessonScreenRecorder(
   /** Blocks until the MP4 is finalized. Returns the file, or throws if nothing was captured. */
   fun stop(): File {
     running = false
-    LessonAudioTap.active = false
     videoThread?.join(5_000)
     audioThread?.join(5_000)
+    val stoppedMs = SystemClock.elapsedRealtime()
+    val micHealth = LessonAudioTap.micHealth(startElapsedMs, stoppedMs)
+    LessonAudioTap.active = false
     try { playbackRecord?.stop() } catch (_: Throwable) {}
     playbackRecord?.release()
     virtualDisplay?.release()
@@ -297,6 +302,17 @@ class NativeLessonScreenRecorder(
     ) {
       outputFile.delete()
       throw IllegalStateException("No recording captured (missing audio track)")
+    }
+    val durationMs = (stoppedMs - startElapsedMs).coerceAtLeast(0)
+    if (
+      durationMs >= 15_000L &&
+      (micHealth.callbacks == 0L || micHealth.worstGapMs >= 8_000L)
+    ) {
+      outputFile.delete()
+      throw IllegalStateException(
+        "Microphone capture stopped during recording " +
+          "(callbacks=${micHealth.callbacks}, gapMs=${micHealth.worstGapMs})"
+      )
     }
     return outputFile
   }
