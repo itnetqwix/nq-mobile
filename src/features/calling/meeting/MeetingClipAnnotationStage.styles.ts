@@ -21,11 +21,11 @@ export const meetingClipAnnotationStageStyles = StyleSheet.create({
     overflow: "hidden",
   },
   captureVideoOverlayLayer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 25,
   },
   captureBlackout: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "#000",
     zIndex: 200,
   },
@@ -157,7 +157,7 @@ export const meetingClipAnnotationStageStyles = StyleSheet.create({
     top: 40,
   },
   departureWaitOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 80,
     justifyContent: "center",
     alignItems: "center",

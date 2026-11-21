@@ -21,13 +21,13 @@ import type { PanPoint } from "./clipZoomPanUtils";
 import type { RemoteStroke, StrokePoint } from "./useDrawingSync";
 
 export function pointsToPath(points: StrokePoint[]): SkPath {
-  const path = Skia.Path.Make();
-  if (points.length === 0) return path;
+  const path = Skia.PathBuilder.Make();
+  if (points.length === 0) return path.build();
   path.moveTo(points[0].x, points[0].y);
   for (let i = 1; i < points.length; i++) {
     path.lineTo(points[i].x, points[i].y);
   }
-  return path;
+  return path.build();
 }
 
 export function remoteStrokePath(stroke: RemoteStroke): SkPath {
@@ -38,7 +38,7 @@ export function remoteStrokePath(stroke: RemoteStroke): SkPath {
     const y0 = bounds.y0;
     const x1 = bounds.x1;
     const y1 = bounds.y1;
-    const path = Skia.Path.Make();
+    const path = Skia.PathBuilder.Make();
     if (kind === "rect") {
       path.addRect({
         x: Math.min(x0, x1),
@@ -46,7 +46,7 @@ export function remoteStrokePath(stroke: RemoteStroke): SkPath {
         width: Math.abs(x1 - x0),
         height: Math.abs(y1 - y0),
       });
-      return path;
+      return path.build();
     }
     if (kind === "circle") {
       path.addOval({
@@ -55,7 +55,7 @@ export function remoteStrokePath(stroke: RemoteStroke): SkPath {
         width: Math.abs(x1 - x0),
         height: Math.abs(y1 - y0),
       });
-      return path;
+      return path.build();
     }
     if (kind === "line" || kind === "arrow") {
       path.moveTo(x0, y0);
@@ -74,12 +74,12 @@ export function remoteStrokePath(stroke: RemoteStroke): SkPath {
           y1 - head * Math.sin(angle + Math.PI / 6)
         );
       }
-      return path;
+      return path.build();
     }
   }
   const path = pointsToPath(stroke.points);
   if (kind === "rect" || kind === "circle") {
-    path.close();
+    return Skia.PathBuilder.MakeFromPath(path).close().build();
   }
   return path;
 }

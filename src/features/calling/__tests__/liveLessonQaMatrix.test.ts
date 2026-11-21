@@ -83,6 +83,9 @@ describe("live lesson structural smoke", () => {
     expect(src).not.toContain("recyclingKey=");
     expect(src).not.toContain("thumb-paint");
     expect(src).toContain('surfaceType={Platform.OS === "android" ? "textureView" : undefined}');
+    expect(src).toContain("key={`${remoteUri}-${retryKey}-${viewNonce}`}");
+    expect(src).toContain("player.replaceAsync({ uri: mediaUri })");
+    expect(src).toContain("if (getLiveLessonCrashContext().lessonId) return");
     expect(src).toContain("useDecodeOnlyFlag: true");
     expect(src).toContain("allowSkippingMediaCodecFlush: true");
     expect(src).toContain("shouldApplyScrubSeekSec");
@@ -207,7 +210,7 @@ describe("live lesson structural smoke", () => {
     const clip = read("components/ClipPlayer.tsx");
     expect(clip).toContain("annotationOverlay");
     expect(clip).toContain("baseContainRect");
-    expect(clip).toContain("StyleSheet.absoluteFillObject");
+    expect(clip).toContain("StyleSheet.absoluteFill");
     const stage = read("meeting/useMeetingClipStage.tsx");
     expect(stage).toContain("contentFit=\"contain\"");
   });

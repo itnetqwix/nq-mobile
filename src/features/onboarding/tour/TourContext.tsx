@@ -14,7 +14,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useWindowDimensions, type View } from "react-native";
+import { useWindowDimensions, type View, type ViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../auth/context/AuthContext";
 import { useTrainerSoftGate } from "../../verification/softGate/TrainerSoftGateContext";
@@ -37,7 +37,7 @@ type ActiveTour = { tourId: TourId; steps: TourStep[]; index: number };
 
 type TourContextValue = {
   active: ActiveTour | null;
-  registerTarget: (id: string, ref: React.RefObject<View | null>) => () => void;
+  registerTarget: (id: string, ref: React.RefObject<ViewInstance | null>) => () => void;
   measureTarget: (id: string | null) => Promise<TourRect | null>;
   /** Start the tour this user is due (no-op if none / already running). */
   maybeStart: () => void;
@@ -67,14 +67,14 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   const { reviewStatus } = useTrainerSoftGate();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const targets = useRef(new Map<string, React.RefObject<View | null>>());
+  const targets = useRef(new Map<string, React.RefObject<ViewInstance | null>>());
   const [active, setActive] = useState<ActiveTour | null>(null);
   // Tours already shown/finished this session — guards against re-trigger before /user/me refreshes.
   const shownRef = useRef(new Set<TourId>());
 
   const progress = (user?.onboarding_tour ?? null) as TourProgress | null;
 
-  const registerTarget = useCallback((id: string, ref: React.RefObject<View | null>) => {
+  const registerTarget = useCallback((id: string, ref: React.RefObject<ViewInstance | null>) => {
     targets.current.set(id, ref);
     return () => {
       if (targets.current.get(id) === ref) targets.current.delete(id);

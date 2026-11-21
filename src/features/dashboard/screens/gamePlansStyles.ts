@@ -116,7 +116,7 @@ export function useStyles() {
         justifyContent: "center",
       },
       heroProcessingOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: palette.mediaScrimLight,
@@ -138,7 +138,7 @@ export function useStyles() {
         maxWidth: "70%",
       },
       playOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         alignItems: "center",
         justifyContent: "center",
       },

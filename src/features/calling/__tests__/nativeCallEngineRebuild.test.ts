@@ -33,6 +33,19 @@ describe("NativeCallEngine rebuild serialization", () => {
     expect(src).toMatch(/restartIce/);
   });
 
+  it("ICE-restarts on disconnected and only rebuilds the PC on failed", () => {
+    expect(src).toMatch(/iceDisconnectGraceRounds/);
+    const body = src.slice(
+      src.indexOf("private scheduleIceRecovery()"),
+      src.indexOf("private buildPeerConnection()")
+    );
+    expect(body).toMatch(/if \(ice === "disconnected"\)/);
+    expect(body).toMatch(/scheduleIceRecovery\(\);\s*return;/);
+    expect(body.indexOf('reconnectPeer("ice_timeout")')).toBeGreaterThan(
+      body.indexOf('if (ice === "disconnected")')
+    );
+  });
+
   it("caps rebuilds in a rolling window and tags the crash trigger", () => {
     expect(src).toMatch(/REBUILD_BUDGET = 3/);
     expect(src).toMatch(/admitRebuild\(trigger\)/);

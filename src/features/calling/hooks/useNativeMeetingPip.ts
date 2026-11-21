@@ -28,7 +28,7 @@ type Args = {
 export function useNativeMeetingPip({ enabled, preferRemote = true }: Args) {
   const pipActive = useRef(false);
   const [appState, setAppState] = useState<AppStateStatus>(
-    () => AppState.currentState
+    () => (AppState.currentState ?? "active") as AppStateStatus
   );
 
   /** Mount iOS PiP RTCView only while leaving / left the foreground. */
@@ -39,7 +39,7 @@ export function useNativeMeetingPip({ enabled, preferRemote = true }: Args) {
 
   useEffect(() => {
     if (!enabled) {
-      setAppState(AppState.currentState);
+      setAppState((AppState.currentState ?? "active") as AppStateStatus);
       return;
     }
 

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Image, Platform, View, type LayoutChangeEvent } from "react-native";
+import { Image, Platform, View, type LayoutChangeEvent, type ViewInstance } from "react-native";
 
 type Props = {
   frameUris: string[];
-  captureRef: React.RefObject<View | null>;
+  captureRef: React.RefObject<ViewInstance | null>;
   onLayout: (e: LayoutChangeEvent) => void;
   /** Called when all frame images have finished loading (for composite capture timing). */
   onFramesReady?: () => void;

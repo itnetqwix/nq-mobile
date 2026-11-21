@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import type { LayoutChangeEvent, ScrollView } from "react-native";
+import type { LayoutChangeEvent, ScrollViewInstance } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { fuzzySearch } from "../../../lib/search/fuzzyMatch";
 import { useDebouncedValue } from "../../../lib/search/useDebouncedValue";
@@ -20,7 +20,7 @@ export function useSettingsSearch({ friendsForOverrides, ...rowDeps }: Args) {
   const [settingsSearch, setSettingsSearch] = useState("");
   const debouncedSettingsSearch = useDebouncedValue(settingsSearch, 280);
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const sectionY = useRef<Partial<Record<SettingsSectionId, number>>>({});
   const [friendSharingOpen, setFriendSharingOpen] = useState(false);
 

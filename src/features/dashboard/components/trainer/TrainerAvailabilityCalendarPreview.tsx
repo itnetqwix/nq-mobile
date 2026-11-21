@@ -20,7 +20,7 @@ export function TrainerAvailabilityCalendarPreview({ inventory, trainerTz }: Pro
   const { t  } = useAppTranslation();
   const c = useThemeColors();
   const zone = trainerTz.trim() || "America/New_York";
-  const [month, setMonth] = useState(() => DateTime.now().setZone(zone).startOf("month"));
+  const [month, setMonth] = useState<DateTime>(() => DateTime.now().setZone(zone).startOf("month"));
   const [selectedIso, setSelectedIso] = useState(() =>
     DateTime.now().setZone(zone).toISODate()!
   );

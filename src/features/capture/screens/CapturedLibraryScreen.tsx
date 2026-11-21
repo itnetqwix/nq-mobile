@@ -196,7 +196,7 @@ export function CapturedLibraryScreen() {
         position: "relative",
       },
       thumbImage: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
       },
       clipMeta: { flex: 1 },
       clipDate: { ...typography.bodyMdStrong, color: palette.text },

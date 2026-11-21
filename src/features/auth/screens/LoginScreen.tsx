@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Switch, Text, TextInput, View, type TextInputInstance } from "react-native";
 import Animated from "react-native-reanimated";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { useShake } from "../../../lib/motion/useShake";
@@ -35,7 +35,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
   const [rememberMe, setRememberMe] = useState(true);
   const [emailError, setEmailError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
-  const passwordRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
   const lockout = useLoginLockout();
 
   const { style: shakeStyle, shake } = useShake();

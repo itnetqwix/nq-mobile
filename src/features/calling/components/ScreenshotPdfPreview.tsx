@@ -114,7 +114,7 @@ export function ScreenshotPdfPreview({
         <Image
           key={`${attempt}-${index}`}
           source={{ uri: active }}
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           contentFit={resizeMode}
           cachePolicy={attempt > 0 ? "none" : "disk"}
           transition={140}
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   center: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
     gap: space.xs,

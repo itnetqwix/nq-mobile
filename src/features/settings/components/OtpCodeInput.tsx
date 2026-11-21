@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from "react-native";
 import { AppText } from "../../../components/ui";
 import { radii, space, useThemeColors } from "../../../theme";
 
@@ -17,7 +17,7 @@ type Props = {
  */
 export function OtpCodeInput({ value, onChange, length = 6, accessibilityLabel, autoFocus }: Props) {
   const c = useThemeColors();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const [focused, setFocused] = useState(false);
   const activeIndex = Math.min(value.length, length - 1);
 

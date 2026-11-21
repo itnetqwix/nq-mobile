@@ -1,7 +1,7 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View, type TextInputInstance } from "react-native";
 import {
   Button,
   Card,
@@ -79,7 +79,7 @@ function ZomatoFormField({
   inputStyle?: any;
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   autoCorrect?: boolean;
-  inputRef?: React.RefObject<TextInput | null>;
+  inputRef?: React.RefObject<TextInputInstance | null>;
 }) {
   const c = useThemeColors();
   return (
@@ -218,7 +218,7 @@ export function EditProfileScreen() {
   } = useProfilePictureUpload();
   const route = useRoute<any>();
   const focusField = route.params?.focusField;
-  const hourlyRateInputRef = React.useRef<TextInput>(null);
+  const hourlyRateInputRef = React.useRef<TextInputInstance>(null);
 
   useEffect(() => {
     if (focusField === "hourly_rate") {

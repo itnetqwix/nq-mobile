@@ -3,9 +3,16 @@ import type { InternalAxiosRequestConfig } from "axios";
 export type AuthAxiosMeta = {
   /** Set when the response interceptor already retried after refresh. */
   _authRetried?: boolean;
+  /** One retry already issued for a Cloudflare edge 52x. */
+  _edgeRetried?: boolean;
   /** Caller handles 401 (e.g. login form) — do not run global sign-out. */
   _skipAuthSignOut?: boolean;
 };
+
+/** Origin never saw these — Cloudflare died in front. One retry usually lands. */
+export function isCloudflareEdgeStatus(status: unknown): boolean {
+  return status === 520 || status === 522 || status === 523 || status === 524 || status === 525;
+}
 
 declare module "axios" {
   interface AxiosRequestConfig extends AuthAxiosMeta {}

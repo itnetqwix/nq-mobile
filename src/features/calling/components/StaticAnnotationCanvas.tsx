@@ -90,6 +90,6 @@ export function StaticAnnotationCanvas({
 
 const styles = StyleSheet.create({
   host: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
 });

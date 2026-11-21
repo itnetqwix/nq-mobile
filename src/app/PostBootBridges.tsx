@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { InteractionManager } from "react-native";
 import { PushNotificationBridge } from "../features/notifications/PushNotificationBridge";
 import { InstantLessonCallKeepBridge } from "../features/instant-lesson/InstantLessonCallKeepBridge";
 import { TrainerOnlinePresenceBridge } from "../features/instant-lesson/TrainerOnlinePresenceBridge";
@@ -20,10 +19,19 @@ export function PostBootBridges() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const task = InteractionManager.runAfterInteractions(() => setReady(true));
+    // InteractionManager was removed in RN 0.88: wait two frames after paint instead.
+    let cancelled = false;
+    let inner: number | undefined;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => {
+        if (!cancelled) setReady(true);
+      });
+    });
     const backup = setTimeout(() => setReady(true), 600);
     return () => {
-      task.cancel();
+      cancelled = true;
+      cancelAnimationFrame(outer);
+      if (inner !== undefined) cancelAnimationFrame(inner);
       clearTimeout(backup);
     };
   }, []);

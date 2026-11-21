@@ -167,6 +167,8 @@ export class NativeCallEngine {
   private startWithCameraOff = false;
   private startWithMicOff = false;
   private iceDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Extra `disconnected` windows before a full PC rebuild (self-heal first). */
+  private iceDisconnectGraceRounds = 0;
   private usingRelay = false;
   /** Explicit End / remote end — do not announce a rejoinable leave. */
   private suppressLeaveNotice = false;
@@ -576,8 +578,16 @@ export class NativeCallEngine {
           this.scheduleIceRecovery();
           return;
         }
+        // `disconnected` self-heals (20 Nov: 1–6s). Keep ICE-restarting; never
+        // tear the PC down unless ICE actually `failed`.
+        if (ice === "disconnected") {
+          this.iceDisconnectGraceRounds += 1;
+          if (this.shouldInitiateOffer()) await this.tryIceRestart();
+          this.scheduleIceRecovery();
+          return;
+        }
         if (this.shouldInitiateOffer() && (await this.tryIceRestart())) return;
-        log("ICE recovery — reconnecting peer after sustained disconnect");
+        log("ICE recovery — reconnecting peer after failed ICE");
         this.reconnectPeer("ice_timeout");
       } else if (!this.disposed && this.status === "reconnecting") {
         // Nothing wrong with ICE: a remote track ended (or the partner flapped)
@@ -731,6 +741,7 @@ export class NativeCallEngine {
       if (state === "connected") {
         this.clearIceDisconnectTimer();
         this.passiveIceRecoveryRounds = 0;
+        this.iceDisconnectGraceRounds = 0;
         this.setStatus("connected");
         this.emitLessonAction("stream_connected");
         void this.applyVideoAdaptation(this.networkTier);
@@ -755,6 +766,7 @@ export class NativeCallEngine {
       if (ice === "connected" || ice === "completed") {
         this.clearIceDisconnectTimer();
         this.passiveIceRecoveryRounds = 0;
+        this.iceDisconnectGraceRounds = 0;
       } else if (ice === "disconnected" || ice === "failed") {
         this.scheduleIceRecovery();
       }

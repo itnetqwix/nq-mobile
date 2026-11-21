@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { WebView } from "react-native-webview";
+import { TypedWebView, type WebViewHandle } from "../../../components/media/TypedWebView";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -61,7 +61,7 @@ function useMeetingStyles() {
       },
       webview: { flex: 1, backgroundColor: meetingColors.black },
       loadingOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: meetingColors.overlayHeavy,
         alignItems: "center",
         justifyContent: "flex-start",
@@ -130,7 +130,7 @@ export function MeetingScreen({ navigation, route }: Props) {
   const [timerBufferElapsed, setTimerBufferElapsed] = useState(false);
   const [extendModalOpen, setExtendModalOpen] = useState(false);
   const [extensionNotice, setExtensionNotice] = useState<string | null>(null);
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<WebViewHandle>(null);
 
   useEffect(() => {
     (async () => {
@@ -241,7 +241,7 @@ export function MeetingScreen({ navigation, route }: Props) {
     <View style={styles.root}>
       <StatusBar barStyle="light-content" />
 
-      <WebView
+      <TypedWebView
         ref={webViewRef}
         source={{ uri: meetingUrl }}
         injectedJavaScriptBeforeContentLoaded={injectedJS}

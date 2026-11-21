@@ -176,7 +176,7 @@ export function DualVideoStrip({
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 25,
     pointerEvents: "box-none",
   },

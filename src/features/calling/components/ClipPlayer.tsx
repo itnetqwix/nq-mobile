@@ -208,11 +208,11 @@ export function ClipPlayer({
     setPosterFailed(false);
   }, [posterUri]);
 
-  // Reset loading when the source URI changes.
+  // Reset loading when the clip identity changes, not when the disk cache warms.
   useEffect(() => {
     setInitialLoading(true);
     setPlaybackError(false);
-  }, [mediaUri]);
+  }, [remoteUri]);
   const [baseContainRect, setBaseContainRect] = useState<{
     x: number;
     y: number;
@@ -284,7 +284,10 @@ export function ClipPlayer({
   const enableScrubModeRef = useRef<(enabled: boolean) => void>(() => undefined);
   const applyPlayStateRef = useRef<(playing: boolean) => void>(() => undefined);
 
-  const player = useVideoPlayer(mediaUri ? { uri: mediaUri } : null, (p) => {
+  // Bind the player to the remote clip identity, not the cache URI. Warming
+  // https → file:// used to recreate AVPlayerViewController mid-lesson
+  // (clip_player_remount hang, MOBILE-APPLICATION-14).
+  const player = useVideoPlayer(remoteUri ? { uri: remoteUri } : null, (p) => {
     p.loop = false;
     p.muted = muted;
     p.timeUpdateEventInterval = CLIP_PLAYER_TIME_UPDATE_SEC;
@@ -376,7 +379,13 @@ export function ClipPlayer({
   isPlayingRef.current = isPlaying;
 
   useEffect(() => {
-    // mediaUri/retryKey drive VideoView's `key` below, so every bump here is a
+    if (mediaUri && mediaUri !== remoteUri) {
+      void player.replaceAsync({ uri: mediaUri }).catch(() => undefined);
+    }
+  }, [mediaUri, remoteUri, player]);
+
+  useEffect(() => {
+    // remoteUri/retryKey drive VideoView's `key` below, so every bump here is a
     // native player remount (MOBILE-APPLICATION-C: AVPlayerViewController hang).
     sampleHeapBreadcrumb("clip_player_remount", { videoId: scrubVideoId, retryKey });
     setInitialLoading(true);
@@ -406,7 +415,7 @@ export function ClipPlayer({
       clearTimeout(androidChaseTimerRef.current);
       androidChaseTimerRef.current = null;
     }
-  }, [mediaUri, retryKey]);
+  }, [remoteUri, retryKey]);
 
   // Read the clip's real orientation from a decoded still (see clipDisplaySize.ts).
   // Declared after the reset effect above so it runs after the cache lookup there.
@@ -1256,6 +1265,8 @@ export function ClipPlayer({
   // Ready but never painted: rebuild the native surface (bounded) instead of leaving a blank pane.
   useEffect(() => {
     if (!mediaUri || initialLoading || playbackError || frameRendered) return;
+    // Remounting AVPlayer mid-lesson hung the UI (MOBILE-APPLICATION-14).
+    if (getLiveLessonCrashContext().lessonId) return;
     const timer = setTimeout(() => {
       const attempt = frameRemountsRef.current;
       logScrub(
@@ -1551,7 +1562,7 @@ export function ClipPlayer({
               ]}
             >
               <VideoView
-                key={`${mediaUri}-${retryKey}-${viewNonce}`}
+                key={`${remoteUri}-${retryKey}-${viewNonce}`}
                 player={player}
                 onFirstFrameRender={() => setFrameRendered(true)}
                 style={[
@@ -1581,7 +1592,7 @@ export function ClipPlayer({
               annotate beside the picture; the canvas maps to content UV itself. */}
           {annotationOverlay && frameRect.width > 0 && frameRect.height > 0 ? (
             <View
-              style={[StyleSheet.absoluteFillObject, { zIndex: 4 }]}
+              style={[StyleSheet.absoluteFill, { zIndex: 4 }]}
               pointerEvents="box-none"
               collapsable={false}
             >
@@ -1667,7 +1678,7 @@ const styles = StyleSheet.create({
   },
   /** Absolute mask — Android often fails to clip scaled flex children without this. */
   clipMask: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     overflow: "hidden",
   },
   panLayer: {
@@ -1680,7 +1691,7 @@ const styles = StyleSheet.create({
     backgroundColor: meetingTheme.clipStage,
   },
   gestureSurface: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 3,
   },
   player: {
@@ -1689,7 +1700,7 @@ const styles = StyleSheet.create({
     backgroundColor: meetingTheme.clipStage,
   },
   posterLayer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 1,
     backgroundColor: "#0b0d14",
     alignItems: "center",
@@ -1700,7 +1711,7 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   loadingChipWrap: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 5,
     alignItems: "center",
     pointerEvents: "none",

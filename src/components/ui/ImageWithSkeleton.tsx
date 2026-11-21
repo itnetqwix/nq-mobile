@@ -65,7 +65,7 @@ export function ImageWithSkeleton({
         backgroundColor: palette.surfaceMuted,
       },
       img: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
       },
     })
   );
@@ -138,12 +138,16 @@ export function ImageWithSkeleton({
       accessibilityRole="image"
     >
       {!loaded && (
-        <View style={[StyleSheet.absoluteFillObject, { borderRadius }]} pointerEvents="none">
+        <View style={[StyleSheet.absoluteFill, { borderRadius }]} pointerEvents="none">
           <Skeleton width={width} height={height} radius={borderRadius} />
         </View>
       )}
       <ExpoImage
-        source={isRemoteUri && activeUri ? { uri: activeUri } : resolved}
+        source={
+          isRemoteUri && activeUri
+            ? { uri: activeUri }
+            : (resolved as React.ComponentProps<typeof ExpoImage>["source"])
+        }
         style={[styles.img, { opacity: loaded ? 1 : 0 }]}
         contentFit={(RESIZE_MAP[resizeMode] as any) ?? "cover"}
         cachePolicy={cachePolicy}

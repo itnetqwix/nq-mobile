@@ -31,6 +31,10 @@ describe("recording never blocks the live lesson", () => {
   it("reserves a locker take at finalize, not while the lesson is live", () => {
     const hook = read("useInstantLessonRecording.ts");
     expect(hook).toMatch(/const finalizeAndUpload[\s\S]*reserveRecordingTake\(/);
+    const finalize = hook.slice(hook.indexOf("const finalizeAndUpload"));
+    expect(finalize.indexOf("stopNativeLessonRecord")).toBeLessThan(
+      finalize.indexOf("await reserveTakeId()")
+    );
   });
 
   it("the upload pill is hidden inside a live lesson", () => {

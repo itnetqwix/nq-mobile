@@ -589,7 +589,7 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
 
 const styles = StyleSheet.create({
   dim: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: meetingTheme.modalBackdrop,
     zIndex: 40,
   },

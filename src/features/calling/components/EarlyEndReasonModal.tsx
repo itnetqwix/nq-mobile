@@ -265,7 +265,7 @@ export function EarlyEndReasonModal({
 const styles = StyleSheet.create({
   flex: { flex: 1, justifyContent: "flex-end" },
   dimmer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: meetingTheme.modalBackdrop,
     zIndex: 0,
   },

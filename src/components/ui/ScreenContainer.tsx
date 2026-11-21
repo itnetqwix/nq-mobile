@@ -6,6 +6,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   View,
   type ViewStyle,
@@ -65,7 +66,7 @@ export type ScreenContainerProps = {
   /** Pinned footer outside scroll (submit buttons) — stays above keyboard. */
   footer?: React.ReactNode;
   /** Ref to the inner ScrollView (only when `scroll` is true), e.g. for scrollTo. */
-  scrollRef?: React.Ref<ScrollView>;
+  scrollRef?: React.Ref<ScrollViewInstance>;
   children?: React.ReactNode;
 };
 

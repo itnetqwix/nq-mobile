@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   scrim: { backgroundColor: "rgba(10,14,30,0.28)" },
   frost: { backgroundColor: "rgba(255,255,255,0.14)" },
   center: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
   },

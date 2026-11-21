@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { InteractionManager } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Socket } from "socket.io-client";
 
@@ -39,6 +38,7 @@ import { useSessionDeparture } from "../useSessionDeparture";
 import type { EarlyEndReasonPayload } from "../earlyEndReasons";
 import type { LessonEndedBy } from "../useLessonTimer";
 import { useInstantLesson } from "../../instant-lesson/InstantLessonContext";
+import { stopCallHeartbeat } from "../callRejoinStore";
 
 export function useMeetingPostCallFlow({
   socket,
@@ -299,6 +299,11 @@ export function useMeetingPostCallFlow({
   }, [awaitingPartnerEnd, departure.clearPrompt]);
 
   useEffect(() => {
+    if (lessonTimerStatus !== "ended") return;
+    stopCallHeartbeat();
+  }, [lessonTimerStatus]);
+
+  useEffect(() => {
     if (!awaitingPartnerEnd || postCallFlowStartedRef.current) return;
     if (lessonTimerStatus === "ended") {
       void openPostCallFlow();
@@ -366,13 +371,21 @@ export function useMeetingPostCallFlow({
   const endCallThenOpenPostCall = useCallback(() => {
     endCall();
     let cancelDefer: (() => void) | null = null;
-    const task = InteractionManager.runAfterInteractions(() => {
-      cancelDefer = runAfterLeaveReasonModalClose(() => {
-        void openPostCallFlow();
+    // InteractionManager was removed in RN 0.88: wait two frames instead.
+    let cancelled = false;
+    let inner: number | undefined;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => {
+        if (cancelled) return;
+        cancelDefer = runAfterLeaveReasonModalClose(() => {
+          void openPostCallFlow();
+        });
       });
     });
     return () => {
-      task.cancel?.();
+      cancelled = true;
+      cancelAnimationFrame(outer);
+      if (inner !== undefined) cancelAnimationFrame(inner);
       cancelDefer?.();
     };
   }, [endCall, openPostCallFlow]);

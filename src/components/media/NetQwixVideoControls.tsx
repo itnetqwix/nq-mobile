@@ -13,6 +13,7 @@ import {
   type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
+  type ViewInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { immersiveMediaColors, useThemedStyles } from "../../theme";
@@ -106,7 +107,7 @@ export function NetQwixVideoControls({
   const insets = useSafeAreaInsets();
   const trackW = useRef(1);
   const trackLeft = useRef(0);
-  const trackRef = useRef<View>(null);
+  const trackRef = useRef<ViewInstance>(null);
   const onSeekRef = useRef(onSeek);
   onSeekRef.current = onSeek;
   const onInteractRef = useRef(onInteract);
@@ -374,9 +375,9 @@ export function NetQwixVideoControls({
 function useStyles() {
   return useThemedStyles(() =>
     StyleSheet.create({
-      overlay: { ...StyleSheet.absoluteFillObject },
+      overlay: { ...StyleSheet.absoluteFill },
       scrim: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: "rgba(0,0,0,0.38)",
       },
       bottom: {

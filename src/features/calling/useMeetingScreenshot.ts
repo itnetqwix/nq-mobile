@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type RefObject } from "react";
-import { Alert, Dimensions, PixelRatio, View } from "react-native";
+import { Alert, Dimensions, PixelRatio, View, type ViewInstance } from "react-native";
 import { captureRef } from "react-native-view-shot";
 import * as FileSystem from "expo-file-system/legacy";
 import { withLessonCaptureInsecure } from "netqwix-meeting-native";
@@ -110,8 +110,8 @@ export function useMeetingScreenshot({
   isLiveVideoReady,
   onUploadRestart,
 }: Args) {
-  const captureTargetRef = useRef<View>(null);
-  const compositeHostRef = useRef<View>(null);
+  const captureTargetRef = useRef<ViewInstance>(null);
+  const compositeHostRef = useRef<ViewInstance>(null);
   const pendingPreviewUriRef = useRef<string | null>(null);
   const uploadGenerationRef = useRef(0);
   const [capturing, setCapturing] = useState(false);
@@ -150,7 +150,7 @@ export function useMeetingScreenshot({
   }, [sessionId, traineeId, trainerId]);
 
   const tryViewShot = useCallback(
-    async (ref: RefObject<View | null>, extra?: Record<string, unknown>) => {
+    async (ref: RefObject<ViewInstance | null>, extra?: Record<string, unknown>) => {
       if (!ref.current) return null;
       try {
         const captureWidth =
@@ -191,7 +191,7 @@ export function useMeetingScreenshot({
   );
 
   const captureViewShot = useCallback(
-    async (ref: RefObject<View | null>, extra?: Record<string, unknown>) =>
+    async (ref: RefObject<ViewInstance | null>, extra?: Record<string, unknown>) =>
       withLessonCaptureInsecure(async () => {
         for (const strategy of VIEW_SHOT_STRATEGIES) {
           const uri = await tryViewShot(ref, { ...strategy, ...extra });

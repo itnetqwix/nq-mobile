@@ -1,5 +1,31 @@
 # nq-mobile decisions
 
+## 2026-11-21 — Mic-gap keep, ICE restart-only, heartbeat, no dual capture
+
+**Decision:** Keep native takes through mic gaps. ICE `disconnected` never rebuilds the PC. Heartbeat stops at lesson end and is ignored if older than 2 minutes on next launch. Native screen-record does not also run view-shot + extra mic.
+
+**Affects:** `NativeLessonScreenRecorder` iOS/Android, `NativeCallEngine`, `callRejoinStore`, `useMeetingPostCallFlow`, `useInstantLessonRecording`.
+
+## 2026-11-21 — Keep Android / view-shot video when there is no audio
+
+**Decision:** Android MediaMuxer can start after 2s without AAC so H.264 is not dropped. `stop()` keeps that file. View-shot mux uploads even without an audio track. Locker shows “Video (no audio)”.
+
+**Affects:** `NativeLessonScreenRecorder.kt`, `useInstantLessonRecording.ts`, `sessionRecordingTake.ts`.
+
+## 2026-11-21 — ICE grace, clip remount skip, reserve-after-file (batch 2–3)
+
+**Decision:** ICE `disconnected` is not a rebuild. First-frame VideoView remount is skipped while `liveLessonCrashContext.lessonId` is set. `reserveRecordingTake` runs only after a file exists. Axios retries Cloudflare 52x once.
+
+**Affects:** `NativeCallEngine.ts`, `ClipPlayer.tsx`, `useInstantLessonRecording.ts`, `api/client.ts`.
+
+## 2026-11-21 — Live-lesson hang + empty recording (batch 1)
+
+**Decision:** (1) ReplayKit `stopQuietly` waits for `stopCapture`; `#-5830 already recording` keeps the in-flight session. (2) `ClipPlayer` keys `VideoView` on `remoteUri` and `replaceAsync`s the cached file so https→file warmup does not remount `AVPlayerViewController`. (3) iOS keeps video-only ReplayKit files instead of deleting them.
+
+**Why:** 20 Nov session `6b0089fe…`: clip remount hang, then `fallback_no_frames` on both phones. 17 Nov `no_audio_upload` deleted takes with thousands of video frames. LiveKit/server recording remains the end state (2026-10-31).
+
+**Affects:** `modules/netqwix-meeting-native/ios/NativeLessonScreenRecorder.swift`, `ClipPlayer.tsx`, `useInstantLessonRecording.ts`.
+
 ## 2026-10 UX and structure overhaul
 
 **Scope:** app only (`nq-mobile`). Live lessons (`src/features/calling/**`, `meeting/`) are out of scope for UI/structure work.
@@ -93,3 +119,15 @@ Applied across tab roots and stack screens. `SettingsPageHero` and `LockerScreen
 
 **Why:** Full-height sheet felt heavy; staying on the call requires an overlay, not a stack push.
 **Affects:** `ZizzyHost`, `AIFloatingButton`, `RootNavigator`, `MeetingRouter`, `zizzyStore.stackOpen`.
+
+## 2026-11-21 — Expo SDK 55 → 58 (App Store ITMS-90725, iOS 27 SDK)
+
+**Decision:** Upgrade `nq-mobile` from Expo SDK 55 (RN 0.83, Xcode 26.2 EAS image) to SDK 58 (RN 0.88.1, React 19.3, Xcode 27.1 via the default `auto` image). Skipped SDK 56/57: SDK 56 and early 57 have a Hermes V1 memory regression, and SDK 57's image is still Xcode 26.6.
+
+**Why:** Apple warned (ITMS-90725) that from April 2027 uploads must be built with the iOS 27 SDK. Xcode 27 images only launch on iOS 27 if the app uses the UIKit scene life cycle; SDK 55 had no SceneDelegate, SDK 58's template does.
+
+**Code changes forced by the upgrade:** `InteractionManager` removed from RN core (replaced by double `requestAnimationFrame`); `StyleSheet.absoluteFillObject` removed (→ `absoluteFill`); Skia paths are immutable (`Skia.PathBuilder` + `.build()`); expo-file-system `FileHandle.readBytes` is async; RN `View`/`ScrollView`/`TextInput` ref types (`ViewInstance` etc.); react-native-webview 14 has no `ref` typing (`TypedWebView`); TS 6 (`baseUrl` removed, explicit `types`/`rootDir`).
+
+**Dependency pins:** `react-test-renderer` 19.3.0 (19.3.1 needs React 19.3.1); `react-native-callkeep` 4.3.16 and `react-native-incall-manager` 4.2.1 pinned so their patches keep applying; `patches/react-native+0.88.1.patch` re-made (the 0.81.5 one was stale).
+
+**Before shipping:** `runtimeVersion` policy is `appVersion` ("1.0.0"), so builds on this branch share a runtime with SDK 55 builds. Never publish an OTA update across that boundary; bump `version` or switch to a `fingerprint` policy first. Also: `pnpm-lock.yaml` is stale next to `package-lock.json`.

@@ -30,7 +30,7 @@ import {
   type SessionRow,
 } from "../meeting/useSessionLookup";
 import { getCallPreferences, hydrateCallPreferences } from "../callPreferences";
-import { startCallHeartbeat } from "../callRejoinStore";
+import { getActiveCallLesson, startCallHeartbeat } from "../callRejoinStore";
 import { reportLiveLessonIncident } from "../reportLiveLessonIncident";
 import { useSocket } from "../../socket/SocketContext";
 
@@ -157,24 +157,27 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
      * re-entry. `setLastInterruptedSession` debounces stale records on
      * its own.
      */
+    const stillLive = !!getActiveCallLesson();
     stopHeartbeatRef.current?.();
-    reportLiveLessonIncident({
-      sessionId: String(lessonId),
-      reason: "drop",
-      message: "Call ended without a clean end — app crash, force-close, or peer drop",
-      role: roleRef.current,
-      socket: socketRef.current,
-    });
-    try {
-      const { setLastInterruptedSession } = require("../callRejoinStore");
-      setLastInterruptedSession({
-        lessonId: String(lessonId),
-        partnerName: peerNameRef.current,
-        endedReason: "drop",
-        endedAt: Date.now(),
+    if (stillLive) {
+      reportLiveLessonIncident({
+        sessionId: String(lessonId),
+        reason: "drop",
+        message: "Call ended without a clean end — app crash, force-close, or peer drop",
+        role: roleRef.current,
+        socket: socketRef.current,
       });
-    } catch {
-      /* noop */
+      try {
+        const { setLastInterruptedSession } = require("../callRejoinStore");
+        setLastInterruptedSession({
+          lessonId: String(lessonId),
+          partnerName: peerNameRef.current,
+          endedReason: "drop",
+          endedAt: Date.now(),
+        });
+      } catch {
+        /* noop */
+      }
     }
     goHome();
   }, [goHome, lessonId]);

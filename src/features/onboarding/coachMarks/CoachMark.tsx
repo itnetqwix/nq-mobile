@@ -22,7 +22,7 @@
  */
 
 import React, { useCallback, useEffect, useRef } from "react";
-import { LayoutChangeEvent, View, type ViewProps } from "react-native";
+import { LayoutChangeEvent, View, type ViewProps, type ViewInstance } from "react-native";
 import { useCoachMarkContext } from "./CoachMarkProvider";
 
 type Props = ViewProps & {
@@ -52,7 +52,7 @@ export function CoachMark({
   ...rest
 }: Props) {
   const { request, suspended } = useCoachMarkContext();
-  const ref = useRef<View | null>(null);
+  const ref = useRef<ViewInstance | null>(null);
   const submittedRef = useRef(false);
 
   const submit = useCallback(() => {

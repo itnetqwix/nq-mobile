@@ -108,7 +108,7 @@ export function ScheduleStepDateTime({
     [selectedDate, traineeTz]
   );
 
-  const [calendarMonth, setCalendarMonth] = useState(() => selectedDay.startOf("month"));
+  const [calendarMonth, setCalendarMonth] = useState<DateTime>(() => selectedDay.startOf("month"));
 
   useEffect(() => {
     const month = selectedDay.startOf("month");

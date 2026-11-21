@@ -2,12 +2,12 @@ import { useMutation } from "@tanstack/react-query";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
-  NativeSyntheticEvent,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
-  TextInputKeyPressEventData,
+  type TextInputInstance,
+  type TextInputKeyPressEvent,
   View,
 } from "react-native";
 import { useLoader } from "../../../components/brand/LoaderProvider";
@@ -40,7 +40,7 @@ export function MagicLinkVerifyScreen({
   const c = useThemeColors();
   const { completeSessionFromTokens } = useAuth();
   const { showLoader, hideLoader } = useLoader();
-  const inputs = useRef<Array<TextInput | null>>([]);
+  const inputs = useRef<Array<TextInputInstance | null>>([]);
   const [digits, setDigits] = useState<string[]>(() =>
     Array.from({ length: CODE_LENGTH }, () => "")
   );
@@ -124,7 +124,7 @@ export function MagicLinkVerifyScreen({
 
   const handleKey = (
     index: number,
-    e: NativeSyntheticEvent<TextInputKeyPressEventData>
+    e: TextInputKeyPressEvent
   ) => {
     if (e.nativeEvent.key === "Backspace" && !digits[index] && index > 0) {
       inputs.current[index - 1]?.focus();

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { View, type ViewInstance } from "react-native";
 import type { MediaStream } from "react-native-webrtc";
 
 import {
@@ -88,7 +88,7 @@ export function useMeetingScreenshotGlue(args: {
   } = args;
 
   const burnInHostRef = useRef<AnnotationBurnInHostHandle>(null);
-  const liveCaptureRef = useRef<View>(null);
+  const liveCaptureRef = useRef<ViewInstance>(null);
   const annotationCaptureContextRef = useRef({
     hasClipStage: false,
     inLiveFocus: false,

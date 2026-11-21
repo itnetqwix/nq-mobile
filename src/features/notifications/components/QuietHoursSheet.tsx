@@ -232,7 +232,7 @@ function useQuietHoursStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       backdrop: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: palette.scrim,
       },
       sheet: {

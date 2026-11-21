@@ -50,13 +50,22 @@ describe("rejoin window", () => {
     expect(getLastInterruptedSession()).toBeNull();
   });
 
-  it("promotes a heartbeat left by a killed app 20 minutes into the lesson", async () => {
+  it("promotes a heartbeat left by a killed app seconds ago", async () => {
     await AsyncStorage.setItem(
       "@netqwix:call.activeHeartbeat",
-      JSON.stringify({ lessonId: "killed", updatedAt: Date.now() - 20 * 60 * 1000 })
+      JSON.stringify({ lessonId: "killed", updatedAt: Date.now() - 20 * 1000 })
     );
     await bootstrapCallRejoinStore();
     expect(getLastInterruptedSession()?.lessonId).toBe("killed");
+  });
+
+  it("does not treat a 20-minute-old leftover heartbeat as a crash", async () => {
+    await AsyncStorage.setItem(
+      "@netqwix:call.activeHeartbeat",
+      JSON.stringify({ lessonId: "stale", updatedAt: Date.now() - 20 * 60 * 1000 })
+    );
+    await bootstrapCallRejoinStore();
+    expect(getLastInterruptedSession()?.lessonId).not.toBe("stale");
   });
 });
 

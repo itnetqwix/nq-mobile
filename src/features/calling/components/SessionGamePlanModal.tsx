@@ -18,6 +18,7 @@ import {
   TextInput,
   TouchableWithoutFeedback,
   View,
+  type ViewInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -146,7 +147,7 @@ export function SessionGamePlanModal({
   const overlay = useOverlaySheetStyles();
   const insets = useSafeAreaInsets();
   const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
-  const rootRef = useRef<View>(null);
+  const rootRef = useRef<ViewInstance>(null);
   const { overlap, onLayout } = useAndroidKeyboardOverlap(rootRef);
   // Animate the footer up/down with the keyboard instead of snapping.
   useEffect(() => {

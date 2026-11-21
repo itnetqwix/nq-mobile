@@ -77,7 +77,7 @@ function useStyles() {
   return useThemedStyles(() =>
     StyleSheet.create({
       overlayMinimal: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: "rgba(0,0,0,0.42)",
@@ -89,7 +89,7 @@ function useStyles() {
         fontWeight: "600",
       },
       overlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: "rgba(0,0,0,0.35)",

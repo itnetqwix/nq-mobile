@@ -49,7 +49,7 @@ export function useInCallPermissions(enabled: boolean) {
     }
     void probe();
     const sub = AppState.addEventListener("change", (next: AppStateStatus) => {
-      if (appState.current.match(/inactive|background/) && next === "active") {
+      if (appState.current?.match(/inactive|background/) && next === "active") {
         void probe();
       }
       appState.current = next;

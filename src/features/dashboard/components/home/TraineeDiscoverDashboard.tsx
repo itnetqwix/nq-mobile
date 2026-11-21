@@ -11,6 +11,8 @@ import {
   type NativeSyntheticEvent,
   type StyleProp,
   type ViewStyle,
+  type ScrollViewInstance,
+  type ViewInstance,
 } from "react-native";
 import { haptics } from "../../../../lib/haptics";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -152,9 +154,9 @@ export function TraineeDiscoverDashboard({
   const [browseFilters, setBrowseFilters] = useState<TrainerBrowseFilters>(DEFAULT_BROWSE_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(TRAINEE_COACH_PREVIEW_COUNT);
-  const homeScrollRef = useRef<ScrollView>(null);
-  const scrollContentRef = useRef<View>(null);
-  const trainersSectionRef = useRef<View>(null);
+  const homeScrollRef = useRef<ScrollViewInstance>(null);
+  const scrollContentRef = useRef<ViewInstance>(null);
+  const trainersSectionRef = useRef<ViewInstance>(null);
   const trainersYRef = useRef(0);
 
   const scrollToTrainersList = useCallback(() => {

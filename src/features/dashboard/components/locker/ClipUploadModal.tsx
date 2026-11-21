@@ -2,7 +2,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountType, canReceiveClipUploads } from "../../../../constants/accountType";
@@ -201,9 +201,9 @@ export function ClipUploadModal({
   const [batchCategoryOpen, setBatchCategoryOpen] = useState<Record<string, boolean>>({});
   const [batchSubcategoryOpen, setBatchSubcategoryOpen] = useState<Record<string, boolean>>({});
   const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
-  const rootRef = useRef<View>(null);
+  const rootRef = useRef<ViewInstance>(null);
   const { overlap, onLayout } = useAndroidKeyboardOverlap(rootRef);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [emailPanelY, setEmailPanelY] = useState(0);
 
   /** Editable session list so multi-select clips can be removed one-by-one. */

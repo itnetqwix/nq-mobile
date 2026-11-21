@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
   },
   takeoverBtnText: { color: meetingTheme.text, fontSize: 13, fontWeight: "700" },
   departureWaitOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 80,
     justifyContent: "center",
     alignItems: "center",

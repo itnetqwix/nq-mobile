@@ -231,7 +231,7 @@ export function useChatRoomStyles() {
   },
   fileName: { ...typography.bodyMd, color: themeColors.text, flexShrink: 1 },
   videoPlaceholder: { flex: 1, backgroundColor: "rgba(0,0,0,0.1)", alignItems: "center", justifyContent: "center" },
-  playOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+  playOverlay: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   emojiTray: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: themeColors.border,
@@ -332,7 +332,7 @@ export function useChatRoomStyles() {
   recordLabel: { fontSize: 13, color: themeColors.textMuted },
   recordCancel: { padding: 6 },
   recordSend: { width: 40, height: 40, borderRadius: 20, backgroundColor: themeColors.brandNavy, alignItems: "center", justifyContent: "center" },
-  uploadingOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.3)", alignItems: "center", justifyContent: "center" },
+  uploadingOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.3)", alignItems: "center", justifyContent: "center" },
   uploadingCard: {
     backgroundColor: themeColors.surfaceElevated,
     borderRadius: 16,

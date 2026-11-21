@@ -7,7 +7,8 @@ import { Image } from "expo-image";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import type { WebViewMessageEvent } from "react-native-webview";
+import { TypedWebView, type WebViewHandle } from "../../../../components/media/TypedWebView";
 import { Skeleton } from "../../../../components/ui";
 import { useThemeColors } from "../../../../theme";
 import { resolvePdfForViewing } from "../../../../lib/resolvePdfForViewing";
@@ -66,7 +67,7 @@ const PAGE1_HTML = `<!DOCTYPE html>
 </script>
 </body></html>`;
 
-function injectPdf(web: WebView, base64: string) {
+function injectPdf(web: WebViewHandle, base64: string) {
   const CHUNK = 400_000;
   const chunks: string[] = [];
   for (let i = 0; i < base64.length; i += CHUNK) chunks.push(base64.slice(i, i + CHUNK));
@@ -98,7 +99,7 @@ async function resolvePdfThumbSource(pdfSource?: string, sessionId?: string): Pr
 }
 
 function PdfPageCapture({ pdfSource, sessionId, cacheKey, onDone }: PdfCaptureProps) {
-  const webRef = useRef<WebView>(null);
+  const webRef = useRef<WebViewHandle>(null);
   const done = useRef(false);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
@@ -175,7 +176,7 @@ function PdfPageCapture({ pdfSource, sessionId, cacheKey, onDone }: PdfCapturePr
 
   return (
     <View style={styles.offscreen} pointerEvents="none">
-      <WebView
+      <TypedWebView
         ref={webRef}
         source={{ html: PAGE1_HTML, baseUrl: "https://cdnjs.cloudflare.com/" }}
         originWhitelist={["*"]}

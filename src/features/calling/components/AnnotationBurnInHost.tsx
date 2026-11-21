@@ -10,7 +10,7 @@ import React, {
   useState,
   type Ref,
 } from "react";
-import { Image, View } from "react-native";
+import { Image, View, type ViewInstance } from "react-native";
 import { captureRef as captureViewToImage } from "react-native-view-shot";
 
 import { composeAnnotationBurnInJpeg } from "../annotationBurnInCompose";
@@ -52,7 +52,7 @@ function delay(ms: number) {
 
 /** React 19: ref is a normal prop — avoids forwardRef arity warnings. */
 export function AnnotationBurnInHost({ ref }: Props) {
-  const captureRefView = useRef<View>(null);
+  const captureRefView = useRef<ViewInstance>(null);
   const [job, setJob] = useState<BurnState | null>(null);
   const jobRef = useRef<BurnState | null>(null);
   const resolverRef = useRef<((uri: string | null) => void) | null>(null);

@@ -72,7 +72,7 @@ export function NetQwixLoader({
         backgroundColor: "transparent",
       },
       overlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor:
@@ -84,7 +84,7 @@ export function NetQwixLoader({
         zIndex: 999,
       },
       scrim: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: scrimColor,
       },
       centerStack: {

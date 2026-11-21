@@ -605,7 +605,7 @@ export function InstantLessonProvider({
       void startRinging();
     };
 
-    syncRing(AppState.currentState);
+    syncRing(AppState.currentState ?? "active");
     const sub = AppState.addEventListener("change", syncRing);
     return () => sub.remove();
   }, [trainerIncoming?.step, trainerIncoming?.minimized, startRinging, stopRinging]);

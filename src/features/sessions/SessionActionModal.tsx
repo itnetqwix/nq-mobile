@@ -860,7 +860,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
     >
       <View style={overlay.backdrop}>
         <Pressable
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityLabel={t("sessions.actionModal.closeA11y")}
         />

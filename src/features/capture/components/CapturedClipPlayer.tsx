@@ -77,12 +77,12 @@ export function CapturedClipPlayer({ clip, onDelete, onShare }: Props) {
       },
       video: { width: "100%", height: "100%" },
       scrubPreview: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         zIndex: 3,
         backgroundColor: palette.overlayVideo,
       },
       centerTap: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: palette.mediaScrimLight,

@@ -354,7 +354,7 @@ export function ClipsScreen() {
         borderColor: palette.brandAccent,
       },
       processingOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         alignItems: "center",
         justifyContent: "center",
         padding: 6,

@@ -57,6 +57,8 @@ enum NativeLessonScreenRecorder {
     bitrate: Int,
     fps: Int
   ) throws {
+    // Must wait — fire-and-forget stopCapture left ReplayKit in `isRecording`
+    // and the next startCapture failed with #-5830 (already recording).
     stopQuietly()
     let recorder = RPScreenRecorder.shared()
     guard recorder.isAvailable else {
@@ -84,9 +86,7 @@ enum NativeLessonScreenRecorder {
     // "Recording failed to start" is often transient (a previous capture still
     // tearing down). The consent prompt was already answered, so one quiet retry
     // does not show it again.
-    if let err = startError as NSError?,
-       err.domain == RPRecordingErrorDomain,
-       err.code == RPRecordingErrorCode.failedToStart.rawValue {
+    if let err = startError as NSError?, isTransientStartFailure(err) {
       if recorder.isRecording {
         let done = DispatchSemaphore(value: 0)
         recorder.stopCapture { _ in done.signal() }
@@ -97,8 +97,16 @@ enum NativeLessonScreenRecorder {
     }
 
     if let startError {
-      stopQuietly()
       let ns = startError as NSError
+      // Already capturing: keep that session instead of failing the take.
+      if recorder.isRecording, isAlreadyRecordingError(ns) {
+        writerQueue.sync {
+          accepting = true
+          ownedCapture = true
+        }
+        return
+      }
+      stopQuietly()
       if ns.domain == "NetQwixMeeting", ns.code == 4 { throw startError }
       if ns.domain == RPRecordingErrorDomain,
          ns.code == RPRecordingErrorCode.userDeclined.rawValue {
@@ -115,6 +123,19 @@ enum NativeLessonScreenRecorder {
         userInfo: [NSLocalizedDescriptionKey: "Recording failed to start (\(describe(startError)))"]
       )
     }
+  }
+
+  /// ReplayKit #-5804 failedToStart and #-5830 already-recording.
+  private static func isTransientStartFailure(_ err: NSError) -> Bool {
+    err.domain == RPRecordingErrorDomain && (
+      err.code == RPRecordingErrorCode.failedToStart.rawValue ||
+      isAlreadyRecordingError(err)
+    )
+  }
+
+  private static func isAlreadyRecordingError(_ err: NSError) -> Bool {
+    if err.domain == RPRecordingErrorDomain, err.code == -5830 { return true }
+    return err.localizedDescription.localizedCaseInsensitiveContains("already in recording")
   }
 
   /// Starts ReplayKit and waits for its completion. First use shows the consent
@@ -212,35 +233,21 @@ enum NativeLessonScreenRecorder {
         userInfo: [NSLocalizedDescriptionKey: "No recording file (\(diagnostics))"]
       )
     }
+    // Keep the file even if mic callbacks gapped — silent video beats an empty locker.
     if !micHealthy {
-      try? FileManager.default.removeItem(at: url)
-      throw NSError(
-        domain: "NetQwixMeeting",
-        code: 8,
-        userInfo: [
-          NSLocalizedDescriptionKey:
-            "Microphone capture stopped during recording — incomplete take discarded (\(diagnostics))",
-        ]
-      )
+      NSLog("NQLessonRecorder: mic gap on take, keeping file (%@)", diagnostics)
     }
-    let preMix = AVURLAsset(url: url)
-    if preMix.tracks(withMediaType: .audio).isEmpty {
-      try? FileManager.default.removeItem(at: url)
-      throw NSError(
-        domain: "NetQwixMeeting",
-        code: 7,
-        userInfo: [
-          NSLocalizedDescriptionKey:
-            "No audio captured — video-only take discarded (\(diagnostics))",
-        ]
-      )
-    }
+    // Keep video-only files. Deleting them here left the locker empty
+    // (MOBILE-APPLICATION-16) even when ReplayKit had thousands of frames.
     return mixAudioTracks(url).absoluteString
   }
 
   static func stopQuietly() {
-    if RPScreenRecorder.shared().isRecording {
-      RPScreenRecorder.shared().stopCapture { _ in }
+    let recorder = RPScreenRecorder.shared()
+    if recorder.isRecording {
+      let done = DispatchSemaphore(value: 0)
+      recorder.stopCapture { _ in done.signal() }
+      _ = done.wait(timeout: .now() + 3)
     }
     writerQueue.sync {
       accepting = false

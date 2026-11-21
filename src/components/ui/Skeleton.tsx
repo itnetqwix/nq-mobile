@@ -22,7 +22,7 @@ export function Skeleton({ width = "100%", height = 16, radius = radii.sm, style
         overflow: "hidden",
       },
       shimmer: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: c.skeletonShimmer,
       },
     })

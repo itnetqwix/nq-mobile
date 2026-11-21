@@ -67,7 +67,6 @@ import {
 } from "./scaleRecordingFrames";
 import type { StageFrameCaptureOpts } from "./useMeetingScreenshot";
 import * as FileSystem from "expo-file-system/legacy";
-import * as VideoThumbnails from "expo-video-thumbnails";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { FLAGS, useFeatureFlag } from "../../lib/featureFlags";
 
@@ -83,7 +82,8 @@ async function hasPlayableVideoFile(
   try {
     const info = await FileSystem.getInfoAsync(localUri, { size: true } as any);
     if (!info.exists || !("size" in info) || Number(info.size) < 64) return false;
-    await VideoThumbnails.getThumbnailAsync(localUri, { time: 0, quality: 0.2 });
+    // Size-only: decoding a thumbnail here ran during lesson teardown and
+    // coincided with Hermes OOM (MOBILE-APPLICATION-1).
     return true;
   } catch {
     return false;
@@ -573,7 +573,7 @@ export function useInstantLessonRecording({
     finalizeInFlightRef.current = true;
     setRecordingUiState("finalizing");
     const silent = !!opts?.silent;
-    const reservedTakeIdPromise =
+    const reserveTakeId = () =>
       sessionId && traineeId
         ? reserveRecordingTake({ sessions: sessionId, trainee: traineeId }).catch(
             () => null
@@ -697,30 +697,26 @@ export function useInstantLessonRecording({
                 !fallbackAudioUri ||
                 !(await lessonRecordingFileHasAudio(fallbackAsset.uri))
               ) {
-                void FileSystem.deleteAsync(fallbackAsset.uri, {
-                  idempotent: true,
-                }).catch(() => undefined);
                 recordRecordingFailure({
                   stage: "no_audio_upload",
                   message: "View-shot fallback had no audio track",
                   data: { platform: Platform.OS, frames: frames.length },
                 });
                 setUploadError(
-                  "Recording had no audio and was not saved. Unmute your mic and try Record again."
+                  "This take has no audio. It was still saved — unmute next time."
                 );
                 if (!silent) {
                   Alert.alert(
                     "Recording",
-                    "This take had no audio, so it was not saved. Check your mic and try Record again."
+                    "This take has no audio but was saved to your locker."
                   );
                 }
-                return;
               }
               const uploadPromise = uploadRecordingAsset(
                 fallbackAsset.uri,
                 fallbackAsset.format,
                 durationSeconds,
-                { silent, takeId: await reservedTakeIdPromise }
+                { silent, takeId: await reserveTakeId() }
               ).then(() => undefined);
               uploadInFlightRef.current = uploadPromise;
               void uploadPromise.finally(() => {
@@ -791,32 +787,25 @@ export function useInstantLessonRecording({
             return { ...size, device_class: deviceClass };
           })();
         captureMetaRef.current = meta;
-        if (!(await lessonRecordingFileHasAudio(nativeUri))) {
-          void FileSystem.deleteAsync(
-            nativeUri.startsWith("file://") ? nativeUri : nativeUri,
-            { idempotent: true }
-          ).catch(() => undefined);
+        const hasAudio = await lessonRecordingFileHasAudio(nativeUri);
+        if (!hasAudio) {
           recordRecordingFailure({
             stage: "no_audio_upload",
-            message: "Native recorder produced a video-only file",
+            message: "Native recorder produced a video-only file; uploading anyway",
             data: { platform: Platform.OS },
           });
-          setUploadError(
-            "Recording had no audio and was not saved. Unmute your mic and try Record again."
-          );
           if (!silent) {
             Alert.alert(
               "Recording",
-              "This take had no audio, so it was not saved. Check your mic and try Record again."
+              "This take has no microphone audio. The video was still saved."
             );
           }
-          return;
         }
         const uploadPromise = uploadRecordingAsset(
           nativeUri,
           "mp4",
           durationSeconds,
-          { silent, takeId: await reservedTakeIdPromise }
+          { silent, takeId: await reserveTakeId() }
         ).then(() => undefined);
         uploadInFlightRef.current = uploadPromise;
         void uploadPromise.finally(() => {
@@ -891,24 +880,20 @@ export function useInstantLessonRecording({
         !audioUri ||
         !(await lessonRecordingFileHasAudio(asset.uri))
       ) {
-        void FileSystem.deleteAsync(asset.uri, { idempotent: true }).catch(
-          () => undefined
-        );
         recordRecordingFailure({
           stage: "no_audio_upload",
           message: "View-shot mux had no audio track",
           data: { platform: Platform.OS, frames: frames.length },
         });
         setUploadError(
-          "Recording had no audio and was not saved. Unmute your mic and try Record again."
+          "This take has no audio. It was still saved — unmute next time."
         );
         if (!silent) {
           Alert.alert(
             "Recording",
-            "This take had no audio, so it was not saved. Check your mic and try Record again."
+            "This take has no audio but was saved to your locker."
           );
         }
-        return;
       }
       // eslint-disable-next-line no-console
       console.warn("[recording] upload start", { format: asset.format });
@@ -916,7 +901,7 @@ export function useInstantLessonRecording({
         asset.uri,
         asset.format,
         durationSeconds,
-        { silent, takeId: await reservedTakeIdPromise }
+        { silent, takeId: await reserveTakeId() }
       ).then(() => undefined);
       uploadInFlightRef.current = uploadPromise;
       void uploadPromise.finally(() => {
@@ -1232,33 +1217,9 @@ export function useInstantLessonRecording({
           nativeRecordActiveRef.current = true;
           captureModeRef.current = "native_screen";
           setCaptureMode("native_screen");
-          // Android keeps a lightweight view-shot fallback in case native capture
-          // stops without producing a finalized file. iOS does not: a live WebRTC
-          // view screenshots blank every time ("captures keep coming back blank"),
-          // so the fallback could never produce a usable take, while its JPEG
-          // encode/decode and the mic recorder (RecordingDisabledException while the
-          // call owns the audio session) competed with ReplayKit and the clip
-          // players for memory in the same seconds the app crashed.
-          if (Platform.OS !== "ios") {
-            startStageSamplerIfNeeded(size.fps, { safetyNet: true });
-            // Safety-net mic capture: native screen-record already captures its
-            // own audio, so this handle sits unused unless stopNativeLessonRecord()
-            // fails to return a file — then the frame-based fallback below needs
-            // an audio track instead of silently shipping a silent video.
-            try {
-              const audioStart = await startInstantLessonAudioCapture();
-              if (audioStart.ok) {
-                if (nativeRecordActiveRef.current) {
-                  captureRef.current = audioStart.handle;
-                } else {
-                  // Recording was stopped before mic capture finished starting.
-                  void audioStart.handle.stop().catch(() => undefined);
-                }
-              }
-            } catch {
-              // Best-effort only; native recording proceeds regardless.
-            }
-          }
+          // No view-shot/mic safety net while native screen-record is live:
+          // JPEG + extra AudioRecord + ReplayKit/MediaProjection + two clip
+          // players is the Hermes OOM / SIGABRT pattern (MOBILE-APPLICATION-13).
           const now = Date.now();
           captureStartedAtRef.current = now;
           accumulatedMsRef.current = 0;

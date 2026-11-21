@@ -5,6 +5,7 @@ import {
   View,
   type StyleProp,
   type ViewStyle,
+  type ViewInstance,
 } from "react-native";
 
 import { AnnotationLayer } from "../annotation";
@@ -34,7 +35,7 @@ export type MeetingClipAnnotationStageProps = {
   /** Screenshot only — session recording keeps clip timeline/zoom usable. */
   hideCaptureChrome: boolean;
   compositeFrameUris: string[] | null | undefined;
-  compositeHostRef: React.RefObject<View | null> | any;
+  compositeHostRef: React.RefObject<ViewInstance | null> | any;
   onCompositeFramesReady: ((...args: any[]) => void) | undefined;
   burnInHostRef: React.RefObject<AnnotationBurnInHostHandle | null>;
   screenshotLiveStream: MediaStream | null;
@@ -51,7 +52,7 @@ export type MeetingClipAnnotationStageProps = {
   activePaneIndex: 0 | 1;
   annotationArmed: boolean;
   annotationToolbarOpen: boolean;
-  captureTargetRef: React.RefObject<View | null> | any;
+  captureTargetRef: React.RefObject<ViewInstance | null> | any;
   focusedIsRemote: boolean;
   focusedIsLocal: boolean;
   peerUser: any;

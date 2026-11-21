@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { Keyboard, Platform, type View } from "react-native";
+import { Keyboard, Platform, type View, type ViewInstance } from "react-native";
 
 /**
  * How many px of `containerRef` the Android keyboard currently covers.
@@ -11,7 +11,7 @@ import { Keyboard, Platform, type View } from "react-native";
  * `keyboardVerticalOffset` has to be guessed and is wrong inside a pageSheet (the sheet starts
  * ~130pt below the screen top), which left footer buttons hidden behind the keyboard.
  */
-export function useAndroidKeyboardOverlap(containerRef: RefObject<View | null>) {
+export function useAndroidKeyboardOverlap(containerRef: RefObject<ViewInstance | null>) {
   const [overlap, setOverlap] = useState(0);
   const keyboardTopRef = useRef<number | null>(null);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

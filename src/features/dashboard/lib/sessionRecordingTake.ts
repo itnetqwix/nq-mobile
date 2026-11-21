@@ -15,6 +15,7 @@ export type ViewerRecordingTake = {
   is_merged?: boolean;
   is_share_alias?: boolean;
   failed_reason?: string | null;
+  has_audio?: boolean | null;
   capture_mode?: string | null;
   duration_seconds?: number | null;
   /** Quality labels only (e.g. "720p") — no S3 keys, see sessionRecordingPrivacy.ts. */
@@ -115,5 +116,15 @@ export function recordingStatusLabel(take: ViewerRecordingTake | null): string {
   const status = String(take?.status || "");
   if (status === "processing" || status === "uploading") return "Processing";
   if (status === "failed") return "Failed";
+  if (take?.has_audio === false) return "Video (no audio)";
   return "Video";
+}
+
+export function recordingFailureHint(
+  take: ViewerRecordingTake | null | undefined
+): string | null {
+  if (take?.has_audio === false && String(take?.status || "") === "ready") {
+    return "This take has no audio. Unmute next time to capture sound.";
+  }
+  return null;
 }

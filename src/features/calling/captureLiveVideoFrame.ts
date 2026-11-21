@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { Platform } from "react-native";
+import { Platform, type ViewInstance } from "react-native";
 import { captureRef } from "react-native-view-shot";
 import type { View } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
@@ -53,7 +53,7 @@ export function isMediaStreamVideoReady(stream: MediaStream | null | undefined):
 }
 
 async function tryCaptureRef(
-  ref: RefObject<View | null>,
+  ref: RefObject<ViewInstance | null>,
   options: Record<string, unknown>
 ): Promise<string | null> {
   if (!ref.current) return null;
@@ -83,7 +83,7 @@ async function tryCaptureRef(
  * minimal settle; bail as soon as a non-blank frame lands.
  */
 export async function captureLiveVideoFrame(
-  ref: RefObject<View | null>,
+  ref: RefObject<ViewInstance | null>,
   options?: { maxAttempts?: number; settleMs?: number }
 ): Promise<string | null> {
   return withLessonCaptureInsecure(async () => {

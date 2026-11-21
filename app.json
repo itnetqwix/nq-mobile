@@ -7,13 +7,6 @@
     "orientation": "portrait",
     "icon": "./assets/app-icon.png",
     "userInterfaceStyle": "automatic",
-    "jsEngine": "hermes",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/netqwix_logo-fulll.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#E8F1FF"
-    },
     "ios": {
       "icon": "./assets/app-icon.png",
       "supportsTablet": true,
@@ -51,13 +44,10 @@
     "android": {
       "versionCode": 1,
       "softwareKeyboardLayoutMode": "resize",
-      "supportsPictureInPicture": true,
-      "usesCleartextTraffic": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#000080"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.CAMERA",
@@ -178,7 +168,9 @@
           "iosActivationRules": {
             "NSExtensionActivationSupportsMovieWithMaxCount": 5
           },
-          "androidIntentFilters": ["video/*"]
+          "androidIntentFilters": [
+            "video/*"
+          ]
         }
       ],
       "expo-video",

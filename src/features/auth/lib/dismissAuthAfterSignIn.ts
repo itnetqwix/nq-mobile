@@ -1,9 +1,11 @@
+import type { NavigationState, PartialState } from "@react-navigation/native";
 import { navigationRef } from "../../../navigation/navigationRef";
 import { navigateHomeDashboard } from "../../../navigation/navigateHomeDashboard";
 
 type ParentNav = {
   canGoBack?: () => boolean;
   goBack?: () => void;
+  getState?: () => NavigationState | PartialState<NavigationState> | undefined;
 };
 
 /**
@@ -14,7 +16,7 @@ export function dismissAuthAfterSignIn(navigation: {
   getParent?: () => ParentNav | undefined;
   canGoBack?: () => boolean;
   goBack?: () => void;
-  getState?: () => unknown;
+  getState?: () => NavigationState | PartialState<NavigationState> | undefined;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   dispatch?: (action: any) => void;
 }): void {

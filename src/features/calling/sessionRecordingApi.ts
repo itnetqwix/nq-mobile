@@ -130,7 +130,7 @@ export async function uploadSessionRecordingMultipart(opts: {
     const handle = source.open();
     try {
       handle.offset = start;
-      partFile.write(handle.readBytes(end - start));
+      partFile.write(await handle.readBytes(end - start));
     } finally {
       handle.close();
     }

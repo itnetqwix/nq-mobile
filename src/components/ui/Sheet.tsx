@@ -90,7 +90,7 @@ export function Sheet({
 
   const styles = useThemedStyles((c) =>
     StyleSheet.create({
-      backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: c.scrim },
+      backdrop: { ...StyleSheet.absoluteFill, backgroundColor: c.scrim },
       root: { flex: 1, justifyContent: "flex-end" },
       sheet: {
         backgroundColor: c.surfaceElevated,

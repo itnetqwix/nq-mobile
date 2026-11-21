@@ -111,7 +111,7 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
       },
       methodsText: { ...typography.caption, color: palette.textMuted, flex: 1 },
       overlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: `${palette.background}E8`,
         alignItems: "center",
         justifyContent: "center",

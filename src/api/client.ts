@@ -22,6 +22,7 @@ import {
   getAuthAxiosMeta,
   isAuthCredentialExchangePath,
   isAuthNoSignOutPath,
+  isCloudflareEdgeStatus,
   isSoft401Path,
 } from "./axiosAuthMeta";
 import { isInAuthGracePeriod } from "../lib/auth/authSessionGuard";
@@ -146,11 +147,20 @@ apiClient.interceptors.response.use(
   async (error) => {
     logHttpErrorDebug(error);
     const config = error?.config as InternalAxiosRequestConfig | undefined;
-    if (config && error?.response?.status !== 401) {
+    const meta = config ? getAuthAxiosMeta(config) : {};
+    const status = error?.response?.status;
+
+    if (config && isCloudflareEdgeStatus(status) && !meta._edgeRetried) {
+      meta._edgeRetried = true;
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      return apiClient.request(config);
+    }
+
+    if (config && status !== 401) {
       recordApiFailure({
         method: (config.method ?? "get").toUpperCase(),
         url: config.url ?? "",
-        status: error?.response?.status,
+        status,
         requestId:
           (error?.response?.headers?.["x-request-id"] as string | undefined) ??
           (config.headers?.["X-Request-Id"] as string | undefined),
@@ -162,8 +172,6 @@ apiClient.interceptors.response.use(
               : undefined,
       });
     }
-    const meta = config ? getAuthAxiosMeta(config) : {};
-    const status = error?.response?.status;
 
     if (status === 401 && config) {
       error.isUnauthorized = true;

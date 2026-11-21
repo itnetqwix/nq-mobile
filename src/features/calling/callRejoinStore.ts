@@ -27,6 +27,7 @@ type HeartbeatRecord = {
   context?: LiveLessonCrashContext;
 };
 
+let stopActiveHeartbeat: (() => void) | null = null;
 let state: LastInterruptedSession | null = null;
 const listeners = new Set<() => void>();
 const activeLessonListeners = new Set<() => void>();
@@ -80,10 +81,17 @@ export async function bootstrapCallRejoinStore() {
     if (!heartbeatRaw) return;
     const heartbeat = JSON.parse(heartbeatRaw) as HeartbeatRecord | null;
     await AsyncStorage.removeItem(HEARTBEAT_KEY);
+    if (!heartbeat) return;
+    const ageMs = Date.now() - (heartbeat.updatedAt ?? 0);
+    // A heartbeat older than 2 minutes on a cold start is almost always a
+    // leftover from post-call (lesson already over). Real mid-call kills
+    // rewrite every 15s, so age is small.
+    const HEARTBEAT_CRASH_MAX_AGE_MS = 2 * 60 * 1000;
     if (
       heartbeat &&
       typeof heartbeat.lessonId === "string" &&
-      Date.now() - (heartbeat.updatedAt ?? 0) < STALE_AFTER_MS
+      ageMs >= 0 &&
+      ageMs < HEARTBEAT_CRASH_MAX_AGE_MS
     ) {
       setLastInterruptedSession({
         lessonId: heartbeat.lessonId,
@@ -141,7 +149,13 @@ export function useActiveCallLesson(): {
   );
 }
 
+/** Lesson timer ended or post-call started — do not leave a heartbeat for the next launch. */
+export function stopCallHeartbeat(): void {
+  stopActiveHeartbeat?.();
+}
+
 export function startCallHeartbeat(lessonId: string, partnerName?: string) {
+  stopActiveHeartbeat?.();
   let stopped = false;
   /**
    * AsyncStorage writes can outlive the screen that started them. Serialize
@@ -171,9 +185,10 @@ export function startCallHeartbeat(lessonId: string, partnerName?: string) {
   };
   write();
   const interval = setInterval(write, HEARTBEAT_INTERVAL_MS);
-  return function stopCallHeartbeat() {
+  const stop = function stopCallHeartbeatInner() {
     if (stopped) return;
     stopped = true;
+    if (stopActiveHeartbeat === stop) stopActiveHeartbeat = null;
     if (activeLesson?.lessonId === lessonId) {
       activeLesson = null;
       notifyActiveLesson();
@@ -186,6 +201,8 @@ export function startCallHeartbeat(lessonId: string, partnerName?: string) {
         /* cleanup is best-effort */
       });
   };
+  stopActiveHeartbeat = stop;
+  return stop;
 }
 
 export function setLastInterruptedSession(

@@ -5,6 +5,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type ViewInstance,
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -116,7 +117,7 @@ export function ClipPlaybackControls({
     progressSeconds >= durationSeconds - 0.25;
   const trackWidthRef = useRef(1);
   const trackPageXRef = useRef(0);
-  const trackRef = useRef<View>(null);
+  const trackRef = useRef<ViewInstance>(null);
   const [trackWidthPx, setTrackWidthPx] = useState(1);
   const [scrubbing, setScrubbing] = useState(false);
   /** Label/a11y only — not updated per pan move (that was the re-render storm). */
@@ -698,7 +699,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   trackCenter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: "center",
   },
   track: {

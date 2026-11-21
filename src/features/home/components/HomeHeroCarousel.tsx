@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 import { HeroCarouselSkeleton, ImageWithSkeleton } from "../../../components/ui";
 import { useContentWidth } from "../../../lib/layout";
@@ -187,7 +188,7 @@ export function HomeHeroCarousel({ guest, onDeepLink, contentWidth }: Props) {
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [page, setPage] = useState(0);
   const [paused, setPaused] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const userDragging = useRef(false);
 
   useEffect(() => {
@@ -365,12 +366,12 @@ function useHeroStyles() {
         ...themedShadow("md", isDark),
       },
       cardImage: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         width: "100%",
         height: "100%",
       },
       cardOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         justifyContent: "flex-end",
         padding: space.md,
         backgroundColor: palette.mediaScrim,

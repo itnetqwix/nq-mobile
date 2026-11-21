@@ -17,6 +17,7 @@ import {
   type ModalProps,
   type StyleProp,
   type ViewStyle,
+  type ViewInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -59,7 +60,7 @@ export function KeyboardFormModal({
   const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
   const isPageSheet = presentationStyle === "pageSheet";
   const bottomPad = scrollBottomPadding ?? (footer ? space.md : insets.bottom + space.md);
-  const rootRef = useRef<View>(null);
+  const rootRef = useRef<ViewInstance>(null);
   const { overlap, onLayout } = useAndroidKeyboardOverlap(rootRef);
   const lift = keyboardFooterLift({
     platform: Platform.OS,

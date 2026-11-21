@@ -282,11 +282,11 @@ function useGuestTabGateStyles() {
     StyleSheet.create({
       root: { flex: 1, backgroundColor: palette.background },
       mockLayer: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         opacity: 0.35,
       },
       scrim: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         opacity: 0.62,
         backgroundColor: palette.background,
       },

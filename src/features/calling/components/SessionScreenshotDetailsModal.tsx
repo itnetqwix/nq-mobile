@@ -8,6 +8,7 @@ import {
   Text,
   View,
   type TextInput,
+  type TextInputInstance,
 } from "react-native";
 
 import {
@@ -95,7 +96,7 @@ export function SessionScreenshotDetailsModal({
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const { keyboardOpen } = useKeyboardSheetInsets();
-  const notesRef = useRef<TextInput>(null);
+  const notesRef = useRef<TextInputInstance>(null);
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       header: {

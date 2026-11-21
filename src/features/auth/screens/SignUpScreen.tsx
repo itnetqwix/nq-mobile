@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View, type TextInputInstance } from "react-native";
 import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import {
   Avatar,
@@ -239,9 +239,9 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
 
   const categories = categoriesQuery.data ?? [];
   const [submitting, setSubmitting] = useState(false);
-  const emailRef = useRef<TextInput>(null);
-  const newPasswordRef = useRef<TextInput>(null);
-  const confirmPasswordRef = useRef<TextInput>(null);
+  const emailRef = useRef<TextInputInstance>(null);
+  const newPasswordRef = useRef<TextInputInstance>(null);
+  const confirmPasswordRef = useRef<TextInputInstance>(null);
 
   const visibleSteps = useMemo(() => {
     const base = isSsoSignup ? STEP_ORDER.filter((s) => s !== "password") : STEP_ORDER;

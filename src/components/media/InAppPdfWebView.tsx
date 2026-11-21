@@ -12,7 +12,8 @@ import React, {
   useState,
 } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import type { WebViewMessageEvent } from "react-native-webview";
+import { TypedWebView, type WebViewHandle } from "./TypedWebView";
 
 import { buildPdfJsViewerHtml } from "../../lib/pdfJsViewerHtml";
 
@@ -38,7 +39,7 @@ export function InAppPdfWebView({ fileUri, onReady, onError }: Props) {
   const [base64, setBase64] = useState<string | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const [shellReady, setShellReady] = useState(false);
-  const webRef = useRef<WebView>(null);
+  const webRef = useRef<WebViewHandle>(null);
   const onReadyRef = useRef(onReady);
   const onErrorRef = useRef(onError);
   const settledRef = useRef(false);
@@ -147,7 +148,7 @@ export function InAppPdfWebView({ fileUri, onReady, onError }: Props) {
   }
 
   return (
-    <WebView
+    <TypedWebView
       ref={webRef}
       source={{
         html: shellHtml,

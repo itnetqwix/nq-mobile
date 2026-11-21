@@ -3,13 +3,13 @@ import { Skia, type SkPath } from "@shopify/react-native-skia";
 import type { AnnotationShapeKind, AnnotationTool, LayerPoint } from "./types";
 
 export function freehandPathFromPoints(points: LayerPoint[]): SkPath {
-  const path = Skia.Path.Make();
-  if (points.length === 0) return path;
+  const path = Skia.PathBuilder.Make();
+  if (points.length === 0) return path.build();
   path.moveTo(points[0].x, points[0].y);
   for (let i = 1; i < points.length; i++) {
     path.lineTo(points[i].x, points[i].y);
   }
-  return path;
+  return path.build();
 }
 
 export function shapePath(
@@ -19,7 +19,7 @@ export function shapePath(
   x1: number,
   y1: number
 ): SkPath {
-  const path = Skia.Path.Make();
+  const path = Skia.PathBuilder.Make();
   const left = Math.min(x0, x1);
   const top = Math.min(y0, y1);
   const w = Math.abs(x1 - x0);
@@ -41,17 +41,17 @@ export function shapePath(
         y1 - head * Math.sin(angle + Math.PI / 6)
       );
     }
-    return path;
+    return path.build();
   }
   if (tool === "rect") {
     path.addRect({ x: left, y: top, width: w, height: h });
-    return path;
+    return path.build();
   }
   if (tool === "circle") {
     path.addOval({ x: left, y: top, width: w, height: h });
-    return path;
+    return path.build();
   }
-  return path;
+  return path.build();
 }
 
 export function annotationStrokePath(

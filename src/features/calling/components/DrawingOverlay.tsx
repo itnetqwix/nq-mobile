@@ -74,7 +74,7 @@ type Props = {
 };
 
 function shapePath(tool: AnnotationTool, x0: number, y0: number, x1: number, y1: number): SkPath {
-  const path = Skia.Path.Make();
+  const path = Skia.PathBuilder.Make();
   const left = Math.min(x0, x1);
   const top = Math.min(y0, y1);
   const w = Math.abs(x1 - x0);
@@ -96,17 +96,17 @@ function shapePath(tool: AnnotationTool, x0: number, y0: number, x1: number, y1:
         y1 - head * Math.sin(angle + Math.PI / 6)
       );
     }
-    return path;
+    return path.build();
   }
   if (tool === "rect") {
     path.addRect({ x: left, y: top, width: w, height: h });
-    return path;
+    return path.build();
   }
   if (tool === "circle") {
     path.addOval({ x: left, y: top, width: w, height: h });
-    return path;
+    return path.build();
   }
-  return path;
+  return path.build();
 }
 
 function shapePoints(tool: AnnotationTool, x0: number, y0: number, x1: number, y1: number): StrokePoint[] {
@@ -129,13 +129,13 @@ function shapePoints(tool: AnnotationTool, x0: number, y0: number, x1: number, y
 }
 
 function pointsToPath(points: StrokePoint[]): SkPath {
-  const path = Skia.Path.Make();
-  if (points.length === 0) return path;
+  const path = Skia.PathBuilder.Make();
+  if (points.length === 0) return path.build();
   path.moveTo(points[0].x, points[0].y);
   for (let i = 1; i < points.length; i++) {
     path.lineTo(points[i].x, points[i].y);
   }
-  return path;
+  return path.build();
 }
 
 function remoteStrokePath(stroke: RemoteStroke): SkPath {
@@ -146,7 +146,7 @@ function remoteStrokePath(stroke: RemoteStroke): SkPath {
     const y0 = bounds.y0;
     const x1 = bounds.x1;
     const y1 = bounds.y1;
-    const path = Skia.Path.Make();
+    const path = Skia.PathBuilder.Make();
     if (kind === "rect") {
       path.addRect({
         x: Math.min(x0, x1),
@@ -154,7 +154,7 @@ function remoteStrokePath(stroke: RemoteStroke): SkPath {
         width: Math.abs(x1 - x0),
         height: Math.abs(y1 - y0),
       });
-      return path;
+      return path.build();
     }
     if (kind === "circle") {
       path.addOval({
@@ -163,7 +163,7 @@ function remoteStrokePath(stroke: RemoteStroke): SkPath {
         width: Math.abs(x1 - x0),
         height: Math.abs(y1 - y0),
       });
-      return path;
+      return path.build();
     }
     if (kind === "line" || kind === "arrow") {
       path.moveTo(x0, y0);
@@ -182,24 +182,24 @@ function remoteStrokePath(stroke: RemoteStroke): SkPath {
           y1 - head * Math.sin(angle + Math.PI / 6)
         );
       }
-      return path;
+      return path.build();
     }
   }
   const path = pointsToPath(stroke.points);
   if (kind === "rect" || kind === "circle") {
-    path.close();
+    return Skia.PathBuilder.MakeFromPath(path).close().build();
   }
   return path;
 }
 
 function freehandPathFromPoints(points: StrokePoint[]): SkPath {
-  const path = Skia.Path.Make();
-  if (points.length === 0) return path;
+  const path = Skia.PathBuilder.Make();
+  if (points.length === 0) return path.build();
   path.moveTo(points[0].x, points[0].y);
   for (let i = 1; i < points.length; i++) {
     path.lineTo(points[i].x, points[i].y);
   }
-  return path;
+  return path.build();
 }
 
 export function DrawingOverlay({

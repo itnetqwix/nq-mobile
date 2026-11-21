@@ -142,7 +142,7 @@ export function CaptureScreen() {
         color: palette.brandTextOn,
       },
       flashOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: "#fff",
         pointerEvents: "none",
       },

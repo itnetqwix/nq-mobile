@@ -33,7 +33,9 @@ export function TrainerOnlinePresenceBridge() {
   const { socket } = useSocket();
   const wantsOnlineRef = useRef(false);
   const graceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+  const appStateRef = useRef<AppStateStatus>(
+    (AppState.currentState ?? "active") as AppStateStatus,
+  );
   const graceSyncRef = useRef(false);
 
   const isTrainer = accountType === AccountType.TRAINER && status === "signedIn";

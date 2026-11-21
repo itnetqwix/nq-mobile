@@ -59,7 +59,7 @@ export function AnnotationLayer({
           width: mediaRect.width,
           height: mediaRect.height,
         }
-      : StyleSheet.absoluteFillObject;
+      : StyleSheet.absoluteFill;
 
   const ready = mediaRect == null || (mediaRect.width > 0 && mediaRect.height > 0);
   if (!ready && !showRemoteLayer) return null;

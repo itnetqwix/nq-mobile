@@ -250,7 +250,7 @@ function useStyles() {
         backgroundColor: palette.surfaceMuted,
       },
       statusOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: "rgba(0,0,0,0.45)",
         borderRadius: radii.md - 2,
         alignItems: "center",

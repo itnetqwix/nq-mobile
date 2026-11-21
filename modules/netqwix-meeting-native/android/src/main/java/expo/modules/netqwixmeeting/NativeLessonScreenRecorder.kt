@@ -235,21 +235,33 @@ class NativeLessonScreenRecorder(
   private fun addTrack(format: MediaFormat, isVideo: Boolean) {
     synchronized(muxLock) {
       if (isVideo && videoTrack < 0) videoTrack = muxer.addTrack(format)
-      if (!isVideo && audioTrack < 0) audioTrack = muxer.addTrack(format)
-      if (!muxerStarted && videoTrack >= 0 && audioTrack >= 0) {
-        muxer.start()
-        muxerStarted = true
-        // Samples before start are dropped — ask for a fresh keyframe.
-        videoCodec.setParameters(Bundle().apply {
-          putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0)
-        })
+      if (!isVideo && audioTrack < 0 && !muxerStarted) {
+        audioTrack = muxer.addTrack(format)
       }
+      maybeStartMuxer()
     }
+  }
+
+  /** Start as soon as both tracks exist, or video-only after 2s if AAC never arrives. */
+  private fun maybeStartMuxer() {
+    if (muxerStarted || videoTrack < 0) return
+    val waited =
+      startElapsedMs > 0L &&
+        SystemClock.elapsedRealtime() - startElapsedMs >= 2_000L
+    if (audioTrack < 0 && !waited) return
+    muxer.start()
+    muxerStarted = true
+    // Samples before start are dropped — ask for a fresh keyframe.
+    videoCodec.setParameters(Bundle().apply {
+      putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0)
+    })
   }
 
   private fun writeSample(isVideo: Boolean, buf: java.nio.ByteBuffer, info: MediaCodec.BufferInfo) {
     synchronized(muxLock) {
+      maybeStartMuxer()
       if (!muxerStarted) return
+      if (!isVideo && audioTrack < 0) return
       if (isVideo) {
         if (!sawVideoKeyFrame) {
           if (info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME == 0) return
@@ -294,24 +306,22 @@ class NativeLessonScreenRecorder(
         muxer.release()
       }
     }
-    if (
-      !ok ||
-      !outputFile.exists() ||
-      outputFile.length() < 64 ||
-      audioTrack < 0
-    ) {
+    if (!ok || !outputFile.exists() || outputFile.length() < 64) {
       outputFile.delete()
-      throw IllegalStateException("No recording captured (missing audio track)")
+      throw IllegalStateException("No recording captured")
+    }
+    // Keep video-only files: muxer started without AAC still has playable H.264.
+    if (audioTrack < 0) {
+      Log.w(tag, "Keep video-only files (${outputFile.length()} bytes)")
     }
     val durationMs = (stoppedMs - startElapsedMs).coerceAtLeast(0)
     if (
       durationMs >= 15_000L &&
       (micHealth.callbacks == 0L || micHealth.worstGapMs >= 8_000L)
     ) {
-      outputFile.delete()
-      throw IllegalStateException(
-        "Microphone capture stopped during recording " +
-          "(callbacks=${micHealth.callbacks}, gapMs=${micHealth.worstGapMs})"
+      Log.w(
+        tag,
+        "mic gap on take, keeping file (callbacks=${micHealth.callbacks}, gapMs=${micHealth.worstGapMs})"
       )
     }
     return outputFile

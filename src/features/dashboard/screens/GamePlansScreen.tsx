@@ -792,7 +792,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                     mode === "recordings"
                       ? {
                           ...getKindMeta(
-                            recordingStatusLabel(take) === "Video" ? "video" : "none",
+                            recordingCardKind(take) === "video" ? "video" : "none",
                             c,
                             t
                           ),

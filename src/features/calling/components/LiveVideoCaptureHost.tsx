@@ -8,7 +8,7 @@
  */
 
 import React from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View, type ViewInstance } from "react-native";
 import { RTCView, type MediaStream } from "react-native-webrtc";
 import { meetingTheme } from "../meetingTheme";
 
@@ -18,7 +18,7 @@ const HOST_HEIGHT = 720;
 
 type Props = {
   stream: MediaStream | null;
-  captureRef: React.RefObject<View | null>;
+  captureRef: React.RefObject<ViewInstance | null>;
   /**
    * OS/third-party capture lock: unmount RTCView entirely. Opacity alone still
    * leaks video into iOS ReplayKit (Metal layers ignore RN opacity overlays).

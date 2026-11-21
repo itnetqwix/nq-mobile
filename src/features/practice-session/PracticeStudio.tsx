@@ -15,6 +15,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type ViewInstance,
 } from "react-native";
 import {
   RTCView,
@@ -132,9 +133,9 @@ export function PracticeStudio({ onExit }: Props) {
   const lockAnchorsRef = useRef<[number, number]>([0, 0]);
 
   const streamRef = useRef<MediaStream | null>(null);
-  const captureTargetRef = useRef<View>(null);
-  const liveCaptureRef = useRef<View>(null);
-  const compositeHostRef = useRef<View>(null);
+  const captureTargetRef = useRef<ViewInstance>(null);
+  const liveCaptureRef = useRef<ViewInstance>(null);
+  const compositeHostRef = useRef<ViewInstance>(null);
   const lastCanvasSizeRef = useRef<CanvasSize>({ width: 1, height: 1 });
   const compositeReadyResolveRef = useRef<(() => void) | null>(null);
   const [compositeFrameUris, setCompositeFrameUris] = useState<string[]>([]);
@@ -1289,7 +1290,7 @@ function useStyles() {
         backgroundColor: meetingTheme.surface,
       },
       cameraOff: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
