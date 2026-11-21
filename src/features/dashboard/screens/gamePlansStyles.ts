@@ -1,7 +1,7 @@
 import { StyleSheet } from "react-native";
 import { radii, shadows, space, typography, useThemedStyles } from "../../../theme";
 
-export const PLAN_HERO_HEIGHT = 152;
+export const PLAN_HERO_HEIGHT = 180;
 
 export function useStyles() {
   return useThemedStyles((palette) =>
@@ -9,8 +9,8 @@ export function useStyles() {
       listHeader: {
         flexDirection: "row",
         alignItems: "center",
-        gap: space.xs,
-        marginBottom: space.sm,
+        gap: space.sm,
+        marginBottom: space.md,
         paddingHorizontal: 2,
       },
       listHeaderText: {
@@ -23,10 +23,10 @@ export function useStyles() {
         gap: space.xs,
         borderWidth: 1,
         borderRadius: radii.md,
-        paddingHorizontal: space.sm,
-        paddingVertical: 8,
-        marginBottom: space.xs,
-        minHeight: 40,
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
+        marginBottom: space.sm,
+        minHeight: 44,
       },
       searchBarActive: {
         borderColor: palette.brandNavy,
@@ -40,15 +40,15 @@ export function useStyles() {
       filterRow: {
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: 6,
-        marginBottom: space.xs,
+        gap: space.sm,
+        marginBottom: space.sm,
       },
       filterChip: {
-        paddingHorizontal: 10,
-        paddingVertical: 6,
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
         borderRadius: radii.pill,
         borderWidth: 1,
-        minHeight: 32,
+        minHeight: 44,
         justifyContent: "center",
       },
       filterChipOn: {
@@ -77,7 +77,7 @@ export function useStyles() {
         textAlign: "center",
       },
       planList: {
-        gap: space.sm,
+        gap: space.md,
       },
       planCard: {
         borderRadius: radii.xl,
@@ -88,8 +88,7 @@ export function useStyles() {
         ...shadows.sm,
       },
       planCardMain: {
-        flexDirection: "row",
-        minHeight: PLAN_HERO_HEIGHT,
+        flexDirection: "column",
       },
       planCardPressed: {
         opacity: 0.94,
@@ -100,11 +99,11 @@ export function useStyles() {
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: palette.border,
         paddingHorizontal: space.md,
-        paddingVertical: space.sm,
+        paddingVertical: space.md,
         backgroundColor: palette.surfaceMuted,
       },
       planHero: {
-        width: 148,
+        width: "100%",
         height: PLAN_HERO_HEIGHT,
         flexShrink: 0,
         position: "relative",
@@ -168,7 +167,7 @@ export function useStyles() {
         flex: 1,
         minWidth: 0,
         padding: space.md,
-        gap: 4,
+        gap: space.sm,
       },
       planTitleRow: {
         flexDirection: "row",
@@ -237,26 +236,26 @@ export function useStyles() {
       peopleRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
-        marginTop: 2,
+        gap: space.sm,
+      },
+      peopleMeta: {
+        flex: 1,
+        minWidth: 0,
+        gap: 2,
       },
       peopleText: {
         ...typography.label,
         color: palette.text,
-        flexShrink: 1,
       },
       peopleDate: {
         ...typography.caption,
         color: palette.textMuted,
-        marginLeft: "auto",
-        flexShrink: 0,
       },
       chipRow: {
         flexDirection: "row",
         alignItems: "center",
         flexWrap: "wrap",
-        gap: 6,
-        marginTop: 8,
+        gap: space.sm,
       },
       processingChip: {
         flexDirection: "row",
@@ -274,13 +273,13 @@ export function useStyles() {
         flexWrap: "wrap",
         alignItems: "center",
         columnGap: space.md,
-        rowGap: 4,
+        rowGap: space.sm,
       },
       shareLink: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 4,
-        minHeight: 32,
+        gap: space.xs,
+        minHeight: 44,
       },
       shareLinkText: {
         ...typography.labelStrong,

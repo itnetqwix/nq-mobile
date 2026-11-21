@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import type { ClipRow } from "../instantLessonClipsApi";
+import { formatClipCreatedAt } from "../../clips/sortClipsByCreatedAt";
 import { Icon } from "@/components/ui";
 
 type Props = {
@@ -26,6 +27,7 @@ export function LockerClipTile({ clip, selected, disabled, onToggle }: Props) {
   const c = useThemeColors();
   const styles = useStyles();
   const label = clip.title || clip.name || t("instantLesson.untitledClip");
+  const createdLabel = formatClipCreatedAt(clip);
   const [thumbW, setThumbW] = useState(0);
 
   return (
@@ -35,7 +37,7 @@ export function LockerClipTile({ clip, selected, disabled, onToggle }: Props) {
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ selected, disabled: !!disabled }}
-      accessibilityLabel={label}
+      accessibilityLabel={createdLabel ? `${label}, ${createdLabel}` : label}
     >
       <View
         style={styles.thumbBox}
@@ -60,9 +62,16 @@ export function LockerClipTile({ clip, selected, disabled, onToggle }: Props) {
           </View>
         ) : null}
       </View>
-      <Text style={styles.title} numberOfLines={1}>
-        {label}
-      </Text>
+      <View style={styles.meta}>
+        <Text style={styles.title} numberOfLines={1}>
+          {label}
+        </Text>
+        {createdLabel ? (
+          <Text style={styles.createdAt} numberOfLines={2}>
+            {createdLabel}
+          </Text>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -102,11 +111,18 @@ function useStyles() {
         justifyContent: "center",
         zIndex: 1,
       },
+      meta: {
+        paddingHorizontal: 6,
+        paddingVertical: 6,
+        gap: 2,
+      },
       title: {
         ...typography.captionStrong,
         color: c.text,
-        paddingHorizontal: 6,
-        paddingVertical: 6,
+      },
+      createdAt: {
+        ...typography.caption,
+        color: c.textMuted,
       },
     })
   );

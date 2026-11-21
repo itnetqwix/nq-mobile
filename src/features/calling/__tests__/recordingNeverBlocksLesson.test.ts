@@ -28,6 +28,11 @@ describe("recording never blocks the live lesson", () => {
     expect(bar).not.toContain("Preparing recording");
   });
 
+  it("reserves a locker take at finalize, not while the lesson is live", () => {
+    const hook = read("useInstantLessonRecording.ts");
+    expect(hook).toMatch(/const finalizeAndUpload[\s\S]*reserveRecordingTake\(/);
+  });
+
   it("the upload pill is hidden inside a live lesson", () => {
     const chrome = read("meeting/MeetingChrome.tsx");
     expect(chrome).toMatch(/<RecordingUploadPill[\s\S]*?suppress=\{lessonTimer\.status !== "ended"\}/);

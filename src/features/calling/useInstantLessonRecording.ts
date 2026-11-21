@@ -43,6 +43,7 @@ import {
 import type { PendingRecordingTake } from "./pendingRecordingQueue";
 import {
   enqueueRecordingUpload,
+  reserveRecordingTake,
   retryRecordingUpload,
 } from "./recordingUploadManager";
 import {
@@ -475,7 +476,7 @@ export function useInstantLessonRecording({
       localUri: string,
       format: SessionRecordingFormat,
       durationSeconds?: number,
-      opts?: { silent?: boolean }
+      opts?: { silent?: boolean; takeId?: string | null }
     ) => {
       if (!sessionId || !traineeId) return;
       const silent = !!opts?.silent;
@@ -514,6 +515,7 @@ export function useInstantLessonRecording({
         sessions: sessionId,
         trainee: traineeId,
         format,
+        takeId: opts?.takeId ?? undefined,
         meta: {
           width: meta?.width,
           height: meta?.height,
@@ -571,6 +573,12 @@ export function useInstantLessonRecording({
     finalizeInFlightRef.current = true;
     setRecordingUiState("finalizing");
     const silent = !!opts?.silent;
+    const reservedTakeIdPromise =
+      sessionId && traineeId
+        ? reserveRecordingTake({ sessions: sessionId, trainee: traineeId }).catch(
+            () => null
+          )
+        : Promise.resolve(null);
     try {
       // Keep intentionalCaptureRef until native/view-shot stop finishes so
       // UIScreen.isCaptured teardown does not trip the OS capture lock.
@@ -712,7 +720,7 @@ export function useInstantLessonRecording({
                 fallbackAsset.uri,
                 fallbackAsset.format,
                 durationSeconds,
-                { silent }
+                { silent, takeId: await reservedTakeIdPromise }
               ).then(() => undefined);
               uploadInFlightRef.current = uploadPromise;
               void uploadPromise.finally(() => {
@@ -808,7 +816,7 @@ export function useInstantLessonRecording({
           nativeUri,
           "mp4",
           durationSeconds,
-          { silent }
+          { silent, takeId: await reservedTakeIdPromise }
         ).then(() => undefined);
         uploadInFlightRef.current = uploadPromise;
         void uploadPromise.finally(() => {
@@ -908,7 +916,7 @@ export function useInstantLessonRecording({
         asset.uri,
         asset.format,
         durationSeconds,
-        { silent }
+        { silent, takeId: await reservedTakeIdPromise }
       ).then(() => undefined);
       uploadInFlightRef.current = uploadPromise;
       void uploadPromise.finally(() => {
@@ -932,7 +940,9 @@ export function useInstantLessonRecording({
     gate?.plan_id,
     gate?.recording_max_height,
     readElapsedSeconds,
+    sessionId,
     stopStageSampler,
+    traineeId,
     uploadRecordingAsset,
   ]);
 

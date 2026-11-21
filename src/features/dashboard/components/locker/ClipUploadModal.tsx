@@ -2,7 +2,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountType, canReceiveClipUploads } from "../../../../constants/accountType";
@@ -21,7 +21,7 @@ import {
 import { space, useThemeColors } from "../../../../theme";
 import { Button } from "../../../../components/ui";
 import { FLOATING_TAB_BAR_HEIGHT } from "../../../../navigation/FloatingTabBar";
-import { keyboardAvoidingBehavior } from "../../../../lib/keyboard";
+import { keyboardFooterLift, useAndroidKeyboardOverlap } from "../../../../lib/keyboard";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../../lib/haptics";
 import { notify } from "../../../../lib/ui/notify";
@@ -201,9 +201,10 @@ export function ClipUploadModal({
   const [batchCategoryOpen, setBatchCategoryOpen] = useState<Record<string, boolean>>({});
   const [batchSubcategoryOpen, setBatchSubcategoryOpen] = useState<Record<string, boolean>>({});
   const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
+  const rootRef = useRef<View>(null);
+  const { overlap, onLayout } = useAndroidKeyboardOverlap(rootRef);
   const scrollRef = useRef<ScrollView>(null);
   const [emailPanelY, setEmailPanelY] = useState(0);
-  const [footerHeight, setFooterHeight] = useState(0);
 
   /** Editable session list so multi-select clips can be removed one-by-one. */
   const [workingVideos, setWorkingVideos] = useState<ClipUploadInitialVideo[]>([]);
@@ -1188,38 +1189,24 @@ export function ClipUploadModal({
     else onClose();
   };
 
-  const footerBottomPad = keyboardOpen
-    ? Platform.OS === "android"
-      ? keyboardHeight + Math.max(insets.bottom, space.xs)
-      : Math.max(insets.bottom, space.xs)
-    : renderAsScreen
-      ? insets.bottom + FLOATING_TAB_BAR_HEIGHT
-      : Math.max(insets.bottom, space.md);
-  /**
-   * Footer sits outside ScrollView. On Android Modals the window often does not
-   * resize with the keyboard, so pad scroll + lift footer by keyboardHeight.
-   * iOS uses KeyboardAvoidingView; keep a modest extra so the email field clears.
-   */
-  const FOOTER_SCROLL_CLEARANCE = 96;
-  const keyboardScrollLift =
-    keyboardOpen && shareTarget === SHARE_EMAIL
-      ? Platform.OS === "android"
-        ? keyboardHeight
-        : Math.min(keyboardHeight * 0.35, 160)
-      : keyboardOpen && Platform.OS === "android"
-        ? keyboardHeight
-        : 0;
+  const footerRestingPad = renderAsScreen
+    ? insets.bottom + FLOATING_TAB_BAR_HEIGHT
+    : Math.max(insets.bottom, space.md);
+  const keyboardLift = keyboardFooterLift({
+    platform: Platform.OS,
+    keyboardOpen,
+    keyboardHeight,
+    measuredOverlap: overlap,
+  });
   const scrollBottomPad =
-    footerHeight + space.md + FOOTER_SCROLL_CLEARANCE + keyboardScrollLift;
-  const keyboardVerticalOffset = renderAsScreen ? 0 : insets.top + 8;
-  const footerKeyboardOffset =
-    keyboardOpen && Platform.OS === "android" ? keyboardHeight : 0;
+    space.lg + (shareTarget === SHARE_EMAIL && keyboardOpen ? space.xl : 0);
 
   const shell = (
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={keyboardAvoidingBehavior()}
-        keyboardVerticalOffset={keyboardVerticalOffset}
+      <View
+        ref={rootRef}
+        onLayout={onLayout}
+        collapsable={false}
+        style={[styles.flex, { paddingBottom: keyboardLift }]}
       >
         <View style={[styles.header, { paddingTop: pageSheetPaddingTop(insets, space.sm) }]}>
           {renderAsScreen ? (
@@ -1253,7 +1240,6 @@ export function ClipUploadModal({
           contentContainerStyle={[styles.body, { paddingBottom: scrollBottomPad }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
           showsVerticalScrollIndicator={false}
         >
           {!lockedFromProps && (
@@ -1929,14 +1915,10 @@ export function ClipUploadModal({
         <View
           style={[
             styles.footer,
-            { paddingBottom: footerBottomPad, bottom: footerKeyboardOffset },
+            {
+              paddingBottom: keyboardOpen ? space.sm : footerRestingPad,
+            },
           ]}
-          onLayout={(event) => {
-            const nextHeight = event.nativeEvent.layout.height;
-            setFooterHeight((previous) =>
-              Math.abs(previous - nextHeight) < 1 ? previous : nextHeight
-            );
-          }}
         >
           <Text style={styles.footerHint} numberOfLines={2}>
             {!canSubmit && hasVideoSource && !(isBatch || title.trim().length > 0)
@@ -1952,7 +1934,7 @@ export function ClipUploadModal({
             onPress={() => void submit()}
           />
         </View>
-      </KeyboardAvoidingView>
+      </View>
   );
 
   return (

@@ -28,6 +28,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../../auth/context/AuthContext";
 import { AccountType } from "../../../constants/accountType";
 import { queryKeys } from "../../../lib/queryKeys";
+import { useRecordingUploadStore } from "../../../stores/recordingUploadStore";
 import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing";
 import {
   createSessionRecordingPublicLink,
@@ -62,9 +63,15 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
   const c = useThemeColors();
   const { width: windowWidth } = useWindowDimensions();
   const cardWidth = windowWidth - space.md * 2;
-  const heroWidth = Math.min(148, Math.max(120, Math.round(windowWidth * 0.32)));
+  const heroWidth = cardWidth;
   const isTrainer = accountType !== AccountType.TRAINEE;
   const { socket } = useSocket();
+  const hasLocalUpload = useRecordingUploadStore((s) => {
+    for (const key of Object.keys(s.uploads)) {
+      if (s.uploads[key]?.status === "uploading") return true;
+    }
+    return false;
+  });
 
   const styles = useStyles();
 
@@ -98,8 +105,9 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     getNextPageParam: (last) =>
       last.pagination.hasMore ? last.pagination.page + 1 : undefined,
     staleTime: 30_000,
-    // Backup only — primary refresh is SESSION_RECORDING_READY / PDF_READY sockets.
+    // Backup only — primary refresh is SESSION_RECORDING_UPDATED / READY sockets.
     refetchInterval: (query) => {
+      if (mode === "recordings" && hasLocalUpload) return 40_000;
       const pages = query.state.data?.pages ?? [];
       const hasPending = pages.some((page) =>
         (page.groups ?? []).some((grp: { report?: Record<string, unknown>[] }) =>
@@ -122,10 +130,12 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
       void reportsQ.refetch();
     };
     socket.on(SESSION_RECORDING_SOCKET_EVENTS.READY, onReady);
+    socket.on(SESSION_RECORDING_SOCKET_EVENTS.UPDATED, onReady);
     socket.on(GAME_PLAN_SOCKET_EVENTS.PDF_READY, onReady);
     socket.on(GAME_PLAN_SOCKET_EVENTS.SHARED, onReady);
     return () => {
       socket.off(SESSION_RECORDING_SOCKET_EVENTS.READY, onReady);
+      socket.off(SESSION_RECORDING_SOCKET_EVENTS.UPDATED, onReady);
       socket.off(GAME_PLAN_SOCKET_EVENTS.PDF_READY, onReady);
       socket.off(GAME_PLAN_SOCKET_EVENTS.SHARED, onReady);
     };
@@ -842,7 +852,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                         })}
                         accessibilityHint={t("gamePlans.tapToPreview")}
                       >
-                      <View style={[styles.planHero, { width: heroWidth }]}>
+                      <View style={styles.planHero}>
                         {(() => {
                           const placeholder = (
                             <View style={[styles.planHeroPlaceholder, { backgroundColor: km.bg }]}>
@@ -977,24 +987,30 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                             name={isTrainer ? traineeLabel : trainerLabel}
                             size="xs"
                           />
-                          <Text style={styles.peopleText} numberOfLines={1}>
-                            {isTrainer
-                              ? traineeLabel
-                                ? t("gamePlans.withTrainee", {
+                          <View style={styles.peopleMeta}>
+                            {isTrainer ? (
+                              traineeLabel ? (
+                                <Text style={styles.peopleText} numberOfLines={1}>
+                                  {t("gamePlans.withTrainee", {
                                     defaultValue: "With {{name}}",
                                     name: traineeLabel,
-                                  })
-                                : lessonDate ?? sectionDate
-                              : trainerLabel
-                                ? t("gamePlans.fromCoach", {
-                                    defaultValue: "Expert {{name}}",
-                                    name: trainerLabel,
-                                  })
-                                : lessonDate ?? sectionDate}
-                          </Text>
-                          <Text style={styles.peopleDate} numberOfLines={1}>
-                            {lessonDate ?? sectionDate}
-                          </Text>
+                                  })}
+                                </Text>
+                              ) : null
+                            ) : trainerLabel ? (
+                              <Text style={styles.peopleText} numberOfLines={1}>
+                                {t("gamePlans.fromCoach", {
+                                  defaultValue: "Expert {{name}}",
+                                  name: trainerLabel,
+                                })}
+                              </Text>
+                            ) : null}
+                            {lessonDate || sectionDate ? (
+                              <Text style={styles.peopleDate} numberOfLines={1}>
+                                {lessonDate ?? sectionDate}
+                              </Text>
+                            ) : null}
+                          </View>
                         </View>
 
                         {mode === "recordings" ? (

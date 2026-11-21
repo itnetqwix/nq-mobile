@@ -134,18 +134,12 @@ export function useStyles() {
       chipText: { ...typography.captionStrong, color: palette.text },
       chipTextOn: { color: palette.brandNavy },
       footer: {
-        position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: 0,
         paddingHorizontal: space.lg,
         paddingTop: space.sm,
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: palette.border,
         backgroundColor: palette.surfaceElevated,
         gap: space.sm,
-        zIndex: 2,
-        elevation: 4,
       },
       footerHint: { ...typography.caption, color: palette.textMuted, lineHeight: 18 },
       submit: {

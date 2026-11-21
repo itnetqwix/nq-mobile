@@ -23,6 +23,21 @@ describe("booking clips web parity", () => {
     expect(CLIP_LIMIT_MESSAGE).toBe("You can attach up to 2 videos.");
   });
 
+  it("booking clip fetch keeps createdAt and sorts newest first", () => {
+    const flatten = fs.readFileSync(
+      path.join(__dirname, "../../../lib/lists/clipListUtils.ts"),
+      "utf8"
+    );
+    const api = read("instantLessonClipsApi.ts");
+    const tile = fs.readFileSync(
+      path.join(__dirname, "../components/LockerClipTile.tsx"),
+      "utf8"
+    );
+    expect(flatten).toContain('createdAt: strOrUndef("createdAt")');
+    expect(api).toContain("sortClipsByCreatedAtDesc");
+    expect(tile).toContain("formatClipCreatedAt");
+  });
+
   it("clips step has one continue CTA, no nested scroll, no blocking alert", () => {
     const step = fs.readFileSync(path.join(__dirname, "../../booking-core/components/WizardStepClips.tsx"), "utf8");
     expect(step).toContain('testID="wizard-clips-continue"');

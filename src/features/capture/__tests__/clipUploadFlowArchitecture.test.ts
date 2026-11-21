@@ -75,6 +75,15 @@ describe("locker upload flow architecture", () => {
     expect(modal).toContain("assertEmailShareFitsStorage");
   });
 
+  it("ClipUploadModal lifts the email form above the keyboard", () => {
+    const modal = readSrc("features/dashboard/components/locker/ClipUploadModal.tsx");
+    expect(modal).toContain("keyboardFooterLift");
+    expect(modal).toContain("useAndroidKeyboardOverlap");
+    expect(modal).not.toContain("KeyboardAvoidingView");
+    const styles = readSrc("features/dashboard/components/locker/clipUploadStyles.ts");
+    expect(styles).not.toMatch(/footer:\s*\{[^}]*position:\s*"absolute"/);
+  });
+
   it("email share storage module calls preview API", () => {
     const api = readSrc("features/capture/emailShareStorage.ts");
     expect(api).toContain("emailSharePreview");

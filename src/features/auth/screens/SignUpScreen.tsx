@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigation } from "@react-navigation/native";
 import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import {
@@ -68,7 +67,6 @@ type SignUpStep = "accountType" | "category" | "profile" | "verify" | "password"
 const STEP_ORDER: SignUpStep[] = ["accountType", "category", "profile", "verify", "password"];
 
 export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
-  const parentNav = useNavigation();
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const styles = useSignUpStyles();
@@ -428,10 +426,6 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     try {
       await completeSessionFromTokens(tokens);
       await promptEnableAppUnlock();
-      const parent = parentNav.getParent();
-      if (parent?.canGoBack()) {
-        parent.goBack();
-      }
     } finally {
       hideLoader();
     }

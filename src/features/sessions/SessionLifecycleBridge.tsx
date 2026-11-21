@@ -11,10 +11,15 @@ import { useAuth } from "../auth/context/AuthContext";
 import { useInstantLesson } from "../instant-lesson/InstantLessonContext";
 import { fetchScheduledMeetings } from "../home/api/homeApi";
 import { useSocket } from "../socket/SocketContext";
-import { invalidateForSocketEvent, invalidateSessions } from "../../lib/queryInvalidation";
+import {
+  invalidateForSocketEvent,
+  invalidateLockerReports,
+  invalidateSessions,
+} from "../../lib/queryInvalidation";
 import { LESSON_SOCKET_EVENTS } from "../../lib/sessions/sessionContract";
 import { queryKeys } from "../../lib/queryKeys";
 import {
+  onRecordingTakeCreated,
   onRecordingUploaded,
   resumeAllRecordingUploads,
 } from "../calling/recordingUploadManager";
@@ -168,13 +173,20 @@ export function SessionLifecycleBridge() {
       void resumeAllRecordingUploads().catch(() => undefined);
     };
     resume();
-    const offUploaded = onRecordingUploaded(() => invalidateSessions(queryClient));
+    const offUploaded = onRecordingUploaded(() => {
+      invalidateSessions(queryClient);
+      invalidateLockerReports(queryClient);
+    });
+    const offTakeCreated = onRecordingTakeCreated(() =>
+      invalidateLockerReports(queryClient)
+    );
     const sub = AppState.addEventListener("change", (next) => {
       if (next === "active") resume();
     });
     return () => {
       sub.remove();
       offUploaded();
+      offTakeCreated();
     };
   }, [status, queryClient]);
 

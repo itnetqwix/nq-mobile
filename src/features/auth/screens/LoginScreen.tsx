@@ -70,12 +70,6 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
       hideLoader();
       await promptEnableAppUnlock();
     },
-    onSuccess: () => {
-      const parent = navigation.getParent();
-      if (parent?.canGoBack()) {
-        parent.goBack();
-      }
-    },
     onError: (err) => {
       if ((err as Error).message === "validation") return;
       const enriched = err as Error & {

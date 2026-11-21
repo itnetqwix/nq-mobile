@@ -1,7 +1,7 @@
 type NestedSubcategoryGroup = {
   subcategoryId: string | null;
   subcategoryName: string;
-  clips: Array<{ _id?: unknown }>;
+  clips: Array<Record<string, unknown> & { _id?: unknown }>;
 };
 
 export type NestedCategoryGroupLike = {
@@ -48,6 +48,9 @@ export type PickerClipRow = {
   playbackUrl?: string;
   file_url?: string;
   stream_url?: string;
+  createdAt?: string;
+  created_at?: string;
+  shared_at?: string;
 };
 
 export function flattenNestedClipsForPicker(groups: NestedCategoryGroupLike[]): PickerClipRow[] {
@@ -72,6 +75,9 @@ export function flattenNestedClipsForPicker(groups: NestedCategoryGroupLike[]): 
           playbackUrl: strOrUndef("playbackUrl"),
           file_url: strOrUndef("file_url"),
           stream_url: strOrUndef("stream_url"),
+          createdAt: strOrUndef("createdAt"),
+          created_at: strOrUndef("created_at"),
+          shared_at: strOrUndef("shared_at"),
           category: categoryName || subName || undefined,
         });
       }

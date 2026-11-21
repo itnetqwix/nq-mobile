@@ -13,6 +13,7 @@ import type { RootStackParamList } from "./types";
 import type { AuthStackParamList } from "./types";
 import type { NavigatorScreenParams, RouteProp } from "@react-navigation/native";
 import { nestedStackScreenOptions } from "./stackTransitions";
+import { dismissAuthAfterSignIn } from "../features/auth/lib/dismissAuthAfterSignIn";
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
 
@@ -36,14 +37,7 @@ export function AuthNavigator() {
     }
     if (dismissedAfterSignInRef.current) return;
     dismissedAfterSignInRef.current = true;
-    const parent = navigation.getParent();
-    if (parent?.canGoBack()) {
-      parent.goBack();
-      return;
-    }
-    if (navigation.canGoBack()) {
-      navigation.goBack();
-    }
+    dismissAuthAfterSignIn(navigation);
   }, [status, navigation]);
 
   return (

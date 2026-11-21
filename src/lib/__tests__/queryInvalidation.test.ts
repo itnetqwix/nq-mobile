@@ -10,6 +10,7 @@ import {
   upsertSessionInQueryCaches,
   removeSessionFromQueryCaches,
   invalidateSessions,
+  invalidateLockerReports,
   flushScheduledInvalidationsForTests,
 } from "../queryInvalidation";
 import { queryKeys } from "../queryKeys";
@@ -72,6 +73,16 @@ describe("queryInvalidation session cache helpers", () => {
     expect(keys.some((k) => k.includes("cancelled"))).toBe(true);
     expect(keys.some((k) => k.includes("confirmed"))).toBe(true);
     expect(keys.some((k) => k.includes("upcoming"))).toBe(true);
+    spy.mockRestore();
+  });
+
+  it("invalidateLockerReports does not touch session tabs", () => {
+    const spy = jest.spyOn(client, "invalidateQueries");
+    invalidateLockerReports(client);
+    flushScheduledInvalidationsForTests(client);
+    const keys = spy.mock.calls.map((c) => JSON.stringify(c[0]?.queryKey));
+    expect(keys.some((k) => k.includes("locker") && k.includes("reports"))).toBe(true);
+    expect(keys.some((k) => k.includes("upcoming"))).toBe(false);
     spy.mockRestore();
   });
 });

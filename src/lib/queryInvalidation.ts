@@ -127,6 +127,11 @@ export function invalidateSessions(queryClient: QueryClient): void {
   scheduleInvalidate(queryClient, queryKeys.friends.all);
 }
 
+/** Locker session recordings / game plans (`queryKeys.locker.reports` + mode suffix). */
+export function invalidateLockerReports(queryClient: QueryClient): void {
+  scheduleInvalidate(queryClient, queryKeys.locker.reports);
+}
+
 /**
  * Confirm / decline / cancel must refresh lists immediately so trainer + trainee
  * tabs (including Cancelled) don't sit on stale data for the 2s coalesce window.

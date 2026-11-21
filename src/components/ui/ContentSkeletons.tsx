@@ -638,7 +638,7 @@ export function GamePlanCardSkeleton() {
         { backgroundColor: c.surfaceElevated, borderColor: c.border },
       ]}
     >
-      <Skeleton width="100%" height={152} radius={0} />
+      <Skeleton width="100%" height={180} radius={0} />
       <View style={{ padding: space.md, gap: 8 }}>
         <Skeleton width="85%" height={18} />
         <Skeleton width="50%" height={14} />

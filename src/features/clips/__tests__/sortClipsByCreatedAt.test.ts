@@ -1,5 +1,6 @@
 import {
   clipActivityAtMs,
+  formatClipCreatedAt,
   sortClipsByActivityDesc,
   sortClipsByCreatedAtDesc,
 } from "../sortClipsByCreatedAt";
@@ -28,5 +29,12 @@ describe("sortClipsByCreatedAtDesc", () => {
     expect(clipActivityAtMs(sorted[0]!)).toBe(
       new Date("2026-08-01T00:00:00.000Z").getTime()
     );
+  });
+
+  it("formats created-at for picker tiles", () => {
+    expect(formatClipCreatedAt({ createdAt: "2026-11-20T14:30:00.000Z" })).toEqual(
+      expect.stringContaining("20")
+    );
+    expect(formatClipCreatedAt({})).toBeNull();
   });
 });

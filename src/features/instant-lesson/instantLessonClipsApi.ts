@@ -7,6 +7,7 @@ import {
   flattenSharedClipsForPicker,
   type PickerClipRow,
 } from "../../lib/lists/clipListUtils";
+import { sortClipsByCreatedAtDesc } from "../clips/sortClipsByCreatedAt";
 
 export type ClipRow = PickerClipRow;
 
@@ -16,10 +17,12 @@ export async function fetchMyClipsForBooking(): Promise<ClipRow[]> {
     postMyClipsNested(),
     postSharedClipsBySharer().catch(() => []),
   ]);
-  return dedupeClipsById([
-    ...flattenNestedClipsForPicker(nested),
-    ...flattenSharedClipsForPicker(shared),
-  ]);
+  return sortClipsByCreatedAtDesc(
+    dedupeClipsById([
+      ...flattenNestedClipsForPicker(nested),
+      ...flattenSharedClipsForPicker(shared),
+    ])
+  );
 }
 
 /** @deprecated Use `fetchMyClipsForBooking` — kept for callers expecting grouped shape. */

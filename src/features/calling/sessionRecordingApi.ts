@@ -189,7 +189,10 @@ export async function uploadSessionRecordingMultipart(opts: {
 /** Multipart first, single PUT when the backend declines multipart. */
 export async function uploadRecordingTake(
   take: PendingRecordingTake,
-  opts?: { onProgress?: (fraction: number) => void }
+  opts?: {
+    onProgress?: (fraction: number) => void;
+    onTakeCreated?: (takeId: string | null) => Promise<void> | void;
+  }
 ): Promise<void> {
   const meta = (take.meta ?? {}) as Parameters<
     typeof uploadSessionRecordingMultipart
@@ -202,6 +205,7 @@ export async function uploadRecordingTake(
     replaceTakeId = takeId;
     take.takeId = takeId;
     await updatePendingTake(take.localUri, { takeId }).catch(() => undefined);
+    await opts?.onTakeCreated?.(takeId);
   };
   let usedMultipart = false;
   try {

@@ -131,5 +131,6 @@ describe("auth screen flows (structural)", () => {
     ]) {
       expect(nav).toContain(`name="${name}"`);
     }
+    expect(nav).toContain("dismissAuthAfterSignIn");
   });
 });

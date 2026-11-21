@@ -13,13 +13,16 @@ import {
 } from "./pendingRecordingQueue";
 import {
   deleteLocalRecording,
+  requestSessionRecordingUpload,
   resumePendingRecordingUploads,
   uploadRecordingTake,
+  type SessionRecordingFormat,
 } from "./sessionRecordingApi";
 
 const DONE_VISIBLE_MS = 3000;
 
 const uploadedListeners = new Set<(take: PendingRecordingTake) => void>();
+const takeCreatedListeners = new Set<(sessionId: string) => void>();
 
 export function onRecordingUploaded(
   cb: (take: PendingRecordingTake) => void
@@ -28,6 +31,37 @@ export function onRecordingUploaded(
   return () => {
     uploadedListeners.delete(cb);
   };
+}
+
+export function onRecordingTakeCreated(cb: (sessionId: string) => void): () => void {
+  takeCreatedListeners.add(cb);
+  return () => {
+    takeCreatedListeners.delete(cb);
+  };
+}
+
+function notifyTakeCreated(sessionId: string): void {
+  takeCreatedListeners.forEach((cb) => cb(sessionId));
+}
+
+/** Open an `uploading` take as soon as the lesson ends so the locker can show Processing. */
+export async function reserveRecordingTake(opts: {
+  sessions: string;
+  trainee: string;
+  format?: SessionRecordingFormat;
+}): Promise<string | null> {
+  try {
+    const init = await requestSessionRecordingUpload({
+      sessions: opts.sessions,
+      trainee: opts.trainee,
+      format: opts.format ?? "mp4",
+      multipart: true,
+    });
+    if (init.takeId) notifyTakeCreated(opts.sessions);
+    return init.takeId;
+  } catch {
+    return null;
+  }
 }
 
 /** Upload one take while mirroring its progress into the store. Throws on failure. */
@@ -44,6 +78,7 @@ async function trackedUpload(take: PendingRecordingTake): Promise<void> {
     await uploadRecordingTake(take, {
       onProgress: (progress) =>
         useRecordingUploadStore.getState().patch(take.localUri, { progress }),
+      onTakeCreated: () => notifyTakeCreated(take.sessions),
     });
   } catch (e) {
     useRecordingUploadStore.getState().patch(take.localUri, {
