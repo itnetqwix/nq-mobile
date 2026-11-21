@@ -246,6 +246,7 @@ export function MeetingSurface({
     getNetworkStats,
     lastError,
     clearLastError,
+    retryEngine,
     joinDeniedCanTakeOver,
     requestCallTakeover,
   } = useCall();
@@ -1072,7 +1073,12 @@ export function MeetingSurface({
       : "";
     Alert.alert(
       t("meeting.recordingConsent.title"),
-      t("meeting.recordingConsent.joinBody", { quality }),
+      t(
+        instantRecording.serverEgress
+          ? "meeting.recordingConsent.joinBodyServer"
+          : "meeting.recordingConsent.joinBody",
+        { quality }
+      ),
       [
         {
           text: t("meeting.recordingConsent.notNow"),
@@ -1080,7 +1086,11 @@ export function MeetingSurface({
           onPress: () => instantRecording.declineJoinOptIn(),
         },
         {
-          text: t("meeting.recordingConsent.yesRecord"),
+          text: t(
+            instantRecording.serverEgress
+              ? "meeting.recordingConsent.agree"
+              : "meeting.recordingConsent.yesRecord"
+          ),
           onPress: () => instantRecording.acceptJoinOptIn(),
         },
       ]
@@ -1094,7 +1104,12 @@ export function MeetingSurface({
       : "";
     Alert.alert(
       t("meeting.recordingConsent.title"),
-      t("meeting.recordingConsent.startBody", { quality }),
+      t(
+        instantRecording.serverEgress
+          ? "meeting.recordingConsent.startBodyServer"
+          : "meeting.recordingConsent.startBody",
+        { quality }
+      ),
       [
         {
           text: t("meeting.recordingConsent.cancel"),
@@ -1102,7 +1117,11 @@ export function MeetingSurface({
           onPress: () => instantRecording.declineConsent(),
         },
         {
-          text: t("meeting.recordingConsent.startRecording"),
+          text: t(
+            instantRecording.serverEgress
+              ? "meeting.recordingConsent.agree"
+              : "meeting.recordingConsent.startRecording"
+          ),
           onPress: () => void instantRecording.acceptConsent(),
         },
       ]
@@ -1982,6 +2001,7 @@ export function MeetingSurface({
         requestCallTakeover={requestCallTakeover}
         setErrorBannerDismissed={setErrorBannerDismissed}
         clearLastError={clearLastError}
+        retryEngine={retryEngine}
         endedNotice={endedNotice}
         lessonId={lessonId}
         isTrainer={isTrainer}

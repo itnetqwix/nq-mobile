@@ -12,6 +12,8 @@ export type LiveLessonCrashContext = {
   iosPipArmed?: boolean;
   pcGeneration?: number;
   recoveryTrigger?: string | null;
+  /** Join-readiness media engine (`p2p` | `livekit`). */
+  media?: "p2p" | "livekit";
   /** Hermes heap in MB, sampled while a lesson is active (MOBILE-APPLICATION-1: JS-heap OOM). */
   jsHeapMb?: number;
   jsHeapAllocatedMb?: number;

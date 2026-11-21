@@ -7,7 +7,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, Platform } from "react-native";
 import type { Socket } from "socket.io-client";
 
-import { INSTANT_LESSON_SOCKET_EVENTS } from "../../lib/sessions/sessionContract";
+import {
+  INSTANT_LESSON_SOCKET_EVENTS,
+  SESSION_RECORDING_SOCKET_EVENTS,
+} from "../../lib/sessions/sessionContract";
 import {
   acquireLessonCaptureInsecureHold,
   releaseLessonCaptureInsecureHold,
@@ -18,6 +21,7 @@ import {
   lessonRecordingFileHasAudio,
 } from "netqwix-meeting-native";
 import { recordRecordingFailure } from "../../lib/sentry";
+import { logRecordingEvent, setRecordingLogSession } from "./recordingEventLog";
 import {
   startInstantLessonAudioCapture,
   type InstantRecordingCaptureHandle,
@@ -151,6 +155,10 @@ export function useInstantLessonRecording({
   const [peerRecordingLive, setPeerRecordingLive] = useState(false);
   const [traineeNoticeOpen, setTraineeNoticeOpen] = useState(false);
   useEffect(() => {
+    setRecordingLogSession(sessionId || null);
+    return () => setRecordingLogSession(null);
+  }, [sessionId]);
+  useEffect(() => {
     if (!traineeNoticeOpen) return;
     const t = setTimeout(() => setTraineeNoticeOpen(false), PEER_RECORDING_NOTICE_MS);
     return () => clearTimeout(t);
@@ -190,6 +198,9 @@ export function useInstantLessonRecording({
   /** Peer was notified that this device is being OS-captured (vs local lock). */
   const [peerCaptureNotice, setPeerCaptureNotice] = useState(false);
   const startedRef = useRef(false);
+  const serverEgressRef = useRef(false);
+  const [serverEgress, setServerEgress] = useState(false);
+  const [serverEgressFailed, setServerEgressFailed] = useState(false);
   // Synchronous re-entrancy guard: beginRecording awaits the gate before
   // startedRef flips, and a second native start discards the take in progress.
   const beginningRef = useRef(false);
@@ -263,6 +274,9 @@ export function useInstantLessonRecording({
     if (!sessionId) return null;
     try {
       const readiness = await fetchSessionJoinReadiness(sessionId);
+      const egress = readiness?.media === "livekit";
+      serverEgressRef.current = egress;
+      setServerEgress(egress);
       const rec = readiness?.recording as
         | {
             can_record?: boolean;
@@ -481,6 +495,13 @@ export function useInstantLessonRecording({
       if (!sessionId || !traineeId) return;
       const silent = !!opts?.silent;
       if (!(await hasPlayableVideoFile(localUri, format))) {
+        logRecordingEvent({
+          code: "no_video_track",
+          phase: "finalize",
+          level: "error",
+          message: "Recording file had no playable video",
+          detail: { format },
+        });
         setUploadError("The recording has no playable video. Please record again.");
         if (!silent) {
           Alert.alert(
@@ -833,6 +854,13 @@ export function useInstantLessonRecording({
       clearIntentionalCapture();
 
       if (!audioUri && frames.length < 2) {
+        logRecordingEvent({
+          code: "nothing_to_save",
+          phase: "finalize",
+          level: "error",
+          message: "No frames or audio were captured",
+          detail: { frames: frames.length },
+        });
         setUploadError("Nothing to save — no frames or audio captured.");
         return;
       }
@@ -913,6 +941,13 @@ export function useInstantLessonRecording({
       clearIntentionalCapture();
       const msg =
         e instanceof Error ? e.message : "Could not finalize recording.";
+      logRecordingEvent({
+        code: "finalize_failed",
+        phase: "upload",
+        level: "error",
+        message: `Finalize/upload failed: ${msg.slice(0, 160)}`,
+        detail: { error_name: e instanceof Error ? e.name : undefined },
+      });
       setUploadError(msg);
       if (!silent) Alert.alert("Recording", msg);
     } finally {
@@ -1108,6 +1143,13 @@ export function useInstantLessonRecording({
           return false;
         }
       }
+      if (serverEgressRef.current) {
+        startedRef.current = true;
+        setLocalRecordingLive(true);
+        setRecordingUiState("recording");
+        setHadRecordingThisSession(true);
+        return true;
+      }
       if (lessonTimerStatus !== "running" || !bothInLesson) {
         pendingRecordOnStartRef.current = true;
         if (manual) {
@@ -1202,6 +1244,13 @@ export function useInstantLessonRecording({
           });
         }
         if (nativeStart === "declined") {
+          logRecordingEvent({
+            code: "permission_declined",
+            phase: "capture",
+            level: "warn",
+            message: "User declined the OS screen-recording prompt",
+            detail: { platform: Platform.OS },
+          });
           // User said no to the OS prompt — no silent fallback, no auto-retry.
           recordingDeclinedRef.current = true;
           startedRef.current = false;
@@ -1214,6 +1263,13 @@ export function useInstantLessonRecording({
           return false;
         }
         if (nativeStart === "ok") {
+          logRecordingEvent({
+            code: "capture_started",
+            phase: "capture",
+            level: "info",
+            message: "Native screen recording started",
+            detail: { capture_mode: "native_screen", platform: Platform.OS, width: size.width, height: size.height, fps: size.fps },
+          });
           nativeRecordActiveRef.current = true;
           captureModeRef.current = "native_screen";
           setCaptureMode("native_screen");
@@ -1639,7 +1695,8 @@ export function useInstantLessonRecording({
     uploading ||
     finalizeInFlightRef.current ||
     shouldIgnoreOsCapture();
-  const canPauseRecording = captureMode !== "native_screen";
+  const canPauseRecording =
+    !serverEgress && captureMode !== "native_screen";
 
   const showRecordingBar =
     INSTANT_RECORDING_CAPTURE_ENABLED &&
@@ -1677,11 +1734,30 @@ export function useInstantLessonRecording({
     emitRecording(true, localRecordingLive);
   }, [emitRecording, localRecordingLive]);
 
+  // LiveKit egress died or produced no file: stop showing "Recording" and say so.
+  useEffect(() => {
+    if (!socket || !sessionId) return;
+    const onFailed = (p: { sessionId?: string }) => {
+      if (String(p?.sessionId || "") !== String(sessionId)) return;
+      setServerEgressFailed(true);
+      Alert.alert(
+        "Recording failed",
+        "Your lesson continues, but this session is not being saved."
+      );
+    };
+    socket.on(SESSION_RECORDING_SOCKET_EVENTS.FAILED, onFailed);
+    return () => {
+      socket.off(SESSION_RECORDING_SOCKET_EVENTS.FAILED, onFailed);
+    };
+  }, [socket, sessionId]);
+
   const clearUploadError = useCallback(() => {
     setUploadError(null);
   }, []);
 
   return {
+    serverEgress,
+    serverEgressFailed,
     showRecordingBar,
     showRecordingOptIn,
     showTrainerRecordingOptIn: showRecordingOptIn,

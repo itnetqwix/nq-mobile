@@ -127,6 +127,8 @@ export const GAME_PLAN_SOCKET_EVENTS = {
 export const SESSION_RECORDING_SOCKET_EVENTS = {
   READY: "SESSION_RECORDING_READY",
   UPDATED: "SESSION_RECORDING_UPDATED",
+  /** LiveKit server recording died or produced no file. */
+  FAILED: "LESSON_RECORDING_FAILED",
 } as const;
 
 export const PARTICIPANT_SOCKET_EVENTS = {

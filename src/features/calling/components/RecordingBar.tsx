@@ -31,6 +31,10 @@ type Props = {
   onStop: () => void;
   /** Hide pause/resume for ReplayKit native_screen (no clean pause). */
   canPause?: boolean;
+  /** LiveKit server egress — no client stop. */
+  canStop?: boolean;
+  /** LiveKit egress failed — nothing is being saved. */
+  failed?: boolean;
 };
 
 function formatElapsed(total: number) {
@@ -56,6 +60,8 @@ export function RecordingBar({
   onResume,
   onStop,
   canPause = true,
+  canStop = true,
+  failed = false,
 }: Props) {
   const pulse = useRef(new Animated.Value(1)).current;
 
@@ -81,6 +87,22 @@ export function RecordingBar({
     loop.start();
     return () => loop.stop();
   }, [pulse, uiState]);
+
+  if (failed) {
+    return (
+      <View style={styles.wrap} pointerEvents="box-none">
+        <View
+          style={styles.failedChip}
+          accessibilityRole="alert"
+          accessibilityLabel="Recording failed. The lesson continues but is not being recorded."
+        >
+          <Text style={styles.timerLabel} maxFontSizeMultiplier={1.2}>
+            Recording failed
+          </Text>
+        </View>
+      </View>
+    );
+  }
 
   if (!visible) return null;
 
@@ -183,6 +205,7 @@ export function RecordingBar({
               <Icon name="play" size={12} color={meetingTheme.chromeIcon} />
             </Pressable>
           ) : null}
+          {canStop ? (
           <Pressable
             onPress={onStop}
             hitSlop={6}
@@ -192,6 +215,7 @@ export function RecordingBar({
           >
             <Icon name="stop" size={11} color={meetingTheme.white} />
           </Pressable>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -293,6 +317,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "800",
     fontVariant: ["tabular-nums"],
+  },
+  failedChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 30,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: meetingTheme.chromeBtnBg,
+    borderWidth: 1,
+    borderColor: "rgba(250, 204, 21, 0.5)",
   },
   iconBtn: {
     width: 24,

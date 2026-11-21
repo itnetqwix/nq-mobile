@@ -11,6 +11,8 @@ Package IDs (do not change after first store upload):
 
 ## Part A — TestFlight (iOS)
 
+> **TestFlight builds use the STAGING backend** (`https://api-netqwix.online`, Stripe test mode, `data-staging` media). Use staging accounts. The App Store / `production` profile still uses `api-netqwix.com`. See `docs/decisions.md` (2026-11-21).
+
 ### A1. Apple / App Store Connect (one-time)
 
 1. [Apple Developer](https://developer.apple.com/account) — membership active.

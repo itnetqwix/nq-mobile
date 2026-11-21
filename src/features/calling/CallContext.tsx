@@ -28,7 +28,9 @@ import { fetchSessionJoinReadiness } from "./sessionLiveApi";
 import {
   NativeCallEngine,
   type NativeCallEngineConfig,
+  type NativeCallEngineEvents,
 } from "./NativeCallEngine";
+import { LiveKitCallEngine } from "./LiveKitCallEngine";
 import type { LessonNetworkTier } from "./lessonNetworkTier";
 import type { CallEngineStatus, CallParticipant, IceServer, SessionRole } from "./types";
 import { isBenignWebRtcSignalingError } from "./webrtcSignalingErrors";
@@ -43,6 +45,8 @@ type StartArgs = {
   toUser: CallParticipant;
   role: SessionRole;
   iceServers?: IceServer[];
+  /** Join-readiness `media`. LiveKit has no silent P2P fallback. */
+  media?: "p2p" | "livekit";
   /** Precall join audio-only — camera starts disabled. */
   startWithCameraOff?: boolean;
   /** Precall mic toggled off — start muted. */
@@ -106,6 +110,8 @@ type CallContextValue = {
   lastError: string | null;
   /** Dismiss a surfaced engine error (e.g. benign WebRTC races). */
   clearLastError: () => void;
+  /** Remount the media engine (LiveKit hard-fail retry). */
+  retryEngine: () => void;
   /** Another device holds the slot; user can emit CALL_JOIN_TAKEOVER. */
   joinDeniedCanTakeOver: boolean;
   /** Displace the other device and re-join on this socket. */
@@ -148,6 +154,7 @@ const CallContext = createContext<CallContextValue>({
   acknowledgePeerJoined: noop,
   lastError: null,
   clearLastError: noop,
+  retryEngine: noop,
   joinDeniedCanTakeOver: false,
   requestCallTakeover: noop,
 });
@@ -180,7 +187,7 @@ export function CallProvider({
   ...startArgs
 }: ProviderProps) {
   const { socket } = useSocket();
-  const engineRef = useRef<NativeCallEngine | null>(null);
+  const engineRef = useRef<NativeCallEngine | LiveKitCallEngine | null>(null);
   const partnerDisconnectedRef = useRef(false);
   const lastRecoverAtRef = useRef(0);
   const recoverInFlightRef = useRef(false);
@@ -204,6 +211,7 @@ export function CallProvider({
   const [userCameraOffIntent, setUserCameraOffIntent] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
   const [joinDeniedCanTakeOver, setJoinDeniedCanTakeOver] = useState(false);
+  const [engineEpoch, setEngineEpoch] = useState(0);
 
   partnerDisconnectedRef.current = partnerDisconnected;
 
@@ -258,6 +266,7 @@ export function CallProvider({
     startArgs.role,
     startArgs.startWithCameraOff,
     startArgs.startWithMicOff,
+    startArgs.media,
   ]);
 
   useEffect(() => {
@@ -271,7 +280,7 @@ export function CallProvider({
     if (!stableArgs) return;
     let active = true;
 
-    const engine = new NativeCallEngine(stableArgs, {
+    const events: NativeCallEngineEvents = {
       onLocalStream: (stream) => active && setLocalStream(stream),
       onRemoteStream: (stream) => {
         if (!active) return;
@@ -360,10 +369,23 @@ export function CallProvider({
         setStatus("ended");
         onEndedRef.current?.();
       },
-    });
+    };
+    const engine =
+      startArgs.media === "livekit"
+        ? new LiveKitCallEngine(stableArgs, events)
+        : new NativeCallEngine(stableArgs, events);
     engineRef.current = engine;
 
     peersJoinNotifiedRef.current.clear();
+    try {
+      const { setLiveLessonCrashContext } = require("./liveLessonCrashContext");
+      setLiveLessonCrashContext({
+        lessonId: startArgs.sessionId,
+        media: startArgs.media === "livekit" ? "livekit" : "p2p",
+      });
+    } catch {
+      /* tests without sentry sink */
+    }
     engine.start().catch((err) => {
       setLastError(err?.message ?? "Failed to start call");
     });
@@ -382,7 +404,7 @@ export function CallProvider({
       engineRef.current = null;
       engine.dispose();
     };
-  }, [stableArgs]);
+  }, [stableArgs, startArgs.media, engineEpoch]);
 
   const recoverConnection = useCallback(() => {
     const engine = engineRef.current;
@@ -591,6 +613,11 @@ export function CallProvider({
     setLastError(null);
   }, []);
 
+  const retryEngine = useCallback(() => {
+    setLastError(null);
+    setEngineEpoch((n) => n + 1);
+  }, []);
+
   const requestCallTakeover = useCallback(() => {
     setJoinDeniedCanTakeOver(false);
     setLastError(null);
@@ -627,6 +654,7 @@ export function CallProvider({
       acknowledgePeerJoined,
       lastError,
       clearLastError,
+      retryEngine,
       joinDeniedCanTakeOver,
       requestCallTakeover,
     }),
@@ -659,6 +687,7 @@ export function CallProvider({
       acknowledgePeerJoined,
       lastError,
       clearLastError,
+      retryEngine,
       joinDeniedCanTakeOver,
       requestCallTakeover,
     ]

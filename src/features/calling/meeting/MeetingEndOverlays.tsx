@@ -21,6 +21,7 @@ type MeetingEndOverlaysProps = React.ComponentProps<typeof MeetingSessionModals>
   requestCallTakeover: () => void;
   setErrorBannerDismissed: (v: boolean) => void;
   clearLastError: () => void;
+  retryEngine: () => void;
   endedNotice: { reason: { code: string; text: string | null } | null } | null;
   lessonId: string;
   isTrainer: boolean;
@@ -54,6 +55,7 @@ export function MeetingEndOverlays({
   requestCallTakeover,
   setErrorBannerDismissed,
   clearLastError,
+  retryEngine,
   endedNotice,
   lessonId,
   isTrainer,
@@ -83,6 +85,7 @@ export function MeetingEndOverlays({
           lastError={lastError}
           joinDeniedCanTakeOver={!!joinDeniedCanTakeOver}
           onTakeOver={requestCallTakeover}
+          onRetry={retryEngine}
           onDismiss={() => {
             setErrorBannerDismissed(true);
             clearLastError();

@@ -59,6 +59,8 @@ export type SessionJoinReadiness = {
   viewer_client_kind?: "native_app" | "web" | "unknown" | null;
   recommended_clients?: string[];
   iceServers?: Array<{ urls: string | string[]; username?: string; credential?: string }>;
+  media?: "p2p" | "livekit";
+  livekit_url?: string | null;
   recording?: {
     requested?: boolean;
     status?: string;
@@ -96,6 +98,18 @@ export async function fetchSessionJoinReadiness(
     (data as { result?: SessionJoinReadiness })?.result ??
     null;
   return inner;
+}
+
+export async function fetchLivekitToken(
+  sessionId: string
+): Promise<{ token: string; url: string; room: string } | null> {
+  const { data } = await apiClient.post(
+    API_ROUTES.user.sessionLivekitToken(sessionId)
+  );
+  return (
+    (data as { data?: { token: string; url: string; room: string } })?.data ??
+    null
+  );
 }
 
 export type SessionHandoffSummary = {

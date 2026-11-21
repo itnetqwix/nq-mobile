@@ -233,7 +233,7 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
     };
   }, [session, role]);
 
-  const { data: joinReadinessForIce } = useQuery({
+  const { data: joinReadinessForIce, isFetched: joinReadinessFetched } = useQuery({
     queryKey: queryKeys.sessions.joinReadiness(lessonId),
     queryFn: () => fetchSessionJoinReadiness(lessonId),
     staleTime: 60_000,
@@ -275,7 +275,13 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
     };
   }, [isLoading, lessonId, mediaPrefsReady, me, peer, permState]);
 
-  if (isLoading || permState === "checking" || !me || !mediaPrefsReady) {
+  if (
+    isLoading ||
+    permState === "checking" ||
+    !me ||
+    !mediaPrefsReady ||
+    !joinReadinessFetched
+  ) {
     return <MeetingConnectingGate />;
   }
 
@@ -298,6 +304,7 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
         toUser={peer}
         role={role}
         iceServers={iceServers}
+        media={joinReadinessForIce?.media === "livekit" ? "livekit" : "p2p"}
         startWithCameraOff={startWithCameraOff}
         startWithMicOff={startWithMicOff}
         onEnded={handleCallEnded}

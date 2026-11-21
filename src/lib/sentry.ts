@@ -60,6 +60,7 @@ export function initMobileSentry(): void {
     Sentry.setTag("session_id", ctx?.lessonId ?? null);
     Sentry.setTag("pc_generation", ctx?.pcGeneration != null ? String(ctx.pcGeneration) : null);
     Sentry.setTag("recovery_trigger", ctx?.recoveryTrigger ?? null);
+    Sentry.setTag("media", ctx?.media ?? null);
   });
 
   setLiveLessonCrashBreadcrumbSink((entry) => {
@@ -157,8 +158,20 @@ export type RecordingFailureInfo = {
   data?: Record<string, unknown>;
 };
 
+let recordingFailureSink: ((info: RecordingFailureInfo) => void) | null = null;
+
+/** Lets the recording event log mirror failures without sentry.ts importing the API layer. */
+export function setRecordingFailureSink(sink: ((info: RecordingFailureInfo) => void) | null): void {
+  recordingFailureSink = sink;
+}
+
 /** A lesson-recording failure the UI only shows as a generic alert. Grouped by stage + native code. */
 export function recordRecordingFailure(info: RecordingFailureInfo): void {
+  try {
+    recordingFailureSink?.(info);
+  } catch {
+    /* logging must never affect the lesson */
+  }
   if (!enabled) return;
   Sentry.addBreadcrumb({
     category: "recording",

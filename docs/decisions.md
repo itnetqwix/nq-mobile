@@ -1,5 +1,15 @@
 # nq-mobile decisions
 
+## 2026-11-21 — TestFlight builds point at the staging backend
+
+**Decision:** The `testflight` EAS profile (and `npm run ota:testflight`) now targets **staging**: `EXPO_PUBLIC_API_BASE_URL=https://api-netqwix.online`, web origin `https://staging-netqwix.com`, `EXPO_PUBLIC_APP_ENV=staging` (Sentry environment). The `production` profile and the App Store build are untouched (`api-netqwix.com`). Media follows automatically: `mediaBases.ts` selects `data-staging.netqwix.com` for the `.online` API.
+
+**How:** `testflight` sets `"environment": "preview"` so it loads the EAS **preview** environment instead of production's, and overrides the three URL keys it would otherwise inherit from `production.env` (profile `env` beats EAS env vars). The preview environment holds the same staging values plus the `pk_test_` Stripe publishable key, because `eas update` ignores `eas.json` env and reads only the EAS environment — so OTA updates on the `testflight` channel stay on staging. The `preview` build profile still pins the production API in `eas.json`; only its EAS-environment fallbacks changed.
+
+**Consequences:** TestFlight testers hit staging data and Stripe test mode, so test accounts must exist on staging and the staging API must be running. `submit:testflight` uses `--profile production --latest`: it submits whatever build is latest, so do not run it right after a production build. Do not point a store (production-profile) build at staging or the reverse. LogRocket falls back to the code default id; `SENTRY_AUTH_TOKEN` comes from the preview environment.
+
+**Affects:** `eas.json`, `package.json` (`ota:testflight`), EAS preview environment variables.
+
 ## 2026-11-21 — Mic-gap keep, ICE restart-only, heartbeat, no dual capture
 
 **Decision:** Keep native takes through mic gaps. ICE `disconnected` never rebuilds the PC. Heartbeat stops at lesson end and is ignored if older than 2 minutes on next launch. Native screen-record does not also run view-shot + extra mic.

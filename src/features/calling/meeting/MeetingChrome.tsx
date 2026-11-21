@@ -48,6 +48,9 @@ type InstantRecordingChrome = {
   recordingUiState?: RecordingUiState;
   elapsedSeconds?: number;
   canPauseRecording?: boolean;
+  /** LiveKit: server records; client has no pause/stop. */
+  serverEgress?: boolean;
+  serverEgressFailed?: boolean;
   traineeNoticeOpen: boolean;
   dismissTraineeNotice: () => void;
   uploading: boolean;
@@ -232,7 +235,9 @@ export function MeetingChrome(props: {
     recordingUiState === "paused" ||
     recordingUiState === "finalizing";
 
-  const showRecordingControls = showRecordingOptIn || showRecordingActive;
+  const serverEgressFailed = !!instantRecording.serverEgressFailed;
+  const showRecordingControls =
+    showRecordingOptIn || showRecordingActive || serverEgressFailed;
 
   const recordingBar = (
     <RecordingBar
@@ -259,7 +264,12 @@ export function MeetingChrome(props: {
           instantRecording.stopRecording();
         }
       }}
-      canPause={instantRecording.canPauseRecording !== false}
+      canPause={
+        !instantRecording.serverEgress &&
+        instantRecording.canPauseRecording !== false
+      }
+      canStop={!instantRecording.serverEgress}
+      failed={serverEgressFailed}
     />
   );
 

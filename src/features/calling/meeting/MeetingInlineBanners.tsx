@@ -78,12 +78,14 @@ export function MeetingErrorBanner({
   lastError,
   joinDeniedCanTakeOver,
   onTakeOver,
+  onRetry,
   onDismiss,
 }: {
   top: number;
   lastError: string;
   joinDeniedCanTakeOver: boolean;
   onTakeOver: () => void;
+  onRetry?: () => void;
   onDismiss: () => void;
 }) {
   return (
@@ -98,6 +100,15 @@ export function MeetingErrorBanner({
             accessibilityLabel="Take over lesson on this device"
           >
             <Text style={styles.takeoverBtnText}>Take over on this device</Text>
+          </Pressable>
+        ) : /livekit/i.test(lastError) && onRetry ? (
+          <Pressable
+            onPress={onRetry}
+            style={styles.takeoverBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Retry LiveKit join"
+          >
+            <Text style={styles.takeoverBtnText}>Retry</Text>
           </Pressable>
         ) : null}
       </View>
