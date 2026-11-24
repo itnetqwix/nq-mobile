@@ -107,7 +107,7 @@
         "@livekit/react-native-expo-plugin",
         {
           "ios": {
-            "addPodSources": false
+            "addPodSources": true
           }
         }
       ],

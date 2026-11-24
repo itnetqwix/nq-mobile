@@ -2,11 +2,11 @@
 
 ## 2026-11-24 — LiveKit RN 3.x for dynamic frameworks
 
-**Decision:** Bump `@livekit/react-native` to 3.2.0, `@livekit/react-native-webrtc` to 150.2.0, `@livekit/react-native-expo-plugin` to 1.2.0. Keep `ios.useFrameworks: "dynamic"` (Stripe) and `addPodSources: false`. Keep Metro/`tsconfig` alias of `react-native-webrtc` → LiveKit webrtc. Re-issue null-guard patch for webrtc 150.2.0.
+**Decision:** Bump `@livekit/react-native` to 3.2.0, `@livekit/react-native-webrtc` to 150.2.0, `@livekit/react-native-expo-plugin` to 1.2.0. Keep `ios.useFrameworks: "dynamic"` (Stripe). Set LiveKit expo plugin `addPodSources: true` so CocoaPods can resolve `LiveKitWebRTC (= 150.7871.04)` from `livekit/podspecs` (trunk only has through `150.7871.03`). Duplicate-spec warning is harmless with a single WebRTC consumer. Keep Metro/`tsconfig` alias of `react-native-webrtc` → LiveKit webrtc. Re-issue null-guard patch for webrtc 150.2.0.
 
-**Why:** LiveKit 2.12 iOS headers still `#import <WebRTC/WebRTC.h>`. With dynamic frameworks the module is only `LiveKitWebRTC`, so EAS 100 failed `'WebRTC/WebRTC.h' file not found` in `livekit_react_native`. 3.x imports `LiveKitWebRTC` correctly.
+**Why:** LiveKit 2.12 iOS headers still `#import <WebRTC/WebRTC.h>`. With dynamic frameworks the module is only `LiveKitWebRTC`, so EAS 100 failed `'WebRTC/WebRTC.h' file not found` in `livekit_react_native`. 3.x imports `LiveKitWebRTC` correctly. EAS 102 then failed Install pods until podspecs source was re-enabled.
 
-**Affects:** `package.json`, lockfile, `patches/@livekit+react-native-webrtc+150.2.0.patch`, EAS `testflight` iOS builds.
+**Affects:** `package.json`, lockfile, `app.json`, `patches/@livekit+react-native-webrtc+150.2.0.patch`, EAS `testflight` iOS builds.
 
 ## 2026-11-24 — Single WebRTC native pod (LiveKit fork)
 
