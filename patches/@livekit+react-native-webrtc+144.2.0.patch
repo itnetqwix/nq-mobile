@@ -1,0 +1,77 @@
+diff --git a/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCPeerConnection.js b/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCPeerConnection.js
+index 8f4dce3..ea72899 100644
+--- a/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCPeerConnection.js
++++ b/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCPeerConnection.js
+@@ -260,8 +260,17 @@ class RTCPeerConnection extends _eventTargetShim.EventTarget {
+     const pendingTrackEvents = this._pendingTrackEvents;
+     this._pendingTrackEvents = [];
+     for (const ev of pendingTrackEvents) {
++      if (!(ev !== null && ev !== void 0 && ev.receiver)) {
++        continue;
++      }
+       const [transceiver] = this.getTransceivers().filter(t => t.receiver.id === ev.receiver.id);
+ 
++      // Renegotiation / ICE recovery can leave a pending track event with no
++      // matching transceiver — skip instead of crashing on .receiver.
++      if (!transceiver) {
++        continue;
++      }
++
+       // We need to fire this event for an existing track sometimes, like
+       // when the transceiver direction (on the sending side) switches from
+       // sendrecv to recvonly and then back.
+diff --git a/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCTrackEvent.js b/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCTrackEvent.js
+index f17c47b..70a01fc 100644
+--- a/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCTrackEvent.js
++++ b/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCTrackEvent.js
+@@ -30,8 +30,9 @@ class RTCTrackEvent extends _eventTargetShim.Event {
+     _defineProperty(this, "track", void 0);
+     this.streams = eventInitDict.streams;
+     this.transceiver = eventInitDict.transceiver;
+-    this.receiver = eventInitDict.transceiver.receiver;
+-    this.track = eventInitDict.transceiver.receiver ? eventInitDict.transceiver.receiver.track : null;
++    var _eventInitDict$transc;
++    this.receiver = ((_eventInitDict$transc = eventInitDict.transceiver) === null || _eventInitDict$transc === void 0 ? void 0 : _eventInitDict$transc.receiver) ?? null;
++    this.track = eventInitDict.transceiver && eventInitDict.transceiver.receiver ? eventInitDict.transceiver.receiver.track : null;
+   }
+ }
+ exports.default = RTCTrackEvent;
+diff --git a/node_modules/@livekit/react-native-webrtc/lib/module/RTCPeerConnection.js b/node_modules/@livekit/react-native-webrtc/lib/module/RTCPeerConnection.js
+index 157add0..c8d8567 100644
+--- a/node_modules/@livekit/react-native-webrtc/lib/module/RTCPeerConnection.js
++++ b/node_modules/@livekit/react-native-webrtc/lib/module/RTCPeerConnection.js
+@@ -251,8 +251,17 @@ export default class RTCPeerConnection extends EventTarget {
+     const pendingTrackEvents = this._pendingTrackEvents;
+     this._pendingTrackEvents = [];
+     for (const ev of pendingTrackEvents) {
++      if (!(ev !== null && ev !== void 0 && ev.receiver)) {
++        continue;
++      }
+       const [transceiver] = this.getTransceivers().filter(t => t.receiver.id === ev.receiver.id);
+ 
++      // Renegotiation / ICE recovery can leave a pending track event with no
++      // matching transceiver — skip instead of crashing on .receiver.
++      if (!transceiver) {
++        continue;
++      }
++
+       // We need to fire this event for an existing track sometimes, like
+       // when the transceiver direction (on the sending side) switches from
+       // sendrecv to recvonly and then back.
+diff --git a/node_modules/@livekit/react-native-webrtc/lib/module/RTCTrackEvent.js b/node_modules/@livekit/react-native-webrtc/lib/module/RTCTrackEvent.js
+index 5cf8228..b7778f8 100644
+--- a/node_modules/@livekit/react-native-webrtc/lib/module/RTCTrackEvent.js
++++ b/node_modules/@livekit/react-native-webrtc/lib/module/RTCTrackEvent.js
+@@ -24,8 +24,9 @@ export default class RTCTrackEvent extends Event {
+     _defineProperty(this, "track", void 0);
+     this.streams = eventInitDict.streams;
+     this.transceiver = eventInitDict.transceiver;
+-    this.receiver = eventInitDict.transceiver.receiver;
+-    this.track = eventInitDict.transceiver.receiver ? eventInitDict.transceiver.receiver.track : null;
++    var _eventInitDict$transc;
++    this.receiver = ((_eventInitDict$transc = eventInitDict.transceiver) === null || _eventInitDict$transc === void 0 ? void 0 : _eventInitDict$transc.receiver) ?? null;
++    this.track = eventInitDict.transceiver && eventInitDict.transceiver.receiver ? eventInitDict.transceiver.receiver.track : null;
+   }
+ }
+ //# sourceMappingURL=RTCTrackEvent.js.map
+\ No newline at end of file
