@@ -107,7 +107,7 @@
         "@livekit/react-native-expo-plugin",
         {
           "ios": {
-            "addPodSources": true
+            "addPodSources": false
           }
         }
       ],
@@ -161,6 +161,9 @@
       [
         "expo-build-properties",
         {
+          "ios": {
+            "useFrameworks": "dynamic"
+          },
           "android": {
             "minSdkVersion": 25,
             "extraMavenRepos": [
