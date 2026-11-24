@@ -1,6 +1,10 @@
 /**
  * Private per-user live-lesson recording (native capture + actor Plus+).
  * Finalize only on stop / timer ended — never on extension pause.
+ *
+ * LiveKit lessons (`media === "livekit"`) use server egress as the locker take.
+ * Native / view-shot capture below is the P2P fallback only — bypassed when
+ * `serverEgress` is set, and kill-switchable via INSTANT_RECORDING_CAPTURE_ENABLED.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -74,6 +78,13 @@ import * as FileSystem from "expo-file-system/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { FLAGS, useFeatureFlag } from "../../lib/featureFlags";
 
+/**
+ * Legacy device-owned capture (ReplayKit / MediaProjection / view-shot).
+ *
+ * Keep the implementation as the P2P rollback until LiveKit is production-ready
+ * on every client. LiveKit sessions bypass this path and hide its Record toolbar.
+ * Flip to `false` only after every environment has completed the server-recording cutover.
+ */
 export const INSTANT_RECORDING_CAPTURE_ENABLED = true;
 
 const CAPTURE_QUALITY_PREF_KEY = "nq.recording.captureQuality.";
@@ -591,6 +602,17 @@ export function useInstantLessonRecording({
       await uploadInFlightRef.current;
       return;
     }
+    // LiveKit: server egress owns the take — clear the local mirror only.
+    if (serverEgressRef.current) {
+      startedRef.current = false;
+      setLocalRecordingLive(false);
+      setRecordingUiState("idle");
+      accumulatedMsRef.current = 0;
+      segmentStartedAtRef.current = null;
+      setElapsedSeconds(0);
+      emitRecording(false, false);
+      return;
+    }
     finalizeInFlightRef.current = true;
     setRecordingUiState("finalizing");
     const silent = !!opts?.silent;
@@ -1051,9 +1073,11 @@ export function useInstantLessonRecording({
 
   /** Finalize when the app backgrounds mid-recording (web: pagehide keepalive).
    * iOS Control Center / OS screen-record UI uses `inactive` — do not finalize there
-   * or Record silently stops mid-lesson. */
+   * or Record silently stops mid-lesson.
+   * LiveKit server egress keeps recording while the app is backgrounded. */
   useEffect(() => {
     if (!localRecordingLive) return;
+    if (serverEgress) return;
     const sub = AppState.addEventListener("change", (next) => {
       if (next !== "background") return;
       // Android MediaProjection keeps recording in its foreground service
@@ -1068,7 +1092,7 @@ export function useInstantLessonRecording({
       void finalizeAndUpload({ silent: true });
     });
     return () => sub.remove();
-  }, [finalizeAndUpload, localRecordingLive]);
+  }, [finalizeAndUpload, localRecordingLive, serverEgress]);
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (next) => {
@@ -1108,9 +1132,12 @@ export function useInstantLessonRecording({
       return;
     }
     if (!canRecord || !bothInLesson) return;
+    // LiveKit still needs join consent (egress starts after both accept).
+    // P2P needs the legacy capture flag + native path.
+    if (!serverEgress && !INSTANT_RECORDING_CAPTURE_ENABLED) return;
     joinPromptShownRef.current = true;
     setJoinOptInOpen(true);
-  }, [bothInLesson, canRecord, sessionId]);
+  }, [bothInLesson, canRecord, serverEgress, sessionId]);
 
   const clearAutoRetryTimer = useCallback(() => {
     if (autoRetryTimerRef.current) {
@@ -1144,12 +1171,15 @@ export function useInstantLessonRecording({
         }
       }
       if (serverEgressRef.current) {
+        // Server egress is the locker take — never start ReplayKit / view-shot.
         startedRef.current = true;
         setLocalRecordingLive(true);
         setRecordingUiState("recording");
         setHadRecordingThisSession(true);
         return true;
       }
+      // Final kill switch after every environment completes LiveKit cutover.
+      if (!INSTANT_RECORDING_CAPTURE_ENABLED) return false;
       if (lessonTimerStatus !== "running" || !bothInLesson) {
         pendingRecordOnStartRef.current = true;
         if (manual) {
@@ -1698,14 +1728,18 @@ export function useInstantLessonRecording({
   const canPauseRecording =
     !serverEgress && captureMode !== "native_screen";
 
+  // LiveKit: show the live chip after consent; never the legacy Record toolbar.
   const showRecordingBar =
-    INSTANT_RECORDING_CAPTURE_ENABLED &&
+    (serverEgress || INSTANT_RECORDING_CAPTURE_ENABLED) &&
     (localRecordingLive ||
       peerRecordingLive ||
       recordingUiState === "starting" ||
       recordingUiState === "finalizing");
 
+  // LiveKit records on the server after join consent; never expose the legacy
+  // native Record button / quality picker for those lessons.
   const showRecordingOptIn =
+    !serverEgress &&
     INSTANT_RECORDING_CAPTURE_ENABLED &&
     canRecord &&
     bothInLesson &&
@@ -1714,6 +1748,7 @@ export function useInstantLessonRecording({
       lessonTimerStatus === "waiting");
 
   const recordButtonDisabled =
+    serverEgress ||
     !canRecord ||
     recordingUiState === "starting" ||
     recordingUiState === "finalizing";

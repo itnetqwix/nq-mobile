@@ -273,6 +273,23 @@ describe("live lesson architecture", () => {
     expect(rec).toContain("native_screen");
   });
 
+  it("isolates legacy native capture from LiveKit server egress", () => {
+    const rec = read("useInstantLessonRecording.ts");
+    const chrome = read("meeting/MeetingChrome.tsx");
+    expect(rec).toContain("export const INSTANT_RECORDING_CAPTURE_ENABLED = true");
+    expect(rec).toMatch(/if \(serverEgressRef\.current\)/);
+    expect(rec).toMatch(
+      /!serverEgress &&\s*!INSTANT_RECORDING_CAPTURE_ENABLED/
+    );
+    expect(rec).toMatch(
+      /const showRecordingOptIn =\s*!serverEgress &&\s*INSTANT_RECORDING_CAPTURE_ENABLED/
+    );
+    expect(rec).toMatch(
+      /if \(serverEgressRef\.current\) \{\s*[\s\S]*?emitRecording\(false, false\);\s*return;/
+    );
+    expect(chrome).toContain("canStop={!instantRecording.serverEgress}");
+  });
+
   it("locked dual-clip onLockMode publishes scrubbing false both panes", () => {
     const sync = read("useClipSync.ts");
     expect(sync).toMatch(

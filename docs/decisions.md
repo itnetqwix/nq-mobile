@@ -1,5 +1,13 @@
 # nq-mobile decisions
 
+## 2026-11-24 — Mobile legacy recorder isolated during LiveKit cutover
+
+**Decision:** App keeps ReplayKit / MediaProjection / view-shot capture in source as the P2P rollback. A lesson with join-readiness `media=livekit` still shows join consent (required for server egress), but hides the legacy Record toolbar, skips native capture + client finalize/upload, and does not stop the take when the app backgrounds. `INSTANT_RECORDING_CAPTURE_ENABLED` remains the final global kill switch after every environment completes cutover.
+
+**Why:** Parity with web (`c294ac9`). Without this, LiveKit lessons still exposed Record / quality UI and lesson-end finalize reported “Nothing to save” because no local file existed.
+
+**Affects:** `useInstantLessonRecording`, `MeetingChrome` / `RecordingBar` (already gated stop/pause), architecture self-check.
+
 ## 2026-11-21 — TestFlight builds point at the staging backend
 
 **Decision:** The `testflight` EAS profile (and `npm run ota:testflight`) now targets **staging**: `EXPO_PUBLIC_API_BASE_URL=https://api-netqwix.online`, web origin `https://staging-netqwix.com`, `EXPO_PUBLIC_APP_ENV=staging` (Sentry environment). The `production` profile and the App Store build are untouched (`api-netqwix.com`). Media follows automatically: `mediaBases.ts` selects `data-staging.netqwix.com` for the `.online` API.
