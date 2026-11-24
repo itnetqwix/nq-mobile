@@ -79,7 +79,9 @@ export function useMeetingLayout({
     h: 140,
   });
   const [cameraStripCollapsed, setCameraStripCollapsed] = useState(false);
-  const [liveCameraStacked, setLiveCameraStacked] = useState(true);
+  // Compact PiP by default (big stage + small tile). Stack is opt-in via toolbar.
+  // Mirrors web liveLayout defaulting to `pip` so phone peers are not left on a 50/50 strip.
+  const [liveCameraStacked, setLiveCameraStacked] = useState(false);
   const emitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const userInfo: ClipUserInfo = { from_user: myId, to_user: peerId };
@@ -195,6 +197,11 @@ export function useMeetingLayout({
   const focusStream = useCallback(
     (userId: string | null) => {
       setFocusedStreamId(userId);
+      // Focusing a camera always means big stage + PiP — including web/phone peers.
+      // Clearing focus keeps the current layout (do not snap back to stacked strip).
+      if (userId != null) {
+        setLiveCameraStacked(false);
+      }
       if (!isTrainer || !socket) return;
       socket.emit(CLIP_EVENTS.ON_VIDEO_SELECT, {
         type: "swap",
@@ -202,7 +209,10 @@ export function useMeetingLayout({
         userInfo,
         sessionId,
       });
-      emitLayout({ focusedStreamId: userId });
+      emitLayout({
+        focusedStreamId: userId,
+        ...(userId != null ? { liveCameraLayout: "pip" as const } : {}),
+      });
       const on = userId != null;
       socket.emit(
         CLIP_EVENTS.TOGGLE_FULL_SCREEN,

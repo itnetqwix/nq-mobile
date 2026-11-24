@@ -12,7 +12,10 @@ import {
   captureLiveVideoFrame,
   isMediaStreamVideoReady,
 } from "../captureLiveVideoFrame";
-import { resolveScreenshotClipPanes } from "../screenshotLayout";
+import {
+  prefersLiveScreenshotCapture,
+  resolveScreenshotClipPanes,
+} from "../screenshotLayout";
 import {
   enqueueScreenshotUpload,
 } from "../screenshotUploadQueue";
@@ -271,7 +274,14 @@ export function useMeetingScreenshotGlue(args: {
       });
       return;
     }
-    if (hasClipStage && clipPaneUris.length > 0) {
+    // Live webcam on the big stage wins over clip panes still mounted under the overlay.
+    if (
+      !prefersLiveScreenshotCapture({
+        hasClipStage,
+        inLiveFocus,
+        clipPaneCount: clipPaneUris.length,
+      })
+    ) {
       const progressForPane = (paneIndex: 0 | 1) => clipProgresses[paneIndex] ?? 0;
       const paneIndexes = resolveScreenshotClipPanes({
         clipCount: clipPaneUris.length,
@@ -304,6 +314,7 @@ export function useMeetingScreenshotGlue(args: {
     clipPaneUris,
     clipProgresses,
     hasClipStage,
+    inLiveFocus,
     clipZoomByPane,
     pushLocalToast,
     screenshot,

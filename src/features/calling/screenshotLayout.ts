@@ -11,6 +11,21 @@ export function resolveScreenshotClipPanes(args: {
   return [0];
 }
 
+/**
+ * When a live camera fills the stage (live-focus over clips), screenshots must
+ * grab the webcam stream — not the clip panes still mounted underneath.
+ * Mirrors web `stagePrefersLiveCapture`.
+ */
+export function prefersLiveScreenshotCapture(args: {
+  hasClipStage: boolean;
+  inLiveFocus: boolean;
+  clipPaneCount: number;
+}): boolean {
+  if (args.inLiveFocus) return true;
+  if (!args.hasClipStage || args.clipPaneCount <= 0) return true;
+  return false;
+}
+
 export function isCompleteClipCapture(validCount: number, acceptedCount: number): boolean {
   return validCount < 2 || acceptedCount >= 2;
 }

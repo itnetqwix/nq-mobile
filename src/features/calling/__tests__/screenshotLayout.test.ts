@@ -1,5 +1,6 @@
 import {
   isCompleteClipCapture,
+  prefersLiveScreenshotCapture,
   resolveScreenshotClipPanes,
   isStackedDualScreenshotAspect,
 } from "../screenshotLayout";
@@ -53,5 +54,37 @@ describe("isCompleteClipCapture", () => {
   it("accepts a complete dual-pane capture and single-pane captures", () => {
     expect(isCompleteClipCapture(2, 2)).toBe(true);
     expect(isCompleteClipCapture(1, 1)).toBe(true);
+  });
+});
+
+describe("prefersLiveScreenshotCapture", () => {
+  it("grabs the live webcam when live-focus is on over clips", () => {
+    expect(
+      prefersLiveScreenshotCapture({
+        hasClipStage: true,
+        inLiveFocus: true,
+        clipPaneCount: 2,
+      })
+    ).toBe(true);
+  });
+
+  it("uses clip panes when clips are on stage and live is not focused", () => {
+    expect(
+      prefersLiveScreenshotCapture({
+        hasClipStage: true,
+        inLiveFocus: false,
+        clipPaneCount: 2,
+      })
+    ).toBe(false);
+  });
+
+  it("falls back to live when there is no clip stage", () => {
+    expect(
+      prefersLiveScreenshotCapture({
+        hasClipStage: false,
+        inLiveFocus: false,
+        clipPaneCount: 0,
+      })
+    ).toBe(true);
   });
 });

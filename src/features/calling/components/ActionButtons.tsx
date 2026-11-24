@@ -72,7 +72,7 @@ export function ActionButtons({
   onToggleCameraStrip,
   cameraStripCollapsed = false,
   onToggleLiveCameraLayout,
-  liveCameraStacked = true,
+  liveCameraStacked = false,
   mediaOverride,
   onLayoutHeight,
 }: Props) {
