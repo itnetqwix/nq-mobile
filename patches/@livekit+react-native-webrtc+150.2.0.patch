@@ -1,8 +1,8 @@
 diff --git a/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCPeerConnection.js b/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCPeerConnection.js
-index 8f4dce3..ea72899 100644
+index d122b6d..6667f53 100644
 --- a/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCPeerConnection.js
 +++ b/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCPeerConnection.js
-@@ -260,8 +260,17 @@ class RTCPeerConnection extends _eventTargetShim.EventTarget {
+@@ -296,8 +296,17 @@ class RTCPeerConnection extends _eventTargetShim.EventTarget {
      const pendingTrackEvents = this._pendingTrackEvents;
      this._pendingTrackEvents = [];
      for (const ev of pendingTrackEvents) {
@@ -21,10 +21,10 @@ index 8f4dce3..ea72899 100644
        // when the transceiver direction (on the sending side) switches from
        // sendrecv to recvonly and then back.
 diff --git a/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCTrackEvent.js b/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCTrackEvent.js
-index f17c47b..70a01fc 100644
+index 68a688a..2995d37 100644
 --- a/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCTrackEvent.js
 +++ b/node_modules/@livekit/react-native-webrtc/lib/commonjs/RTCTrackEvent.js
-@@ -30,8 +30,9 @@ class RTCTrackEvent extends _eventTargetShim.Event {
+@@ -32,8 +32,9 @@ class RTCTrackEvent extends _eventTargetShim.Event {
      _defineProperty(this, "track", void 0);
      this.streams = eventInitDict.streams;
      this.transceiver = eventInitDict.transceiver;
@@ -37,10 +37,10 @@ index f17c47b..70a01fc 100644
  }
  exports.default = RTCTrackEvent;
 diff --git a/node_modules/@livekit/react-native-webrtc/lib/module/RTCPeerConnection.js b/node_modules/@livekit/react-native-webrtc/lib/module/RTCPeerConnection.js
-index 157add0..c8d8567 100644
+index c466056..b19ed8f 100644
 --- a/node_modules/@livekit/react-native-webrtc/lib/module/RTCPeerConnection.js
 +++ b/node_modules/@livekit/react-native-webrtc/lib/module/RTCPeerConnection.js
-@@ -251,8 +251,17 @@ export default class RTCPeerConnection extends EventTarget {
+@@ -287,8 +287,17 @@ export default class RTCPeerConnection extends EventTarget {
      const pendingTrackEvents = this._pendingTrackEvents;
      this._pendingTrackEvents = [];
      for (const ev of pendingTrackEvents) {
@@ -59,10 +59,10 @@ index 157add0..c8d8567 100644
        // when the transceiver direction (on the sending side) switches from
        // sendrecv to recvonly and then back.
 diff --git a/node_modules/@livekit/react-native-webrtc/lib/module/RTCTrackEvent.js b/node_modules/@livekit/react-native-webrtc/lib/module/RTCTrackEvent.js
-index 5cf8228..b7778f8 100644
+index 54be5a1..77df3f6 100644
 --- a/node_modules/@livekit/react-native-webrtc/lib/module/RTCTrackEvent.js
 +++ b/node_modules/@livekit/react-native-webrtc/lib/module/RTCTrackEvent.js
-@@ -24,8 +24,9 @@ export default class RTCTrackEvent extends Event {
+@@ -26,8 +26,9 @@ export default class RTCTrackEvent extends Event {
      _defineProperty(this, "track", void 0);
      this.streams = eventInitDict.streams;
      this.transceiver = eventInitDict.transceiver;

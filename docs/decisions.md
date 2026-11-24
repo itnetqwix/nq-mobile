@@ -1,5 +1,13 @@
 # nq-mobile decisions
 
+## 2026-11-24 — LiveKit RN 3.x for dynamic frameworks
+
+**Decision:** Bump `@livekit/react-native` to 3.2.0, `@livekit/react-native-webrtc` to 150.2.0, `@livekit/react-native-expo-plugin` to 1.2.0. Keep `ios.useFrameworks: "dynamic"` (Stripe) and `addPodSources: false`. Keep Metro/`tsconfig` alias of `react-native-webrtc` → LiveKit webrtc. Re-issue null-guard patch for webrtc 150.2.0.
+
+**Why:** LiveKit 2.12 iOS headers still `#import <WebRTC/WebRTC.h>`. With dynamic frameworks the module is only `LiveKitWebRTC`, so EAS 100 failed `'WebRTC/WebRTC.h' file not found` in `livekit_react_native`. 3.x imports `LiveKitWebRTC` correctly.
+
+**Affects:** `package.json`, lockfile, `patches/@livekit+react-native-webrtc+150.2.0.patch`, EAS `testflight` iOS builds.
+
 ## 2026-11-24 — Single WebRTC native pod (LiveKit fork)
 
 **Decision:** Drop community `react-native-webrtc` (JitsiWebRTC). Use only `@livekit/react-native-webrtc` (LiveKitWebRTC) and alias `react-native-webrtc` → that package in Metro + `tsconfig` paths so P2P `NativeCallEngine` imports keep working. Keep `@config-plugins/react-native-webrtc` for Info.plist permissions. `ios.useFrameworks: "dynamic"` for Stripe SPM; LiveKit expo plugin with `addPodSources: false` (spec already on trunk).
