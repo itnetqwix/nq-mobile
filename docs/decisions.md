@@ -1,5 +1,13 @@
 # nq-mobile decisions
 
+## 2026-11-24 — LiveKit CocoaPods source for EAS iOS builds
+
+**Decision:** Pin `@livekit/react-native-webrtc` as a direct dependency and enable `@livekit/react-native-expo-plugin` with `ios.addPodSources: true` so the Podfile includes `https://github.com/livekit/podspecs.git` (needed for `LiveKitWebRTC`). Keep community `react-native-webrtc` for the P2P `NativeCallEngine` path.
+
+**Why:** EAS TestFlight builds 95/96 failed at Install pods after adding `@livekit/react-native`. That package depends on `livekit-react-native-webrtc` → `LiveKitWebRTC`, which is not on CocoaPods trunk.
+
+**Affects:** `package.json`, `app.json` plugins, EAS `testflight` iOS builds.
+
 ## 2026-11-24 — Mobile legacy recorder isolated during LiveKit cutover
 
 **Decision:** App keeps ReplayKit / MediaProjection / view-shot capture in source as the P2P rollback. A lesson with join-readiness `media=livekit` still shows join consent (required for server egress), but hides the legacy Record toolbar, skips native capture + client finalize/upload, and does not stop the take when the app backgrounds. `INSTANT_RECORDING_CAPTURE_ENABLED` remains the final global kill switch after every environment completes cutover.
