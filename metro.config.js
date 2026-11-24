@@ -6,9 +6,14 @@ const projectRoot = __dirname;
 const config = getSentryExpoConfig(projectRoot);
 
 // ponytail: one alias root — matches `@/…` imports across the app.
+// LiveKit's WebRTC fork replaces community react-native-webrtc (dual pods break Xcode).
 config.resolver.alias = {
   ...(config.resolver.alias ?? {}),
   "@": path.resolve(projectRoot, "src"),
+  "react-native-webrtc": path.resolve(
+    projectRoot,
+    "node_modules/@livekit/react-native-webrtc"
+  ),
 };
 
 module.exports = config;

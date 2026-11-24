@@ -1,12 +1,12 @@
 # nq-mobile decisions
 
-## 2026-11-24 — EAS iOS pods: dynamic frameworks + no duplicate LiveKit source
+## 2026-11-24 — Single WebRTC native pod (LiveKit fork)
 
-**Decision:** Set `expo-build-properties` `ios.useFrameworks: "dynamic"` (required by `@stripe/stripe-react-native` 0.81 SPM path on SDK 58). Keep `@livekit/react-native-expo-plugin` with `ios.addPodSources: false` because `LiveKitWebRTC 144.7559.15` is already on CocoaPods trunk — adding `livekit/podspecs` duplicates the spec and fails `pod install`. Pin `@livekit/react-native-webrtc` as a direct dependency; keep community `react-native-webrtc` for P2P.
+**Decision:** Drop community `react-native-webrtc` (JitsiWebRTC). Use only `@livekit/react-native-webrtc` (LiveKitWebRTC) and alias `react-native-webrtc` → that package in Metro + `tsconfig` paths so P2P `NativeCallEngine` imports keep working. Keep `@config-plugins/react-native-webrtc` for Info.plist permissions. `ios.useFrameworks: "dynamic"` for Stripe SPM; LiveKit expo plugin with `addPodSources: false` (spec already on trunk).
 
-**Why:** EAS builds 95–97 failed Install pods. Build 97 logs: Stripe static linkage rejected + `Found multiple specifications for LiveKitWebRTC`.
+**Why:** EAS 95–97 failed Install pods (Stripe static + duplicate LiveKitWebRTC sources). EAS 98 compiled then failed: `LiveKitWebRTC/RTCVideoSource.h` not found in target `react-native-webrtc` — dual WebRTC pods.
 
-**Affects:** `app.json` plugins, EAS `testflight` iOS builds.
+**Affects:** `package.json`, `metro.config.js`, `tsconfig.json`, `app.json`, EAS `testflight` iOS builds.
 
 ## 2026-11-24 — Mobile legacy recorder isolated during LiveKit cutover
 

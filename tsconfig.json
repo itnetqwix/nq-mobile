@@ -2,7 +2,8 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "react-native-webrtc": ["./node_modules/@livekit/react-native-webrtc"]
     },
     "rootDir": ".",
     "strict": true,
