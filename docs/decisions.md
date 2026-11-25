@@ -1,5 +1,13 @@
 # nq-mobile decisions
 
+## 2026-11-25 — Local `expo run:ios` failed: disk full, not app code
+
+**Decision:** Treat “No space left on device” during `[CP] Embed Pods Frameworks` / rsync of `stripe_react_native.framework` as an environment failure. Clear `~/Library/Developer/Xcode/DerivedData/NetQwix-*` (and temp IPA extracts) before retrying. `scripts/ios-local-preflight.sh` now fails early if the data volume has &lt;5GB free.
+
+**Why:** Terminal build exited 1 with rsync write errors while the volume was at 100% / ~133MB free. That blocked verifying the TestFlight launch fix on a device build.
+
+**Affects:** local Mac builds only; `scripts/ios-local-preflight.sh`.
+
 ## 2026-11-25 — Hard-disable Expo Updates (TestFlight launch crash)
 
 **Decision:** Set `expo.updates.enabled: false` and pin `runtimeVersion` to `"1.0.3"`. Keep `checkAutomatically: NEVER` and Nitro `forceStaticLinking`. Re-enable Updates only after a clean TestFlight open.

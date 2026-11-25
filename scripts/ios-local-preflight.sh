@@ -38,6 +38,14 @@ fi
 ok "Xcode usable ($(xcodebuild -version | head -1))"
 warn "If archive fails with \"iOS X is not installed\", install that iOS platform in Xcode → Settings → Components"
 
+# Local device/simulator builds fail mid-rsync with "No space left on device" when the
+# data volume is nearly full (Stripe / LiveKit frameworks are large).
+AVAIL_KB="$(df -k /System/Volumes/Data 2>/dev/null | awk 'NR==2 {print $4}')"
+if [[ -n "${AVAIL_KB}" && "${AVAIL_KB}" -lt 5242880 ]]; then
+  fail "Only ~$((AVAIL_KB / 1024))MB free on disk — need ≥5GB. Clear Xcode DerivedData: rm -rf ~/Library/Developer/Xcode/DerivedData/NetQwix-*"
+fi
+ok "Disk space OK (~$((AVAIL_KB / 1024 / 1024))GB free)"
+
 command -v fastlane >/dev/null || fail "fastlane not found — brew install fastlane (required for eas build --local)"
 ok "fastlane installed ($(fastlane --version 2>/dev/null | head -1))"
 
