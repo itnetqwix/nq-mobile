@@ -162,7 +162,11 @@
         "expo-build-properties",
         {
           "ios": {
-            "useFrameworks": "dynamic"
+            "useFrameworks": "dynamic",
+            "forceStaticLinking": [
+              "NitroModules",
+              "NitroMmkv"
+            ]
           },
           "android": {
             "minSdkVersion": 25,
@@ -205,12 +209,10 @@
       }
     },
     "owner": "netqwix",
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.0.2",
     "updates": {
       "url": "https://u.expo.dev/fc0cbae6-e93e-4661-8a6b-0339b19391ad",
-      "checkAutomatically": "ON_LOAD",
+      "checkAutomatically": "NEVER",
       "fallbackToCacheTimeout": 0
     }
   }

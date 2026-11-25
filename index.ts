@@ -12,6 +12,8 @@ const IGNORED_LOG_SUBSTR = [
   "VirtualizedLists should never be nested inside plain ScrollViews",
   "Cannot find native module 'ExpoNetwork'",
   "Failed to get NitroModules",
+  "Failed to install Nitro",
+  "installJSIBindingsWithRuntime",
   "PushNotificationIOS has been extracted",
   "Clipboard has been extracted",
   "SafeAreaView has been deprecated",

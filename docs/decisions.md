@@ -1,5 +1,29 @@
 # nq-mobile decisions
 
+## 2026-11-25 — Force-static Nitro under dynamic frameworks
+
+**Decision:** Keep `ios.useFrameworks: "dynamic"` (Stripe SPM). Set `expo-build-properties` `ios.forceStaticLinking` to `["NitroModules", "NitroMmkv"]` so CocoaPods links those pods statically.
+
+**Why:** Device build succeeded but runtime threw `Failed to install Nitro: installJSIBindingsWithRuntime: was not called`. With dynamic frameworks the Nitro TurboModule registers while JSI install never runs, so MMKV falls back to AsyncStorage and logs a hard ERROR. Static linking restores `RCTTurboModuleWithJSIBindings` install.
+
+**Affects:** `app.json`, `ios/Podfile.properties.json`, local/EAS iOS rebuilds (pod install required).
+
+## 2026-11-25 — Diagnostic: Updates check NEVER + runtime 1.0.2
+
+**Decision:** Keep pinned `runtimeVersion` (now `"1.0.2"`). Set `updates.checkAutomatically` to `NEVER` for the next TestFlight binary so launch cannot hit Expo Updates `ErrorRecovery` via `newRemoteLoadStatus`. Re-enable `ON_LOAD` only after a clean open is confirmed.
+
+**Why:** Build 103 died in `ErrorRecovery.crash()` on open (stale OTA on shared `1.0.0` runtime). Build 104 shipped with runtime `1.0.1` but Phil still reports open-crash; ASC has no 104 crash log yet. Disabling the on-launch update check isolates embedded-bundle/native faults from Updates recovery.
+
+**Affects:** `app.json` / `Expo.plist` updates check + runtime, TestFlight build 105+.
+
+## 2026-11-25 — Pin runtimeVersion after build 103 launch crash
+
+**Decision:** Replace `runtimeVersion.policy: appVersion` with a fixed string (`"1.0.1"`, then `"1.0.2"`). Keep the emergency `roll-back-to-embedded` on the `testflight` channel for any remaining `1.0.0` clients.
+
+**Why:** Build 103 (`1.0.0`) crash-looped on open via Expo Updates `ErrorRecovery.crash()`. `appVersionSource: remote` left CFBundleShortVersionString at `1.0.0` across the SDK 55→58 + LiveKit native cutover, so a 3-week-old SDK55-era OTA on runtime `1.0.0` still applied. Rollback alone cannot reach devices that die before the update check.
+
+**Affects:** `app.json` `runtimeVersion`, TestFlight iOS builds 104+, OTA channel targeting.
+
 ## 2026-11-24 — LiveKit RN 3.x for dynamic frameworks
 
 **Decision:** Bump `@livekit/react-native` to 3.2.0, `@livekit/react-native-webrtc` to 150.2.0, `@livekit/react-native-expo-plugin` to 1.2.0. Keep `ios.useFrameworks: "dynamic"` (Stripe). Set LiveKit expo plugin `addPodSources: true` so CocoaPods can resolve `LiveKitWebRTC (= 150.7871.04)` from `livekit/podspecs` (trunk only has through `150.7871.03`). Duplicate-spec warning is harmless with a single WebRTC consumer. Keep Metro/`tsconfig` alias of `react-native-webrtc` → LiveKit webrtc. Re-issue null-guard patch for webrtc 150.2.0.
@@ -164,4 +188,4 @@ Applied across tab roots and stack screens. `SettingsPageHero` and `LockerScreen
 
 **Dependency pins:** `react-test-renderer` 19.3.0 (19.3.1 needs React 19.3.1); `react-native-callkeep` 4.3.16 and `react-native-incall-manager` 4.2.1 pinned so their patches keep applying; `patches/react-native+0.88.1.patch` re-made (the 0.81.5 one was stale).
 
-**Before shipping:** `runtimeVersion` policy is `appVersion` ("1.0.0"), so builds on this branch share a runtime with SDK 55 builds. Never publish an OTA update across that boundary; bump `version` or switch to a `fingerprint` policy first. Also: `pnpm-lock.yaml` is stale next to `package-lock.json`.
+**Before shipping:** Fixed in 2026-11-25 — `runtimeVersion` is now pinned to `"1.0.1"` (was `appVersion` / `"1.0.0"`). Prefer `fingerprint` later. Also: `pnpm-lock.yaml` is stale next to `package-lock.json`.

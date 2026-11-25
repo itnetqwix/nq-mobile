@@ -38,21 +38,23 @@ function createAsyncStorageBackedStore(): HotStore {
   };
 }
 
-/** Probe TurboModule registry without throwing or loading react-native-mmkv. */
-function isNitroModulesLinked(): boolean {
+/**
+ * Nitro must have JSI bindings installed (not just a TurboModule entry).
+ * With `use_frameworks! :dynamic`, NitroModules can register but fail
+ * `installJSIBindingsWithRuntime` — forceStaticLinking NitroModules/NitroMmkv.
+ */
+function tryCreateNativeMmkvStore(): HotStore | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { TurboModuleRegistry } = require("react-native") as typeof import("react-native");
-    return TurboModuleRegistry.get("NitroModules") != null;
-  } catch {
-    return false;
-  }
-}
+    if (TurboModuleRegistry.get("NitroModules") == null) return null;
 
-function tryCreateNativeMmkvStore(): HotStore | null {
-  if (!isNitroModulesLinked()) return null;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const nitro = require("react-native-nitro-modules") as {
+      NitroModules?: { createHybridObject?: unknown };
+    };
+    if (typeof nitro?.NitroModules?.createHybridObject !== "function") return null;
 
-  try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const mmkvModule = require("react-native-mmkv") as typeof import("react-native-mmkv");
     const createMMKV = mmkvModule?.createMMKV;
