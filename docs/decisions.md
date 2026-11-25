@@ -1,5 +1,21 @@
 # nq-mobile decisions
 
+## 2026-11-25 — Build 109 still crashed: TurboModule abort (not Updates)
+
+**Decision:** Keep Updates disabled. Default-off native MMKV/Nitro. Soften Sentry init (no mobile replay/profiling; try/catch). Skip LogRocket on `EXPO_PUBLIC_APP_ENV=staging` unless `EXPO_PUBLIC_LOGROCKET_ENABLED=1`. Pin `runtimeVersion` `"1.0.4"`. Gate the next TestFlight submit behind a local **Release** `expo run:ios` smoke (embedded bundle, no Metro) — that is the TestFlight simulation.
+
+**Why:** ASC crash for **109** (`AEQMgUyvbEiO…`, comment “109 still crashes”) is `SIGABRT` in `ObjCTurboModule::performVoidMethodInvocation` ~1s after launch — **not** `ErrorRecovery`. Updates disable worked; the remaining abort is a native TurboModule void call (Nitro/MMKV path on hydrate is the prime suspect; Sentry/LogRocket also touch native at launch).
+
+**Affects:** `mmkvHotStorage.ts`, `sentry.ts`, `logrocket.ts`, `app.json` runtime, TestFlight build 110+ after Release smoke passes.
+
+## 2026-11-25 — Native MMKV off unless EXPO_PUBLIC_NATIVE_MMKV=1
+
+**Decision:** `mmkvHotStorage` skips Nitro/`createMMKV` unless `EXPO_PUBLIC_NATIVE_MMKV=1`. Default is AsyncStorage + in-memory cache (already the local fallback).
+
+**Why:** Under dynamic frameworks Nitro can register as a TurboModule but never install JSI. `createMMKV` then raises an ObjC exception outside JS `try/catch`. With Expo Updates still enabled that became TestFlight `ErrorRecovery.crash()`. Build **109** already disables Updates (`EXUpdatesEnabled=false`); this removes the underlying trigger for any later binary that re-enables Updates.
+
+**Affects:** `src/lib/storage/mmkvHotStorage.ts`. No OTA to **109** (Updates off). Next store build picks this up when we choose to ship again.
+
 ## 2026-11-25 — Local `expo run:ios` failed: disk full, not app code
 
 **Decision:** Treat “No space left on device” during `[CP] Embed Pods Frameworks` / rsync of `stripe_react_native.framework` as an environment failure. Clear `~/Library/Developer/Xcode/DerivedData/NetQwix-*` (and temp IPA extracts) before retrying. `scripts/ios-local-preflight.sh` now fails early if the data volume has &lt;5GB free.

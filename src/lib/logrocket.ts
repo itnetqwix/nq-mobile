@@ -33,6 +33,14 @@ function shouldInitLogRocket(): boolean {
   // Dev clients already push heap hard (Metro, WebRTC, dual clips). LogRocket's
   // Android view scanner repeatedly OOM'd at 256MB — keep it off unless opted in.
   if (__DEV__ && process.env.EXPO_PUBLIC_LOGROCKET_IN_DEV !== "1") return false;
+  // TestFlight / staging: off unless explicitly enabled (native init ran during
+  // build 109 launch crash window; keep the first paint free of session replay).
+  if (
+    process.env.EXPO_PUBLIC_APP_ENV === "staging" &&
+    process.env.EXPO_PUBLIC_LOGROCKET_ENABLED !== "1"
+  ) {
+    return false;
+  }
   return true;
 }
 

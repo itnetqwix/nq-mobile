@@ -39,11 +39,24 @@ function createAsyncStorageBackedStore(): HotStore {
 }
 
 /**
- * Nitro must have JSI bindings installed (not just a TurboModule entry).
- * With `use_frameworks! :dynamic`, NitroModules can register but fail
- * `installJSIBindingsWithRuntime` — forceStaticLinking NitroModules/NitroMmkv.
+ * Native MMKV via Nitro is intentionally off for store/TestFlight builds until
+ * we prove JSI install under `use_frameworks! :dynamic` (forceStaticLinking).
+ *
+ * Why: TurboModule can register while `installJSIBindingsWithRuntime` never
+ * ran. Calling `createMMKV` then throws an ObjC NSException that JS `try/catch`
+ * cannot catch. On builds with Expo Updates enabled that became
+ * `ErrorRecovery.crash()` (~2s after open). AsyncStorage fallback is correct
+ * and safe; local Metro already used it when Nitro was missing.
+ *
+ * Re-enable only after a device release build logs
+ * `isNativeMmkvAvailable() === true` without the Nitro install error.
+ * Override: `EXPO_PUBLIC_NATIVE_MMKV=1`.
  */
 function tryCreateNativeMmkvStore(): HotStore | null {
+  if (process.env.EXPO_PUBLIC_NATIVE_MMKV !== "1") {
+    return null;
+  }
+
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { TurboModuleRegistry } = require("react-native") as typeof import("react-native");

@@ -17,40 +17,43 @@ let enabled = false;
 
 export function initMobileSentry(): void {
   if (!dsn || enabled) return;
-  enabled = true;
 
-  Sentry.init({
-    dsn,
-    environment,
-    sendDefaultPii: false,
-    enableLogs: true,
-    tracesSampleRate: isProd ? 0.2 : 1.0,
-    profilesSampleRate: isProd ? 0.2 : 1.0,
-    // Masked by default — lesson video/chat stays out of replays.
-    replaysSessionSampleRate: isProd ? 0.05 : 0,
-    replaysOnErrorSampleRate: 1.0,
-    integrations: [
-      Sentry.mobileReplayIntegration({
-        maskAllText: true,
-        maskAllImages: true,
-        maskAllVectors: true,
-      }),
-      Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),
-    ],
-    beforeSend(event) {
-      try {
-        const LogRocket = require("@logrocket/react-native");
-        const sessionUrl =
-          typeof LogRocket?.sessionURL === "string" ? LogRocket.sessionURL : null;
-        if (sessionUrl) {
-          event.extra = { ...event.extra, LogRocket: sessionUrl };
+  try {
+    // Build 109 ASC crash: TurboModule void invocation aborted ~1s after open.
+    // Keep Sentry lean on first paint — no mobile replay / profiling until launch is stable.
+    Sentry.init({
+      dsn,
+      environment,
+      sendDefaultPii: false,
+      enableLogs: true,
+      tracesSampleRate: isProd ? 0.2 : 1.0,
+      profilesSampleRate: 0,
+      replaysSessionSampleRate: 0,
+      replaysOnErrorSampleRate: 0,
+      integrations: [Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] })],
+      beforeSend(event) {
+        try {
+          const LogRocket = require("@logrocket/react-native");
+          const sessionUrl =
+            typeof LogRocket?.sessionURL === "string" ? LogRocket.sessionURL : null;
+          if (sessionUrl) {
+            event.extra = { ...event.extra, LogRocket: sessionUrl };
+          }
+        } catch {
+          // LogRocket optional.
         }
-      } catch {
-        // LogRocket optional.
-      }
-      return event;
-    },
-  });
+        return event;
+      },
+    });
+  } catch (err) {
+    if (__DEV__) {
+      // eslint-disable-next-line no-console
+      console.warn("[Sentry] init failed:", err);
+    }
+    return;
+  }
+
+  enabled = true;
 
   setLiveLessonCrashContextSink((ctx) => {
     Sentry.setContext("live_lesson", ctx);
