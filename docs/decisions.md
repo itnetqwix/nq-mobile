@@ -1,5 +1,13 @@
 # nq-mobile decisions
 
+## 2026-11-25 — Hard-disable Expo Updates (TestFlight launch crash)
+
+**Decision:** Set `expo.updates.enabled: false` and pin `runtimeVersion` to `"1.0.3"`. Keep `checkAutomatically: NEVER` and Nitro `forceStaticLinking`. Re-enable Updates only after a clean TestFlight open.
+
+**Why:** ASC crash logs for **103** and **107** are the same fatal path: `ErrorRecovery.crash()` inside `expo-updates` `StartupProcedure` (~2s after launch). Build 103 used stale OTA on shared runtime `1.0.0`. Build 107 (`1.0.2`) still hit `ErrorRecovery.startPipeline(withEncounteredError:)` — Updates stays in the launch path whenever `EXUpdatesEnabled` is true, so any JS/native startup fault becomes an intentional abort after failed remote recovery. Local Metro never runs that controller, which is why “works locally / crashes on TestFlight”. Disabling Updates removes `ErrorRecovery` entirely so the real fault (if any) can surface without a forced crash loop.
+
+**Affects:** `app.json`, `ios/.../Expo.plist`, `src/lib/easUpdate.check.ts`, TestFlight builds 109+.
+
 ## 2026-11-25 — Force-static Nitro under dynamic frameworks
 
 **Decision:** Keep `ios.useFrameworks: "dynamic"` (Stripe SPM). Set `expo-build-properties` `ios.forceStaticLinking` to `["NitroModules", "NitroMmkv"]` so CocoaPods links those pods statically.
