@@ -2,6 +2,7 @@ import React from "react";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { ListRow, SettingsAccordion } from "../../../../components/ui";
 import { openHomeStackScreen } from "../../../../navigation/openShellSurface";
+import { ensureAiConsent, revokeAiConsent, useAiConsent } from "../../../ai/aiConsent";
 import type { ProfileVisibility } from "../../api/privacyApi";
 import type { SettingsPreferences } from "../../hooks/useSettingsPreferences";
 import { SettingsSwitchRow } from "../SettingsSwitchRow";
@@ -16,6 +17,7 @@ type Props = SettingsSectionBase & {
 export function PrivacySection({ prefs, navigation, isTrainer, onLayout, enterIndex }: Props) {
   const { t } = useAppTranslation();
   const { saved } = prefs;
+  const aiConsented = useAiConsent();
 
   const visibilityRows: {
     key: keyof ProfileVisibility;
@@ -100,6 +102,19 @@ export function PrivacySection({ prefs, navigation, isTrainer, onLayout, enterIn
           onValueChange={(v) => void prefs.handleVisibilityToggle(row.key, v)}
         />
       ))}
+      <SettingsSwitchRow
+        icon="sparkles-outline"
+        title={t("settings.aiSharing", { defaultValue: "AI features (OpenAI)" })}
+        subtitle={t("settings.aiSharingHint", {
+          defaultValue:
+            "Allow Zizzy and other AI features to send your messages, voice and related account content to OpenAI.",
+        })}
+        value={aiConsented}
+        onValueChange={(v) => {
+          if (v) void ensureAiConsent();
+          else revokeAiConsent();
+        }}
+      />
       <ListRow
         density="compact"
         icon="ban-outline"

@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { fetchStorageInfo, type StoragePlanInfo } from "../../home/api/homeApi";
 import { formatPlanSubtitle } from "../../../lib/locker/planDisplay";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
+import { canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { meetingTheme } from "../meetingTheme";
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 
 export function RecordingUpgradeSheet({ visible, onClose, onViewPlans }: Props) {
   const c = useThemeColors();
+  const canBuy = canPurchaseLockerPlans();
   const [info, setInfo] = useState<StoragePlanInfo | null>(null);
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
@@ -46,25 +48,27 @@ export function RecordingUpgradeSheet({ visible, onClose, onViewPlans }: Props) 
 
   useEffect(() => {
     if (!visible) return;
+    if (!canBuy) return;
     void fetchStorageInfo().then(setInfo).catch(() => setInfo(null));
-  }, [visible]);
+  }, [visible, canBuy]);
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
           <Text style={[typography.caption, { color: c.textMuted, fontWeight: "700" }]}>
-            LOCKER UPGRADE
+            {canBuy ? "LOCKER UPGRADE" : "LOCKER"}
           </Text>
           <Text style={[typography.titleMd, { color: c.brandNavy, marginTop: 4 }]}>
-            Record this lesson with Plus or above
+            {canBuy ? "Record this lesson with Plus or above" : "Recording isn't available on your plan"}
           </Text>
           <Text style={[typography.bodySm, { color: c.textMuted, marginTop: 8 }]}>
-            Recordings save privately to Session recordings. Pro unlocks downloads and partner
-            sharing. Max extends quality and share duration.
+            {canBuy
+              ? "Recordings save privately to Session recordings. Pro unlocks downloads and partner sharing. Max extends quality and share duration."
+              : "Lesson recording isn't available on your current Locker plan."}
           </Text>
           <ScrollView style={{ marginTop: space.sm }}>
-            {(info?.plans ?? [])
+            {(canBuy ? info?.plans ?? [] : [])
               .filter((p) => p.id !== "free")
               .map((plan) => (
                 <View key={plan.id} style={styles.card}>
@@ -91,9 +95,11 @@ export function RecordingUpgradeSheet({ visible, onClose, onViewPlans }: Props) 
             <Pressable style={[styles.btn, { borderWidth: 1, borderColor: c.border }]} onPress={onClose}>
               <Text style={[typography.label, { color: c.text }]}>Not now</Text>
             </Pressable>
-            <Pressable style={[styles.btn, { backgroundColor: c.brandNavy }]} onPress={onViewPlans}>
-              <Text style={[typography.label, { color: c.brandTextOn }]}>View plans</Text>
-            </Pressable>
+            {canBuy ? (
+              <Pressable style={[styles.btn, { backgroundColor: c.brandNavy }]} onPress={onViewPlans}>
+                <Text style={[typography.label, { color: c.brandTextOn }]}>View plans</Text>
+              </Pressable>
+            ) : null}
           </View>
         </Pressable>
       </Pressable>

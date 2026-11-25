@@ -11,6 +11,7 @@ import { Sheet } from "../../../../components/ui";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { promptReport } from "../../../safety/promptReport";
 import { fetchMyTrainerStats } from "../../../home/api/homeApi";
 import { mapTrainerStatsReviews } from "../../lib/mapTrainerStatsReviews";
 import { Icon } from "@/components/ui";
@@ -83,6 +84,16 @@ export function TrainerReviewsSheet({ visible, onClose }: Props) {
               title={r.title}
               remarks={r.remarks}
               updatedAt={r.updatedAt}
+              onReport={
+                r.traineeId
+                  ? () =>
+                      promptReport(t, {
+                        userId: r.traineeId!,
+                        userName: r.traineeName,
+                        content: { type: "review", id: r.id },
+                      })
+                  : undefined
+              }
             />
           ))}
         </ScrollView>

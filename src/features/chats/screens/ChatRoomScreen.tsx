@@ -1,4 +1,5 @@
 import { blockUserById, reportUserById } from "../../settings/api/privacyApi";
+import { promptReport } from "../../safety/promptReport";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
@@ -1179,26 +1180,19 @@ export function ChatRoomScreen({
         icon: "flag-outline",
         destructive: true,
         onPress: () => {
-          Alert.alert(t("chats.room.alerts.reportReasonTitle"), "", [
-            ...REPORT_REASON_KEYS.map((reasonKey) => ({
-              text: t(`chats.room.reportReasons.${reasonKey}`),
-              onPress: async () => {
-                try {
-                  await reportUserById(partner?._id, t(`chats.room.reportReasons.${reasonKey}`));
-                  Alert.alert(
-                    t("chats.room.alerts.reportSubmittedTitle"),
-                    t("chats.room.alerts.reportSubmittedBody")
-                  );
-                } catch (err: any) {
-                  Alert.alert(
-                    t("common.error"),
-                    err?.response?.data?.error ?? t("chats.room.alerts.reportFailedBody")
-                  );
-                }
-              },
-            })),
-            { text: t("common.cancel"), style: "cancel" },
-          ]);
+          // Report the actual sender (the partner is wrong in group chats) and the message itself.
+          promptReport(
+            t,
+            {
+              userId: senderId,
+              userName:
+                typeof item.senderId === "object" && item.senderId?.fullname
+                  ? item.senderId.fullname
+                  : partner?.fullname,
+              content: { type: "chat_message", id: item._id, conversationId },
+            },
+            { onBlocked: onGoBack }
+          );
         },
       });
     }
@@ -1210,6 +1204,8 @@ export function ChatRoomScreen({
     conversationId,
     currentUserId,
     partner?._id,
+    partner?.fullname,
+    onGoBack,
     pinnedPayload?.message?._id,
     patchServerMessages,
     messagesKey,

@@ -69,6 +69,7 @@ import { PublicSocialLinksRow } from "../../../components/social/PublicSocialLin
 import { getSocialLinksFromUser, hasPublicSocialLinks } from "../../../lib/social/socialLinks";
 import { PeerConnectActions } from "./PeerConnectActions";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { promptReport } from "../../safety/promptReport";
 import {
   getTrainerBookability,
   trainerBookabilityChecklist,
@@ -828,6 +829,25 @@ export function TrainerProfileModal({
                 </>
               )}
             </ProfileSection>
+            {!isSelf && !isGuest && trainerId ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("safety.reportProfile", { defaultValue: "Report this profile" })}
+                onPress={() =>
+                  promptReport(t, {
+                    userId: trainerId,
+                    userName: name,
+                    content: { type: "profile", id: trainerId },
+                  })
+                }
+                hitSlop={8}
+                style={{ alignSelf: "center", paddingVertical: 16 }}
+              >
+                <Text style={styles.viewMoreText}>
+                  {t("safety.reportProfile", { defaultValue: "Report this profile" })}
+                </Text>
+              </Pressable>
+            ) : null}
           </ScrollView>
         )}
 

@@ -59,7 +59,10 @@ Support during review: [[REVIEW_CONTACT_EMAIL]] · [[REVIEW_CONTACT_PHONE]]
 - Apple Push Notification service
 - Sentry (crash reporting), optional Expo Updates (JS OTA on approved builds)
 
-No Apple In-App Purchase products; coaching is paid via Stripe.
+No Apple In-App Purchase products; coaching is paid via Stripe (1:1 services, 3.1.3(d)).
+Locker storage plans are not offered for purchase in the iOS app.
+AI features (Zizzy assistant, voice, bio/lesson/review insights) use OpenAI via our backend and
+ask for explicit consent before anything is sent (also withdrawable in Settings > Privacy).
 
 ================================================================================
 5) REGIONAL DIFFERENCES
@@ -72,7 +75,8 @@ checkout remains the primary path where Stripe is enabled.
 6) REGULATED INDUSTRY / THIRD-PARTY CONTENT
 ================================================================================
 Sports/skills coaching platform—not a licensed medical provider. User-generated
-video, chat, and session content. Users can Report and Block from chat, profiles,
+video, chat, and session content. Signup states zero tolerance for objectionable content. Users can Report (chat messages,
+profiles, reviews, shared clips) and Block from chat, profiles,
 and friends; blocked list under Settings → Privacy. Experts accept platform terms
 in-app. No preloaded licensed third-party media bundles.
 

@@ -7,7 +7,8 @@ import { useAuth } from "../auth/context/AuthContext";
 import { AccountType } from "../../constants/accountType";
 import { fetchReviewAnalysis } from "./reviewAnalysisApi";
 import { REVIEW_INSIGHT_STALE_MS } from "./parseAiEnvelope";
-import { Icon } from "@/components/ui";
+import { Button, Icon } from "@/components/ui";
+import { ensureAiConsent, useAiConsent } from "./aiConsent";
 
 type Props = {
   /** Fits trainer dashboard stack (no extra outer margins). */
@@ -27,14 +28,57 @@ export default function ReviewAnalysisCard({ embedded }: Props) {
   const trainerId = String(user?._id ?? user?.id ?? "");
   const isTrainer = accountType === AccountType.TRAINER;
 
+  const consented = useAiConsent();
   const { data, isLoading, isError } = useQuery({
     queryKey: queryKeys.ai.reviewAnalysis(trainerId),
     queryFn: fetchReviewAnalysis,
-    enabled: isTrainer && trainerId.length > 0,
+    enabled: isTrainer && trainerId.length > 0 && consented,
     staleTime: REVIEW_INSIGHT_STALE_MS,
     gcTime: REVIEW_INSIGHT_STALE_MS,
     retry: 1,
   });
+
+  // Review text goes to a third-party AI (OpenAI), so ask before the first analysis.
+  if (isTrainer && !consented) {
+    return (
+      <View
+        style={[
+          styles.card,
+          embedded && styles.cardEmbedded,
+          {
+            backgroundColor: embedded ? colors.surfaceElevated : colors.surface,
+            borderColor: colors.border,
+          },
+        ]}
+      >
+        <View style={styles.header}>
+          <View style={[styles.iconWrap, { backgroundColor: colors.brandAccentSubtle }]}>
+            <Icon name="sparkles" size={16} color={colors.brandAccent} />
+          </View>
+          <Text style={[typography.subtitle, { color: colors.text, flex: 1 }]}>
+            AI Review Insights
+          </Text>
+        </View>
+        <Text
+          style={[
+            typography.bodySm,
+            { color: colors.textMuted, paddingHorizontal: space.md, paddingBottom: space.sm },
+          ]}
+        >
+          Turn on AI to summarize your reviews. Review text is sent to OpenAI to generate insights.
+        </Text>
+        <View style={{ paddingHorizontal: space.md, paddingBottom: space.md }}>
+          <Button
+            size="sm"
+            variant="secondary"
+            fullWidth={false}
+            label="Turn on AI insights"
+            onPress={() => void ensureAiConsent()}
+          />
+        </View>
+      </View>
+    );
+  }
 
   if (!isLoading && !data && isError) {
     return (

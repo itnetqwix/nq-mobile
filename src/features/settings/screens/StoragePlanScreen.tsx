@@ -13,6 +13,7 @@ import { AccountType } from "../../../constants/accountType";
 import { space, useThemeColors } from "../../../theme";
 import { useStorageCheckoutFlow, type StorageCheckoutInterval } from "../hooks/useStorageCheckoutFlow";
 import { openShellSurface } from "../../../navigation/openShellSurface";
+import { canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { PlanCard } from "../components/storage/PlanCard";
 import { PlanComparisonTable } from "../components/storage/PlanComparisonTable";
 import { PlanDetailsSheet } from "../components/storage/PlanDetailsSheet";
@@ -36,6 +37,7 @@ export function StoragePlanScreen() {
   const queryClient = useQueryClient();
   const { accountType } = useAuth();
   const isTrainer = accountType === AccountType.TRAINER;
+  const canBuy = canPurchaseLockerPlans();
   const { busyPlanId, subscribe } = useStorageCheckoutFlow();
   const [interval, setInterval] = useState<StorageCheckoutInterval>("monthly");
   const [detailsPlanId, setDetailsPlanId] = useState<string | null>(null);
@@ -121,10 +123,12 @@ export function StoragePlanScreen() {
           />
         )}
 
-        {allPlans.length > 0 ? (
+        {/* iOS: usage only. No prices, plan cards, or purchase path (Guideline 3.1.1). */}
+        {canBuy && allPlans.length > 0 ? (
           <PlanComparisonTable plans={allPlans} currentPlanId={info?.planId} interval={interval} />
         ) : null}
 
+        {canBuy ? (
         <StaggerIn index={3} style={{ marginBottom: space.md }}>
           <SegmentedControl<StorageCheckoutInterval>
             options={[
@@ -140,8 +144,9 @@ export function StoragePlanScreen() {
             </AppText>
           ) : null}
         </StaggerIn>
+        ) : null}
 
-        {paidPlans.map((plan, index) => (
+        {canBuy ? paidPlans.map((plan, index) => (
           <PlanCard
             key={plan.id}
             plan={plan}
@@ -153,7 +158,7 @@ export function StoragePlanScreen() {
             onDetails={() => setDetailsPlanId(plan.id)}
             onSelect={(method) => void onSelectPlan(plan.id, method)}
           />
-        ))}
+        )) : null}
       </ScreenContainer>
 
       <PlanDetailsSheet

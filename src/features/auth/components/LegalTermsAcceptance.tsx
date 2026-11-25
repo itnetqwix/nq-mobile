@@ -66,7 +66,11 @@ export function LegalTermsAcceptance({ onOpenLegal, isCoach = false }: Props) {
             />
           </>
         ) : null}
-        .
+        .{" "}
+        {t("auth.legalNoTolerance", {
+          defaultValue:
+            "NetQwix has zero tolerance for objectionable content or abusive behavior. Content that breaks our terms is removed and the people responsible are removed from the platform. You can report or block anyone in the app.",
+        })}
       </Text>
     </View>
   );

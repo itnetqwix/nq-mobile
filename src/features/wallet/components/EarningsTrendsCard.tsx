@@ -19,6 +19,7 @@ import {
 } from "../walletApi";
 import { fetchStorageInfo } from "../../home/api/homeApi";
 import { openHomeStackScreen } from "../../../navigation/openShellSurface";
+import { canPurchaseLockerPlans } from "../../../config/storePolicy";
 
 type Range = "weekly" | "monthly";
 
@@ -116,17 +117,21 @@ export function EarningsTrendsCard() {
       <View style={[styles.card, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
         <Text style={[styles.title, { color: c.textHeading }]}>{t("earningsTrends.title")}</Text>
         <Text style={[typography.bodySm, { color: c.textMuted, marginTop: 8 }]}>
-          Earnings trends unlock on Plus locker and above.
+          {canPurchaseLockerPlans()
+            ? "Earnings trends unlock on Plus locker and above."
+            : "Earnings trends aren't available on your current plan."}
         </Text>
-        <View style={{ marginTop: space.md }}>
-          <Button
-            size="sm"
-            variant="secondary"
-            fullWidth={false}
-            label="View locker plans"
-            onPress={() => openHomeStackScreen(navigation as any, "StoragePlan")}
-          />
-        </View>
+        {canPurchaseLockerPlans() ? (
+          <View style={{ marginTop: space.md }}>
+            <Button
+              size="sm"
+              variant="secondary"
+              fullWidth={false}
+              label="View locker plans"
+              onPress={() => openHomeStackScreen(navigation as any, "StoragePlan")}
+            />
+          </View>
+        ) : null}
       </View>
     );
   }

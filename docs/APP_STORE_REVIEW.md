@@ -110,7 +110,17 @@ Bump `expo.version` in `app.json` only when marketing version changes (1.0.1, et
 
 ## Payments narrative (if Apple asks 3.1.1)
 
-NetQwix connects learners with human coaches for **live video lessons**. Payment is for **professional services** facilitated on-platform via **Stripe** (card, wallet balance, Expert payouts via Connect). The app does **not** unlock digital goods or subscriptions through Apple In-App Purchase.
+NetQwix connects learners with human coaches for **live video lessons**. Payment is for **professional services** facilitated on-platform via **Stripe** (card, wallet balance, Expert payouts via Connect) — Guideline 3.1.3(d), person-to-person services. The app does **not** unlock digital goods or subscriptions through Apple In-App Purchase.
+
+**Locker storage plans are not sold on iOS.** They are a digital subscription, so the iOS app never shows prices, plan cards, "upgrade" links or a checkout for them (`canPurchaseLockerPlans()` in `src/config/storePolicy.ts`; the iOS Storage screen shows usage only). Android keeps the Stripe checkout. Do not re-enable it on iOS without Apple IAP products, receipt validation on the backend, and review notes updated. Accounts that already have a paid plan keep its features on iOS; if Apple asks, that is 3.1.3(b) multiplatform access, and the answer to a rejection there is to add IAP.
+
+## AI features (Guideline 5.1.2(i))
+
+Zizzy chat, voice messages, bio suggestions, lesson summaries, review insights and clip tagging run on OpenAI through our backend. Before any of it is sent, the app shows a consent modal naming OpenAI and the data types (`AiConsentProvider`, `aiConsent.ts`). Declining sends nothing. Users can withdraw in Settings → Privacy → AI features. Consent is per user and per device; bump `CONSENT_VERSION` in `aiConsent.ts` if the provider or data types change.
+
+## User-generated content (Guideline 1.2)
+
+Signup states zero tolerance for objectionable content. Users can **report** a chat message, a profile, a review or shared clips (`promptReport`, `POST /user/report-user` with `contentType`/`contentId`; content reports land in the support inbox as high priority), and **block** the user straight after reporting or from Settings → Privacy → Blocked accounts. Chat also runs keyword/link filters server-side (`chat_flag`). The team must act on reports within 24 hours.
 
 ---
 

@@ -25,6 +25,7 @@ import { openHomeStackScreen } from "../../../navigation/openShellSurface";
 import { useNavigation } from "@react-navigation/native";
 import { useShallow } from "zustand/react/shallow";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { useGamePlanViewer } from "../../sessions/hooks/useGamePlanViewer";
 import {
   uploadPercent,
@@ -255,6 +256,7 @@ export function SessionHandoffScreen({
                 lockedLabel={t("calling.handoff.maxOnly")}
               />
               </View>
+              {canPurchaseLockerPlans() ? (
               <Pressable
                 onPress={() => openHomeStackScreen(navigation as any, "StoragePlan")}
                 style={styles.planLink}
@@ -267,6 +269,7 @@ export function SessionHandoffScreen({
                 </Text>
                 <Icon name="chevron-forward" size={16} color={c.brandNavy} />
               </Pressable>
+              ) : null}
             </Card>
 
             {isTrainer && gamePlanLinkReady ? (

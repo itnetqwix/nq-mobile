@@ -10,6 +10,7 @@ import { formatStorageGb } from "../../../lib/storageLimits";
 import { openHomeStackScreen } from "../../../navigation/openShellSurface";
 import { radii, space, useThemeColors } from "../../../theme";
 import { fetchStorageInfo } from "../../home/api/homeApi";
+import { canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { usePlanSheet } from "../PlanSheetContext";
 
 type Props = { index?: number };
@@ -20,6 +21,7 @@ export function PlanSummaryCard({ index = 0 }: Props) {
   const c = useThemeColors();
   const navigation = useNavigation();
   const { openPlans } = usePlanSheet();
+  const canBuy = canPurchaseLockerPlans();
   const q = useQuery({ queryKey: queryKeys.storage.info, queryFn: fetchStorageInfo, staleTime: 60_000 });
 
   if (q.isError && !q.data) return null;
@@ -53,9 +55,11 @@ export function PlanSummaryCard({ index = 0 }: Props) {
                 </AppText>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-                <AppText variant="captionStrong" style={{ color: c.brandNavy }}>
-                  {isFree ? t("plans.summary.upgrade") : t("plans.summary.manage")}
-                </AppText>
+                {canBuy ? (
+                  <AppText variant="captionStrong" style={{ color: c.brandNavy }}>
+                    {isFree ? t("plans.summary.upgrade") : t("plans.summary.manage")}
+                  </AppText>
+                ) : null}
                 <Icon name="chevron-forward" size={16} color={c.brandNavy} />
               </View>
             </View>

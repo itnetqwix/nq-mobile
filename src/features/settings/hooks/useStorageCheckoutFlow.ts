@@ -7,6 +7,7 @@ import {
 } from "../../home/api/homeApi";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { STRIPE_APPLE_MERCHANT_IDENTIFIER } from "../../../config/env";
+import { canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { getPinSessionToken } from "../../wallet/security/pinSessionStore";
 import { stashPendingPayment, clearPendingPayment } from "../../../lib/pendingPaymentGuard";
 
@@ -23,6 +24,14 @@ export function useStorageCheckoutFlow() {
       interval: StorageCheckoutInterval,
       paymentMethod: "card" | "wallet" = "card"
     ) => {
+      // Defense in depth: UI is hidden on iOS, but never start a digital-plan
+      // purchase outside Apple IAP (Guideline 3.1.1).
+      if (!canPurchaseLockerPlans()) {
+        return {
+          ok: false as const,
+          message: "Locker plans can't be purchased in the iOS app.",
+        };
+      }
       setBusy(true);
       setBusyPlanId(planId);
       try {

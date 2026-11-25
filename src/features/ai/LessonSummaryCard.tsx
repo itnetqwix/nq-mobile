@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { useThemeColors, space, radii, typography } from "../../theme";
 import { fetchLessonSummary } from "./aiApi";
+import { useAiConsent } from "./aiConsent";
 import { Icon } from "@/components/ui";
 
 type Props = {
@@ -22,16 +23,18 @@ export default function LessonSummaryCard({ sessionId, compact = false }: Props)
   const [expanded, setExpanded] = useState(!compact);
   const [error, setError] = useState(false);
 
+  const consented = useAiConsent();
+
   useEffect(() => {
-    if (!sessionId) return;
+    if (!sessionId || !consented) return;
     setLoading(true);
     fetchLessonSummary(sessionId)
       .then((result) => setData(result))
       .catch(() => setError(true))
       .finally(() => setLoading(false));
-  }, [sessionId]);
+  }, [sessionId, consented]);
 
-  if (error || (!loading && !data)) return null;
+  if (!consented || error || (!loading && !data)) return null;
 
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>

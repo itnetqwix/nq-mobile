@@ -15,6 +15,7 @@ import { NetQwixLoader } from "../../../components/brand/NetQwixLoader";
 import { queryKeys } from "../../../lib/queryKeys";
 import { space, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { promptReport } from "../../safety/promptReport";
 import { fetchMyTrainerStats } from "../../home/api/homeApi";
 import { mapTrainerStatsReviews } from "../lib/mapTrainerStatsReviews";
 import type { TrainerReview } from "../../bookexpert/lib/trainerUtils";
@@ -74,6 +75,16 @@ export function TrainerReviewsScreen() {
           title={r.title}
           remarks={r.remarks}
           updatedAt={r.updatedAt}
+          onReport={
+            r.traineeId
+              ? () =>
+                  promptReport(t, {
+                    userId: r.traineeId!,
+                    userName: r.traineeName,
+                    content: { type: "review", id: r.id },
+                  })
+              : undefined
+          }
           badge={
             pending ? (
               <Pill tone="warning" label={t("reviews.needsReply", { defaultValue: "Needs reply" })} />

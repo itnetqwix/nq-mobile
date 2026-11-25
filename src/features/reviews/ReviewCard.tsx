@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemedStyles } from "../../theme";
 import { StarRatingDisplay } from "./StarRatingDisplay";
@@ -15,10 +15,12 @@ type Props = {
   badge?: React.ReactNode;
   /** Reply thread / actions rendered under the review text. */
   children?: React.ReactNode;
+  /** Shows a "Report" link (App Store 1.2: users can report objectionable content). */
+  onReport?: () => void;
 };
 
 /** One review: initials avatar, name + date, stars, title and body. */
-export function ReviewCard({ name, rating, title, remarks, updatedAt, badge, children }: Props) {
+export function ReviewCard({ name, rating, title, remarks, updatedAt, badge, children, onReport }: Props) {
   const { t } = useAppTranslation();
   const styles = useStyles();
   const when = relativeDate(updatedAt);
@@ -49,6 +51,17 @@ export function ReviewCard({ name, rating, title, remarks, updatedAt, badge, chi
         </Text>
       ) : null}
       {children}
+      {onReport ? (
+        <Pressable
+          onPress={onReport}
+          accessibilityRole="button"
+          accessibilityLabel={t("safety.reportReview", { defaultValue: "Report this review" })}
+          hitSlop={10}
+          style={styles.reportLink}
+        >
+          <Text style={styles.reportText}>{t("safety.report", { defaultValue: "Report" })}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -82,6 +95,8 @@ function useStyles() {
       title: { ...typography.labelStrong, color: p.text, marginTop: space.xs },
       body: { ...typography.bodyMd, color: p.textSecondary },
       muted: { ...typography.caption, color: p.textMuted, fontStyle: "italic" },
+      reportLink: { alignSelf: "flex-end", paddingVertical: space.xxs },
+      reportText: { ...typography.caption, color: p.textMuted, textDecorationLine: "underline" },
     })
   );
 }

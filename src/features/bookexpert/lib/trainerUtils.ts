@@ -8,6 +8,8 @@ export type TrainerReviewReplyMessage = {
 export type TrainerReview = {
   id: string;
   traineeName: string;
+  /** Reviewer user id when the API provides it (needed to report a review). */
+  traineeId?: string;
   sessionRating: number;
   title?: string;
   remarks?: string;
@@ -344,6 +346,7 @@ export function extractTrainerReviews(trainer: Record<string, unknown> | null | 
     if (!Number.isFinite(score) || score <= 0) continue;
     out.push({
       id: String(row?._id ?? i),
+      traineeId: row?.trainee_id ? String(row.trainee_id) : undefined,
       traineeName:
         (trainee?.traineeFullname as string) ||
         (row?.trainee_fullname as string) ||

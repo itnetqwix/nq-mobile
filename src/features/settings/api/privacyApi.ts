@@ -45,6 +45,27 @@ export async function reportUserById(userId: string, reason: string): Promise<vo
   await apiClient.post(API_ROUTES.user.reportUser, { userId, reason });
 }
 
+export type ReportContentType = "chat_message" | "profile" | "review" | "clip";
+
+/** Report a person, optionally pointing at the specific content (message, profile, review, clip). */
+export async function reportContentById(input: {
+  userId: string;
+  reason: string;
+  content?: { type: ReportContentType; id?: string; conversationId?: string };
+}): Promise<void> {
+  await apiClient.post(API_ROUTES.user.reportUser, {
+    userId: input.userId,
+    reason: input.reason,
+    ...(input.content
+      ? {
+          contentType: input.content.type,
+          contentId: input.content.id,
+          conversationId: input.content.conversationId,
+        }
+      : {}),
+  });
+}
+
 export async function unblockUserById(userId: string): Promise<void> {
   /**
    * Send the userId in both body and query string — different backend

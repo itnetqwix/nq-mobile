@@ -63,6 +63,7 @@ import { AppBootstrapGate } from "../components/splash";
 import { whenSplashCalm } from "../components/splash/splashHandoff";
 import { LazyStripeProvider } from "./LazyStripeProvider";
 import { PlanSheetProvider } from "../features/plans/PlanSheetContext";
+import { AiConsentProvider } from "../features/ai/AiConsentProvider";
 import { DeferredNavigation } from "./DeferredNavigation";
 import { LogRocketAuthBridge } from "./LogRocketAuthBridge";
 import { PostBootBridges } from "./PostBootBridges";
@@ -213,6 +214,7 @@ export function AppRoot() {
                         <ChatBadgeBridge />
                         <SessionBookingProvider>
                           <InstantLessonProvider onNavigateToMeeting={navigateToMeeting}>
+                            <AiConsentProvider>
                             <PlanSheetProvider>
                             <CoachMarkProvider>
                             <TourProvider>
@@ -225,6 +227,7 @@ export function AppRoot() {
                             </TourProvider>
                             </CoachMarkProvider>
                             </PlanSheetProvider>
+                            </AiConsentProvider>
                           </InstantLessonProvider>
                         </SessionBookingProvider>
                       </NotificationProvider>

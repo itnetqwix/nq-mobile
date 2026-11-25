@@ -53,6 +53,7 @@ function resolveHourlyRateFromUser(user: Record<string, unknown> | null | undefi
 import { TextInput } from "react-native";
 import { Icon } from "@/components/ui";
 import { fetchEnhancedBio } from "../../ai/aiApi";
+import { ensureAiConsent } from "../../ai/aiConsent";
 
 function ZomatoFormField({
   label,
@@ -555,6 +556,7 @@ export function EditProfileScreen() {
               <Pressable
                 onPress={async () => {
                   try {
+                    if (!(await ensureAiConsent())) return;
                     setEnhancing(true);
                     const r = await fetchEnhancedBio();
                     if (r?.enhancedBio) {

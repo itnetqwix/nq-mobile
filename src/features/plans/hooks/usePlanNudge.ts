@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
+import { canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { fetchStorageInfo } from "../../home/api/homeApi";
 import { queryKeys } from "../../../lib/queryKeys";
 import {
@@ -42,7 +43,8 @@ export function usePlanNudge(surface: PlanNudgeSurface, opts?: { blocked?: boole
   const pct = quota > 0 ? Math.min(100, Math.round((used / quota) * 100)) : 0;
 
   let variant: PlanNudgeVariant | null = null;
-  if (info && loaded) {
+  // Nudges only exist to sell/fix a plan; none on iOS (Guideline 3.1.1).
+  if (info && loaded && canPurchaseLockerPlans()) {
     variant = planNudgeVariant({
       pct,
       planId: info.planId,

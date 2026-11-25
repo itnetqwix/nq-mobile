@@ -12,6 +12,7 @@ import {
 } from "../api/clipsShareApi";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { promptReport } from "../../safety/promptReport";
 import { Icon } from "@/components/ui";
 
 type Props = {
@@ -77,6 +78,22 @@ function InboxCard({
         >
           <Text style={styles.declineText}>{t("locker.shareDecline")}</Text>
         </Pressable>
+        {row.sharer?._id ? (
+          <Pressable
+            style={[styles.btn, styles.decline]}
+            disabled={busy}
+            accessibilityLabel={t("safety.reportClips", { defaultValue: "Report these clips" })}
+            onPress={() =>
+              promptReport(t, {
+                userId: String(row.sharer!._id),
+                userName: name,
+                content: { type: "clip", id: row._id },
+              })
+            }
+          >
+            <Text style={styles.declineText}>{t("safety.report", { defaultValue: "Report" })}</Text>
+          </Pressable>
+        ) : null}
         <Pressable style={[styles.btn, styles.accept]} onPress={onAccept} disabled={busy}>
           {busy ? (
             <ActivityIndicator color={c.brandTextOn} size="small" />

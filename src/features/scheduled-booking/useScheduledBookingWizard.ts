@@ -53,6 +53,7 @@ import {
 import { useSessionPricingQuote } from "../payments/useSessionPricingQuote";
 import type { PricingQuote } from "../payments/pricingTypes";
 import { fetchSmartSchedule, type SmartScheduleSuggestion } from "../ai/smartScheduleApi";
+import { useAiConsent } from "../ai/aiConsent";
 import { pickAvailableDurations, isSlotConflictMessage } from "./scheduledBookingFlow";
 import { resolveTraineeTimeZone } from "../../lib/user/resolveTraineeTimeZone";
 import { buildOccupiedSlotChips } from "./daySlotChips";
@@ -145,10 +146,11 @@ export function useScheduledBookingWizard({
   } | null>(null);
 
   const tid = trainerIdOf(trainer);
+  const aiConsented = useAiConsent();
   const smartScheduleQuery = useQuery({
     queryKey: queryKeys.ai.smartSchedule(tid ?? ""),
     queryFn: () => fetchSmartSchedule(tid!),
-    enabled: visible && step === "datetime" && !!tid,
+    enabled: visible && step === "datetime" && !!tid && aiConsented,
     staleTime: 300_000,
     retry: 1,
   });

@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { canPurchaseLockerPlans } from "../../config/storePolicy";
 import { PlanSheet } from "./components/PlanSheet";
 
 /** Why the sheet opened; drives the headline so the copy matches the user's moment. */
@@ -14,6 +15,8 @@ export function PlanSheetProvider({ children }: { children: React.ReactNode }) {
     reason: "default",
   });
   const openPlans = useCallback((reason: PlanOpenReason = "default") => {
+    // iOS: no in-app plan purchase (Guideline 3.1.1) — never open the sheet.
+    if (!canPurchaseLockerPlans()) return;
     setState({ visible: true, reason });
   }, []);
   const value = useMemo(() => ({ openPlans }), [openPlans]);

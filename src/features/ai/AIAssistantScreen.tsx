@@ -45,6 +45,7 @@ import {
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import { Icon } from "@/components/ui";
 import { sendAssistantMessages, transcribeAudio } from "./aiApi";
+import { ensureAiConsent } from "./aiConsent";
 
 type Message = {
   id: string;
@@ -283,6 +284,17 @@ export default function AIAssistantScreen({
     };
   }, []);
 
+  // Ask once up front (Apple 5.1.2(i)); leaving the chat if the user declines.
+  useEffect(() => {
+    let alive = true;
+    void ensureAiConsent().then((ok) => {
+      if (alive && !ok) onClose?.();
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   useEffect(() => {
     let mounted = true;
     void loadAiHistory(userId).then((rows) => {
@@ -305,6 +317,8 @@ export default function AIAssistantScreen({
   /** Ask Zizzy for a reply to `history` (which already ends with the user's message). */
   const requestReply = useCallback(
     async (history: Message[]) => {
+      // Messages go to a third-party AI (OpenAI): never send without consent.
+      if (!(await ensureAiConsent())) return;
       setLoading(true);
       try {
         const apiHistory = buildChatHistoryForApi(history);
@@ -406,6 +420,10 @@ export default function AIAssistantScreen({
         return next;
       };
 
+      if (!(await ensureAiConsent())) {
+        patch({ transcriptStatus: "failed" });
+        return;
+      }
       setVoiceBusy(true);
       patch({ transcriptStatus: "pending" });
       let text = "";

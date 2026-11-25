@@ -23,6 +23,7 @@ import {
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../lib/haptics";
 import { queryKeys } from "../../../lib/queryKeys";
+import { canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { openHomeStackScreen, openShellSurface } from "../../../navigation/openShellSurface";
 import type { HomeStackParamList } from "../../../navigation/types";
 import { radii, space, typography, useThemeColors, useThemedStyles, type AppColors } from "../../../theme";
@@ -158,6 +159,7 @@ export function TrainerInsightsScreen() {
   });
   const d: TrainerInsights | null | undefined = q.data;
 
+  const canBuy = canPurchaseLockerPlans();
   const openPlans = () => {
     haptics.tap();
     openHomeStackScreen(navigation, "StoragePlan");
@@ -165,14 +167,15 @@ export function TrainerInsightsScreen() {
 
   const runAction = (action: InsightSuggestion["action"]) => {
     haptics.tap();
-    if (action === "plans") return openHomeStackScreen(navigation, "StoragePlan");
+    if (action === "plans") return canBuy ? openHomeStackScreen(navigation, "StoragePlan") : undefined;
     if (action === "schedule") return openShellSurface(navigation, { surfaceId: "trainerSchedule" });
     if (action === "profile") return openShellSurface(navigation, { surfaceId: "professionalProfile" });
     if (action === "reviews") return openShellSurface(navigation, { surfaceId: "trainerReviews" });
   };
 
   const actionLabel: Partial<Record<InsightSuggestion["action"], string>> = {
-    plans: t("trainerInsights.actions.plans", { defaultValue: "See plans" }),
+    // iOS: no plan purchase in-app, so no "See plans" link (Guideline 3.1.1).
+    plans: canBuy ? t("trainerInsights.actions.plans", { defaultValue: "See plans" }) : undefined,
     schedule: t("trainerInsights.actions.schedule", { defaultValue: "Open schedule" }),
     profile: t("trainerInsights.actions.profile", { defaultValue: "Edit profile" }),
     reviews: t("trainerInsights.actions.reviews", { defaultValue: "Reply to reviews" }),
@@ -313,7 +316,7 @@ export function TrainerInsightsScreen() {
             options={ALL_RANGES.map((n) => ({
               key: String(n),
               label: t(`trainerInsights.rangeShort.${RANGE_SHORT_KEY[n]}`, { defaultValue: RANGE_SHORT_DEFAULT[n] }),
-              badge: plan.ranges.includes(n) ? undefined : planFor(n),
+              badge: plan.ranges.includes(n) || !canBuy ? undefined : planFor(n),
             }))}
             onChange={(key) => {
               const n = Number(key);
@@ -356,12 +359,18 @@ export function TrainerInsightsScreen() {
               plan: planFor(lockedHint),
             })}
             description={t("trainerInsights.rangeLockedBody", {
-              defaultValue: "Your {{current}} plan shows up to {{max}}. Upgrade your locker plan to look further back.",
+              defaultValue: canBuy
+                ? "Your {{current}} plan shows up to {{max}}. Upgrade your locker plan to look further back."
+                : "Your {{current}} plan shows up to {{max}}.",
               current: PLAN_LADDER[currentRank]?.plan ?? "Free",
               max: rangeLabel(plan.maxDays),
             })}
             onDismiss={() => setLockedHint(null)}
-            action={{ label: t("trainerInsights.actions.plans", { defaultValue: "See plans" }), onPress: openPlans }}
+            action={
+              canBuy
+                ? { label: t("trainerInsights.actions.plans", { defaultValue: "See plans" }), onPress: openPlans }
+                : undefined
+            }
           />
         ) : null}
 
@@ -632,7 +641,7 @@ export function TrainerInsightsScreen() {
           </View>
         ) : null}
 
-        {locked.length ? (
+        {canBuy && locked.length ? (
           <View style={s.section}>
             <SectionHeader variant="title" label={t("trainerInsights.unlockTitle", { defaultValue: "More with a higher plan" })} />
             <Card variant="outlined" style={{ gap: space.md }}>
@@ -655,7 +664,7 @@ export function TrainerInsightsScreen() {
               />
             </Card>
           </View>
-        ) : currentRank < PLAN_LADDER.length - 1 ? (
+        ) : canBuy && currentRank < PLAN_LADDER.length - 1 ? (
           <Button
             label={t("trainerInsights.comparePlans", { defaultValue: "Compare locker plans" })}
             variant="secondary"

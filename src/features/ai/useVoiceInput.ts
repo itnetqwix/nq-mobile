@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
 import { haptics } from "../../lib/haptics";
+import { assertAiConsent, ensureAiConsent } from "./aiConsent";
 
 export type VoiceInputState = "idle" | "recording" | "processing";
 export type VoiceInputError = "permission" | "record" | "transcribe";
@@ -91,6 +92,7 @@ export function useVoiceInput(opts: UseVoiceInputOptions = {}) {
       form.append("audio", { uri, name, type: "audio/mp4" });
 
       try {
+        assertAiConsent();
         const res = await apiClient.post(API_ROUTES.ai.transcribeInput, form, {
           headers: { "Content-Type": "multipart/form-data" },
           timeout: 30_000,
@@ -129,6 +131,11 @@ export function useVoiceInput(opts: UseVoiceInputOptions = {}) {
 
   const start = useCallback(async () => {
     if (state !== "idle") return;
+    // Audio goes to a third-party AI for transcription: ask before recording anything.
+    if (!(await ensureAiConsent())) {
+      resolve({});
+      return;
+    }
     try {
       const perm = await requestRecordingPermissionsAsync();
       if (!perm.granted) {
