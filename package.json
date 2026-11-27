@@ -35,7 +35,7 @@
     "store:preflight:ios-local": "bash scripts/ios-local-preflight.sh",
     "deploy:android": "eas build --platform android --profile production --auto-submit",
     "deploy:play-internal": "eas build --platform android --profile production --auto-submit",
-    "ota:testflight": "eas update --channel testflight --environment preview",
+    "ota:testflight": "eas update --channel testflight --environment production",
     "ota:preview": "eas update --channel preview --environment production",
     "ota:production": "eas update --channel production --environment production",
     "store:preflight": "bash scripts/store-preflight.sh",

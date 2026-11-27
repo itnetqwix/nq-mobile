@@ -1,5 +1,13 @@
 # nq-mobile decisions
 
+## 2026-11-27 — TestFlight builds point at production (not staging)
+
+**Decision:** Revert the 2026-11-21 staging split. The `testflight` EAS profile now uses production API (`https://api-netqwix.com`), web origin `https://netqwix.com`, `EXPO_PUBLIC_APP_ENV=production`, and EAS `"environment": "production"`. `ota:testflight` uses `--environment production`.
+
+**Why:** Testers (and Phil) expect production credentials to work on TestFlight. Staging had a separate user DB, so production passwords failed on build 112.
+
+**Affects:** `eas.json` (`build.testflight`), `package.json` (`ota:testflight`). Existing TestFlight binaries (≤112) stay on staging until a new `deploy:testflight` ships.
+
 ## 2026-11-27 — Clear live-focus when putting clips on stage
 
 **Decision:** `handleClipsPicked` calls `meetingLayout.clearFocus()` before `emitSelectClips`, matching web’s “new clip set leaves live overlay.”
