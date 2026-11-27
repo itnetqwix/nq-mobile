@@ -145,6 +145,9 @@ export function useMeetingClipSelection({
       const primary = playable[0];
       const uri = getClipPlaybackUrl(primary);
       if (uri) setActiveClipUri(uri);
+      // Match web: leave live-focus so the stage (and LiveKit egress) shows clips,
+      // not the focused webcam tile.
+      meetingLayout.clearFocus();
       clipSync.emitSelectClips(playable);
     },
     [clipSync, meetingLayout]

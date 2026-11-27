@@ -1,5 +1,13 @@
 # nq-mobile decisions
 
+## 2026-11-27 — Clear live-focus when putting clips on stage
+
+**Decision:** `handleClipsPicked` calls `meetingLayout.clearFocus()` before `emitSelectClips`, matching web’s “new clip set leaves live overlay.”
+
+**Why:** Leaving `focusedStreamId` set kept LiveKit web-egress (`LessonStageRecorder`) on cameras-only while the expert thought they were in clip stage. Shared server take is used by app and web.
+
+**Affects:** `useMeetingClipSelection.ts`; pairs with backend `ON_VIDEO_SELECT` swap-must-not-wipe-clips.
+
 ## 2026-11-25 — Build 109 still crashed: TurboModule abort (not Updates)
 
 **Decision:** Keep Updates disabled. Default-off native MMKV/Nitro. Soften Sentry init (no mobile replay/profiling; try/catch). Skip LogRocket on `EXPO_PUBLIC_APP_ENV=staging` unless `EXPO_PUBLIC_LOGROCKET_ENABLED=1`. Pin `runtimeVersion` `"1.0.4"`. Gate the next TestFlight submit behind a local **Release** `expo run:ios` smoke (embedded bundle, no Metro) — that is the TestFlight simulation.

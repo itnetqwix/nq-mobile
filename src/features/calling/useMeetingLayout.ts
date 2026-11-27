@@ -203,12 +203,17 @@ export function useMeetingLayout({
         setLiveCameraStacked(false);
       }
       if (!isTrainer || !socket) return;
-      socket.emit(CLIP_EVENTS.ON_VIDEO_SELECT, {
-        type: "swap",
-        id: userId,
-        userInfo,
-        sessionId,
-      });
+      // Promote-to-camera still uses type:"swap". Clearing focus must not —
+      // empty ON_VIDEO_SELECT was persisted as selectedClips=[] and LiveKit
+      // egress recorded cameras only (shared take for app + web).
+      if (userId != null) {
+        socket.emit(CLIP_EVENTS.ON_VIDEO_SELECT, {
+          type: "swap",
+          id: userId,
+          userInfo,
+          sessionId,
+        });
+      }
       emitLayout({
         focusedStreamId: userId,
         ...(userId != null ? { liveCameraLayout: "pip" as const } : {}),
