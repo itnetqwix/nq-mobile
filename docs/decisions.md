@@ -226,6 +226,14 @@ Applied across tab roots and stack screens. `SettingsPageHero` and `LockerScreen
 **Why:** Full-height sheet felt heavy; staying on the call requires an overlay, not a stack push.
 **Affects:** `ZizzyHost`, `AIFloatingButton`, `RootNavigator`, `MeetingRouter`, `zizzyStore.stackOpen`.
 
+## 2026-11-27 — Pin EAS iOS image to sdk-58; gate local builds on Xcode 27
+
+**Decision:** Set `ios.image: "sdk-58"` on development/preview/production in `eas.json` (Xcode 27.1 / iOS 27 SDK). Fail `scripts/ios-local-preflight.sh` when host Xcode major &lt; 27.
+
+**Why:** Build 117 was uploaded via `deploy:testflight:local` on this Mac’s **Xcode 26.6**, so App Store Connect emailed ITMS-90725 again even after the SDK 58 upgrade. Cloud `auto` would have been fine; local builds ignore the EAS image pin. Until the Mac is on Xcode 27+, use cloud TestFlight deploy.
+
+**Affects:** `eas.json`, `scripts/ios-local-preflight.sh`, `docs/STORE_RELEASE.md`.
+
 ## 2026-11-21 — Expo SDK 55 → 58 (App Store ITMS-90725, iOS 27 SDK)
 
 **Decision:** Upgrade `nq-mobile` from Expo SDK 55 (RN 0.83, Xcode 26.2 EAS image) to SDK 58 (RN 0.88.1, React 19.3, Xcode 27.1 via the default `auto` image). Skipped SDK 56/57: SDK 56 and early 57 have a Hermes V1 memory regression, and SDK 57's image is still Xcode 26.6.

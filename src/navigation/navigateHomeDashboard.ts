@@ -1,9 +1,14 @@
 import { CommonActions, StackActions } from "@react-navigation/native";
 import type { NavigationState, PartialState } from "@react-navigation/native";
 import type { MainTabParamList } from "./types";
-import { focusedHomeStack } from "./homeTabStackState";
+import { homeStackFromTabState } from "./homeTabStackState";
 
-export { focusedHomeStack, homeStackIndexFromTabState, homeTabShouldReturnToDashboard } from "./homeTabStackState";
+export {
+  focusedHomeStack,
+  homeStackFromTabState,
+  homeStackIndexFromTabState,
+  homeTabShouldReturnToDashboard,
+} from "./homeTabStackState";
 
 type NavLike = {
   getState?: () => NavigationState | PartialState<NavigationState> | undefined;
@@ -71,9 +76,34 @@ function resolveTabHost(navigation: NavLike): TabHost | null {
   return null;
 }
 
+function navigateToHomeTab(
+  dispatch: TabHost["dispatch"],
+  viaDrawer: boolean
+): void {
+  if (viaDrawer) {
+    dispatch(
+      CommonActions.navigate({
+        name: "Tabs",
+        params: {
+          screen: "Home" as keyof MainTabParamList,
+          params: { screen: "DashboardHome" },
+        },
+      })
+    );
+    return;
+  }
+  dispatch(
+    CommonActions.navigate({
+      name: "Home" as keyof MainTabParamList,
+      params: { screen: "DashboardHome" },
+    } as never)
+  );
+}
+
 /**
  * Canonical "go to dashboard home" — drawer Home, Home tab re-tap, shortcuts.
- * Pops the Home stack when already on the Home tab but nested (e.g. Game Plans).
+ * Pops/resets the Home stack when nested (e.g. Game Plans), including when
+ * another bottom tab is focused so the Home control always lands on the dashboard.
  */
 export function navigateHomeDashboard(navigation: NavLike): void {
   const host = resolveTabHost(navigation);
@@ -81,7 +111,7 @@ export function navigateHomeDashboard(navigation: NavLike): void {
 
   const { dispatch, tabState, viaDrawer, viaRoot } = host;
   const onHomeTab = tabState?.routes?.[tabState.index ?? 0]?.name === "Home";
-  const stack = focusedHomeStack(tabState);
+  const stack = homeStackFromTabState(tabState);
   const stackKey = stack?.key;
   const stackIndex = stack?.index ?? 0;
   const rootName = stack?.routes?.[0]?.name;
@@ -104,7 +134,7 @@ export function navigateHomeDashboard(navigation: NavLike): void {
 
   // Lesson exit can mount Game Plans as the Home stack's only route. popToTop
   // stays there. Reset so the bottom Home control actually opens the dashboard.
-  if (onHomeTab && stackKey && rootName && rootName !== "DashboardHome") {
+  if (stackKey && rootName && rootName !== "DashboardHome") {
     dispatch({
       ...CommonActions.reset({
         index: 0,
@@ -112,34 +142,20 @@ export function navigateHomeDashboard(navigation: NavLike): void {
       }),
       target: stackKey,
     });
+    if (onHomeTab) return;
+    navigateToHomeTab(dispatch, viaDrawer);
     return;
   }
 
-  if (onHomeTab && stackIndex > 0 && stackKey) {
+  if (stackIndex > 0 && stackKey) {
     dispatch({
       ...StackActions.popToTop(),
       target: stackKey,
     });
+    if (onHomeTab) return;
+    navigateToHomeTab(dispatch, viaDrawer);
     return;
   }
 
-  if (viaDrawer) {
-    dispatch(
-      CommonActions.navigate({
-        name: "Tabs",
-        params: {
-          screen: "Home" as keyof MainTabParamList,
-          params: { screen: "DashboardHome" },
-        },
-      })
-    );
-    return;
-  }
-
-  dispatch(
-    CommonActions.navigate({
-      name: "Home" as keyof MainTabParamList,
-      params: { screen: "DashboardHome" },
-    } as never)
-  );
+  navigateToHomeTab(dispatch, viaDrawer);
 }

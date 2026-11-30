@@ -35,7 +35,6 @@ export function TrainerRecentTraineesSection({
   return (
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
-        <View style={styles.tick} />
         <Text style={styles.title}>
           {t("dashboardHome.recentTrainees", { defaultValue: "Recent Enthusiasts" })}
         </Text>
@@ -84,14 +83,7 @@ function useStyles() {
       headerRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
         marginBottom: space.sm,
-      },
-      tick: {
-        width: 14,
-        height: 2,
-        borderRadius: 1,
-        backgroundColor: palette.brandNavy,
       },
       title: { ...typography.titleSm, color: palette.text },
       strip: { gap: space.sm, paddingVertical: 2, paddingRight: space.sm },

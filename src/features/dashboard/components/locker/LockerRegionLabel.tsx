@@ -10,7 +10,7 @@ type Props = {
   variant?: "region" | "part";
 };
 
-/** Section mark — short navy tick + title. No full-width rule. */
+/** Section label — title only (no leading dash). */
 export function LockerRegionLabel({
   label,
   count,
@@ -31,14 +31,7 @@ export function LockerRegionLabel({
         flex: 1,
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
         minWidth: 0,
-      },
-      tick: {
-        width: variant === "region" ? 14 : 10,
-        height: 2,
-        borderRadius: 1,
-        backgroundColor: palette.brandNavy,
       },
       region: {
         ...typography.titleSm,
@@ -67,7 +60,6 @@ export function LockerRegionLabel({
   return (
     <View style={styles.row}>
       <View style={styles.lead}>
-        <View style={styles.tick} />
         <Text style={variant === "region" ? styles.region : styles.part} numberOfLines={1}>
           {label}
         </Text>

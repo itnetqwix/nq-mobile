@@ -31,6 +31,7 @@ import { getS3ImageUrl } from "../../../lib/imageUtils";
 import type { CallParticipant } from "../types";
 import { meetingTheme } from "../meetingTheme";
 import { RemoteVideoStateContext } from "./RemoteVideoStateContext";
+import { SpeakingRing } from "./SpeakingRing";
 import { StreamConnectingGlass } from "./StreamConnectingGlass";
 
 function resolveAvatarUri(profilePicture?: string | null): string | null {
@@ -68,6 +69,8 @@ export type UserBoxProps = {
    * Pass false for a parked / hidden tile — a loader on a closed box makes no sense.
    */
   showConnectingLoader?: boolean;
+  /** 0–1 Meet-style speaking level for the pulsing ring. */
+  speakingLevel?: number;
 };
 
 /** First word only — PIP tiles are too short for a wrapped full name. */
@@ -88,6 +91,7 @@ export function UserBox({
   streamOffHint,
   compact = false,
   showConnectingLoader = true,
+  speakingLevel = 0,
   onPress,
 }: UserBoxProps) {
   const remoteVideo = useContext(RemoteVideoStateContext);
@@ -161,6 +165,13 @@ export function UserBox({
     </View>
   );
 
+  const ring = (
+    <SpeakingRing
+      level={speakingLevel}
+      shape={hasVideo ? "rect" : "circle"}
+    />
+  );
+
   if (onPress) {
     return (
       <Pressable
@@ -170,11 +181,17 @@ export function UserBox({
         accessibilityLabel={shownName}
       >
         {media}
+        {ring}
       </Pressable>
     );
   }
 
-  return <View style={boxStyle}>{media}</View>;
+  return (
+    <View style={boxStyle}>
+      {media}
+      {ring}
+    </View>
+  );
 }
 
 export type UserBoxMiniProps = UserBoxProps & {

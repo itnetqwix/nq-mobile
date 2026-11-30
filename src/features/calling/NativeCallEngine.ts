@@ -112,6 +112,8 @@ export type NativeCallEngineEvents = {
   }) => void;
   /** Another device took over this session. */
   onSlotTakenOver?: (payload: { sessionId?: string; message?: string }) => void;
+  /** Meet-style speaking levels 0–1 (LiveKit ActiveSpeakers; optional on P2P). */
+  onSpeakingLevels?: (levels: { local: number; remote: number }) => void;
 };
 
 const log = (...args: any[]) => {

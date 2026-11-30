@@ -104,6 +104,25 @@ export class LiveKitCallEngine {
       if (!this.disposed) this.setStatus("reconnecting");
     });
     room.on("reconnected", () => this.setStatus("connected"));
+    // Meet-style speaking rings — LiveKit SFU already computes active speakers.
+    room.on("activeSpeakersChanged", (...args: unknown[]) => {
+      const speakers = (args[0] as Array<{
+        identity?: string;
+        audioLevel?: number;
+        isLocal?: boolean;
+      }>) ?? [];
+      let local = 0;
+      let remote = 0;
+      const myId = String(this.cfg.fromUser._id);
+      const peerId = String(this.cfg.toUser._id);
+      for (const s of speakers) {
+        const id = String(s.identity ?? "");
+        const level = Math.min(1, Math.max(0, Number(s.audioLevel ?? 0.6)));
+        if (s.isLocal || id === myId) local = Math.max(local, level);
+        else if (id === peerId || id) remote = Math.max(remote, level);
+      }
+      this.events.onSpeakingLevels?.({ local, remote });
+    });
     try {
       await room.connect(creds.url, creds.token);
       await room.localParticipant.setMicrophoneEnabled(!this.cfg.startWithMicOff);

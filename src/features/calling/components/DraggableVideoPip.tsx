@@ -80,6 +80,8 @@ export type DraggableVideoPipProps = {
   rtcZOrder?: number;
   /** Forbidden Y bands (e.g. dual-clip mid timeline) — drag settle snaps clear. */
   avoidBands?: readonly PipAvoidBand[];
+  /** 0–1 Meet-style speaking level for the pulsing ring. */
+  speakingLevel?: number;
 };
 
 function readAnimatedXY(
@@ -135,6 +137,7 @@ export function DraggableVideoPip({
   resizable = false,
   rtcZOrder = 2,
   avoidBands,
+  speakingLevel = 0,
 }: DraggableVideoPipProps) {
   const reservedBottom = pipReservedBottom ?? safeBottom + 80;
   const pan = useRef(new Animated.ValueXY(position)).current;
@@ -450,6 +453,7 @@ export function DraggableVideoPip({
         showConnectingLoader={!isHidden}
         style={styles.tileInner}
         zOrder={rtcZOrder}
+        speakingLevel={speakingLevel}
       />
       {onToggleHidden ? (
         <Pressable

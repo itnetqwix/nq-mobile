@@ -1,4 +1,5 @@
 import {
+  homeStackFromTabState,
   homeStackIndexFromTabState,
   homeTabShouldReturnToDashboard,
 } from "../homeTabStackState";
@@ -21,7 +22,7 @@ describe("homeStackIndexFromTabState", () => {
     expect(homeTabShouldReturnToDashboard(state as never)).toBe(true);
   });
 
-  it("returns 0 when another tab is focused", () => {
+  it("still sees a nested Home stack when another tab is focused", () => {
     const state = {
       index: 1,
       routes: [
@@ -32,7 +33,9 @@ describe("homeStackIndexFromTabState", () => {
         { name: "Schedule" },
       ],
     };
-    expect(homeStackIndexFromTabState(state as never)).toBe(0);
+    expect(homeStackFromTabState(state as never)?.index).toBe(2);
+    expect(homeStackIndexFromTabState(state as never)).toBe(2);
+    expect(homeTabShouldReturnToDashboard(state as never)).toBe(true);
   });
 
   it("treats a post-lesson Game Plans root as needing the dashboard", () => {
@@ -49,6 +52,24 @@ describe("homeStackIndexFromTabState", () => {
       ],
     };
     expect(homeStackIndexFromTabState(state as never)).toBe(0);
+    expect(homeTabShouldReturnToDashboard(state as never)).toBe(true);
+  });
+
+  it("detects Game Plans root while Sessions tab is focused", () => {
+    const state = {
+      index: 1,
+      routes: [
+        {
+          name: "Home",
+          state: {
+            key: "home-stack",
+            index: 0,
+            routes: [{ name: "ShellSurface" }],
+          },
+        },
+        { name: "Schedule" },
+      ],
+    };
     expect(homeTabShouldReturnToDashboard(state as never)).toBe(true);
   });
 

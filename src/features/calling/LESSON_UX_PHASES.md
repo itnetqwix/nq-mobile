@@ -121,3 +121,25 @@ Manual device pass still required for WebRTC timing, Stripe sheet, and two-devic
 Print remaining checklist: `npx tsx scripts/run-live-lesson-qa-matrix.ts`
 
 Backend departure tests: `npm test -- sessionDepartureService` (in nq-backend-main).
+
+## Phil #3 — booking → save smoke (manual E2E)
+
+Automated journey suites cover structural wires. **Device / mixed-client rows stay human.** Run this spine after webcam + center-only recording changes:
+
+| # | Step | Pass criteria |
+|---|------|----------------|
+| 1 | Book instant (web or app) → both join | Join readiness OK; media LiveKit or P2P; timer/policy correct |
+| 2 | Default live layout | Partner full + self PiP; speaking ring on the talker only |
+| 3 | Focus each cam | Focused cam center; other stays in overlay PiP |
+| 4 | Play clips → live focus again | Clips center with cam PiPs; re-focus returns webcam center |
+| 5 | Record through lesson → end | LiveKit egress (or legacy take) lands in locker |
+| 6 | Open locker take | Center-only: no dual-cam strip / side PiPs in the saved video |
+| 7 | Mixed web + mobile (if devices) | Same layout sync + shared clock after both ready |
+
+**Automations already green (Node 22 on this machine):**
+
+- mobile: `liveLessonJourney`, `liveLessonQaMatrix`, `centerOnlyCapture`, `liveWebcamPipDefault`, `speakingLevels`, `recordingNeverBlocksLesson`
+- web: `npm run test:qa:live-lesson`, LessonStageRecorder / compose / livePip / speaking selfchecks
+- backend: `npm run test:live-lesson-contract`
+
+Do **not** flip `coverage: "device"` matrix rows to `code` without a human pass.

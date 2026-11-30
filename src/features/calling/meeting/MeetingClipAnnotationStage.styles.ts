@@ -6,6 +6,8 @@ export const meetingClipAnnotationStageStyles = StyleSheet.create({
   mainPane: {
     flex: 1,
     paddingHorizontal: 0,
+    // Positioning context for PiP overlays (siblings of captureSurface).
+    position: "relative",
   },
   clipFrame: {
     flex: 1,

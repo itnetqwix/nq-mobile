@@ -116,6 +116,8 @@ type CallContextValue = {
   joinDeniedCanTakeOver: boolean;
   /** Displace the other device and re-join on this socket. */
   requestCallTakeover: () => void;
+  /** LiveKit ActiveSpeakers levels (null when using stream analyser fallback). */
+  speakingLevels: { local: number; remote: number } | null;
 };
 
 const noop = () => undefined;
@@ -157,6 +159,7 @@ const CallContext = createContext<CallContextValue>({
   retryEngine: noop,
   joinDeniedCanTakeOver: false,
   requestCallTakeover: noop,
+  speakingLevels: null,
 });
 
 export function useCall(): CallContextValue {
@@ -212,6 +215,10 @@ export function CallProvider({
   const [lastError, setLastError] = useState<string | null>(null);
   const [joinDeniedCanTakeOver, setJoinDeniedCanTakeOver] = useState(false);
   const [engineEpoch, setEngineEpoch] = useState(0);
+  const [speakingLevels, setSpeakingLevels] = useState<{
+    local: number;
+    remote: number;
+  } | null>(null);
 
   partnerDisconnectedRef.current = partnerDisconnected;
 
@@ -368,6 +375,10 @@ export function CallProvider({
         });
         setStatus("ended");
         onEndedRef.current?.();
+      },
+      onSpeakingLevels: (levels) => {
+        if (!active) return;
+        setSpeakingLevels(levels);
       },
     };
     const engine =
@@ -657,6 +668,7 @@ export function CallProvider({
       retryEngine,
       joinDeniedCanTakeOver,
       requestCallTakeover,
+      speakingLevels,
     }),
     [
       status,
@@ -690,6 +702,7 @@ export function CallProvider({
       retryEngine,
       joinDeniedCanTakeOver,
       requestCallTakeover,
+      speakingLevels,
     ]
   );
 

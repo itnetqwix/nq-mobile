@@ -100,6 +100,10 @@ export type MeetingClipAnnotationStageProps = {
   onLocalPipHide: (edge: any, lastPos: { x: number; y: number }) => void;
   onLocalPipRestore: () => void;
   focusStream: (id: string) => void;
+  /** Toolbar opt-in 50/50; default false = partner full + self PiP. */
+  liveCameraStacked?: boolean;
+  localSpeakingLevel?: number;
+  remoteSpeakingLevel?: number;
   localStreamOffHint: string | undefined;
   canDraw: boolean;
   annotationLayerKey: number;
@@ -173,6 +177,11 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
             label={p.focusedIsLocal ? "You" : p.peerDisplayName}
             isTrainer={p.isTrainer}
             onClearFocus={p.isTrainer ? p.clearFocus : undefined}
+            speakingLevel={
+              p.focusedIsLocal
+                ? (p.localSpeakingLevel ?? 0)
+                : (p.remoteSpeakingLevel ?? 0)
+            }
           />
           </View>
         ) : p.hasClipStage ? (
@@ -352,6 +361,10 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
               onLocalPipHide={p.onLocalPipHide}
               onLocalPipRestore={p.onLocalPipRestore}
               pipDragDisabled={false}
+              stacked={!!p.liveCameraStacked}
+              localSpeakingLevel={p.localSpeakingLevel}
+              remoteSpeakingLevel={p.remoteSpeakingLevel}
+              omitPipForCapture={!!p.capturing || !!p.hideCaptureChrome}
               onSelectLocal={
                 p.isTrainer ? () => p.focusStream(p.myId) : undefined
               }
@@ -377,6 +390,8 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
             onStrokeComplete={p.emitAnnotationStroke}
           />
         ) : null}
+        {/* Phil #2: PiPs stay outside captureTargetRef so view_shot is center-only. */}
+        </View>
         {p.captureVideoOverlays ? (
           // PIP coords are meeting-root space; undo the stage padding so they line up.
           <View
@@ -389,7 +404,6 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
             {p.captureVideoOverlays}
           </View>
         ) : null}
-        </View>
       </View>
     </>
   );

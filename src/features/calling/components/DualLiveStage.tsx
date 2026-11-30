@@ -1,6 +1,8 @@
 /**
- * Live WebRTC layout — half screen trainer (top), half screen trainee (bottom).
- * Camera PIPs only appear in clip mode (see DualVideoStrip).
+ * Live WebRTC layout.
+ * Default (`stacked=false`): partner fills the stage, self is a floating PiP
+ * (web MeetingLiveStage liveLayout=`pip` parity).
+ * Opt-in stack (`stacked=true`): half-screen trainer / trainee strip.
  */
 
 import React, { useMemo } from "react";
@@ -50,8 +52,21 @@ type Props = {
   /** When true, disables drag. Live stage keeps this false for both roles. */
   pipDragDisabled?: boolean;
   freezePeerVisuals?: boolean;
-  /** Trainer's tile sits on top half; trainee's on the bottom half. */
+  /** Trainer's tile sits on top half; trainee's on the bottom half (stacked only). */
   isTrainer?: boolean;
+  /**
+   * `false` (default) = partner full + self PiP.
+   * `true` = 50/50 stacked strip (toolbar opt-in).
+   */
+  stacked?: boolean;
+  /** 0–1 speaking level for Meet-style ring on tiles. */
+  localSpeakingLevel?: number;
+  remoteSpeakingLevel?: number;
+  /**
+   * Phil #2: while the stage is being view-shot / screen-captured, omit the
+   * self PiP so the take is partner-only (center).
+   */
+  omitPipForCapture?: boolean;
 };
 
 export function DualLiveStage({
@@ -79,6 +94,10 @@ export function DualLiveStage({
   pipDragDisabled = false,
   freezePeerVisuals = false,
   isTrainer = false,
+  stacked = false,
+  localSpeakingLevel = 0,
+  remoteSpeakingLevel = 0,
+  omitPipForCapture = false,
 }: Props) {
   const { width: winW, height: winH } = useWindowDimensions();
   // Never skip self PIP — layout may not have measured meetingBounds yet.
@@ -101,9 +120,66 @@ export function DualLiveStage({
   const remoteOff = !!remoteStreamOff || freezePeerVisuals;
   const localOff = !!localStreamOff || freezePeerVisuals;
 
-  // Default live layout: half screen each, trainer on top, trainee below.
-  // Clip mode keeps cameras as small PIPs (DualVideoStrip), so this only
-  // covers the no-clips case.
+  // Center-only capture (and default live): partner fills the stage.
+  // Stacked 50/50 is UI-only — never used while omitPipForCapture.
+  if (!stacked || omitPipForCapture) {
+    return (
+      <View style={styles.rootPip}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onSelectRemote}
+          disabled={!onSelectRemote || freezePeerVisuals}
+          accessibilityLabel={remoteLabel}
+        >
+          <UserBox
+            user={remoteUser}
+            stream={remoteStream}
+            isStreamOff={remoteOff}
+            fallbackLabel={remoteLabel}
+            style={styles.fill}
+            zOrder={1}
+            speakingLevel={remoteSpeakingLevel}
+          />
+        </Pressable>
+        <Text style={styles.nameTag}>{remoteLabel}</Text>
+        {!omitPipForCapture ? (
+          <DraggableVideoPip
+            tileId="local"
+            user={localUser}
+            stream={localStream}
+            isStreamOff={localOff}
+            streamOffHint={localStreamOffHint}
+            muted
+            fallbackLabel={localLabel}
+            tabLabel={localLabel}
+            bounds={pipBounds}
+            safeTop={safeTop}
+            pipReservedBottom={pipReservedBottom}
+            position={pipPosition}
+            isHidden={localPipHidden}
+            hiddenEdge={localPipHiddenEdge}
+            width={pipW}
+            height={pipH}
+            disabled={pipDragDisabled || freezePeerVisuals}
+            onPositionChange={onLocalPipPositionChange ?? (() => undefined)}
+            onHide={onLocalPipHide ?? (() => undefined)}
+            onRestore={onLocalPipRestore ?? (() => undefined)}
+            focusOnTap={!!onSelectLocal}
+            onFocus={onSelectLocal}
+            onExpand={onSelectLocal}
+            zIndex={46}
+            rtcZOrder={2}
+            speakingLevel={localSpeakingLevel}
+          />
+        ) : null}
+        {freezePeerVisuals ? (
+          <View pointerEvents="none" style={styles.stageBlackout} />
+        ) : null}
+      </View>
+    );
+  }
+
+  // Stacked strip: half screen each, trainer on top, trainee below.
   const localTile = (
     <View key="local" style={styles.half}>
       <Pressable
@@ -121,6 +197,7 @@ export function DualLiveStage({
           fallbackLabel={localLabel}
           style={styles.fill}
           zOrder={2}
+          speakingLevel={localSpeakingLevel}
         />
       </Pressable>
       <Text style={styles.nameTag}>{localLabel}</Text>
@@ -142,6 +219,7 @@ export function DualLiveStage({
           style={styles.fill}
           // Above LiveVideoCaptureHost (zOrder 0) — Android SurfaceViews ignore View zIndex.
           zOrder={1}
+          speakingLevel={remoteSpeakingLevel}
         />
       </Pressable>
       <Text style={styles.nameTag}>{remoteLabel}</Text>
@@ -163,6 +241,12 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     flexDirection: "column",
+    backgroundColor: meetingTheme.videoPlaceholder,
+    borderRadius: 0,
+    overflow: "hidden",
+  },
+  rootPip: {
+    flex: 1,
     backgroundColor: meetingTheme.videoPlaceholder,
     borderRadius: 0,
     overflow: "hidden",

@@ -89,6 +89,10 @@ export function useMeetingLayout({
   const applyPayload = useCallback((payload: MeetingLayoutPayload) => {
     if (payload.focusedStreamId !== undefined) {
       setFocusedStreamId(payload.focusedStreamId);
+      // Focused cam always means partner-big + PiP — even if liveCameraLayout omitted.
+      if (payload.focusedStreamId != null && payload.focusedStreamId !== "") {
+        setLiveCameraStacked(false);
+      }
     }
     if (payload.tiles?.local) {
       setTiles((prev) => ({ ...prev, local: { ...prev.local, ...payload.tiles!.local } }));
@@ -141,6 +145,8 @@ export function useMeetingLayout({
       if (payload?.type !== "swap") return;
       const id = payload?.id != null ? String(payload.id) : null;
       setFocusedStreamId(id);
+      // ON_VIDEO_SELECT alone must still force PiP (layout packet may lag).
+      if (id != null) setLiveCameraStacked(false);
     };
 
     socket.on(CLIP_EVENTS.MEETING_TILE_LAYOUT, onLayout);

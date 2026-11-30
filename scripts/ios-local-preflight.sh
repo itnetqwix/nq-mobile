@@ -35,7 +35,14 @@ fi
 if ! xcodebuild -version >/dev/null 2>&1; then
   fail "xcodebuild failed — open Xcode once to accept the license and install components"
 fi
-ok "Xcode usable ($(xcodebuild -version | head -1))"
+XCODE_VER="$(xcodebuild -version | head -1)"
+XCODE_MAJOR="$(xcodebuild -version | awk '/Xcode/ {print int($2)}')"
+# Apple ITMS-90725: from April 2027 uploads need iOS 27 SDK (Xcode 27+).
+# Local eas build --local uses this Mac's Xcode, not the EAS image pin.
+if [[ -z "${XCODE_MAJOR}" || "${XCODE_MAJOR}" -lt 27 ]]; then
+  fail "Need Xcode 27+ for App Store (got ${XCODE_VER}). Install from Mac App Store, then: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer — or use cloud: npm run build:testflight"
+fi
+ok "Xcode usable (${XCODE_VER})"
 warn "If archive fails with \"iOS X is not installed\", install that iOS platform in Xcode → Settings → Components"
 
 # Local device/simulator builds fail mid-rsync with "No space left on device" when the

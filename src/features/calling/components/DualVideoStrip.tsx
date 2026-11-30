@@ -56,6 +56,8 @@ type Props = {
   pipZIndex?: number;
   /** Keep floating cameras off mid-pane clip timelines / other chrome. */
   pipAvoidBands?: readonly PipAvoidBand[];
+  localSpeakingLevel?: number;
+  remoteSpeakingLevel?: number;
 };
 
 export function DualVideoStrip({
@@ -82,6 +84,8 @@ export function DualVideoStrip({
   onTapRemote,
   pipZIndex = 46,
   pipAvoidBands,
+  localSpeakingLevel = 0,
+  remoteSpeakingLevel = 0,
 }: Props) {
   const { width: winW, height: winH } = useWindowDimensions();
   const pipBounds = useMemo(
@@ -135,6 +139,7 @@ export function DualVideoStrip({
         zIndex={pipZIndex}
         rtcZOrder={2}
         avoidBands={pipAvoidBands}
+        speakingLevel={remoteSpeakingLevel}
       />
 
       <DraggableVideoPip
@@ -168,6 +173,7 @@ export function DualVideoStrip({
         zIndex={pipZIndex + 1}
         rtcZOrder={3}
         avoidBands={pipAvoidBands}
+        speakingLevel={localSpeakingLevel}
       />
 
     </View>

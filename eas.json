@@ -8,6 +8,7 @@
       "developmentClient": true,
       "distribution": "internal",
       "ios": {
+        "image": "sdk-58",
         "simulator": false
       },
       "android": {},
@@ -27,6 +28,7 @@
     "preview": {
       "distribution": "internal",
       "ios": {
+        "image": "sdk-58",
         "simulator": false
       },
       "android": {
@@ -49,6 +51,7 @@
       "distribution": "store",
       "autoIncrement": true,
       "ios": {
+        "image": "sdk-58",
         "simulator": false
       },
       "android": {

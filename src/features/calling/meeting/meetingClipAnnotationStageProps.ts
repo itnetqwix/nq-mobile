@@ -73,6 +73,9 @@ export type MeetingStageStreamProps = Pick<
   | "onLocalPipPositionChange"
   | "onLocalPipHide"
   | "onLocalPipRestore"
+  | "liveCameraStacked"
+  | "localSpeakingLevel"
+  | "remoteSpeakingLevel"
 >;
 
 export type MeetingStageCaptureProps = Pick<

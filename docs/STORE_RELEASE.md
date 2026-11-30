@@ -28,16 +28,20 @@ Package IDs (do not change after first store upload):
 
 ### A2. Build & upload (from repo)
 
-**Recommended (free, no EAS cloud build quota):** build on a Mac with **full Xcode**, upload with **EAS Submit** (submit stays on the free tier; credentials match cloud builds).
+**Recommended (free, no EAS cloud build quota):** build on a Mac with **full Xcode 27+**, upload with **EAS Submit** (submit stays on the free tier; credentials match cloud builds).
+
+Apple **ITMS-90725**: from April 2027, App Store Connect requires the **iOS 27 SDK** (Xcode 27+). Local builds use this Mac’s Xcode — Xcode 26.x produces the warning email. Cloud builds use `eas.json` `ios.image: "sdk-58"` (Xcode 27.1).
 
 One-time on that Mac:
 
-1. Install **Xcode** from the Mac App Store (not Command Line Tools only).
+1. Install **Xcode 27+** from the Mac App Store (not Command Line Tools only; not Xcode 26).
 2. Open Xcode once (license + components).
 3. `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`
-4. **Xcode → Settings → Components** (or **Platforms**) — install the **iOS** platform version Xcode asks for (e.g. **iOS 26.5**). Without this, local archive fails with “iOS X is not installed”.
+4. **Xcode → Settings → Components** (or **Platforms**) — install the **iOS** platform version Xcode asks for (e.g. **iOS 27**). Without this, local archive fails with “iOS X is not installed”.
 5. `brew install fastlane` (required for `eas build --local`).
 6. `npm install -g eas-cli` and `eas login` (Expo org **netqwix**).
+
+If this Mac is still on Xcode 26, use cloud instead: `npm run deploy:testflight` (or `build:testflight` then submit).
 
 Release command (runs preflight, typecheck, lint, patches, local build, submit):
 

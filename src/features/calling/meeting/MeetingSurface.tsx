@@ -65,6 +65,7 @@ import {
 
 import { useCall } from "../CallContext";
 import { CALL_EVENTS } from "../callEvents";
+import { useSpeakingLevels } from "../useSpeakingLevels";
 import {
   registerActiveCall,
   unregisterActiveCall,
@@ -230,7 +231,9 @@ export function MeetingSurface({
     bothJoined,
     peerJoined,
     partnerDisconnected,
+    micEnabled,
     cameraEnabled,
+    remoteMicMuted,
     remoteCameraOff,
     localCameraOffReason,
     remoteCameraOffReason,
@@ -249,7 +252,16 @@ export function MeetingSurface({
     retryEngine,
     joinDeniedCanTakeOver,
     requestCallTakeover,
+    speakingLevels: engineSpeakingLevels,
   } = useCall();
+
+  const speakingLevels = useSpeakingLevels({
+    localStream,
+    remoteStream,
+    micEnabled,
+    remoteMicMuted,
+    engineLevels: engineSpeakingLevels,
+  });
 
   useEffect(() => {
     registerActiveCall({ sessionId: lessonId, onForceEnd: endCall });
@@ -1703,8 +1715,15 @@ export function MeetingSurface({
     partnerWeak,
   });
 
+  // Phil #2: hide floating cams while native_screen records the whole device.
+  const hidePipsForNativeScreen =
+    instantRecording.captureMode === "native_screen" &&
+    (instantRecording.recordingUiState === "recording" ||
+      instantRecording.recordingUiState === "paused");
+
   const captureVideoOverlays =
-    inLiveFocus || (inClipMode && !annotationToolbarOpen) ? (
+    !hidePipsForNativeScreen &&
+    (inLiveFocus || (inClipMode && !annotationToolbarOpen)) ? (
       <MeetingCaptureVideoOverlays
         inLiveFocus={inLiveFocus}
         inClipMode={inClipMode}
@@ -1740,6 +1759,8 @@ export function MeetingSurface({
         handleClipModePipRestore={handleClipModePipRestore}
         meetingBounds={meetingBounds}
         authUser={authUser}
+        localSpeakingLevel={speakingLevels.local}
+        remoteSpeakingLevel={speakingLevels.remote}
         networkHideLocalPip={networkHideLocalPip}
         freezePeerVisuals={instantRecording.freezeRemoteForCapture}
         pipAvoidBands={pipAvoidBands}
@@ -1874,6 +1895,9 @@ export function MeetingSurface({
             onLocalPipPositionChange: handleDefaultLivePipMove,
             onLocalPipHide: handleDefaultLivePipHide,
             onLocalPipRestore: handleDefaultLivePipRestore,
+            liveCameraStacked: meetingLayout.liveCameraStacked,
+            localSpeakingLevel: speakingLevels.local,
+            remoteSpeakingLevel: speakingLevels.remote,
           },
           {
             // Capture mode hides the clip stage's controls and mounts a heavy 1080×720 live
@@ -1935,6 +1959,8 @@ export function MeetingSurface({
         handleClipModePipRestore={handleClipModePipRestore}
         meetingBounds={meetingBounds}
         authUser={authUser}
+        localSpeakingLevel={speakingLevels.local}
+        remoteSpeakingLevel={speakingLevels.remote}
         networkHideLocalPip={networkHideLocalPip}
         freezePeerVisuals={instantRecording.freezeRemoteForCapture}
       />

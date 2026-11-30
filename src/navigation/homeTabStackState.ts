@@ -6,6 +6,16 @@ type HomeStackSlice = {
   routes?: { name?: string }[];
 };
 
+/** Home tab's nested stack, whether or not that tab is focused. */
+export function homeStackFromTabState(
+  state: NavigationState | PartialState<NavigationState> | undefined
+): HomeStackSlice | null {
+  if (!state?.routes?.length) return null;
+  const homeRoute = state.routes.find((r) => r?.name === "Home");
+  if (!homeRoute) return null;
+  return (homeRoute.state as HomeStackSlice | undefined) ?? null;
+}
+
 /** Focused Home tab's nested stack, when the Home tab is the one on screen. */
 export function focusedHomeStack(
   state: NavigationState | PartialState<NavigationState> | undefined
@@ -20,17 +30,18 @@ export function focusedHomeStack(
 export function homeStackIndexFromTabState(
   state: NavigationState | PartialState<NavigationState> | undefined
 ): number {
-  return focusedHomeStack(state)?.index ?? 0;
+  return homeStackFromTabState(state)?.index ?? 0;
 }
 
 /**
- * Home is showing a screen that is not the dashboard.
- * Post-lesson Game Plans can be the stack root (index 0), so a plain pop is a no-op.
+ * Home stack is not the dashboard — either nested screens, or a non-dashboard
+ * root (post-lesson Game Plans). True even when another bottom tab is focused,
+ * so the Home control can still reset before switching tabs.
  */
 export function homeTabShouldReturnToDashboard(
   state: NavigationState | PartialState<NavigationState> | undefined
 ): boolean {
-  const stack = focusedHomeStack(state);
+  const stack = homeStackFromTabState(state);
   if (!stack?.routes?.length) return false;
   const root = stack.routes[0]?.name;
   if (root && root !== "DashboardHome") return true;

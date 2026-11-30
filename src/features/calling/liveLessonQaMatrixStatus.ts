@@ -181,19 +181,23 @@ export const LIVE_LESSON_QA_STATUS: QaMatrixStatusRow[] = [
     id: 28,
     coverage: "device",
     mobile:
-      "DualLiveStage + DualVideoStrip always show self PIP (hideLocalPipInClipMode false; bounds fallback); live-focus overlay keeps other camera",
+      "DualLiveStage defaults partner-full + self PiP (stacked opt-in); DualVideoStrip clip PIPs; live-focus overlay keeps other camera; speaking rings on tiles",
     backend: "N/A (client layout)",
   },
 ];
 
 /**
- * Manual E2E QA (timer + self-view parity with web):
- * 1. With clips: clock waits / countdown until both buffered — not running under "Loading videos…" / "Video Syncing…" at start.
- * 2. Without clips: timer still starts after both join (empty VIDEO_READY).
- * 3. Live cameras: partner full-screen + self in PIP.
- * 4. Clip review: both camera PIPs visible (incl. fair/slow network).
- * 5. Live-focus a tile: the other camera stays in overlay PIP.
+ * Manual E2E QA — booking → join → live → record → save (Phil #3).
+ * Device-only matrix rows stay `coverage: "device"` until a human passes them.
+ *
+ * 1. Book instant (web or app) → both parties join (LiveKit or P2P).
+ * 2. Default live: partner full-screen + self PiP; speaking ring on whoever talks.
+ * 3. Focus each cam; play clips → cams as PiPs; re-focus live over clips.
+ * 4. LiveKit recording through the lesson → end → take in locker (center-only: no dual cams / PiP strip).
+ * 5. Timer: with clips, clock waits until both buffered; without clips, starts after both join.
  * 6. Optional mixed mobile+web room: shared clock only after both truly ready.
+ *
+ * Full handoff checklist: LESSON_UX_PHASES.md → "Phil #3 — booking → save smoke".
  */
 
 export function qaRowsPendingDevicePass(): QaMatrixStatusRow[] {

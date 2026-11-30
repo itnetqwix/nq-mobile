@@ -22,10 +22,7 @@ import { TabSwipeShell } from "./TabSwipeShell";
 import { TabBarSceneInset } from "./TabBarSceneInset";
 import i18n from "../i18n";
 import type { MainTabParamList } from "./types";
-import {
-  homeTabShouldReturnToDashboard,
-  navigateHomeDashboard,
-} from "./navigateHomeDashboard";
+import { navigateHomeDashboard } from "./navigateHomeDashboard";
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -85,8 +82,8 @@ export function MainTabs() {
         name="Home"
         listeners={({ navigation }) => ({
           tabPress: (e) => {
-            const state = navigation.getState();
-            if (!homeTabShouldReturnToDashboard(state)) return;
+            // Always own Home presses: default tab switch keeps a nested Home
+            // stack (Game Plans, settings, etc.) so Home looks "stuck".
             e.preventDefault();
             navigateHomeDashboard(navigation);
           },

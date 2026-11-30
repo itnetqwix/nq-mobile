@@ -62,9 +62,14 @@ export type MeetingCaptureVideoOverlaysProps = {
   freezePeerVisuals?: boolean;
   /** Dual unlocked split — keep PIPs off the mid-pane timeline. */
   pipAvoidBands?: readonly PipAvoidBand[];
+  localSpeakingLevel?: number;
+  remoteSpeakingLevel?: number;
 };
 
-/** Live PIPs rendered inside the stage capture ref so session recording includes both cameras. */
+/**
+ * Live PIPs for the lesson UI.
+ * Mounted outside captureTargetRef so view_shot / screenshots stay center-only (Phil #2).
+ */
 export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps) {
   const pipTopSafe = p.chromeTop + 44;
 
@@ -119,6 +124,11 @@ export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps)
         }}
         zIndex={46}
         rtcZOrder={2}
+        speakingLevel={
+          p.focusedIsLocal
+            ? (p.remoteSpeakingLevel ?? 0)
+            : (p.localSpeakingLevel ?? 0)
+        }
       />
     );
   }
@@ -189,6 +199,8 @@ export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps)
         onTapRemote={p.isTrainer ? () => p.meetingLayout.focusStream(p.peerId) : undefined}
         pipZIndex={46}
         pipAvoidBands={p.pipAvoidBands}
+        localSpeakingLevel={p.localSpeakingLevel}
+        remoteSpeakingLevel={p.remoteSpeakingLevel}
       />
     );
   }

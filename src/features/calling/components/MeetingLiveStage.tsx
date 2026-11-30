@@ -18,6 +18,7 @@ type Props = {
   label: string;
   onClearFocus?: () => void;
   isTrainer?: boolean;
+  speakingLevel?: number;
 };
 
 export function MeetingLiveStage({
@@ -28,6 +29,7 @@ export function MeetingLiveStage({
   label,
   onClearFocus,
   isTrainer,
+  speakingLevel = 0,
 }: Props) {
   return (
     <View style={styles.root}>
@@ -40,6 +42,7 @@ export function MeetingLiveStage({
         fallbackLabel={label}
         style={styles.video}
         zOrder={1}
+        speakingLevel={speakingLevel}
       />
       {isTrainer && onClearFocus ? (
         <Pressable style={styles.backBtn} onPress={onClearFocus} accessibilityRole="button">
